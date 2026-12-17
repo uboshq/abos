@@ -31,6 +31,7 @@ return [
     'contract_code' => 'Service contract service product code',
     'sms_visit_reminder' => 'SMS three days before maintenance',
     'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
+    'incentive_percent' => 'Technician incentive — % of labour on delivered, billed jobs (0 = off)',
     'quote_valid_days' => 'Days a quote stays valid — after that a new quote is needed (0 = no limit)',
     'quote_signature' => 'Customer signs on screen to approve a quote (in store or by link)',
     'parts_reserve' => 'Reserve the quoted parts in the branch warehouse when the customer approves',

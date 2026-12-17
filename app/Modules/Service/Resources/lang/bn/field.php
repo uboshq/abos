@@ -389,6 +389,8 @@ return [
     'customer_history' => 'এই গ্রাহকের অন্য কাজ',
     'rep_avg_minutes' => 'প্রতি কাজে গড় মিনিট',
     'rep_comeback_rate' => 'আবার-ফেরতের হার',
+    'rep_labour' => 'মজুরি (৳)',
+    'rep_incentive' => 'প্রণোদনা (৳)',
     'promise_reason' => 'তারিখ কেন বদলাচ্ছে',
     'promise_save' => 'তারিখ বদলান',
 ];

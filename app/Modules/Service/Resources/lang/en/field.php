@@ -389,6 +389,8 @@ return [
     'customer_history' => 'Other jobs of this customer',
     'rep_avg_minutes' => 'Avg minutes per job',
     'rep_comeback_rate' => 'Comeback rate',
+    'rep_labour' => 'Labour (৳)',
+    'rep_incentive' => 'Incentive (৳)',
     'promise_reason' => 'Why the date moves',
     'promise_save' => 'Move the date',
 ];

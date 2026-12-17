@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Services;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\ViewedBranch;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
+use App\Modules\Service\Models\QuoteLine;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -80,11 +82,16 @@ final class ServiceReports
     /**
      * ⭐ ফাঁক ২৩ — প্রতি কাজে গড় মিনিট আর আবার-ফেরতের হার (%) — টেকনিশিয়ানের কাজের মাপ এক নজরে
      *
-     * @return Collection<int, array{technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float}>
+     * ⭐ ফাঁক ৩৩ — প্রণোদনা: সময়ের মধ্যে হাতে দেওয়া, বিল নিশ্চিত হওয়া কাজের মজুরির টাকা (কোটেশনের মজুরির সারি);
+     *   প্রণোদনা = সেই মজুরির `service.incentive_percent`%। ⛔ যে কাজ ৩০ দিনে আবার ফিরেছে তার মজুরি প্রণোদনায় নয় (শিল্পের সাধারণ নিয়ম)।
+     *   ⓘ এটা রিপোর্ট — বেতনে বা খাতায় কিছু লেখে না।
+     *
+     * @return Collection<int, array{technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float, labour: string, incentive: string}>
      */
     public function technicians(Carbon $from, Carbon $to): Collection
     {
-        $jobs = $this->jobs()->with('technician.user')->whereNotNull('technician_id')
+        $pct = (string) max(0, (float) app(SettingsService::class)->get('service.incentive_percent', 0));
+        $jobs = $this->jobs()->with(['technician.user', 'invoice', 'lines'])->whereNotNull('technician_id')
             ->whereIn('status', [JobCard::READY, JobCard::DELIVERED])->whereBetween('updated_at', [$from, $to])->get();
         $comebacks = $this->comebackIds($from, $to);
 
@@ -96,7 +103,20 @@ final class ServiceReports
             'comebacks' => $back = $g->filter(fn (JobCard $j) => in_array($j->id, $comebacks, true))->count(),
             'avg_minutes' => ($timed = $g->filter(fn (JobCard $j) => (int) $j->work_minutes > 0))->isEmpty() ? null : (int) round($timed->avg('work_minutes')),
             'comeback_rate' => ($delivered = $g->where('status', JobCard::DELIVERED)->count()) === 0 ? null : round($back * 100 / $delivered, 1),
+            'labour' => $labour = $g->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'),
+            'incentive' => bcdiv(bcmul($g->reject(fn (JobCard $j) => in_array($j->id, $comebacks, true))
+                ->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'), $pct, 6), '100', 2),
         ])->sortByDesc('done')->values();
+    }
+
+    /** ⓘ ফাঁক ৩৩ — হাতে দেওয়া আর বিল নিশ্চিত হলে তবেই মজুরির সারির টাকা; নইলে ০ */
+    private function paidLabour(JobCard $job): string
+    {
+        if ($job->status !== JobCard::DELIVERED || $job->invoice === null || ! in_array($job->invoice->status, DocumentStatus::POSTED, true)) {
+            return '0';
+        }
+
+        return (string) $job->lines->where('kind', QuoteLine::LABOUR)->reduce(fn (string $s, QuoteLine $l) => bcadd($s, (string) $l->amount, 4), '0');
     }
 
     /**

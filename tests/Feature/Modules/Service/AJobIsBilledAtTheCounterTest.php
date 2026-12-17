@@ -17,7 +17,9 @@ use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\SalesInvoiceService;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\JobBilling;
+use App\Modules\Service\Services\ServiceReports;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -117,6 +119,28 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $this->assertSame(JobCard::DELIVERED, $done->status);
         $this->assertNotNull($done->closed_at);
         $this->assertNotNull($done->repair_warranty_to, 'মেরামতের ওয়ারেন্টির দিন বসার কথা।');
+    }
+
+    /** ⭐ ফাঁক ৩৩ — প্রণোদনা: হাতে দেওয়া, বিল নিশ্চিত কাজের মজুরির সারি × % ; বিল না হলে মজুরি গোনা হয় না */
+    public function test_the_incentive_counts_the_labour_of_paid_delivered_jobs(): void
+    {
+        app(SettingsService::class)->set('service.incentive_percent', 10);
+        $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => auth()->id(), 'skills' => ['phone'], 'is_active' => true]);
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        $job->forceFill(['technician_id' => $tech->id])->save();
+        $reports = app(ServiceReports::class);
+
+        $row = $reports->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
+        $this->assertSame(0, bccomp((string) $row['labour'], '0', 2), '⛔ বিলের আগেই মজুরি গোনা হলো।');
+
+        $billing = app(JobBilling::class);
+        $invoice = $billing->bill($job->fresh(), $this->warehouse->id);
+        app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500');
+        $billing->deliver($job->fresh(), 'Rahim', null);
+
+        $row = $reports->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
+        $this->assertSame(0, bccomp((string) $row['labour'], '500', 2));
+        $this->assertSame(0, bccomp((string) $row['incentive'], '50', 2));
     }
 
     public function test_a_warranty_job_has_no_bill(): void
