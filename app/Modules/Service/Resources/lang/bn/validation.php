@@ -72,4 +72,5 @@ return [
     'sms_unknown_placeholder' => 'অচেনা: :list — কেবল ওপরে দেখানোগুলো বসান।',
     'sms_too_long' => 'SMS-এর জন্য বেশি লম্বা (৪৮০ অক্ষর পর্যন্ত)।',
     'deposit_account_needed' => 'জামানতের টাকা কোন খাতে এল (নগদ/ব্যাংক/MFS) বাছুন।',
+    'option_needed' => 'হ্যাঁ বলতে একটা বিকল্প বাছুন।',
 ];

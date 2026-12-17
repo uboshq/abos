@@ -460,4 +460,9 @@ return [
     'deposit_kept_narration' => 'Deposit kept for damaged loaner — job :no: :note',
     'preapproved_limit' => 'Repair without calling up to',
     'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
+    'option' => 'Option',
+    'option_always' => 'Always',
+    'option_n' => 'Option :n',
+    'option_pick' => 'Which option',
+    'quote_from' => 'Quote from',
 ];

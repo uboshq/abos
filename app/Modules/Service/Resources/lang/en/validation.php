@@ -72,4 +72,5 @@ return [
     'sms_unknown_placeholder' => 'Unknown: :list — use only the ones listed above.',
     'sms_too_long' => 'Too long for an SMS (480 letters at most).',
     'deposit_account_needed' => 'Choose where the deposit was received (cash, bank or mobile money).',
+    'option_needed' => 'Choose one of the options to approve.',
 ];

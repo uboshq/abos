@@ -89,6 +89,7 @@ class JobActionController extends Controller implements HasMiddleware
             'lines.*.qty' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'lines.*.unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lines.*.price_item_id' => ['nullable', 'integer', Rule::in(PriceItem::query()->pluck('id')->all())],
+            'lines.*.option_no' => ['nullable', 'integer', Rule::in(QuoteLine::OPTIONS)], // ⭐ ফাঁক ৬২
             // ⭐ S5 — দামের তালিকা থেকে বাছা কাজ; প্রতিটা থেকে মজুরির সারি, আর যন্ত্রাংশ থাকলে তার সারি
             'price_items' => ['nullable', 'array', 'max:20'],
             'price_items.*' => ['integer'],
@@ -127,12 +128,13 @@ class JobActionController extends Controller implements HasMiddleware
         $data = $request->validate([
             'answer' => ['required', Rule::in(['yes', 'no'])],
             'via' => ['required', Rule::in(['phone', 'in_store'])],
+            'option' => ['nullable', 'integer', Rule::in(QuoteLine::OPTIONS)], // ⭐ ফাঁক ৬২
             'note' => ['nullable', 'string', 'max:300'],
             'signer_name' => ['nullable', 'string', 'max:120'],
             'signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
         ]);
         $this->workflow->consent($job, $data['answer'] === 'yes', $data['via'], $data['note'] ?? null,
-            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()]);
+            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()], isset($data['option']) ? (int) $data['option'] : null);
 
         return $this->back($request, $job, __('service::message.consent_saved'));
     }

@@ -38,7 +38,7 @@
 
 <table class="facts">
     @foreach ($job->lines as $line)
-        <tr><td>{{ $line->description }} × {{ rtrim(rtrim((string) $line->qty, '0'), '.') }}</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $line->amount) }}</td></tr>
+        <tr><td>{{ $line->description }} × {{ rtrim(rtrim((string) $line->qty, '0'), '.') }}@if ($line->option_no) ({{ __('service::field.option_n', ['n' => $line->option_no]) }})@endif</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $line->amount) }}</td></tr>
     @endforeach
     @if ((float) $job->diagnosis_fee > 0)
         <tr><td>{{ __('service::field.diagnosis_fee') }}</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $job->diagnosis_fee) }}</td></tr>

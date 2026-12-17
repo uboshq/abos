@@ -460,4 +460,9 @@ return [
     'deposit_kept_narration' => 'নষ্ট লোনারের জামানত রাখা — জব :no: :note',
     'preapproved_limit' => 'ফোন না করে সারানোর সীমা',
     'preapproved_hint' => 'গ্রাহক রাজি: খরচ এর মধ্যে হলে না জিজ্ঞেস করেই সারানো হবে।',
+    'option' => 'বিকল্প',
+    'option_always' => 'সবসময়',
+    'option_n' => 'বিকল্প :n',
+    'option_pick' => 'কোন বিকল্প',
+    'quote_from' => 'কোটেশন শুরু',
 ];

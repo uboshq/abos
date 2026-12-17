@@ -56,7 +56,7 @@
             @if ($job->diagnosis)<p class="mt-1 text-sm">{{ $job->diagnosis }}</p>@endif
             <ul class="mt-2 text-sm">
                 @foreach ($job->lines as $l)
-                    <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif</span>
+                    <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif @if ($l->option_no) · <b>{{ __('service::field.option_n', ['n' => $l->option_no]) }}</b>@endif</span>
                         <span class="tabular-nums">{{ number_format((float) $l->amount, 2) }}</span></li>
                 @endforeach
             </ul>
@@ -66,6 +66,19 @@
             @endif
             <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" x-data="signaturePad" class="mt-3 grid grid-cols-2 gap-2">
                 @csrf
+                @if (($trackOptions = \App\Modules\Service\Services\JobWorkflow::options($job)) !== [])
+                    {{-- ⭐ ফাঁক ৬২ — গ্রাহক একটা বিকল্প বাছেন --}}
+                    <fieldset class="col-span-2" data-track-options>
+                        <legend class="text-sm font-medium">{{ __('service::field.option_pick') }}</legend>
+                        @foreach ($trackOptions as $n => $t)
+                            <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                                <input type="radio" name="option" value="{{ $n }}" class="size-4" @checked((int) old('option') === $n)>
+                                {{ __('service::field.option_n', ['n' => $n]) }} — <b class="tabular-nums">৳{{ number_format((float) $t, 2) }}</b>
+                            </label>
+                        @endforeach
+                        @error('option')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    </fieldset>
+                @endif
                 <div class="col-span-2">
                     <x-ui.field name="signer_name" id="track_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />
                     <p class="mt-2 text-sm font-medium">{{ __('service::field.signature') }}</p>

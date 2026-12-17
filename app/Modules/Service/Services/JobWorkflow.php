@@ -192,9 +192,18 @@ final class JobWorkflow
                     'price_item_id' => isset($line['price_item_id']) ? (int) $line['price_item_id'] : null,
                     'description' => $line['description'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
                     'amount' => $amount, 'line_no' => $i + 1,
+                    'option_no' => in_array((int) ($line['option_no'] ?? 0), QuoteLine::OPTIONS, true) ? (int) $line['option_no'] : null,
                 ]);
             }
-            $total = bcadd($total, (string) ($fee ?? '0'), 4);
+            // ⭐ ফাঁক ৬২ — একটাই বিকল্প নম্বর থাকলে বাছার কিছু নেই: সাধারণ সারি
+            $used = QuoteLine::query()->where('job_card_id', $locked->id)->whereNotNull('option_no')->distinct()->pluck('option_no');
+            if ($used->count() === 1) {
+                QuoteLine::query()->where('job_card_id', $locked->id)->update(['option_no' => null]);
+            }
+            $options = self::options($locked, (string) ($fee ?? '0'));
+            // ⓘ বিকল্প থাকলে মোট = সবচেয়ে কম দামের বিকল্পসহ ("থেকে শুরু"); বাছার পরে বাছাটার মোট
+            $total = $options === [] ? $total : (string) min($options);
+            $total = $options === [] ? bcadd($total, (string) ($fee ?? '0'), 4) : $total;
 
             $before = $locked->quote_total;
             $locked->diagnosis = $diagnosis;
@@ -202,7 +211,7 @@ final class JobWorkflow
             $locked->quote_total = $total;
 
             $needsConsent = $locked->isChargeable()
-                && ($locked->quote_version === 0 || $before === null || bccomp($total, (string) $before, 4) > 0 || ! $locked->consented());
+                && ($options !== [] || $locked->quote_version === 0 || $before === null || bccomp($total, (string) $before, 4) > 0 || ! $locked->consented());
             if ($needsConsent) {
                 $locked->quote_version = $locked->quote_version + 1;
                 $locked->consent_state = 'pending';
@@ -221,7 +230,7 @@ final class JobWorkflow
 
             // ⭐ ফাঁক ৬৬ — জমার সময় দেওয়া সীমার ভেতরে: ফোন না করেই "হ্যাঁ" (জমার সই-ই সম্মতি; ইতিহাসে আর অডিটে লেখা)
             $limit = $locked->preapproved_limit === null ? null : (string) $locked->preapproved_limit;
-            if ($needsConsent && $limit !== null && bccomp($total, '0', 4) > 0 && bccomp($total, $limit, 4) <= 0) {
+            if ($needsConsent && $options === [] && $limit !== null && bccomp($total, '0', 4) > 0 && bccomp($total, $limit, 4) <= 0) {
                 $locked->auditAction('quote_preapproved', Money::format($total).' / '.Money::format($limit));
                 $this->text($locked, 'service::sms.quote_preapproved', ['total' => Money::format($total), 'limit' => Money::format($limit)]);
 
@@ -229,7 +238,9 @@ final class JobWorkflow
             }
 
             if ($needsConsent) {
-                $this->text($locked, 'service::sms.quote', ['total' => Money::format($total)]);
+                $options === []
+                    ? $this->text($locked, 'service::sms.quote', ['total' => Money::format($total)])
+                    : $this->text($locked, 'service::sms.quote_options', ['total' => Money::format($total), 'count' => (string) count($options)]);
             }
 
             return $locked;
@@ -243,17 +254,45 @@ final class JobWorkflow
     /**
      * @param  array{name?: ?string, png?: ?string, ip?: ?string}|null  $sign  ⭐ দোকানে বা লিংকে "হ্যাঁ"-র সই (১৮ ডিসেম্বর ২০২৬)
      */
-    public function consent(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign = null): JobCard
+    public function consent(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign = null, ?int $option = null): JobCard
     {
         if (! in_array($via, JobCard::CONSENT_VIAS, true)) {
             throw ValidationException::withMessages(['via' => __('service::validation.consent_via')]);
         }
 
-        return $this->decide($job, $approved, $via, $note, $sign);
+        return $this->decide($job, $approved, $via, $note, $sign, $option);
+    }
+
+    /**
+     * ⭐ ফাঁক ৬২ — বিকল্প নম্বর => সেই বিকল্পসহ কোটেশনের মোট (রোগনির্ণয়ের ফিসহ); বিকল্প না থাকলে খালি
+     *
+     * @return array<int, string>
+     */
+    public static function options(JobCard $job, ?string $fee = null): array
+    {
+        $lines = QuoteLine::query()->where('job_card_id', $job->id)->get(['amount', 'option_no']);
+        if ($lines->whereNotNull('option_no')->isEmpty()) {
+            return [];
+        }
+        $base = bcadd((string) ($fee ?? $job->diagnosis_fee ?? '0'), '0', 4);
+        foreach ($lines->whereNull('option_no') as $l) {
+            $base = bcadd($base, (string) $l->amount, 4);
+        }
+        $out = [];
+        foreach ($lines->whereNotNull('option_no')->groupBy('option_no') as $no => $group) {
+            $sum = $base;
+            foreach ($group as $l) {
+                $sum = bcadd($sum, (string) $l->amount, 4);
+            }
+            $out[(int) $no] = $sum;
+        }
+        ksort($out);
+
+        return $out;
     }
 
     /** @param  array{name?: ?string, png?: ?string, ip?: ?string}|null  $sign */
-    private function decide(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign): JobCard
+    private function decide(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign, ?int $option = null): JobCard
     {
         // ⛔ ফোনে সই হয় না (কে নিলেন লেখা থাকে); দোকানে বা লিংকে "হ্যাঁ" — সেটিং চালু থাকলে পর্দায় আঁকা সই আর নাম লাগবেই
         $png = trim((string) ($sign['png'] ?? ''));
@@ -266,7 +305,7 @@ final class JobWorkflow
             throw ValidationException::withMessages([$png === '' ? 'signature' : 'signer_name' => __($png === '' ? 'service::validation.signature_needed' : 'service::validation.signer_needed')]);
         }
 
-        return DB::transaction(function () use ($job, $approved, $via, $note, $png, $signer, $sign): JobCard {
+        return DB::transaction(function () use ($job, $approved, $via, $note, $png, $signer, $sign, $option): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             if ($locked->status !== JobCard::AWAITING_CONSENT) {
@@ -276,6 +315,18 @@ final class JobWorkflow
             $until = $this->quoteValidUntil($locked);
             if ($approved && $until !== null && Carbon::now()->greaterThan($until)) {
                 throw ValidationException::withMessages(['via' => __('service::validation.quote_expired', ['date' => $until->format('d/m/Y')])]);
+            }
+
+            // ⭐ ফাঁক ৬২ — "হ্যাঁ"-র সাথে একটা বিকল্প বাছা বাধ্যতামূলক; বাকি বিকল্পের সারি মুছে মোট বাছাটার
+            $options = self::options($locked);
+            $picked = null;
+            if ($approved && $options !== []) {
+                if ($option === null || ! array_key_exists($option, $options)) {
+                    throw ValidationException::withMessages(['option' => __('service::validation.option_needed')]);
+                }
+                QuoteLine::query()->where('job_card_id', $locked->id)->whereNotNull('option_no')->where('option_no', '!=', $option)->delete();
+                $locked->quote_total = $options[$option];
+                $picked = __('service::field.option_n', ['n' => $option]).' — ৳'.Money::format($options[$option]);
             }
 
             $locked->fill([
@@ -289,7 +340,7 @@ final class JobWorkflow
             if ($approved) {
                 // ⭐ "হ্যাঁ"-র সাথে যন্ত্রাংশ ধরা; কিছু কম পড়লে মেরামতে নয়, "যন্ত্রাংশের অপেক্ষা"-য় — কী কত কম, লেখা থাকে
                 $short = $this->parts->reserve($locked);
-                $note = __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]);
+                $note = __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]).($picked === null ? '' : ' · '.$picked);
                 if ($short !== []) {
                     $note .= ' — '.__('service::message.parts_short', ['list' => implode(', ', array_map(fn (array $p): string => $p['name'].' × '.$p['short'], $short))]);
                 }

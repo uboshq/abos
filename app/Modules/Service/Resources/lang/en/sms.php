@@ -25,4 +25,5 @@ return [
     'storage_notice' => ':company: job :no — :notice',
     'uncollected_fee' => ':company: job :no — your :device has been ready for :days days. Storage charge so far: ৳ :amount. Please collect it. :link',
     'quote_preapproved' => ':company: job :no — repairing your :device costs ৳:total, within the ৳:limit you agreed, so we are going ahead. Status: :link',
+    'quote_options' => ':company: job :no — :count ways to repair your :device, from ৳:total. Choose one: :link',
 ];

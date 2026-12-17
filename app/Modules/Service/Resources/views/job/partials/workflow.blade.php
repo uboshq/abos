@@ -9,7 +9,8 @@
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $input = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 text-sm';
     $lines = $job->lines->map(fn ($l) => ['kind' => $l->kind, 'product_code' => $l->product?->code, 'description' => $l->description,
-        'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price, 'price_item_id' => $l->price_item_id])->all();
+        'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price, 'price_item_id' => $l->price_item_id, 'option_no' => $l->option_no])->all();
+    $quoteOptions = \App\Modules\Service\Services\JobWorkflow::options($job); // ⭐ ফাঁক ৬২
     $lines = array_pad(old('lines', $lines), max(count($lines) + 3, 5), ['kind' => 'part', 'product_code' => '', 'description' => '', 'qty' => '1', 'unit_price' => '']);
     $due = $job->slaDue();
 @endphp
@@ -160,6 +161,13 @@
                              :options="['yes' => __('service::field.answer_yes'), 'no' => __('service::field.answer_no')]" required />
                 <x-ui.select name="via" :label="__('service::field.via')"
                              :options="['phone' => __('service::field.via_is.phone'), 'in_store' => __('service::field.via_is.in_store')]" required />
+                @if ($quoteOptions !== [])
+                    {{-- ⭐ ফাঁক ৬২ — "হ্যাঁ" হলে কোন বিকল্প --}}
+                    <div class="sm:col-span-2" data-consent-option>
+                        <x-ui.select name="option" :label="__('service::field.option_pick')" placeholder="—"
+                                     :options="collect($quoteOptions)->mapWithKeys(fn ($t, $n) => [$n => __('service::field.option_n', ['n' => $n]).' — ৳'.\App\Core\Support\Money::format((string) $t)])->all()" />
+                    </div>
+                @endif
                 <div class="sm:col-span-2"><x-ui.field name="note" id="consent_note" :label="__('service::field.note')" /></div>
                 <div class="sm:col-span-2">
                     <x-ui.field name="signer_name" id="consent_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />
@@ -191,7 +199,7 @@
     <section data-boxed class="{{ $box }} lg:col-span-2">
         <h2 class="mb-2 font-semibold">{{ __('service::field.diagnosis') }} · {{ __('service::field.quote') }}</h2>
         @if ($job->quote_total !== null)
-            <p class="mb-2 text-sm">{{ __('service::field.quote_total') }}: <b>৳ {{ \App\Core\Support\Money::format((string) $job->quote_total) }}</b>
+            <p class="mb-2 text-sm">{{ __($quoteOptions === [] ? 'service::field.quote_total' : 'service::field.quote_from') }}: <b>৳ {{ \App\Core\Support\Money::format((string) $job->quote_total) }}</b>
                 · {{ __('service::field.quote_version') }} {{ $job->quote_version }}</p>
         @endif
 
@@ -220,12 +228,13 @@
                 @endif
 
                 <div class="mt-3 overflow-x-auto">
-                    <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-ink-muted)">
+                    <div class="grid min-w-[50rem] grid-cols-[8rem_10rem_1fr_5rem_7rem_6rem] gap-2 text-xs font-medium text-(--color-ink-muted)">
                         <span>{{ __('service::field.line_kind') }}</span><span>{{ __('service::field.product_code') }}</span>
                         <span>{{ __('service::field.description') }}</span><span>{{ __('service::field.qty') }}</span><span>{{ __('service::field.unit_price') }}</span>
+                        <span>{{ __('service::field.option') }}</span>
                     </div>
                     @foreach ($lines as $i => $line)
-                        <div class="mt-1 grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2">
+                        <div class="mt-1 grid min-w-[50rem] grid-cols-[8rem_10rem_1fr_5rem_7rem_6rem] gap-2">
                             <select name="lines[{{ $i }}][kind]" aria-label="{{ __('service::field.line_kind') }}" class="{{ $input }}">
                                 @foreach (QuoteLine::KINDS as $kind)
                                     <option value="{{ $kind }}" @selected(($line['kind'] ?? 'part') === $kind)>{{ __('service::field.line_kind_is.'.$kind) }}</option>
@@ -236,6 +245,13 @@
                             <input name="lines[{{ $i }}][description]" value="{{ $line['description'] ?? '' }}" aria-label="{{ __('service::field.description') }}" class="{{ $input }}">
                             <input name="lines[{{ $i }}][qty]" value="{{ $line['qty'] ?? '1' }}" inputmode="decimal" aria-label="{{ __('service::field.qty') }}" class="{{ $input }} text-end">
                             <input name="lines[{{ $i }}][unit_price]" value="{{ $line['unit_price'] ?? '' }}" inputmode="decimal" aria-label="{{ __('service::field.unit_price') }}" class="{{ $input }} text-end">
+                            {{-- ⭐ ফাঁক ৬২ — খালি = সবসময়; নম্বর = সেই বিকল্পের সারি --}}
+                            <select name="lines[{{ $i }}][option_no]" aria-label="{{ __('service::field.option') }}" class="{{ $input }}">
+                                <option value="">{{ __('service::field.option_always') }}</option>
+                                @foreach (QuoteLine::OPTIONS as $n)
+                                    <option value="{{ $n }}" @selected((int) ($line['option_no'] ?? 0) === $n)>{{ __('service::field.option_n', ['n' => $n]) }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     @endforeach
                 </div>
@@ -246,7 +262,7 @@
             @if ($job->lines->isNotEmpty())
                 <ul class="mt-2 text-sm">
                     @foreach ($job->lines as $l)
-                        <li>{{ __('service::field.line_kind_is.'.$l->kind) }} · {{ $l->description }} · {{ rtrim(rtrim((string) $l->qty, '0'), '.') }} × {{ \App\Core\Support\Money::format((string) $l->unit_price) }} = {{ \App\Core\Support\Money::format((string) $l->amount) }}</li>
+                        <li>{{ __('service::field.line_kind_is.'.$l->kind) }} · {{ $l->description }}@if ($l->option_no) ({{ __('service::field.option_n', ['n' => $l->option_no]) }})@endif · {{ rtrim(rtrim((string) $l->qty, '0'), '.') }} × {{ \App\Core\Support\Money::format((string) $l->unit_price) }} = {{ \App\Core\Support\Money::format((string) $l->amount) }}</li>
                     @endforeach
                 </ul>
             @endif

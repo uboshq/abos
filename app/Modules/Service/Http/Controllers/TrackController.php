@@ -64,11 +64,12 @@ class TrackController extends Controller
         $job = $this->job($code);
         $data = $request->validate([
             'answer' => ['required', 'in:yes,no'],
+            'option' => ['nullable', 'integer', 'in:1,2,3'], // ⭐ ফাঁক ৬২
             'signer_name' => ['nullable', 'string', 'max:120'],
             'signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
         ]);
         $workflow->consent($job, $data['answer'] === 'yes', 'sms', __('service::field.track_answered_online'),
-            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()]);
+            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()], isset($data['option']) ? (int) $data['option'] : null);
 
         return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.track_thanks'));
     }
