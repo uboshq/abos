@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\Actor;
+use App\Core\Support\ViewedBranch;
+use App\Http\Controllers\Controller;
+use App\Modules\Service\Models\JobCard;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+/**
+ * ⭐ সার্ভিসের ফাঁক ৯৯ (১৯ ডিসেম্বর ২০২৬) — গ্রাহকের মতামতের পাতা (CSAT, ১–৫ তারা): গড়, খুশি (৪–৫) আর অখুশি (১–২)-র ভাগ,
+ *   খুশি% − অখুশি% (NPS-এর ধাঁচে), আর অখুশি গ্রাহকদের ফোন-ফেরতের তালিকা — কে, কবে, কী হলো (ServiceTitan/Zendesk detractor follow-up)।
+ *   ⓘ [[UnhappyCustomer]] তখনই খবর দেয়; এই পাতা দেখায় কেউ ধরল কিনা। হেডারের শাখা মানে।
+ */
+final class CsatController extends Controller implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:service.report.view', only: ['index']),
+            new Middleware('can:update,job', only: ['follow']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'open' => ['nullable', 'boolean']]);
+        $to = $request->filled('to') ? Carbon::parse((string) $request->query('to'))->endOfDay() : now()->endOfDay();
+        $from = $request->filled('from') ? Carbon::parse((string) $request->query('from'))->startOfDay() : $to->copy()->subDays(29)->startOfDay();
+        if ($from->greaterThan($to) || $from->diffInDays($to) > 366) {
+            $from = $to->copy()->subDays(29)->startOfDay();
+        }
+        $rated = fn () => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('csat_score')->whereBetween('csat_at', [$from, $to]);
+        $count = $rated()->count();
+        $happy = $rated()->where('csat_score', '>=', 4)->count();
+        $unhappy = $rated()->where('csat_score', '<=', 2)->count();
+        $below = max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.csat.alert_below', 2));
+
+        return view('service::report.csat', [
+            'menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
+            'count' => $count,
+            'avg' => $count === 0 ? null : round((float) $rated()->avg('csat_score'), 2),
+            'happyPct' => $count === 0 ? null : round($happy * 100 / $count, 1),
+            'unhappyPct' => $count === 0 ? null : round($unhappy * 100 / $count, 1),
+            'score' => $count === 0 ? null : round(($happy - $unhappy) * 100 / $count, 1),
+            'rows' => $rated()->where('csat_score', '<=', $below)
+                ->when($request->boolean('open'), fn ($q) => $q->whereNull('csat_followed_at'))
+                ->with(['technician.user'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->limit(200)->get(),
+        ]);
+    }
+
+    /** ⓘ ফোন-ফেরতের ফল লেখা — একবারই নয়, পরে বদলানো যায় (শেষ কথাটা থাকে), অডিটে আগেরটাও */
+    public function follow(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:300']]);
+        abort_if($job->csat_score === null, 404);
+        $job->forceFill(['csat_followed_at' => now(), 'csat_followed_by' => Actor::userId(), 'csat_follow_note' => trim($data['note'])])->save();
+
+        return back()->with('saved', __('service::message.csat_followed'));
+    }
+}

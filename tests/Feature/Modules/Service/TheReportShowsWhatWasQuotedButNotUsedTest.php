@@ -93,6 +93,21 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         $this->assertSame($logs + 1, \App\Models\ExportLog::query()->count(), '⛔ রপ্তানির খাতায় লেখা হয়নি।');
     }
 
+    /** ⭐ ফাঁক ৯৯ — মতামতের পাতা: গড়, খুশি − অখুশি, অখুশিদের তালিকা আর ফোন-ফেরত লেখা */
+    public function test_unhappy_customers_are_listed_until_called_back(): void
+    {
+        $sad = $this->job(JobCard::DELIVERED);
+        $sad->forceFill(['csat_score' => 1, 'csat_note' => 'late', 'csat_at' => now()])->save();
+        $this->job(JobCard::DELIVERED)->forceFill(['csat_score' => 5, 'csat_at' => now()])->save();
+
+        $this->get(route('service.report.csat'))->assertOk()->assertSee('data-unhappy="'.$sad->id.'"', false)
+            ->assertSee('data-csat-score', false)->assertSee('0'); // ⓘ ৫০% − ৫০% = ০
+
+        $this->post(route('service.csat.follow', ['job' => $sad->id]), ['note' => 'called, sorry given'])->assertSessionHasNoErrors();
+        $this->assertNotNull($sad->fresh()->csat_followed_at);
+        $this->get(route('service.report.csat', ['open' => 1]))->assertOk()->assertDontSee('data-unhappy="'.$sad->id.'"', false);
+    }
+
     private function job(string $status): JobCard
     {
         return JobCard::query()->create([

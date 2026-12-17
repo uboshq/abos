@@ -32,4 +32,5 @@ return [
     'job_fields' => 'Drop-off form fields',
     'day_end' => 'End of day',
     'estimates' => 'Estimates',
+    'csat' => 'Customer feedback',
 ];
