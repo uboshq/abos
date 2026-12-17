@@ -37,8 +37,17 @@ class JobActionController extends Controller implements HasMiddleware
     /** ⭐ ফাঁক ১৪ — কোটেশনের যন্ত্রাংশের কয়টা সত্যিই লাগল ([[JobBilling::recordUse()]]) */
     public function used(Request $request, JobCard $job, \App\Modules\Service\Services\JobBilling $billing): RedirectResponse
     {
-        $data = $request->validate(['used' => ['required', 'array'], 'used.*' => ['nullable', 'numeric', 'min:0']]);
-        $billing->recordUse($job, $data['used']);
+        $data = $request->validate([
+            'used' => ['nullable', 'array'], 'used.*' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো (বিলের পরেও লেখা যায়, হাতে দেওয়ার আগ পর্যন্ত)
+            'old_part' => ['nullable', 'array'], 'old_part.*' => ['nullable', Rule::in(QuoteLine::OLD_PART)],
+        ]);
+        if (array_filter($data['used'] ?? [], fn ($v) => $v !== null && $v !== '') !== []) { // ⓘ বিলের পরে লেখা হলে recordUse নিজেই থামায়
+            $billing->recordUse($job, $data['used']);
+        }
+        if (($data['old_part'] ?? []) !== []) {
+            $billing->recordOldParts($job, $data['old_part']);
+        }
 
         return $this->back($request, $job, __('service::message.used_saved'));
     }

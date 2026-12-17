@@ -49,7 +49,7 @@
     <h3>{{ __('service::field.parts_and_work') }}</h3>
     <table class="facts">
         @foreach ($job->lines as $line)
-            <tr><td>{{ $line->description }}</td><td style="text-align: right; width: 18%;">× {{ rtrim(rtrim((string) $line->qty, '0'), '.') }}</td></tr>
+            <tr><td>{{ $line->description }}@if ($line->old_part !== null) <small>({{ __('service::field.old_part') }}: {{ __('service::field.old_part_is.'.$line->old_part) }})</small>@endif</td><td style="text-align: right; width: 18%;">× {{ rtrim(rtrim((string) $line->qty, '0'), '.') }}</td></tr>
         @endforeach
     </table>
 @endif

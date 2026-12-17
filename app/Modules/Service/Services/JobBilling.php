@@ -377,4 +377,33 @@ final class JobBilling
             return $locked;
         });
     }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৪২ — বদলানো পুরনো যন্ত্রাংশের কী হলো ([[QuoteLine::OLD_PART]]); মেরামতের প্রতিবেদনে ছাপা হয়।
+     *   ⓘ বিলের পরেও লেখা যায় (গ্রাহক কাউন্টারে দাঁড়িয়েই বলেন), হাতে দেওয়ার পরে নয়।
+     *
+     * @param  array<int|string, string|null>  $choices  কোটেশনের সারি → returned / kept_claim / scrapped
+     */
+    public function recordOldParts(JobCard $job, array $choices): void
+    {
+        DB::transaction(function () use ($job, $choices): void {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+                throw ValidationException::withMessages(['old_part' => __('service::validation.used_locked')]);
+            }
+            $lines = $locked->lines()->where('kind', QuoteLine::PART)->get()->keyBy('id');
+            foreach ($choices as $id => $value) {
+                $line = $lines->get((int) $id);
+                if ($line === null) {
+                    continue;
+                }
+                $value = $value === '' ? null : $value;
+                if ($value !== null && ! in_array($value, QuoteLine::OLD_PART, true)) {
+                    continue;
+                }
+                $line->forceFill(['old_part' => $value])->save();
+            }
+        });
+    }
 }
