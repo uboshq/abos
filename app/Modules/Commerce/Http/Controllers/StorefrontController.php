@@ -140,7 +140,7 @@ final class StorefrontController extends Controller
             'due' => $due,
             // ⓘ চালু গেটওয়ে — কেবল অর্ডার খোলা আর বাকি থাকলে
             'gateways' => $order->status->isOpen() && bccomp($due, '0', 4) > 0
-                ? PaymentGateway::query()->where('is_active', true)->whereIn('gateway', ['sslcommerz', 'bkash'])->orderBy('gateway')->pluck('gateway')->all()
+                ? PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->orderBy('gateway')->pluck('gateway')->all()
                 : [],
         ]);
     }

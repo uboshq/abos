@@ -6,6 +6,7 @@
 @php
     $so = $order->salesOrder;
     $canManage = auth()->user()?->can('commerce.order.manage') ?? false;
+    $canRefund = auth()->user()?->can('commerce.payment.refund') ?? false;
     $status = $order->status->value;
     $tone = [
         'placed' => 'bg-(--color-badge-pending-bg) text-(--color-badge-pending-ink)',
@@ -149,6 +150,21 @@
                                     @endif
                                     @if ($p->failed_reason)
                                         <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>
+                                    @endif
+                                    @if ((float) $p->refunded_amount > 0)
+                                        <span class="block text-xs">{{ __('commerce::payment.refunded_so_far', ['amount' => number_format((float) $p->refunded_amount, 2), 'ref' => $p->refund_ref]) }}</span>
+                                    @endif
+                                    @if ($p->status->value === 'paid' && $canRefund)
+                                        <form method="POST" action="{{ route('commerce.payment.refund', $p) }}" class="mt-2 grid gap-2 sm:grid-cols-2">
+                                            @csrf
+                                            <x-ui.field name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" :label="__('commerce::payment.refund_amount')"
+                                                        :value="number_format((float) $p->amount - (float) $p->refunded_amount, 2, '.', '')" required />
+                                            <x-ui.field name="reason" :label="__('commerce::payment.refund_reason')" required maxlength="255" />
+                                            <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" :hint="__('commerce::payment.refund_ref_hint')" maxlength="120" />
+                                            <div class="flex items-end">
+                                                <x-ui.button type="submit" tone="danger">{{ __('commerce::payment.refund') }}</x-ui.button>
+                                            </div>
+                                        </form>
                                     @endif
                                 </li>
                             @endforeach

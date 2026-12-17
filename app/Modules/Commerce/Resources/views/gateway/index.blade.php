@@ -14,7 +14,7 @@
         @endif
 
         <div class="grid gap-4 lg:grid-cols-2">
-            @foreach (['sslcommerz', 'bkash'] as $gateway)
+            @foreach (\App\Modules\Commerce\Services\OnlinePayments::DRIVERS as $gateway)
                 @php($row = $gateways->get($gateway))
                 <form method="POST" action="{{ route('commerce.gateway.save', $gateway) }}" data-boxed
                       class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

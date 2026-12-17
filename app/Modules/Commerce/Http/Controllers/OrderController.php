@@ -44,6 +44,8 @@ final class OrderController implements HasMiddleware
     {
         return [
             new Middleware('can:commerce.order.manage', except: ['index', 'pickup', 'delivery', 'show']),
+            // ⛔ টাকা ফেরত আলাদা চাবি — অর্ডার সামলানো মানেই টাকা ফেরানো নয়
+            new Middleware('can:commerce.payment.refund', only: ['refund']),
         ];
     }
 
@@ -120,6 +122,21 @@ final class OrderController implements HasMiddleware
         return back()->with('saved', $voucher !== null
             ? __('commerce::payment.booked', ['no' => $voucher->document_no])
             : __('commerce::payment.not_booked', ['why' => (string) $payment->fresh()?->failed_reason]));
+    }
+
+    /** ⭐ D3-২ — ফেরত; গেটওয়ে নিজে না পারলে পোর্টালের নম্বর লাগে ([[OnlinePayments::refund()]]) */
+    public function refund(Request $request, OnlinePayment $payment): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'reason' => ['required', 'string', 'max:255'],
+            'refund_ref' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $refund = app(OnlinePayments::class)->refund($payment, (string) $data['amount'], $data['reason'], $data['refund_ref'] ?? null);
+
+        return back()->with('saved', __('commerce::payment.refunded', ['amount' => number_format((float) $refund->amount, 2), 'ref' => $refund->ref])
+            .($refund->books_note !== null ? ' '.__('commerce::payment.not_booked', ['why' => $refund->books_note]) : ''));
     }
 
     public function payLink(OnlineOrder $order): RedirectResponse

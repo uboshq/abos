@@ -137,7 +137,8 @@ class ContentSecurityPolicy
              */
             "form-action 'self' https://wa.me https://api.whatsapp.com"
                 .' https://securepay.sslcommerz.com https://sandbox.sslcommerz.com https://epay.sslcommerz.com'
-                .' https://tokenized.pay.bka.sh https://tokenized.sandbox.bka.sh https://payment.bkash.com https://sandbox.payment.bkash.com',
+                .' https://tokenized.pay.bka.sh https://tokenized.sandbox.bka.sh https://payment.bkash.com https://sandbox.payment.bkash.com'
+                .' https://api.mynagad.com https://sandbox-ssl.mynagad.com:10061 http://sandbox.mynagad.com:10080',
             "base-uri 'self'",
             "frame-ancestors 'self'",
             "object-src 'none'",

@@ -8,6 +8,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\MasterData\Models\PaymentMethod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ final class GatewayController extends Controller implements HasMiddleware
 
     public function save(Request $request, string $gateway): RedirectResponse
     {
-        abort_unless(in_array($gateway, ['sslcommerz', 'bkash'], true), 404);
+        abort_unless(in_array($gateway, OnlinePayments::DRIVERS, true), 404);
 
         $existing = PaymentGateway::query()->where('gateway', $gateway)->first();
         $rules = [

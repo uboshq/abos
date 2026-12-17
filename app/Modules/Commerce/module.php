@@ -104,6 +104,8 @@ return [
         'commerce.listing.manage',
         // ⓘ অনলাইন অর্ডার নেওয়া, তৈরি, হাতে দেওয়া, বাতিল (D2)
         'commerce.order.manage',
+        // ⓘ অনলাইনে নেওয়া টাকা ফেরত (D3-২) — আলাদা, কারণ টাকা বাইরে যায়
+        'commerce.payment.refund',
     ],
 
     /*
@@ -111,7 +113,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage'],
     ],
 
