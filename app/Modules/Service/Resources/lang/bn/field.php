@@ -38,6 +38,8 @@ return [
     'imei_ok' => 'IMEI সঠিক (Luhn মিলেছে)',
     'imei_bad' => 'IMEI-র শেষ অঙ্ক মেলে না — আবার দেখুন',
     'accessories' => 'সাথে যা দিলেন',
+    'accessories_returned' => 'সাথের জিনিস ফেরত দিলাম',
+    'accessories_returned_hint' => 'যা ফেরত যাচ্ছে না তার টিক তুলে নোটে কারণ লিখুন',
     'accessory_is' => ['charger' => 'চার্জার', 'cable' => 'ক্যাবল', 'cover' => 'কভার', 'sim' => 'সিম', 'memory_card' => 'মেমরি কার্ড', 'box' => 'বাক্স', 'earphone' => 'ইয়ারফোন'],
     'conditions' => 'বাইরের অবস্থা',
     'condition_is' => [

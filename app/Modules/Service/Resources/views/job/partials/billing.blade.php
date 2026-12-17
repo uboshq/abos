@@ -73,6 +73,18 @@
                 @csrf
                 <x-ui.field name="collected_by" :label="__('service::field.collected_by')" :value="$job->customer_name" />
                 <x-ui.field name="note" id="deliver_note" :label="__('service::field.note')" />
+                {{-- ⭐ ফাঁক ৩১ — জমার জিনিস ফেরত; সব টিক না পড়লে নোটে কারণ --}}
+                @if (! empty($job->accessories))
+                    <fieldset class="sm:col-span-3">
+                        <legend class="text-sm font-medium">{{ __('service::field.accessories_returned') }}</legend>
+                        <div class="mt-1 flex flex-wrap gap-3">
+                            @foreach ((array) $job->accessories as $acc)
+                                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="accessories_returned[]" value="{{ $acc }}" checked class="size-4"> {{ __('service::field.accessory_is.'.$acc) }}</label>
+                            @endforeach
+                        </div>
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.accessories_returned_hint') }}</p>
+                    </fieldset>
+                @endif
                 {{-- ⭐ ফাঁক ১৯ — নেওয়ার কোড (গ্রাহকের ফোনে গেছে) --}}
                 @if ($job->pickup_code_hash !== null)
                     <x-ui.field name="pickup_code" inputmode="numeric" autocomplete="off" :label="__('service::field.pickup_code')" :hint="__('service::field.pickup_code_hint')" />

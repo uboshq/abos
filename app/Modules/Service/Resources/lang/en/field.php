@@ -38,6 +38,8 @@ return [
     'imei_ok' => 'IMEI valid (Luhn matches)',
     'imei_bad' => 'IMEI check digit does not match — look again',
     'accessories' => 'Handed over with it',
+    'accessories_returned' => 'Things handed back',
+    'accessories_returned_hint' => 'Untick what is not going back and write why in the note',
     'accessory_is' => ['charger' => 'Charger', 'cable' => 'Cable', 'cover' => 'Cover', 'sim' => 'SIM', 'memory_card' => 'Memory card', 'box' => 'Box', 'earphone' => 'Earphones'],
     'conditions' => 'Outer condition',
     'condition_is' => [
