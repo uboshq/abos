@@ -2,6 +2,10 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    {{-- ⭐ D6 A/B — উপরের বার্তা (পরীক্ষার রূপ) --}}
+    @if ($abBanner ?? null)
+        <p class="mb-4 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)">{{ $abBanner }}</p>
+    @endif
     @if (session('saved'))
         <p role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)">{{ session('saved') }}</p>
     @endif
@@ -34,7 +38,13 @@
                 {{-- ⭐ D5ঝ — সুপারিশের পণ্য আগে (নিজের অর্ডার থেকে; [[Recommendations]]) --}}
                 @php($picks = $picks ?? [])
                 @php($wished = $wished ?? [])
-                @php($lines = collect($lines)->sortBy(fn ($l) => isset($picks[$l['product']->id]) ? 0 : 1)->values()->all())
+                {{-- ⭐ D6 A/B — পরীক্ষার রূপে ক্রম; না থাকলে আগের মতো সুপারিশ আগে --}}
+                @php($lines = match ($abSort ?? 'picks') {
+                    'price_low' => collect($lines)->sortBy(fn ($l) => (float) $l['price'])->values()->all(),
+                    'name' => collect($lines)->sortBy(fn ($l) => mb_strtolower((string) $l['product']->name_en))->values()->all(),
+                    'newest' => collect($lines)->sortByDesc(fn ($l) => (int) $l['product']->id)->values()->all(),
+                    default => collect($lines)->sortBy(fn ($l) => isset($picks[$l['product']->id]) ? 0 : 1)->values()->all(),
+                })
                 <ul class="divide-y divide-(--color-border)">
                     @foreach ($lines as $line)
                         @php($product = $line['product'])

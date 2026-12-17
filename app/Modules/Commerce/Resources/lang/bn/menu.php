@@ -24,6 +24,7 @@ return [
     'flash_sales' => 'ফ্ল্যাশ সেল',
     'referrals' => 'রেফারাল',
     'marketplaces' => 'Daraz/Shopify/Woo',
+    'experiments' => 'A/B পরীক্ষা',
     'flows' => 'অটোমেশন',
     'quick' => 'কুইক ডেলিভারি',
     'quick_setup' => 'হাব ও রাইডার',

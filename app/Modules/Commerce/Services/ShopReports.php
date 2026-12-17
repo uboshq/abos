@@ -28,9 +28,7 @@ final class ShopReports
     /** ⓘ পাতা খোলা — সেশন + দোকানের ছাপ; যন্ত্র (bot) গোনা নয় */
     public function seen(Request $request, Storefront $shop): void
     {
-        $agent = strtolower((string) $request->userAgent());
-
-        if ($agent === '' || preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|headless/', $agent) === 1) {
+        if (self::isBot($request)) {
             return;
         }
 
@@ -41,6 +39,14 @@ final class ShopReports
             ['storefront_id', 'visitor', 'day'],
             ['views' => DB::raw('views + 1'), 'last_seen_at' => now()],
         );
+    }
+
+    /** ⓘ যন্ত্র (bot, preview, headless) — ভিজিটর বা A/B-তে গোনা নয় */
+    public static function isBot(Request $request): bool
+    {
+        $agent = strtolower((string) $request->userAgent());
+
+        return $agent === '' || preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|headless/', $agent) === 1;
     }
 
     public function prune(): int

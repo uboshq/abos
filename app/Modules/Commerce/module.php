@@ -70,6 +70,8 @@ return [
             // ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া
             ['label' => 'commerce::menu.marketplaces', 'icon' => 'globe', 'route' => 'commerce.marketplace.index', 'permission' => 'commerce.view'],
             // ⭐ D6 Flow (29 Dec 2026) — স্বয়ংক্রিয় নিয়ম
+            // ⭐ D6 A/B (30 Dec 2026) — দোকানের পাতার দুই রূপ
+            ['label' => 'commerce::menu.experiments', 'icon' => 'columns', 'route' => 'commerce.experiment.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.flows', 'icon' => 'refresh', 'route' => 'commerce.flow.index', 'permission' => 'commerce.view'],
             // ⭐ D7 (29 Dec 2026) — কুইক কমার্স: তোলার সারি আর রাইডার; হাব/রাইডার/পাওনা
             ['label' => 'commerce::menu.quick', 'icon' => 'clock', 'route' => 'commerce.quick.index', 'permission' => 'commerce.view'],

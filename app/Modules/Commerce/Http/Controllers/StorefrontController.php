@@ -24,6 +24,7 @@ use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\ShopReports;
 use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
@@ -72,9 +73,13 @@ final class StorefrontController extends Controller
         app(SocialEvents::class)->remember($request, $shop);
         // ⭐ D6ঙ — লাইভ ভিউ আর কনভার্শনের জন্য ভিজিট (নাম/IP নয়)
         app(ShopReports::class)->seen($request, $shop);
+        // ⭐ D6 A/B — চলা পরীক্ষা থাকলে এই ক্রেতার রূপ (উপরের বার্তা বা পণ্যের ক্রম)
+        $ab = app(Experiments::class)->variantFor($request, $shop);
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
+            'abBanner' => ($ab['value']['text'] ?? null) ?: null,
+            'abSort' => $ab['value']['sort'] ?? 'picks',
             'lines' => $lines = $this->onSale($shop, $trade),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
@@ -251,6 +256,8 @@ final class StorefrontController extends Controller
         $carts->converted($shop, (string) $data['phone']);
         // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
         app(SocialEvents::class)->purchase($order);
+        // ⭐ D6 A/B — এই ক্রেতার রূপে অর্ডার গোনা
+        app(Experiments::class)->converted($request, $shop, $order);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
     }

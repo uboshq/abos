@@ -13,6 +13,7 @@ use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\ExperimentController;
 use App\Modules\Commerce\Http\Controllers\FlowController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
 use App\Modules\Commerce\Http\Controllers\ReportController;
@@ -105,6 +106,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
     Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');
     Route::post('/marketplaces', [MarketplaceController::class, 'save'])->name('marketplace.save');
+    // ⭐ D6 A/B — দোকানের পাতার দুই রূপ (চাবি কন্ট্রোলারে)
+    Route::get('/experiments', [ExperimentController::class, 'index'])->name('experiment.index');
+    Route::post('/experiments', [ExperimentController::class, 'store'])->name('experiment.store');
+    Route::post('/experiments/{experiment}/{action}', [ExperimentController::class, 'act'])->whereIn('action', ['start', 'stop'])->name('experiment.act');
     // ⭐ D6 Flow — স্বয়ংক্রিয় নিয়ম (চাবি কন্ট্রোলারে)
     Route::get('/flows', [FlowController::class, 'index'])->name('flow.index');
     Route::get('/flows/create', [FlowController::class, 'create'])->name('flow.create');
