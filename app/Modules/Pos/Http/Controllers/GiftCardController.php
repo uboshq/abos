@@ -34,7 +34,7 @@ final class GiftCardController extends Controller
         return view('pos::gift-cards', [
             'menu' => $this->menu->forUser($request->user()),
             'kind' => $kind,
-            'cards' => GiftCard::query()->inViewedBranch()->with('customer')->where('kind', $kind)->latest('id')->limit(300)->get(),
+            'cards' => GiftCard::query()->inViewedBranch()->with('customer')->where('kind', $kind)->latest('id')->paginate(50)->withQueryString(),
             'liability' => (string) GiftCard::query()->inViewedBranch()->where('kind', $kind)->sum('balance'),
             'found' => $found,
             'searched' => filled($request->query('code')),
