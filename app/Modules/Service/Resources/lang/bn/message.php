@@ -111,10 +111,6 @@ return [
     'no_estimates' => 'এখনো কোনো এস্টিমেট নেই।',
     'note_saved' => 'নোট রাখা হলো',
     'deposit_wait' => 'অগ্রিমের অপেক্ষা — আরও ৳:amount',
-<<<<<<< HEAD
-    'deposit_refund' => 'গ্রাহকের জমা আগাম ৳:amount — ফেরত দিন',
     'bulk_other_branch' => 'টেকনিশিয়ান অন্য শাখার',
-=======
     'deposit_refund' => 'গ্রাহকের খাতায় আগাম ৳:amount (অন্য অর্ডারেরও থাকতে পারে) — দেখে ফেরত দিন',
->>>>>>> origin/fe/service-co
 ];
