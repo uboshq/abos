@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\IsAudited;
 use App\Models\Branch;
@@ -26,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DiningTable extends Model
 {
+    use ListedInViewedBranch;
     use BelongsToCompany;
     use HasActiveState;
     use IsAudited;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
-use App\Core\Support\CompanyContext;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\RestOrder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -30,9 +30,9 @@ final class PaymentController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $day = $request->filled('date') ? Carbon::parse((string) $request->query('date')) : today();
+        $day = $request->filled('date') ? rescue(fn () => Carbon::parse((string) $request->query('date')), today(), false) : today();
 
-        $orders = RestOrder::query()->with(['invoice', 'table', 'waiter'])->where('branch_id', CompanyContext::branchId())
+        $orders = RestOrder::query()->with(['invoice', 'table', 'waiter'])->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereIn('status', [RestOrder::BILLED, RestOrder::PAID])->whereDate('billed_at', $day->toDateString())
             ->orderBy('billed_at')->get();
 

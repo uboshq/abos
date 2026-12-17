@@ -71,4 +71,5 @@ return [
     'void_needs_key' => 'Taking off a dish already sent to the kitchen needs the void permission.',
     'reason_needed' => 'Write why.',
     'pick_dish' => 'Dish code or name',
+    'no_branch' => 'Pick a branch you can work in first (top bar).',
 ];

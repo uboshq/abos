@@ -30,11 +30,11 @@ final class TableBookings
             $tableId = $data['table_id'] ?? null;
 
             if ($tableId !== null) {
-                $this->guardTable((int) $tableId, (int) $data['party_size'], $startsAt, $minutes, null);
+                $this->guardTable(RestaurantBranch::required(), (int) $tableId, (int) $data['party_size'], $startsAt, $minutes, null);
             }
 
             return TableBooking::query()->create([
-                'company_id' => CompanyContext::id(), 'branch_id' => (int) CompanyContext::branchId(), 'table_id' => $tableId,
+                'company_id' => CompanyContext::id(), 'branch_id' => RestaurantBranch::required(), 'table_id' => $tableId,
                 'guest_name' => trim($data['guest_name']), 'guest_phone' => trim($data['guest_phone']), 'party_size' => (int) $data['party_size'],
                 'starts_at' => $startsAt, 'minutes' => $minutes, 'status' => TableBooking::BOOKED,
                 'note' => $data['note'] ?? null, 'created_by' => $by->id,
@@ -46,7 +46,7 @@ final class TableBookings
     {
         $this->guardBooked($booking);
         DB::transaction(function () use ($booking, $tableId): void {
-            $this->guardTable($tableId, $booking->party_size, $booking->starts_at, $booking->minutes, $booking->id);
+            $this->guardTable((int) $booking->branch_id, $tableId, $booking->party_size, $booking->starts_at, $booking->minutes, $booking->id);
             $booking->forceFill(['table_id' => $tableId])->save();
         });
     }
@@ -55,6 +55,10 @@ final class TableBookings
     public function seat(TableBooking $booking, User $by): RestOrder
     {
         $this->guardBooked($booking);
+        // ⓘ বসানো মানে এই শাখায় অর্ডার খোলা — অন্য শাখার বুকিং এখান থেকে বসে না
+        if ((int) $booking->branch_id !== RestaurantBranch::required()) {
+            throw ValidationException::withMessages(['branch' => __('restaurant::orders.no_branch')]);
+        }
         if ($booking->table_id === null) {
             throw ValidationException::withMessages(['table_id' => __('restaurant::orders.table_needed')]);
         }
@@ -84,9 +88,9 @@ final class TableBookings
         }
     }
 
-    private function guardTable(int $tableId, int $party, Carbon $startsAt, int $minutes, ?int $exceptId): void
+    private function guardTable(int $branchId, int $tableId, int $party, Carbon $startsAt, int $minutes, ?int $exceptId): void
     {
-        $table = DiningTable::query()->where('branch_id', CompanyContext::branchId())->lockForUpdate()->findOrFail($tableId);
+        $table = DiningTable::query()->where('branch_id', $branchId)->lockForUpdate()->findOrFail($tableId);
         if (! $table->is_active || $table->seats < $party) {
             throw ValidationException::withMessages(['table_id' => __('restaurant::bookings.too_small', ['seats' => $table->seats])]);
         }

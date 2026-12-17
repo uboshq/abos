@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\DiningTable;
 use App\Modules\Restaurant\Models\TableBooking;
 use App\Modules\Restaurant\Services\TableBookings;
@@ -36,8 +37,8 @@ final class ReservationController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $day = $request->filled('date') ? Carbon::parse((string) $request->query('date')) : today();
-        $branchId = CompanyContext::branchId();
+        $day = $request->filled('date') ? rescue(fn () => Carbon::parse((string) $request->query('date')), today(), false) : today();
+        $branchId = RestaurantBranch::current() ?? 0;
 
         return view('restaurant::reservation.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -74,7 +75,7 @@ final class ReservationController implements HasMiddleware
 
     public function assign(Request $request, int $booking): RedirectResponse
     {
-        $row = TableBooking::query()->findOrFail($booking);
+        $row = TableBooking::query()->inViewedBranch()->findOrFail($booking);
         $data = $request->validate(['table_id' => ['required', 'integer', Rule::exists('rest_tables', 'id')->where('company_id', CompanyContext::id())]]);
         $this->bookings->assign($row, (int) $data['table_id']);
 
@@ -83,7 +84,7 @@ final class ReservationController implements HasMiddleware
 
     public function seat(Request $request, int $booking): RedirectResponse
     {
-        $order = $this->bookings->seat(TableBooking::query()->findOrFail($booking), $request->user());
+        $order = $this->bookings->seat(TableBooking::query()->inViewedBranch()->findOrFail($booking), $request->user());
 
         return redirect()->route('restaurant.order.show', $order->id)->with('status', __('restaurant::orders.opened', ['no' => $order->order_no]));
     }
@@ -91,7 +92,7 @@ final class ReservationController implements HasMiddleware
     public function close(Request $request, int $booking): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in([TableBooking::NO_SHOW, TableBooking::CANCELLED])]]);
-        $this->bookings->close(TableBooking::query()->findOrFail($booking), (string) $data['status']);
+        $this->bookings->close(TableBooking::query()->inViewedBranch()->findOrFail($booking), (string) $data['status']);
 
         return back()->with('status', __('restaurant::bookings.status_'.$data['status']));
     }

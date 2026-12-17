@@ -49,7 +49,7 @@ final class WastageBook
         $date = $data['trx_date'] ?? now()->toDateString();
 
         return DB::transaction(function () use ($product, $reason, $warehouse, $qty, $date, $data, $by): Wastage {
-            $row = Wastage::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => CompanyContext::branchId(),
+            $row = Wastage::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => RestaurantBranch::required(),
                 'trx_date' => $date, 'product_id' => $product->id, 'qty' => $qty, 'cause' => $data['cause'], 'reason_code_id' => $reason->id,
                 'warehouse_id' => $warehouse->id, 'cost' => '0', 'order_line_id' => $data['order_line_id'] ?? null,
                 'note' => $data['note'] ?? null, 'created_by' => $by->id]);
