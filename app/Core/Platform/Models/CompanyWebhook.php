@@ -30,7 +30,9 @@ class CompanyWebhook extends Model
         return ['secret'];
     }
 
-    public const EVENTS = ['customer.created', 'sales_invoice.created', 'product.created'];
+    public const EVENTS = ['customer.created', 'sales_invoice.created', 'product.created',
+        // ⭐ ডিজিটাল কমার্স D2-২ (18 Dec 2026) — অনলাইন অর্ডারের ধাপ ([[\App\Modules\Commerce\Services\OnlineOrders]])
+        'online_order.placed', 'online_order.ready', 'online_order.handed_over', 'online_order.cancelled'];
 
     public const GIVE_UP_AFTER = 10;
 

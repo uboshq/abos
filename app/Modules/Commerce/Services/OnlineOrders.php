@@ -16,6 +16,7 @@ use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Services\SalesOrderService;
 use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -38,6 +39,7 @@ final class OnlineOrders
         private readonly ShopShelf $shelf,
         private readonly StockService $stock,
         private readonly SalesOrderService $orders,
+        private readonly Webhooks $hooks,
     ) {}
 
     /**
@@ -83,7 +85,7 @@ final class OnlineOrders
 
         $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
 
-        return DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse) {
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
@@ -114,9 +116,17 @@ final class OnlineOrders
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,
                 'note' => $data['note'] ?? null,
+                // ⓘ পেমেন্ট লিংকের গোপন অংশ — ক্রেতা এই ঠিকানায় অর্ডার আর বাকি অঙ্ক দেখেন ([[PayLinkController]])
+                'pay_token' => Str::random(40),
+                'payment_state' => 'unpaid',
                 'created_by' => auth()->id(),
             ]);
         });
+
+        // ⓘ webhook-এ খবর — চিঠি পাঠানো লেনদেন শেষ হলে, সারি ফিরলে চিঠিও যায় না ([[Webhooks::tell()]])
+        $this->hooks->tell($online, 'order.placed');
+
+        return $online;
     }
 
     public function markReady(OnlineOrder $order): OnlineOrder
@@ -146,6 +156,8 @@ final class OnlineOrders
             $this->orders->cancel($fresh->salesOrder()->firstOrFail(), $reason);
 
             $fresh->update(['status' => OnlineOrderStatus::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
+
+            $this->hooks->tell($fresh, 'order.cancelled');
 
             return $fresh;
         });
@@ -179,6 +191,18 @@ final class OnlineOrders
         throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.no_single_warehouse')]);
     }
 
+    /**
+     * ⓘ পুরনো অর্ডারে (D2-২-এর আগের) লিংক ছিল না — চাইলে এখন বানানো হয়; থাকলে সেটাই ফেরে।
+     */
+    public function payLink(OnlineOrder $order): string
+    {
+        if (blank($order->pay_token)) {
+            $order->forceFill(['pay_token' => Str::random(40)])->save();
+        }
+
+        return route('commerce.pay.show', $order->pay_token);
+    }
+
     /** @param array<string, mixed> $extra */
     private function move(OnlineOrder $order, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
     {
@@ -190,6 +214,8 @@ final class OnlineOrders
             }
 
             $fresh->update(['status' => $to] + $extra);
+
+            $this->hooks->tell($fresh, 'order.'.$to->value);
 
             return $fresh;
         });

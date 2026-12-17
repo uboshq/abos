@@ -102,7 +102,16 @@ final class OrderController implements HasMiddleware
         return view('commerce::order.show', [
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', 'warehouse', 'pickupBranch']),
+            // ⓘ ক্রেতাকে পাঠানোর লিংক — পুরনো অর্ডারে না থাকলে বোতাম দিয়ে বানানো হয় ([[payLink()]])
+            'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
         ]);
+    }
+
+    public function payLink(OnlineOrder $order): RedirectResponse
+    {
+        $this->orders->payLink($order);
+
+        return back()->with('saved', __('commerce::order.pay_link_made'));
     }
 
     public function ready(OnlineOrder $order): RedirectResponse

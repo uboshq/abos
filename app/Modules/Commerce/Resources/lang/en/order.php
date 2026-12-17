@@ -21,6 +21,15 @@ return [
     'sales_order_hint' => 'Challan, invoice and payment come from the sales order — with Accounts on, the books post as before.',
     'risky' => 'High risk — call to confirm',
     'cancel_reason' => 'Reason for cancelling',
+    'pay_link' => 'Payment link',
+    'make_pay_link' => 'Make payment link',
+    'pay_link_made' => 'Payment link made — send it to the buyer.',
+
+    'payment_state' => [
+        'unpaid' => 'Unpaid',
+        'paid' => 'Paid',
+        'refunded' => 'Refunded',
+    ],
 
     'section' => [
         'shop' => 'Shop and fulfilment',

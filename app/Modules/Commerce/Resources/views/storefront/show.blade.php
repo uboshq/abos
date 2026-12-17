@@ -1,0 +1,72 @@
+{{-- ⓘ এক পাতার চেকআউট: পণ্য আর পরিমাণ, তারপর ক্রেতার তথ্য, একটা বোতাম ([[StorefrontController::checkout()]]) --}}
+@extends('commerce::storefront.layout')
+
+@section('page')
+    <form method="POST" action="{{ route('commerce.storefront.checkout', $shop->public_id) }}" class="space-y-4">
+        @csrf
+        {{-- ⓘ যন্ত্রের ফাঁদ — মানুষ দেখেন না, পর্দা-পাঠকও না --}}
+        <div class="hidden" aria-hidden="true">
+            <label>Website <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::checkout.products') }}</h2>
+            @if ($lines === [])
+                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.empty') }}</p>
+            @else
+                <ul class="divide-y divide-(--color-border)">
+                    @foreach ($lines as $line)
+                        @php($product = $line['product'])
+                        @php($buyable = $line['state']->value !== 'sold_out')
+                        <li class="flex items-center justify-between gap-3 py-2">
+                            <div class="min-w-0">
+                                <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}</p>
+                                <p class="text-sm tabular-nums text-(--color-ink-muted)">
+                                    {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+                                    @if ($line['state']->value === 'low')
+                                        · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+                                    @elseif (! $buyable)
+                                        · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            @if ($buyable)
+                                <label class="flex items-center gap-2 text-sm">
+                                    <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
+                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="0" max="1000" step="1" inputmode="numeric"
+                                           class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
+                                </label>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.price_note') }}</p>
+            @endif
+        </section>
+
+        @if ($lines !== [])
+            <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="text-sm font-semibold">{{ __('commerce::checkout.your_details') }}</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <x-ui.field name="name" :label="__('commerce::checkout.name')" required maxlength="120" autocomplete="name" />
+                    <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" required maxlength="20" autocomplete="tel" inputmode="tel" />
+                </div>
+                <fieldset class="space-y-1">
+                    <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>
+                    @foreach ($fulfilments as $way)
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="radio" name="fulfilment" value="{{ $way }}" class="size-4" @checked(old('fulfilment', 'delivery') === $way)>
+                            {{ __('commerce::checkout.fulfilment.'.$way) }}
+                        </label>
+                    @endforeach
+                </fieldset>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" maxlength="500" autocomplete="street-address" />
+                    <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" maxlength="120" />
+                </div>
+                <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
+                <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
+            </section>
+        @endif
+    </form>
+@endsection

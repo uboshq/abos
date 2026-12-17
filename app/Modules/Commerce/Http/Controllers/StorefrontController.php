@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\WebBuyers;
+use App\Modules\Commerce\Support\Fulfilment;
+use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Inventory\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * খোলা দোকান — ক্রেতার এক পাতার চেকআউট আর পেমেন্ট লিংক (D2-২, 18 Dec 2026)।
+ *
+ * ⓘ লগইন নেই; দোকান আর কোম্পানি দরজা থেকে ([[OpensTheShopDoor]])। ক্রেতা ফোনে চেনা হন ([[WebBuyers]])।
+ * ⛔ এক ইঞ্জিন: অর্ডার [[OnlineOrders::place()]] দিয়ে, channel = web — দাম, মজুদ, ভ্যাট আর মাল ধরা সব বিক্রয়ের নিজের নিয়মে।
+ * ⛔ হার-সীমা রুটে (`throttle:commerce-checkout`); লুকোনো ফাঁদের ঘর (`website`) ভরা থাকলে কিছুই লেখা হয় না।
+ */
+final class StorefrontController extends Controller
+{
+    public function __construct(
+        private readonly ShopShelf $shelf,
+        private readonly OnlineOrders $orders,
+        private readonly WebBuyers $buyers,
+    ) {}
+
+    public function show(Request $request): View
+    {
+        $shop = $this->shop($request);
+
+        return view('commerce::storefront.show', [
+            'shop' => $shop,
+            'lines' => $this->onSale($shop),
+            'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
+        ]);
+    }
+
+    public function checkout(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+
+        // ⓘ যন্ত্রের ফর্ম-ভরা — মানুষ এই ঘর দেখেন না; চুপচাপ ফেরানো, কোনো সারি নয়
+        if (filled($request->input('website'))) {
+            return redirect()->route('commerce.storefront.show', $shop->public_id);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{9,20}$/'],
+            'fulfilment' => ['required', Rule::in([Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value])],
+            'ship_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
+            'ship_area' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'qty' => ['required', 'array', 'max:50'],
+            'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+        ]);
+
+        $lines = [];
+
+        foreach ($data['qty'] as $productId => $qty) {
+            $lines[] = ['product_id' => (int) $productId, 'qty' => (string) $qty];
+        }
+
+        // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
+        $order = DB::transaction(function () use ($shop, $data, $lines) {
+            $buyer = $this->buyers->forPhone($shop, $data['name'], $data['phone']);
+
+            return $this->orders->place($shop, [
+                'customer_id' => (int) $buyer->id,
+                'fulfilment' => $data['fulfilment'],
+                'channel' => 'web',
+                'ship_name' => $data['name'],
+                'ship_phone' => $data['phone'],
+                'ship_address' => $data['ship_address'] ?? null,
+                'ship_area' => $data['ship_area'] ?? null,
+                // ⓘ ওয়েবে দোকান থেকে নেওয়া মানে দোকানের নিজের শাখায়
+                'pickup_branch_id' => $data['fulfilment'] === Fulfilment::PICKUP->value ? (int) $shop->branch_id : null,
+                'note' => $data['note'] ?? null,
+            ], $lines);
+        });
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
+    }
+
+    public function pay(Request $request): View
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+
+        return view('commerce::storefront.pay', [
+            'shop' => $this->shop($request),
+            'order' => $order->load(['salesOrder.lines.product']),
+        ]);
+    }
+
+    private function shop(Request $request): Storefront
+    {
+        /** @var Storefront $shop */
+        $shop = $request->attributes->get('commerce_shop');
+
+        return $shop;
+    }
+
+    /**
+     * ⓘ প্রকাশিত, চালু পণ্য — বিক্রিতে থাকলে কেনা যায়; "শেষ" দেখানো দোকানের সুইচে ([[Storefront::$show_sold_out]])।
+     *
+     * @return list<array{product: Product, price: ?string, state: ShelfState}>
+     */
+    private function onSale(Storefront $shop): array
+    {
+        $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
+        $products = Product::query()->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
+        $shelf = $this->shelf->linesFor($shop, $products->all());
+        $out = [];
+
+        foreach ($products as $product) {
+            $line = $shelf[$product->id] ?? null;
+
+            if ($line === null || $line->price === null) {
+                continue;
+            }
+
+            $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
+
+            if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
+                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state];
+            }
+        }
+
+        return $out;
+    }
+}

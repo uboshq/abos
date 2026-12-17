@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property OnlineOrderStatus $status
  * @property Fulfilment $fulfilment
+ * @property string|null $pay_token
+ * @property string $payment_state
  */
 class OnlineOrder extends Model
 {
@@ -35,8 +37,11 @@ class OnlineOrder extends Model
     protected $fillable = [
         'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'status',
         'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
-        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'created_by',
+        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'created_by',
     ];
+
+    /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */
+    protected $hidden = ['pay_token'];
 
     protected function casts(): array
     {

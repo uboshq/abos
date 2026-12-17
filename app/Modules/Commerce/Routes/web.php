@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
+use App\Modules\Commerce\Http\Controllers\StorefrontController;
+use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,4 +41,16 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/ready', [OrderController::class, 'ready'])->name('order.ready');
     Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->name('order.hand_over');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
+    Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
+});
+
+/*
+ * ⭐ D2-২ (18 Dec 2026) — খোলা দোকান আর পেমেন্ট লিংক, লগইন ছাড়া।
+ * ⓘ কোম্পানি আসে ঠিকানা থেকে ([[OpensTheShopDoor]]); দোকান খোলা না থাকলে বা কমার্স বন্ধ থাকলে 404।
+ * ⛔ চেকআউটে আলাদা হার-সীমা (`commerce-checkout`: ফোন আর IP ধরে); পাতা দেখায় IP-তে মিনিটে ১২০।
+ */
+Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function () {
+    Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
+    Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
+    Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->name('pay.show');
 });
