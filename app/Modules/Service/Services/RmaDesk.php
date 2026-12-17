@@ -91,7 +91,12 @@ final class RmaDesk
     /** ⓘ ব্র্যান্ডের কাছে দাবির টাকা আর নিষ্পত্তি — খাতায় বসে না (আজ), কেবল লেখা আর তালিকা */
     public function claim(JobCard $job, ?string $amount, string $state, ?string $note, ?string $received = null): JobCard
     {
-        // ⭐ ফাঁক ৯৬ — যা এল তা দাবির বেশি নয়; "পাওয়া গেছে" মানে কিছু এসেছে
+        // ⭐ ফাঁক ৯৬ — যা এল তা দাবির বেশি নয়; "পাওয়া গেছে" মানে কিছু এসেছে; বাতিলে কিছু আসেনি (abos-64)
+        // ⓘ দাবির ঘর ফাঁকা থাকলে কাজে রাখা আগের দাবিই ধরা — মুছে যায় না
+        $amount ??= $job->claim_amount === null ? null : (string) $job->claim_amount;
+        if ($state === 'rejected') {
+            $received = null;
+        }
         if ($received !== null && ($amount === null || bccomp($received, $amount, 4) > 0)) {
             throw ValidationException::withMessages(['claim_received' => __('service::validation.claim_received_over')]);
         }

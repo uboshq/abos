@@ -48,7 +48,7 @@ class RmaController extends Controller implements HasMiddleware
     public function claims(Request $request): View
     {
         $state = (string) $request->query('state', 'open');
-        $jobs = JobCard::query()->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
+        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
             ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
@@ -60,11 +60,14 @@ class RmaController extends Controller implements HasMiddleware
      * ⭐ ফাঁক ৯৬ — দাবির টাকা মেলানো: মোট দাবি, এল, বাকি (খোলা দাবির), বাতিল; বাকির বয়স (০–৩০/৩১–৬০/৬১–৯০/৯০+ দিন)
      *   আর ব্র্যান্ড ধরে বাকি। ⓘ দেখার শাখার দেয়াল কাজের নিজের।
      *
-     * @return array{claimed: string, received: string, outstanding: string, rejected: string, ages: array<string, string>, brands: \Illuminate\Support\Collection<int, array{brand: string, outstanding: string, jobs: int}>}
+     *   ⓘ দাবি = এল + বাকি + মাফ + বাতিল (abos-64): "পাওয়া গেছে" দাবিতে যা আসেনি তা "মাফ"।
+     *
+     * @return array{claimed: string, received: string, outstanding: string, waived: string, rejected: string, ages: array<string, string>, brands: \Illuminate\Support\Collection<int, array{brand: string, outstanding: string, jobs: int}>}
      */
     public static function reconcile(): array
     {
-        $rows = JobCard::query()->whereNotNull('claim_state')->whereNotNull('claim_amount')
+        // ⓘ হেডারের শাখা মানে (abos-64)
+        $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->whereNotNull('claim_amount')
             ->get(['id', 'brand', 'claim_amount', 'claim_received', 'claim_state', 'claim_opened_on', 'received_at']);
         $sum = fn ($c, string $f) => (string) $c->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->{$f} ?? '0'), 4), '0');
         $due = fn (JobCard $j): string => bcsub((string) $j->claim_amount, (string) ($j->claim_received ?? '0'), 4);
@@ -77,8 +80,9 @@ class RmaController extends Controller implements HasMiddleware
         }
 
         return [
-            'claimed' => $sum($rows->where('claim_state', '!=', 'rejected'), 'claim_amount'),
-            'received' => $sum($rows, 'claim_received'),
+            'claimed' => $sum($rows, 'claim_amount'),
+            'received' => $sum($rows->where('claim_state', '!=', 'rejected'), 'claim_received'),
+            'waived' => (string) $rows->where('claim_state', 'settled')->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0'),
             'outstanding' => (string) $open->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0'),
             'rejected' => $sum($rows->where('claim_state', 'rejected'), 'claim_amount'),
             'ages' => $ages,
@@ -156,10 +160,10 @@ class RmaController extends Controller implements HasMiddleware
     public function claim(Request $request, JobCard $job, RmaDesk $desk): RedirectResponse
     {
         $data = $request->validate([
-            'claim_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'claim_amount' => ['nullable', 'regex:/^\d{1,7}(\.\d{1,4})?$/'], // ⓘ "1e3" নয় (abos-64)
             'claim_state' => ['required', Rule::in(JobCard::CLAIM_STATES)],
             'claim_note' => ['nullable', 'string', 'max:300'],
-            'claim_received' => ['nullable', 'numeric', 'min:0', 'max:9999999'], // ⭐ ফাঁক ৯৬
+            'claim_received' => ['nullable', 'regex:/^\d{1,7}(\.\d{1,4})?$/'], // ⭐ ফাঁক ৯৬
         ]);
         $desk->claim($job, isset($data['claim_amount']) ? (string) $data['claim_amount'] : null, $data['claim_state'], $data['claim_note'] ?? null,
             isset($data['claim_received']) ? (string) $data['claim_received'] : null);

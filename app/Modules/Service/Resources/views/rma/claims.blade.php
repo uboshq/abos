@@ -33,7 +33,7 @@
     {{-- ⭐ ফাঁক ৯৬ — দাবির টাকা মেলানো --}}
     <section data-boxed data-claim-recon class="mb-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-3">
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            @foreach (['claimed', 'received', 'outstanding', 'rejected'] as $k)
+            @foreach (['claimed', 'received', 'outstanding', 'waived', 'rejected'] as $k)
                 <dt class="text-(--color-ink-muted)">{{ __('service::field.claim_recon_is.'.$k) }}</dt>
                 <dd class="text-end tabular-nums">{{ \App\Core\Support\Money::format($recon[$k]) }}</dd>
             @endforeach

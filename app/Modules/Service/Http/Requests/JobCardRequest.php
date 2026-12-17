@@ -74,8 +74,9 @@ class JobCardRequest extends FormRequest
             'data_backup' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.data_consent', true) ? 'required' : 'nullable', Rule::in(JobCard::DATA_BACKUP)],
             // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
             // ⭐ ফাঁক ১০০ — জমার সময়ের ছবি (সেটিং `service.intake_photo_required` চালু হলে অন্তত একটা)
-            'intake_photos' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false) ? 'required' : 'nullable', 'array', 'max:6'],
-            'intake_photos.*' => ['image', 'max:10240'],
+            'intake_photos' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false) ? 'required' : 'nullable', 'array', 'max:4'],
+            // ⓘ কেবল এই চার ধরন (abos-64: .bmp-এ কাজ হয়ে ৫০০); ছবিপ্রতি ৪MB, চারটায় ১৬MB — সার্ভারের post_max_size এর ওপরে রাখতে হবে
+            'intake_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             // ⭐ ফাঁক ২০ — জমার সই (সেটিং `service.intake_signature` চালু হলে বাধ্যতামূলক)
             'intake_signature' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_signature', false) ? 'required' : 'nullable',
                 'required_with:preapproved_limit', // ⭐ ফাঁক ৬৬ — সীমা দিলে সই লাগবেই (abos-64)

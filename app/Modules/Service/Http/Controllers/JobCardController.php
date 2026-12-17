@@ -166,19 +166,23 @@ class JobCardController extends Controller implements HasMiddleware
 
     public function store(JobCardRequest $request, JobCardService $service): RedirectResponse
     {
-        $job = $service->receive($request->validatedWithChecks());
-
-        // ⭐ ফাঁক ১০০ — জমার ছবি কাজের কাগজে, নম্বরগুলো কাজে লেখা (হাতে দেওয়ার সময় মিলিয়ে দেখতে)
-        $files = array_values(array_filter((array) $request->file('intake_photos', [])));
-        if ($files !== []) {
-            $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
-            $module = (string) app(\App\Core\Engines\Drill\DrillResolver::class)->moduleFor(JobCard::drillSourceType());
-            $ids = [];
-            foreach ($files as $file) {
-                $ids[] = $engine->store(file: $file, module: $module, entity: JobCard::drillSourceType(), entityId: (int) $job->id)->id;
+        $data = $request->validatedWithChecks();
+        // ⭐ ফাঁক ১০০ — জমা আর ছবি এক লেনদেনে (abos-64): ছবি রাখা না গেলে কাজও হয় না, এতিম সারি থাকে না
+        $job = \Illuminate\Support\Facades\DB::transaction(function () use ($service, $data, $request): JobCard {
+            $job = $service->receive($data);
+            $files = array_values(array_filter((array) $request->file('intake_photos', [])));
+            if ($files !== []) {
+                $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
+                $module = (string) app(\App\Core\Engines\Drill\DrillResolver::class)->moduleFor(JobCard::drillSourceType());
+                $ids = [];
+                foreach ($files as $file) {
+                    $ids[] = $engine->store(file: $file, module: $module, entity: JobCard::drillSourceType(), entityId: (int) $job->id)->id;
+                }
+                $job->forceFill(['intake_photo_ids' => $ids])->save();
             }
-            $job->forceFill(['intake_photo_ids' => $ids])->save();
-        }
+
+            return $job;
+        });
 
         return redirect()->route('service.job.show', ['job' => $job->id])
             ->with('saved', __('service::message.received', ['no' => $job->document_no]));

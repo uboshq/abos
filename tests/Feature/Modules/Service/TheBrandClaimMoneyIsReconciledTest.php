@@ -40,6 +40,16 @@ final class TheBrandClaimMoneyIsReconciledTest extends TestCase
         $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1000', 'claim_state' => 'open', 'claim_received' => '1200'])->assertSessionHasErrors('claim_received');
         $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1000', 'claim_state' => 'settled'])->assertSessionHasErrors('claim_received');
         $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1000', 'claim_state' => 'open', 'claim_received' => '400'])->assertSessionHasNoErrors();
+        // ⓘ abos-64: "1e3" ঘরে ৫০০ নয়, ভুল দেখায়; দাবি ফাঁকা থাকলে রাখা দাবির সঙ্গে মেলে
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1e3', 'claim_state' => 'open'])->assertSessionHasErrors('claim_amount');
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_state' => 'open', 'claim_received' => '1e2'])->assertSessionHasErrors('claim_received');
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_state' => 'open', 'claim_received' => '1500'])->assertSessionHasErrors('claim_received');
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_state' => 'open', 'claim_received' => '400'])->assertSessionHasNoErrors();
+        $this->assertSame(0, bccomp((string) $a->fresh()->claim_amount, '1000', 2));
+        $back = $this->job('Acme');
+        $this->post(route('service.job.claim', ['job' => $back->id]), ['claim_amount' => '300', 'claim_state' => 'rejected', 'claim_received' => '100'])->assertSessionHasNoErrors();
+        $this->assertNull($back->fresh()->claim_received);
+        $back->forceFill(['claim_amount' => null, 'claim_state' => null])->save();
         $this->assertSame(now()->toDateString(), $a->fresh()->claim_opened_on->toDateString());
 
         $old = $this->job('Zeta');
@@ -48,11 +58,15 @@ final class TheBrandClaimMoneyIsReconciledTest extends TestCase
         $gone->forceFill(['claim_amount' => '300', 'claim_state' => 'rejected'])->save();
         $paid = $this->job('Acme');
         $paid->forceFill(['claim_amount' => '200', 'claim_received' => '200', 'claim_state' => 'settled'])->save();
+        $short = $this->job('Zeta');
+        $short->forceFill(['claim_amount' => '100', 'claim_received' => '60', 'claim_state' => 'settled'])->save();
 
         $r = RmaController::reconcile();
-        $this->assertSame(0, bccomp($r['claimed'], '1700', 2));
-        $this->assertSame(0, bccomp($r['received'], '600', 2));
+        // দাবি = এল + বাকি + মাফ + বাতিল
+        $this->assertSame(0, bccomp($r['claimed'], '2100', 2));
+        $this->assertSame(0, bccomp($r['received'], '660', 2));
         $this->assertSame(0, bccomp($r['outstanding'], '1100', 2));
+        $this->assertSame(0, bccomp($r['waived'], '40', 2));
         $this->assertSame(0, bccomp($r['rejected'], '300', 2));
         $this->assertSame(0, bccomp($r['ages']['0_30'], '600', 2));
         $this->assertSame(0, bccomp($r['ages']['61_90'], '500', 2));

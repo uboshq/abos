@@ -47,6 +47,11 @@ final class TheDropOffPhotosComeBackAtHandOverTest extends TestCase
         app(SettingsService::class)->set('service.intake_photo_required', true);
         $this->post(route('service.job.store'), $this->form(['customer_phone' => '01711000881']))->assertSessionHasErrors('intake_photos');
 
+        // ⓘ abos-64: অন্য ধরন (.bmp) ফেরত, কাজও তৈরি হয় না
+        $bmp = UploadedFile::fake()->create('scratch.bmp', 10, 'image/bmp');
+        $this->post(route('service.job.store'), $this->form(['customer_phone' => '01711000883', 'intake_photos' => [$bmp]]))->assertSessionHasErrors('intake_photos.0');
+        $this->assertFalse(JobCard::query()->where('customer_phone', '01711000883')->exists());
+
         $this->post(route('service.job.store'), $this->form(['customer_phone' => '01711000882', 'intake_photos' => [$this->png('front.png'), $this->png('back.png')]]))
             ->assertSessionHasNoErrors();
         $job = JobCard::query()->where('customer_phone', '01711000882')->firstOrFail();

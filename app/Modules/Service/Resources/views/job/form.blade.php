@@ -156,7 +156,7 @@
             {{-- ⭐ ফাঁক ১০০ — জমার সময়ের ছবি (দাগ-ফাটলের প্রমাণ) --}}
             @php($photoRequired = (bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false))
             <label for="intake_photos" class="mt-3 block text-sm font-medium">{{ __('service::field.intake_photos') }}@if ($photoRequired) <span aria-hidden="true">*</span>@endif</label>
-            <input id="intake_photos" type="file" name="intake_photos[]" accept="image/*" capture="environment" multiple data-intake-photos-input @required($photoRequired)
+            <input id="intake_photos" type="file" name="intake_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple data-intake-photos-input @required($photoRequired)
                    class="mt-1 block w-full text-sm">
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.intake_photos_hint') }}</p>
             @error('intake_photos')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
