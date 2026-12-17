@@ -69,4 +69,6 @@ return [
     'photo_kept' => 'Photo kept with the job.',
     'part_asked' => 'Part needed: :part × :qty',
     'part_asked_saved' => 'Part asked for — the desk has been told.',
+    'used_saved' => 'Parts actually used are kept — the bill follows them.',
+    'batch_received' => ':count devices received together.',
 ];
