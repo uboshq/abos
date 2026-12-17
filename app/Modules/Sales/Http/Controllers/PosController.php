@@ -577,6 +577,8 @@ class PosController extends Controller implements HasMiddleware
         }
 
         $this->guardCompanyBill($data);
+        // ⛔ নিয়ন্ত্রিত ওষুধ প্রেসক্রিপশন ছাড়া নয় — ফার্মেসি-ধরনে `batch_guard` চালু থাকলে ([[CounterRx]])
+        app(\App\Modules\Sales\Services\CounterRx::class)->assertPrescribed($data['lines'], $request);
         $result = $this->pos->checkout($data, $data['lines']);
         $this->keepBilledFor($result['invoice'], $data);
         $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));

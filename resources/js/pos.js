@@ -499,6 +499,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         init() {
             this.restoreCart();
+            // ⓘ ফেরা বা তোলা বিলের সারিরও ব্যাচ/মেয়াদ
+            if (this.features.batch_guard) this.lines.forEach((l) => this.loadBatches(l.id));
             this.tick();
             setInterval(() => this.tick(), 30000);
             // ⓘ কাউন্টার ঠিক জানালার বাকি উচ্চতায় — উপরে নোটিশের পট্টি থাকলেও নিচের বোতামের সারি কাটে না
@@ -1483,7 +1485,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /*
          * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
-         *   কেবল জানায়; পরিশোধ আটকানো ব্যাচ-পাহারার কাজ (১৪, `batch_guard`)।
+         *   পাহারা ব্যাচ-পাহারার (১৪, `batch_guard`, [[rxNeeded]])।
          */
         rxDoctor: '',
         rxPhoto: false,
@@ -1499,16 +1501,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.rxPhoto ? this.rxPhotoName : (texts.rxPhoto || '');
         },
 
-        get hasRx() {
-            return String(this.rxDoctor).trim() !== '' || this.rxPhoto;
+        /** ⓘ ব্যাচ-পাহারা (১৪, [[rxGiven]]) এই নামেই পড়ে — ডাক্তারের ঘর আর ছবির ঘর এখানে */
+        get rx() {
+            return { doctor: this.rxDoctor, photo: this.rxPhoto };
         },
 
-        get rxNeeded() {
-            return this.features.doctor && ! this.hasRx && this.lines.some((l) => {
-                const p = this.catalogue.find((c) => String(c.id) === String(l.id));
-
-                return p && p.rx;
-            });
+        set rx(value) {
+            this.rxDoctor = String((value && value.doctor) || '');
+            this.rxPhoto = !! (value && value.photo);
         },
 
         /*
@@ -1771,12 +1771,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     batch: product.batch ?? null,
                     expiry: product.expiry ?? null,
 
+                    // ⭐ ওষুধ (ফার্মেসি-ধরন): নিয়ন্ত্রিত ওষুধ আর এক পাতায় কয়টা — স্ক্যানের উত্তরে না থাকলে তালিকার পণ্য থেকে
+                    rx: !! (product.rx ?? this.catalogueItem(product.id).rx),
+                    pack: Math.max(0, Math.floor(Number(product.pack ?? this.catalogueItem(product.id).pack) || 0)),
+                    byPack: false,
+
                     // ⭐ নম্বর-রাখা পণ্য: পিসগুলো (Alt+I বা স্ক্যানে) আর ওয়ারেন্টির মাস — নম্বর বাকি থাকলে পরিশোধ বন্ধ
                     serial: !! product.serial,
                     serials: piece ? [piece] : [],
                     warranty: '',
                 });
             }
+
+            if (this.features.batch_guard) this.loadBatches(product.id);
 
             this.term = '';
             this.cursor = 0;
@@ -1893,7 +1900,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** − : এক কম; নম্বর-রাখা সারিতে শেষ বাছা পিসও ছাড়ে, যাতে পিস আর পরিমাণ সমান থাকে */
         less(line) {
-            line.qty = Math.max(1, (Number(line.qty) || 1) - 1);
+            const step = this.qtyStep(line);
+            line.qty = Math.max(step, (Number(line.qty) || step) - step);
 
             if (line.serial && (line.serials || []).length > line.qty) line.serials.splice(line.qty);
         },
@@ -1906,7 +1914,103 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            line.qty = (Number(line.qty) || 0) + 1;
+            line.qty = (Number(line.qty) || 0) + this.qtyStep(line);
+        },
+
+        /*
+         * ⭐ ওষুধের দোকান — ব্যাচ/মেয়াদ, নিয়ন্ত্রিত ওষুধ, পাতা/খুচরা (Abos CO, ১৮ ডিসেম্বর ২০২৬; মালিকের অ্যাপোলো তালিকার ১৪ আর ১৬)।
+         * ⓘ সব কেবল ফার্মেসি-ধরনের কাউন্টারে, নিজের সুইচে ([[CounterFeatures]]: `batch_guard`, `loose`); বন্ধ থাকলে কিছুই আঁকে না।
+         * ⓘ পরিমাণ সবসময় পিসে — দাম আর মজুদ পিসে গোনা; "পাতা" কেবল +/− এক পাতা করে বাড়ায়-কমায় আর কত পাতা কত পিস বলে।
+         */
+        batchInfo: {},
+        rxBlock: false,
+
+        catalogueItem(id) {
+            return (this.catalogue || []).find((p) => p.id === id) || {};
+        },
+
+        /** FEFO ক্রমে এই গুদামের ব্যাচ — একবার আনা, পণ্য ধরে রাখা ([[CounterBatchController]]) */
+        async loadBatches(id) {
+            if (! this.features.batch_guard || ! urls.batches || this.batchInfo[id]) return;
+            this.batchInfo[id] = { list: [], expired: '0', loading: true };
+            const wh = document.querySelector('#pos-billform [name=warehouse_id]');
+            try {
+                const response = await fetch(urls.batches + '?product_id=' + encodeURIComponent(id) + (wh && wh.value ? '&warehouse_id=' + encodeURIComponent(wh.value) : ''),
+                    { headers: { 'Accept': 'application/json' } });
+                const got = response.ok ? await response.json() : null;
+                this.batchInfo[id] = { list: (got && got.list) || [], expired: String((got && got.expired) || '0'), loading: false };
+            } catch {
+                // নেট গেলে কাউন্টার থামে না — ব্যাচ কেবল দেখা যায় না; বিল পাকা হওয়ার সময় সার্ভার একই FEFO ক্রমে লট ধরে
+                delete this.batchInfo[id];
+            }
+        },
+
+        /** সারির নিচের লেখা — "ব্যাচ B12 · মেয়াদ 03/2027" (+ পরের ব্যাচ), নাহলে মেয়াদ পেরোনো / ব্যাচে মাল নেই */
+        batchNote(line) {
+            const info = this.features.batch_guard ? this.batchInfo[line.id] : null;
+            if (! info || info.loading) return '';
+            if (info.list.length === 0) {
+                return Number(info.expired) > 0 ? (texts.batchExpired || '') : (texts.batchNone || '');
+            }
+            const first = info.list[0];
+            let note = (texts.batchLine || ':no · :exp').replace(':no', first.no).replace(':exp', first.expiry || '—');
+            if ((Number(line.qty) || 0) > Number(first.qty) && info.list[1]) {
+                note += (texts.batchNext || ' + :no').replace(':no', info.list[1].no);
+            }
+
+            return note;
+        },
+
+        /** ⛔ লাল = বেচা যাবে না (ব্যাচে মাল নেই); হলুদ = ৯০ দিনের মধ্যে মেয়াদ শেষ */
+        batchClass(line) {
+            const info = this.batchInfo[line.id];
+            if (! info || info.loading) return '';
+            if (info.list.length === 0) return 'is-bad';
+            const days = info.list[0].days;
+
+            return days !== null && days !== undefined && Number(days) <= 90 ? 'is-soon' : '';
+        },
+
+        /** পাতা বাছা থাকলে +/− এক পাতা (pack পিস), নাহলে এক পিস */
+        qtyStep(line) {
+            return this.features.loose && line.byPack && Number(line.pack) > 1 ? Number(line.pack) : 1;
+        },
+
+        hasPack(line) {
+            return !! this.features.loose && Number(line.pack) > 1 && ! line.serial && ! line.weighed;
+        },
+
+        setPack(line, on) {
+            line.byPack = !! on;
+            // ⓘ পাতায় গেলে পরিমাণ পুরো পাতায় ওঠে (৩ পিস → ১ পাতা = ১০ পিস) — খুচরা থেকে পাতায় যাওয়ার মানেই সেটা
+            if (on) {
+                const pack = Number(line.pack);
+                line.qty = Math.max(1, Math.ceil((Number(line.qty) || 1) / pack)) * pack;
+            }
+        },
+
+        isPack(line, on) {
+            return !! line.byPack === !! on;
+        },
+
+        /** "= ২ পাতা ৩ পিস" — পরিমাণ পিসে, তাই দেখানোটা ভাগ করে */
+        packText(line) {
+            const pack = Number(line.pack);
+            const qty = Math.max(0, Math.floor(Number(line.qty) || 0));
+            if (! (pack > 1)) return '';
+
+            return (texts.packText || ':s · :p').replace(':s', String(Math.floor(qty / pack))).replace(':p', String(qty % pack));
+        },
+
+        /** প্রেসক্রিপশন আছে কি — ডাক্তারের নাম বা ছবি (ঘরগুলো কাউন্টারের প্রেসক্রিপশন অংশের, তালিকার ১২) */
+        get rxGiven() {
+            const rx = this.rx || {};
+
+            return String(rx.doctor || '').trim() !== '' || !! rx.photo;
+        },
+
+        get rxNeeded() {
+            return !! this.features.batch_guard && this.lines.some((l) => l.rx) && ! this.rxGiven;
         },
 
         // ── ২খ · সারি সম্পাদনা (মালিকের ok করা নমুনা s2b) ──
@@ -2944,6 +3048,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
                 return;
             }
+
+            // ⛔ নিয়ন্ত্রিত ওষুধ — প্রেসক্রিপশন ছাড়া পরিশোধ বন্ধ (সার্ভারেও [[CounterRx]])
+            this.rxBlock = this.rxNeeded;
+            if (this.rxBlock) return;
 
             if (String(this.paid).trim() === '' && this.tender !== 'credit') {
                 this.paid = this.total.toFixed(2);
