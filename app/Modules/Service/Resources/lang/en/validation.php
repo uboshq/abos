@@ -135,4 +135,16 @@ return [
     'contract_not_renewable' => 'Only an active (or expired) contract not already renewed can be renewed.',
     'helper_not_allowed' => 'This technician cannot be a helper — inactive, the lead technician, the job is closed, or five helpers already.',
     'diag_incomplete' => 'Give a result for every line of the diagnosis checklist.',
+    // ⭐ Gap 109
+    'package_inactive' => 'This package is switched off.',
+    'package_discount_range' => 'The discount is between zero and the list price.',
+    'package_customer_branch' => 'This customer belongs to no branch.',
+    'package_job_closed' => 'A package is used only on an open job that is not billed yet.',
+    'package_other_customer' => 'This package belongs to another customer — a package works only for the customer who bought it, in that branch.',
+    'package_not_usable' => 'This package has no time left, is used up or is past its date.',
+    'package_line' => 'Pick a line of this job (not a part the customer brought).',
+    'package_line_not_covered' => 'This package does not cover that line.',
+    'package_one_at_a_time' => 'One use covers one — the line must be for one.',
+    'package_line_taken' => 'That line is already paid by a package.',
+    'package_use_fixed' => 'The job is billed — this use can no longer be undone.',
 ];

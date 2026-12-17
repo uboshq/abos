@@ -35,4 +35,5 @@ return [
     'csat' => 'গ্রাহকের মতামত',
     'timesheet' => 'টাইমশিট',
     'recalls' => 'রিকল SMS',
+    'packages' => 'সার্ভিস প্যাকেজ',
 ];

@@ -35,4 +35,5 @@ return [
     'csat' => 'Customer feedback',
     'timesheet' => 'Timesheet',
     'recalls' => 'Recall SMS',
+    'packages' => 'Service packages',
 ];

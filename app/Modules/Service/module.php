@@ -61,6 +61,8 @@ $menu = [
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
         // ⭐ S6 — সেবা চুক্তি আর বাড়তি ওয়ারেন্টি
         ['label' => 'service::menu.contracts', 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],
+        // ⭐ ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ
+        ['label' => 'service::menu.packages', 'icon' => 'wallet', 'route' => 'service.package.index', 'permission' => 'service.job.view'],
         // ⭐ S6 ধাপ ৩ — মাঠের সেবা (দিনের তালিকা; টেকনিশিয়ান নিজেরটা)
         ['label' => 'service::menu.field_service', 'icon' => 'globe', 'route' => 'service.field.index', 'permission' => 'service.job.view'],
         // ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার
@@ -142,6 +144,23 @@ return [
         'service.part_return',
         // ⭐ ফাঁক ১০৮ — মডেল/সিরিয়াল ধরে গ্রাহকদের রিকল/প্রচারের SMS
         'service.recall.send',
+        // ⭐ ফাঁক ১০৯ — প্যাকেজ বানানো/দাম; গ্রাহকের কাছে বিক্রি (ছাড় থাকলে সইয়ে)
+        'service.package.manage',
+        'service.package.sell',
+    ],
+
+    /* ⭐ ফাঁক ১০৯ — ছাড়সহ প্যাকেজ বিক্রি সইয়ে ([[PackageDesk::sell()]]) */
+    'approvals' => [
+        'package_discount' => 'service::field.package_approval_action',
+    ],
+
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Service\Listeners\ActivateTheSignedPackage::class],
+    ],
+
+    /* ⭐ গ্রাহকের পাতায় চালু প্যাকেজ আর কয়বার বাকি ([[ServiceFacts]]) */
+    'facts' => [
+        \App\Modules\Service\Panels\ServiceFacts::class,
     ],
 
     /*
@@ -152,10 +171,10 @@ return [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
             'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage', 'service.recall.send',
-            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return'],
+            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return', 'service.package.manage', 'service.package.sell'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
-            'service.logistics.manage', 'service.field.manage'],
+            'service.logistics.manage', 'service.field.manage', 'service.package.sell'],
         'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
     ],
 
