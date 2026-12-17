@@ -26,6 +26,9 @@ class MemberTier extends Model
      *
      * @var list<array<string, mixed>>
      */
+    /** ⓘ রং না বাছলে — পর্দায় হাতে লেখা রং নিষেধ ([[EveryScreenObeysTheThemeTest]]), তাই এখানে। */
+    public const DEFAULT_COLOUR = '#94a3b8';
+
     public const DEFAULTS = [
         ['code' => 'REGULAR', 'name_bn' => 'সাধারণ', 'name_en' => 'Regular', 'min_spend' => 0, 'points_multiplier' => 1, 'colour' => '#cbd5e1', 'sort' => 1],
         ['code' => 'SILVER', 'name_bn' => 'সিলভার', 'name_en' => 'Silver', 'min_spend' => 50000, 'points_multiplier' => 1.5, 'colour' => '#94a3b8', 'sort' => 2],
@@ -40,6 +43,11 @@ class MemberTier extends Model
     protected function casts(): array
     {
         return ['min_spend' => 'decimal:4', 'points_multiplier' => 'decimal:2', 'discount_percent' => 'decimal:2', 'sort' => 'integer', 'is_active' => 'boolean'];
+    }
+
+    public function swatch(): string
+    {
+        return filled($this->colour) ? (string) $this->colour : self::DEFAULT_COLOUR;
     }
 
     public function name(): string

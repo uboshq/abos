@@ -23,29 +23,29 @@
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-efd-devices>
             <h2 class="mb-3 font-semibold">{{ __('pos::efd.devices_h') }}</h2>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="text-left text-(--color-ink-muted)">
                         <tr>
-                            <th class="p-2">{{ __('pos::efd.device_no') }}</th>
-                            <th class="p-2">{{ __('pos::efd.name') }}</th>
-                            <th class="p-2">{{ __('pos::efd.branch') }}</th>
-                            <th class="p-2">{{ __('pos::efd.till') }}</th>
-                            <th class="p-2">{{ __('pos::efd.driver') }}</th>
-                            <th class="p-2">{{ __('pos::efd.active') }}</th>
-                            @if ($canManage)<th class="p-2"></th>@endif
+                            <th>{{ __('pos::efd.device_no') }}</th>
+                            <th>{{ __('pos::efd.name') }}</th>
+                            <th>{{ __('pos::efd.branch') }}</th>
+                            <th>{{ __('pos::efd.till') }}</th>
+                            <th>{{ __('pos::efd.driver') }}</th>
+                            <th>{{ __('pos::efd.active') }}</th>
+                            @if ($canManage)<th></th>@endif
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($devices as $d)
                             <tr class="border-t border-(--color-border)" data-efd-device="{{ $d->device_no }}">
-                                <td class="p-2 font-semibold tabular-nums">{{ $d->device_no }}</td>
-                                <td class="p-2">{{ $d->name }}</td>
-                                <td class="p-2">{{ $d->branch?->name() }}</td>
-                                <td class="p-2">{{ $d->till?->name() ?? __('pos::efd.whole_branch') }}</td>
-                                <td class="p-2">{{ __('pos::efd.driver_'.$d->driver) }}</td>
-                                <td class="p-2">{{ $d->is_active ? '✓' : '—' }}</td>
+                                <td class="font-semibold tabular-nums">{{ $d->device_no }}</td>
+                                <td>{{ $d->name }}</td>
+                                <td>{{ $d->branch?->name() }}</td>
+                                <td>{{ $d->till?->name() ?? __('pos::efd.whole_branch') }}</td>
+                                <td>{{ __('pos::efd.driver_'.$d->driver) }}</td>
+                                <td>{{ $d->is_active ? '✓' : '—' }}</td>
                                 @if ($canManage)
-                                    <td class="p-2">
+                                    <td>
                                         <form method="POST" action="{{ route('pos.efd_link.toggle', $d->id) }}">
                                             @csrf
                                             <x-ui.button type="submit">{{ __($d->is_active ? 'pos::efd.turn_off' : 'pos::efd.turn_on') }}</x-ui.button>
@@ -107,28 +107,28 @@
                 </nav>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="text-left text-(--color-ink-muted)">
                         <tr>
-                            <th class="p-2">{{ __('pos::efd.bill') }}</th>
-                            <th class="p-2">{{ __('pos::efd.date') }}</th>
-                            <th class="p-2 text-right">{{ __('pos::efd.amount') }}</th>
-                            <th class="p-2">{{ __('pos::efd.device') }}</th>
-                            <th class="p-2">{{ __('pos::efd.status') }}</th>
-                            <th class="p-2 text-right">{{ __('pos::efd.attempts') }}</th>
-                            <th class="p-2">{{ __('pos::efd.efd_no') }}</th>
+                            <th>{{ __('pos::efd.bill') }}</th>
+                            <th>{{ __('pos::efd.date') }}</th>
+                            <th class="text-right">{{ __('pos::efd.amount') }}</th>
+                            <th>{{ __('pos::efd.device') }}</th>
+                            <th>{{ __('pos::efd.status') }}</th>
+                            <th class="text-right">{{ __('pos::efd.attempts') }}</th>
+                            <th>{{ __('pos::efd.efd_no') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($sends as $s)
                             <tr class="border-t border-(--color-border) align-top" data-efd-send="{{ $s->status }}">
-                                <td class="p-2 tabular-nums">{{ $s->invoice?->document_no }}</td>
-                                <td class="p-2 tabular-nums">{{ $s->invoice?->trx_date?->format('d-m-Y') }}</td>
-                                <td class="p-2 text-right tabular-nums">{{ $money($s->invoice?->total ?? 0) }}</td>
-                                <td class="p-2 tabular-nums">{{ $s->device?->device_no }}</td>
-                                <td class="p-2 {{ $s->status === 'failed' ? 'text-(--color-danger)' : '' }}">{{ __('pos::efd.status_'.$s->status) }}@if ($s->error)<br><span class="text-xs">{{ $s->error }}</span>@endif</td>
-                                <td class="p-2 text-right tabular-nums">{{ $s->attempts }}</td>
-                                <td class="p-2">
+                                <td class="tabular-nums">{{ $s->invoice?->document_no }}</td>
+                                <td class="tabular-nums">{{ $s->invoice?->trx_date?->format('d-m-Y') }}</td>
+                                <td class="text-right tabular-nums">{{ $money($s->invoice?->total ?? 0) }}</td>
+                                <td class="tabular-nums">{{ $s->device?->device_no }}</td>
+                                <td class="{{ $s->status === 'failed' ? 'text-(--color-danger)' : '' }}">{{ __('pos::efd.status_'.$s->status) }}@if ($s->error)<br><span class="text-xs">{{ $s->error }}</span>@endif</td>
+                                <td class="text-right tabular-nums">{{ $s->attempts }}</td>
+                                <td>
                                     @if ($s->status === 'sent')
                                         <span class="font-semibold tabular-nums">{{ $s->efd_no }}</span>
                                     @elseif ($canManage)

@@ -93,4 +93,23 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
      * সরানো মানে রেস্তোরাঁর নিজের একটা রিপোর্ট-দরজা লাগে।
      */
     Route::get('/reports/{slug}', [RestaurantReportController::class, 'show'])->name('report.show');
+
+    // ⭐ টেবিল ও মেঝে, মেনু কার্ড — "শীঘ্রই" থেকে আসল পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬)
+    Route::prefix('tables')->name('table.')->group(function () {
+        Route::get('/', [\App\Modules\Restaurant\Http\Controllers\TableController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Restaurant\Http\Controllers\TableController::class, 'store'])->name('store');
+        Route::put('/{table}', [\App\Modules\Restaurant\Http\Controllers\TableController::class, 'update'])->whereNumber('table')->name('update');
+        Route::post('/{table}/cleaned', [\App\Modules\Restaurant\Http\Controllers\TableController::class, 'cleaned'])->whereNumber('table')->name('cleaned');
+    });
+
+    Route::prefix('menu-cards')->name('card.')->group(function () {
+        Route::get('/', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'store'])->name('store');
+        Route::get('/{card}', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'show'])->whereNumber('card')->name('show');
+        Route::put('/{card}', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'update'])->whereNumber('card')->name('update');
+        Route::post('/{card}/items', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'addItem'])->whereNumber('card')->name('item.add');
+        Route::put('/items/{item}', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'updateItem'])->whereNumber('item')->name('item.update');
+        Route::delete('/items/{item}', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'removeItem'])->whereNumber('item')->name('item.remove');
+        Route::post('/items/{item}/availability', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'availability'])->whereNumber('item')->name('item.availability');
+    });
 });

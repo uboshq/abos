@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Restaurant\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Models\Branch;
+use App\Modules\Restaurant\Models\DiningTable;
+use App\Modules\Restaurant\Services\FloorBoard;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ রেস্টুরেন্ট › টেবিল ও মেঝে (১৭ ডিসেম্বর ২০২৬) — এলাকা ধরে টেবিল, আসন, আকার, চালু/বন্ধ, "পরিষ্কার হলো"।
+ * ⛔ দেখা `restaurant.view`; সাজানো `restaurant.table.manage`; "পরিষ্কার হলো" সার্ভিসের লোকও চাপেন (`restaurant.order.manage`)।
+ */
+final class TableController implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:restaurant.view'),
+            new Middleware('can:restaurant.table.manage', only: ['store', 'update']),
+            new Middleware('can:restaurant.order.manage', only: ['cleaned']),
+        ];
+    }
+
+    public function index(Request $request, FloorBoard $floor): View
+    {
+        $branchId = (int) ($request->query('branch') ?: CompanyContext::branchId());
+
+        return view('restaurant::tables.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'branches' => Branch::query()->where('company_id', CompanyContext::id())->orderBy('id')->get(),
+            'branchId' => $branchId,
+            'tables' => DiningTable::query()->where('branch_id', $branchId)->orderBy('area')->orderBy('sort')->orderBy('code')->get(),
+            'states' => $floor->statesFor($branchId),
+            'shapes' => DiningTable::SHAPES,
+            'canManage' => (bool) $request->user()?->can('restaurant.table.manage'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request, null);
+        DiningTable::query()->create($data + ['company_id' => CompanyContext::id(), 'is_active' => true]);
+
+        return redirect()->route('restaurant.table.index', ['branch' => $data['branch_id']])->with('status', __('restaurant::tables.saved'));
+    }
+
+    public function update(Request $request, int $table): RedirectResponse
+    {
+        $row = DiningTable::query()->findOrFail($table);
+        $data = $this->validated($request, $row);
+        $row->update($data + ['is_active' => $request->boolean('is_active')]);
+
+        return redirect()->route('restaurant.table.index', ['branch' => $row->branch_id])->with('status', __('restaurant::tables.saved'));
+    }
+
+    public function cleaned(int $table): RedirectResponse
+    {
+        DiningTable::query()->findOrFail($table)->update(['needs_cleaning' => false]);
+
+        return back()->with('status', __('restaurant::tables.cleaned'));
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?DiningTable $row): array
+    {
+        $companyId = CompanyContext::id();
+        $branchId = $row?->branch_id ?? (int) $request->input('branch_id');
+
+        $data = $request->validate([
+            'branch_id' => [$row ? 'nullable' : 'required', 'integer', Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'code' => ['required', 'string', 'max:20',
+                Rule::unique('rest_tables', 'code')->where('company_id', $companyId)->where('branch_id', $branchId)->ignore($row?->id)],
+            'area' => ['nullable', 'string', 'max:40'],
+            'seats' => ['required', 'integer', 'min:1', 'max:99'],
+            'shape' => ['required', Rule::in(DiningTable::SHAPES)],
+            'sort' => ['nullable', 'integer', 'min:0', 'max:9999'],
+        ]);
+
+        return ['branch_id' => $branchId, 'code' => trim((string) $data['code']), 'area' => filled($data['area'] ?? null) ? trim((string) $data['area']) : null,
+            'seats' => (int) $data['seats'], 'shape' => (string) $data['shape'], 'sort' => (int) ($data['sort'] ?? 0)];
+    }
+}
