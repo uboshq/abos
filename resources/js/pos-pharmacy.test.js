@@ -12,7 +12,7 @@ const counter = (features = { batch_guard: true, loose: true }) => {
     const c = pos([NAPA, SED], 0, [], true, [], false, {
         features,
         urls: {},
-        texts: { batchLine: 'ব্যাচ :no · মেয়াদ :exp', batchNext: ' + পরের ব্যাচ :no', batchExpired: 'মেয়াদ পেরোনো', batchNone: 'নেই', packText: '= :s পাতা :p পিস' },
+        texts: { batchLine: 'ব্যাচ :no · মেয়াদ :exp', batchNext: ' + পরের ব্যাচ :no', batchExpired: 'মেয়াদ পেরোনো', packEq: '= :v', packStrips: ':s পাতা', packPcs: ':p পিস' },
     })
     c.$nextTick = (fn) => fn()
     c.catalogue = [NAPA, SED]
@@ -34,6 +34,9 @@ describe('pharmacy counter', () => {
         expect(c.batchNote(line)).toBe('ব্যাচ A1 · মেয়াদ 02/2027 + পরের ব্যাচ B2')
         c.batchInfo[3] = { list: [], expired: '12', loading: false }
         expect([c.batchNote(line), c.batchClass(line)]).toEqual(['মেয়াদ পেরোনো', 'is-bad'])
+        // ⛔ লটহীন পণ্য বা লট ছাড়া ঢোকা মজুদ — কিছুই নয়, লাল তো নয়ই (mgo ডেমো, ১৮ ডিসেম্বর ২০২৬)
+        c.batchInfo[3] = { list: [], expired: '0', loading: false }
+        expect([c.batchNote(line), c.batchClass(line)]).toEqual(['', ''])
     })
 
     it('a scheduled drug stops F9 until a doctor or a photo is given', () => {
@@ -59,10 +62,12 @@ describe('pharmacy counter', () => {
         c.setPack(line, true)
         expect(line.qty).toBe(10)
         c.more(line, 0)
-        expect([line.qty, c.packText(line)]).toEqual([20, '= 2 পাতা 0 পিস'])
+        expect([line.qty, c.packText(line)]).toEqual([20, '= 2 পাতা'])
         c.setPack(line, false)
         c.less(line)
         expect([line.qty, c.packText(line)]).toEqual([19, '= 1 পাতা 9 পিস'])
+        line.qty = 1
+        expect(c.packText(line)).toBe('1 পিস')
     })
 
     it('with the switches off nothing shows and nothing blocks', () => {

@@ -2030,12 +2030,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
         },
 
-        /** সারির নিচের লেখা — "ব্যাচ B12 · মেয়াদ 03/2027" (+ পরের ব্যাচ), নাহলে মেয়াদ পেরোনো / ব্যাচে মাল নেই */
+        /*
+         * সারির নিচের লেখা — "ব্যাচ B12 · মেয়াদ 03/2027" (+ পরের ব্যাচ), নাহলে লাল "মেয়াদ পেরোনো"।
+         * ⛔ লাল কেবল যখন সত্যিই শুধু মেয়াদ-পেরোনো মাল — লটহীন পণ্য বা লট ছাড়া ঢোকা মজুদে কিছুই নয়
+         *   (CO, mgo ডেমো ১৮ ডিসেম্বর ২০২৬: চানাচুর/টোস্টের প্রতি সারিতে লাল "কোনো ব্যাচে মজুদ নেই" আসছিল)।
+         */
         batchNote(line) {
             const info = this.features.batch_guard ? this.batchInfo[line.id] : null;
             if (! info || info.loading) return '';
             if (info.list.length === 0) {
-                return Number(info.expired) > 0 ? (texts.batchExpired || '') : (texts.batchNone || '');
+                return Number(info.expired) > 0 ? (texts.batchExpired || '') : '';
             }
             const first = info.list[0];
             let note = (texts.batchLine || ':no · :exp').replace(':no', first.no).replace(':exp', first.expiry || '—');
@@ -2050,7 +2054,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         batchClass(line) {
             const info = this.batchInfo[line.id];
             if (! info || info.loading) return '';
-            if (info.list.length === 0) return 'is-bad';
+            if (info.list.length === 0) return Number(info.expired) > 0 ? 'is-bad' : '';
             const days = info.list[0].days;
 
             return days !== null && days !== undefined && Number(days) <= 90 ? 'is-soon' : '';
@@ -2078,13 +2082,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return !! line.byPack === !! on;
         },
 
-        /** "= ২ পাতা ৩ পিস" — পরিমাণ পিসে, তাই দেখানোটা ভাগ করে */
+        /** "= ২ পাতা ৩ পিস" — পরিমাণ পিসে, তাই দেখানোটা ভাগ করে; শূন্য অংশ লেখা হয় না ("১ পিস", "২ পাতা") */
         packText(line) {
             const pack = Number(line.pack);
             const qty = Math.max(0, Math.floor(Number(line.qty) || 0));
-            if (! (pack > 1)) return '';
+            if (! (pack > 1) || qty === 0) return '';
+            const strips = Math.floor(qty / pack);
+            const pcs = qty % pack;
+            const parts = [];
+            if (strips > 0) parts.push((texts.packStrips || ':s').replace(':s', String(strips)));
+            if (pcs > 0) parts.push((texts.packPcs || ':p').replace(':p', String(pcs)));
 
-            return (texts.packText || ':s · :p').replace(':s', String(Math.floor(qty / pack))).replace(':p', String(qty % pack));
+            // ⓘ পাতা পুরো না হলে কেবল "১ পিস" — সমান চিহ্ন তখন বাড়তি (CO, ১৮ ডিসেম্বর ২০২৬)
+            return strips === 0 ? parts.join(' ') : (texts.packEq || '= :v').replace(':v', parts.join(' '));
         },
 
         /** প্রেসক্রিপশন আছে কি — ডাক্তারের নাম বা ছবি (ঘরগুলো কাউন্টারের প্রেসক্রিপশন অংশের, তালিকার ১২) */
