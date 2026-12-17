@@ -56,24 +56,29 @@
     <div class="pos-f3">
         <span class="pos-flabel" x-text="tradeChecksText"></span>
         <div class="pos-checks">
-            @foreach (['screen', 'body', 'camera', 'charging'] as $ck)
-                <div class="pos-ck">{{ __('sales::counter.swap_ck_'.$ck) }}
-                    <span class="pos-ans">
-                        <button type="button" class="is-y" @click="setCheck('{{ $ck }}', 'ok')" :aria-pressed="checkPressed('{{ $ck }}', 'ok')">{{ __('sales::counter.swap_ans_ok') }}</button>
-                        <button type="button" class="is-n" @click="setCheck('{{ $ck }}', 'issue')" :aria-pressed="checkPressed('{{ $ck }}', 'issue')">{{ __('sales::counter.swap_ans_issue') }}</button>
-                    </span>
-                </div>
+            {{-- ⓘ নমুনার ক্রম: পর্দা · বডি / ব্যাটারি · ক্যামেরা / চার্জিং · বাক্স --}}
+            @foreach (['screen', 'body', 'battery', 'camera', 'charging', 'box'] as $ck)
+                @if ($ck === 'battery')
+                    <label class="pos-ck">{{ __('sales::counter.swap_ck_battery') }}
+                        <span class="pos-ans"><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="tradeChecks.battery" class="tabular-nums" aria-label="{{ __('sales::counter.swap_ck_battery') }}"><i>%</i></span>
+                    </label>
+                @elseif ($ck === 'box')
+                    <div class="pos-ck">{{ __('sales::counter.swap_ck_box') }}
+                        <span class="pos-ans">
+                            <button type="button" class="is-y" @click="setCheck('box', 'full')" :aria-pressed="checkPressed('box', 'full')">{{ __('sales::counter.swap_box_full') }}</button>
+                            <button type="button" class="is-n" @click="setCheck('box', 'box')" :aria-pressed="checkPressed('box', 'box')">{{ __('sales::counter.swap_box_box') }}</button>
+                            <button type="button" class="is-n" @click="setCheck('box', 'none')" :aria-pressed="checkPressed('box', 'none')">{{ __('sales::counter.swap_box_none') }}</button>
+                        </span>
+                    </div>
+                @else
+                    <div class="pos-ck">{{ __('sales::counter.swap_ck_'.$ck) }}
+                        <span class="pos-ans">
+                            <button type="button" class="is-y" @click="setCheck('{{ $ck }}', 'ok')" :aria-pressed="checkPressed('{{ $ck }}', 'ok')">{{ __('sales::counter.swap_ans_ok') }}</button>
+                            <button type="button" class="is-n" @click="setCheck('{{ $ck }}', 'issue')" :aria-pressed="checkPressed('{{ $ck }}', 'issue')">{{ __('sales::counter.swap_ans_issue') }}</button>
+                        </span>
+                    </div>
+                @endif
             @endforeach
-            <label class="pos-ck">{{ __('sales::counter.swap_ck_battery') }}
-                <span class="pos-ans"><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="tradeChecks.battery" class="tabular-nums" aria-label="{{ __('sales::counter.swap_ck_battery') }}"><i>%</i></span>
-            </label>
-            <div class="pos-ck is-wide">{{ __('sales::counter.swap_ck_box') }}
-                <span class="pos-ans">
-                    <button type="button" class="is-y" @click="setCheck('box', 'full')" :aria-pressed="checkPressed('box', 'full')">{{ __('sales::counter.swap_box_full') }}</button>
-                    <button type="button" class="is-n" @click="setCheck('box', 'box')" :aria-pressed="checkPressed('box', 'box')">{{ __('sales::counter.swap_box_box') }}</button>
-                    <button type="button" class="is-n" @click="setCheck('box', 'none')" :aria-pressed="checkPressed('box', 'none')">{{ __('sales::counter.swap_box_none') }}</button>
-                </span>
-            </div>
         </div>
     </div>
 

@@ -753,6 +753,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-swapcheck > div { display: grid; gap: 4px; }
 [data-pos-sale] .pos-swap .pos-ck.is-wide { grid-column: span 2; }
 [data-pos-sale] .pos-swap .pos-ans button { white-space: nowrap; }
+[data-pos-sale] .pos-swap .pos-ans { gap: 3px; }
+[data-pos-sale] .pos-swap .pos-grade button { padding: 6px 12px; }
+[data-pos-sale] .pos-swap .pos-grade button b { font-size: 17px; }
 [data-pos-sale] .pos-swap .pos-flags { display: flex; flex-wrap: wrap; gap: 6px; }
 [data-pos-sale] .pos-swap .pos-flags button { border: 1px solid #9bd3ad; background: #fff; color: #166534; border-radius: 999px; padding: 0 10px; font: inherit; font-size: 12.5px; white-space: nowrap; font-weight: 600; cursor: pointer; }
 [data-pos-sale] .pos-swap .pos-flags button[aria-pressed="true"] { background: #15803d; border-color: #15803d; color: #fff; }
