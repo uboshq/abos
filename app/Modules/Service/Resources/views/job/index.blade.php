@@ -22,7 +22,7 @@
 
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('state', __('service::field.status'),
-            ['open' => __('service::field.open_only')] + collect(JobCard::STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all(),
+            ['open' => __('service::field.open_only'), 'late' => __('service::field.late_only')] + collect(JobCard::STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all(),
             '—'),
     ]);
 @endphp

@@ -75,6 +75,7 @@ return [
         'unrepairable' => 'Could not repair', 'declined' => 'Customer declined', 'sent_to_brand' => 'Sent to brand', 'cancelled' => 'Cancelled',
     ],
     'open_only' => 'Open jobs',
+    'late_only' => 'Past the promised date',
     'search' => 'Job no, name, phone, IMEI or model',
     'sort_recent' => 'Newest first',
     'sort_promised' => 'By promised date',

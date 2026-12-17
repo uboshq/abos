@@ -43,9 +43,8 @@ final class ServiceDashboard implements ProvidesDashboard
             stats: [
                 new Stat(label: __('service::dashboard.open'), value: (string) (clone $open)->count(),
                     hint: __('service::dashboard.open_hint'), href: $list(), tone: Stat::WARN, permission: 'service.job.view'),
-                new Stat(label: __('service::dashboard.overdue'), value: (string) (clone $open)->where('status', '!=', JobCard::READY)
-                    ->whereNotNull('promised_on')->where('promised_on', '<', $today)->count(),
-                    hint: __('service::dashboard.overdue_hint'), href: $list('open'), tone: Stat::WARN, permission: 'service.job.view'),
+                new Stat(label: __('service::dashboard.overdue'), value: (string) JobCard::query()->late()->count(),
+                    hint: __('service::dashboard.overdue_hint'), href: $list('late'), tone: Stat::WARN, permission: 'service.job.view'),
                 new Stat(label: __('service::dashboard.ready'), value: (string) JobCard::query()->where('status', JobCard::READY)->count(),
                     hint: __('service::dashboard.ready_hint'), href: $list(JobCard::READY), permission: 'service.job.view'),
                 new Stat(label: __('service::dashboard.today'), value: (string) JobCard::query()->whereDate('received_at', $today)->count(),

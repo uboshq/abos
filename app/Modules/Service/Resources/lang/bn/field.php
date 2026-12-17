@@ -75,6 +75,7 @@ return [
         'unrepairable' => 'সারানো গেল না', 'declined' => 'গ্রাহক না বললেন', 'sent_to_brand' => 'ব্র্যান্ডে পাঠানো', 'cancelled' => 'বাতিল',
     ],
     'open_only' => 'খোলা কাজ',
+    'late_only' => 'কথা দেওয়া তারিখ পেরোনো',
     'search' => 'জব নম্বর, নাম, ফোন, IMEI বা মডেল',
     'sort_recent' => 'নতুন আগে',
     'sort_promised' => 'ফেরতের তারিখ ধরে',

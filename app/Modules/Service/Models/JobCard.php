@@ -212,6 +212,19 @@ class JobCard extends Model implements Drillable
         return ['passcode'];
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২৭ — দেরির কাজ: খোলা, এখনো প্রস্তুত নয়, কথা দেওয়া তারিখ পেরিয়েছে।
+     *   ⓘ ড্যাশবোর্ডের সংখ্যা আর তালিকার ছাঁকনি একই নিয়মে ([[ServiceDashboard]], [[JobCardController::index()]])।
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<self>
+     */
+    public function scopeLate(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->whereIn('status', array_values(array_diff(self::OPEN_STATES, [self::READY])))
+            ->whereNotNull('promised_on')->whereDate('promised_on', '<', \Illuminate\Support\Carbon::today());
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATES, true);
