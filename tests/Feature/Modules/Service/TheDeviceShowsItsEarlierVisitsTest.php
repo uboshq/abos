@@ -51,6 +51,18 @@ final class TheDeviceShowsItsEarlierVisitsTest extends TestCase
             ->assertDontSee($other->document_no);
     }
 
+    public function test_the_repair_report_prints_only_for_a_ready_or_delivered_job(): void
+    {
+        $open = $this->job([]);
+        $this->get(route('service.job.report', ['job' => $open->id]))->assertNotFound();
+        $this->get(route('service.job.show', ['job' => $open->id]))->assertOk()->assertDontSee(__('service::field.print_report'));
+
+        $ready = $this->job(['status' => JobCard::READY, 'outcome' => JobCard::REPAIRED, 'diagnosis' => 'charging IC replaced',
+            'qc_checks' => ['charging' => 'ok'], 'repair_warranty_to' => now()->addMonths(3)]);
+        $this->get(route('service.job.show', ['job' => $ready->id]))->assertOk()->assertSee(__('service::field.print_report'));
+        $this->get(route('service.job.report', ['job' => $ready->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
     public function test_a_device_without_codes_has_no_history(): void
     {
         $this->job([]);

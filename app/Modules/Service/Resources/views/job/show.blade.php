@@ -38,6 +38,9 @@
             <x-ui.print-menu :documents="[
                 ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],
                 ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
+                // ⭐ ফাঁক ৯ — হাতে দেওয়ার সময় মেরামতের প্রতিবেদন
+                ...(in_array($job->status, [\App\Modules\Service\Models\JobCard::READY, \App\Modules\Service\Models\JobCard::DELIVERED], true)
+                    ? [['label' => __('service::field.print_report'), 'url' => route('service.job.report', ['job' => $job->id])]] : []),
             ]" />
         </x-slot:actions>
     </x-ui.page-header>
@@ -140,7 +143,7 @@
                         · {{ $old->received_at?->format('d/m/Y') }}
                         · {{ __('service::field.state_is.'.$old->status) }}@if ($old->outcome) · {{ __('service::field.outcome_is.'.$old->outcome) }}@endif
                         @if ($old->technician) · {{ $old->technician->name() }}@endif
-                        @if ($old->problem)<span class="block text-(--color-ink-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
+                        @if ($old->problem)<span class="block text-(--color-text-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
                     </li>
                 @endforeach
             </ul>
