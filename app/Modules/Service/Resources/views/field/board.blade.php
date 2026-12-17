@@ -38,6 +38,9 @@
                         <tr>
                             <th class="text-left font-medium">
                                 {{ $t->name() }}
+                                @if (! empty($routes[$t->id]))
+                                    <a href="{{ $routes[$t->id] }}" target="_blank" rel="noopener noreferrer" class="block text-xs text-(--color-link) hover:underline" data-day-route>{{ __('service::field.day_route') }}</a>
+                                @endif
                                 @if ($t->off_until !== null && $t->off_until->gte($from))
                                     <span class="block text-xs text-(--color-danger)">{{ __('service::field.off_until') }} {{ $t->off_until->format('d/m') }}</span>
                                 @endif

@@ -642,4 +642,5 @@ return [
     'export_csv' => 'Export CSV',
     'price_kit' => 'Parts kit (more parts for this job)',
     'price_kit_hint' => 'One per line: product code, then the quantity (1 if left out). Picking the job puts all of them on the quote.',
+    'day_route' => 'Day route (nearest first) ↗',
 ];

@@ -209,6 +209,27 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $this->assertSame(1, \App\Models\Notification::query()->where('type', 'service.job_note')->count(), '⛔ অচেনা id-তেও খবর গেল।');
     }
 
+    /** ⭐ ফাঁক ৯১ — খোলা ঘণ্টার ঘড়ি: রাত, সাপ্তাহিক বন্ধ আর ছুটি বাদ; সেটিং না থাকলে ২৪ ঘণ্টা */
+    public function test_the_deadline_counts_only_open_hours(): void
+    {
+        $start = Carbon::parse('2027-01-07 19:00'); // ⓘ বৃহস্পতিবার
+        $this->assertTrue(\App\Modules\Service\Support\OpenHours::add($start, 3)->equalTo(Carbon::parse('2027-01-07 22:00')));
+
+        $s = app(\App\Core\Services\SettingsService::class);
+        $s->set('service.hours.open', '10:00');
+        $s->set('service.hours.close', '20:00');
+        $s->set('service.hours.closed_days', 'fri');
+        $s->set('service.hours.holidays', '2027-01-09');
+
+        // ⓘ বৃহস্পতি ১ ঘণ্টা, শুক্র বন্ধ, শনি ছুটি, রবি ১০:০০ থেকে বাকি ২ ঘণ্টা
+        $due = \App\Modules\Service\Support\OpenHours::add($start, 3);
+        $this->assertTrue($due->equalTo(Carbon::parse('2027-01-10 12:00')), '⛔ বন্ধের সময়ও গোনা হলো: '.$due);
+        $this->assertTrue(\App\Modules\Service\Support\OpenHours::add(Carbon::parse('2027-01-10 08:00'), 2)->equalTo(Carbon::parse('2027-01-10 12:00')), '⛔ খোলার আগের সময় গোনা হলো।');
+
+        $job = $this->job();
+        $this->assertTrue($job->slaDue()->equalTo(\App\Modules\Service\Support\OpenHours::add($job->stage_since, 24)), '⛔ কাজের সময়সীমা খোলা ঘণ্টা মানেনি।');
+    }
+
     /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */
     public function test_changing_the_reason_keeps_the_clock_where_it_was(): void
     {
