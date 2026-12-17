@@ -2232,7 +2232,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get pieceFifoText() {
             const first = this.pieceList.find((x) => x.number === this.firstSellable);
-            const days = first && first.days != null ? String(first.days) : '—';
+            // ⓘ পিসই না থাকলে FIFO-র কথা নেই — "(— দিন)" দেখাত
+            if (!first) return '';
+            const days = first.days != null ? String(first.days) : '—';
             return (texts.pieceFifo || '').replace(':days', days);
         },
 
