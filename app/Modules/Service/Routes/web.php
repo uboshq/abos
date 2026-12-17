@@ -251,6 +251,13 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/history', [\App\Modules\Service\Http\Controllers\PriceHistoryController::class, 'index'])->name('history'); // ⭐ ফাঁক ১৪৯
     });
 
+    // ⭐ ফাঁক ১৫৪ — শিফট শেষের হস্তান্তর নোট
+    Route::prefix('shift-notes')->name('shift.')->group(function () {
+        Route::get('/', [\App\Modules\Service\Http\Controllers\ShiftNoteController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Service\Http\Controllers\ShiftNoteController::class, 'store'])->name('store');
+        Route::post('/{note}/read', [\App\Modules\Service\Http\Controllers\ShiftNoteController::class, 'read'])->whereNumber('note')->name('read');
+    });
+
     // ⭐ ফাঁক ১৪৮ — যন্ত্রপাতির খাতা
     Route::prefix('tools')->name('tool.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');

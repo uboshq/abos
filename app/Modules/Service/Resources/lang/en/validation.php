@@ -196,4 +196,6 @@ return [
     'remote_stage' => 'Remote sessions are logged on a job still being worked on.',
     'pickup_slot_gone' => 'That time is no longer free — pick another',
     'ber_not_unrepairable' => 'Only for a job closed as "could not repair"',
+    'shift_note_self' => 'A handover note is for someone else.',
+    'shift_note_not_yours' => 'This note is not for you, or it is already read.',
 ];
