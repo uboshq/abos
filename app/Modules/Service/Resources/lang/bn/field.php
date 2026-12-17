@@ -934,4 +934,13 @@ return [
     'tool_damaged' => 'নষ্ট হয়ে ফিরল',
     'tool_take_back' => 'ফেরত নিন',
     'tool_lend' => 'দিন',
+    'remote_title' => 'দূর থেকে সাপোর্টের সেশন',
+    'remote_total' => ':n সেশন, :minutes মিনিট',
+    'remote_via' => 'কোন উপায়ে',
+    'remote_started' => 'শুরু',
+    'remote_outcome' => 'ফল',
+    'remote_add' => 'সেশন লিখুন',
+    'remote_no_secrets' => 'দূরের আইডি বা পাসওয়ার্ড এখানে কখনো লিখবেন না।',
+    'remote_via_is' => ['anydesk' => 'AnyDesk', 'teamviewer' => 'TeamViewer', 'quick_assist' => 'Quick Assist', 'rustdesk' => 'RustDesk', 'other' => 'অন্য'],
+    'remote_outcome_is' => ['fixed' => 'সারানো হলো', 'partly' => 'আংশিক', 'not_fixed' => 'হয়নি', 'needs_bench' => 'বেঞ্চে আনতে হবে'],
 ];

@@ -106,6 +106,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
         Route::post('/{job}/part-quotes', [\App\Modules\Service\Http\Controllers\PartQuoteController::class, 'store'])->whereNumber('job')->name('part_quote'); // ⭐ ফাঁক ১৪২
         Route::post('/{job}/part-quotes/{quote}/choose', [\App\Modules\Service\Http\Controllers\PartQuoteController::class, 'choose'])->whereNumber('job')->whereNumber('quote')->name('part_quote.choose');
+        Route::post('/{job}/remote', [JobActionController::class, 'remote'])->whereNumber('job')->name('remote'); // ⭐ ফাঁক ১৫০
         Route::post('/{job}/battery', [JobActionController::class, 'battery'])->whereNumber('job')->name('battery'); // ⭐ ফাঁক ১৩৮
         Route::post('/{job}/seal', [JobActionController::class, 'seal'])->whereNumber('job')->name('seal'); // ⭐ ফাঁক ১৩৬
         Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪

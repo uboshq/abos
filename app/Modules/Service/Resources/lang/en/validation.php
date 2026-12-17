@@ -188,4 +188,5 @@ return [
     'tool_not_free' => 'This tool is already out or retired.',
     'tool_not_out' => 'This tool is not out.',
     'tool_damage_note' => 'Say what is damaged.',
+    'remote_stage' => 'Remote sessions are logged on a job still being worked on.',
 ];

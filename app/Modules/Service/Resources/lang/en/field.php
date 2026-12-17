@@ -934,4 +934,13 @@ return [
     'tool_damaged' => 'Came back damaged',
     'tool_take_back' => 'Take back',
     'tool_lend' => 'Lend',
+    'remote_title' => 'Remote support sessions',
+    'remote_total' => ':n sessions, :minutes min',
+    'remote_via' => 'Via',
+    'remote_started' => 'Started',
+    'remote_outcome' => 'Result',
+    'remote_add' => 'Log session',
+    'remote_no_secrets' => 'Never write the remote ID or password here.',
+    'remote_via_is' => ['anydesk' => 'AnyDesk', 'teamviewer' => 'TeamViewer', 'quick_assist' => 'Quick Assist', 'rustdesk' => 'RustDesk', 'other' => 'Other'],
+    'remote_outcome_is' => ['fixed' => 'Fixed', 'partly' => 'Partly fixed', 'not_fixed' => 'Not fixed', 'needs_bench' => 'Needs the bench'],
 ];

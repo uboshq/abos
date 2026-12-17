@@ -155,4 +155,5 @@ return [
     'tool_saved' => 'Tool added.',
     'tool_lent' => 'Tool lent.',
     'tool_back' => 'Tool taken back.',
+    'remote_saved' => 'Remote session logged.',
 ];
