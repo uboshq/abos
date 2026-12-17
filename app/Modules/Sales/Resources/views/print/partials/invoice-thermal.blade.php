@@ -304,9 +304,9 @@
 --}}
 {{-- ⛔ এক লাইনের php-নির্দেশ — উপরে ১৭৭ থেকে এক লাইনেরগুলো আছে; তার পরে খোলা-বন্ধ php-খণ্ড থাকলে Blade প্রথম এক-লাইনেরটা থেকে
      সেই খণ্ডের শেষ পর্যন্ত সবটা এক টুকরো PHP ধরে, আর $sumRow তৈরিই হয় না (ম্যাক রান tg18a, ৫০০)। ⚠️ এই মন্তব্যেও নির্দেশের নাম লেখা চলে না --}}
-@php($shownBig = $st['total'] !== 'plain' || $st['hero'])
-@php($sl = $st['lang'] === 'bn' ? 'bn' : 'en')
-@php($sumRow = fn (string $key) => $v->t($key, $sl))
+@php $shownBig = $st['total'] !== 'plain' || $st['hero']; @endphp
+@php $sl = $st['lang'] === 'bn' ? 'bn' : 'en'; @endphp
+@php $sumRow = fn (string $key) => $v->t($key, $sl); @endphp
 <table class="sums">
     <tr><td>{{ $sumRow('grand_total') }}</td><td class="num">{{ $paper->money($s['grand_total']) }}</td></tr>
     <tr><td>{{ $sumRow('discount') }}</td><td class="num">{{ $paper->money($s['discount']) }}</td></tr>
