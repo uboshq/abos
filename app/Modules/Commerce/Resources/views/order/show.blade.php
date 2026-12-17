@@ -129,6 +129,33 @@
                     </div>
                 @endif
 
+                {{-- ⭐ D3 — অনলাইনের টাকা: গেটওয়ের নম্বর (মিলানোর জন্য) আর খাতার রসিদ; খাতায় না উঠলে আবার তোলা --}}
+                @if ($payments->isNotEmpty())
+                    <div class="space-y-1 border-t border-(--color-border) pt-3">
+                        <p class="font-medium">{{ __('commerce::payment.title') }}</p>
+                        <ul class="divide-y divide-(--color-border)">
+                            @foreach ($payments as $p)
+                                <li class="py-1">
+                                    {{ __('commerce::payment.gateway.'.$p->gateway) }} · <span class="tabular-nums">{{ number_format((float) $p->amount, 2) }}</span>
+                                    · {{ __('commerce::payment.status.'.$p->status->value) }}
+                                    @if ($p->gateway_ref) · <span class="font-mono text-xs">{{ $p->gateway_ref }}</span>@endif
+                                    @if ($p->receipt_voucher_id)
+                                        · {{ __('commerce::payment.in_books') }}
+                                    @elseif ($p->status->value === 'paid' && $canManage)
+                                        <form method="POST" action="{{ route('commerce.payment.book', $p) }}" class="mt-1">
+                                            @csrf
+                                            <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.book') }}</x-ui.button>
+                                        </form>
+                                    @endif
+                                    @if ($p->failed_reason)
+                                        <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if ($canManage && $order->status->isOpen())
                     <div class="flex flex-wrap gap-2 border-t border-(--color-border) pt-3">
                         @if ($status === 'placed')

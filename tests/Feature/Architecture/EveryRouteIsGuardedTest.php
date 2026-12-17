@@ -85,6 +85,10 @@ class EveryRouteIsGuardedTest extends TestCase
         //   দোকান খোলা না থাকলে, কোম্পানি বা কমার্স বন্ধ থাকলে ৪০৪; throttle:120,1 (ABuyerOrdersOnTheWebAndGetsALinkToPayTest)
         'commerce.storefront.show' => 'চাবি দোকানের public_id (UUID, আকার মেলানো) — দেখায় কেবল প্রকাশিত পণ্যের নাম আর দাম; কিছু বদলায় না',
         'commerce.storefront.checkout' => 'ক্রেতার অর্ডার — বিক্রয় আদেশ (source online) আর ফোনে চেনা গ্রাহক, দোকানের শাখায়; throttle:commerce-checkout (ফোনে ৩/মিনিট, IP-তে ১০/মিনিট, ৬০/ঘণ্টা), ফাঁদ-ঘর; দাম-মজুদ সার্ভারে আবার যাচাই',
+        // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
+        'commerce.pay.start' => 'একই পেমেন্ট লিংকের চাবি — কেবল সেই অর্ডারের বাকি অঙ্কে (সার্ভারের হিসাব, ফর্মে অঙ্ক নেই) একটা চেষ্টার সারি আর গেটওয়ের পাতায় পাঠানো; throttle:10,1',
+        'api.commerce.pay.return' => 'গেটওয়ে থেকে ক্রেতার ফেরা — চাবি আমাদের tran_id (আকার মেলানো); ব্রাউজারের কথা বিশ্বাস নয়: SSLCommerz-এ verify_sign হ্যাশ + validator API, bKash-এ আমাদের চাবিতে execute/query; একবারই বসে; throttle:60,1',
+        'api.commerce.pay.ipn' => 'গেটওয়ের সার্ভারের খবর (IPN) — একই যাচাই আর একবারই-বসা; অচেনা tran_id-এ ৪০৪; throttle:600,1',
         'commerce.pay.show' => 'পেমেন্ট লিংক — চাবি ৪০ অক্ষরের এলোমেলো টোকেন (আকার মেলানো); দেখায় কেবল সেই অর্ডারের পণ্য, দাম, ভ্যাট আর অবস্থা; কিছু বদলায় না; noindex',
         'up' => 'স্বাস্থ্য পরীক্ষা — লগইন থাকার আগেই উত্তর দিতে হয়, আর ডেটার কিছুই বলে না',
         'health' => 'গভীর স্বাস্থ্য পরীক্ষা — ডিপ্লয় আর নজরদারি লগইন ছাড়া ডাকে; উত্তরে কেবল ok/fail, চাবির বদলে throttle',

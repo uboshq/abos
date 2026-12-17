@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
@@ -42,6 +43,11 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->name('order.hand_over');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
     Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
+
+    // ⭐ D3 (19 Dec 2026) — পেমেন্ট গেটওয়ে (চাবি `commerce.shop.manage` কন্ট্রোলারে) আর খাতায় আবার তোলা
+    Route::get('/gateways', [GatewayController::class, 'index'])->name('gateway.index');
+    Route::put('/gateways/{gateway}', [GatewayController::class, 'save'])->whereIn('gateway', ['sslcommerz', 'bkash'])->name('gateway.save');
+    Route::post('/payments/{payment}/book', [OrderController::class, 'bookPayment'])->name('payment.book');
 });
 
 /*
@@ -53,4 +59,7 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
     Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->name('pay.show');
+    // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
+    Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', ['sslcommerz', 'bkash'])
+        ->middleware('throttle:10,1')->name('pay.start');
 });

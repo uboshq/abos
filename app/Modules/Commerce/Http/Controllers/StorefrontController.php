@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Support\Fulfilment;
@@ -33,6 +35,7 @@ final class StorefrontController extends Controller
         private readonly ShopShelf $shelf,
         private readonly OnlineOrders $orders,
         private readonly WebBuyers $buyers,
+        private readonly OnlinePayments $payments,
     ) {}
 
     public function show(Request $request): View
@@ -98,10 +101,39 @@ final class StorefrontController extends Controller
         /** @var OnlineOrder $order */
         $order = $request->attributes->get('commerce_order');
 
+        $due = $this->payments->due($order);
+
         return view('commerce::storefront.pay', [
             'shop' => $this->shop($request),
             'order' => $order->load(['salesOrder.lines.product']),
+            'due' => $due,
+            // ⓘ চালু গেটওয়ে — কেবল অর্ডার খোলা আর বাকি থাকলে
+            'gateways' => $order->status->isOpen() && bccomp($due, '0', 4) > 0
+                ? PaymentGateway::query()->where('is_active', true)->whereIn('gateway', ['sslcommerz', 'bkash'])->orderBy('gateway')->pluck('gateway')->all()
+                : [],
         ]);
+    }
+
+    /**
+     * ⭐ D3 (19 Dec 2026) — গেটওয়েতে পাঠানো। ⓘ অঙ্ক আমাদের হিসাবে ([[OnlinePayments::due()]]), ফর্ম থেকে নয়।
+     */
+    public function payWith(Request $request, string $token, string $gateway): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $account = PaymentGateway::query()->where('gateway', $gateway)->where('is_active', true)->first();
+        abort_if($account === null, 404);
+
+        $return = route('api.commerce.pay.return', ['tran' => OnlinePayments::TRAN_SLOT]);
+
+        $url = $this->payments->start($order, $account, [
+            'success' => $return.'?state=success',
+            'fail' => $return.'?state=fail',
+            'cancel' => $return.'?state=cancel',
+            'ipn' => route('api.commerce.pay.ipn'),
+        ]);
+
+        return redirect()->away($url);
     }
 
     private function shop(Request $request): Storefront

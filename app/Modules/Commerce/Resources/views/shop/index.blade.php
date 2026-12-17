@@ -48,6 +48,10 @@
                 view>
                 <x-slot:actions>
                     @can('commerce.shop.manage')
+                        {{-- ⭐ D3 — অনলাইন পেমেন্ট গেটওয়ে (SSLCommerz, bKash) --}}
+                        <x-ui.button tone="secondary" icon="credit-card" :href="route('commerce.gateway.index')">
+                            {{ __('commerce::payment.gateways') }}
+                        </x-ui.button>
                         <x-ui.button tone="primary" icon="plus" :href="route('commerce.shop.create')">
                             {{ __('commerce::shop.new') }}
                         </x-ui.button>

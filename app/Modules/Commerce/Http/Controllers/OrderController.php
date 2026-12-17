@@ -12,6 +12,8 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlinePayment;
+use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
@@ -104,7 +106,19 @@ final class OrderController implements HasMiddleware
             'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', 'warehouse', 'pickupBranch']),
             // ⓘ ক্রেতাকে পাঠানোর লিংক — পুরনো অর্ডারে না থাকলে বোতাম দিয়ে বানানো হয় ([[payLink()]])
             'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
+            // ⭐ D3 — এই অর্ডারের অনলাইন টাকার চেষ্টা (মিলানোর জন্য গেটওয়ের নম্বর আর খাতার রসিদসহ)
+            'payments' => OnlinePayment::query()->where('online_order_id', $order->id)->latest('id')->get(),
         ]);
+    }
+
+    /** ⓘ টাকা এসেছে কিন্তু খাতায় ওঠেনি (যেমন সইয়ের নিয়ম) — আবার চেষ্টা; একবারই বসে ([[OnlinePayments::book()]]) */
+    public function bookPayment(OnlinePayment $payment): RedirectResponse
+    {
+        $voucher = app(OnlinePayments::class)->book($payment);
+
+        return back()->with('saved', $voucher !== null
+            ? __('commerce::payment.booked', ['no' => $voucher->document_no])
+            : __('commerce::payment.not_booked', ['why' => (string) $payment->fresh()?->failed_reason]));
     }
 
     public function payLink(OnlineOrder $order): RedirectResponse

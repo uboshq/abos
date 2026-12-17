@@ -37,8 +37,21 @@
         </table>
 
         @if ($order->status->isOpen() && $order->payment_state === 'unpaid')
-            <div class="border-t border-(--color-border) pt-3">
+            <div class="space-y-2 border-t border-(--color-border) pt-3">
                 <p class="font-medium">{{ __('commerce::checkout.pay_how') }}</p>
+                {{-- ⓘ D3 — অনলাইনে; অঙ্ক সার্ভারের হিসাবে, ফর্মে কোনো অঙ্ক নেই --}}
+                @if ($gateways !== [])
+                    <p>{{ __('commerce::payment.pay_now', ['amount' => $shop->currency.' '.number_format((float) $due, 2)]) }}</p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($gateways as $gateway)
+                            <form method="POST" action="{{ route('commerce.pay.start', [$order->pay_token, $gateway]) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="primary">{{ __('commerce::payment.gateway.'.$gateway) }}</x-ui.button>
+                            </form>
+                        @endforeach
+                    </div>
+                    <p class="text-(--color-ink-muted)">{{ __('commerce::payment.or') }}</p>
+                @endif
                 <p>{{ $order->fulfilment->needsAddress() ? __('commerce::checkout.cod') : __('commerce::checkout.pay_at_shop') }}</p>
             </div>
         @endif
