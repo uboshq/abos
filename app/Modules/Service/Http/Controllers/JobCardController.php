@@ -70,6 +70,8 @@ class JobCardController extends Controller implements HasMiddleware
             'jobs' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             'sort' => $sort,
+            // ⭐ ফাঁক ৮২ — একসাথে টেকনিশিয়ান বসানোর তালিকা
+            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->sortBy(fn ($t) => $t->name())->values(),
             'sortOptions' => ['recent' => __('service::field.sort_recent'), 'promised' => __('service::field.sort_promised'), 'express' => __('service::field.sort_express')],
         ]);
     }

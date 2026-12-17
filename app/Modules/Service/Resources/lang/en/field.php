@@ -571,4 +571,8 @@ return [
     'rep_fault_revenue' => 'Paid revenue',
     'rep_fault_hours' => 'Avg hours, in to out',
     'my_visits_hidden' => 'You have :count more visit(s) in another branch: choose All branches at the top to see them.',
+    'bulk_picked' => 'With the ticked jobs:',
+    'bulk_assign' => 'Give to technician',
+    'bulk_move' => 'Move to stage',
+    'bulk_tags' => 'Print tags',
 ];

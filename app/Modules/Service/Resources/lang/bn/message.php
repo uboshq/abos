@@ -103,4 +103,6 @@ return [
     'van_opened' => 'ভ্যানের গুদাম :code খোলা হলো।',
     'van_level_saved' => 'ভ্যানের মাত্রা রাখা হলো।',
     'van_refill_made' => 'ভ্যানের জন্য স্থানান্তরের খসড়া :no হলো।',
+    'bulk_done' => ':doneটা হলো, :skippedটা বাদ',
+    'bulk_not_allowed' => 'আপনার অনুমতি নেই',
 ];
