@@ -161,4 +161,5 @@ return [
     'pickup_booked' => 'Thank you — we will have it ready',
     'shift_note_saved' => 'Handover note saved.',
     'shift_note_read' => 'Marked as read.',
+    'ewaste_saved' => 'E-waste lot written down.',
 ];

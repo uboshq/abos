@@ -982,4 +982,12 @@ return [
     'shift_read_by' => 'Read by :name at :at',
     'shift_mark_read' => 'I have read it',
     'shift_unread' => 'Not read yet',
+    'ewaste_hint' => 'Scrapped old parts go to a licensed recycler — who took them, when, the weight and the certificate',
+    'ewaste_pending' => 'Scrapped parts waiting: :n',
+    'ewaste_recycler' => 'Recycler',
+    'ewaste_certificate' => 'Certificate no.',
+    'ewaste_weight' => 'Weight (kg)',
+    'ewaste_handed_on' => 'Handed on',
+    'ewaste_hand_over' => 'Hand over to the recycler',
+    'ewaste_lot_size' => ':n parts · :kg kg',
 ];

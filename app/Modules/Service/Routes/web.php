@@ -256,6 +256,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{note}/read', [\App\Modules\Service\Http\Controllers\ShiftNoteController::class, 'read'])->whereNumber('note')->name('read');
     });
 
+    // ⭐ ফাঁক ১৫৬ — ই-বর্জ্যের খাতা
+    Route::get('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'index'])->name('ewaste.index');
+    Route::post('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'store'])->name('ewaste.store');
+
     // ⭐ ফাঁক ১৪৮ — যন্ত্রপাতির খাতা
     Route::prefix('tools')->name('tool.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');
