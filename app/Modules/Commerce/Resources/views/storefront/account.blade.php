@@ -48,6 +48,7 @@
                 @endforeach
             </section>
         @endif
+        @include('commerce::storefront.partials.saved-carts') {{-- ⭐ E5 — রাখা কার্ট আর পছন্দের তালিকার শেয়ার --}}
         @if ($offers !== null)
             <section data-boxed aria-labelledby="offers-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 id="offers-h" class="font-semibold">{{ __('commerce::account.offers') }}</h2>

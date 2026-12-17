@@ -223,6 +223,7 @@
                 </div>
             </section>
         @endif
+        @include('commerce::storefront.partials.saved-cart-save') {{-- ⭐ E5 --}}
     </form>
     {{-- ⭐ D5ঝ — পছন্দের তালিকার ছোট ফর্মগুলো (চেকআউটের ফর্মের বাইরে; ভেতরে ফর্ম চলে না) --}}
     @if ($buyer)
