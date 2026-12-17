@@ -15,6 +15,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // ⓘ আটকে থাকার মোট সেকেন্ড — চুক্তির ঘড়ি জমা থেকে গোনে, তাই এটা বাদ দিতে হয় (abos-64)
+        if (! Schema::hasColumn('svc_job_cards', 'held_seconds')) {
+            Schema::table('svc_job_cards', function (Blueprint $table) {
+                $table->unsignedInteger('held_seconds')->default(0);
+            });
+        }
         if (Schema::hasColumn('svc_contracts', 'sla_respond_hours')) {
             return;
         }
@@ -26,6 +32,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::hasColumn('svc_job_cards', 'held_seconds')) {
+            Schema::table('svc_job_cards', function (Blueprint $table) {
+                $table->dropColumn('held_seconds');
+            });
+        }
         if (! Schema::hasColumn('svc_contracts', 'sla_respond_hours')) {
             return;
         }

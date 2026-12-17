@@ -434,6 +434,10 @@ final class JobWorkflow
             $wasHeld = $locked->hold_since;
             $locked->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
             // ⭐ ফাঁক ৫৩ — ছাড়া পেলে আটকে থাকার সময়টা SLA-র ঘড়িতে যোগ হয় না: ধাপের শুরুকে ততটা পিছিয়ে দিই
+            // ⭐ ফাঁক ৭৩ — চুক্তির ঘড়ি জমা থেকে গোনে, তাই আটকে থাকার মোট সময়ও জমিয়ে রাখি
+            if ($locked->hold_reason === null && $wasHeld !== null) {
+                $locked->held_seconds = (int) ($locked->held_seconds ?? 0) + max(0, (int) $wasHeld->diffInSeconds(Carbon::now()));
+            }
             if ($locked->hold_reason === null && $wasHeld !== null && $locked->stage_since !== null && $wasHeld->gte($locked->stage_since)) {
                 $locked->stage_since = $locked->stage_since->copy()->addSeconds(max(0, (int) $wasHeld->diffInSeconds(Carbon::now())));
             }

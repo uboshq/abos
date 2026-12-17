@@ -171,6 +171,25 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $this->assertTrue($job->slaDue()->equalTo($job->stage_since->copy()->addHours(24)), '⛔ ঘণ্টাহীন চুক্তিতে দোকানের ধাপের সময় খাটেনি।');
     }
 
+    /** ⭐ ফাঁক ৭৩ (abos-64) — আটকে থাকার সময় চুক্তির ঘড়িতেও যোগ হয় না: ছাড়া পেলে due ততটা পিছোয় */
+    public function test_a_hold_pushes_the_contract_due_too(): void
+    {
+        $job = $this->job();
+        $start = $job->stage_since->copy();
+        $this->actingAs($this->owner);
+        Carbon::setTestNow($start->copy()->addHours(1));
+        app(JobWorkflow::class)->hold($job, 'যন্ত্রাংশ');
+        Carbon::setTestNow($start->copy()->addHours(21));
+        app(JobWorkflow::class)->hold($job->fresh(), null);
+        Carbon::setTestNow();
+
+        $fresh = $job->fresh();
+        $this->assertSame(20 * 3600, (int) $fresh->held_seconds, '⛔ আটকে থাকার সময় জমেনি।');
+        $fresh->forceFill(['received_at' => $start->copy()])->contract_id = 999;
+        $fresh->setRelation('contract', new \App\Modules\Service\Models\Contract(['sla_fix_hours' => 24]));
+        $this->assertTrue($fresh->slaDue()->equalTo($start->copy()->addHours(44)), '⛔ চুক্তির due আটকে থাকার সময়ে পিছোয়নি: '.$fresh->slaDue());
+    }
+
     /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */
     public function test_changing_the_reason_keeps_the_clock_where_it_was(): void
     {

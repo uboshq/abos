@@ -52,7 +52,7 @@ class MyJobsController extends Controller implements HasMiddleware
             ->where('technician_id', $tech->id)
             ->whereIn('status', array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])))
             ->orderByDesc('express')->orderBy('stage_since')->orderBy('id')
-            ->limit(50)->get();
+            ->with('contract')->limit(50)->get();
 
         return view('service::my.index', [
             'menu' => $this->menu->forUser($request->user()),

@@ -229,6 +229,7 @@ class JobCard extends Model implements Drillable
             'abandoned_at' => 'datetime',
             'repair_warranty_to' => 'date',
             'hold_since' => 'datetime',
+            'held_seconds' => 'integer',
             'storage_noticed_at' => 'datetime',
             'followup_sent_at' => 'datetime',
             'warranty_reminded_at' => 'datetime',
@@ -334,11 +335,13 @@ class JobCard extends Model implements Drillable
         // ⭐ ফাঁক ৭৩ — চুক্তির কাজে চুক্তির ঘণ্টা: জমায় থাকলে সাড়া দেওয়ার, তারপর প্রস্তুত পর্যন্ত সারানোর (জমা থেকে গোনা)
         $contract = $this->contract_id === null ? null : $this->contract;
         if ($contract !== null && $this->received_at !== null && $this->status !== self::READY) {
+            // ⓘ আটকে থাকার মোট সময় চুক্তির ঘড়িতেও যোগ হয় না (abos-64: জমার সময় সরে না, তাই জমানো সেকেন্ড যোগ)
+            $start = $this->received_at->copy()->addSeconds(max(0, (int) ($this->held_seconds ?? 0)));
             if ($this->status === self::RECEIVED && (int) $contract->sla_respond_hours > 0) {
-                return $this->received_at->copy()->addHours((int) $contract->sla_respond_hours);
+                return $start->addHours((int) $contract->sla_respond_hours);
             }
             if ((int) $contract->sla_fix_hours > 0) {
-                return $this->received_at->copy()->addHours((int) $contract->sla_fix_hours);
+                return $start->addHours((int) $contract->sla_fix_hours);
             }
         }
 
