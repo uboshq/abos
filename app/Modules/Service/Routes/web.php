@@ -34,6 +34,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
     });
     // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
     // ⭐ ফাঁক ১০৮ — রিকল/প্রচারের SMS
+    // ⭐ ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ
+    Route::get('/packages', [\App\Modules\Service\Http\Controllers\PackageController::class, 'index'])->name('package.index');
+    Route::post('/packages', [\App\Modules\Service\Http\Controllers\PackageController::class, 'store'])->name('package.store');
+    Route::post('/packages/sell', [\App\Modules\Service\Http\Controllers\PackageController::class, 'sell'])->middleware('throttle:30,1')->name('package.sell');
     Route::get('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'index'])->name('recall.index');
     Route::post('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'store'])->middleware('throttle:10,1')->name('recall.store');
     Route::prefix('estimates')->name('estimate.')->group(function () {
@@ -74,6 +78,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/note', [JobActionController::class, 'note'])->whereNumber('job')->name('note'); // ⭐ ফাঁক ৮৭
         Route::post('/{job}/special-order', [JobActionController::class, 'specialOrder'])->whereNumber('job')->name('special_order'); // ⭐ ফাঁক ৮৩
         // ⭐ ফাঁক ৭১ — নষ্ট/DOA যন্ত্রাংশ সরবরাহকারীর কাছে ফেরত
+        // ⭐ ফাঁক ১০৯ — প্যাকেজের একবার ব্যবহার, আর বিলের আগে ফেরানো
+        Route::post('/{job}/packages', [\App\Modules\Service\Http\Controllers\PackageController::class, 'use'])->whereNumber('job')->name('package.use');
+        Route::post('/{job}/packages/{use}/reverse', [\App\Modules\Service\Http\Controllers\PackageController::class, 'reverse'])->whereNumber('job')->whereNumber('use')->name('package.reverse');
         Route::post('/{job}/part-returns', [\App\Modules\Service\Http\Controllers\PartReturnController::class, 'store'])->whereNumber('job')->name('part_return');
         Route::post('/{job}/assign', [JobActionController::class, 'assign'])->whereNumber('job')->name('assign');
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');

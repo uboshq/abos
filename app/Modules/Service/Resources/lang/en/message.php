@@ -120,4 +120,10 @@ return [
     'recall_no_gateway' => 'No SMS phone is connected, so nothing can be sent.',
     'recall_sent' => 'Recall SMS queued for :sent phones (:out skipped).',
     'contract_renewed' => 'Renewal drafted — check it and activate.',
+    // ⭐ Gap 109
+    'package_saved' => 'Package saved.',
+    'package_sold' => 'Package :no sold and in use.',
+    'package_waits' => 'Package :no waits for the discount signature — take the money once it is signed.',
+    'package_used' => 'The line is paid by the package.',
+    'package_unused' => 'The package use is undone.',
 ];

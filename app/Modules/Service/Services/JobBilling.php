@@ -48,6 +48,8 @@ final class JobBilling
 
         $lines = [];
         $cover = $this->covered($job);
+        // ⭐ ফাঁক ১০৯ — প্যাকেজে ঢাকা সারি বিলে শূন্য দামে: মাল বিলেই বেরোয়, আয় প্যাকেজের ভাউচারে ([[PackageDesk::use()]])
+        $packaged = app(PackageDesk::class)->coveredLines($job);
 
         // ⓘ মেরামত হয়ে থাকলে উদ্ধৃতির যন্ত্রাংশ আর মজুরি; না হলে (ফেরত বা অসাধ্য) কেবল ডায়াগনসিস ফি
         if ($job->outcome === JobCard::REPAIRED) {
@@ -60,11 +62,12 @@ final class JobBilling
                 if ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour']) {
                     continue;
                 }
+                $inPackage = in_array((int) $q->id, $packaged, true);
                 $lines[] = [
                     'product_id' => $q->kind === QuoteLine::PART ? $this->partProduct($q) : $this->serviceProduct('service.labour_code')->id,
                     'qty' => $q->billedQty(),
-                    'rate' => (string) $q->unit_price,
-                    'narration' => $q->description,
+                    'rate' => $inPackage ? '0' : (string) $q->unit_price,
+                    'narration' => $inPackage ? $q->description.' · '.__('service::field.package_paid_line') : $q->description,
                 ];
             }
         }
@@ -110,7 +113,18 @@ final class JobBilling
     /** ⓘ টাকা নেওয়ার কিছু আছে কি না — না থাকলে বিল ছাড়াই হাতে দেওয়া যায় */
     public function needsBill(JobCard $job): bool
     {
-        return $job->isChargeable() && $this->total($job) !== '0.0000';
+        if (! $job->isChargeable()) {
+            return false;
+        }
+        if ($this->total($job) !== '0.0000') {
+            return true;
+        }
+
+        // ⭐ ফাঁক ১০৯ — পুরোটা প্যাকেজে ঢাকা, কিন্তু মজুদের যন্ত্রাংশ লেগেছে: শূন্য টাকার বিল তবু লাগে, নইলে মাল তাকে থেকে যেত
+        $packaged = app(PackageDesk::class)->coveredLines($job);
+
+        return $job->outcome === JobCard::REPAIRED && $packaged !== []
+            && $job->lines()->whereIn('id', $packaged)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->exists();
     }
 
     public function total(JobCard $job): string
@@ -121,8 +135,13 @@ final class JobBilling
 
         $sum = '0';
         $cover = $this->covered($job);
+        $packaged = app(PackageDesk::class)->coveredLines($job);
         if ($job->outcome === JobCard::REPAIRED) {
-            foreach ($job->lines()->get(['kind', 'qty', 'unit_price', 'amount', 'used_qty']) as $q) {
+            foreach ($job->lines()->get(['id', 'kind', 'qty', 'unit_price', 'amount', 'used_qty', 'customer_supplied']) as $q) {
+                // ⓘ প্যাকেজে ঢাকা সারি টাকায় নয় ([[PackageDesk]])
+                if (in_array((int) $q->id, $packaged, true)) {
+                    continue;
+                }
                 if (! ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour'])) {
                     $sum = bcadd($sum, $q->billedAmount(), 4);
                 }
