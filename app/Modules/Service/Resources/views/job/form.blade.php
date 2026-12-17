@@ -177,6 +177,18 @@
                        class="size-4 rounded-(--radius-field) border-(--color-border)">
                 {{ __('service::field.terms_accepted') }}
             </label>
+
+            {{-- ⭐ ফাঁক ২০ — জমার সই: অবস্থা, আনুষঙ্গিক আর শর্ত মেনে নেওয়া --}}
+            <div x-data="signaturePad" class="mt-3" data-intake-signature>
+                <x-ui.field name="intake_signer" :label="__('service::field.signer_name')" :value="old('intake_signer')" />
+                <p class="mt-2 text-sm font-medium">{{ __('service::field.intake_signature') }}@if ($signRequired) <span class="text-(--color-danger)">*</span>@endif</p>
+                <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                    aria-label="{{ __('service::field.intake_signature') }}"
+                    x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
+                <input type="hidden" name="intake_signature" x-ref="out">
+                <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                @error('intake_signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+            </div>
         </section>
 
         <x-ui.form-actions :cancel="route('service.job.index')" :save="__('service::menu.new_job')" />

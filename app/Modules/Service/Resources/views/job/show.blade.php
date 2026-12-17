@@ -151,6 +151,15 @@
         </section>
     @endif
 
+    {{-- ⭐ ফাঁক ২০ — জমার সময় গ্রাহকের সই --}}
+    @if ($job->intake_signature)
+        <section data-intake-signed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('service::field.intake_signed') }}</h2>
+            <p class="text-sm">{{ $job->intake_signer }} · {{ $job->received_at?->format('d/m/Y H:i') }}</p>
+            <img src="{{ $job->intake_signature }}" alt="{{ __('service::field.intake_signed') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
+        </section>
+    @endif
+
     <div data-job-photos>
         <x-ui.attachments :document="$job" />
     </div>

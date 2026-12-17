@@ -165,6 +165,7 @@ return [
         ['key' => 'service.sms.on_progress', 'label' => 'service::settings.sms_on_progress', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ ১৮ ডিসেম্বর — কোন কোন ধাপে ঢুকলে গ্রাহককে SMS (কমা দিয়ে; খালি = কোনোটায় নয়); কোটেশনে "হ্যাঁ"-র সঙ্গে সই
         ['key' => 'service.sms.stages', 'label' => 'service::settings.sms_stages', 'type' => 'string', 'default' => 'diagnosing,awaiting_parts,in_repair,qc,sent_to_brand,unrepairable', 'group' => 'service'],
+        ['key' => 'service.intake_signature', 'label' => 'service::settings.intake_signature', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.pickup_code', 'label' => 'service::settings.pickup_code', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.quote_remind_hours', 'label' => 'service::settings.quote_remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'service'],
         ['key' => 'service.warranty_remind_days', 'label' => 'service::settings.warranty_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],

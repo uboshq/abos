@@ -82,6 +82,8 @@ class JobCardController extends Controller implements HasMiddleware
             'code' => $code,
             'verdict' => $verdict,
             'terms' => $this->terms($settings),
+            // ⭐ ফাঁক ২০ — জমার সই বাধ্যতামূলক কি না
+            'signRequired' => (bool) $settings->get('service.intake_signature', false),
             'from' => $this->from($request),
         ]);
     }

@@ -380,4 +380,6 @@ return [
     'pickup_code' => 'Pickup code',
     'pickup_code_hint' => 'The 6 digits sent to the customer',
     'pickup_override' => 'No code — checked ID or slip instead (write it in the note)',
+    'intake_signature' => 'Customer signature at drop-off',
+    'intake_signed' => 'Drop-off signature',
 ];

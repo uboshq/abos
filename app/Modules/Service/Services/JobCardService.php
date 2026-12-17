@@ -58,6 +58,9 @@ final class JobCardService
                 'promised_on' => $data['promised_on'] ?? null,
                 'intake_kind' => $kind,
                 // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে
+                // ⭐ ফাঁক ২০ — জমার সই
+                'intake_signature' => ($data['intake_signature'] ?? '') === '' ? null : $data['intake_signature'],
+                'intake_signer' => ($data['intake_signature'] ?? '') === '' ? null : mb_substr((string) ($data['intake_signer'] ?? $data['customer_name']), 0, 120),
                 'source' => $data['source'] ?? null,
                 'source_ref' => isset($data['source']) ? ($data['source_ref'] ?? null) : null,
                 'status' => JobCard::RECEIVED,
