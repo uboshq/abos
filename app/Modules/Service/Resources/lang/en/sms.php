@@ -15,4 +15,5 @@ return [
     'booking_declined' => ':company: sorry :name, we cannot take your repair request: :reason',
     'batch_received' => ':company: :count devices received — jobs :first to :last. You will hear about each one.',
     'warranty_ending' => ':company: job :no — the repair warranty on your :device ends on :date. Bring it before then if anything is wrong; it is checked free. :link',
+    'quote_waiting' => ':company: job :no — the repair of your :device costs ৳:total and is waiting for your answer. Approve or decline: :link',
 ];

@@ -103,6 +103,12 @@ Schedule::command('abos:notices-due')
  *   (একটা মিনিট ফসকালে দিনটা হারায় না — উপরের ব্যাকআপের শিক্ষা); ⛔ রাতে গ্রাহকের ফোনে SMS নয়, কেবল ০৯:০০–২০:০০।
  */
 // ⭐ সার্ভিসের ফাঁক ১৬ — মেরামতের ওয়ারেন্টি শেষের আগে একবার মনে করানো (সেটিং ০ = বন্ধ)
+// ⭐ সার্ভিসের ফাঁক ১৭ — কোটেশনে চুপ থাকা গ্রাহককে একবার মনে করানো (দিনের বেলায়)
+Schedule::command('service:quote-waiting')
+    ->hourly()
+    ->between('09:00', '20:00')
+    ->withoutOverlapping();
+
 Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
