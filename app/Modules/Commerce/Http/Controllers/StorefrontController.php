@@ -18,6 +18,7 @@ use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
+use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
@@ -58,6 +59,8 @@ final class StorefrontController extends Controller
         // ⭐ D5খ — লগইন করা ক্রেতা; D5গ — প্রাতিষ্ঠানিক হলে পাইকারি দাম আর বাকিতে অর্ডার
         $buyer = $this->logins->current($request, $shop);
         $trade = $this->tradeBuyers->isTrade($shop, $buyer);
+        // ⭐ D5ছ — ?ref=… সেশনে মনে রাখা ([[Referrals::remember()]])
+        app(Referrals::class)->remember($request, $shop);
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
@@ -151,7 +154,7 @@ final class StorefrontController extends Controller
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
         try {
-            $order = $this->placeFor($shop, $data, $lines, $buyer, $trade);
+            $order = $this->placeFor($shop, $data, $lines, $buyer, $trade, app(Referrals::class)->rememberedFor($request, $shop));
         } catch (ValidationException $e) {
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
             if (array_key_exists('customer_id', $e->errors())) {
@@ -173,13 +176,13 @@ final class StorefrontController extends Controller
      * @param  array<string, mixed>  $data
      * @param  list<array{product_id: int, qty: string}>  $lines
      */
-    private function placeFor(Storefront $shop, array $data, array $lines, ?Customer $loggedIn, bool $trade): OnlineOrder
+    private function placeFor(Storefront $shop, array $data, array $lines, ?Customer $loggedIn, bool $trade, ?int $referrerId = null): OnlineOrder
     {
-        return DB::transaction(function () use ($shop, $data, $lines, $loggedIn, $trade) {
+        return DB::transaction(function () use ($shop, $data, $lines, $loggedIn, $trade, $referrerId) {
             // ⓘ D5খ — লগইন করা ক্রেতা নিজের নামেই; না হলে ফোনে খোঁজা বা নতুন
             $buyer = $loggedIn ?? $this->buyers->forPhone($shop, $data['name'], $data['phone']);
 
-            return $this->orders->place($shop, [
+            $placed = $this->orders->place($shop, [
                 'customer_id' => (int) $buyer->id,
                 'fulfilment' => $data['fulfilment'],
                 'channel' => 'web',
@@ -193,6 +196,11 @@ final class StorefrontController extends Controller
                 'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
                 'buyer_ref' => $data['buyer_ref'] ?? null,
             ], $lines);
+
+            // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
+            app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
+
+            return $placed;
         });
     }
 

@@ -51,6 +51,19 @@
             @endif
         </section>
 
+        {{-- ⭐ D5ছ — বন্ধু আনুন: নিজের লিংক; নতুন ক্রেতার প্রথম অর্ডার পৌঁছে ফেরতের দিন পেরোলে স্টোর ক্রেডিট --}}
+        @if ($invite)
+            <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="font-semibold">{{ __('commerce::referral.invite_title') }}</h2>
+                <p class="text-(--color-ink-muted)">{{ __('commerce::referral.invite_note', ['reward' => trim(((float) $shop->referral_reward > 0 ? $shop->currency.' '.number_format((float) $shop->referral_reward, 2) : '').((float) $shop->referral_percent > 0 ? ((float) $shop->referral_reward > 0 ? ' + ' : '').(float) $shop->referral_percent.'%' : ''))]) }}</p>
+                <label class="block space-y-1">
+                    <span class="font-medium">{{ __('commerce::referral.your_link') }}</span>
+                    <input type="text" readonly value="{{ $invite }}" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-xs">
+                </label>
+                <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::referral.so_far', ['joined' => $referrals->count(), 'rewarded' => $referrals->where('status', 'rewarded')->count(), 'amount' => number_format((float) $referrals->where('status', 'rewarded')->sum('amount'), 2)]) }}</p>
+            </section>
+        @endif
+
         {{-- ⭐ D5ঙ — নিজের সাবস্ক্রিপশন: থামানো, চালু, একবার বাদ, বন্ধ --}}
         @if ($subscriptions->isNotEmpty())
             <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

@@ -21,5 +21,6 @@ return [
     'shipments' => 'Courier parcels',
     'returns' => 'Online returns',
     'flash_sales' => 'Flash sales',
+    'referrals' => 'Referrals',
     'subscriptions' => 'Subscriptions',
 ];

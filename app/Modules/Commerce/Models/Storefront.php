@@ -35,6 +35,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property bool $trade_open D5গ — B2B ক্রেতার জন্য খোলা ([[TradeBuyers]])
  * @property int|null $trade_price_list_id
  * @property string $trade_min_order
+ * @property bool $referral_on D5ছ ([[Referrals]])
+ * @property string $referral_reward
+ * @property string $referral_percent
+ * @property string $referral_min_order
  * @property \Illuminate\Support\Carbon|null $live_at
  * @property \Illuminate\Support\Carbon|null $closed_at
  */
@@ -50,7 +54,8 @@ class Storefront extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
-        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'live_at', 'closed_at', 'created_by',
+        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order',
+        'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
     ];
 
     protected $hidden = ['preview_password_hash'];
@@ -68,6 +73,10 @@ class Storefront extends Model
             'trade_open' => 'boolean',
             'trade_price_list_id' => 'integer',
             'trade_min_order' => 'decimal:4',
+            'referral_on' => 'boolean',
+            'referral_reward' => 'decimal:4',
+            'referral_percent' => 'decimal:2',
+            'referral_min_order' => 'decimal:4',
             'live_at' => 'datetime',
             'closed_at' => 'datetime',
         ];

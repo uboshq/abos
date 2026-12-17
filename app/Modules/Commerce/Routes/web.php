@@ -9,6 +9,7 @@ use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
+use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
@@ -80,6 +81,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
 
     // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA); বদলের চাবি `commerce.return.manage` কন্ট্রোলারে
     Route::get('/returns', [ReturnController::class, 'index'])->name('return.index');
+    // ⭐ D5ছ (25 Dec 2026) — রেফারাল (কেবল দেখা)
+    Route::get('/referrals', [ReferralController::class, 'index'])->name('referral.index');
     // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল; চাবি কন্ট্রোলারে
     Route::get('/flash-sales', [FlashSaleController::class, 'index'])->name('flash.index');
     Route::get('/flash-sales/create', [FlashSaleController::class, 'create'])->name('flash.create');

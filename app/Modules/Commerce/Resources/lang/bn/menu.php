@@ -22,5 +22,6 @@ return [
     'shipments' => 'কুরিয়ারের পার্সেল',
     'returns' => 'অনলাইন ফেরত',
     'flash_sales' => 'ফ্ল্যাশ সেল',
+    'referrals' => 'রেফারাল',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

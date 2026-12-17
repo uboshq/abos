@@ -26,6 +26,10 @@ return [
         'status' => 'Status',
     ],
     'field' => [
+        'referral_on' => 'Buyers can bring friends (referral)',
+        'referral_reward' => 'Referral reward (fixed)',
+        'referral_percent' => 'Referral reward (% of goods)',
+        'referral_min_order' => 'Friend\'s first order at least',
         'trade_open' => 'Open to business buyers (B2B)',
         'trade_price_list' => 'Trade price list',
         'trade_min_order' => 'Minimum business order',
@@ -49,6 +53,7 @@ return [
         'sign_in_microsoft' => 'Sign in with Microsoft',
     ],
     'hint' => [
+        'referral' => 'Paid as store credit once the friend\'s first order is delivered and past its return days.',
         'trade_price_list' => 'Logged-in customers whose party type is in the B2B group see these prices; products not on it keep the shop price.',
         'trade_min_order' => 'Goods value before delivery charge; 0 = no minimum.',
         'branch' => 'Leave empty to pick warehouses of any branch.',

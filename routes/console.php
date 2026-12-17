@@ -553,3 +553,8 @@ Schedule::command('pos:efd-retry')->everyTenMinutes()->withoutOverlapping();
  * ⓘ সকালে — মজুদ আর কর্মী দুটোই তখন থাকে; না বসলে পরদিন আবার, টানা তিনবারে থামে।
  */
 Schedule::command('commerce:subscriptions')->dailyAt('07:10')->withoutOverlapping();
+
+/*
+ * ⭐ D5ছ — রেফারালের পুরস্কার: প্রথম অনলাইন অর্ডার পৌঁছে ফেরতের দিন পেরোলে, স্টোর ক্রেডিটে ([[Referrals]]; 25 Dec 2026)।
+ */
+Schedule::command('commerce:referral-rewards')->dailyAt('07:20')->withoutOverlapping();

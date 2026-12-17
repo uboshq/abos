@@ -70,6 +70,19 @@
                     <x-ui.field name="trade_min_order" type="number" numeric :label="__('commerce::shop.field.trade_min_order')"
                                 :value="old('trade_min_order', $shop->trade_min_order ?? '0')" :hint="__('commerce::shop.hint.trade_min_order')" />
                 </div>
+
+                {{-- ⭐ D5ছ — রেফারাল: বন্ধু আনলে স্টোর ক্রেডিট --}}
+                <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label class="flex items-end gap-2 text-sm">
+                        <input type="hidden" name="referral_on" value="0">
+                        <input type="checkbox" name="referral_on" value="1" class="size-4" @checked(old('referral_on', $shop->referral_on))>
+                        {{ __('commerce::shop.field.referral_on') }}
+                    </label>
+                    <x-ui.field name="referral_reward" type="number" numeric :label="__('commerce::shop.field.referral_reward')" :value="old('referral_reward', $shop->referral_reward ?? '0')" />
+                    <x-ui.field name="referral_percent" type="number" numeric :label="__('commerce::shop.field.referral_percent')" :value="old('referral_percent', $shop->referral_percent ?? '0')" />
+                    <x-ui.field name="referral_min_order" type="number" numeric :label="__('commerce::shop.field.referral_min_order')" :value="old('referral_min_order', $shop->referral_min_order ?? '0')"
+                                :hint="__('commerce::shop.hint.referral')" />
+                </div>
             </section>
 
             @if ($canManage)

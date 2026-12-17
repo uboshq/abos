@@ -161,11 +161,20 @@ final class ShopController implements HasMiddleware
             'trade_open' => ['sometimes', 'boolean'],
             'trade_price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            // ⭐ D5ছ — রেফারাল
+            'referral_on' => ['sometimes', 'boolean'],
+            'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'referral_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'referral_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ]);
 
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
 
-        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open'] as $flag) {
+        foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
+            $data[$num] = (string) ($data[$num] ?? '0');
+        }
+
+        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

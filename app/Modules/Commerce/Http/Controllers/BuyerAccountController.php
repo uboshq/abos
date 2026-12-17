@@ -81,6 +81,9 @@ final class BuyerAccountController extends Controller
             'orders' => OnlineOrder::query()->with('salesOrder')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
                 ->latest('id')->limit(50)->get(),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
+            // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
+            'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
+            'referrals' => \App\Modules\Commerce\Models\Referral::query()->where('referrer_id', $customer->id)->where('storefront_id', $shop->id)->get(['status', 'amount']),
             // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন, এই দোকানের
             'subscriptions' => \App\Modules\Commerce\Models\Subscription::query()->with('lines.product')->where('storefront_id', $shop->id)
                 ->where('customer_id', $customer->id)->where('status', '!=', \App\Modules\Commerce\Models\Subscription::CANCELLED)->orderBy('id')->get(),
