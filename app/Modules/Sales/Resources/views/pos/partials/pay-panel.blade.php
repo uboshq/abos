@@ -289,6 +289,12 @@
                 @if ($awaitingApproval)
                     <div class="pos-approve">
                         <p>{{ __('sales::message.pos_needs_approval') }}</p>
+                        {{-- ⭐ ম্যানেজারের মোবাইলে গেছে (নমুনা v2 অমিল ৯৪) — কয়েক সেকেন্ড পরপর অবস্থা; সই হলে F9, ফেরত দিলে কারণ।
+                             পাশে দাঁড়ালে আগের মতো ইমেইল-পাসওয়ার্ডেও হয়। --}}
+                        @if ($approvalStateUrl ?? null)
+                            <p class="pos-apwait tabular-nums" role="status" aria-live="polite" data-pos-approval-wait data-url="{{ $approvalStateUrl }}"
+                               x-init="watchApproval($el.dataset.url)" :class="'is-' + apState" x-text="apText"></p>
+                        @endif
                         <input type="email" name="approver_email" autocomplete="off" spellcheck="false" value="{{ old('approver_email') }}"
                                placeholder="{{ __('sales::field.approver_email') }}" aria-label="{{ __('sales::field.approver_email') }}">
                         <input type="password" name="approver_password" autocomplete="new-password"

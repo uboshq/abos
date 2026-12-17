@@ -3754,6 +3754,56 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (patient) patient.value = '';
         },
 
+        /*
+         * ⭐ ম্যানেজারের মোবাইলে অনুমোদন — অপেক্ষার ফিতা (নমুনা v2 অমিল ৯৪, মালিক ১৭ ডিসেম্বর ২০২৬)।
+         * ⓘ অনুরোধ জন্মানোর মুহূর্তেই সইকারীর ফোনে খবর গেছে ([[ApprovalEngine::tellSigners()]]); এখানে কেবল দেখা —
+         *   ৩ সেকেন্ড পরপর, ৫ মিনিট পর্যন্ত। সই হলে "F9 চাপুন", ফেরত দিলে কারণ, বিল পাকা হয়ে গেলে নম্বর।
+         */
+        apState: 'waiting',
+        apText: '',
+        apStarted: 0,
+
+        watchApproval(url) {
+            if (! url) {
+                return;
+            }
+            this.apStarted = Date.now();
+            this.apText = texts.apWaiting || '';
+            const tick = async () => {
+                let body = null;
+                try {
+                    const r = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                    body = r.ok ? await r.json() : null;
+                } catch {
+                    body = null;
+                }
+                const secs = Math.floor((Date.now() - this.apStarted) / 1000);
+                const clock = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+                const state = body ? body.state : this.apState;
+                this.apState = state;
+                if (state === 'waiting') {
+                    const who = body && body.signers && body.signers.length ? body.signers.join(', ') : '';
+                    this.apText = (texts.apWaitingTo || '').replace(':who', who).replace(':t', clock);
+                } else if (state === 'ready') {
+                    this.apText = texts.apReady || '';
+                    return;
+                } else if (state === 'done') {
+                    this.apText = body.text || '';
+                    return;
+                } else if (state === 'rejected') {
+                    this.apText = (texts.apRejected || '') + (body && body.text ? ' — ' + body.text : '');
+                    return;
+                }
+                if (secs < 300) {
+                    setTimeout(tick, 3000);
+                } else {
+                    this.apState = 'late';
+                    this.apText = texts.apLate || '';
+                }
+            };
+            tick();
+        },
+
         toggleHeld() {
             this.heldOpen = ! this.heldOpen;
         },

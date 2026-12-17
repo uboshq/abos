@@ -206,6 +206,10 @@
 [data-pos-sale] .pos-change { display: flex; justify-content: space-between; margin: 4px 0 0; font-size: 16px; }
 [data-pos-sale] .pos-approve { margin: 8px 12px 0; padding: 10px; border-radius: var(--pos-r-s); background: var(--color-badge-warning-bg); color: var(--color-badge-warning-ink); font-size: 13.5px; }
 [data-pos-sale] .pos-approve p { margin: 0; }
+/* ⭐ মোবাইলে অনুমোদনের অপেক্ষার ফিতা (নমুনা v2 অমিল ৯৪) — অপেক্ষা হলুদ বাক্সেই, সই হলে সবুজ, ফেরত লাল */
+[data-pos-sale] .pos-approve .pos-apwait { margin: 6px 0; font-weight: 700; }
+[data-pos-sale] .pos-approve .pos-apwait.is-ready, [data-pos-sale] .pos-approve .pos-apwait.is-done { color: var(--color-success); }
+[data-pos-sale] .pos-approve .pos-apwait.is-rejected { color: var(--color-danger); }
 [data-pos-sale] .pos-paybtn { margin: 10px 12px 0; margin-top: auto; min-height: 72px; flex: none; border: 0; border-radius: var(--pos-r); background: var(--color-success); color: var(--color-ink-inverse);
     display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 20px; font-weight: 700; cursor: pointer; }
 [data-pos-sale] .pos-paybtn:hover { background: var(--color-success-hover); }
