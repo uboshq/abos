@@ -98,6 +98,15 @@ final class TheProductPopupTagsTheNumberKindTest extends TestCase
         $this->assertSame('serial', $list->get($serial->id)->snkind, '⛔ সিরিয়ালের পিসে "সিরিয়াল" নয়।');
     }
 
+    public function test_a_product_set_to_serial_asks_only_a_serial_even_with_imei_like_pieces(): void
+    {
+        [$product] = $this->threeOnTheList();
+        $this->receive($product, [['no' => '356938035643809', 'no2' => '356938035643817']]);
+        $product->forceFill(['serial_kind' => 'serial'])->save();
+
+        $this->assertSame('serial', $this->catalogue()->get($product->id)->snkind, '⛔ সিরিয়াল বাছা পণ্যে কাউন্টার এখনো IMEI চাইছে।');
+    }
+
     public function test_a_numbered_product_with_no_piece_yet_is_a_serial(): void
     {
         [$product] = $this->threeOnTheList();

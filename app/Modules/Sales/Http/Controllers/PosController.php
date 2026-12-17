@@ -1315,6 +1315,14 @@ class PosController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * ⭐ কাউন্টারের "আছি" — সেশন জাগিয়ে রাখে আর এখনকার CSRF চাবি দেয় (পর্দা সারাদিন খোলা থাকে, সেশন ১২০ মিনিটে ফুরায়)।
+     */
+    public function alive(Request $request): JsonResponse
+    {
+        return response()->json(['csrf' => $request->session()->token()]);
+    }
+
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse
     {
         $raw = trim((string) $request->query('code'));
@@ -1895,7 +1903,7 @@ class PosController extends Controller implements HasMiddleware
                 // ⭐ প্রতিটা পিসের নিজের নম্বর লাগে (IMEI/সিরিয়াল) — পর্দা পিস বাছতে বলে, নম্বর বাকি থাকলে পরিশোধ বন্ধ
                 'serial' => (bool) $p->track_serial,
                 // ⭐ পপআপের ধরন-ট্যাগ (নমুনা s1b): IMEI ×2 · IMEI ×1 · সিরিয়াল — পিসের নম্বরের ধরন থেকে; পুরনো-জোড়া পণ্য = "পুরনো"
-                'snkind' => $p->track_serial ? ($snKinds[(int) $p->id] ?? 'serial') : null,
+                'snkind' => $p->track_serial ? ($p->serial_kind === 'serial' ? 'serial' : ($snKinds[(int) $p->id] ?? 'serial')) : null,
                 'used' => $p->used_twin_of !== null,
                 // ⭐ পুরনো মালের মজুদে থাকা পিসের গ্রেড — পপআপের ট্যাগ "পুরনো · গ্রেড B" (নমুনা v2 s1b/s7)
                 'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',

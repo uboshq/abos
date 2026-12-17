@@ -63,7 +63,19 @@
                             <button type="button" class="pos-cnewx" @click="toggleCustNew()" aria-label="{{ __('sales::counter.cust_modal_close') }}">✕</button></h3>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span>
                             <em class="pos-cphone" :class="custPhoneNote.bad ? 'is-bad' : ''" x-show="custPhoneNote.text !== ''" x-text="custPhoneNote.text" data-pos-cust-phone-note></em></span>
-                            <input type="tel" x-ref="custNewPhone" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
+                            {{-- ⭐ দেশের কোড আগে — বাংলাদেশের পতাকা আর +88 আগে থেকে, ঘরে "01" বসানো; বাকিটা টাইপ (মালিক, ১৭ ডিসেম্বর ২০২৬: "তাহলে আর ভুল হবে না") --}}
+                            <span class="pos-ccphone" data-pos-cust-cc>
+                                <span class="pos-ccflag" aria-hidden="true">
+                                    <svg x-show="custNewCc === '+88'" viewBox="0 0 20 12"><rect class="is-g" width="20" height="12"/><circle class="is-r" cx="9" cy="6" r="4"/></svg>
+                                    <b x-show="custNewCc !== '+88'" x-cloak x-text="custCcFlag"></b>
+                                </span>
+                                <select x-model="custNewCc" @change="custCcChanged()" aria-label="{{ __('sales::counter.cust_f_country') }}">
+                                    @foreach (\App\Modules\Sales\Http\Controllers\CounterCustomerController::COUNTRIES as $code => $cc)
+                                        <option value="{{ $cc }}">{{ $cc }} {{ __('sales::counter.cc_'.$code) }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="tel" x-ref="custNewPhone" x-model="custNewPhone" maxlength="20" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()" :placeholder="custNewCc === '+88' ? '01XXXXXXXXX' : ''">
+                            </span></label>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span></span>
                             <input type="text" x-model="custNewName" maxlength="191" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
                         {{-- ⭐ সাধারণ গ্রাহক (CONSUMER) প্রথমে, আর সেটাই আগে থেকে বাছা; বাকিগুলো উল্টো ক্রমে (মালিক, ১৮ ডিসেম্বর ২০২৬: "4টা টিক উল্টায়া দিতে হবে") --}}

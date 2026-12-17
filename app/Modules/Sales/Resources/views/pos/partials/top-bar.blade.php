@@ -25,7 +25,7 @@
         <button type="button" class="pos-top-f is-cust" @click="focusCustomer()" :class="custOpen && 'is-on'" data-pos-top-customer
                 title="{{ __('sales::counter.top_customer_tip') }}">
             <span class="pos-top-av" x-text="(custName || '?').trim().charAt(0)"></span>
-            <span><small x-text="features.doctor ? @js(__('sales::counter.top_customer_rx')) : @js(__('sales::counter.top_customer'))">{{ __('sales::counter.top_customer') }}</small><small aria-hidden="true"> ▾</small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
+            <span><small><span x-text="features.doctor ? @js(__('sales::counter.top_customer_rx')) : @js(__('sales::counter.top_customer'))">{{ __('sales::counter.top_customer') }}</span><span aria-hidden="true"> ▾</span></small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
         </button>
         {{-- ⭐ ফার্মেসিতে আলাদা রোগীর ঘর নেই — "গ্রাহক / রোগী" একটাই; বাছা গ্রাহকের নামই প্রেসক্রিপশনের রোগী (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
         <template x-if="features.doctor">

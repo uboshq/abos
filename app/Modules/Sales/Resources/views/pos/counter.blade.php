@@ -32,7 +32,7 @@
                      serials: @js(\Illuminate\Support\Facades\Route::has('inventory.serial.index') ? route('inventory.serial.index') : ''),
                      cardStart: @js(route('sales.pos.card_charge.start')), cardShow: @js(route('sales.pos.card_charge.show', ['charge' => '__C__'])),
                      cardByHand: @js(route('sales.pos.card_charge.by_hand', ['charge' => '__C__'])), cardCancel: @js(route('sales.pos.card_charge.cancel', ['charge' => '__C__'])),
-                     billQr: @js(route('sales.pos.bill_qr')), doctorQuick: @js(\Illuminate\Support\Facades\Route::has('sales.doctor.quick') ? route('sales.doctor.quick') : ''),
+                     billQr: @js(route('sales.pos.bill_qr')), alive: @js(route('sales.pos.alive')), doctorQuick: @js(\Illuminate\Support\Facades\Route::has('sales.doctor.quick') ? route('sales.doctor.quick') : ''),
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
