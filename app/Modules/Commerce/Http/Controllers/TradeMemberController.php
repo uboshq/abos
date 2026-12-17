@@ -8,6 +8,7 @@ use App\Core\Services\DuplicateGuard;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\TradeMember;
 use App\Modules\Customer\Models\Customer;
@@ -16,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -68,27 +70,34 @@ final class TradeMemberController extends Controller implements HasMiddleware
         $phone = preg_replace('/\D+/', '', (string) $data['phone']) ?? '';
         $needle = DuplicateGuard::normalisePhone($phone);
 
-        // ⛔ একই শাখায় এক ফোন একজনেরই — লগইনে ফোনেই চেনা; প্রতিষ্ঠান বা অন্য গ্রাহকের নিজের ফোনও নয়
-        $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)
-            ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->exists()
-            || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)->exists();
+        // ⛔ দেখা আর লেখা একই লেনদেনে, শাখার সারিতে তালা — একসাথে দুই অনুরোধে ফোন দুবার বা সীমা পেরোনো নয়
+        $row = DB::transaction(function () use ($member, $customer, $phone, $needle, $data, $request): TradeMember {
+            Branch::query()->whereKey($customer->branch_id)->lockForUpdate()->first();
 
-        if (strlen($needle) < 9 || $taken) {
-            throw ValidationException::withMessages(['phone' => __('commerce::trade.refuse.phone')]);
-        }
+            // ⛔ একই শাখায় এক ফোন একজনেরই — লগইনে ফোনেই চেনা; প্রতিষ্ঠান বা অন্য গ্রাহকের নিজের ফোনও নয়
+            $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)
+                ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->exists()
+                || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)->exists();
 
-        if ($member === null && TradeMember::query()->where('customer_id', $customer->id)->count() >= TradeMember::MAX_PER_CUSTOMER) {
-            throw ValidationException::withMessages(['customer_code' => __('commerce::trade.refuse.too_many_people', ['max' => TradeMember::MAX_PER_CUSTOMER])]);
-        }
+            if (strlen($needle) < 9 || $taken) {
+                throw ValidationException::withMessages(['phone' => __('commerce::trade.refuse.phone')]);
+            }
 
-        $row = $member ?? new TradeMember(['company_id' => CompanyContext::id(), 'branch_id' => $customer->branch_id, 'customer_id' => $customer->id,
-            'created_by' => $request->user()?->id]);
-        $row->fill([
-            'name' => $data['name'], 'phone' => $phone, 'role' => $data['role'],
-            // ⓘ অনুমোদনকারীর নিজের সীমা নেই
-            'order_limit' => $data['role'] === TradeMember::APPROVER || ($data['order_limit'] ?? null) === null ? null : (string) $data['order_limit'],
-            'is_active' => $request->boolean('is_active', true),
-        ])->save();
+            if ($member === null && TradeMember::query()->where('customer_id', $customer->id)->count() >= TradeMember::MAX_PER_CUSTOMER) {
+                throw ValidationException::withMessages(['customer_code' => __('commerce::trade.refuse.too_many_people', ['max' => TradeMember::MAX_PER_CUSTOMER])]);
+            }
+
+            $row = $member ?? new TradeMember(['company_id' => CompanyContext::id(), 'branch_id' => $customer->branch_id, 'customer_id' => $customer->id,
+                'created_by' => $request->user()?->id]);
+            $row->fill([
+                'name' => $data['name'], 'phone' => $phone, 'role' => $data['role'],
+                // ⓘ অনুমোদনকারীর নিজের সীমা নেই
+                'order_limit' => $data['role'] === TradeMember::APPROVER || ($data['order_limit'] ?? null) === null ? null : (string) $data['order_limit'],
+                'is_active' => $request->boolean('is_active', true),
+            ])->save();
+
+            return $row;
+        });
 
         return redirect()->route('commerce.trade.index', ['edit' => $row->id])->with('saved', __('commerce::trade.saved'));
     }
