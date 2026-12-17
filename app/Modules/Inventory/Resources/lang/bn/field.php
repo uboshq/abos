@@ -233,4 +233,7 @@ return [
     'mrp' => 'MRP (গায়ে লেখা দাম)',
     'pack_size' => 'এক পাতায় কয়টা',
     'rx_required' => 'নিয়ন্ত্রিত ওষুধ — প্রেসক্রিপশন ছাড়া বিক্রি নয়',
+    'serial_kind' => 'নম্বরের ধরন',
+    'serial_kind_imei' => 'IMEI',
+    'serial_kind_serial' => 'সিরিয়াল নম্বর',
 ];

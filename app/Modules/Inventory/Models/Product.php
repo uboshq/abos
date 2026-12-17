@@ -38,6 +38,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Product extends Model implements Drillable, IsAMasterRecord
 {
+    /** ⭐ পিসের নম্বরের ধরন — কেনা, কাউন্টার, রসিদ এটাই মানে; IMEI-তে ১৫ অঙ্ক আর শেষ অঙ্ক যাচাই, সিরিয়ালে একটাই ঘর */
+    public const SERIAL_KINDS = ['imei', 'serial'];
+
+    /** ⓘ নম্বর রাখা পণ্যে কেবল সিরিয়াল চাইবে কি না */
+    public function usesSerialOnly(): bool
+    {
+        return (bool) $this->track_serial && $this->serial_kind === 'serial';
+    }
+
     use BelongsToCompany;
     use EmptiesTheReadWindow;
     use HasActiveState;
@@ -92,6 +101,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
          * প্রতিটা বস্তার নম্বর বসাতে হত, আর গুদাম থেমে যেত।
          */
         'track_serial',
+        // ⭐ পিসের নম্বরের ধরন — 'imei' বা 'serial' ([[SERIAL_KINDS]], মালিক ১৭ ডিসেম্বর ২০২৬)
+        'serial_kind',
         // ⭐ সেবা পণ্য — মজুদ, খরচের স্তর, সংরক্ষণ, গুদাম কিছুই নেই; আয় আর ভ্যাট স্বাভাবিক (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
         'is_service',
         // ⭐ নতুন মালের ওয়ারেন্টি, দিনে — কাউন্টারে মাস না লিখলে বিক্রির দিন থেকে এটাই (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)

@@ -254,4 +254,7 @@ return [
     'is_service_hint' => 'Like labour, a diagnosis fee or installation — billed with revenue and VAT, but no stock, cost or reservation in any warehouse. Cannot be changed once stock has moved or it has been sold.',
     'service_kind_locked' => 'This product already has stock movements or sales lines — it cannot switch between service and goods. Open a new product instead.',
     'service_has_no_stock' => ':name is a service product — it holds no stock, so it cannot go into or out of a warehouse.',
+    'serial_kind_imei_hint' => 'Mobile phones — 15 digits, IMEI-2 for dual SIM; the check digit is verified.',
+    'serial_kind_serial_hint' => 'Laptops, chargers, earbuds — one number, no digit check.',
+    'serial_kind_locked' => 'This product already has :n pieces — the number type can no longer change.',
 ];
