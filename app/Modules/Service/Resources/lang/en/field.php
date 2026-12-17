@@ -253,6 +253,7 @@ return [
     'rep_tat_avg' => 'Average TAT (in → ready)',
     'rep_tat_median' => 'Median TAT',
     'rep_on_time' => 'Ready by the promised date',
+    'rep_first_time_fix' => 'Field first-time fix',
     'rep_comeback' => 'Comebacks (30 days)',
     'rep_csat' => 'Customer rating',
     'rep_open_by_stage' => 'Open jobs — stage and age',

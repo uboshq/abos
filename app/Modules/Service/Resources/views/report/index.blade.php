@@ -29,6 +29,7 @@
         {!! $kpi(__('service::field.rep_tat_median'), $tat['median_hours'] === null ? '—' : $tat['median_hours'].' '.__('service::field.hours')) !!}
         {!! $kpi(__('service::field.rep_on_time'), $tat['count'] === 0 ? '—' : $tat['within_promise'].'/'.$tat['count']) !!}
         {!! $kpi(__('service::field.rep_comeback'), $comeback['rate'] === null ? '—' : $comeback['rate'].'% ('.$comeback['comebacks'].')') !!}
+        <div data-first-time-fix class="contents">{!! $kpi(__('service::field.rep_first_time_fix'), $ftf['rate'] === null ? '—' : $ftf['rate'].'% ('.$ftf['first_time'].'/'.$ftf['jobs'].')') !!}</div>
         {!! $kpi(__('service::field.rep_csat'), $money['csat'] === null ? '—' : $money['csat'].'/5 ('.$money['csat_count'].')') !!}
         {!! $kpi(__('service::field.rep_claims_settled'), '৳'.Money::format($money['claims_settled'])) !!}
     </section>
