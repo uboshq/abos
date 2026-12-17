@@ -47,6 +47,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class RefuseSwitchedOffScreens
 {
+    /** ⓘ রুট-গোষ্ঠীর চাবি: লগইন ছাড়া পাতা, কোম্পানি ঠিকানা থেকে — সুইচ দেখে নিয়ন্ত্রক ([[handle()]]) */
+    public const PICKS_ITS_COMPANY = 'picks_its_company';
+
     /**
      * কোরের নিজের রুট, কোনো মডিউলের নয়।
      *
@@ -80,6 +83,21 @@ final class RefuseSwitchedOffScreens
         $name = $route?->getName();
 
         if ($name === null) {
+            return $next($request);
+        }
+
+        /*
+         * ⭐ লগইন ছাড়া খোলা পাতা, যে নিজের কোম্পানি ঠিকানা থেকে বের করে (সার্ভিসের অনলাইন অনুরোধ আর অবস্থা পাতা; ১৮ ডিসেম্বর ২০২৬)।
+         *
+         * ⛔ অতিথির কোনো কোম্পানি-প্রসঙ্গ নেই ([[ResolveCompanyContext]] মুছে দেয়), তাই এখানে কোম্পানির সুইচ পড়লে পড়া হত
+         *   পণ্য-স্তরের ডিফল্ট (বন্ধ) — পাতাগুলো সব দোকানেই চিরকাল ৪০৪ দিত (ম্যাক রান tg18c)। ⓘ এমন রুট নিজের গোষ্ঠীতে
+         *   `picks_its_company` বলে; কোম্পানি চেনার পরে সুইচ (মডিউল আর পাতার নিজের) নিয়ন্ত্রক নিজেই দেখে, ৪০৪ দিয়ে।
+         *   ⛔ লাইসেন্সের দেয়াল তবুও এখানেই — সেটা কোম্পানির নয়, পুরো স্থাপনার।
+         */
+        if (CompanyContext::id() === null && $route->getAction(self::PICKS_ITS_COMPANY) === true) {
+            $module = $this->moduleFor($name, $route->parameters());
+            abort_if($module !== null && ! app(LicensedModules::class)->covers($module), 404, __('core.message.screen_switched_off'));
+
             return $next($request);
         }
 

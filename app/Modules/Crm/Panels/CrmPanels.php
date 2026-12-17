@@ -6,10 +6,11 @@ namespace App\Modules\Crm\Panels;
 
 use App\Core\Contracts\ContributesPanels;
 use App\Modules\Sales\Models\Lead;
+use App\Modules\Sales\Models\SalesQuotation;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * অন্যের পাতায় CRM-এর অংশ: লিডের পাতায় স্কোর আর একই লিড ([[PanelRegistry]] — বিক্রির পাতা CRM-এর নাম জানে না)।
+ * অন্যের পাতায় CRM-এর অংশ: লিডের পাতায় স্কোর আর একই লিড; কোটেশনের পাতায় অনলাইন উত্তরের লিংক ([[PanelRegistry]] — বিক্রির পাতা CRM-এর নাম জানে না)।
  */
 final class CrmPanels implements ContributesPanels
 {
@@ -17,6 +18,10 @@ final class CrmPanels implements ContributesPanels
     {
         if ($entity === 'sales_lead' && $record instanceof Lead) {
             return [view('crm::lead.panel', ['lead' => $record])];
+        }
+        /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
+        if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {
+            return [view('crm::quote.panel', ['quotation' => $record])];
         }
 
         return [];

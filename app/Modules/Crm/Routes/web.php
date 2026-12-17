@@ -8,9 +8,12 @@ use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
+use App\Modules\Crm\Http\Controllers\QuoteAnswerController;
+use App\Modules\Crm\Http\Controllers\QuoteLinkController;
 use App\Modules\Crm\Http\Controllers\SegmentController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use App\Modules\Crm\Http\Controllers\WebFormController;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -79,6 +82,11 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{form}/close', [WebFormController::class, 'close'])->whereNumber('form')->name('close');
     });
 
+    /* ⭐ C7 — কোটেশনের পাতা থেকে গ্রাহকের উত্তরের লিংক; `{quotation}` বিক্রির কোটেশন, মডেলের শাখার দেয়াল দিয়ে খোঁজা */
+    Route::post('/quotations/{quotation}/answer-link', [QuoteLinkController::class, 'store'])->whereNumber('quotation')
+        ->middleware('throttle:20,1')->name('quote.link');
+    Route::post('/quotations/{quotation}/answer-link/close', [QuoteLinkController::class, 'revoke'])->whereNumber('quotation')->name('quote.revoke');
+
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */
     Route::prefix('saved-replies')->name('canned.')->group(function (): void {
         Route::get('/', [CannedReplyController::class, 'index'])->name('index');
@@ -95,4 +103,13 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     /* ⓘ সেবা-চুক্তির CRM শর্ত — `{contract}` Service-এর চুক্তির id */
     Route::get('/contracts/{contract}/terms', [ContractTermsController::class, 'edit'])->whereNumber('contract')->name('contract.terms');
     Route::post('/contracts/{contract}/terms', [ContractTermsController::class, 'update'])->whereNumber('contract')->name('contract.terms.update');
+});
+
+/*
+ * ⭐ C7 — গ্রাহকের কোটেশন-পাতা: লগইন নেই, লিংকের টোকেনই চাবি ([[QuoteAnswerController]])।
+ * ⓘ `picks_its_company` — অতিথির কোম্পানি লিংক থেকে; CRM-এর সুইচ নিয়ন্ত্রক দেখে ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]])।
+ */
+Route::group(['prefix' => 'crm/quote', 'as' => 'quote.', 'middleware' => 'throttle:30,1,crm-quote', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}', [QuoteAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->name('public');
+    Route::post('/{token}', [QuoteAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{48}')->name('answer');
 });
