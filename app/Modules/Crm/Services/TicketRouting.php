@@ -91,6 +91,8 @@ final class TicketRouting
             }
         }
         DB::transaction(function () use ($ticket, $userId, $byUserId, $now) {
+            // ⓘ তালা দিয়ে আবার পড়া — একসাথে দুই হাতে দেওয়ায় খাতার সারি আর টিকিট একই ক্রমে (Service Mgt-এর রিভিউ)
+            Ticket::query()->withoutGlobalScopes()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
             $ticket->assignee_user_id = $userId;
             $ticket->save();
             $this->log($ticket, 'manual', $userId, $userId === null ? null : $this->openCount((int) $ticket->company_id, $userId) - 1,

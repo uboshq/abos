@@ -95,7 +95,7 @@ final class EventPublicController extends Controller
         $event = Event::query()->withoutGlobalScopes()->where('token', $token)->first();
         abort_if($event === null, 404);
         CompanyContext::set((int) $event->company_id, (int) $event->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $event;
     }
@@ -105,7 +105,7 @@ final class EventPublicController extends Controller
         $reg = $this->events->findByCancelToken($cancel);
         abort_if($reg === null, 404);
         CompanyContext::set((int) $reg->company_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $reg;
     }

@@ -46,7 +46,7 @@
                             <td>{{ $widget->branch?->name() ?? '—' }}</td>
                             <td>{{ implode(', ', $widget->originList()) }}</td>
                             <td>
-                                <x-ui.badge :tone="$widget->is_active ? 'success' : 'neutral'">{{ $widget->is_active ? __('crm::chat.on') : __('crm::chat.off') }}</x-ui.badge>
+                                <x-ui.badge :tone="$widget->is_active ? 'success' : 'draft'">{{ $widget->is_active ? __('crm::chat.on') : __('crm::chat.off') }}</x-ui.badge>
                             </td>
                         </tr>
                     @endforeach

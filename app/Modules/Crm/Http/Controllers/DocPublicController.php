@@ -66,7 +66,7 @@ final class DocPublicController extends Controller
     {
         $doc = $this->docs->findDoc($token);
         abort_if($doc === null, 404);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $doc;
     }

@@ -79,14 +79,14 @@
                         <x-ui.button type="submit" tone="secondary">{{ __('crm::object.retire_kind') }}</x-ui.button>
                     </form>
                 @else
-                    <x-ui.badge tone="neutral">{{ __('crm::object.kind_retired') }}</x-ui.badge>
+                    <x-ui.badge tone="draft">{{ __('crm::object.kind_retired') }}</x-ui.badge>
                 @endif
             </div>
             <ul class="mb-3 space-y-1 text-sm">
                 @forelse ($fields as $f)
                     <li class="flex flex-wrap items-center gap-2">
                         <span>{{ $f->label() }}</span>
-                        <x-ui.badge tone="neutral">{{ $f->key }} · {{ __('crm::object.types.' . $f->type) }}{{ $f->is_required ? ' · ' . __('crm::object.required') : '' }}</x-ui.badge>
+                        <x-ui.badge tone="info">{{ $f->key }} · {{ __('crm::object.types.' . $f->type) }}{{ $f->is_required ? ' · ' . __('crm::object.required') : '' }}</x-ui.badge>
                         <form method="POST" action="{{ route('crm.object.field.retire', [$kind->id, $f->id]) }}" class="inline">
                             @csrf
                             <x-ui.button type="submit" tone="secondary">{{ __('crm::object.retire') }}</x-ui.button>

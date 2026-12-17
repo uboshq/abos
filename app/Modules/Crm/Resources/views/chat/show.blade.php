@@ -16,7 +16,7 @@
 
     <section data-boxed class="mb-4 space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <p class="text-sm">
-            <x-ui.badge :tone="$widget->is_active ? 'success' : 'neutral'">{{ $widget->is_active ? __('crm::chat.on') : __('crm::chat.off') }}</x-ui.badge>
+            <x-ui.badge :tone="$widget->is_active ? 'success' : 'draft'">{{ $widget->is_active ? __('crm::chat.on') : __('crm::chat.off') }}</x-ui.badge>
             · {{ $widget->branch?->name() }} · {{ implode(', ', $widget->originList()) }}
         </p>
         @if ($widget->is_active)

@@ -65,7 +65,7 @@ final class SurveyAnswerController extends Controller
         $survey = Survey::query()->withoutGlobalScopes()->where('token', $token)->first();
         abort_if($survey === null || $survey->status === 'skipped', 404);
         CompanyContext::set((int) $survey->company_id, $survey->branch_id === null ? null : (int) $survey->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $survey;
     }

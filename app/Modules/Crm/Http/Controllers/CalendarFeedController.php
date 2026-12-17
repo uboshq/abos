@@ -51,7 +51,7 @@ final class CalendarFeedController extends Controller implements HasMiddleware
         $feed = $this->feeds->find($token);
         abort_if($feed === null, 404);
         CompanyContext::set((int) $feed->company_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
         $user = User::query()->whereKey($feed->user_id)->where('is_active', true)
             ->whereHas('companies', fn ($q) => $q->whereKey($feed->company_id))->first();
         abort_if($user === null || ! $user->can('crm.activity.view'), 404);

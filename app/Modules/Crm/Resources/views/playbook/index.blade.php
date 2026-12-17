@@ -55,7 +55,7 @@
                             <td>{{ $book->stage_id ? ($stages[$book->stage_id] ?? '—') : __('crm::playbook.every_stage') }}</td>
                             <td class="text-right tabular-nums">{{ $book->questions_count }}</td>
                             <td class="text-right tabular-nums">{{ (int) ($answeredDeals[$book->id] ?? 0) }}</td>
-                            <td><x-ui.badge :tone="$book->is_active ? 'success' : 'neutral'">{{ $book->is_active ? __('crm::playbook.on') : __('crm::playbook.off') }}</x-ui.badge></td>
+                            <td><x-ui.badge :tone="$book->is_active ? 'success' : 'draft'">{{ $book->is_active ? __('crm::playbook.on') : __('crm::playbook.off') }}</x-ui.badge></td>
                             <td class="text-right">
                                 @if ($book->is_active)
                                     <form method="POST" action="{{ route('crm.playbook.close', $book->id) }}">

@@ -75,7 +75,12 @@ final class WebForms
     {
         $now ??= CarbonImmutable::now();
         $form = WebForm::query()->withoutGlobalScopes()->where('token', $token)->first();
-        if ($form === null || ! $form->is_active) {
+        if ($form === null || ! $form->is_active || ! CompanyContext::forCompany((int) $form->company_id, function () use ($form): bool {
+            CompanyContext::set((int) $form->company_id, $form->branch_id === null ? null : (int) $form->branch_id);
+
+            return app(\App\Modules\Crm\Support\ModulesOn::class)->guestDoorOpen();
+        })) {
+            // ⛔ কোম্পানি স্থগিত বা বন্ধ, শাখা বন্ধ, বা CRM বন্ধ — ফর্ম উত্তর নেয় না ([[ModulesOn::guestDoorOpen()]])
             throw new LogicException('This form is not taking answers.');
         }
 

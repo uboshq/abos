@@ -7,6 +7,9 @@ namespace App\Modules\Crm\Support;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Branch;
+use App\Models\Company;
 
 /**
  * অন্য মডিউল এই কোম্পানি আর শাখায় চালু কি না — মেনু আর দরজার একই উত্তর ([[MenuSwitches::moduleIsOn()]]:
@@ -28,5 +31,25 @@ final class ModulesOn
         $module = $this->registry->get($code);
 
         return $module !== null && $this->switches->moduleIsOn($this->settings, $module);
+    }
+
+    /**
+     * ⭐ লগইন ছাড়া খোলা দরজা (ফর্ম, চ্যাট, কোটের লিংক, শেয়ার করা কাগজ …) — প্রসঙ্গের কোম্পানি চালু, শাখা চালু, আর CRM চালু।
+     *
+     * ⛔ Service Mgt-এর রিভিউ (১৯ ডিসেম্বর ২০২৬): api-র গোষ্ঠীতে `picks_its_company` কাজ করে না (পাহারা কেবল web-এ),
+     *   তাই প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানির ফর্ম আর চ্যাট উত্তর নিত। এখন প্রতিটা অতিথি দরজা কোম্পানি চিনে এখানে জিজ্ঞেস করে।
+     */
+    public function guestDoorOpen(): bool
+    {
+        $companyId = CompanyContext::id();
+        if ($companyId === null || ! Company::query()->withoutGlobalScopes()->whereKey($companyId)->where('is_active', true)->exists()) {
+            return false;
+        }
+        $branchId = CompanyContext::branchId();
+        if ($branchId !== null && ! Branch::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey($branchId)->where('is_active', true)->exists()) {
+            return false;
+        }
+
+        return $this->on('crm');
     }
 }

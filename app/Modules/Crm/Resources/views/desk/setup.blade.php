@@ -43,7 +43,7 @@
                             @if ($m->is_active)
                                 <x-ui.badge tone="success">{{ __('crm::deskset.on') }}</x-ui.badge>
                             @else
-                                <x-ui.badge tone="neutral">{{ __('crm::deskset.off') }}</x-ui.badge>
+                                <x-ui.badge tone="draft">{{ __('crm::deskset.off') }}</x-ui.badge>
                             @endif
                         </td>
                     </tr>

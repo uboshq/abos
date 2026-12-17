@@ -9,6 +9,7 @@ use App\Modules\Crm\Models\Activity;
 use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use LogicException;
 
@@ -61,15 +62,18 @@ final class Activities
         ]);
     }
 
+    /*
+     * ⛔ তালা দিয়ে আবার পড়া, তারপর যাচাই (Service Mgt-এর রিভিউ, ১৯ ডিসেম্বর ২০২৬): একসাথে "শেষ" আর "বাতিল" এলে
+     *   দুটোই হাতের পুরোনো মডেলে "খোলা" দেখত, পরেরটা আগেরটার ওপর লিখত। এখন দ্বিতীয়টা তালা পেরিয়ে "আর খোলা নেই" পায়।
+     */
     public function complete(Activity $activity, string $outcome, ?CarbonImmutable $at = null): Activity
     {
         $this->mustBeOpen($activity);
         if (blank($outcome)) {
             throw new InvalidArgumentException('A finished activity says what came of it.');
         }
-        $activity->forceFill(['status' => 'done', 'outcome' => $outcome, 'done_at' => $at ?? CarbonImmutable::now()])->save();
 
-        return $activity;
+        return $this->closeLocked($activity, ['status' => 'done', 'outcome' => $outcome, 'done_at' => $at ?? CarbonImmutable::now()]);
     }
 
     public function cancel(Activity $activity, string $reason): Activity
@@ -78,9 +82,21 @@ final class Activities
         if (blank($reason)) {
             throw new InvalidArgumentException('A cancelled activity says why.');
         }
-        $activity->forceFill(['status' => 'cancelled', 'outcome' => $reason])->save();
 
-        return $activity;
+        return $this->closeLocked($activity, ['status' => 'cancelled', 'outcome' => $reason]);
+    }
+
+    /** @param array<string, mixed> $fill */
+    private function closeLocked(Activity $activity, array $fill): Activity
+    {
+        return DB::transaction(function () use ($activity, $fill): Activity {
+            $row = Activity::query()->withoutGlobalScopes()->whereKey($activity->id)->lockForUpdate()->firstOrFail();
+            $this->mustBeOpen($row);
+            $row->forceFill($fill)->save();
+            $activity->setRawAttributes($row->getAttributes(), true);
+
+            return $activity;
+        });
     }
 
     /** @return Collection<int, Activity> */

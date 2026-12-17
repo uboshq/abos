@@ -4,5 +4,5 @@
 @elseif ($email->opened_at)
     <x-ui.badge tone="info">{{ __('crm::email.opened_n', ['n' => $email->open_count]) }}</x-ui.badge>
 @else
-    <x-ui.badge tone="neutral">{{ __('crm::email.sent_only') }}</x-ui.badge>
+    <x-ui.badge tone="info">{{ __('crm::email.sent_only') }}</x-ui.badge>
 @endif

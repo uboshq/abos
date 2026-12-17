@@ -79,7 +79,7 @@ final class LandingPublicController extends Controller
         $page = LandingPage::query()->withoutGlobalScopes()->where('slug', $slug)->first();
         abort_if($page === null || ! $page->is_active, 404);
         CompanyContext::set((int) $page->company_id, (int) $page->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
         $form = WebForm::query()->withoutGlobalScopes()->whereKey($page->web_form_id)->first();
         abort_if($form === null || ! $form->is_active, 404);
 
