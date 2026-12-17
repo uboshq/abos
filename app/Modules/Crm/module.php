@@ -42,6 +42,9 @@ return [
                 'permission' => 'crm.inbox.view'],
             ['label' => 'crm::desk.tickets', 'icon' => 'messaging', 'route' => 'crm.ticket.index',
                 'permission' => 'crm.ticket.view'],
+            /* ⭐ জ্ঞানভাণ্ডার — ডেস্কের উত্তর, আর গ্রাহকের সাহায্য পোর্টালে */
+            ['label' => 'crm::kb.kb', 'icon' => 'documents', 'route' => 'crm.kb.index',
+                'permission' => 'crm.kb.view'],
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
@@ -101,6 +104,9 @@ return [
         /* কৃতিত্বের ভাগ: নিজের সারি; সবার আর "কারো নামে নয়" আলাদা চাবিতে */
         'crm.credit.view',
         'crm.credit.manage',
+        /* জ্ঞানভাণ্ডার: প্রকাশিত পড়া; লেখা, বদল, প্রকাশ, অবসর আলাদা চাবিতে */
+        'crm.kb.view',
+        'crm.kb.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */

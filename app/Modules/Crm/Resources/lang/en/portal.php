@@ -19,4 +19,13 @@ return [
     'closed' => 'This complaint is closed — please open a new one',
     'cannot_open' => 'The complaint could not be opened — please try again shortly',
     'status' => ['open' => 'Open', 'in_progress' => 'In progress', 'resolved' => 'Resolved', 'closed' => 'Closed'],
+    'help' => 'Help articles',
+    'help_search' => 'What do you want to know',
+    'find' => 'Find',
+    'no_help' => 'Nothing found',
+    'was_it_useful' => 'Was this useful?',
+    'yes' => 'Yes',
+    'no' => 'No',
+    'thanks_vote' => 'Thank you for telling us',
+    'still_stuck' => 'Still stuck?',
 ];

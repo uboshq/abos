@@ -38,6 +38,30 @@ final class Knowledge
         ]);
     }
 
+    /**
+     * লেখা বদল — খসড়া বা প্রকাশিত; অবসরেরটা বদলায় না (আগে নতুন করে লিখুন)।
+     *
+     * @param  array{title:string, body:string, category?:string|null, for_customers?:bool}  $data
+     */
+    public function rewrite(KbArticle $article, array $data): KbArticle
+    {
+        if ($article->status === 'retired') {
+            throw new LogicException('A retired article is not changed — write a new one.');
+        }
+        $title = trim((string) ($data['title'] ?? ''));
+        $body = trim((string) ($data['body'] ?? ''));
+        if ($title === '' || $body === '') {
+            throw new InvalidArgumentException('An article needs a title and a body.');
+        }
+        $article->forceFill([
+            'title' => $title, 'body' => $body,
+            'category' => isset($data['category']) && trim((string) $data['category']) !== '' ? trim((string) $data['category']) : null,
+            'for_customers' => (bool) ($data['for_customers'] ?? false),
+        ])->save();
+
+        return $article;
+    }
+
     public function publish(KbArticle $article): KbArticle
     {
         if ($article->status === 'published') {

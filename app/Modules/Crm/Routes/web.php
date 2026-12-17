@@ -8,6 +8,7 @@ use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
+use App\Modules\Crm\Http\Controllers\KnowledgeController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
 use App\Modules\Crm\Http\Controllers\PortalSupportController;
 use App\Modules\Crm\Http\Controllers\QuoteAnswerController;
@@ -93,6 +94,18 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ, মাসে */
     Route::get('/deal-credit', [DealCreditController::class, 'index'])->name('credit.index');
 
+    /* ⭐ জ্ঞানভাণ্ডার — `{article}` সংখ্যা, কেবল এই কোম্পানির */
+    Route::prefix('knowledge')->name('kb.')->group(function (): void {
+        Route::get('/', [KnowledgeController::class, 'index'])->name('index');
+        Route::get('/create', [KnowledgeController::class, 'create'])->name('create');
+        Route::post('/', [KnowledgeController::class, 'store'])->name('store');
+        Route::get('/{article}', [KnowledgeController::class, 'show'])->whereNumber('article')->name('show');
+        Route::get('/{article}/edit', [KnowledgeController::class, 'edit'])->whereNumber('article')->name('edit');
+        Route::post('/{article}', [KnowledgeController::class, 'update'])->whereNumber('article')->name('update');
+        Route::post('/{article}/publish', [KnowledgeController::class, 'publish'])->whereNumber('article')->name('publish');
+        Route::post('/{article}/retire', [KnowledgeController::class, 'retire'])->whereNumber('article')->name('retire');
+    });
+
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */
     Route::prefix('saved-replies')->name('canned.')->group(function (): void {
         Route::get('/', [CannedReplyController::class, 'index'])->name('index');
@@ -127,6 +140,9 @@ Route::group(['prefix' => 'crm/quote', 'as' => 'quote.', 'middleware' => 'thrott
 Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => ['auth:portal', EnsurePortalStillOpen::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/', [PortalSupportController::class, 'index'])->name('index');
     Route::get('/new', [PortalSupportController::class, 'create'])->name('create');
+    Route::get('/help', [PortalSupportController::class, 'help'])->name('help');
+    Route::get('/help/{id}', [PortalSupportController::class, 'article'])->whereNumber('id')->name('article');
+    Route::post('/help/{id}/vote', [PortalSupportController::class, 'vote'])->whereNumber('id')->middleware('throttle:10,1')->name('article.vote');
     Route::post('/', [PortalSupportController::class, 'store'])->middleware('throttle:10,1')->name('store');
     Route::get('/{id}', [PortalSupportController::class, 'show'])->whereUuid('id')->name('show');
     Route::post('/{id}', [PortalSupportController::class, 'reply'])->whereUuid('id')->middleware('throttle:20,1')->name('reply');

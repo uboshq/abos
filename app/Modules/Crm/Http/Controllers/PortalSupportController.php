@@ -6,8 +6,10 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Modules\Crm\Models\KbArticle;
 use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Models\TicketMessage;
+use App\Modules\Crm\Services\Knowledge;
 use App\Modules\Crm\Services\TicketDesk;
 use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Customer\Models\Customer;
@@ -31,6 +33,7 @@ final class PortalSupportController extends Controller
     public function __construct(
         private readonly TicketDesk $desk,
         private readonly ModulesOn $modules,
+        private readonly Knowledge $knowledge,
     ) {}
 
     public function index(): View
@@ -94,6 +97,44 @@ final class PortalSupportController extends Controller
         }
 
         return back()->with('saved', __('crm::portal.sent'));
+    }
+
+    /** ⭐ সাহায্যের লেখা — কেবল প্রকাশিত আর "গ্রাহকের জন্য" ([[Knowledge::search()]]) */
+    public function help(Request $request): View
+    {
+        $customer = $this->customer();
+        $q = trim((string) $request->query('q', ''));
+
+        return view('crm::portal.help', [
+            'customer' => $customer,
+            'q' => $q,
+            'articles' => $this->knowledge->search((int) $customer->company_id, mb_substr($q, 0, 100), true, 30),
+        ]);
+    }
+
+    public function article(int $id): View
+    {
+        $customer = $this->customer();
+        $article = $this->forCustomers($customer, $id);
+        $this->knowledge->read($article);
+
+        return view('crm::portal.article', ['customer' => $customer, 'article' => $article]);
+    }
+
+    public function vote(Request $request, int $id): RedirectResponse
+    {
+        $article = $this->forCustomers($this->customer(), $id);
+        $data = $request->validate(['helpful' => ['required', 'boolean']]);
+        $this->knowledge->vote($article, (bool) $data['helpful']);
+
+        return back()->with('saved', __('crm::portal.thanks_vote'));
+    }
+
+    /** ⛔ খসড়া, অবসরে, ভেতরের লেখা বা অন্য কোম্পানির — ৪০৪ */
+    private function forCustomers(Customer $customer, int $id): KbArticle
+    {
+        return KbArticle::query()->withoutGlobalScopes()->where('company_id', $customer->company_id)
+            ->where('status', 'published')->where('for_customers', true)->findOrFail($id);
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<Ticket> কেবল এই গ্রাহকের, এই কোম্পানির */

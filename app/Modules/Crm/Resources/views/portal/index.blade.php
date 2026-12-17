@@ -8,6 +8,7 @@
        class="mb-4 block rounded-(--radius-field) bg-(--color-brand-500) px-4 py-3 text-center font-medium text-white">
         {{ __('crm::portal.new') }}
     </a>
+    <a href="{{ route('crm.portal.help') }}" class="mb-4 block text-center text-sm text-(--color-link) hover:underline">{{ __('crm::portal.help') }}</a>
     <ul class="space-y-2">
         @forelse ($tickets as $ticket)
             <li data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-3">
