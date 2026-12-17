@@ -19,6 +19,7 @@ use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
 use App\Modules\Crm\Http\Controllers\CardScanController;
+use App\Modules\Crm\Http\Controllers\TeamController;
 use App\Modules\Crm\Http\Controllers\DocPublicController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
@@ -281,6 +282,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগ আর গ্রাহকের দল */
+    Route::post('/teams', [TeamController::class, 'add'])->name('team.add');
+    Route::post('/teams/{member}/remove', [TeamController::class, 'remove'])->whereNumber('member')->name('team.remove');
+
     /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
     Route::get('/leads/card', [CardScanController::class, 'create'])->name('card.create');
     Route::post('/leads/card/read', [CardScanController::class, 'read'])->middleware('throttle:60,1')->name('card.read');

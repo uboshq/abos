@@ -78,6 +78,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⭐ ডিলের ধাপের শর্ত আর ধাপ বদলের খাতা — CRM বন্ধ থাকলে কিছু নেই ([[DealStageGate]])
         $this->app->bind(\App\Core\Contracts\DealStageGate::class, \App\Core\Services\NoDealStageGate::class);
+        // ⭐ সুযোগ আর গ্রাহকের দল — CRM বন্ধ থাকলে দল নেই ([[DealTeams]])
+        $this->app->bind(\App\Core\Contracts\DealTeams::class, \App\Core\Services\NoDealTeams::class);
 
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের বাকির দেয়াল — বিক্রয় বন্ধ থাকলে নেই (নকশা v5, ২৩ নভেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\CreditWall::class, \App\Core\Services\NoCreditWall::class);

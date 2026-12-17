@@ -153,6 +153,8 @@ final class NotificationKinds
             'crm.email_opened' => 'core.notify.kind.email_opened',
             // ⭐ পাঠানো কোটেশন বা ভাগ করা PDF খোলা হল — পাঠানো মানুষকে, কাগজে ঘণ্টায় একবার ([[DocViews]], দ্বিতীয় ফাঁক ৭)
             'crm.doc_viewed' => 'core.notify.kind.doc_viewed',
+            // ⭐ কাউকে সুযোগের বা গ্রাহকের দলে নেওয়া হল ([[Teams]], দ্বিতীয় ফাঁক ১০)
+            'crm.team_added' => 'core.notify.kind.team_added',
         ];
     }
 

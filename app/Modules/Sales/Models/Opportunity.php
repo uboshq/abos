@@ -114,6 +114,10 @@ class Opportunity extends Model
             return $query;
         }
 
-        return $query->where('salesperson_user_id', $user->id);
+        /* ⭐ দলের সূত্রে দেখা — সুযোগ বা তার গ্রাহকের দলে থাকলে (CRM দ্বিতীয় ফাঁক ১০; [[DealTeams]]) */
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('salesperson_user_id', $user->id);
+            app(\App\Core\Contracts\DealTeams::class)->widen($q, $user);
+        });
     }
 }

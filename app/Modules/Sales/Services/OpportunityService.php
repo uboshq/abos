@@ -34,11 +34,23 @@ final class OpportunityService
         private readonly NumberSeriesEngine $numbers,
         private readonly MasterListService $lists,
         private readonly DealStageGate $gate,
+        private readonly \App\Core\Contracts\DealTeams $teams,
     ) {}
 
     public function visibleTo(User $user): Builder
     {
         return Opportunity::query()->visibleTo($user);
+    }
+
+    /**
+     * ⭐ লেখার অধিকার (CRM দ্বিতীয় ফাঁক ১০): ম্যানেজার, নিজের বিক্রয়কর্মী, আর দলের "edit" ভূমিকা।
+     * ⛔ দলের "read" ভূমিকা কেবল দেখেন — দেখা মানেই বদলানো নয়।
+     */
+    public function mayEdit(Opportunity $opportunity, User $user): bool
+    {
+        return $user->can('sales.opportunity.manage')
+            || (int) $opportunity->salesperson_user_id === (int) $user->id
+            || $this->teams->mayEdit($user, (int) $opportunity->id, $opportunity->customer_id !== null ? (int) $opportunity->customer_id : null);
     }
 
     /** না দেখতে পারলে ৪০৪ — [[LeadService::find()]]-এর একই কারণে। */

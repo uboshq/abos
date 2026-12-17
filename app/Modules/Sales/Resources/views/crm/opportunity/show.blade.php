@@ -16,7 +16,8 @@
     <x-slot:header>
         <x-ui.page-header :title="$opportunity->document_no" :subtitle="$opportunity->title">
             <x-slot:actions>
-                @if ($opportunity->sales_quotation_id === null)
+                {{-- ⛔ দলের "read" ভূমিকায় বদলের বোতাম নেই ([[OpportunityService::mayEdit()]]) --}}
+                @if ($opportunity->sales_quotation_id === null && $canEdit)
                     <x-ui.button tone="secondary" :href="route('sales.opportunity.edit', $opportunity->id)">
                         {{ __('core.action.edit') }}
                     </x-ui.button>

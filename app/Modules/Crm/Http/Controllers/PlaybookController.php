@@ -126,8 +126,12 @@ class PlaybookController extends Controller implements HasMiddleware
     /** @return array{0: Opportunity, 1: Playbook} — ডিল দেখার দেয়ালের ভিতরে, প্লেবুক এই কোম্পানির */
     private function pair(Request $request, int $deal, int $playbook): array
     {
+        $record = Opportunity::query()->visibleTo($request->user())->findOrFail($deal);
+        /* ⛔ দলের "read" ভূমিকা উত্তর লেখেন না ([[OpportunityService::mayEdit()]]) */
+        abort_unless(app(\App\Modules\Sales\Services\OpportunityService::class)->mayEdit($record, $request->user()), 403);
+
         return [
-            Opportunity::query()->visibleTo($request->user())->findOrFail($deal),
+            $record,
             Playbook::query()->where('company_id', CompanyContext::id())->findOrFail($playbook),
         ];
     }

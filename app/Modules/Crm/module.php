@@ -109,6 +109,8 @@ return [
         \App\Core\Contracts\CustomerConsent::class => \App\Modules\Crm\Services\CrmCustomerConsent::class,
         /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের ধাপের শর্ত আর ধাপ বদলের খাতা ([[StageGates]]) */
         \App\Core\Contracts\DealStageGate::class => \App\Modules\Crm\Services\StageGates::class,
+        /* ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগ আর গ্রাহকের দল ([[Teams]]) */
+        \App\Core\Contracts\DealTeams::class => \App\Modules\Crm\Services\Teams::class,
         /* ⭐ দোকানের চেকআউট/অ্যাকাউন্টে ক্রেতার হ্যাঁ/না একই খাতায় ([[CrmConsentRecorder]], কমার্স D6) */
         \App\Core\Contracts\ConsentRecorder::class => \App\Modules\Crm\Services\CrmConsentRecorder::class,
     ],
@@ -195,6 +197,7 @@ return [
         'crm.report.build',
         'crm.doc.share',
         'crm.card.scan',
+        'crm.team.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

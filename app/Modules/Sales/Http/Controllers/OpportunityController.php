@@ -123,6 +123,7 @@ class OpportunityController extends Controller implements HasMiddleware
         return view('sales::crm.opportunity.show', [
             'menu' => $this->menu->forUser($request->user()),
             'opportunity' => $record->load(['customer', 'lead', 'stage', 'salesperson', 'lines.product']),
+            'canEdit' => $this->opportunities->mayEdit($record, $request->user()),
 
             /*
              * ⏳ কোটেশনের দরজা — আরেকটা কাজে তৈরি হচ্ছে।
@@ -144,6 +145,7 @@ class OpportunityController extends Controller implements HasMiddleware
         $record = $this->opportunities->find($opportunity, $request->user());
 
         abort_if($record->sales_quotation_id !== null, 404);
+        abort_unless($this->opportunities->mayEdit($record, $request->user()), 403);
 
         return view('sales::crm.opportunity.form', [
             'menu' => $this->menu->forUser($request->user()),
@@ -155,6 +157,7 @@ class OpportunityController extends Controller implements HasMiddleware
     public function update(Request $request, int $opportunity): RedirectResponse
     {
         $record = $this->opportunities->find($opportunity, $request->user());
+        abort_unless($this->opportunities->mayEdit($record, $request->user()), 403);
 
         [$data, $lines] = $this->validated($request);
 

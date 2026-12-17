@@ -21,8 +21,35 @@ final class CrmPanels implements ContributesPanels
         /* ⭐ দ্বিতীয় ফাঁক ৪ — লিড, গ্রাহক আর সুযোগের পাতায় "মেইল লিখুন" আর পাঠানো মেইলের খোলা/ক্লিক */
         $mail = self::mailPanel($entity, $record);
         $docs = self::docPanel($entity, $record);
+        $team = self::teamPanel($entity, $record);
 
-        return array_merge(self::own($entity, $record), array_values(array_filter([$mail, $docs])));
+        return array_merge(self::own($entity, $record), array_values(array_filter([$mail, $docs, $team])));
+    }
+
+    /** ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগের বা গ্রাহকের দল ([[Teams]]); দেখেন সবাই যাঁরা রেকর্ডটা দেখেন, সাজান কেবল অধিকারী */
+    private static function teamPanel(string $entity, Model $record): ?\Illuminate\Contracts\View\View
+    {
+        $type = ['sales_opportunity' => 'opportunity', 'customer' => 'customer'][$entity] ?? null;
+        $user = auth()->user();
+        if ($type === null || $user === null) {
+            return null;
+        }
+        $teams = app(\App\Modules\Crm\Services\Teams::class);
+        $canArrange = $teams->mayArrange($user, $record instanceof Opportunity ? $record : null);
+        $members = $teams->of($type === 'opportunity' ? 'opportunity_id' : 'customer_id', (int) $record->getKey());
+        if ($members->isEmpty() && ! $canArrange) {
+            return null;
+        }
+
+        return view('crm::team.panel', [
+            'type' => $type,
+            'id' => (int) $record->getKey(),
+            'members' => $members,
+            'canArrange' => $canArrange,
+            'people' => $canArrange ? \App\Models\User::query()->where('is_active', true)
+                ->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))
+                ->orderBy('name')->pluck('name', 'id')->all() : [],
+        ]);
     }
 
     /** ⭐ দ্বিতীয় ফাঁক ৭ — রেকর্ড থেকে PDF ভাগ আর কে কতক্ষণ দেখল ([[DocViews]]) */
