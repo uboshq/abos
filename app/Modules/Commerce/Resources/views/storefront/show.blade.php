@@ -74,7 +74,7 @@
                         @php($buyable = $line['state']->value !== 'sold_out')
                         <li id="p-{{ $product->id }}" class="flex items-center justify-between gap-3 py-2">
                             <div class="min-w-0">
-                                <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}@if (isset($picks[$product->id])) <span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1.5 text-xs font-normal text-(--color-badge-info-ink)">{{ __('commerce::wishlist.pick.'.$picks[$product->id]) }}</span>@endif</p>
+                                <p class="truncate font-medium">@if (isset($pages[$product->id]))<a href="{{ route('commerce.storefront.product', [$shop->public_id, $pages[$product->id]]) }}" class="hover:underline">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}</a> @else {{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }} @endif @if (isset($picks[$product->id])) <span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1.5 text-xs font-normal text-(--color-badge-info-ink)">{{ __('commerce::wishlist.pick.'.$picks[$product->id]) }}</span>@endif</p>
                                 {{-- ⭐ D6ক — প্রকাশিত রিভিউয়ের গড়; চাপলে সব রিভিউ --}}
                                 @if (isset($ratings[$product->id]))
                                     <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-xs underline">{{ __('commerce::review.line', ['avg' => number_format($ratings[$product->id]['avg'], 1), 'n' => $ratings[$product->id]['count']]) }}</a>

@@ -1,0 +1,56 @@
+{{-- ⭐ E1 — পণ্যের নিজের পাতা: শিরোনাম, বিবরণ, দাম, অবস্থা, রিভিউ; সার্চের জন্য শিরোনাম/বিবরণ/canonical আর JSON-LD (চলে না, শুধু তথ্য — CSP-তে বাধা নেই) --}}
+@extends('commerce::storefront.layout')
+
+@section('title', ($page->seo_title ?: (app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en)).' · '.$shop->name())
+
+@section('head')
+    @if (filled($page->seo_description))
+        <meta name="description" content="{{ $page->seo_description }}">
+    @endif
+    <link rel="canonical" href="{{ route('commerce.storefront.product', [$shop->public_id, $page->slug]) }}">
+    <script type="application/ld+json">{!! json_encode(array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'Product',
+        'name' => $page->title_en,
+        'sku' => $line['product']->code,
+        'description' => $page->seo_description ?: null,
+        'image' => $line['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $line['product']->id]) : null,
+        'aggregateRating' => $summary ? ['@type' => 'AggregateRating', 'ratingValue' => round($summary['avg'], 1), 'reviewCount' => $summary['count']] : null,
+        'offers' => [
+            '@type' => 'Offer',
+            'price' => number_format((float) $line['price'], 2, '.', ''),
+            'priceCurrency' => $shop->currency,
+            'availability' => $line['state']->value === 'sold_out' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+            'url' => route('commerce.storefront.product', [$shop->public_id, $page->slug]),
+        ],
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endsection
+
+@section('page')
+    @php($product = $line['product'])
+    <article data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        @if ($product->primary_image_id)
+            <img src="{{ route('commerce.storefront.image', [$shop->public_id, $product->id]) }}" alt="{{ $page->title_en }}" class="max-h-80 w-full rounded-(--radius-card) object-contain">
+        @endif
+        <h1 class="text-xl font-semibold">{{ app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en }}</h1>
+        @if ($summary)
+            <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-sm underline">{{ __('commerce::review.line', ['avg' => number_format($summary['avg'], 1), 'n' => $summary['count']]) }}</a>
+        @endif
+        <p class="text-lg tabular-nums">
+            {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+            @if ($line['state']->value === 'low')
+                · <span class="text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+            @elseif ($line['state']->value === 'sold_out')
+                · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
+            @endif
+        </p>
+        @php($body = app()->getLocale() === 'bn' && filled($page->description_bn) ? $page->description_bn : $page->description_en)
+        @if (filled($body))
+            <div class="whitespace-pre-line text-sm">{{ $body }}</div>
+        @endif
+        @if ($line['state']->value !== 'sold_out')
+            <p><x-ui.button tone="primary" :href="route('commerce.storefront.show', $shop->public_id).'#p-'.$product->id">{{ __('commerce::checkout.page_buy') }}</x-ui.button></p>
+        @endif
+        <p><a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::review.back') }}</a></p>
+    </article>
+@endsection

@@ -10,6 +10,7 @@ use App\Models\Attachment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\ProductFeed;
+use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,6 +31,25 @@ final class ProductFeedController extends Controller
             'Cache-Control' => 'public, max-age=3600',
             'X-Robots-Tag' => 'noindex',
         ]);
+    }
+
+    /**
+     * ⭐ E1 — sitemap.xml: দোকানের পাতা আর যেসব প্রকাশিত পণ্যের নিজের পাতা আছে।
+     * ⓘ দোকান সার্চে না চাইলে (noindex) 404 — sitemap দিলে নিজের কথাই উল্টে যেত।
+     */
+    public function sitemap(Request $request, string $shop): Response
+    {
+        $store = $this->shop($request);
+        abort_if((bool) $store->noindex, 404);
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+
+        foreach (app(ProductPages::class)->sitemap($store) as $url) {
+            $xml .= '  <url><loc>'.htmlspecialchars($url['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8').'</loc>'
+                .($url['lastmod'] !== null ? '<lastmod>'.$url['lastmod'].'</lastmod>' : '')."</url>\n";
+        }
+
+        return response($xml.'</urlset>'."\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
     }
 
     /**

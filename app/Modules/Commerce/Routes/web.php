@@ -166,6 +166,9 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
         ->middleware('throttle:30,1')->name('storefront.feed');
     Route::get('/store/{shop}/image/{product}', [ProductFeedController::class, 'image'])->whereNumber('product')
         ->middleware('throttle:300,1')->name('storefront.image');
+    // ⭐ E1 — পণ্যের নিজের পাতা (পুরনো ঠিকানা হলে 301) আর sitemap.xml
+    Route::get('/store/{shop}/p/{slug}', [StorefrontController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.product');
+    Route::get('/store/{shop}/sitemap.xml', [ProductFeedController::class, 'sitemap'])->middleware('throttle:30,1')->name('storefront.sitemap');
     // ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ; নিজের কেনা পণ্যের রিভিউ লেখা
     Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');
     Route::post('/store/{shop}/account/reviews/{product}', [BuyerAccountController::class, 'review'])->whereNumber('product')

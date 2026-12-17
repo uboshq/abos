@@ -67,4 +67,6 @@ return [
     'ads_no' => 'No',
     'offers_sms' => 'Send me offers by SMS',
     'offers_email' => 'Send me offers by email',
+    // ⭐ E1 — পণ্যের নিজের পাতার বোতাম
+    'page_buy' => 'Buy from the shop page',
 ];

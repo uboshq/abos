@@ -22,6 +22,7 @@ use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
+use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
@@ -95,6 +96,8 @@ final class StorefrontController extends Controller
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
                 array_filter($lines, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
             'wished' => app(Wishlists::class)->idsFor($shop, $buyer),
+            // ⭐ E1 — নিজের পাতা আছে এমন পণ্যের নাম সেই পাতায় যায়
+            'pages' => app(ProductPages::class)->slugsFor($shop),
             // ⭐ D6ক — প্রকাশিত রিভিউয়ের গড় আর সংখ্যা
             'ratings' => app(Reviews::class)->summary($shop, array_map(fn (array $l) => (int) $l['product']->id, $lines)),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
@@ -170,6 +173,33 @@ final class StorefrontController extends Controller
             'summary' => app(Reviews::class)->summary($store, [$item->id])[$item->id] ?? null,
             'reviews' => \App\Modules\Commerce\Models\Review::query()->with('customer')->where('storefront_id', $store->id)->where('product_id', $item->id)
                 ->where('status', \App\Modules\Commerce\Models\Review::PUBLISHED)->latest('id')->paginate(20),
+        ]);
+    }
+
+    /**
+     * ⭐ E1 — পণ্যের নিজের পাতা (`/store/{shop}/p/{slug}`): শিরোনাম, বিবরণ, দাম, মজুদের অবস্থা, রিভিউ, সার্চের তথ্য (JSON-LD)।
+     * ⓘ পুরনো ঠিকানা হলে 301 এখনকারটায়; কেনা হয় দোকানের পাতার একই ঘর থেকে (কার্ট একটাই)।
+     */
+    public function product(Request $request, string $shop, string $slug): View|RedirectResponse
+    {
+        $store = $this->shop($request);
+        $found = app(ProductPages::class)->find($store, $slug);
+
+        if ($found['moved_to'] !== null) {
+            return redirect()->route('commerce.storefront.product', [$store->public_id, $found['moved_to']], 301);
+        }
+
+        $page = $found['page'];
+        abort_if($page === null, 404);
+        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
+        $line = collect($this->onSale($store, $trade))->first(fn (array $l) => (int) $l['product']->id === (int) $page->product_id);
+        abort_if($line === null, 404);
+
+        return view('commerce::storefront.product', [
+            'shop' => $store,
+            'page' => $page,
+            'line' => $line,
+            'summary' => app(Reviews::class)->summary($store, [(int) $page->product_id])[(int) $page->product_id] ?? null,
         ]);
     }
 

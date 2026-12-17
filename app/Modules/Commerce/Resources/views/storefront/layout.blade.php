@@ -11,7 +11,8 @@
     @if ($shop->noindex || isset($order))
         <meta name="robots" content="noindex, nofollow">
     @endif
-    <title>{{ $shop->name() }}</title>
+    <title>@yield('title', $shop->name())</title>
+    @yield('head')
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">

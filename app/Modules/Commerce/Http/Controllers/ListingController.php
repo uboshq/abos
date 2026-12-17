@@ -10,6 +10,7 @@ use App\Core\Support\PerPage;
 use App\Modules\Commerce\Models\ProductPage;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -135,7 +136,10 @@ final class ListingController implements HasMiddleware
             $page->created_by = $request->user()->id;
         }
 
+        $from = $page->exists ? (string) $page->getOriginal('slug') : '';
         $page->fill($data)->save();
+        // ⭐ E1 — ঠিকানা বদলালে পুরনোটা নতুনটায় 301 (সার্চের ক্রম আর পুরনো লিংক বাঁচে)
+        app(ProductPages::class)->moved($page, $from, (int) $request->user()->id);
 
         return redirect()->route('commerce.listing.page.edit', $product)->with('saved', __('commerce::listing.page_saved'));
     }
