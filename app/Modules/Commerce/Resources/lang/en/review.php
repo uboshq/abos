@@ -41,4 +41,6 @@ return [
         'not_bought' => 'Only items you have received can be reviewed.',
         'status' => 'That status cannot be set.',
     ],
+    // Gap 17
+    'ask_sms' => ':shop: how was your purchase? Leave a review in a minute: :link',
 ];
