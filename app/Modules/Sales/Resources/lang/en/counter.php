@@ -434,7 +434,7 @@ return [
     'grand_due' => 'To pay',
     'save_box' => 'You save · also printed on the receipt',
     'receipt_note' => 'The receipt prints every IMEI/serial and the warranty end date.',
-    'swap_note' => 'On update: the old piece :from stays in stock (sellable) · the new piece :to goes on this row · who changed it and when is logged with the bill.',
+    'swap_note' => 'On update: the old piece :from goes back to stock (sellable) · the new piece :to goes on this row · price, discount and warranty stay the same · who changed it and when is logged.',
     'elsewhere_fail' => 'Could not load other-branch stock — try again.',
     'elsewhere_none' => 'No branch has sellable stock of this product.',
     'edit_title' => 'Edit row :n — :product',

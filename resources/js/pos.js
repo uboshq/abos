@@ -2662,8 +2662,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const from = this.editBefore.filter((n) => ! now.includes(n));
             const to = now.filter((n) => ! this.editBefore.includes(n));
 
+            // ⓘ নমুনা v2 s2b: "354812 116 6612 / 6620" — IMEI-1, তারপর IMEI-2-এর শেষ চার অঙ্ক (তালিকায় থাকলে)
+            const named = (n) => {
+                const p = this.pieceList.find((x) => x.number === n);
+
+                return p && p.imei2 ? n + ' / ' + String(p.imei2).slice(-4) : n;
+            };
+
             return from.length || to.length
-                ? (texts.swapNote || '').replace(':from', from.join(', ') || '—').replace(':to', to.join(', ') || '—')
+                ? (texts.swapNote || '').replace(':from', from.map(named).join(', ') || '—').replace(':to', to.map(named).join(', ') || '—')
                 : '';
         },
 
