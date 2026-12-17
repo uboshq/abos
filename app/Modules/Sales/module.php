@@ -124,6 +124,8 @@ return [
 
         // ⭐ রসিদের তালিকায় আগের আদায় (COL-…), কেবল দেখা — টাকা ঢোকার কাগজ একটাই, রসিদ (মালিক, ২০ নভেম্বর ২০২৬)
         \App\Core\Contracts\OldReceiptPapers::class => \App\Modules\Sales\Services\SalesOldCollections::class,
+        // ⭐ CRM তৃতীয় ফাঁক ১৬ — একজনের খোলা লিড আর সুযোগ একসাথে আরেকজনের হাতে
+        \App\Core\Contracts\SalesHandover::class => \App\Modules\Sales\Services\SalesHandoverService::class,
     ],
 
     'menu' => [

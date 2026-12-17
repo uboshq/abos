@@ -155,6 +155,8 @@ final class NotificationKinds
             'crm.doc_viewed' => 'core.notify.kind.doc_viewed',
             // ⭐ কাউকে সুযোগের বা গ্রাহকের দলে নেওয়া হল ([[Teams]], দ্বিতীয় ফাঁক ১০)
             'crm.team_added' => 'core.notify.kind.team_added',
+            // ⭐ কারো খোলা লিড আর সুযোগ আপনার হাতে এল ([[HandoverController]], তৃতীয় ফাঁক ১৬)
+            'crm.handover' => 'core.notify.kind.handover',
         ];
     }
 

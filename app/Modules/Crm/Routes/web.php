@@ -22,6 +22,7 @@ use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\TeamController;
 use App\Modules\Crm\Http\Controllers\ContactController;
 use App\Modules\Crm\Http\Controllers\CrossSellController;
+use App\Modules\Crm\Http\Controllers\HandoverController;
 use App\Modules\Crm\Http\Controllers\HealthController;
 use App\Modules\Crm\Http\Controllers\GoalController;
 use App\Modules\Crm\Http\Controllers\DocPublicController;
@@ -288,6 +289,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১৬ — লিড আর সুযোগের হাতবদল */
+    Route::get('/handover', [HandoverController::class, 'index'])->name('handover.index');
+    Route::post('/handover', [HandoverController::class, 'store'])->name('handover.store');
+
     /* ⭐ তৃতীয় ফাঁক ১৫ — ক্রস-সেলের ফাঁকা ঘর */
     Route::get('/cross-sell', [CrossSellController::class, 'index'])->name('crosssell.index');
     Route::post('/cross-sell/task', [CrossSellController::class, 'task'])->name('crosssell.task');

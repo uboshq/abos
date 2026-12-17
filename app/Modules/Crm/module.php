@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ তৃতীয় ফাঁক ১৬ — লিড আর সুযোগের হাতবদল */
+            ['label' => 'crm::handover.title', 'icon' => 'people', 'route' => 'crm.handover.index',
+                'permission' => 'crm.handover.manage'],
             /* ⭐ তৃতীয় ফাঁক ১৫ — ক্রস-সেলের ফাঁকা ঘর */
             ['label' => 'crm::crosssell.title', 'icon' => 'star', 'route' => 'crm.crosssell.index',
                 'permission' => 'crm.crosssell.view'],
@@ -216,6 +219,7 @@ return [
         'crm.goal.view',
         'crm.goal.manage',
         'crm.crosssell.view',
+        'crm.handover.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
