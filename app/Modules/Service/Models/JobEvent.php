@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⓘ জব কার্ডের ধাপ বদল — কে, কখন, আগের ধাপে কত মিনিট (TAT/SLA আর মাপকাঠির ভিত)। কেবল যোগ হয়, বদলায় না। */
 class JobEvent extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
 
     public const UPDATED_AT = null;

@@ -50,15 +50,17 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/preorders', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'preorders'])->name('preorders');
     Route::get('/e-receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'eReceipts'])->name('e_receipts');
     Route::get('/held-bills', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'held'])->name('held_bills');
-    Route::get('/void-audit', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'voids'])->name('void_audit');
-    Route::get('/cash-variance', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'variance'])->name('cash_variance');
+    // ⛔ abos-64 (fc20) — নিয়ন্ত্রণের পাঁচ পাতা (বাতিল, ম্যানেজারের ছাড়, ক্যাশের গরমিল, ক্ষতি ঠেকানো, ক্যাশিয়ারের হিসাব) মেনুর মতোই
+    //   কেবল POS সেটিংয়ের চাবিতে; আগে pos.view-ওয়ালা ক্যাশিয়ার ঠিকানা লিখে খুলতে পারতেন
+    Route::get('/void-audit', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'voids'])->middleware('can:pos.settings.manage')->name('void_audit');
+    Route::get('/cash-variance', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'variance'])->middleware('can:pos.settings.manage')->name('cash_variance');
     Route::get('/cash-in-out', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'moves'])->name('cash_in_out');
-    Route::get('/cashiers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'cashiers'])->name('cashiers');
+    Route::get('/cashiers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'cashiers'])->middleware('can:pos.settings.manage')->name('cashiers');
     Route::get('/registers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'registers'])->name('registers');
     Route::get('/reorder', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'reorder'])->name('reorder');
     Route::get('/warranty', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'warranty'])->name('warranty');
-    Route::get('/manager-override', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'overrides'])->name('manager_override');
-    Route::get('/loss-prevention', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'loss'])->name('loss_prevention');
+    Route::get('/manager-override', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'overrides'])->middleware('can:pos.settings.manage')->name('manager_override');
+    Route::get('/loss-prevention', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'loss'])->middleware('can:pos.settings.manage')->name('loss_prevention');
     // ⭐ প্রমোশনের চার পাতা — প্রমোশন মডিউলের অফারের ছাঁকা তালিকা ([[RetailPromosController]])
     Route::get('/bundles', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'bundles'])->name('bundles');
     Route::get('/happy-hours', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'happyHours'])->name('happy_hours');
@@ -85,7 +87,7 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::post('/memberships/recalculate', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'recalculate'])->name('memberships.recalculate');
     Route::post('/memberships/change', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'change'])->name('memberships.change');
     Route::get('/efd-link', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'index'])->name('efd_link');
-    Route::post('/efd-link/devices', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'storeDevice'])->name('efd_link.devices');
+    Route::post('/efd-link/devices', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'storeDevice'])->name('efd_link.devices.store');
     Route::post('/efd-link/devices/{device}/toggle', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'toggle'])->whereNumber('device')->name('efd_link.toggle');
     Route::post('/efd-link/sends/{send}/retry', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'retry'])->whereNumber('send')->name('efd_link.retry');
     Route::post('/efd-link/sends/{send}/record', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'record'])->whereNumber('send')->name('efd_link.record');

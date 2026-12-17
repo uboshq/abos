@@ -41,7 +41,7 @@
                 <h2 class="mb-3 font-semibold">{{ __('restaurant::screen.an_top') }}</h2>
                 <ol class="space-y-2 text-sm">
                     @foreach ($top as $row)
-                        <li class="flex justify-between gap-3"><span>{{ $loop->iteration }}. {{ $row['name'] }}</span><span class="tabular-nums">{{ rtrim(rtrim(number_format($row['qty'], 2, '.', ''), '0'), '.') }}</span></li>
+                        <li class="flex justify-between gap-3"><span>{{ $loop->iteration }}. {{ $row['name'] }}</span><span class="tabular-nums">{{ \App\Core\Support\Money::quantity($row['qty'], 2) }}</span></li>
                     @endforeach
                 </ol>
             </section>

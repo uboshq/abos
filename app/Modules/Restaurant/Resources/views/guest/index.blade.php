@@ -44,6 +44,7 @@
             </x-ui.toolbar>
         </form>
         <x-ui.table :empty="__('restaurant::screen.gu_none')" :rows="$guests" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$guests" />
         <x-ui.pager :rows="$guests" />
     </div>
 </x-layouts.app>

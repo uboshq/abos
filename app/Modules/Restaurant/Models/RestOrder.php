@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class RestOrder extends Model
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
     use ListedInViewedBranch;
     use BelongsToCompany;
     use HasPublicId;

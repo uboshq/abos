@@ -69,7 +69,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $to, $note, $outcome, $checks, $forCustomer): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
 
             if (! in_array($to, $this->nextFor($locked), true)) {
                 throw ValidationException::withMessages(['to' => __('service::validation.move_not_allowed', [
@@ -128,7 +128,7 @@ final class JobWorkflow
 
         return DB::transaction(function () use ($job, $technician): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages(['technician_id' => __('service::validation.job_closed')]);
             }
@@ -153,7 +153,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $diagnosis, $fee, $lines): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
                 throw ValidationException::withMessages(['diagnosis' => __('service::validation.quote_wrong_stage')]);
             }
@@ -237,7 +237,7 @@ final class JobWorkflow
 
         return DB::transaction(function () use ($job, $approved, $via, $note, $png, $signer, $sign): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->status !== JobCard::AWAITING_CONSENT) {
                 throw ValidationException::withMessages(['via' => __('service::validation.not_awaiting_consent')]);
             }
@@ -317,7 +317,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $start): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($start) {
                 if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true)) {
                     throw ValidationException::withMessages(['clock' => __('service::validation.clock_wrong_stage')]);

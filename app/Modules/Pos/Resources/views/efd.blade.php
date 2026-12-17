@@ -61,7 +61,7 @@
             </div>
 
             @if ($canManage)
-                <form method="POST" action="{{ route('pos.efd_link.devices') }}" class="mt-4 grid gap-3 border-t border-(--color-border) pt-4 sm:grid-cols-6" data-efd-add>
+                <form method="POST" action="{{ route('pos.efd_link.devices.store') }}" class="mt-4 grid gap-3 border-t border-(--color-border) pt-4 sm:grid-cols-6" data-efd-add>
                     @csrf
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::efd.branch') }}
                         <select name="branch_id" required class="{{ $field }}">
@@ -153,6 +153,7 @@
                     </tbody>
                 </table>
             </div>
+            <x-ui.list-totals :rows="$sends" />
             <div class="mt-3">{{ $sends->links() }}</div>
         </section>
     </div>

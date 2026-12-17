@@ -10,6 +10,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $contract->document_no }}</x-slot:title>
+    <x-ui.errors />
 
     <x-ui.page-header :title="$contract->document_no.' · '.$contract->title" :subtitle="__('service::field.contract_kind_is.'.$contract->kind).' · '.__('service::field.contract_state_is.'.$state)">
         <x-slot:actions>
@@ -20,7 +21,7 @@
     </x-ui.page-header>
 
     <section data-boxed class="{{ $box }} grid gap-2 text-sm sm:grid-cols-3">
-        <div>{{ __('service::field.customer') }}: <b>{{ $contract->customer?->name() }}</b> · {{ $contract->customer?->phone }}</div>
+        <div>{{ __('service::field.customer') }}: <b>{{ $contract->customer?->nameWithPoint() }}</b> · {{ $contract->customer?->phone }}</div>
         <div>{{ __('service::field.contract_period') }}: {{ $contract->starts_on->format('d/m/Y') }} – {{ $contract->ends_on->format('d/m/Y') }}</div>
         <div>{{ __('service::field.price') }}: ৳{{ Money::format((string) $contract->price) }} · {{ __('service::field.covers_is.'.$contract->covers) }}</div>
         @if ($contract->invoice)

@@ -207,6 +207,7 @@ return [
      */
     'bindings' => [
         \App\Core\Contracts\TurnsATypedNameIntoAParty::class => \App\Modules\MasterData\Services\TypedNamesBecomePeople::class,
+        \App\Core\Contracts\PresetsPartyKinds::class => \App\Modules\MasterData\Services\PartyKindPresets::class,
     ],
 
     /*

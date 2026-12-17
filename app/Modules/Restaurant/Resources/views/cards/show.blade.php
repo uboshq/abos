@@ -71,7 +71,7 @@
                                 <td>{{ $i->product?->code }} · {{ $i->product?->name() }}</td>
                                 <td class="text-right tabular-nums">{{ $money($i->product?->sale_price ?? 0) }}</td>
                                 @if ($canManage)
-                                    <td class="text-right"><input form="item-{{ $i->id }}" name="price" type="number" min="0" step="0.01" value="{{ $i->price !== null ? (float) $i->price : '' }}" class="{{ $field }} w-28 text-right" aria-label="{{ __('restaurant::cards.price') }}"></td>
+                                    <td class="text-right"><input form="item-{{ $i->id }}" name="price" type="number" min="0" step="0.01" value="{{ $i->price !== null ? str_replace(',', '', \App\Core\Support\Money::quantity((string) $i->price, 2)) : '' }}" class="{{ $field }} w-28 text-right" aria-label="{{ __('restaurant::cards.price') }}"></td>
                                 @else
                                     <td class="text-right tabular-nums font-semibold">{{ $money($i->effectivePrice()) }}</td>
                                 @endif

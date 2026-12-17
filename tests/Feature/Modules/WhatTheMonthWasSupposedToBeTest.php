@@ -236,9 +236,8 @@ class WhatTheMonthWasSupposedToBeTest extends TestCase
     {
         $seller = User::query()->where('email', 'sales@abos.test')->first();
 
-        if ($seller === null) {
-            $this->markTestSkipped('ডেমোতে বিক্রয়কর্মীর অ্যাকাউন্ট নেই।');
-        }
+        // ⓘ ডেমোর বীজে sales@abos.test আছে — না থাকলে থামা, এড়িয়ে যাওয়া নয় (fc20)
+        $this->assertNotNull($seller, '⛔ ডেমোতে বিক্রয়কর্মীর অ্যাকাউন্ট নেই।');
 
         $this->actingAs($seller)->get(route('sales.target.index'))->assertOk();
 

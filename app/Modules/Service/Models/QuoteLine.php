@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⓘ প্রস্তাবের এক সারি — যন্ত্রাংশ (মজুদের পণ্য) বা মজুরি। ⛔ মজুদ কাটে না (S4-এ Inventory দিয়ে)। */
 class QuoteLine extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

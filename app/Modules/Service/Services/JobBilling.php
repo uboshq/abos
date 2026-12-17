@@ -132,7 +132,7 @@ final class JobBilling
     {
         return DB::transaction(function () use ($job, $warehouseId): SalesInvoice {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
 
             if ($locked->status !== JobCard::READY) {
                 throw ValidationException::withMessages(['bill' => __('service::validation.bill_when_ready')]);
@@ -171,7 +171,7 @@ final class JobBilling
     {
         return DB::transaction(function () use ($job, $collectedBy, $note): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
 
             if ($locked->status !== JobCard::READY) {
                 throw ValidationException::withMessages(['deliver' => __('service::validation.deliver_when_ready')]);
@@ -223,7 +223,7 @@ final class JobBilling
     {
         return DB::transaction(function () use ($job, $warehouseId): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! $this->partsOnUs($locked) || $locked->parts_issued_at !== null || $locked->status !== JobCard::READY) {
                 throw ValidationException::withMessages(['parts' => __('service::validation.parts_not_for_this_job')]);
             }
@@ -326,7 +326,7 @@ final class JobBilling
     {
         return DB::transaction(function () use ($job, $used): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->sales_invoice_id !== null || $locked->parts_issued_at !== null
                 || ! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
                 throw ValidationException::withMessages(['used' => __('service::validation.used_locked')]);

@@ -57,7 +57,9 @@ final class TheReportCenterShowsOnlyWhatOpensTest extends TestCase
          * আশ্রয়দাতার ভাগে। ⛔ রিপোর্টগুলো হারায়নি।
          */
         foreach (['customer', 'supplier'] as $guest) {
-            $this->assertStringNotContainsString('data-map-section="'.$guest.'"', $body, "⛔ '{$guest}' এখনো আলাদা ভাগে — এক করা মডিউলের ভিতরে থাকার কথা।");
+            // ⓘ মালিক, ১৬ ডিসেম্বর ২০২৬ (b570c646f, আন্তর্জাতিক ক্রম): গ্রাহক আর সরবরাহকারী আবার নিজের মডিউল, মেনুতে আলাদা —
+            //   তাই রিপোর্ট সেন্টারেও নিজের ভাগ; ২০ নভেম্বরের এক-করা ভাগ আর নেই (fc20)
+            $this->assertStringContainsString('data-map-section="'.$guest.'"', $body, "⛔ '{$guest}' মডিউলের নিজের ভাগ নেই।");
         }
         $this->assertStringContainsString(e(route('customer.report.show', 'due-list')), $body, '⛔ গ্রাহকের বকেয়ার রিপোর্ট রিপোর্ট সেন্টার থেকে হারাল।');
         $this->assertStringContainsString(e(route('supplier.report.show', 'payable-list')), $body, '⛔ সরবরাহকারীর দেনার রিপোর্ট রিপোর্ট সেন্টার থেকে হারাল।');

@@ -20,4 +20,11 @@ final class UserEmployee implements KnowsAUsersEmployee
 
         return $id === null ? null : (int) $id;
     }
+
+    public function badgeOf(int $userId): array
+    {
+        $employee = Employee::query()->with('designation')->where('user_id', $userId)->orderBy('id')->first();
+
+        return ['role' => (string) ($employee?->designation?->name() ?? ''), 'code' => (string) ($employee?->code ?? '')];
+    }
 }

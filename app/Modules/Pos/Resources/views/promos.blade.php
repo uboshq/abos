@@ -26,5 +26,6 @@
         <x-ui.toolbar :title="__('pos::menu.'.$page)" :count="(string) $rows->total()" :columns="$columns" />
         <x-ui.table :empty="__('pos::promos.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
+    <x-ui.list-totals :rows="$rows" />
     <x-ui.pager :rows="$rows" />
 </x-layouts.app>

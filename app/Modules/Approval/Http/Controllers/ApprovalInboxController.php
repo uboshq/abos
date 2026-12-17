@@ -245,7 +245,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
             if ($chosen > 0 && $chosen !== $user->id) {
                 abort_unless(isset($signers[$chosen]), 404);
 
-                $subject = User::query()->findOrFail($chosen);
+                $subject = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->findOrFail($chosen);
             }
         } elseif ($request->query('person') !== null) {
             abort(403);
@@ -1176,7 +1176,7 @@ class ApprovalInboxController extends Controller implements HasMiddleware
          * গ্লোবাল স্কোপ নেই। ⓘ তাই ব্যক্তিটা সত্যিই এই কোম্পানির সইকারী
          * কি না সেটা ইঞ্জিন মেলায়; এখানে কেবল সারিটা তোলা হয়।
          */
-        $to = User::query()->findOrFail($validated['to']);
+        $to = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->findOrFail($validated['to']);
 
         $this->engine->forward($entry, $request->user(), $to, $validated['remarks']);
 

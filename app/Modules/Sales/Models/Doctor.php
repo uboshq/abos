@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Doctor extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

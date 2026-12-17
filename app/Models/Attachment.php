@@ -69,14 +69,22 @@ class Attachment extends Model
     public function humanSize(): string
     {
         $units = ['B', 'KB', 'MB', 'GB'];
-        $size = (float) $this->size_bytes;
+        $bytes = max(0, (int) $this->size_bytes);
         $unit = 0;
+        $per = 1;
 
-        while ($size >= 1024 && $unit < count($units) - 1) {
-            $size /= 1024;
+        while ($bytes >= $per * 1024 && $unit < count($units) - 1) {
+            $per *= 1024;
             $unit++;
         }
 
-        return round($size, $unit === 0 ? 0 : 1).' '.$units[$unit];
+        if ($unit === 0) {
+            return $bytes.' '.$units[0];
+        }
+
+        // ⓘ এক দশমিকে, পূর্ণ সংখ্যার অঙ্কে — আধা উপরে (আগের round()-এর মতো), float নয় (fc20)
+        $tenths = intdiv($bytes * 10 + intdiv($per, 2), $per);
+
+        return intdiv($tenths, 10).($tenths % 10 === 0 ? '' : '.'.($tenths % 10)).' '.$units[$unit];
     }
 }

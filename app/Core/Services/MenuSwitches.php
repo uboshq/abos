@@ -87,6 +87,20 @@ final class MenuSwitches
         return $key;
     }
 
+    /** ⓘ ধার দেওয়া মডিউল নিজের মেনুতে এই রুটটা রাখে কি না (নিজের সারি, ধার করা নয়) */
+    private function listedByItsOwner(string $owner, string $route): bool
+    {
+        foreach ($this->registry->get($owner)?->menu ?? [] as $items) {
+            foreach ($items as $item) {
+                if (! isset($item['from']) && (string) ($item['route'] ?? '') === $route) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * ছকের জন্য পুরো গাছটা — মডিউল › গ্রুপ › সারি, প্রতিটার কী সহ।
      *
@@ -133,6 +147,11 @@ final class MenuSwitches
                      * পুরো মডিউলের সুইচ আছে।
                      */
                     if ($item['planned'] ?? false) {
+                        continue;
+                    }
+                    // ⓘ abos-64 (fc20) — ধার করা সারি (`from`), যার রুট ধার দেওয়া মডিউলের নিজের মেনুতেও আছে: সুইচ একটাই, ওখানে
+                    //   (একই চাবি — একটা বন্ধ করলে দরজাই বন্ধ, দুই জায়গায় দুই সুইচ দেখালে একটা অন্যটাকে উল্টে দিত)
+                    if (isset($item['from']) && $this->listedByItsOwner((string) $item['from'], (string) $item['route'])) {
                         continue;
                     }
 
@@ -263,6 +282,17 @@ final class MenuSwitches
 
         if ($host !== null && $host !== $module->code
             && ! $settings->get($this->forModule($host), true)) {
+            return false;
+        }
+
+        /*
+         * ⓘ একই কথা লাইসেন্সেও (fc20, abos-64): সংস্করণে নেই এমন মডিউলের পর্দা অন্যের মেনুতে বসলে দরজা ৪০৪ দেয়
+         * (শুধু SI সংস্করণে সিস্টেম অ্যাডমিনের "নম্বর সিরিজ" → master_data) — তাই সারিটাও তখন দেখায় না। ⚠️ ধার দেওয়া
+         * অতিথি সারি দরজা খোলা রাখে ([[RefuseSwitchedOffScreens::refuses()]]), তাই শেষ কথা দরজার নিজের উত্তর।
+         */
+        if ($host !== null && $host !== $module->code
+            && ! app(\App\Core\Licence\LicensedModules::class)->covers($host)
+            && app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses((string) $item['route'], (array) ($item['route_params'] ?? []))) {
             return false;
         }
 

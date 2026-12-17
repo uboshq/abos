@@ -162,7 +162,8 @@ return [
     'version' => '0.1.0',
 
     // ⓘ customer (রিটেইল ড্যাশবোর্ডের ক্রেতার কার্ড) আর purchase (রিটেইল ক্রয় কাউন্টার) — ১২ ডিসেম্বর ২০২৬
-    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'purchase'],
+    // ⓘ promotion — সদস্যপদের স্তর আর খুচরার অফারের পর্দা Promotion-এর মডেলে দাঁড়ানো (fc20, BoundariesTest)
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'purchase', 'promotion'],
 
     // ⓘ বিক্রয়ের ভাগে, রেস্টুরেন্টের (৬০) আগে — POS আর রেস্টুরেন্ট একই কাউন্টার ইঞ্জিন ভাগ করে
     'nav' => ['section' => 'business', 'order' => 30],
@@ -277,6 +278,8 @@ return [
      */
     'bindings' => [
         \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
+        \App\Core\Contracts\CounterKinds::class => \App\Modules\Pos\Services\PosCounterKinds::class,
+        \App\Core\Contracts\CounterGiftCards::class => \App\Modules\Pos\Services\PosGiftCards::class,
     ],
 
     'listeners' => [

@@ -1,6 +1,7 @@
 {{-- ⭐ সার্ভিসের ফাঁক ১৫ — দলে জমা যন্ত্রগুলো একসাথে ([[BatchIntakeController::show()]]) --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.batch_show', ['ref' => $ref]) }}</x-slot:title>
+    <x-ui.errors />
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
