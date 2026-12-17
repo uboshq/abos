@@ -54,7 +54,7 @@ return [
 
     'version' => '1.0.0',
 
-    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales'],
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer'],
 
     'nav' => ['section' => 'business', 'order' => 70],
 
@@ -111,6 +111,13 @@ return [
         'restaurant.recipe.create',
         'restaurant.recipe.update',
         'restaurant.recipe.delete',
+
+        // ⭐ "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬) — দেখা `restaurant.view`-এ, লেখা নিজের চাবিতে
+        'restaurant.equipment.manage',
+        'restaurant.hygiene.record',
+        'restaurant.guest.manage',
+        'restaurant.online.manage',
+        'restaurant.settings.manage',
     ],
 
     /*
@@ -123,11 +130,13 @@ return [
      * বলত না কেন।
      */
     'role_templates' => [
-        'Manager' => ['restaurant.view', 'restaurant.report'],
+        'Manager' => ['restaurant.view', 'restaurant.report', 'restaurant.equipment.manage', 'restaurant.hygiene.record',
+            'restaurant.guest.manage', 'restaurant.online.manage', 'restaurant.settings.manage'],
         'Kitchen' => [
             'restaurant.view',
             'restaurant.kitchen.view',
             'restaurant.kitchen.manage',
+            'restaurant.hygiene.record',
 
             /*
              * ⭐ রেসিপি লেখা ও বদলানো রাঁধুনির কাজ — মালিকের নয়।
@@ -236,12 +245,16 @@ return [
              */
             ['label' => 'restaurant::menu.recipes', 'icon' => 'book', 'route' => 'restaurant.recipe.index',
                 'permission' => 'restaurant.recipe.view'],
-            ['label' => 'restaurant::menu.combos', 'icon' => 'plus', 'route' => 'restaurant.combo.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+            /*
+             * ⭐ কম্বো ও মিল = POS-এর বান্ডেল অফার (এক ইঞ্জিন: [[BillPromotionEngine]]) — "বার্গার + ফ্রাই + কোক ৳৪৫০"
+             *   ঠিক একটা বান্ডেল। আলাদা কম্বো-খাতা বানালে কাউন্টারে দুটো দামের নিয়ম লড়ত। POS বন্ধ থাকলে সারিটা লুকায়।
+             */
+            ['label' => 'restaurant::menu.combos', 'icon' => 'plus', 'route' => 'pos.bundles',
+                'permission' => 'pos.view', 'from' => 'pos'],
             ['label' => 'restaurant::menu.guests', 'icon' => 'customer', 'route' => 'restaurant.guest.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.equipment', 'icon' => 'settings', 'route' => 'restaurant.equipment.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
         ],
 
         'reports' => [
@@ -254,18 +267,19 @@ return [
             ['label' => 'restaurant::menu.food_cost', 'icon' => 'wallet', 'route' => 'restaurant.report.show',
                 'route_params' => ['slug' => 'food-cost'], 'permission' => 'restaurant.report'],
             ['label' => 'restaurant::menu.analytics', 'icon' => 'reports', 'route' => 'restaurant.analytics.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.report'],
             ['label' => 'restaurant::menu.hygiene', 'icon' => 'check-circle', 'route' => 'restaurant.hygiene.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
         ],
 
         'settings' => [
             ['label' => 'restaurant::menu.online_orders', 'icon' => 'globe', 'route' => 'restaurant.online.index',
-                'permission' => 'restaurant.view', 'planned' => true],
-            ['label' => 'restaurant::menu.loyalty', 'icon' => 'star', 'route' => 'restaurant.loyalty.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
+            // ⭐ লয়্যালটি = প্রোমোশনের পয়েন্টের পাতা (এক ইঞ্জিন) — রেস্টুরেন্টের আলাদা পয়েন্ট থাকলে একই অতিথির দুই হিসাব হতো
+            ['label' => 'restaurant::menu.loyalty', 'icon' => 'star', 'route' => 'promotion.loyalty.index',
+                'permission' => 'promotion.loyalty', 'from' => 'promotion'],
             ['label' => 'restaurant::menu.settings', 'icon' => 'settings', 'route' => 'restaurant.settings',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.settings.manage'],
         ],
     ],
 
@@ -341,6 +355,10 @@ return [
             'default' => false,
             'group' => 'screens',
         ],
+        // ⭐ রেস্টুরেন্ট সেটিংসের পাতায় ([[RestaurantSettingsController]]) — প্রতিটা কোনো পর্দা সত্যিই পড়ে
+        ['key' => 'restaurant.equipment.warn_days', 'label' => 'restaurant::settings.equipment_warn_days', 'type' => 'integer', 'default' => 7, 'group' => 'restaurant'],
+        ['key' => 'restaurant.hygiene.checks_per_day', 'label' => 'restaurant::settings.hygiene_checks_per_day', 'type' => 'integer', 'default' => 2, 'group' => 'restaurant'],
+        ['key' => 'restaurant.analytics.days', 'label' => 'restaurant::settings.analytics_days', 'type' => 'integer', 'default' => 30, 'group' => 'restaurant'],
     ],
 
     'approvals' => [
