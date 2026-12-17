@@ -42,6 +42,7 @@ class ReportController extends Controller implements HasMiddleware
             'techs' => $reports->technicians($from, $to),
             'money' => $reports->money($from, $to),
             'comeback' => $reports->comebackRate($from, $to),
+            'variance' => $reports->partsVariance($from, $to), // ⭐ ফাঁক ৫০
         ]);
     }
 }

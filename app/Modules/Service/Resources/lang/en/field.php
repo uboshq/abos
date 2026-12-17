@@ -423,4 +423,8 @@ return [
     'make_normal' => 'Back to normal',
     'sort_express' => 'Express first',
     'batch_card_note' => 'Note for this card (what stayed back, why)',
+    'rep_parts_variance' => 'Parts quoted vs actually used (handed-over jobs)',
+    'rep_part' => 'Part',
+    'rep_lines' => 'Lines',
+    'rep_less_value' => 'Billed less by',
 ];

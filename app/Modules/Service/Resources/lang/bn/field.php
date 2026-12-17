@@ -423,4 +423,8 @@ return [
     'make_normal' => 'সাধারণে ফেরান',
     'sort_express' => 'জরুরি আগে',
     'batch_card_note' => 'এই কার্ডের টীকা (কী রইল, কেন)',
+    'rep_parts_variance' => 'কোটেশনের যন্ত্রাংশ বনাম সত্যিই লাগা (হাতে দেওয়া কাজ)',
+    'rep_part' => 'যন্ত্রাংশ',
+    'rep_lines' => 'সারি',
+    'rep_less_value' => 'বিলে কম',
 ];

@@ -91,5 +91,32 @@
                 </tbody>
             </table>
         </section>
+
+        {{-- ⭐ ফাঁক ৫০ — কোটেশন বনাম সত্যিই লাগা যন্ত্রাংশ --}}
+        <section data-boxed data-parts-variance class="{{ $box }} overflow-x-auto">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_parts_variance') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr>
+                    <th class="{{ $th }}">{{ __('service::field.rep_part') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_lines') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.quoted_qty') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.used_qty') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_less_value') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($variance as $v)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="{{ $td }}">{{ $v['part'] }}</td>
+                            <td class="{{ $td }} text-end">{{ $v['lines'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ \App\Core\Support\Money::quantity($v['quoted']) }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ \App\Core\Support\Money::quantity($v['used']) }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ Money::format($v['less_value']) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
     </div>
 </x-layouts.app>

@@ -168,6 +168,37 @@ final class ServiceReports
     }
 
     /**
+     * ⭐ সার্ভিসের ফাঁক ৫০ — কোটেশনের যন্ত্রাংশ বনাম সত্যিই লাগা ([[QuoteLine::billedQty()]]), হাতে দেওয়া কাজে, যন্ত্রাংশ ধরে।
+     *   ⓘ কোন যন্ত্রাংশ বারবার বেশি ধরা হয় (রোগনির্ণয়ে ভুল, নাকি কোটেশন ফোলানো) — আর গ্রাহকের কত টাকা কম লাগল।
+     *
+     * @return Collection<int, array{part: string, lines: int, quoted: string, used: string, less_value: string}>
+     */
+    public function partsVariance(Carbon $from, Carbon $to): Collection
+    {
+        $jobIds = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->pluck('id');
+        if ($jobIds->isEmpty()) {
+            return collect();
+        }
+
+        return QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('used_qty')
+            ->whereColumn('used_qty', '!=', 'qty')->get()
+            ->groupBy(fn (QuoteLine $l) => $l->product_id !== null ? 'p'.$l->product_id : 'd'.mb_strtolower(trim((string) $l->description)))
+            ->map(function (Collection $rows): array {
+                $quoted = '0';
+                $used = '0';
+                $less = '0';
+                foreach ($rows as $l) {
+                    $quoted = bcadd($quoted, (string) $l->qty, 4);
+                    $used = bcadd($used, (string) $l->used_qty, 4);
+                    $less = bcadd($less, bcsub((string) $l->amount, $l->billedAmount(), 4), 4);
+                }
+
+                return ['part' => (string) $rows->first()->description, 'lines' => $rows->count(), 'quoted' => $quoted, 'used' => $used, 'less_value' => $less];
+            })
+            ->sortByDesc(fn (array $r) => (float) $r['less_value'])->values();
+    }
+
+    /**
      * ⓘ আবার ফেরত = একই IMEI/সিরিয়ালের যন্ত্র আগের কাজ হাতে দেওয়ার ৩০ দিনের মধ্যে আবার জমা (শিল্পের সাধারণ "repeat repair" মাপ)।
      *
      * @return array{delivered: int, comebacks: int, rate: ?float}

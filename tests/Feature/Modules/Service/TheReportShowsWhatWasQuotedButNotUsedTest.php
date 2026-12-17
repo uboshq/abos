@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Service;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Services\ServiceReports;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * ⭐ ১৯ ডিসেম্বর ২০২৬ — সার্ভিসের ফাঁক ৫০: কোটেশন বনাম সত্যিই লাগা যন্ত্রাংশ ([[ServiceReports::partsVariance()]])।
+ *
+ * ⓘ যা ধরে: হাতে দেওয়া কাজের কম-লাগা সারি যন্ত্রাংশ ধরে যোগ, বিলে কত কম; কোটেশনের মতোই লাগা আর চলতি কাজ নেই; রিপোর্টের পাতায় আসে।
+ */
+final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(SettingsService::class)->set('service.enabled', true);
+    }
+
+    public function test_the_less_used_parts_add_up_by_part(): void
+    {
+        $this->line($this->job(JobCard::DELIVERED), 'Screen', '2', '1', '1000');
+        $this->line($this->job(JobCard::DELIVERED), 'Screen', '1', '0', '1000');
+        $this->line($this->job(JobCard::DELIVERED), 'Battery', '1', '1', '800');   // ⓘ যেমন বলা তেমনই লাগা — নেই
+        $this->line($this->job(JobCard::IN_REPAIR), 'Screen', '3', '1', '1000');  // ⓘ চলতি কাজ — নেই
+
+        $rows = app(ServiceReports::class)->partsVariance(now()->subDays(29)->startOfDay(), now()->endOfDay());
+
+        $this->assertCount(1, $rows);
+        $this->assertSame('Screen', $rows[0]['part']);
+        $this->assertSame(2, $rows[0]['lines']);
+        $this->assertSame(0, bccomp('3', $rows[0]['quoted'], 4));
+        $this->assertSame(0, bccomp('1', $rows[0]['used'], 4));
+        $this->assertSame(0, bccomp('2000', $rows[0]['less_value'], 4));
+
+        $this->get(route('service.report.index'))->assertOk()->assertSee('data-parts-variance', false)->assertSee('Screen');
+    }
+
+    private function job(string $status): JobCard
+    {
+        return JobCard::query()->create([
+            'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-V-'.uniqid(), 'received_at' => now()->subDays(3),
+            'intake_kind' => JobCard::OWN_PAID, 'status' => $status, 'customer_name' => 'Test', 'customer_phone' => '01711666777',
+            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
+            'delivered_at' => $status === JobCard::DELIVERED ? now()->subDay() : null,
+        ])->fresh();
+    }
+
+    private function line(JobCard $job, string $what, string $qty, string $used, string $price): void
+    {
+        QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => QuoteLine::PART, 'description' => $what, 'qty' => $qty,
+            'unit_price' => $price, 'amount' => bcmul($qty, $price, 4), 'line_no' => 1, 'used_qty' => $used]);
+    }
+}
