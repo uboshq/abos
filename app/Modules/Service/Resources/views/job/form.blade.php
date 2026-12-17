@@ -165,6 +165,9 @@
                 <x-ui.field name="passcode" type="password" :label="__('service::field.passcode')" :hint="__('service::field.passcode_hint')" />
                 <x-ui.field name="estimate_amount" type="number" numeric :label="__('service::field.estimate_amount')"
                             :value="old('estimate_amount')" :hint="__('service::field.estimate_hint')" />
+                {{-- ⭐ ফাঁক ৬৬ — এত টাকার মধ্যে হলে ফোন না করেই সারানো --}}
+                <x-ui.field name="preapproved_limit" type="number" numeric :label="__('service::field.preapproved_limit')"
+                            :value="old('preapproved_limit')" :hint="__('service::field.preapproved_hint')" />
                 <x-ui.field name="promised_on" type="date" :label="__('service::field.promised_on')" :value="old('promised_on')" />
                 {{-- ⭐ ফাঁক ৫৪ — গ্রাহকের SMS কোন ভাষায় --}}
                 <x-ui.select name="sms_locale" :label="__('service::field.sms_locale')" placeholder="{{ __('service::field.sms_locale_default') }}"

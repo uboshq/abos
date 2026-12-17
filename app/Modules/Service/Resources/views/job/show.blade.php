@@ -89,6 +89,10 @@
                 @endforeach
                 <dt class="text-(--color-ink-muted)">{{ __('service::field.estimate_amount') }}</dt>
                 <dd>{{ $job->estimate_amount !== null ? \App\Core\Support\Money::format((string) $job->estimate_amount) : '—' }}</dd>
+                @if ($job->preapproved_limit !== null)
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.preapproved_limit') }}</dt>
+                    <dd data-job-preapproved>৳{{ \App\Core\Support\Money::format((string) $job->preapproved_limit) }}</dd>
+                @endif
             </dl>
         </section>
 

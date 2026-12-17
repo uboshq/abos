@@ -63,6 +63,7 @@ class JobCardRequest extends FormRequest
             'passcode_kind' => ['nullable', Rule::in(JobCard::PASSCODE_KINDS)],
             'passcode' => ['nullable', 'string', 'max:60'],
             'estimate_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'preapproved_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999'], // ⭐ ফাঁক ৬৬
             'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
             'terms_accepted' => ['accepted'],
             // ⭐ ফাঁক ৪৩ — ডেটার কথা (সেটিং `service.data_consent` চালু থাকলে বাধ্যতামূলক)
@@ -120,7 +121,7 @@ class JobCardRequest extends FormRequest
     public function attributes(): array
     {
         return collect(['customer_name', 'customer_phone', 'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
-            'problem', 'passcode', 'estimate_amount', 'promised_on', 'terms_accepted', 'intake_kind', 'data_backup'])
+            'problem', 'passcode', 'estimate_amount', 'preapproved_limit', 'promised_on', 'terms_accepted', 'intake_kind', 'data_backup'])
             ->mapWithKeys(fn (string $f) => [$f => __('service::field.'.$f)])->all();
     }
 }
