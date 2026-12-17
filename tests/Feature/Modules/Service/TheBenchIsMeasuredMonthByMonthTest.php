@@ -49,6 +49,35 @@ final class TheBenchIsMeasuredMonthByMonthTest extends TestCase
         DB::table('svc_job_cards')->where('id', $job->id)->update(['updated_at' => $when]);
     }
 
+    /** ⭐ ফাঁক ১৬৮ — মাসে মাসে কী আসছে: ধরন বা ব্র্যান্ড ধরে, ব্র্যান্ডের বড়-ছোট হাতের অক্ষর এক */
+    public function test_the_intake_mix_is_counted_by_month_and_brand(): void
+    {
+        $this->travelTo(now()->startOfMonth()->addDays(14));
+        $thisMonth = now()->format('Y-m');
+        $lastMonth = now()->subMonthNoOverflow()->format('Y-m');
+        foreach ([['apple', 'phone', 0], ['Apple', 'phone', 0], ['APPLE', 'laptop', 1], ['Samsung', 'phone', 1]] as [$brand, $type, $back]) {
+            JobCard::query()->create([
+                'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-MX-'.uniqid(), 'received_at' => now()->subMonthsNoOverflow($back),
+                'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::RECEIVED, 'customer_name' => 'Test', 'customer_phone' => '01700000168',
+                'device_type' => $type, 'brand' => $brand, 'model' => 'M1', 'problem' => 'x', 'diagnosis_fee' => '0', 'stage_since' => now(),
+            ]);
+        }
+
+        $brands = collect(app(ServiceReports::class)->intakeMonths(2, 'brand')['rows'])->keyBy('key');
+        $this->assertSame(3, $brands['Apple']['total'], '⛔ apple/Apple/APPLE আলাদা গোনা হয়েছে।');
+        $this->assertSame(2, $brands['Apple']['months'][$thisMonth]);
+        $this->assertSame(1, $brands['Apple']['months'][$lastMonth]);
+        $this->assertSame(1, $brands['Samsung']['months'][$lastMonth]);
+
+        $types = collect(app(ServiceReports::class)->intakeMonths(2, 'nonsense')['rows'])->keyBy('key');
+        $this->assertGreaterThanOrEqual(3, $types['phone']['total']);
+        $this->assertGreaterThanOrEqual(1, $types['laptop']['months'][$lastMonth]);
+
+        $this->get(route('service.report.tech_trend', ['by' => 'brand', 'months' => 3]))->assertOk()
+            ->assertSee('data-intake-mix="brand"', false)->assertSee('data-mix-row="Apple"', false);
+        $this->get(route('service.report.tech_trend', ['by' => 'colour']))->assertSessionHasErrors('by');
+    }
+
     public function test_each_month_holds_its_own_work(): void
     {
         $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => auth()->id(), 'skills' => ['phone'], 'is_active' => true]);

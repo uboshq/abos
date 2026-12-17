@@ -33,10 +33,13 @@ final class TechTrendController extends Controller implements HasMiddleware
         $data = $request->validate([
             'months' => ['nullable', 'integer', 'min:2', 'max:12'],
             'metric' => ['nullable', Rule::in(self::METRICS)],
+            'by' => ['nullable', Rule::in(['device_type', 'brand'])], // ⭐ ফাঁক ১৬৮
         ]);
         $months = (int) ($data['months'] ?? 6);
 
         return view('service::report.tech-trend', [
+            'mix' => $reports->intakeMonths($months, ($data['by'] ?? 'device_type')), // ⭐ ফাঁক ১৬৮
+            'by' => $data['by'] ?? 'device_type',
             'menu' => $this->menu->forUser($request->user()),
             'trend' => $reports->technicianMonths($months),
             'months' => $months,

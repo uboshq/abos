@@ -638,6 +638,43 @@ final class ServiceReports
     }
 
     /**
+     * ⭐ সার্ভিসের ফাঁক ১৬৮ — মাসে মাসে কী আসছে: জমা নেওয়া কাজ যন্ত্রের ধরন বা ব্র্যান্ড ধরে (দেখা শাখার, বাতিলসহ — জমাই মাপ)।
+     *   ⓘ ব্র্যান্ড বড় হাতের-ছোট হাতের এক ধরা; সবচেয়ে বেশি ১২টা, বাকি "অন্যান্য"।
+     *
+     * @return array{months: list<string>, rows: list<array{key: string, months: array<string, int>, total: int}>}
+     */
+    public function intakeMonths(int $months, string $by, ?Carbon $until = null): array
+    {
+        $months = max(2, min(12, $months));
+        $by = $by === 'brand' ? 'brand' : 'device_type';
+        $last = ($until ?? now())->copy()->startOfMonth();
+        $first = $last->copy()->subMonthsNoOverflow($months - 1);
+        $cols = [];
+        for ($i = 0; $i < $months; $i++) {
+            $cols[] = $first->copy()->addMonthsNoOverflow($i)->format('Y-m');
+        }
+        $jobs = $this->jobs()->whereBetween('received_at', [$first, $last->copy()->endOfMonth()])->get(['id', 'received_at', 'device_type', 'brand']);
+        $label = fn (JobCard $j): string => $by === 'brand'
+            ? (trim((string) $j->brand) === '' ? '—' : mb_convert_case(trim((string) $j->brand), MB_CASE_TITLE))
+            : (string) $j->device_type;
+        $grouped = $jobs->groupBy($label)->map(fn (Collection $g, string $k) => [
+            'key' => $k,
+            'months' => collect($cols)->mapWithKeys(fn (string $m) => [$m => $g->filter(fn (JobCard $j) => $j->received_at->format('Y-m') === $m)->count()])->all(),
+            'total' => $g->count(),
+        ])->sortByDesc('total')->values();
+        if ($grouped->count() > 12) {
+            $rest = $grouped->slice(11);
+            $grouped = $grouped->take(11)->push([
+                'key' => '…',
+                'months' => collect($cols)->mapWithKeys(fn (string $m) => [$m => (int) $rest->sum(fn (array $r) => $r['months'][$m])])->all(),
+                'total' => (int) $rest->sum('total'),
+            ]);
+        }
+
+        return ['months' => $cols, 'rows' => $grouped->values()->all()];
+    }
+
+    /**
      * ⭐ সার্ভিসের ফাঁক ১৬৬ — টেকনিশিয়ানের মাসে মাসে KPI: শেষ :months মাস, প্রতি মাসে [[technicians()]]-এর একই হিসাব
      *   (কাজ শেষ, CSAT, আবার ফেরতের হার, গড় মিনিট) — মাসের মাপ একই সংজ্ঞায়, যাতে রিপোর্টের পাতার সঙ্গে মেলে।
      *

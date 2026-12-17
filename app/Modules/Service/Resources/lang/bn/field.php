@@ -1021,4 +1021,7 @@ return [
     'tech_trend_metric' => 'মাপ',
     'tech_trend_months' => 'মাস',
     'tech_trend_metric_is' => ['done' => 'কাজ শেষ', 'csat' => 'গ্রাহকের নম্বর', 'comeback_rate' => 'আবার ফেরতের হার', 'avg_minutes' => 'গড় মিনিট'],
+    'mix_title' => 'মাসে মাসে কী আসছে',
+    'mix_by' => 'কী ধরে',
+    'mix_by_is' => ['device_type' => 'যন্ত্রের ধরন', 'brand' => 'ব্র্যান্ড'],
 ];

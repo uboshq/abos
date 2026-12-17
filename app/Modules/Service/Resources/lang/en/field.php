@@ -1021,4 +1021,7 @@ return [
     'tech_trend_metric' => 'Measure',
     'tech_trend_months' => 'Months',
     'tech_trend_metric_is' => ['done' => 'Jobs done', 'csat' => 'Customer score', 'comeback_rate' => 'Comeback rate', 'avg_minutes' => 'Average minutes'],
+    'mix_title' => 'What comes in, month by month',
+    'mix_by' => 'Group by',
+    'mix_by_is' => ['device_type' => 'Device type', 'brand' => 'Brand'],
 ];
