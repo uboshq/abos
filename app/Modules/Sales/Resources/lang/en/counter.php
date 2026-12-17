@@ -672,4 +672,18 @@ return [
     'refill_days' => 'Buy-again SMS — after how many days',
     'refill_phone' => 'SMS number (empty = the customer number)',
     'refill_sms' => ':shop: your medicine (bill :no) is running out — come in or call us to refill. Thank you.',
+    // ⓘ হাতের বিল পরে তোলা (১৮ ডিসেম্বর ২০২৬)
+    'mb_btn' => 'Enter a hand-written bill',
+    'mb_list' => 'Hand-written bills',
+    'mb_list_sub' => 'Bills written by hand during a power or network cut and entered at the counter later',
+    'mb_back' => 'Back to the counter',
+    'mb_none' => 'No hand-written bill has been entered yet',
+    'mb_hand_no' => 'Hand bill no.',
+    'mb_date' => 'Actual date',
+    'mb_bill_no' => 'System bill no.',
+    'mb_customer' => 'Customer',
+    'mb_total' => 'Total',
+    'mb_by' => 'Entered by',
+    'mb_off' => 'Hand-written bills are off for this branch — turn it on in the control panel',
+    'mb_twice' => 'Hand bill :no was already entered — it cannot be entered twice',
 ];

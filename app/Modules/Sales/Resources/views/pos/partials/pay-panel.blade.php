@@ -231,6 +231,16 @@
                     </div>
                 </template>
 
+                {{-- ⭐ হাতের বিল পরে তোলা — হাতের নম্বর আর আসল তারিখ (৭ দিন পর্যন্ত পেছনে) --}}
+                <div class="pos-mbill" x-show="manualOn" x-cloak data-pos-manual>
+                    <b>{{ __('sales::counter.mb_btn') }}</b>
+                    <div class="pos-cbrow">
+                        <input type="text" name="manual[no]" maxlength="40" autocomplete="off" x-model="manualNo" x-ref="manualNo" placeholder="{{ __('sales::counter.mb_hand_no') }}" aria-label="{{ __('sales::counter.mb_hand_no') }}">
+                        <input type="date" name="manual[date]" x-model="manualDate" :min="manualMin" :max="manualMax" aria-label="{{ __('sales::counter.mb_date') }}">
+                    </div>
+                    <button type="button" class="pos-btn" @click="toggleManual()">{{ __('sales::counter.cb_clear') }}</button>
+                </div>
+
                 {{-- ⭐ ওষুধের বিল — ডাক্তার, রোগী, প্রেসক্রিপশনের ছবি (অ্যাপোলোর হলুদ ঘর; কেবল ফার্মেসি-ধরনে) --}}
                 <div class="pos-rxbox" x-show="features.doctor" x-cloak data-pos-rx>
                     <div class="pos-cbrow">

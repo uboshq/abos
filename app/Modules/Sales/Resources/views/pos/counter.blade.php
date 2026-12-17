@@ -676,6 +676,9 @@
                     <button type="button" role="menuitem" @click="openCoupon()" :disabled="lines.length === 0">{{ __('sales::counter.k_coupon') }}<kbd>F7</kbd></button>
                     <button type="button" role="menuitem" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
                     <button type="button" role="menuitem" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
+                    {{-- ⭐ হাতের বিল পরে তোলা (অ্যাপোলোর Manual Billing; সুইচ `manual_bill`) --}}
+                    <button type="button" role="menuitem" x-show="features.manual_bill" x-cloak @click="toggleManual()" data-pos-manual-btn>{{ __('sales::counter.mb_btn') }}</button>
+                    <a role="menuitem" x-show="features.manual_bill" x-cloak href="{{ route('sales.pos.manual_bills') }}" class="pos-menulink">{{ __('sales::counter.mb_list') }}</a>
                     <button type="button" role="menuitem" @click="openX()" x-show="mode !== 'sale'">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
                 </span>
             </span>

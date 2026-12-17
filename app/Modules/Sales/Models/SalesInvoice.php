@@ -77,6 +77,7 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
         'parked_at',
         'to_counter_at',
         'to_counter_by',
+        'manual_no',
 
         /*
          * ⭐ কাউন্টারের "খসড়া রাখুন" — পর্দাটা হুবহু, যাতে একই পর্দায় ফিরে

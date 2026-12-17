@@ -311,6 +311,8 @@ final class PosService
                 'warehouse_id' => $data['warehouse_id'] ?? null,
                 'trx_date' => $data['trx_date'] ?? now()->toDateString(),
                 'narration' => $data['narration'] ?? null,
+                // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর ([[PosController::manualBill()]])
+                'manual_no' => $data['manual_no'] ?? null,
             ];
 
             /*

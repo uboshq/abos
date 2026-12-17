@@ -499,6 +499,10 @@ class PosController extends Controller implements HasMiddleware
             'refill' => ['nullable', 'array'],
             'refill.days' => ['nullable', 'integer', 'min:1', 'max:180'],
             'refill.phone' => ['nullable', 'string', 'max:20'],
+            // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর আর আসল তারিখ (সর্বোচ্চ ৭ দিন পেছনে)
+            'manual' => ['nullable', 'array'],
+            'manual.no' => ['nullable', 'string', 'max:40'],
+            'manual.date' => ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:'.now()->subDays(7)->toDateString()],
             'company_bill' => ['nullable', 'array'],
             'company_bill.name' => ['required_with:company_bill', 'string', 'max:120'],
             'company_bill.phone' => ['nullable', 'string', 'max:20'],
@@ -577,6 +581,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         $this->guardCompanyBill($data);
+        $data = $this->manualBill($data);
         // ⛔ নিয়ন্ত্রিত ওষুধ প্রেসক্রিপশন ছাড়া নয় — ফার্মেসি-ধরনে `batch_guard` চালু থাকলে ([[CounterRx]])
         app(\App\Modules\Sales\Services\CounterRx::class)->assertPrescribed($data['lines'], $request);
         $result = $this->pos->checkout($data, $data['lines']);
@@ -615,6 +620,44 @@ class PosController extends Controller implements HasMiddleware
      *
      * @param  array<int, \Illuminate\Http\UploadedFile>|\Illuminate\Http\UploadedFile|null  $photos
      */
+    /**
+     * ⭐ হাতের বিল — নম্বর থাকলে আসল তারিখে বিল, হাতের নম্বরসহ। ⛔ সুইচ বন্ধে বা একই নম্বর আগে তোলা থাকলে ফেরায়।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function manualBill(array $data): array
+    {
+        $no = trim((string) ($data['manual']['no'] ?? ''));
+        if ($no === '') {
+            return $data;
+        }
+
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('manual_bill', \App\Core\Support\ViewedBranch::one())) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_off')]);
+        }
+
+        if (SalesInvoice::query()->where('manual_no', $no)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $no])]);
+        }
+
+        $data['manual_no'] = $no;
+        $data['trx_date'] = filled($data['manual']['date'] ?? null) ? (string) $data['manual']['date'] : now()->toDateString();
+
+        return $data;
+    }
+
+    /**
+     * হাতে লেখা বিলের তালিকা — পরে তোলা বিলগুলো, নতুনটা আগে (অ্যাপোলোর Manual Bill List)।
+     */
+    public function manualBills(Request $request): \Illuminate\Contracts\View\View
+    {
+        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator'])
+            ->latest('id')->limit(300)->get();
+
+        return view('sales::pos.manual-bills', ['bills' => $bills, 'menu' => $this->menu->forUser($request->user())]);
+    }
+
     /**
      * ⛔ কোম্পানির বিল কেবল সুইচ চালু থাকলে, আর গ্রাহক কোম্পানি হলে — হাঁটা খদ্দেরের নামে নয় (বাকিটা কার কাছে পাওনা, বলা যেত না)।
      *

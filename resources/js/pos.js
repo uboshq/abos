@@ -1484,6 +1484,38 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         /*
+         * ⭐ হাতের বিল পরে তোলা (১০) — নম্বর আর আসল তারিখ; ⓘ সার্ভার একই নম্বর দুবার নেয় না, ৭ দিনের বেশি পেছায় না।
+         */
+        manualOn: false,
+        manualNo: '',
+        manualDate: '',
+
+        dayText(offset) {
+            const d = new Date();
+            d.setDate(d.getDate() + offset);
+
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        },
+
+        get manualMin() {
+            return this.dayText(-7);
+        },
+
+        get manualMax() {
+            return this.dayText(0);
+        },
+
+        toggleManual() {
+            if (! this.features.manual_bill) return;
+
+            this.manualOn = ! this.manualOn;
+            this.manualNo = '';
+            this.manualDate = this.manualOn ? this.dayText(0) : '';
+
+            if (this.manualOn) this.$nextTick(() => this.$refs.manualNo?.focus());
+        },
+
+        /*
          * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
          *   পাহারা ব্যাচ-পাহারার (১৪, `batch_guard`, [[rxNeeded]])।
          */
