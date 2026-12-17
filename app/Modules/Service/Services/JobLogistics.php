@@ -26,6 +26,16 @@ use Illuminate\Validation\ValidationException;
  */
 final class JobLogistics
 {
+    /**
+     * ⓘ জবের শাখার টিল আর শাখাহীন খাত — অন্য শাখার টিল বাদ (abos-64)। খাতের নিজের শাখা নেই; টিল ([[CashTill]]) শাখা বলে।
+     *   Mac sv21: আগের `accounts.branch_id` ঘরটাই ছিল না → কাজের পাতা ৫০০।
+     */
+    public static function tillWall(int $branchId): \Closure
+    {
+        return fn ($q) => $q->whereNotIn('accounts.id', \App\Modules\Accounts\Models\CashTill::query()->withoutGlobalScope('viewed-branch')
+            ->whereNotNull('account_id')->whereNotNull('branch_id')->where('branch_id', '!=', $branchId)->select('account_id'));
+    }
+
     /** @param  int|null  $moneyAccountId  ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল (নগদ/ব্যাংক/MFS); জামানত থাকলে বাধ্যতামূলক */
     public function lend(JobCard $job, Loaner $loaner, ?string $deposit, ?int $moneyAccountId = null): LoanerIssue
     {
@@ -46,7 +56,7 @@ final class JobLogistics
             // ⓘ খাত সক্রিয় টাকার খাত হতে হবে — পর্দা ছাড়া অন্য পথেও (Service Mgt)
             if ($moneyAccountId !== null && ! \App\Modules\Accounts\Models\Account::query()->whereKey($moneyAccountId)
                 ->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)->where('is_group', false)->where('is_active', true)
-                ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $job->branch_id))->exists()) {
+                ->where(\App\Modules\Service\Services\JobLogistics::tillWall((int) $job->branch_id))->exists()) {
                 throw ValidationException::withMessages(['money_account_id' => __('service::validation.deposit_account_needed')]);
             }
             if (bccomp($amount, '0', 4) > 0 && $moneyAccountId === null) {

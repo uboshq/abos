@@ -200,7 +200,7 @@ class JobCardController extends Controller implements HasMiddleware
             'moneyAccounts' => \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
                 ->where('is_group', false)->where('is_active', true)
                 // ⓘ জবের শাখার টিল আর শাখাহীন (সব শাখার) খাত — অন্য শাখার টিলে নয় (abos-64)
-                ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $job->branch_id))
+                ->where(\App\Modules\Service\Services\JobLogistics::tillWall((int) $job->branch_id))
                 ->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn'])
                 ->mapWithKeys(fn ($a) => [$a->id => $a->code.' '.$a->name()])->all(),
             // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
