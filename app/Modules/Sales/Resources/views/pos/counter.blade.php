@@ -185,7 +185,10 @@
                 </label>
                 {{-- ⭐ বারকোডের ডানে, নমুনার মতো (অ্যাপোলো): জেনেরিক (Alt+G) · ABV — আজ এই কাউন্টারে গড় বিল · সব মুছুন (Esc-এর একই কাজ) --}}
                 <button type="button" class="pos-scanbtn" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
-                @php($abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null)
+                {{-- ⚠️ এক লাইনের @php(…) নয় — পরের @php…@endphp ব্লকের সাথে মিশে $pieceBook গিলে ফেলেছিল (ডেমোতে ৫০০, ১৮ ডিসেম্বর ২০২৬) --}}
+                @php
+                    $abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null;
+                @endphp
                 <span class="pos-scanbtn is-abv tabular-nums" title="{{ __('sales::counter.abv_tip') }}" data-pos-abv>ABV <b>{{ $abv !== null ? '৳'.\App\Core\Support\Money::format($abv) : '—' }}</b></span>
                 <button type="button" class="pos-scanbtn is-clear" @click="clearAll()" :disabled="lines.length === 0" data-pos-clear-all>{{ __('sales::counter.clear_all') }}</button>
             </div>
