@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+/* ⭐ সার্ভিসের ফাঁক ৫ — SLA-র খবর ([[SlaWatch]]) */
+return [
+    'sla_warned' => ':no (:device) — ":stage" ধাপের সময় শেষ হচ্ছে :due-এ',
+    'sla_breached' => ':no (:device) — ":stage" ধাপের সময় পেরিয়েছে (:due)',
+    'sla_escalated' => 'ওপরে: :no (:device) ":stage" ধাপে অনেকক্ষণ পেরিয়ে আছে (:due থেকে)',
+];

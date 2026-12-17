@@ -90,6 +90,14 @@
                 <dd class="whitespace-pre-line">{{ $job->condition_note ?: '—' }}</dd>
                 <dt class="text-(--color-text-muted)">{{ __('service::field.pre_checks') }}</dt>
                 <dd>{{ $checks ?: '—' }}</dd>
+                @if ($job->qc_at)
+                    {{-- ⭐ মেরামতের পরের পরীক্ষা (ফাঁক ৪) --}}
+                    <dt class="text-(--color-text-muted)">{{ __('service::field.qc_checks') }}</dt>
+                    <dd data-qc-done>
+                        {{ collect($job->qc_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ') }}
+                        <span class="block text-xs text-(--color-text-muted)">{{ __('service::field.qc_done_by', ['name' => \App\Models\User::query()->whereKey($job->qc_by)->value('name') ?? '—', 'at' => $job->qc_at->format('d/m/Y H:i')]) }}</span>
+                    </dd>
+                @endif
                 <dt class="text-(--color-text-muted)">{{ __('service::field.passcode') }}</dt>
                 <dd>
                     @if (! $job->hasPasscode())

@@ -16,6 +16,8 @@ return [
     'sla_in_repair' => 'SLA: repair (hours)',
     'sla_qc' => 'SLA: quality check (hours)',
     'sla_ready' => 'SLA: ready to collection (hours)',
+    'sla_warn_minutes' => 'Warn the technician this many minutes before the SLA runs out (0 = no)',
+    'sla_escalate_after' => 'Escalate to the manager this many hours after the SLA is over (0 = no)',
     'sla_sent_to_brand' => 'SLA: back from the brand (hours)',
     'labour_code' => 'Labour service product code',
     'diagnosis_code' => 'Diagnosis fee service product code',
@@ -31,5 +33,6 @@ return [
     'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
     'quote_signature' => 'Customer signs on screen to approve a quote (in store or by link)',
     'parts_reserve' => 'Reserve the quoted parts in the branch warehouse when the customer approves',
+    'qc_checklist' => 'A job is not ready as repaired until the after-repair test is filled in',
     'booking_enabled' => 'Customers can ask for a repair online (public page)',
 ];
