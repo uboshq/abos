@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Service;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Service\Http\Controllers\RmaController;
+use App\Modules\Service\Models\JobCard;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * ⭐ সার্ভিসের ফাঁক ৯৬ — ব্র্যান্ডের কাছে দাবির টাকা মেলানো ([[RmaController::reconcile()]])।
+ *
+ * ⓘ যা ধরে: আংশিক টাকা লেখা যায়; দাবির বেশি নয়; টাকা না লিখে "পাওয়া গেছে" নয়; পাতায় দাবি/এল/বাকি/বাতিল,
+ *   বাকির বয়স আর ব্র্যান্ড ধরে বাকি।
+ */
+final class TheBrandClaimMoneyIsReconciledTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(SettingsService::class)->set('service.enabled', true);
+    }
+
+    public function test_claims_are_reconciled_with_partial_money_and_ages(): void
+    {
+        $a = $this->job('Acme');
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1000', 'claim_state' => 'open', 'claim_received' => '1200'])->assertSessionHasErrors('claim_received');
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1000', 'claim_state' => 'settled'])->assertSessionHasErrors('claim_received');
+        $this->post(route('service.job.claim', ['job' => $a->id]), ['claim_amount' => '1000', 'claim_state' => 'open', 'claim_received' => '400'])->assertSessionHasNoErrors();
+        $this->assertSame(now()->toDateString(), $a->fresh()->claim_opened_on->toDateString());
+
+        $old = $this->job('Zeta');
+        $old->forceFill(['claim_amount' => '500', 'claim_state' => 'open', 'claim_opened_on' => now()->subDays(75)->toDateString()])->save();
+        $gone = $this->job('Acme');
+        $gone->forceFill(['claim_amount' => '300', 'claim_state' => 'rejected'])->save();
+        $paid = $this->job('Acme');
+        $paid->forceFill(['claim_amount' => '200', 'claim_received' => '200', 'claim_state' => 'settled'])->save();
+
+        $r = RmaController::reconcile();
+        $this->assertSame(0, bccomp($r['claimed'], '1700', 2));
+        $this->assertSame(0, bccomp($r['received'], '600', 2));
+        $this->assertSame(0, bccomp($r['outstanding'], '1100', 2));
+        $this->assertSame(0, bccomp($r['rejected'], '300', 2));
+        $this->assertSame(0, bccomp($r['ages']['0_30'], '600', 2));
+        $this->assertSame(0, bccomp($r['ages']['61_90'], '500', 2));
+        $this->assertSame('Acme', $r['brands']->first()['brand']);
+
+        $this->get(route('service.claim.index'))->assertOk()->assertSee('data-claim-recon', false)->assertSee('data-claim-ages', false);
+    }
+
+    private function job(string $brand): JobCard
+    {
+        return JobCard::query()->create([
+            'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-C-'.uniqid(), 'received_at' => now(),
+            'intake_kind' => JobCard::OWN_REPAIR, 'status' => JobCard::IN_REPAIR, 'customer_name' => 'Test', 'customer_phone' => '01700000008',
+            'device_type' => 'phone', 'brand' => $brand, 'model' => 'T1', 'problem' => 'x', 'diagnosis_fee' => '0', 'stage_since' => now(),
+        ])->fresh();
+    }
+}

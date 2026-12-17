@@ -125,4 +125,6 @@ return [
     'estimate_line_half' => 'Write both the description and the amount.',
     'deposit_short' => 'The deposit asked has not come yet — ৳:amount more; take it into the customer account first.',
     'kit_line_bad' => 'Kit line :line: :code is not a stock part, or the quantity is wrong.',
+    'claim_received_over' => 'What came in cannot be more than the claim.',
+    'claim_settled_needs_money' => 'Write how much came in before marking it received.',
 ];

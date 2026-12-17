@@ -13,6 +13,13 @@
          'render' => fn ($j) => $j->claim_amount !== null ? \App\Core\Support\Money::format((string) $j->claim_amount) : null],
         ['key' => 'claim_state', 'label' => __('service::field.claim_state'), 'width' => '8rem',
          'render' => fn ($j) => $j->claim_state ? __('service::field.claim_state_is.'.$j->claim_state) : '—'],
+        // ⭐ ফাঁক ৯৬ — এল, বাকি, বয়স
+        ['key' => 'claim_received', 'label' => __('service::field.claim_received'), 'width' => '8rem', 'align' => 'end',
+         'render' => fn ($j) => $j->claim_received !== null ? \App\Core\Support\Money::format((string) $j->claim_received) : null],
+        ['key' => 'claim_due', 'label' => __('service::field.claim_due'), 'width' => '8rem', 'align' => 'end',
+         'render' => fn ($j) => $j->claim_state === 'open' && $j->claim_amount !== null ? \App\Core\Support\Money::format(bcsub((string) $j->claim_amount, (string) ($j->claim_received ?? '0'), 4)) : null],
+        ['key' => 'claim_age', 'label' => __('service::field.claim_age'), 'width' => '6rem', 'align' => 'end',
+         'render' => fn ($j) => $j->claim_state === 'open' ? (string) (int) ($j->claim_opened_on ?? $j->received_at ?? now())->diffInDays(now()) : null],
         ['key' => 'claim_settled_on', 'label' => __('service::field.claim_settled_on'), 'width' => '8rem', 'render' => fn ($j) => $j->claim_settled_on?->format('d/m/Y')],
     ];
     $facetPanel = \App\Core\ListFilter\Facets::panel([
@@ -23,6 +30,31 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.warranty_claims') }}</x-slot:title>
+    {{-- ⭐ ফাঁক ৯৬ — দাবির টাকা মেলানো --}}
+    <section data-boxed data-claim-recon class="mb-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-3">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+            @foreach (['claimed', 'received', 'outstanding', 'rejected'] as $k)
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.claim_recon_is.'.$k) }}</dt>
+                <dd class="text-end tabular-nums">{{ \App\Core\Support\Money::format($recon[$k]) }}</dd>
+            @endforeach
+        </dl>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm" data-claim-ages>
+            @foreach ($recon['ages'] as $bucket => $amount)
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.claim_age_is.'.$bucket) }}</dt>
+                <dd class="text-end tabular-nums">{{ \App\Core\Support\Money::format($amount) }}</dd>
+            @endforeach
+        </dl>
+        <table class="w-full text-sm" data-claim-brands>
+            <tbody>
+                @forelse ($recon['brands'] as $b)
+                    <tr class="border-t border-(--color-border)"><td>{{ $b['brand'] }} ({{ $b['jobs'] }})</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($b['outstanding']) }}</td></tr>
+                @empty
+                    <tr><td class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
+
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">

@@ -643,4 +643,9 @@ return [
     'price_kit' => 'Parts kit (more parts for this job)',
     'price_kit_hint' => 'One per line: product code, then the quantity (1 if left out). Picking the job puts all of them on the quote.',
     'day_route' => 'Day route (nearest first) ↗',
+    'claim_received' => 'Received from brand',
+    'claim_due' => 'Still due',
+    'claim_age' => 'Days open',
+    'claim_recon_is' => ['claimed' => 'Claimed', 'received' => 'Received', 'outstanding' => 'Still due (open)', 'rejected' => 'Rejected'],
+    'claim_age_is' => ['0_30' => 'Due 0–30 days', '31_60' => 'Due 31–60 days', '61_90' => 'Due 61–90 days', '90_plus' => 'Due over 90 days'],
 ];

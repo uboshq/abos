@@ -52,7 +52,40 @@ class RmaController extends Controller implements HasMiddleware
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
             ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state]);
+        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state,
+            'recon' => self::reconcile()]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৯৬ — দাবির টাকা মেলানো: মোট দাবি, এল, বাকি (খোলা দাবির), বাতিল; বাকির বয়স (০–৩০/৩১–৬০/৬১–৯০/৯০+ দিন)
+     *   আর ব্র্যান্ড ধরে বাকি। ⓘ দেখার শাখার দেয়াল কাজের নিজের।
+     *
+     * @return array{claimed: string, received: string, outstanding: string, rejected: string, ages: array<string, string>, brands: \Illuminate\Support\Collection<int, array{brand: string, outstanding: string, jobs: int}>}
+     */
+    public static function reconcile(): array
+    {
+        $rows = JobCard::query()->whereNotNull('claim_state')->whereNotNull('claim_amount')
+            ->get(['id', 'brand', 'claim_amount', 'claim_received', 'claim_state', 'claim_opened_on', 'received_at']);
+        $sum = fn ($c, string $f) => (string) $c->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->{$f} ?? '0'), 4), '0');
+        $due = fn (JobCard $j): string => bcsub((string) $j->claim_amount, (string) ($j->claim_received ?? '0'), 4);
+        $open = $rows->where('claim_state', 'open')->filter(fn (JobCard $j) => bccomp($due($j), '0', 4) > 0);
+        $ages = ['0_30' => '0', '31_60' => '0', '61_90' => '0', '90_plus' => '0'];
+        foreach ($open as $j) {
+            $days = (int) ($j->claim_opened_on ?? $j->received_at ?? now())->diffInDays(now());
+            $bucket = $days <= 30 ? '0_30' : ($days <= 60 ? '31_60' : ($days <= 90 ? '61_90' : '90_plus'));
+            $ages[$bucket] = bcadd($ages[$bucket], $due($j), 4);
+        }
+
+        return [
+            'claimed' => $sum($rows->where('claim_state', '!=', 'rejected'), 'claim_amount'),
+            'received' => $sum($rows, 'claim_received'),
+            'outstanding' => (string) $open->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0'),
+            'rejected' => $sum($rows->where('claim_state', 'rejected'), 'claim_amount'),
+            'ages' => $ages,
+            'brands' => $open->groupBy(fn (JobCard $j) => trim((string) $j->brand) ?: '—')
+                ->map(fn ($g, string $b) => ['brand' => $b, 'jobs' => $g->count(), 'outstanding' => (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0')])
+                ->sortByDesc(fn (array $r) => (float) $r['outstanding'])->values(),
+        ];
     }
 
     /** ⓘ খোলা কাজে কোন যন্ত্রাংশ লাগবে, আর মজুদে কত আছে — না থাকলে ক্রয়ের চাহিদাপত্রে (ক্রয় মডিউল) */
@@ -126,8 +159,10 @@ class RmaController extends Controller implements HasMiddleware
             'claim_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'claim_state' => ['required', Rule::in(JobCard::CLAIM_STATES)],
             'claim_note' => ['nullable', 'string', 'max:300'],
+            'claim_received' => ['nullable', 'numeric', 'min:0', 'max:9999999'], // ⭐ ফাঁক ৯৬
         ]);
-        $desk->claim($job, isset($data['claim_amount']) ? (string) $data['claim_amount'] : null, $data['claim_state'], $data['claim_note'] ?? null);
+        $desk->claim($job, isset($data['claim_amount']) ? (string) $data['claim_amount'] : null, $data['claim_state'], $data['claim_note'] ?? null,
+            isset($data['claim_received']) ? (string) $data['claim_received'] : null);
 
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.claim_saved'));
     }
