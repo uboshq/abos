@@ -104,7 +104,7 @@ class ContactController extends Controller implements HasMiddleware
             'is_primary' => ['nullable', 'boolean'],
         ]);
         $record = Opportunity::query()->visibleTo($request->user())->findOrFail($deal);
-        $contact = Contact::query()->findOrFail((int) $data['contact_id']);
+        $contact = $this->contacts->visibleTo($request->user())->findOrFail((int) $data['contact_id']);
         $this->guard(fn () => $this->contacts->setRole($request->user(), $record, $contact, $data['role'], $request->boolean('is_primary')));
 
         return back()->with('saved', __('crm::contact.role_saved'));

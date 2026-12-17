@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
 use App\Modules\Crm\Support\ConsentChannel;
 use App\Modules\Crm\Support\ConsentSource;
@@ -34,6 +35,7 @@ class ContactConsent extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use ScopedToUserBranch;
     /* ⓘ বিক্রয়কর্মী কেবল নিজের ডিলারের সারি দেখেন (⛔১৬) */
     use ScopedToUserDealers;
 

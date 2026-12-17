@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Models\Branch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class ChatWidget extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use ScopedToUserBranch;
 
     protected $table = 'crm_chat_widgets';
 
