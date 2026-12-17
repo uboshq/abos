@@ -138,6 +138,30 @@ class JobCard extends Model implements Drillable
         return $list === [] ? self::PRE_CHECKS : $list;
     }
 
+    /**
+     * ⭐ ফাঁক ১১০ — রোগনির্ণয়ের চেকলিস্ট এই যন্ত্রের ধরনে: সেটিং `service.diag.checks.{ধরন}` (প্রতি লাইনে একটা পরীক্ষা) থাকলে সেটা,
+     *   নইলে ভাষার ফাইলের ঠিক-করা তালিকা। ২০টা পর্যন্ত, প্রতিটা ৮০ অক্ষর; একই নাম একবার।
+     *
+     * @return list<string>
+     */
+    public function diagChecklist(): array
+    {
+        $type = in_array($this->device_type, self::DEVICE_TYPES, true) ? (string) $this->device_type : 'other';
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.diag.checks.'.$type, '');
+        if (trim($raw) === '') {
+            $raw = (string) __('service::field.diag_default.'.$type);
+        }
+        $items = [];
+        foreach (preg_split('/\R+/', $raw) ?: [] as $line) {
+            $line = mb_substr(trim($line), 0, 80);
+            if ($line !== '' && ! in_array($line, $items, true)) {
+                $items[] = $line;
+            }
+        }
+
+        return array_slice($items, 0, 20);
+    }
+
     public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
 
     /** ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত আসার কারণ (কাজের মান · একই যন্ত্রাংশ · নতুন সমস্যা · গ্রাহকের হাতে নষ্ট · প্রথমবার সারেনি) */
@@ -215,7 +239,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -247,6 +271,7 @@ class JobCard extends Model implements Drillable
             'conditions' => 'array',
             'pre_checks' => 'array',
             'qc_checks' => 'array',
+            'diag_checks' => 'array', // ⭐ ফাঁক ১১০
             'qc_at' => 'datetime',
             'sla_alert' => 'integer',
             'passcode' => 'encrypted',

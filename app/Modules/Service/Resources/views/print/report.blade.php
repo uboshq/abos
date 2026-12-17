@@ -36,6 +36,9 @@
     @if ($job->serial_no) <tr><td class="k">{{ __('service::field.serial_no') }}</td><td>{{ $job->serial_no }}</td></tr> @endif
     <tr><td class="k">{{ __('service::field.problem') }}</td><td>{{ $job->problem }}</td></tr>
     <tr><td class="k">{{ __('service::field.diagnosis') }}</td><td>{{ $job->diagnosis ?: '—' }}</td></tr>
+    @if (! empty($job->diag_checks))
+        <tr data-diag-print><td class="k">{{ __('service::field.diag_checks') }}</td><td>{{ collect($job->diag_checks)->map(fn ($r, $i) => $i.': '.__('service::field.result_is.'.$r))->implode(' · ') }}</td></tr>
+    @endif
     <tr><td class="k">{{ __('service::field.outcome') }}</td><td>{{ $job->outcome ? __('service::field.outcome_is.'.$job->outcome) : '—' }}</td></tr>
     @if ($job->technician) <tr><td class="k">{{ __('service::field.technician') }}</td><td>{{ $job->technician->name() }}</td></tr> @endif
     @if ($checks !== '')

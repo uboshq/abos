@@ -116,6 +116,9 @@ class JobActionController extends Controller implements HasMiddleware
             // ⭐ ফাঁক ৮০ — তালিকা থাকলে কোড বাছা বাধ্যতামূলক; তালিকার বাইরের কোড নয়
             'fault_code' => [JobCard::faultCodes() === [] ? 'nullable' : 'required', 'string', Rule::in(array_keys(JobCard::faultCodes()))],
             'diagnosis_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            // ⭐ ফাঁক ১১০ — চেকলিস্ট; সেটিং service.diag.required চালু থাকলে প্রতিটা ঘরে ফল বাধ্যতামূলক ("পরীক্ষা হয়নি"-ও একটা ফল)
+            'diag' => ['nullable', 'array'],
+            'diag.*' => ['nullable', Rule::in(JobCard::CHECK_RESULTS)],
             'lines' => ['nullable', 'array', 'max:30'],
             'lines.*.kind' => ['nullable', Rule::in([...QuoteLine::KINDS, QuoteLine::OWN_PART])],
             'lines.*.product_code' => ['nullable', 'string', 'max:60'],
@@ -158,7 +161,24 @@ class JobActionController extends Controller implements HasMiddleware
             }
         }
 
-        $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines, $data['fault_code'] ?? null);
+        $diag = [];
+        $mustTick = (bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false);
+        foreach ($job->diagChecklist() as $i => $item) {
+            $result = (string) ($data['diag'][$i] ?? '');
+            if ($result === '' && $mustTick) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['diag' => __('service::validation.diag_incomplete')]);
+            }
+            if ($result !== '') {
+                $diag[$item] = $result;
+            }
+        }
+        // ⓘ কোটেশন আর চেকলিস্ট এক লেনদেনে — একটা রইল আরেকটা হারাল, তা হয় না
+        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data, $lines, $diag): void {
+            $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines, $data['fault_code'] ?? null);
+            if ($diag !== []) {
+                $job->newQuery()->whereKey($job->id)->update(['diag_checks' => json_encode($diag, JSON_UNESCAPED_UNICODE)]);
+            }
+        });
 
         return $this->back($request, $job, __('service::message.quote_saved'));
     }

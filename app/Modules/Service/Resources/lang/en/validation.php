@@ -134,4 +134,5 @@ return [
     'handover_signature_needed' => 'Take the customer signature before handing over.',
     'contract_not_renewable' => 'Only an active (or expired) contract not already renewed can be renewed.',
     'helper_not_allowed' => 'This technician cannot be a helper — inactive, the lead technician, the job is closed, or five helpers already.',
+    'diag_incomplete' => 'Give a result for every line of the diagnosis checklist.',
 ];

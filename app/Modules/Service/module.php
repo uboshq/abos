@@ -228,6 +228,13 @@ return [
         // ⭐ ফাঁক ১০০ — জমায় যন্ত্রের ছবি বাধ্যতামূলক কি না
         // ⭐ ফাঁক ১০৪ — কাজের লাভে মজুরির খরচ: ঘড়ির প্রতি ঘণ্টায় কত টাকা (০ = মজুরি ধরা হয় না)
         ['key' => 'service.labour_cost_per_hour', 'label' => 'service::settings.labour_cost_per_hour', 'type' => 'number', 'default' => 0, 'group' => 'service'],
+        // ⭐ ফাঁক ১১০ — রোগনির্ণয়ের চেকলিস্ট, যন্ত্রের ধরন ধরে (প্রতি লাইনে একটা; খালি = ঠিক-করা তালিকা)
+        ['key' => 'service.diag.required', 'label' => 'service::settings.diag_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        ['key' => 'service.diag.checks.phone', 'label' => 'service::settings.diag_checks_phone', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.diag.checks.tablet', 'label' => 'service::settings.diag_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.diag.checks.laptop', 'label' => 'service::settings.diag_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.diag.checks.watch', 'label' => 'service::settings.diag_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.diag.checks.other', 'label' => 'service::settings.diag_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],
