@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\ExperimentController;
@@ -145,7 +146,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
  * ⓘ কোম্পানি আসে ঠিকানা থেকে ([[OpensTheShopDoor]]); দোকান খোলা না থাকলে বা কমার্স বন্ধ থাকলে 404।
  * ⛔ চেকআউটে আলাদা হার-সীমা (`commerce-checkout`: ফোন আর IP ধরে); পাতা দেখায় IP-তে মিনিটে ১২০।
  */
-Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function () {
+// ⓘ `picks_its_company` — অতিথির কোম্পানি ঠিকানা থেকে; স্থগিত/বন্ধ কোম্পানির দোকান 404 ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]], abos-64)
+Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
     Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->name('pay.show');
