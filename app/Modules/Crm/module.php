@@ -190,6 +190,7 @@ return [
         'crm.playbook.manage',
         'crm.playbook.use',
         'crm.report.build',
+        'crm.doc.share',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

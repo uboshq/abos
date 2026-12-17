@@ -20,8 +20,28 @@ final class CrmPanels implements ContributesPanels
     {
         /* ⭐ দ্বিতীয় ফাঁক ৪ — লিড, গ্রাহক আর সুযোগের পাতায় "মেইল লিখুন" আর পাঠানো মেইলের খোলা/ক্লিক */
         $mail = self::mailPanel($entity, $record);
+        $docs = self::docPanel($entity, $record);
 
-        return array_merge(self::own($entity, $record), $mail === null ? [] : [$mail]);
+        return array_merge(self::own($entity, $record), array_values(array_filter([$mail, $docs])));
+    }
+
+    /** ⭐ দ্বিতীয় ফাঁক ৭ — রেকর্ড থেকে PDF ভাগ আর কে কতক্ষণ দেখল ([[DocViews]]) */
+    private static function docPanel(string $entity, Model $record): ?\Illuminate\Contracts\View\View
+    {
+        $type = ['sales_lead' => 'lead', 'customer' => 'customer', 'sales_opportunity' => 'opportunity'][$entity] ?? null;
+        if ($type === null || ! (auth()->user()?->can('crm.doc.share') ?? false)) {
+            return null;
+        }
+        $column = ['lead' => 'lead_id', 'customer' => 'customer_id', 'opportunity' => 'opportunity_id'][$type];
+
+        return view('crm::doc.panel', [
+            'type' => $type,
+            'id' => (int) $record->getKey(),
+            'docs' => \App\Modules\Crm\Models\SharedDoc::query()->where('company_id', \App\Core\Support\CompanyContext::id())
+                ->where($column, $record->getKey())->with('sender')
+                ->withCount('views')->withSum('views', 'seconds')->withMax('views', 'viewed_at')
+                ->latest('id')->limit(20)->get(),
+        ]);
     }
 
     private static function mailPanel(string $entity, Model $record): ?\Illuminate\Contracts\View\View
@@ -72,7 +92,7 @@ final class CrmPanels implements ContributesPanels
         }
         /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
         if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {
-            return [view('crm::quote.panel', ['quotation' => $record])];
+            return [view('crm::quote.panel', ['quotation' => $record, 'seen' => app(\App\Modules\Crm\Services\DocViews::class)->forQuotation((int) $record->id)])];
         }
 
         return [];

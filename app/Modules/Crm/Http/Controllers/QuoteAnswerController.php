@@ -38,14 +38,26 @@ final class QuoteAnswerController extends Controller
         abort_if($link->revoked_at !== null, 404);
         $this->links->opened($link);
         $quotation = SalesQuotation::query()->withoutGlobalScopes()->with(['lines.product', 'customer'])->findOrFail($link->quotation_id);
+        // ⭐ দ্বিতীয় ফাঁক ৭ — প্রতিটি খোলা খাতায়, পাঠানো মানুষের ঘণ্টায় খবর ([[DocViews]])
+        $view = app(\App\Modules\Crm\Services\DocViews::class)->viewed($link, request()->ip(), request()->userAgent());
 
         return view('crm::quote.public', [
+            'view' => $view,
             'token' => $token,
             'link' => $link,
             'quotation' => $quotation,
             'company' => Company::query()->find($link->company_id),
             'live' => $link->isLive() && in_array($quotation->status, QuoteLinks::OPEN, true) && ! $quotation->isExpired(),
         ]);
+    }
+
+    /** ⭐ দ্বিতীয় ফাঁক ৭ — পাতা খোলা থাকার সময় */
+    public function beat(Request $request, string $token): \Illuminate\Http\JsonResponse
+    {
+        $link = $this->link($token);
+        abort_if($link->revoked_at !== null, 404);
+
+        return response()->json(['ok' => app(\App\Modules\Crm\Services\DocViews::class)->beat($link, (string) $request->input('view', ''))]);
     }
 
     public function answer(Request $request, string $token): RedirectResponse

@@ -67,4 +67,10 @@
     @else
         <p class="mt-4 text-sm text-(--color-ink-muted)">{{ __('crm::quote.closed') }}</p>
     @endif
+
+    {{-- ⭐ দ্বিতীয় ফাঁক ৭ — পাতা খোলা থাকার সময় ([[DocViews::beat()]]) --}}
+    @isset($view)
+        <span hidden data-doc-beat="{{ route('crm.quote.beat', $token) }}" data-view="{{ $view->public_id }}" data-csrf="{{ csrf_token() }}"></span>
+        <script src="{{ asset('crm-doc-beat.js') }}" nonce="{{ \App\Core\Support\Csp::nonce() }}" defer></script>
+    @endisset
 </x-auth.plain>

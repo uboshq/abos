@@ -151,6 +151,8 @@ final class NotificationKinds
             'crm.deal_stale' => 'core.notify.kind.deal_stale',
             // ⭐ রেকর্ড থেকে পাঠানো মেইল প্রথমবার খোলা হল — পাঠানো কর্মীকে ([[SalesEmails]], দ্বিতীয় ফাঁক ৪)
             'crm.email_opened' => 'core.notify.kind.email_opened',
+            // ⭐ পাঠানো কোটেশন বা ভাগ করা PDF খোলা হল — পাঠানো মানুষকে, কাগজে ঘণ্টায় একবার ([[DocViews]], দ্বিতীয় ফাঁক ৭)
+            'crm.doc_viewed' => 'core.notify.kind.doc_viewed',
         ];
     }
 

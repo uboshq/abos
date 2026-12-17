@@ -17,6 +17,8 @@ use App\Modules\Crm\Http\Controllers\ChatWidgetController;
 use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
+use App\Modules\Crm\Http\Controllers\DocShareController;
+use App\Modules\Crm\Http\Controllers\DocPublicController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
@@ -72,6 +74,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
     });
+
+    /* ⭐ দ্বিতীয় ফাঁক ৭ — রেকর্ড থেকে PDF ভাগ, বাতিল */
+    Route::post('/docs', [DocShareController::class, 'share'])->middleware('throttle:20,1')->name('doc.share');
+    Route::post('/docs/{doc}/revoke', [DocShareController::class, 'revoke'])->whereNumber('doc')->name('doc.revoke');
 
     /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
     Route::prefix('report-builder')->name('builder.')->group(function (): void {
@@ -287,6 +293,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 Route::group(['prefix' => 'crm/quote', 'as' => 'quote.', 'middleware' => 'throttle:30,1,crm-quote', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}', [QuoteAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->name('public');
     Route::post('/{token}', [QuoteAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{48}')->name('answer');
+    /* ⭐ দ্বিতীয় ফাঁক ৭ — পাতা খোলা থাকার সময় ([[DocViews::beat()]]) */
+    Route::post('/{token}/beat', [QuoteAnswerController::class, 'beat'])->where('token', '[A-Za-z0-9]{48}')->name('beat');
 });
 
 /*
@@ -307,6 +315,13 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
 /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাটের ছোট পাতা (iframe): লগইন নেই, উইজেটের টোকেনই চাবি ([[ChatPublicController]]) */
 Route::group(['prefix' => 'crm/chat', 'as' => 'chat.', 'middleware' => 'throttle:60,1,crm-chat-frame', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}', [ChatPublicController::class, 'frame'])->where('token', '[A-Za-z0-9]{40}')->name('frame');
+});
+
+/* ⭐ দ্বিতীয় ফাঁক ৭ — ভাগ করা PDF-এর পাতা: লগইন নেই, লিংকের ৪০ অক্ষরের চাবি (ডাটাবেজে কেবল sha256) ([[DocPublicController]]) */
+Route::group(['prefix' => 'crm/doc', 'as' => 'doc.', 'middleware' => 'throttle:60,1,crm-doc', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}', [DocPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
+    Route::get('/{token}/file', [DocPublicController::class, 'file'])->where('token', '[A-Za-z0-9]{40}')->name('file');
+    Route::post('/{token}/beat', [DocPublicController::class, 'beat'])->where('token', '[A-Za-z0-9]{40}')->name('beat');
 });
 
 /* ⭐ গ্রাহকের জরিপ-পাতা — লগইন নেই, SMS-এর লিংকের টোকেনই চাবি ([[SurveyAnswerController]]) */

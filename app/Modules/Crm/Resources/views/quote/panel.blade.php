@@ -23,6 +23,13 @@
             · {{ $live->opened_at ? __('crm::quote.opened_at', ['at' => $live->opened_at->format('d M H:i')]) : __('crm::quote.not_opened') }}</p>
     @endif
 
+    {{-- ⭐ দ্বিতীয় ফাঁক ৭ — কতবার খোলা, মোট কতক্ষণ ([[DocViews::forQuotation()]]) --}}
+    @isset($seen)
+        <p data-quote-seen class="mb-2 text-sm">{{ $seen['views'] > 0
+            ? __('crm::doc.quote_seen', ['n' => $seen['views'], 'm' => intdiv($seen['seconds'], 60), 's' => $seen['seconds'] % 60, 'at' => $seen['last']?->format('d M H:i')])
+            : __('crm::doc.not_opened') }}</p>
+    @endisset
+
     @foreach ($links->whereNotNull('answered_at') as $done)
         <p class="mb-1 text-sm">{{ $done->answer === 'accepted' ? __('crm::quote.said_yes', ['name' => $done->signer_name]) : __('crm::quote.said_no', ['name' => $done->signer_name]) }}
             · {{ $done->answered_at->format('d M Y H:i') }}</p>
