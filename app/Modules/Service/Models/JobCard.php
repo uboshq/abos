@@ -145,6 +145,9 @@ class JobCard extends Model implements Drillable
     /** ⓘ সম্মতি নেওয়ার তিন পথ (পরিকল্পনার অংশ ৩) — SMS লিংক আসবে অবস্থা দেখার লিংকের সাথে (S5) */
     public const CONSENT_VIAS = ['phone', 'in_store', 'sms'];
 
+    /** ⭐ ফাঁক ৬৬ — জমার সময় দেওয়া সীমার ভেতরে নিজে থেকে "হ্যাঁ" (কর্মী এটা বাছতে পারেন না; কেবল [[JobWorkflow::quote()]]) */
+    public const PREAPPROVED = 'preapproved';
+
     /** ⓘ SLA-র ধাপ — কাজের বোর্ডের কলাম, এই ক্রমে */
     public const BOARD = [self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::SENT_TO_BRAND, self::READY];
 
@@ -161,7 +164,7 @@ class JobCard extends Model implements Drillable
         'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
         'serial_number_id', 'sold_on', 'warranty_kind', 'warranty_to', 'under_warranty', 'warranty_void',
         'accessories', 'conditions', 'pre_checks', 'qc_checks', 'qc_by', 'qc_at', 'condition_note', 'problem',
-        'passcode', 'passcode_kind', 'estimate_amount', 'terms_accepted', 'received_by', 'created_by',
+        'passcode', 'passcode_kind', 'estimate_amount', 'preapproved_limit', 'terms_accepted', 'received_by', 'created_by',
         'technician_id', 'stage_since', 'hold_reason', 'outcome', 'diagnosis', 'diagnosis_fee', 'quote_total', 'quote_version',
         'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
         'consent_signature', 'consent_signer', 'consent_ip', 'consent_hash',
@@ -206,6 +209,7 @@ class JobCard extends Model implements Drillable
             'sla_alert' => 'integer',
             'passcode' => 'encrypted',
             'estimate_amount' => 'decimal:4',
+            'preapproved_limit' => 'decimal:4',
             'diagnosis_fee' => 'decimal:4',
             'quote_total' => 'decimal:4',
             'stage_since' => 'datetime',

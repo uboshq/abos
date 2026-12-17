@@ -140,7 +140,7 @@ return [
     'consent' => 'Customer approval',
     'consent_state_is' => ['pending' => 'Waiting', 'approved' => 'Approved', 'declined' => 'Declined'],
     'via' => 'How',
-    'via_is' => ['phone' => 'By phone', 'in_store' => 'Signed in store', 'sms' => 'By SMS link'],
+    'via_is' => ['phone' => 'By phone', 'in_store' => 'Signed in store', 'sms' => 'By SMS link', 'preapproved' => 'Within the limit agreed at drop-off'],
     'answer_yes' => 'Yes — go ahead',
     'answer_no' => 'No — return the device',
     'save_consent' => 'Record approval',
@@ -460,4 +460,6 @@ return [
     'deposit_kept_narration' => 'Deposit kept for damaged loaner — job :no: :note',
     'deposit_kept' => 'Kept from deposit',
     'deposit_kept_amount_hint' => 'How much to keep if damaged; blank = all, the rest is refunded',
+    'preapproved_limit' => 'Repair without calling up to',
+    'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
 ];

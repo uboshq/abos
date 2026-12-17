@@ -24,4 +24,5 @@ return [
     'transferred' => ':company: job :no — your :device has moved to our :branch branch for the repair. Collect it there when ready. :link',
     'storage_notice' => ':company: job :no — :notice',
     'uncollected_fee' => ':company: job :no — your :device has been ready for :days days. Storage charge so far: ৳ :amount. Please collect it. :link',
+    'quote_preapproved' => ':company: job :no — repairing your :device costs ৳:total, within the ৳:limit you agreed, so we are going ahead. Status: :link',
 ];

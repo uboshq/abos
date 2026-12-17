@@ -140,7 +140,7 @@ return [
     'consent' => 'গ্রাহকের সম্মতি',
     'consent_state_is' => ['pending' => 'অপেক্ষায়', 'approved' => 'হ্যাঁ বলেছেন', 'declined' => 'না বলেছেন'],
     'via' => 'কীভাবে',
-    'via_is' => ['phone' => 'ফোনে', 'in_store' => 'দোকানে সই', 'sms' => 'SMS লিংকে'],
+    'via_is' => ['phone' => 'ফোনে', 'in_store' => 'দোকানে সই', 'sms' => 'SMS লিংকে', 'preapproved' => 'জমার সময় দেওয়া সীমার মধ্যে'],
     'answer_yes' => 'হ্যাঁ — কাজ করুন',
     'answer_no' => 'না — যন্ত্র ফেরত',
     'save_consent' => 'সম্মতি লিখুন',
@@ -460,4 +460,6 @@ return [
     'deposit_kept_narration' => 'নষ্ট লোনারের জামানত রাখা — জব :no: :note',
     'deposit_kept' => 'জামানত থেকে রাখা',
     'deposit_kept_amount_hint' => 'নষ্ট হলে কতটা রাখবেন; খালি = পুরোটা, বাকিটা ফেরত',
+    'preapproved_limit' => 'ফোন না করে সারানোর সীমা',
+    'preapproved_hint' => 'গ্রাহক রাজি: খরচ এর মধ্যে হলে না জিজ্ঞেস করেই সারানো হবে।',
 ];

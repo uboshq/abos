@@ -62,6 +62,9 @@
             @if ($job->estimate_amount !== null)
                 <tr><td class="k">{{ __('service::field.estimate_amount') }}</td><td>৳ {{ \App\Core\Support\Money::format((string) $job->estimate_amount) }}</td></tr>
             @endif
+            @if ($job->preapproved_limit !== null)
+                <tr><td class="k">{{ __('service::field.preapproved_limit') }}</td><td>৳ {{ \App\Core\Support\Money::format((string) $job->preapproved_limit) }}</td></tr>
+            @endif
             @if ($job->promised_on) <tr><td class="k">{{ __('service::field.promised_on') }}</td><td>{{ $job->promised_on->format('d/m/Y') }}</td></tr> @endif
         </table>
 

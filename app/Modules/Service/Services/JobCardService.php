@@ -98,6 +98,7 @@ final class JobCardService
                 'passcode' => ($data['passcode'] ?? '') === '' ? null : $data['passcode'],
                 'passcode_kind' => ($data['passcode'] ?? '') === '' ? null : ($data['passcode_kind'] ?? 'pin'),
                 'estimate_amount' => $data['estimate_amount'] ?? null,
+                'preapproved_limit' => ($data['preapproved_limit'] ?? null) === null || (string) $data['preapproved_limit'] === '' ? null : $data['preapproved_limit'], // ⭐ ফাঁক ৬৬
                 'terms_accepted' => true,
                 'received_by' => Actor::userId(),
                 'created_by' => Actor::userId(),

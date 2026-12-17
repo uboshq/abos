@@ -224,6 +224,15 @@ final class JobWorkflow
                 $this->parts->reserve($locked);
             }
 
+            // ⭐ ফাঁক ৬৬ — জমার সময় দেওয়া সীমার ভেতরে: ফোন না করেই "হ্যাঁ" (জমার সই-ই সম্মতি; ইতিহাসে আর অডিটে লেখা)
+            $limit = $locked->preapproved_limit === null ? null : (string) $locked->preapproved_limit;
+            if ($needsConsent && $limit !== null && bccomp($total, '0', 4) > 0 && bccomp($total, $limit, 4) <= 0) {
+                $locked->auditAction('quote_preapproved', Money::format($total).' / '.Money::format($limit));
+                $this->text($locked, 'service::sms.quote_preapproved', ['total' => Money::format($total), 'limit' => Money::format($limit)]);
+
+                return $this->decide($locked, true, JobCard::PREAPPROVED, null, null);
+            }
+
             if ($needsConsent) {
                 $this->text($locked, 'service::sms.quote', ['total' => Money::format($total)]);
             }
@@ -244,10 +253,17 @@ final class JobWorkflow
         if (! in_array($via, JobCard::CONSENT_VIAS, true)) {
             throw ValidationException::withMessages(['via' => __('service::validation.consent_via')]);
         }
+
+        return $this->decide($job, $approved, $via, $note, $sign);
+    }
+
+    /** @param  array{name?: ?string, png?: ?string, ip?: ?string}|null  $sign */
+    private function decide(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign): JobCard
+    {
         // ⛔ ফোনে সই হয় না (কে নিলেন লেখা থাকে); দোকানে বা লিংকে "হ্যাঁ" — সেটিং চালু থাকলে পর্দায় আঁকা সই আর নাম লাগবেই
         $png = trim((string) ($sign['png'] ?? ''));
         $signer = trim((string) ($sign['name'] ?? ''));
-        $needSign = $approved && $via !== 'phone' && (bool) $this->settings->get('service.quote_signature', true);
+        $needSign = $approved && ! in_array($via, ['phone', JobCard::PREAPPROVED], true) && (bool) $this->settings->get('service.quote_signature', true);
         if ($png !== '' && ! FieldService::isSignature($png)) {
             throw ValidationException::withMessages(['signature' => __('service::validation.signature_needed')]);
         }
