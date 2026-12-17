@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Referral;
+use App\Modules\Commerce\Models\Storefront;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -32,7 +33,7 @@ final class ReferralController extends Controller implements HasMiddleware
         return view('commerce::referral.index', [
             'menu' => $this->menu->forUser($request->user()),
             'filters' => $filters,
-            'rows' => Referral::query()->with(['referrer', 'customer', 'order.salesOrder'])
+            'rows' => Referral::query()->with(['referrer', 'customer', 'order.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
                 ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
                 ->latest('id')->paginate(50)->withQueryString(),
         ]);

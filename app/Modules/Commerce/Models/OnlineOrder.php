@@ -69,6 +69,16 @@ class OnlineOrder extends Model
     }
 
     /**
+     * ⭐ হেডারের শাখার অর্ডারগুলোর id — অর্ডার ধরে চলা তালিকার whereIn('online_order_id', …)-এ।
+     *
+     * @return Builder<static>
+     */
+    public static function viewedIds(): Builder
+    {
+        return static::query()->inViewedBranch()->select('commerce_orders.id');
+    }
+
+    /**
      * ⭐ হেডারের শাখা: দোকানের শাখার অর্ডার, আর এই শাখা থেকে নিতে আসা (pickup) অর্ডার — অন্য শাখার দোকানের হলেও।
      * ⓘ মুছে ফেলা দোকানের অর্ডারও থাকে (withTrashed)।
      *

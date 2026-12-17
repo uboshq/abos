@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
+use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Services\OnlinePayments;
@@ -52,7 +53,7 @@ final class PaymentController extends Controller implements HasMiddleware
             'to' => ['nullable', 'date'],
         ]);
 
-        $query = OnlinePayment::query()
+        $query = OnlinePayment::query()->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['gateway'] ?? null, fn ($q, $g) => $q->where('gateway', $g))
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))

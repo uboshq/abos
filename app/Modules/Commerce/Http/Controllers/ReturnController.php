@@ -39,7 +39,7 @@ final class ReturnController extends Controller implements HasMiddleware
             'status' => ['nullable', Rule::in([OnlineReturn::REQUESTED, OnlineReturn::APPROVED, OnlineReturn::RECEIVED, OnlineReturn::REJECTED])],
         ]);
 
-        $rows = OnlineReturn::query()->with(['order.salesOrder', 'salesReturn'])
+        $rows = OnlineReturn::query()->with(['order.salesOrder', 'salesReturn'])->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->latest('id')->paginate(50)->withQueryString();
 

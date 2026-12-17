@@ -37,7 +37,7 @@ final class FlashSaleController extends Controller implements HasMiddleware
     {
         return view('commerce::flash.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => FlashSale::query()->with(['storefront', 'lines.product'])->latest('id')->paginate(30),
+            'rows' => FlashSale::query()->with(['storefront', 'lines.product'])->whereIn('storefront_id', Storefront::viewedIds())->latest('id')->paginate(30),
         ]);
     }
 

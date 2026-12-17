@@ -9,6 +9,7 @@ use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Flow;
 use App\Modules\Commerce\Models\FlowRun;
+use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Services\Flows;
 use Illuminate\Http\RedirectResponse;
@@ -38,8 +39,9 @@ final class FlowController extends Controller implements HasMiddleware
     {
         return view('commerce::flow.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'flows' => Flow::query()->with('storefront')->orderBy('name')->get(),
-            'runs' => FlowRun::query()->with(['flow', 'order.salesOrder'])->latest('id')->limit(50)->get(),
+            // ⓘ সব দোকানের নিয়ম (storefront_id null) সব শাখায় দেখা যায়
+            'flows' => Flow::query()->with('storefront')->where(fn ($q) => $q->whereNull('storefront_id')->orWhereIn('storefront_id', Storefront::viewedIds()))->orderBy('name')->get(),
+            'runs' => FlowRun::query()->with(['flow', 'order.salesOrder'])->whereIn('online_order_id', OnlineOrder::viewedIds())->latest('id')->limit(50)->get(),
         ]);
     }
 

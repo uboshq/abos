@@ -39,14 +39,14 @@ final class ShipmentController extends Controller implements HasMiddleware
             'q' => ['nullable', 'string', 'max:80'],
         ]);
 
-        $rows = Shipment::query()->with('order.salesOrder')
+        $rows = Shipment::query()->with('order.salesOrder')->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['courier'] ?? null, fn ($q, $v) => $q->where('courier', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('consignment_id', 'like', '%'.$v.'%')->orWhere('tracking_code', 'like', '%'.$v.'%')))
             ->latest('id')->paginate(50)->withQueryString();
 
         // ⓘ কুরিয়ারের কাছে পড়ে থাকা COD — পৌঁছেছে, টাকা উঠেছে, কিন্তু settlement-এ এখনো মেলেনি (রসিদ আছে কিনা দেখে)
-        $owed = Shipment::query()->whereIn('status', [ShipmentStatus::DELIVERED->value, ShipmentStatus::PARTIAL->value])
+        $owed = Shipment::query()->whereIn('online_order_id', OnlineOrder::viewedIds())->whereIn('status', [ShipmentStatus::DELIVERED->value, ShipmentStatus::PARTIAL->value])
             ->selectRaw('courier, COUNT(*) as n, COALESCE(SUM(collected), 0) as collected, COALESCE(SUM(courier_fee), 0) as fees, SUM(CASE WHEN cod_voucher_id IS NULL AND collected > 0 THEN 1 ELSE 0 END) as not_booked')
             ->groupBy('courier')->get();
 
