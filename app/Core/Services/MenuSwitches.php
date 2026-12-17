@@ -87,6 +87,20 @@ final class MenuSwitches
         return $key;
     }
 
+    /** ⓘ ধার দেওয়া মডিউল নিজের মেনুতে এই রুটটা রাখে কি না (নিজের সারি, ধার করা নয়) */
+    private function listedByItsOwner(string $owner, string $route): bool
+    {
+        foreach ($this->registry->get($owner)?->menu ?? [] as $items) {
+            foreach ($items as $item) {
+                if (! isset($item['from']) && (string) ($item['route'] ?? '') === $route) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * ছকের জন্য পুরো গাছটা — মডিউল › গ্রুপ › সারি, প্রতিটার কী সহ।
      *
@@ -133,6 +147,11 @@ final class MenuSwitches
                      * পুরো মডিউলের সুইচ আছে।
                      */
                     if ($item['planned'] ?? false) {
+                        continue;
+                    }
+                    // ⓘ abos-64 (fc20) — ধার করা সারি (`from`), যার রুট ধার দেওয়া মডিউলের নিজের মেনুতেও আছে: সুইচ একটাই, ওখানে
+                    //   (একই চাবি — একটা বন্ধ করলে দরজাই বন্ধ, দুই জায়গায় দুই সুইচ দেখালে একটা অন্যটাকে উল্টে দিত)
+                    if (isset($item['from']) && $this->listedByItsOwner((string) $item['from'], (string) $item['route'])) {
                         continue;
                     }
 

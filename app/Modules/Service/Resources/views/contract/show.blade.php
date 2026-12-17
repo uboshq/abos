@@ -10,6 +10,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $contract->document_no }}</x-slot:title>
+    <x-ui.errors />
 
     <x-ui.page-header :title="$contract->document_no.' · '.$contract->title" :subtitle="__('service::field.contract_kind_is.'.$contract->kind).' · '.__('service::field.contract_state_is.'.$state)">
         <x-slot:actions>

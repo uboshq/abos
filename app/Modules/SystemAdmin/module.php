@@ -343,7 +343,9 @@ return [
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'core.custom_field.title', 'route' => 'system_admin.custom_field.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
             // ⭐ আমার ব্যাকআপ — কোম্পানির সুপার অ্যাডমিন (১৬ ডিসেম্বর ২০২৬)
-            ['label' => 'platform.cbk.title', 'icon' => 'download', 'route' => 'platform.cbk.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
+            ['label' => 'platform.cbk.title', 'icon' => 'download', 'route' => 'platform.cbk.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage',
+                // ⓘ abos-64 (fc20) — দরজাটা প্ল্যাটফর্মের দলে (PlatformIsOn); প্ল্যাটফর্ম বন্ধ ইনস্টলে সারিটা দেখালে ক্লিকে ৪০৪
+                'shown_when' => [\App\Core\Platform\PlatformRole::class, 'enabled', []]],
             ['label' => 'core.look.title', 'route' => 'system_admin.look.index', 'section' => 'org', 'platform_moves' => true, 'permission' => 'system_admin.look.manage'],
             /* ব্যাকআপের সারি সরেছে — এখন নিজের মডিউলে ([[Backup/module.php]]) */
 

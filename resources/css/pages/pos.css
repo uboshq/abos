@@ -1253,6 +1253,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-bs-row.is-paid { background: var(--pos-bs-paid-bg); border-top: 0; }
 [data-pos-sale] .pos-bs-row.is-paid .pos-bs-l, [data-pos-sale] .pos-bs-row.is-paid .pos-bs-v { color: var(--pos-bs-paid); }
 [data-pos-sale] .pos-bs-row.is-due { background: var(--pos-bs-due-bg); }
+/* ⓘ ভ্যাটের সারি শুধু দেখায় (চাপা যায় না) — সংখ্যা সমান চওড়ায়, যাতে মোটের নিচে মেলে */
+[data-pos-sale] .pos-bs-row.is-vat .pos-bs-v { font-variant-numeric: tabular-nums; }
 [data-pos-sale] .pos-bs-row.is-due .pos-bs-l, [data-pos-sale] .pos-bs-row.is-due .pos-bs-v { color: var(--pos-bs-due); }
 [data-pos-sale] .pos-bs-row.is-old { background: var(--pos-bs-old-bg); }
 [data-pos-sale] .pos-bs-total { display: flex; align-items: center; justify-content: space-between; margin: 8px 10px 10px; padding: 10px 14px; border: 1px solid var(--pos-bs-tot-line); border-radius: 10px; background: var(--pos-bs-tot-bg); font-weight: 700; color: var(--pos-bs-ink); }
@@ -1299,6 +1301,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] button.pos-bs-row .pos-bs-v { justify-self: end; }
 [data-pos-sale] button.pos-bs-row:hover .pos-bs-l { text-decoration: underline; text-underline-offset: 3px; }
 [data-pos-sale] button.pos-bs-row:focus-visible { outline: 2px solid var(--pos-bs-focus); outline-offset: -2px; }
+/* ⓘ চাপা যায় এমন সারি (ছাড়, চার্জ, উপহার কার্ড, পয়েন্ট) — বন্ধ থাকলে নিচের :disabled জেতে */
+[data-pos-sale] .pos-bs-row.is-tap { cursor: pointer; }
 [data-pos-sale] button.pos-bs-row:disabled { cursor: default; }
 [data-pos-sale] button.pos-bs-row:disabled .pos-bs-l { text-decoration: none; }
 

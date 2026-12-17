@@ -9,6 +9,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.site_visits') }} · {{ $visit->scheduled_at->format('d/m H:i') }}</x-slot:title>
+    <x-ui.errors />
 
     <div class="mx-auto grid max-w-xl gap-4">
         <section data-boxed class="{{ $box }}">

@@ -255,7 +255,7 @@ final class TradeInService
     private function waitForThePhone(array $in, Customer $seller, int $warehouseId, int $tillAccountId, array $photos, string $price, string $reason): TradeIn
     {
         $engine = app(ApprovalEngine::class);
-        if (! $engine->requires('sales', self::APPROVAL_ACTION, $price, class_basename(TradeIn::class))) {
+        if (! $engine->requires(module: 'sales', action: self::APPROVAL_ACTION, amount: $price, documentType: class_basename(TradeIn::class))) {
             throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.no_phone_flow')]);
         }
 
@@ -288,7 +288,7 @@ final class TradeInService
             ]])->save();
             $this->keepPhotos($trade, $photos);
 
-            $engine->request($trade, 'sales', self::APPROVAL_ACTION, $price, null, $reason);
+            $engine->request($trade, module: 'sales', action: self::APPROVAL_ACTION, amount: $price, reason: $reason);
 
             $trade->auditAction('buy_back_waiting', __('sales::trade_in.wait_audit', [
                 'no' => $trade->document_no, 'imei' => $imei, 'price' => $price,

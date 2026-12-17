@@ -21,8 +21,8 @@ return [
     'price_list' => 'Service price list',
     'contracts' => 'Service contracts (AMC)',
     'field_service' => 'Field service',
-    'reports' => 'Reports',
-    'settings' => 'Settings',
+    'reports' => 'Service reports', // ⓘ এক্সিকিউটিভের "রিপোর্ট" আর হিসাবের "সেটিংস"-এর সাথে এক নাম ছিল (OneNameInTwoMenus…)
+    'settings' => 'Service settings',
     // ⭐ S6
     'trips' => 'Pickups and drops',
     'loaners' => 'Loaner devices',
