@@ -242,6 +242,11 @@
                         <b>ⓟ</b> <span x-text="rxPhotoLabel"></span>
                     </label>
                     <p class="pos-hint is-r" role="alert" x-show="rxNeeded" x-cloak>{{ __('sales::counter.rx_needed') }}</p>
+                    {{-- ⭐ আবার কেনার SMS — কত দিন পরে (ফাঁকা = পাঠাবে না); নম্বর ফাঁকা হলে গ্রাহকের নিজের --}}
+                    <div class="pos-cbrow" x-show="features.refill" x-cloak data-pos-refill>
+                        <input type="number" name="refill[days]" min="1" max="180" step="1" inputmode="numeric" placeholder="{{ __('sales::counter.refill_days') }}" aria-label="{{ __('sales::counter.refill_days') }}">
+                        <input type="tel" name="refill[phone]" maxlength="20" autocomplete="off" placeholder="{{ __('sales::counter.refill_phone') }}" aria-label="{{ __('sales::counter.refill_phone') }}">
+                    </div>
                 </div>
 
                 {{-- ⭐ কোম্পানির বিল — বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}

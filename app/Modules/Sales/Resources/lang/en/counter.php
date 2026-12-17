@@ -659,4 +659,8 @@ return [
     'rx_patient' => 'Patient',
     'rx_photo' => 'Take a photo of the prescription',
     'rx_needed' => 'This bill has a scheduled drug — give the doctor or a prescription photo',
+    // ⓘ আবার কেনার SMS (১৮ ডিসেম্বর ২০২৬)
+    'refill_days' => 'Buy-again SMS — after how many days',
+    'refill_phone' => 'SMS number (empty = the customer number)',
+    'refill_sms' => ':shop: your medicine (bill :no) is running out — come in or call us to refill. Thank you.',
 ];

@@ -495,6 +495,10 @@ class PosController extends Controller implements HasMiddleware
             'rx.doctor' => ['nullable', 'string', 'max:120'],
             'rx.patient' => ['nullable', 'string', 'max:120'],
             'rx_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:8192'],
+            // ⭐ আবার কেনার SMS — কত দিন পরে, কোন নম্বরে ([[RefillReminders]])
+            'refill' => ['nullable', 'array'],
+            'refill.days' => ['nullable', 'integer', 'min:1', 'max:180'],
+            'refill.phone' => ['nullable', 'string', 'max:20'],
             'company_bill' => ['nullable', 'array'],
             'company_bill.name' => ['required_with:company_bill', 'string', 'max:120'],
             'company_bill.phone' => ['nullable', 'string', 'max:20'],
@@ -576,6 +580,7 @@ class PosController extends Controller implements HasMiddleware
         $result = $this->pos->checkout($data, $data['lines']);
         $this->keepBilledFor($result['invoice'], $data);
         $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
+        $this->keepRefill($result['invoice'], $data);
         $this->logVoided($result['invoice'], $data['voided'] ?? []);
         $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
 
@@ -681,6 +686,36 @@ class PosController extends Controller implements HasMiddleware
             'doctor' => $doctor !== '' ? $doctor : null,
             'patient' => $patient !== '' ? $patient : null,
             'has_photo' => $photo !== null,
+        ]);
+    }
+
+    /**
+     * ⭐ আবার কেনার SMS-এর সারি — দিন আর নম্বর থাকলে, সুইচ চালু থাকলে। নম্বর না দিলে গ্রাহকের নিজের নম্বর।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function keepRefill(SalesInvoice $invoice, array $data): void
+    {
+        $days = (int) ($data['refill']['days'] ?? 0);
+        if ($days < 1 || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : \App\Core\Support\ViewedBranch::one())) {
+            return;
+        }
+
+        $customer = $invoice->customer;
+        $phone = (string) preg_replace('/[^\d+]/', '', (string) (($data['refill']['phone'] ?? '') ?: ($customer?->phone ?? '')));
+        if ($phone === '') {
+            return;
+        }
+
+        \App\Modules\Sales\Models\RefillReminder::query()->create([
+            'company_id' => $invoice->company_id,
+            'branch_id' => $invoice->branch_id,
+            'invoice_id' => $invoice->id,
+            'customer_id' => $invoice->customer_id,
+            'name' => trim((string) ($data['rx']['patient'] ?? '')) ?: ($customer?->name_bn ?: $customer?->name_en),
+            'phone' => mb_substr($phone, 0, 20),
+            'due_on' => now()->addDays($days)->toDateString(),
+            'status' => \App\Modules\Sales\Models\RefillReminder::WAITING,
         ]);
     }
 
