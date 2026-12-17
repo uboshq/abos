@@ -152,4 +152,7 @@ return [
     'fit_removed' => 'Removed',
     'part_quote_saved' => 'Supplier quote saved.',
     'part_quote_chosen' => 'Quote chosen — the special order will carry it.',
+    'tool_saved' => 'Tool added.',
+    'tool_lent' => 'Tool lent.',
+    'tool_back' => 'Tool taken back.',
 ];

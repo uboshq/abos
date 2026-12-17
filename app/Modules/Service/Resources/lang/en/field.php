@@ -925,4 +925,13 @@ return [
     'fit_model_hint' => 'Empty = every model of the brand',
     'fit_add' => 'Add',
     'fit_remove' => 'Remove',
+    'tools_hint' => 'Shop tools lent to technicians — who has what, since when.',
+    'tool_code' => 'Tool code',
+    'tool_name' => 'Tool',
+    'tool_add' => 'Add tool',
+    'tool_with' => 'With :name, :days days',
+    'tool_free' => 'On the shelf',
+    'tool_damaged' => 'Came back damaged',
+    'tool_take_back' => 'Take back',
+    'tool_lend' => 'Lend',
 ];

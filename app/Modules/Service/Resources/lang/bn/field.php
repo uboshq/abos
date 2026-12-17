@@ -925,4 +925,13 @@ return [
     'fit_model_hint' => 'ফাঁকা = ব্র্যান্ডের সব মডেলে',
     'fit_add' => 'যোগ',
     'fit_remove' => 'সরান',
+    'tools_hint' => 'দোকানের যন্ত্রপাতি — কার কাছে কী, কবে থেকে।',
+    'tool_code' => 'যন্ত্রের কোড',
+    'tool_name' => 'যন্ত্র',
+    'tool_add' => 'যন্ত্র যোগ',
+    'tool_with' => 'কাছে আছে: :name, :days দিন',
+    'tool_free' => 'তাকে আছে',
+    'tool_damaged' => 'নষ্ট হয়ে ফিরল',
+    'tool_take_back' => 'ফেরত নিন',
+    'tool_lend' => 'দিন',
 ];

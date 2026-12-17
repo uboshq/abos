@@ -41,4 +41,5 @@ return [
     'contacts_due' => 'আজকের ফোন',
     'commission' => 'কমিশন',
     'part_fits' => 'যন্ত্রাংশ-মডেল',
+    'tools' => 'যন্ত্রপাতি',
 ];

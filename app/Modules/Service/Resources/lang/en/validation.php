@@ -185,4 +185,7 @@ return [
     'part_quote_not_on_job' => 'That part is not on this job\'s quote.',
     'part_quote_no_supplier' => 'No supplier with that code.',
     'qc_same_hands' => 'You worked on this repair — someone else must pass the QC.',
+    'tool_not_free' => 'This tool is already out or retired.',
+    'tool_not_out' => 'This tool is not out.',
+    'tool_damage_note' => 'Say what is damaged.',
 ];

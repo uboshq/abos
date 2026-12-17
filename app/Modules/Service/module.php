@@ -57,6 +57,7 @@ $menu = [
         ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
             'permission' => 'inventory.serial.view', 'from' => 'inventory'],
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.tools', 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
         // ⭐ S5 — সেবার দামের তালিকা
         ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.part_fits', 'icon' => 'wallet', 'route' => 'service.fit.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪১

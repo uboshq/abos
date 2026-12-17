@@ -245,6 +245,13 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/export', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'export'])->name('export');
     });
 
+    // ⭐ ফাঁক ১৪৮ — যন্ত্রপাতির খাতা
+    Route::prefix('tools')->name('tool.')->group(function () {
+        Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'store'])->name('store');
+        Route::post('/{tool}/lend', [\App\Modules\Service\Http\Controllers\ToolController::class, 'lend'])->whereNumber('tool')->name('lend');
+        Route::post('/{tool}/back', [\App\Modules\Service\Http\Controllers\ToolController::class, 'back'])->whereNumber('tool')->name('back');
+    });
     Route::prefix('technicians')->name('technician.')->group(function () {
         Route::get('/', [TechnicianController::class, 'index'])->name('index');
         Route::get('/create', [TechnicianController::class, 'create'])->name('create');
