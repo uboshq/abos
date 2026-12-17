@@ -45,6 +45,9 @@ return [
             /* ⭐ জ্ঞানভাণ্ডার — ডেস্কের উত্তর, আর গ্রাহকের সাহায্য পোর্টালে */
             ['label' => 'crm::kb.kb', 'icon' => 'documents', 'route' => 'crm.kb.index',
                 'permission' => 'crm.kb.view'],
+            /* ⭐ CSAT আর NPS */
+            ['label' => 'crm::survey.title', 'icon' => 'reports', 'route' => 'crm.survey.index',
+                'permission' => 'crm.survey.view'],
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
@@ -107,6 +110,9 @@ return [
         /* জ্ঞানভাণ্ডার: প্রকাশিত পড়া; লেখা, বদল, প্রকাশ, অবসর আলাদা চাবিতে */
         'crm.kb.view',
         'crm.kb.manage',
+        /* সন্তুষ্টি: ফল দেখা; জরিপের নিয়ম আলাদা চাবিতে */
+        'crm.survey.view',
+        'crm.survey.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */

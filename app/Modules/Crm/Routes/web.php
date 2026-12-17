@@ -14,6 +14,8 @@ use App\Modules\Crm\Http\Controllers\PortalSupportController;
 use App\Modules\Crm\Http\Controllers\QuoteAnswerController;
 use App\Modules\Crm\Http\Controllers\QuoteLinkController;
 use App\Modules\Crm\Http\Controllers\SegmentController;
+use App\Modules\Crm\Http\Controllers\SurveyAnswerController;
+use App\Modules\Crm\Http\Controllers\SurveyController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use App\Modules\Crm\Http\Controllers\WebFormController;
 use App\Http\Middleware\EnsurePortalStillOpen;
@@ -106,6 +108,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{article}/retire', [KnowledgeController::class, 'retire'])->whereNumber('article')->name('retire');
     });
 
+    /* ⭐ CSAT আর NPS — মাসের ফল আর নিয়ম */
+    Route::get('/satisfaction', [SurveyController::class, 'index'])->name('survey.index');
+    Route::post('/satisfaction/rules', [SurveyController::class, 'saveSettings'])->name('survey.settings');
+
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */
     Route::prefix('saved-replies')->name('canned.')->group(function (): void {
         Route::get('/', [CannedReplyController::class, 'index'])->name('index');
@@ -146,4 +152,10 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
     Route::post('/', [PortalSupportController::class, 'store'])->middleware('throttle:10,1')->name('store');
     Route::get('/{id}', [PortalSupportController::class, 'show'])->whereUuid('id')->name('show');
     Route::post('/{id}', [PortalSupportController::class, 'reply'])->whereUuid('id')->middleware('throttle:20,1')->name('reply');
+});
+
+/* ⭐ গ্রাহকের জরিপ-পাতা — লগইন নেই, SMS-এর লিংকের টোকেনই চাবি ([[SurveyAnswerController]]) */
+Route::group(['prefix' => 'crm/survey', 'as' => 'survey.', 'middleware' => 'throttle:30,1,crm-survey', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}', [SurveyAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
+    Route::post('/{token}', [SurveyAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{40}')->name('answer');
 });

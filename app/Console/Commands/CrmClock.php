@@ -12,6 +12,7 @@ use App\Modules\Crm\Services\FollowUps;
 use App\Modules\Crm\Services\Forecasts;
 use App\Modules\Crm\Services\ServiceContracts;
 use App\Modules\Crm\Services\SlaWatch;
+use App\Modules\Crm\Services\Surveys;
 use App\Modules\Crm\Services\TierPlacement;
 use App\Modules\Crm\Support\ModulesOn;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,7 @@ use Throwable;
  * ⭐ CRM-এর ঘড়ি — সময়ে চলা কাজ, প্রতিটা চালু কোম্পানিতে যেখানে CRM চালু (১৭ ডিসেম্বর ২০২৬)।
  *
  *   ঘন ঘন (৫ মিনিটে):  সময় হওয়া অনুমোদিত প্রচারণা পাঠানো ([[Campaigns::send()]]), অভিযোগের সময়-সীমা দেখা ([[SlaWatch]])
- *   দিনে একবার (--daily): পূর্বাভাসের রোজকার ছবি, ফলো-আপের দিনের কাজ, গ্রাহকের স্তর, সেবা-চুক্তির নবায়নের খবর
+ *   দিনে একবার (--daily): পূর্বাভাসের রোজকার ছবি, ফলো-আপের দিনের কাজ, গ্রাহকের স্তর, সেবা-চুক্তির নবায়নের খবর, NPS, জরিপের মেয়াদ
  *
  * ⓘ আগে এগুলোর কোনোটাই কেউ ডাকত না — সেবা ছিল, ঘড়ি ছিল না; অনুমোদিত প্রচারণা "সময় হলে" কখনো যেত না।
  * ⛔ এক কোম্পানির ব্যর্থতা অন্যদের থামায় না — খাতায় লেখা হয় (report), বাকিরা চলে।
@@ -69,12 +70,17 @@ final class CrmClock extends Command
                 'follow-ups' => fn () => app(FollowUps::class)->runDue($now->startOfDay()),
                 'tiers' => fn () => app(TierPlacement::class)->placeAll($now->startOfDay()),
                 'contract renewals' => fn () => (int) app(ServiceContracts::class)->dayWork($companyId, $now->startOfDay())['told'],
+                'nps' => fn () => app(Surveys::class)->askNps($companyId, $now),
+                'survey expiry' => fn () => app(Surveys::class)->expire($companyId, $now),
             ];
         }
 
         return [
             'campaigns' => fn () => $this->dueCampaigns($now),
             'sla' => fn () => app(SlaWatch::class)->watch($companyId, $now),
+            /* ⓘ CSAT সমাধানের কয়েক ঘণ্টা পরে — তাই পাঁচ মিনিটের ঘড়িতে; তৈরি লিংক সাথে সাথে SMS-এ */
+            'csat' => fn () => app(Surveys::class)->askCsat($companyId, $now),
+            'survey links' => fn () => app(Surveys::class)->send($companyId, $now),
         ];
     }
 

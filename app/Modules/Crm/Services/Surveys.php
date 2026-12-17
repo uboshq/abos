@@ -151,6 +151,44 @@ final class Surveys
         return $survey;
     }
 
+    /**
+     * ⭐ তৈরি লিংক পাঠানো — SMS-এর সারিতে ([[SmsOutboxService]], ABOS-এর এক পথ)। ready → sent।
+     * ⛔ গ্রাহক SMS-এ "না" বলে থাকলে পাঠানো নয় — সারিটা কারণসহ বাদ (opted_out)। নম্বর না থাকলে বাদ (no_phone)।
+     * ⓘ SMS পাঠানোর ফোন চালু না থাকলে কিছুই নয় — লিংক ready থাকে, ফোন এলে যায় (মেয়াদের ভেতরে)।
+     *
+     * @return int কয়টা গেল
+     */
+    public function send(int $companyId, ?CarbonImmutable $now = null): int
+    {
+        $now ??= CarbonImmutable::now();
+        $sms = app(\App\Core\Services\SmsOutboxService::class);
+        if (! $sms->hasPhone()) {
+            return 0;
+        }
+        $register = app(ConsentRegister::class);
+        $n = 0;
+        foreach (Survey::acrossDealers()->withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'ready')
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))->orderBy('id')->limit(200)->get() as $survey) {
+            $customer = $survey->customer_id !== null ? \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->find($survey->customer_id) : null;
+            $phone = $customer?->phone ?: $survey->mobile;
+            if ($customer !== null && $register->standing($customer, \App\Modules\Crm\Support\ConsentChannel::SMS)?->state === \App\Modules\Crm\Support\ConsentState::OPT_OUT) {
+                $survey->forceFill(['status' => 'skipped', 'skip_reason' => 'opted_out'])->save();
+
+                continue;
+            }
+            if (blank($phone)) {
+                $survey->forceFill(['status' => 'skipped', 'skip_reason' => 'no_phone'])->save();
+
+                continue;
+            }
+            $sms->queue((string) $phone, __('crm::survey.sms_'.$survey->kind, ['url' => route('crm.survey.public', $survey->token)]), 'crm_survey', (int) $survey->id);
+            $survey->forceFill(['status' => 'sent', 'sent_at' => $now])->save();
+            $n++;
+        }
+
+        return $n;
+    }
+
     /** মেয়াদ পেরোনো লিংক বন্ধ। @return int কয়টা */
     public function expire(int $companyId, ?CarbonImmutable $now = null): int
     {
