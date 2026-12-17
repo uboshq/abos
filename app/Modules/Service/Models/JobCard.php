@@ -265,7 +265,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'wipe_method', 'wipe_at', 'wipe_by', 'wipe_note', 'risk_kinds', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer', 'parts_released_at', 'merged_into_id', 'seal_no', 'seal_broken', 'battery_in', 'cycles_in', 'battery_out', 'cycles_out', 'commission_payout_id', 'heard_from',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'wipe_method', 'wipe_at', 'wipe_by', 'wipe_note', 'risk_kinds', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer', 'parts_released_at', 'merged_into_id', 'seal_no', 'seal_broken', 'battery_in', 'cycles_in', 'battery_out', 'cycles_out', 'commission_payout_id', 'heard_from', 'goodwill_at',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -286,6 +286,7 @@ class JobCard extends Model implements Drillable
     {
         return [
             'received_at' => 'datetime',
+            'goodwill_at' => 'datetime', // ⭐ ফাঁক ১৪৩
             'promised_on' => 'date',
             'sold_on' => 'date',
             'warranty_to' => 'date',
@@ -408,7 +409,8 @@ class JobCard extends Model implements Drillable
     /** ⓘ টাকা লাগবে কি না — ওয়ারেন্টির দুই ধরনে গ্রাহক দেন না */
     public function isChargeable(): bool
     {
-        return in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true);
+        // ⭐ ফাঁক ১৪৩ — সই হওয়া গুডউইল = বিনা টাকার কাজ ([[Goodwill]])
+        return in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true) && $this->goodwill_at === null;
     }
 
     /** ⓘ এখনকার প্রস্তাবে গ্রাহকের "হ্যাঁ" আছে কি না — খরচ বাড়লে সংস্করণ বাড়ে, পুরনো সম্মতি আর চলে না */

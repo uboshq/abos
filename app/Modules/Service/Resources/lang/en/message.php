@@ -156,4 +156,6 @@ return [
     'tool_lent' => 'Tool lent.',
     'tool_back' => 'Tool taken back.',
     'remote_saved' => 'Remote session logged.',
+    'goodwill_asked' => 'Sent for signature',
+    'goodwill_granted' => 'Free repair granted',
 ];

@@ -943,4 +943,12 @@ return [
     'remote_no_secrets' => 'Never write the remote ID or password here.',
     'remote_via_is' => ['anydesk' => 'AnyDesk', 'teamviewer' => 'TeamViewer', 'quick_assist' => 'Quick Assist', 'rustdesk' => 'RustDesk', 'other' => 'Other'],
     'remote_outcome_is' => ['fixed' => 'Fixed', 'partly' => 'Partly fixed', 'not_fixed' => 'Not fixed', 'needs_bench' => 'Needs the bench'],
+    // ⭐ ফাঁক ১৪৩
+    'goodwill' => 'Free repair (goodwill)',
+    'goodwill_paper' => 'Goodwill request',
+    'goodwill_approval_action' => 'Free repair (goodwill)',
+    'goodwill_reason' => 'Why free',
+    'goodwill_amount' => 'Amount let go',
+    'goodwill_ask' => 'Ask for signature',
+    'goodwill_is' => ['waiting' => 'Waiting for signature', 'approved' => 'Signed — no charge', 'rejected' => 'Refused'],
 ];

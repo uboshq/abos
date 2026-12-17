@@ -943,4 +943,12 @@ return [
     'remote_no_secrets' => 'দূরের আইডি বা পাসওয়ার্ড এখানে কখনো লিখবেন না।',
     'remote_via_is' => ['anydesk' => 'AnyDesk', 'teamviewer' => 'TeamViewer', 'quick_assist' => 'Quick Assist', 'rustdesk' => 'RustDesk', 'other' => 'অন্য'],
     'remote_outcome_is' => ['fixed' => 'সারানো হলো', 'partly' => 'আংশিক', 'not_fixed' => 'হয়নি', 'needs_bench' => 'বেঞ্চে আনতে হবে'],
+    // ⭐ ফাঁক ১৪৩
+    'goodwill' => 'বিনা টাকার মেরামত (গুডউইল)',
+    'goodwill_paper' => 'গুডউইলের অনুরোধ',
+    'goodwill_approval_action' => 'বিনা টাকার মেরামত (গুডউইল)',
+    'goodwill_reason' => 'কেন বিনা টাকায়',
+    'goodwill_amount' => 'ছাড়া টাকা',
+    'goodwill_ask' => 'সইয়ে পাঠান',
+    'goodwill_is' => ['waiting' => 'সইয়ের অপেক্ষায়', 'approved' => 'সই হয়েছে — টাকা লাগবে না', 'rejected' => 'নাকচ'],
 ];

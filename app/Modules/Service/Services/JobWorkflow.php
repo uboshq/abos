@@ -194,6 +194,10 @@ final class JobWorkflow
             if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
                 throw ValidationException::withMessages(['diagnosis' => __('service::validation.quote_wrong_stage')]);
             }
+            // ⭐ ফাঁক ১৪৩ — গুডউইল চাওয়া বা সই হওয়ার পরে কোটেশন বদলায় না (সইয়ের টাকা চাওয়ার দিনের)
+            if (Goodwill::locksQuote($locked)) {
+                throw ValidationException::withMessages(['diagnosis' => __('service::validation.goodwill_locks_quote')]);
+            }
 
             // ⓘ সারি বদলাবে — আগের ধরা যন্ত্রাংশ আগে ছাড়া (নতুন "হ্যাঁ"-তে বা নিচে আবার ধরা হয়)
             $this->parts->release($locked);
