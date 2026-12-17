@@ -857,4 +857,11 @@ return [
     'emi_charge_by' => 'Bank charge',
     'emi_charge_shop' => 'paid by the shop — :rate% = ৳:charge',
     'emi_pick_first' => 'Pick the bank and term first.',
+    // ⭐ Buy-back top bar (sample v2 s4, item 84)
+    'top_sale_nth' => 'Selling',
+    'sale_nth' => ':n time',
+    'sale_nth_words' => ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'],
+    'sale_nth_more' => ':nth',
+    'id_verified' => 'ID checked',
+    'id_pending' => 'ID pending',
 ];

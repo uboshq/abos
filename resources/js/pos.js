@@ -894,6 +894,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
         },
 
+        /** ⭐ টপ বারে "৩য় বার" — আগের পুরনো কেনার গোনা + এইটা (নমুনা v2 s4); খুচরা বা বিক্রেতা না বাছলে — */
+        get buyNthText() {
+            if (this.tradeWalkin || !trade) return '—';
+            const seen = trade.sold_before ? trade.sold_before[String(this.custId)] : null;
+            const n = (seen ? Number(seen.n) || 0 : 0) + 1;
+
+            const word = (texts.saleNthWords || [])[n - 1] || (texts.saleNthMore || ':n').replace(':n', String(n));
+
+            return (texts.saleNth || ':n').replace(':n', word);
+        },
+
+        /** ⭐ টপ বারে "সদস্য: যাচাই করা আইডি" — NID নম্বর আর NID-র ছবি দুটোই থাকলে তবেই যাচাই করা বলে */
+        get buyIdText() {
+            return String(this.trade.nid || '').trim() !== '' && this.buy.photos.nid ? (texts.idVerified || '') : (texts.idPending || '');
+        },
+
         /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
         buyPriceKey() {
             document.querySelector('.pos-buy .pos-grade button')?.focus();
