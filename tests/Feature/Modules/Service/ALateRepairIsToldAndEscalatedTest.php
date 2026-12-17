@@ -190,6 +190,25 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $this->assertTrue($fresh->slaDue()->equalTo($start->copy()->addHours(44)), '⛔ চুক্তির due আটকে থাকার সময়ে পিছোয়নি: '.$fresh->slaDue());
     }
 
+    /** ⭐ ফাঁক ৮৭ — ভেতরের নোট: ধাপ বদলায় না, উল্লেখ করা জন খবর পান, চাবিহীন বা বাইরের লোক উল্লেখে আসেন না */
+    public function test_a_note_mentions_a_colleague_and_tells_them(): void
+    {
+        $job = $this->job();
+        $this->actingAs($this->owner);
+        $other = \App\Models\User::query()->where('is_active', true)->whereKeyNot($this->owner->id)
+            ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->get()->first(fn ($u) => $u->can('service.job.view'));
+        $this->assertNotNull($other, 'ডেমোতে কাজ দেখার চাবিওয়ালা আরেকজন নেই।');
+
+        $this->post(route('service.job.note', ['job' => $job->id]), ['note' => 'বোর্ড বদলাতে হবে', 'mentions' => [$other->id, 999999]])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame(JobCard::IN_REPAIR, $job->fresh()->status, '⛔ নোটে ধাপ বদলে গেল।');
+        $event = $job->events()->latest('id')->first();
+        $this->assertStringContainsString('@'.$other->name, (string) $event->note);
+        $this->assertTrue(\App\Models\Notification::query()->where('type', 'service.job_note')->where('user_id', $other->id)->exists(), '⛔ উল্লেখ করা জন খবর পাননি।');
+        $this->assertSame(1, \App\Models\Notification::query()->where('type', 'service.job_note')->count(), '⛔ অচেনা id-তেও খবর গেল।');
+    }
+
     /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */
     public function test_changing_the_reason_keeps_the_clock_where_it_was(): void
     {

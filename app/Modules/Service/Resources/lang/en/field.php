@@ -581,4 +581,7 @@ return [
     'bulk_assign' => 'Give to technician',
     'bulk_move' => 'Move to stage',
     'bulk_tags' => 'Print tags',
+    'job_note' => 'Internal note (customer does not see it)',
+    'job_mentions' => 'Tell whom (@mention)',
+    'job_note_save' => 'Save note',
 ];

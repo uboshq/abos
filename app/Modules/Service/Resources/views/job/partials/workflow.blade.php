@@ -205,6 +205,23 @@
             </form>
         @endcan
 
+        {{-- ⭐ ফাঁক ৮৭ — ভেতরের নোট আর @উল্লেখ (গ্রাহক দেখেন না) --}}
+        @can('view', $job)
+            <form method="POST" action="{{ route('service.job.note', ['job' => $job->id]) }}" class="mt-4 grid gap-2 sm:grid-cols-2" data-job-note>
+                @csrf
+                <x-ui.field name="note" id="job_note" :label="__('service::field.job_note')" required />
+                <div>
+                    <label for="job_mentions" class="text-sm">{{ __('service::field.job_mentions') }}</label>
+                    <select name="mentions[]" id="job_mentions" multiple size="3" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) text-sm">
+                        @foreach (\App\Modules\Service\Services\JobWorkflow::mentionable() as $u)
+                            <option value="{{ $u->id }}">{{ $u->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.job_note_save') }}</x-ui.button></div>
+            </form>
+        @endcan
+
         <h3 class="mb-1 mt-4 font-semibold">{{ __('service::field.history') }}</h3>
         <ol class="space-y-0.5 text-sm">
             @foreach ($job->events as $event)

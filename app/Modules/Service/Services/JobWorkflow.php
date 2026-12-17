@@ -13,6 +13,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Models\Company;
 use App\Models\SmsOutbox;
+use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
@@ -568,6 +569,48 @@ final class JobWorkflow
         if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {
             $this->text($job, 'service::sms.stage', ['stage' => __('service::field.state_is.'.$to)]);
         }
+    }
+
+    /**
+     * ⭐ ফাঁক ৮৭ (১৯ ডিসেম্বর ২০২৬) — কাজের ভেতরের নোট আর @উল্লেখ (ServiceTitan job notes): কাউন্টার আর টেকনিশিয়ানের নিজেদের কথা,
+     *   ধাপ বদলায় না, গ্রাহক দেখেন না; উল্লেখ করা জন (কাজ দেখার চাবি থাকলে) একটা খবর পান, কাজের পাতার লিংকসহ।
+     *
+     * @param  list<int>  $mentionIds
+     */
+    public function note(JobCard $job, string $text, array $mentionIds = []): JobEvent
+    {
+        $text = trim($text);
+        if ($text === '') {
+            throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
+        }
+        $people = self::mentionable()->whereIn('id', array_map('intval', $mentionIds))->values();
+        $tail = $people->isEmpty() ? '' : ' → '.$people->map(fn (User $u): string => '@'.$u->name)->implode(', ');
+        $event = JobEvent::query()->create([
+            'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
+            'note' => mb_substr($text, 0, max(50, 300 - mb_strlen($tail))).$tail,
+            'technician_id' => $job->technician_id, 'user_id' => Actor::userId(), 'happened_at' => Carbon::now(),
+        ]);
+        $url = \Illuminate\Support\Facades\Route::has('service.job.show') ? route('service.job.show', ['job' => $job->id]) : null;
+        foreach ($people as $user) {
+            app(\App\Core\Services\NotificationService::class)->send($user, 'service.job_note',
+                __('service::notify.job_note', ['no' => $job->document_no, 'who' => (string) (auth()->user()?->name ?? '—')]),
+                mb_substr($text, 0, 300), $url, key: 'svc-note:'.$event->id.':'.$user->id, about: $job);
+        }
+
+        return $event;
+    }
+
+    /**
+     * ⓘ কাকে উল্লেখ করা যায় — এই কোম্পানির চালু ব্যবহারকারী, যাঁর কাজ দেখার চাবি আছে
+     *
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public static function mentionable(): \Illuminate\Support\Collection
+    {
+        return User::query()->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))
+            ->orderBy('name')->limit(300)->get()
+            ->filter(fn (User $u): bool => $u->can('service.job.view'))->values();
     }
 
     /** @return list<string> */

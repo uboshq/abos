@@ -107,4 +107,5 @@ return [
     'special_order_arrived' => 'বিশেষ অর্ডারের যন্ত্রাংশ এসেছে',
     'bulk_done' => ':doneটা হলো, :skippedটা বাদ',
     'bulk_not_allowed' => 'আপনার অনুমতি নেই',
+    'note_saved' => 'নোট রাখা হলো',
 ];
