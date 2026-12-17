@@ -39,7 +39,7 @@
             <x-ui.toolbar :title="__('crm::segment.segments')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::segment.segments_note') : null"
                           :columns="$columns" :search="false"
-                          :export="false" :share="false" :print="false">
+                          :share="false" :print="false">
                 <x-slot:actions>
                     <label class="flex items-center gap-2 text-sm">
                         <input type="checkbox" name="retired" value="1" @checked(request()->boolean('retired'))>

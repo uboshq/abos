@@ -32,7 +32,7 @@
             <x-ui.toolbar :title="__('crm::kb.kb')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::kb.note') : null"
                           :columns="$columns" :search-placeholder="__('crm::kb.search')"
-                          :export="false" :share="false" :print="false">
+                          :share="false" :print="false">
                 <x-slot:actions>
                     @if ($canManage)
                         <x-ui.select name="status" id="kb-status" :label="__('crm::kb.status_label')"

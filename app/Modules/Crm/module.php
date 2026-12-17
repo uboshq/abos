@@ -87,6 +87,9 @@ return [
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
     'imports' => [
         'lead' => \App\Modules\Crm\Imports\LeadImporter::class,
+        /* ⭐ পুরনো ব্যবস্থার সম্মতি (শাখা ধরে) আর জ্ঞানভাণ্ডারের লেখা (খসড়া হয়ে) — ১৮ ডিসেম্বর ২০২৬ */
+        'crm_consent' => \App\Modules\Crm\Imports\ConsentImporter::class,
+        'crm_kb' => \App\Modules\Crm\Imports\KbArticleImporter::class,
     ],
 
     'listeners' => [

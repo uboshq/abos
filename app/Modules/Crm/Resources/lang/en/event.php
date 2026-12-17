@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'export' => 'Download the list',
     'title' => 'Events and webinars',
     'note' => 'People sign up on an open page, get a code, and you check them in at the door',
     'saved' => 'Saved',

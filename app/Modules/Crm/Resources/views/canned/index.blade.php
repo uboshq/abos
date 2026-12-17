@@ -46,7 +46,7 @@
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::inbox.canned_note') : null"
                           :columns="$columns"
                           :search-placeholder="__('crm::inbox.search')"
-                          :export="false" :share="false" :print="false">
+                          :share="false" :print="false">
                 <x-slot:actions>
                     <x-ui.button tone="primary" icon="plus" :href="route('crm.canned.create')">
                         {{ __('crm::inbox.new_canned') }}

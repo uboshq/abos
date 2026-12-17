@@ -37,7 +37,7 @@
             <x-ui.toolbar :title="__('crm::webform.forms')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::webform.forms_note') : null"
                           :columns="$columns" :search="false"
-                          :export="false" :share="false" :print="false">
+                          :share="false" :print="false">
                 <x-slot:actions>
                     @can('crm.campaign.manage')
                         <x-ui.button tone="primary" icon="plus" :href="route('crm.webform.create')">

@@ -1,4 +1,17 @@
 {{-- একটা ইভেন্ট — লিংক, গোনা, দরজায় কোড, কে নাম লেখালেন ([[EventController::show()]]) --}}
+@php
+    $peopleColumns = [
+        ['key' => 'name', 'label' => __('crm::event.name'), 'render' => fn ($p) => $p->name],
+        ['key' => 'contact', 'label' => __('crm::event.contact'), 'render' => fn ($p) => $p->phone ?? $p->email ?? '-'],
+        ['key' => 'code', 'label' => __('crm::event.code'), 'width' => '7rem', 'render' => fn ($p) => (string) $p->code],
+        ['key' => 'status', 'label' => __('crm::event.state'), 'width' => '9rem', 'render' => fn ($p) => __('crm::event.status.' . $p->status)],
+        ['key' => 'lead', 'label' => __('crm::event.lead'), 'width' => '7rem',
+         'render' => fn ($p) => $p->lead_id && auth()->user()?->can('sales.lead.view')
+             ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="' . e(route('sales.lead.show', $p->lead_id)) . '">#' . e((string) $p->lead_id) . '</a>')
+             : '-'],
+    ];
+@endphp
+
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $event->title }}</x-slot:title>
 
@@ -51,35 +64,14 @@
     </div>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-event-people>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::event.name') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::event.contact') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::event.code') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::event.state') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::event.lead') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($people as $p)
-                    <tr>
-                        <td>{{ $p->name }}</td>
-                        <td>{{ $p->phone ?? $p->email }}</td>
-                        <td class="tabular-nums">{{ $p->code }}</td>
-                        <td>{{ __('crm::event.status.' . $p->status) }}</td>
-                        <td>
-                            @if ($p->lead_id && auth()->user()?->can('sales.lead.view'))
-                                <a class="text-(--color-link) hover:underline" href="{{ route('sales.lead.show', $p->lead_id) }}">#{{ $p->lead_id }}</a>
-                            @else
-                                -
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('crm::event.nobody') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        {{-- ⓘ x-ui.table — তাই "তালিকা নামানো" চাবিতে CSV/xlsx (রপ্তানির খাতায় লেখা হয়; [[ExportListing]]) --}}
+        @can('system_admin.list.export')
+            <div class="mb-2 flex justify-end">
+                <x-ui.button tone="secondary" :href="request()->fullUrlWithQuery(['export' => 'csv'])">{{ __('crm::event.export') }}</x-ui.button>
+            </div>
+        @endcan
+        <div data-event-people>
+            <x-ui.table :rows="$people" :columns="$peopleColumns" :empty="__('crm::event.nobody')" />
+        </div>
     </section>
 </x-layouts.app>

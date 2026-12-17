@@ -62,7 +62,7 @@
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::desk.tickets_note') : null"
                           :columns="$columns"
                           :search-placeholder="__('crm::desk.search')"
-                          :export="false" :share="false" :print="false" :facets="$facetPanel">
+                          :share="false" :print="false" :facets="$facetPanel">
                 <x-slot:actions>
                     <x-ui.button tone="primary" icon="plus" :href="route('crm.ticket.create')">
                         {{ __('crm::desk.new_ticket') }}

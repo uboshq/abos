@@ -45,7 +45,7 @@
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::campaign.campaigns_note') : null"
                           :columns="$columns"
                           :search-placeholder="__('crm::campaign.search')"
-                          :export="false" :share="false" :print="false">
+                          :share="false" :print="false">
                 <x-slot:actions>
                     <x-ui.select name="status" id="campaign-status" :label="__('crm::campaign.status_label')"
                                  :options="$statusOptions" :placeholder="__('crm::campaign.all_statuses')"
