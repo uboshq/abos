@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, trade = null, shiftFrom = '', startMode = 'sale' } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -494,6 +494,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (!select || String(select.value) === String(this.walkinId) || select.value === '') {
                 return '';
             }
+            // ⓘ নমুনা v2-র পপআপ (১৮ ডিসেম্বর ২০২৬) — নাম লুকানো ঘরের data-label-এ; নইলে তালিকা থেকে
+            if (select.dataset && select.dataset.posCustomerInput !== undefined) {
+                const row = custList.find((c) => String(c.id) === String(select.value));
+                return select.dataset.label || (row ? row.name : '');
+            }
             // ⓘ খোঁজার পিকারে (১৬ ডিসেম্বর ২০২৬) নামটা পিকারের নিজের লেখায়; পুরনো `<select>`-এ বাছা option-এ
             if (!select.options) {
                 const shown = select.closest('[x-data]')?.querySelector('[data-party-picked-label]');
@@ -670,10 +675,116 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         focusCustomer() {
             this.custOpen = true;
+            this.custSel = 0;
             this.$nextTick(() => {
-                const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
+                const target = this.$refs.custQ || document.querySelector('[data-pos-cust-search]');
                 target?.focus?.();
             });
+        },
+
+        /*
+         * ⭐ গ্রাহকের পপআপ, নমুনা v2 s1c হুবহু (মালিক, ১৮ ডিসেম্বর ২০২৬) — খোঁজা, ↑↓ বাছা, Enter বসানো, হাঁটা গ্রাহক, নতুন গ্রাহক।
+         * ⓘ এই শাখার গ্রাহকই তালিকায় (কন্ট্রোলার inViewedBranch); প্রথম ৫০টা সারি।
+         */
+        custQ: '',
+        custSel: 0,
+        custNewPhone: '',
+        custNewName: '',
+        custNewType: 0,
+        custNewBirth: '',
+        custNewEmail: '',
+        custNewAddress: '',
+        custNewError: '',
+        custNewBusy: false,
+
+        get custRows() {
+            const q = String(this.custQ || '').trim().toLowerCase();
+            const digits = q.replace(/\D/g, '');
+            const rows = q === '' ? custList : custList.filter((c) => (c.find || '').includes(q) || (digits.length >= 3 && (c.find || '').includes(digits)));
+            return rows.slice(0, 50);
+        },
+
+        get custFoundText() {
+            return (texts.custFound || ':n').replace(':n', String(this.custRows.length));
+        },
+
+        custRowClass(k) {
+            return k === this.custSel ? 'is-sel' : '';
+        },
+
+        custDueClass(c) {
+            return Number(c.due || 0) > 0 ? 'is-low' : '';
+        },
+
+        custNewTypeIs(id) {
+            return this.custNewType === id ? 'true' : 'false';
+        },
+
+        custLast(c) {
+            if (!c.last) return '—';
+            const days = Math.floor((Date.now() - new Date(c.last + 'T00:00:00').getTime()) / 86400000);
+            if (days <= 0) return texts.custToday || '—';
+            return (texts.custDaysAgo || ':n').replace(':n', String(days));
+        },
+
+        custKey(event) {
+            const n = this.custRows.length;
+            if (event.key === 'ArrowDown') { event.preventDefault(); this.custSel = n ? (this.custSel + 1) % n : 0; }
+            else if (event.key === 'ArrowUp') { event.preventDefault(); this.custSel = n ? (this.custSel - 1 + n) % n : 0; }
+            else if (event.key === 'Enter') { event.preventDefault(); if (this.custRows[this.custSel]) this.pickCustomer(this.custRows[this.custSel]); }
+        },
+
+        setCustomer(id, label) {
+            const input = document.querySelector('[data-pos-customer-input]');
+            if (!input) return;
+            input.value = String(id || '');
+            input.dataset.label = label || '';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+
+        pickCustomer(c) {
+            this.setCustomer(c.id, c.name);
+            this.custQ = '';
+        },
+
+        pickWalkin() {
+            this.setCustomer(this.walkinId || '', '');
+            this.custQ = '';
+        },
+
+        async saveNewCustomer() {
+            if (this.custNewBusy) return;
+            if (String(this.custNewPhone).trim() === '' || String(this.custNewName).trim() === '') {
+                this.custNewError = texts.custNewRequired || '';
+                return;
+            }
+            this.custNewBusy = true;
+            this.custNewError = '';
+            try {
+                const response = await fetch(custNew.url, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': urls.csrf || '' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ phone: this.custNewPhone, name: this.custNewName, address: this.custNewAddress || null,
+                        party_type_id: this.custNewType || null, birth_date: this.custNewBirth || null, email: this.custNewEmail || null }),
+                });
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const errors = body.errors ? Object.values(body.errors).flat() : [];
+                    this.custNewError = errors[0] || texts.custNewFailed || '';
+                    return;
+                }
+                if (!custList.some((c) => String(c.id) === String(body.id))) {
+                    custList.unshift({ id: body.id, name: body.name, phone: this.custNewPhone, find: String(body.name + ' ' + this.custNewPhone).toLowerCase(), points: '0', due: '0', last: null, code: '', type: '' });
+                }
+                custPhones[String(body.id)] = this.custNewPhone;
+                this.setCustomer(body.id, body.name);
+                this.custNewPhone = ''; this.custNewName = ''; this.custNewType = 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
+            } catch {
+                this.custNewError = texts.custNewFailed || '';
+            } finally {
+                this.custNewBusy = false;
+            }
         },
 
         customerChanged(event) {

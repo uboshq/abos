@@ -31,6 +31,11 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
             'phone' => ['required', 'string', 'max:32', 'regex:/^\+?[0-9][0-9\-\s]{5,30}$/'],
             'name' => ['nullable', 'string', 'max:191'],
             'address' => ['nullable', 'string', 'max:500'],
+            // ⭐ নমুনা v2 s1c-র নতুন-গ্রাহক ঘর — ধরন · জন্মদিন · ইমেইল (মালিক, ১৮ ডিসেম্বর ২০২৬)
+            'party_type_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('mdm_party_types', 'id')
+                ->where('company_id', \App\Core\Support\CompanyContext::id())->whereIn('applies_to', ['customer', 'both'])],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'email' => ['nullable', 'email', 'max:191'],
         ]);
 
         $phone = trim($data['phone']);
@@ -51,6 +56,9 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
             'name_en' => $name !== '' ? $name : $phone,
             'phone' => $phone,
             'address_en' => filled($data['address'] ?? null) ? trim($data['address']) : null,
+            'party_type_id' => $data['party_type_id'] ?? null,
+            'birth_date' => $data['birth_date'] ?? null,
+            'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
         ], fn ($v) => $v !== null));
 
         return response()->json(['id' => $customer->id, 'name' => $customer->nameWithPoint(), 'existing' => false], 201);

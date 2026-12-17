@@ -10,43 +10,75 @@
             <section class="pos-card pos-pay" aria-label="{{ __('sales::counter.grand') }}">
                 {{-- ⭐ গ্রাহক বাছাই — টপ বারের গ্রাহকে চাপলে (বা F3) মাঝখানে পপআপ: খুঁজুন, না পেলে ＋ নতুন গ্রাহক (মালিক, ১৭ ডিসেম্বর ২০২৬).
                      ⓘ ঘরগুলো বিলের ফর্মেই থাকে (customer_id জমা হয়), কেবল দেখানোটা পপআপে। --}}
+                {{-- ⭐ গ্রাহক বাছাই — নমুনা v2 s1c হুবহু (মালিক, ১৮ ডিসেম্বর ২০২৬: "স্যাম্পলের মতো করে"): বাঁয়ে খোঁজা · হাঁটা গ্রাহক ·
+                     সারণি (গ্রাহক · ফোন · ধরন · পয়েন্ট · বাকি · শেষ কেনা), ডানে নতুন গ্রাহক। ⓘ `customer_id` লুকানো ঘরে, বিলের ফর্মেই জমা হয়। --}}
+                <input type="hidden" name="customer_id" id="pos-customer" form="pos-billform" value="{{ old('customer_id', $walkinId ?: '') }}" data-pos-customer-input>
                 <div class="pos-cust-modal" x-show="custOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-cust-h"
                      @keydown.escape.stop="custOpen = false" @click.self="custOpen = false" data-pos-customer-modal>
-                <div class="pos-cust-box">
-                <div class="pos-cust-head"><h2 id="pos-cust-h">{{ __('sales::counter.cust_modal_title') }}</h2>
+                <div class="pos-cust-box pos-cdlg">
+                <div class="pos-cust-head"><svg viewBox="0 0 24 24" class="pos-cdlg-ic" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    <h2 id="pos-cust-h">{{ __('sales::counter.cust_modal_title') }}</h2>
                     <button type="button" class="pos-cust-x" @click="custOpen = false">{{ __('sales::counter.cust_modal_close') }} · Esc</button></div>
-                <div class="pos-cust">
-                    <div class="pos-cust-pick">
-                        {{-- ⭐ খোঁজা যায় এমন পিকার — ডিরেক্ট সেলসের মতো: নাম, মোবাইল বা ঠিকানা লিখে খোঁজা; নামের নিচে মোবাইল · ঠিকানা
-                             (মালিক, ১৬ ডিসেম্বর ২০২৬)। পাঠানো মান আগের মতো `customer_id`; বাছলে লুকানো ঘর `change` ছাড়ে। --}}
-                        @php
-                            $customerRows = $customers->map(function ($c) {
-                                $address = (string) ($c->address_bn ?: $c->address_en);
-                                $hint = implode(' · ', array_filter([(string) $c->phone, $address]));
-
-                                return [
-                                    'id' => $c->id,
-                                    'label' => $c->nameWithPoint(),
-                                    'hint' => $hint,
-                                    'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone), $c->address_en, $c->address_bn])),
-                                ];
-                            })->values()->all();
-                        @endphp
-                        <x-ui.party-search name="customer_id" id="pos-customer" :label="__('sales::counter.customer')"
-                                           :options="$customerRows" :selected="$walkinId ?: null" stacked wide
-                                           :placeholder="__('sales::counter.customer_search')" />
-                        {{-- ⭐ ＋ নতুন গ্রাহক — বিল না ছেড়ে (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
-                        @can('customer.create')
-                            @include('sales::pos.partials.quick-customer')
-                        @endcan
+                <div class="pos-cgrid">
+                    <div class="pos-cl">
+                        <label class="pos-csearch">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                            <span class="sr-only">{{ __('sales::counter.cust_search_ph') }}</span>
+                            <input type="search" x-ref="custQ" x-model="custQ" @input="custSel = 0" @keydown="custKey($event)" autocomplete="off"
+                                   placeholder="{{ __('sales::counter.cust_search_ph') }}" data-pos-cust-search>
+                            <span class="pos-chint" x-show="custQ !== ''" x-text="custFoundText"></span>
+                        </label>
+                        <button type="button" class="pos-cwalk" @click="pickWalkin()" data-pos-walkin><b>{{ __('sales::counter.cust_walkin') }}</b><span>{{ __('sales::counter.cust_walkin_hint') }}</span></button>
+                        <div class="pos-cgridwrap">
+                        <table class="pos-ctable tabular-nums">
+                            <thead><tr><th>{{ __('sales::counter.cust_col_name') }}</th><th>{{ __('sales::counter.cust_col_phone') }}</th><th>{{ __('sales::counter.cust_col_type') }}</th>
+                                <th class="r">{{ __('sales::counter.cust_col_points') }}</th><th class="r">{{ __('sales::counter.cust_col_due') }}</th><th>{{ __('sales::counter.cust_col_last') }}</th></tr></thead>
+                            <tbody>
+                                <template x-for="(c, k) in custRows" :key="c.id">
+                                    <tr :class="custRowClass(k)" @click="pickCustomer(c)" @mouseenter="custSel = k" data-pos-cust-row>
+                                        <td><b x-text="c.name"></b><span class="pos-ctag" x-show="c.code" x-text="c.code"></span></td>
+                                        <td x-text="c.phone || '—'"></td>
+                                        <td><span class="pos-ctag is-type" x-show="c.type" x-text="c.type"></span></td>
+                                        <td class="r" x-text="qty(c.points || 0)"></td>
+                                        <td class="r" :class="custDueClass(c)" x-text="'৳' + money(c.due || 0)"></td>
+                                        <td x-text="custLast(c)"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="custRows.length === 0"><td colspan="6" class="pos-cnone">{{ __('sales::counter.cust_none') }}</td></tr>
+                            </tbody>
+                        </table>
+                        </div>
+                        <p class="pos-cust-note">{{ __('sales::counter.cust_modal_note') }}</p>
                     </div>
-                    {{-- ⭐ পয়েন্ট ডানে, নিচে সমান টাকা (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                    <span class="pos-pts tabular-nums" x-show="pointsInfo !== null" x-cloak>
-                        <span class="pos-l1">{{ __('sales::counter.points') }}<b x-text="pointsInfo ? qty(pointsInfo.points) : ''"></b></span>
-                        <span class="pos-l2" x-text="pointsInfo ? '= ৳' + money(pointsInfo.worth) : ''"></span>
-                    </span>
+                    @can('customer.create')
+                    <div class="pos-cr" data-pos-cust-new>
+                        <h3>{{ __('sales::counter.cust_new_title') }} <small>{{ __('sales::counter.cust_new_sub') }}</small></h3>
+                        <label class="pos-cf">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span>
+                            <input type="tel" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
+                        <label class="pos-cf">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span>
+                            <input type="text" x-model="custNewName" maxlength="191" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
+                        @php $custTypes = \App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->limit(4)->get(); @endphp
+                        @if ($custTypes->isNotEmpty())
+                            <div class="pos-cf"><span>{{ __('sales::counter.cust_f_type') }}</span>
+                                <div class="pos-cseg" role="group" aria-label="{{ __('sales::counter.cust_f_type') }}">
+                                    @foreach ($custTypes as $t)
+                                        <button type="button" :aria-pressed="custNewTypeIs({{ (int) $t->id }})" @click="custNewType = {{ (int) $t->id }}">{{ $t->name() }}</button>
+                                    @endforeach
+                                </div></div>
+                        @endif
+                        <div class="pos-ctwo">
+                            <label class="pos-cf">{{ __('sales::counter.cust_f_birthday') }} <small>{{ __('sales::counter.cust_f_birthday_hint') }}</small>
+                                <input type="date" x-model="custNewBirth"></label>
+                            <label class="pos-cf">{{ __('sales::counter.cust_f_email') }}
+                                <input type="email" x-model="custNewEmail" maxlength="191" autocomplete="off"></label>
+                        </div>
+                        <label class="pos-cf">{{ __('sales::counter.cust_f_address') }} <small>{{ __('sales::counter.cust_f_address_hint') }}</small>
+                            <input type="text" x-model="custNewAddress" maxlength="500" autocomplete="off"></label>
+                        <p class="pos-cerr" role="alert" x-show="custNewError" x-text="custNewError"></p>
+                        <button type="button" class="pos-cgo" @click="saveNewCustomer()" :disabled="custNewBusy">{{ __('sales::counter.cust_new_save') }} <kbd>Ctrl+Enter</kbd></button>
+                    </div>
+                    @endcan
                 </div>
-                <p class="pos-cust-note">{{ __('sales::counter.cust_modal_note') }}</p>
                 </div>
                 </div>
                 {{-- ⓘ বিক্রয়কর্মী এখন টপ বারের হলুদ ঘরে ([[top-bar]]) --}}

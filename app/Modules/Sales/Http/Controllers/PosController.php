@@ -200,7 +200,9 @@ class PosController extends Controller implements HasMiddleware
                 ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
-            'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'phone', 'address_en', 'address_bn', 'location_id', 'branch_id', 'credit_limit', 'temp_credit_limit', 'temp_credit_limit_until']),
+            'customers' => $customers = Customer::query()->inViewedBranch()->active()->with([...Customer::PLACE, 'partyType'])->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'phone', 'address_en', 'address_bn', 'location_id', 'branch_id', 'credit_limit', 'temp_credit_limit', 'temp_credit_limit_until', 'customer_type', 'party_type_id']),
+            // ⭐ গ্রাহকের পপআপের সারি — ধরন · পয়েন্ট · বাকি · শেষ কেনা (নমুনা v2 s1c, মালিক ১৮ ডিসেম্বর ২০২৬)
+            'customerFacts' => $this->customerFacts($customers),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
@@ -1271,6 +1273,51 @@ class PosController extends Controller implements HasMiddleware
      *
      * @return Collection<int, object>
      */
+    /**
+     * ⭐ কাউন্টারের গ্রাহক-পপআপের তথ্য, এক ঝাঁকে (প্রতি গ্রাহকে আলাদা প্রশ্ন নয়)।
+     *
+     * ⓘ পয়েন্ট = খাতার সারির যোগফল (রাতের মেয়াদ-শেষের সারি বাদ দিয়েই আসে); বাকি = খোলা বিলের নিজের বাকি
+     *   ([[SalesPartyOpenBills]]-এর একই সূত্র `ownDue()`); শেষ কেনা = পাকা বিলের শেষ তারিখ।
+     *
+     * @param  \Illuminate\Support\Collection<int, Customer>  $customers
+     * @return array<string, array{code: string, type: string, points: string, due: string, last: ?string}>
+     */
+    private function customerFacts($customers): array
+    {
+        $ids = $customers->pluck('id')->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        $points = class_exists(\App\Modules\Promotion\Models\LoyaltyEntry::class)
+            ? \App\Modules\Promotion\Models\LoyaltyEntry::query()->whereIn('customer_id', $ids)
+                ->groupBy('customer_id')->selectRaw('customer_id, COALESCE(SUM(points), 0) as pts')->pluck('pts', 'customer_id')->all()
+            : [];
+        $last = SalesInvoice::query()->whereIn('customer_id', $ids)->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')
+            ->groupBy('customer_id')->selectRaw('customer_id, MAX(trx_date) as last_on')->pluck('last_on', 'customer_id')->all();
+        $due = [];
+        foreach (SalesInvoice::query()->withCollected()->whereIn('customer_id', $ids)->where('status', DocumentStatus::CONFIRMED)->cursor() as $invoice) {
+            $own = $invoice->ownDue();
+            if (bccomp($own, '0', 4) > 0) {
+                $key = (int) $invoice->customer_id;
+                $due[$key] = bcadd($due[$key] ?? '0', $own, 4);
+            }
+        }
+
+        $facts = [];
+        foreach ($customers as $c) {
+            $facts[(string) $c->id] = [
+                'code' => (string) $c->code,
+                'type' => (string) ($c->typeName() ?? ''),
+                'points' => (string) ($points[$c->id] ?? '0'),
+                'due' => $due[$c->id] ?? '0',
+                'last' => isset($last[$c->id]) ? \Illuminate\Support\Carbon::parse($last[$c->id])->toDateString() : null,
+            ];
+        }
+
+        return $facts;
+    }
+
     private function catalogue(?Warehouse $warehouse)
     {
         $sum = fn (string $column) => DB::table('inv_stock_movements')
