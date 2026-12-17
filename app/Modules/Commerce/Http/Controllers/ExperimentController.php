@@ -59,6 +59,7 @@ final class ExperimentController extends Controller implements HasMiddleware
             'a_sort' => ['nullable', Rule::in(Experiment::SORTS)],
             'b_sort' => ['nullable', Rule::in(Experiment::SORTS)],
             'split_b' => ['required', 'integer', 'between:10,90'],
+            'sample_size' => ['nullable', 'integer', 'between:'.Experiments::MIN_VISITORS.',100000'],
         ]);
 
         [$a, $b] = $data['kind'] === 'banner'
@@ -78,6 +79,7 @@ final class ExperimentController extends Controller implements HasMiddleware
             'variant_a' => $a,
             'variant_b' => $b,
             'split_b' => (int) $data['split_b'],
+            'sample_size' => (int) ($data['sample_size'] ?? Experiments::SAMPLE_DEFAULT),
             'status' => Experiment::DRAFT,
             'created_by' => $request->user()?->id,
         ]);

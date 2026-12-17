@@ -10,9 +10,11 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Commerce\Models\Experiment;
+use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\Experiments;
+use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -126,6 +128,44 @@ final class AnABTestShowsOneVersionPerBuyerAndCountsItsOrdersTest extends TestCa
         // ⓘ অর্ডার গোনা online_order_id দিয়ে — পরীক্ষার জন্য একটা আসল অর্ডার নম্বর লাগে না, তাই গোনাটা সরাসরি দেখা হয় pValue-তে
         $this->assertSame(1000, $ab->results($exp)['a']['visitors']);
         $this->assertNull($ab->results($exp)['winner'], 'অর্ডার ছাড়া জেতা হলো');
+    }
+
+    /** ⭐ abos-64 — চলার মাঝে উঁকি দিয়ে রায় নয় (নমুনা পূর্ণ হলে বা থামালে); সীমা p < 0.01; বাতিল অর্ডার গোনা নয় */
+    public function test_no_verdict_while_peeking_and_a_cancelled_order_does_not_count(): void
+    {
+        $ab = app(Experiments::class);
+        $exp = $this->experiment(['text' => 'x'], ['text' => 'y'], 50);
+        $this->assertSame(Experiments::SAMPLE_DEFAULT, (int) $exp->fresh()->sample_size);
+        $ab->start($exp);
+
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'AB Peek', 'phone' => '01719900002', 'fulfilment' => 'pickup', 'qty' => [$this->tea->id => '1'],
+        ])->assertSessionHasNoErrors();
+        $order = OnlineOrder::query()->latest('id')->firstOrFail();
+        DB::table('commerce_experiment_hits')->where('experiment_id', $exp->id)->delete();
+
+        $rows = [];
+        foreach (['a' => 5, 'b' => 40] as $v => $o) {
+            for ($i = 0; $i < 150; $i++) {
+                $rows[] = ['company_id' => $exp->company_id, 'experiment_id' => $exp->id, 'visitor' => sha1('peek'.$v.$i), 'variant' => $v, 'seen_at' => now(),
+                    'online_order_id' => $i < $o ? $order->id : null, 'revenue' => $i < $o ? '170' : '0'];
+            }
+        }
+        DB::table('commerce_experiment_hits')->insert($rows);
+
+        $running = $ab->results($exp->fresh());
+        $this->assertLessThan(Experiments::P_LIMIT, (float) $running['p']);
+        $this->assertFalse($running['due']);
+        $this->assertNull($running['winner'], 'নমুনা পূর্ণ হওয়ার আগে রায় দিল');
+
+        $ab->stop($exp->fresh());
+        $this->assertSame('b', $ab->results($exp->fresh())['winner']);
+
+        $order->forceFill(['status' => OnlineOrderStatus::CANCELLED])->save();
+        $after = $ab->results($exp->fresh());
+        $this->assertSame(0, $after['b']['orders']);
+        $this->assertSame(0, bccomp('0', $after['b']['revenue'], 2));
+        $this->assertNull($after['winner']);
     }
 
     public function test_the_page_opens_and_a_same_same_test_is_refused(): void

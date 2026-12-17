@@ -56,6 +56,7 @@
                 <p class="mt-2 text-sm text-(--color-ink-muted)">
                     {{ $r['winner'] !== null ? __('commerce::experiment.verdict.won', ['v' => strtoupper($r['winner']), 'p' => $r['p']]) : __('commerce::experiment.verdict.not_yet', ['p' => $r['p'] ?? '—']) }}
                     · {{ __('commerce::experiment.split', ['b' => $e->split_b]) }}
+                    · {{ __('commerce::experiment.sample', ['n' => $r['sample']]) }}
                 </p>
             </section>
         @empty
@@ -76,6 +77,8 @@
                     <x-ui.field name="a_text" :label="__('commerce::experiment.a_text')" :value="old('a_text')" />
                     <x-ui.field name="b_text" :label="__('commerce::experiment.b_text')" :value="old('b_text')" />
                     <x-ui.field name="split_b" type="number" :label="__('commerce::experiment.split_label')" :value="old('split_b', 50)" required />
+                    <x-ui.field name="sample_size" type="number" :label="__('commerce::experiment.sample_label')" :hint="__('commerce::experiment.sample_hint')"
+                                :value="old('sample_size', \App\Modules\Commerce\Services\Experiments::SAMPLE_DEFAULT)" min="100" required />
                     <x-ui.select name="a_sort" :label="__('commerce::experiment.a_sort')" :options="$sortOptions" :selected="old('a_sort', 'picks')" />
                     <x-ui.select name="b_sort" :label="__('commerce::experiment.b_sort')" :options="$sortOptions" :selected="old('b_sort', 'price_low')" />
                 </div>

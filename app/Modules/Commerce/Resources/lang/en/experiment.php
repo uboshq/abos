@@ -3,7 +3,7 @@
 // ⭐ D6 A/B (30 Dec 2026) — two versions of the shop page
 return [
     'title' => 'A/B tests',
-    'note' => 'Two versions of the shop page: the top message or the product order. A buyer always sees the same version. A winner is named only with at least :n visitors on each side and statistical confidence (p < 0.05). Prices are never tested.',
+    'note' => 'Two versions of the shop page: the top message or the product order. A buyer always sees the same version. A verdict is given only once the sample fixed in advance (per side) is full, or after the test is stopped (still at least :n visitors per side), and with statistical confidence (p < 0.01). Cancelled orders and returned goods are left out of the money. Prices are never tested.',
     'none' => 'No tests yet.',
     'add' => 'New test',
     'add_note' => 'A message test uses the A/B text fields; an order test uses the A/B order fields. One test at a time per shop.',
@@ -35,6 +35,9 @@ return [
         'not_yet' => 'Too early to say (p = :p).',
     ],
     'split' => ':b% see B',
+    'sample' => 'sample :n per side',
+    'sample_label' => 'Sample, visitors per side',
+    'sample_hint' => 'Fix it in advance — no verdict before it is full (peeking makes false wins).',
     'refuse' => [
         'same' => 'Both versions are the same — change one.',
         'not_draft' => 'Only a draft can be started.',

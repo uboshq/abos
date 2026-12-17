@@ -7,7 +7,9 @@ namespace App\Modules\Commerce\Services;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Models\Experiment;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Support\OnlineOrderStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,14 +21,18 @@ use Throwable;
  *
  * ⓘ রূপ বাছা: সেশনে একটা এলোমেলো চিহ্ন (লগইনে সেশন বদলালেও থাকে) → তার ছাপ → ভাগ অনুযায়ী a বা b; একই ক্রেতা সবসময় একই রূপ।
  * ⓘ গোনা: প্রথম দেখায় একটা সারি; অর্ডার হলে সেই সারিতে অর্ডার আর টাকা (বিক্রয় আদেশের মোট)। যন্ত্র (bot) গোনা নয়।
- * ⓘ জেতা: দুই দিকেই অন্তত [[MIN_VISITORS]] জন আর দুই-অনুপাতের z-পরীক্ষায় p < 0.05 — তার আগে "এখনো বলা যায় না"।
+ * ⓘ জেতা (abos-64-র পড়া, 31 Dec): রায় কেবল আগে ঠিক করা নমুনা (প্রতি দিকে `sample_size`, ডিফল্ট ৪০০) পূর্ণ হলে, বা থামানোর পরে
+ *    (তখনও দুই দিকে অন্তত [[MIN_VISITORS]]); দুই-অনুপাতের z-পরীক্ষায় p < [[P_LIMIT]] — বারবার উঁকি দিয়ে মিথ্যা জয় নয়।
+ * ⓘ অর্ডার আর টাকা: বাতিল অর্ডার বাদ, ফেরত মাল (হাতে পাওয়া ফেরতের বিক্রয়-ফেরত) টাকা থেকে বাদ।
  * ⛔ এক দোকানে একসাথে একটাই চলা পরীক্ষা; দাম পরীক্ষা নয়।
  */
 final class Experiments
 {
     public const MIN_VISITORS = 100;
 
-    public const P_LIMIT = 0.05;
+    public const SAMPLE_DEFAULT = 400;
+
+    public const P_LIMIT = 0.01;
 
     public function running(Storefront $shop): ?Experiment
     {
@@ -108,13 +114,20 @@ final class Experiments
     }
 
     /**
-     * @return array{a: array{visitors: int, orders: int, revenue: string, rate: float}, b: array{visitors: int, orders: int, revenue: string, rate: float}, p: ?float, winner: ?string}
+     * @return array{a: array{visitors: int, orders: int, revenue: string, rate: float}, b: array{visitors: int, orders: int, revenue: string, rate: float}, p: ?float, winner: ?string, due: bool, sample: int}
      */
     public function results(Experiment $experiment): array
     {
-        $rows = DB::table('commerce_experiment_hits')->where('experiment_id', $experiment->id)
-            ->selectRaw('variant, COUNT(*) as visitors, COUNT(online_order_id) as orders, COALESCE(SUM(revenue), 0) as revenue')
-            ->groupBy('variant')->get()->keyBy('variant');
+        // ⓘ বাতিল অর্ডার গোনা নয়; হাতে পাওয়া ফেরতের টাকা বাদ
+        $returned = DB::table('commerce_returns as r')->join('sal_returns as s', 's.id', '=', 'r.sales_return_id')
+            ->where('r.status', OnlineReturn::RECEIVED)->groupBy('r.online_order_id')
+            ->selectRaw('r.online_order_id, SUM(s.total) as back');
+        $rows = DB::table('commerce_experiment_hits as h')
+            ->leftJoin('commerce_orders as o', fn ($j) => $j->on('o.id', '=', 'h.online_order_id')->where('o.status', '!=', OnlineOrderStatus::CANCELLED->value))
+            ->leftJoinSub($returned, 'rt', 'rt.online_order_id', '=', 'o.id')
+            ->where('h.experiment_id', $experiment->id)
+            ->selectRaw('h.variant, COUNT(*) as visitors, COUNT(o.id) as orders, COALESCE(SUM(CASE WHEN o.id IS NULL THEN 0 ELSE h.revenue - COALESCE(rt.back, 0) END), 0) as revenue')
+            ->groupBy('h.variant')->get()->keyBy('variant');
 
         $side = function (string $v) use ($rows): array {
             $r = $rows->get($v);
@@ -127,10 +140,12 @@ final class Experiments
         $a = $side('a');
         $b = $side('b');
         $p = $this->pValue($a['orders'], $a['visitors'], $b['orders'], $b['visitors']);
-        $winner = $p !== null && $p < self::P_LIMIT && min($a['visitors'], $b['visitors']) >= self::MIN_VISITORS
-            ? ($b['rate'] > $a['rate'] ? 'b' : 'a') : null;
+        $least = min($a['visitors'], $b['visitors']);
+        $sample = max(self::MIN_VISITORS, (int) ($experiment->sample_size ?: self::SAMPLE_DEFAULT));
+        $due = $least >= $sample || ($experiment->status === Experiment::STOPPED && $least >= self::MIN_VISITORS);
+        $winner = $due && $p !== null && $p < self::P_LIMIT ? ($b['rate'] > $a['rate'] ? 'b' : 'a') : null;
 
-        return ['a' => $a, 'b' => $b, 'p' => $p, 'winner' => $winner];
+        return ['a' => $a, 'b' => $b, 'p' => $p, 'winner' => $winner, 'due' => $due, 'sample' => $sample];
     }
 
     /** ⓘ দুই-অনুপাতের z-পরীক্ষা, দুই দিকে — ভাগ না হলে null */

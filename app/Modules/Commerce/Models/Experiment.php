@@ -33,11 +33,11 @@ class Experiment extends Model
 
     protected $table = 'commerce_experiments';
 
-    protected $fillable = ['company_id', 'storefront_id', 'name', 'kind', 'variant_a', 'variant_b', 'split_b', 'status', 'started_at', 'stopped_at', 'created_by'];
+    protected $fillable = ['company_id', 'storefront_id', 'name', 'kind', 'variant_a', 'variant_b', 'split_b', 'sample_size', 'status', 'started_at', 'stopped_at', 'created_by'];
 
     protected function casts(): array
     {
-        return ['variant_a' => 'array', 'variant_b' => 'array', 'split_b' => 'integer', 'started_at' => 'datetime', 'stopped_at' => 'datetime'];
+        return ['variant_a' => 'array', 'variant_b' => 'array', 'split_b' => 'integer', 'sample_size' => 'integer', 'started_at' => 'datetime', 'stopped_at' => 'datetime'];
     }
 
     /** @return array{text?: string, sort?: string} */
