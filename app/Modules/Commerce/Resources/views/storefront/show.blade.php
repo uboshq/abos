@@ -206,6 +206,7 @@
                     @endif
                 @endif
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
+                @include('commerce::storefront.partials.gift-options')
                 {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">

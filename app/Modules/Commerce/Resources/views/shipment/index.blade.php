@@ -74,6 +74,10 @@
                                 <td>
                                     @if ($s->order)
                                         <a href="{{ route('commerce.order.show', $s->order) }}" class="underline">{{ $s->order->salesOrder?->document_no ?? '#'.$s->order->id }}</a>
+                                        {{-- ⭐ E7 --}}
+                                        @if ($s->order->is_gift)
+                                            <span title="{{ __('commerce::gift.mark') }}">🎁<span class="sr-only">{{ __('commerce::gift.mark') }}</span></span>
+                                        @endif
                                     @endif
                                 </td>
                                 <td>{{ __('commerce::shipment.courier.'.$s->courier) }}</td>

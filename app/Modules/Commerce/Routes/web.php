@@ -10,6 +10,7 @@ use App\Modules\Commerce\Http\Controllers\ExperimentController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\FlowController;
 use App\Modules\Commerce\Http\Controllers\GatewayController;
+use App\Modules\Commerce\Http\Controllers\GiftReceiptController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
@@ -64,6 +65,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/orders/aisle', [OrderController::class, 'aisle'])->name('aisle.create');
     Route::post('/orders', [OrderController::class, 'store'])->name('order.store');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('order.show');
+    // ⭐ E7 — উপহারের রসিদ, দাম ছাড়া ([[GiftReceiptController]])
+    Route::get('/orders/{order}/gift-receipt', [GiftReceiptController::class, 'show'])->name('order.gift_receipt');
     Route::post('/orders/{order}/ready', [OrderController::class, 'ready'])->name('order.ready');
     Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->name('order.hand_over');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');

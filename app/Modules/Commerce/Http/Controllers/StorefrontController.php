@@ -19,6 +19,7 @@ use App\Modules\Commerce\Services\Bundles;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\Experiments;
+use App\Modules\Commerce\Services\GiftOptions;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
@@ -360,6 +361,8 @@ final class StorefrontController extends Controller
         // ⓘ কোন কিট কতটা — অর্ডারে রাখা (abos-64); লাইনের নোটে কিটের নাম
         $data['kits'] = $expanded['kits'];
         $data['line_notes'] = $expanded['notes'];
+        // ⭐ E7 — উপহার: টিক, বার্তা, মোড়কের লাইন ([[GiftOptions]])
+        $lines = app(GiftOptions::class)->lines($request, $shop, $lines, $data);
 
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);
@@ -452,6 +455,9 @@ final class StorefrontController extends Controller
                 'kits' => $data['kits'] ?? [],
                 'slot_date' => $slot['slot_date'],
                 'slot_window' => $slot['slot_window'],
+                'is_gift' => $data['is_gift'] ?? false,
+                'gift_message' => $data['gift_message'] ?? null,
+                'gift_wrap' => $data['gift_wrap'] ?? false,
                 'line_notes' => $data['line_notes'] ?? [],
                 'source' => $data['_source']['source'] ?? null,
                 'click_ids' => $data['_source']['clicks'] ?? [],

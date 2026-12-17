@@ -289,6 +289,8 @@ final class ShopController implements HasMiddleware
             // ⭐ E6 — কার্টের ধাপ আর শেষ ধাপের কুপন
             'cart_steps' => ['nullable', 'string', 'max:60'],
             'cart_coupon' => ['nullable', 'string', 'max:40'],
+            // ⭐ E7 — মোড়কের পণ্য: এই দোকানে প্রকাশিত পণ্যই ([[GiftOptions]]); নতুন দোকানে এখনো কিছু নয়
+            'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
         ]);
 
         $data['cart_steps'] = $this->cartSteps((string) ($data['cart_steps'] ?? ''));

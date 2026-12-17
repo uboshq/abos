@@ -122,6 +122,7 @@
                     <x-ui.select name="cart_coupon" :label="__('commerce::shop.field.cart_coupon')" :options="$coupons"
                                  :selected="old('cart_coupon', $shop->cart_coupon)" placeholder="—" :hint="__('commerce::shop.hint.cart_coupon')" />
                 </div>
+                @include('commerce::shop.partials.gift')
             </section>
 
             @if ($canManage)
