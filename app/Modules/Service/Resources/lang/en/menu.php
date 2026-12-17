@@ -46,4 +46,5 @@ return [
     'shift_notes' => 'Shift handover',
     'ewaste' => 'E-waste',
     'insurance' => 'Insurance claims',
+    'tech_trend' => 'Technicians by month',
 ];

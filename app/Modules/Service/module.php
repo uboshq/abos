@@ -84,6 +84,7 @@ $menu = [
         ['label' => 'service::menu.reports', 'icon' => 'reports', 'route' => 'service.report.index', 'permission' => 'service.report.view'],
         // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
+        ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
         ['label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
         ['label' => 'service::menu.flags', 'icon' => 'settings', 'route' => 'service.flags.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১২৪

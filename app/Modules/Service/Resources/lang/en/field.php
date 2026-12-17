@@ -1017,4 +1017,8 @@ return [
     'insurance_state_is' => ['filed' => 'Filed', 'approved' => 'Approved', 'rejected' => 'Rejected', 'paid' => 'Paid'],
     'handover_checks' => 'Checked before handing over',
     'handover_checked' => ':n checks ticked at handover',
+    'tech_trend_hint' => 'One measure, month by month — counted the same way as the report page',
+    'tech_trend_metric' => 'Measure',
+    'tech_trend_months' => 'Months',
+    'tech_trend_metric_is' => ['done' => 'Jobs done', 'csat' => 'Customer score', 'comeback_rate' => 'Comeback rate', 'avg_minutes' => 'Average minutes'],
 ];

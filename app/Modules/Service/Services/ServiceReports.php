@@ -638,6 +638,33 @@ final class ServiceReports
     }
 
     /**
+     * ⭐ সার্ভিসের ফাঁক ১৬৬ — টেকনিশিয়ানের মাসে মাসে KPI: শেষ :months মাস, প্রতি মাসে [[technicians()]]-এর একই হিসাব
+     *   (কাজ শেষ, CSAT, আবার ফেরতের হার, গড় মিনিট) — মাসের মাপ একই সংজ্ঞায়, যাতে রিপোর্টের পাতার সঙ্গে মেলে।
+     *
+     * @return array{months: list<string>, rows: Collection<int, array{technician: string, months: array<string, array<string, mixed>>}>}
+     */
+    public function technicianMonths(int $months, ?Carbon $until = null): array
+    {
+        $months = max(2, min(12, $months));
+        $last = ($until ?? now())->copy()->startOfMonth();
+        $cols = [];
+        $rows = [];
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $start = $last->copy()->subMonthsNoOverflow($i);
+            $key = $start->format('Y-m');
+            $cols[] = $key;
+            foreach ($this->technicians($start->copy(), $start->copy()->endOfMonth()) as $r) {
+                $rows[$r['technician_id']]['technician'] = $r['technician'];
+                $rows[$r['technician_id']]['months'][$key] = [
+                    'done' => $r['done'], 'csat' => $r['csat'], 'comeback_rate' => $r['comeback_rate'], 'avg_minutes' => $r['avg_minutes'],
+                ];
+            }
+        }
+
+        return ['months' => $cols, 'rows' => collect($rows)->sortBy('technician')->values()];
+    }
+
+    /**
      * ⭐ সার্ভিসের ফাঁক ১৫২ — দিনের লক্ষ্য আর অর্জন: সেদিন কোন টেকনিশিয়ানের হাতে কয়টা কাজ "প্রস্তুত" ধাপে গেল
      *   ([[JobEvent]]-এর ধাপ বদল; এক কাজ দুবার প্রস্তুত হলে একবারই)। ⓘ লক্ষ্য দেওয়া সক্রিয় টেকনিশিয়ান, দেখা শাখার।
      *

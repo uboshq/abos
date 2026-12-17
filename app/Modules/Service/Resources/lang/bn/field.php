@@ -1017,4 +1017,8 @@ return [
     'insurance_state_is' => ['filed' => 'জমা', 'approved' => 'অনুমোদিত', 'rejected' => 'নাকচ', 'paid' => 'টাকা এসেছে'],
     'handover_checks' => 'হাতে দেওয়ার আগে দেখা হয়েছে',
     'handover_checked' => 'হাতে দেওয়ার সময় :nটা যাচাই টিক',
+    'tech_trend_hint' => 'একটা মাপ, মাসে মাসে — রিপোর্টের পাতার একই হিসাবে',
+    'tech_trend_metric' => 'মাপ',
+    'tech_trend_months' => 'মাস',
+    'tech_trend_metric_is' => ['done' => 'কাজ শেষ', 'csat' => 'গ্রাহকের নম্বর', 'comeback_rate' => 'আবার ফেরতের হার', 'avg_minutes' => 'গড় মিনিট'],
 ];
