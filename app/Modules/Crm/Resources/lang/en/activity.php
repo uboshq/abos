@@ -63,4 +63,17 @@ return [
     'sync_joined' => 'Your calendar is joined. Your work goes there within five minutes.',
     'sync_stopped' => 'Your calendar is no longer matched. Events already there stay.',
     'calendar_removed' => 'Removed in the calendar',
+    // ⭐ 19 Dec — call recordings
+    'rec_file' => 'Call recording',
+    'rec_told' => 'The customer was told the call is recorded',
+    'rec_keep' => 'Keep recording',
+    'rec_forget' => 'Delete recording',
+    'rec_kept' => 'Recording kept on the call.',
+    'rec_forgotten' => 'Recording deleted for good.',
+    'rec_cannot' => 'This recording cannot be kept here.',
+    'rec_rules' => 'Call recordings',
+    'rec_rules_note' => 'Off at the start. When on, an audio recording (mp3, wav, ogg, m4a, aac, amr; up to 20 MB) can be kept on a call — only after ticking that the customer was told. Only the call\'s owner and team managers can listen. After the days below it is deleted for good.',
+    'rec_on' => 'Keep call recordings',
+    'rec_days' => 'Keep for (days)',
+    'rec_rules_saved' => 'Recording rules saved.',
 ];

@@ -77,6 +77,8 @@ final class CrmClock extends Command
                 'survey expiry' => fn () => app(Surveys::class)->expire($companyId, $now),
                 /* ⓘ জেতা/হারা থেকে শেখা, তারপর খোলা লিডের সম্ভাবনা ([[LeadChance]]) */
                 'lead chance' => fn () => app(LeadChance::class)->run($companyId, $now),
+                /* ⛔ সময় পেরোনো কলের রেকর্ড সত্যিই মোছা ([[CallRecordings::expire()]]) */
+                'call recordings' => fn () => app(\App\Modules\Crm\Services\CallRecordings::class)->expire($companyId, $now),
             ];
         }
 

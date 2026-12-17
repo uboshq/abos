@@ -156,6 +156,15 @@ final class PersonalData
                 'activities' => Activity::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('customer_id', $customer->id)
                     ->update(['description' => null, 'location' => null]),
             ];
+            // ⛔ গ্রাহকের কলের রেকর্ড (গলার আওয়াজ) — চিরতরে মোছা ([[CallRecordings]])
+            $calls = Activity::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('customer_id', $customer->id)->where('kind', 'call')->pluck('id');
+            $done['call_recordings'] = 0;
+            \App\Models\Attachment::query()->withoutGlobalScopes()->where('company_id', $companyId)
+                ->where('source_module', CallRecordings::MODULE)->where('source_entity', CallRecordings::ENTITY)->whereIn('source_entity_id', $calls)->get()
+                ->each(function (\App\Models\Attachment $a) use (&$done): void {
+                    app(CallRecordings::class)->forget($a);
+                    $done['call_recordings']++;
+                });
             foreach ($conversations as $c) {
                 Conversation::query()->withoutGlobalScopes()->whereKey($c->id)
                     ->update(['address' => 'erased:'.$c->id, 'contact_name' => null, 'last_text' => null]);

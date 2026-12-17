@@ -142,6 +142,11 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/activities/{activity}/cancel', [ActivityController::class, 'cancel'])->whereNumber('activity')->name('activity.cancel');
     Route::post('/my-day/calendar-link', [CalendarFeedController::class, 'make'])->middleware('throttle:10,1')->name('calendar.make');
     Route::post('/my-day/calendar-link/stop', [CalendarFeedController::class, 'stop'])->name('calendar.stop');
+    /* ⭐ কলের রেকর্ড ([[CallRecordings]]) */
+    Route::post('/activities/{activity}/recording', [ActivityController::class, 'keepRecording'])->whereNumber('activity')->middleware('throttle:20,1')->name('activity.recording.keep');
+    Route::get('/activities/{activity}/recording', [ActivityController::class, 'playRecording'])->whereNumber('activity')->name('activity.recording.play');
+    Route::post('/activities/{activity}/recording/forget', [ActivityController::class, 'forgetRecording'])->whereNumber('activity')->name('activity.recording.forget');
+    Route::post('/my-day/recording-rules', [ActivityController::class, 'recordingRules'])->name('activity.recording.rules');
     /* ⭐ নিজের Google/Outlook ক্যালেন্ডারে দুই দিকে ([[CalendarSyncController]]) */
     Route::get('/my-day/calendar/{provider}/join', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'go'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1')->name('calendar_sync.go');
     Route::get('/my-day/calendar/{provider}/back', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'back'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1')->name('calendar_sync.back');

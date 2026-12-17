@@ -5,6 +5,7 @@
     $phone = $lead?->phone ?: $customer?->phone;
     $dial = $phone ? preg_replace('/[^0-9+]/', '', (string) $phone) : null;
     $late = $a->status === 'open' && $a->due_at->lt(now());
+    $recording = $a->kind === 'call' ? ($recordings[$a->id] ?? null) : null;
 @endphp
 <tr>
     <td class="tabular-nums">{{ $a->due_at->format($a->due_at->isToday() ? 'H:i' : 'd M, H:i') }}
@@ -20,6 +21,25 @@
         @endif
         @if ($a->status === 'done' && $a->outcome)
             <p class="text-xs text-(--color-ink-muted)">{{ $a->outcome }}</p>
+        @endif
+        @if ($recording)
+            <div class="mt-1 flex flex-wrap items-center gap-2" data-call-recording>
+                <audio controls preload="none" src="{{ route('crm.activity.recording.play', $a->id) }}" class="h-8"></audio>
+                <form method="POST" action="{{ route('crm.activity.recording.forget', $a->id) }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.rec_forget') }}</x-ui.button>
+                </form>
+            </div>
+        @elseif ($a->kind === 'call' && $recordingOn && $a->status !== 'cancelled')
+            <form method="POST" action="{{ route('crm.activity.recording.keep', $a->id) }}" enctype="multipart/form-data" class="mt-1 flex flex-wrap items-center gap-2 text-xs" data-call-recording-form>
+                @csrf
+                <input type="file" name="recording" required accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.amr" aria-label="{{ __('crm::activity.rec_file') }}" class="text-xs">
+                <label class="flex items-center gap-1">
+                    <input type="checkbox" name="told" value="1" required>
+                    {{ __('crm::activity.rec_told') }}
+                </label>
+                <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.rec_keep') }}</x-ui.button>
+            </form>
         @endif
     </td>
     <td>

@@ -80,6 +80,10 @@ final class ActivityController extends Controller implements HasMiddleware
             'kinds' => Activities::KINDS,
             'feed' => \App\Modules\Crm\Models\CalendarFeed::query()->where('user_id', $user->id)->first(),
             // ⓘ নিজের Google/Outlook ক্যালেন্ডারের দুই-দিকের জোড়া ([[CalendarSync]]); কোম্পানির অ্যাপ না থাকলে বোতাম নেই
+            // ⓘ কলের রেকর্ড ([[CallRecordings]]) — সেটিং বন্ধ থাকলেও আগে রাখা রেকর্ড শোনা যায়, নতুন রাখা যায় না
+            'recordings' => app(\App\Modules\Crm\Services\CallRecordings::class)->forCalls($rows->where('kind', 'call')->pluck('id')->map(fn ($id) => (int) $id)->all()),
+            'recordingOn' => app(\App\Modules\Crm\Services\CallRecordings::class)->on(),
+            'recordingDays' => app(\App\Modules\Crm\Services\CallRecordings::class)->days(),
             'calendarLinks' => \App\Modules\Crm\Models\CalendarLink::query()->where('user_id', $user->id)->get()->keyBy('provider'),
             'calendarReady' => collect(\App\Modules\Crm\Services\CalendarSync::PROVIDERS)->mapWithKeys(fn (string $p) => [$p => app(\App\Modules\Crm\Services\CalendarSync::class)->configured($p)])->all(),
             'today' => $today,
@@ -157,6 +161,58 @@ final class ActivityController extends Controller implements HasMiddleware
         $this->guard(fn () => $this->activities->cancel($row, $data['reason']));
 
         return back()->with('saved', __('crm::activity.cancelled'));
+    }
+
+    /** ⭐ কলের রেকর্ড রাখা — অডিও আর "গ্রাহককে বলা হয়েছিল" টিক ([[CallRecordings]]) */
+    public function keepRecording(Request $request, int $activity, \App\Modules\Crm\Services\CallRecordings $recordings): RedirectResponse
+    {
+        $row = $this->own($request)->findOrFail($activity);
+        $data = $request->validate(['recording' => ['required', 'file', 'max:'.intdiv(\App\Modules\Crm\Services\CallRecordings::MAX_BYTES, 1024)], 'told' => ['accepted']]);
+
+        try {
+            $recordings->attach($row, $data['recording'], $request->boolean('told'), (int) $request->user()->id);
+        } catch (InvalidArgumentException|\App\Core\Engines\Attachment\AttachmentException|\Illuminate\Validation\ValidationException $e) {
+            throw ValidationException::withMessages(['recording' => $e instanceof ValidationException ? collect($e->errors())->flatten()->first() : __('crm::activity.rec_cannot')]);
+        }
+
+        return back()->with('saved', __('crm::activity.rec_kept'));
+    }
+
+    /** কেবল নিজের বা দলের কাজের রেকর্ড; ব্রাউজারে চলে, নামে না */
+    public function playRecording(Request $request, int $activity, \App\Modules\Crm\Services\CallRecordings $recordings): \Symfony\Component\HttpFoundation\Response
+    {
+        $row = $this->own($request)->findOrFail($activity);
+        $file = $recordings->of($row);
+        abort_if($file === null || ! app(\App\Core\Engines\Attachment\AttachmentEngine::class)->exists($file), 404);
+        $mime = array_key_exists((string) $file->mime_type, \App\Modules\Crm\Services\CallRecordings::AUDIO) ? (string) $file->mime_type : 'application/octet-stream';
+
+        return response(app(\App\Core\Engines\Attachment\AttachmentEngine::class)->contents($file), 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline; filename="call-'.(int) $row->id.'.'.preg_replace('/[^a-z0-9]/', '', (string) $file->extension).'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function forgetRecording(Request $request, int $activity, \App\Modules\Crm\Services\CallRecordings $recordings): RedirectResponse
+    {
+        $row = $this->own($request)->findOrFail($activity);
+        $file = $recordings->of($row);
+        if ($file !== null) {
+            $recordings->forget($file);
+        }
+
+        return back()->with('saved', __('crm::activity.rec_forgotten'));
+    }
+
+    /** কোম্পানির নিয়ম: রেকর্ড রাখা চালু/বন্ধ আর কত দিন — দলের manage চাবিতে */
+    public function recordingRules(Request $request, \App\Modules\Crm\Services\CallRecordings $recordings): RedirectResponse
+    {
+        abort_unless($request->user()->can('crm.activity.manage'), 403);
+        $data = $request->validate(['on' => ['nullable', 'boolean'], 'days' => ['required', 'integer', 'min:1', 'max:3650']]);
+        $recordings->configure($request->boolean('on'), (int) $data['days']);
+
+        return back()->with('saved', __('crm::activity.rec_rules_saved'));
     }
 
     /** @return Builder<Activity> নিজের, বা manage চাবিতে দলের */

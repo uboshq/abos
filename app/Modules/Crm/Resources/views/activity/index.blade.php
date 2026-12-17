@@ -50,6 +50,24 @@
         </div>
     </section>
 
+    @if ($all ?? false)
+        <form method="POST" action="{{ route('crm.activity.recording.rules') }}" data-boxed data-recording-rules
+              class="mb-4 flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            @csrf
+            <div class="basis-full">
+                <h2 class="text-sm font-semibold">{{ __('crm::activity.rec_rules') }}</h2>
+                <p class="text-xs text-(--color-ink-muted)">{{ __('crm::activity.rec_rules_note') }}</p>
+            </div>
+            <label class="flex items-center gap-2 text-sm">
+                <input type="hidden" name="on" value="0">
+                <input type="checkbox" name="on" value="1" @checked($recordingOn)>
+                {{ __('crm::activity.rec_on') }}
+            </label>
+            <div class="w-40"><x-ui.field name="days" type="number" min="1" max="3650" :label="__('crm::activity.rec_days')" :value="$recordingDays" required /></div>
+            <x-ui.button type="submit" tone="secondary">{{ __('core.action.save') }}</x-ui.button>
+        </form>
+    @endif
+
     <section data-boxed data-calendar-sync class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 text-sm font-semibold">{{ __('crm::activity.sync') }}</h2>
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::activity.sync_note') }}</p>
