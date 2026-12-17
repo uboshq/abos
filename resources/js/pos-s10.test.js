@@ -49,4 +49,23 @@ describe('s10 card machine and Bangla QR', () => {
         expect([c.s10.open, c.s10.side, c.s10.terminal]).toEqual([true, 'card', '7'])
         expect(c.s10Terminals.map((t) => t.name)).toEqual(['EBL'])
     })
+
+    it('the real path: card button, then F9, opens s10 and does not send the bill (demo 18 Dec: method 17 + machine)', () => {
+        document.body.innerHTML = '<form><input name="idempotency_key" value="1a2b3c4d-0000-4000-8000-000000000000"></form>'
+        const methods = [{ id: 17, label: 'CARD', group: 'card', needs_reference: false }, { id: 18, label: 'BQR', group: 'bank', needs_reference: true }]
+        const c = pos([], 0, [], true, methods, false, { cardTerminals: [{ id: 1, name: 'City Bank POS-1', method_id: '17' }], qrMethodIds: ['18'], texts: {} })
+        let sent = 0
+        globalThis.fetch = () => new Promise(() => {}) // ⓘ QR-এর ছবি আনা — এখানে নেটওয়ার্ক নেই
+        c.lines = [{ id: 1 }]
+        c.$nextTick = (fn) => fn()
+        c.$refs = { checkout: { form: { requestSubmit: () => sent++ } } }
+        Object.defineProperty(c, 'total', { get: () => 897.04 })
+        c.chooseGroup('card')
+        c.pay()
+        expect([c.s10.open, c.s10.side, sent]).toEqual([true, 'card', 0])
+        c.s10.open = false
+        c.chooseGroup('bank')
+        c.pay()
+        expect([c.s10.open, c.s10.side, sent]).toEqual([true, 'qr', 0])
+    })
 })
