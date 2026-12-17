@@ -91,4 +91,6 @@ return [
     'cf_added' => 'Field added.',
     'cf_retired' => 'Field retired — what older jobs hold stays.',
     'cf_back' => 'Field back in use.',
+    // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
+    'abandoned_stocked' => 'Job :no — the device is in stock as used (cost :cost), waiting for QC.',
 ];

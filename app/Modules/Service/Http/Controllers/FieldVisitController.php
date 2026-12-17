@@ -29,7 +29,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:viewAny,'.FieldVisit::class, only: ['index']),
+            new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
             new Middleware('can:view,visit', only: ['show']),
             new Middleware('can:create,'.FieldVisit::class, only: ['schedule']),
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
@@ -58,6 +58,54 @@ class FieldVisitController extends Controller implements HasMiddleware
             'restricted' => $restricted, 'technicians' => $restricted ? collect() : Technician::query()->with('user')->where('is_active', true)->get(),
         ]);
     }
+
+    /**
+     * ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার (dispatch console, Zoho FSM-এর মতো): প্রতি টেকনিশিয়ানের একটা সারি,
+     *   দিনে ঘণ্টার ঘর (সকাল ৮টা–রাত ৮টা, বাইরের সময়ের ভিজিট প্রথম/শেষ ঘরে), সপ্তাহে দিনের ঘর।
+     * ⛔ শাখার দেয়াল: ভিজিট নিজের দেয়ালে (ScopedToUserBranch), টেকনিশিয়ান দেখার শাখায় ([[ListedInViewedBranch]]);
+     *   ব্যবস্থাপক নন এমন টেকনিশিয়ান কেবল নিজের সারি। ⓘ ছুটির দিন (off_until পর্যন্ত) ঘরে "ছুটি" — সেখানে ভিজিট বসে না
+     *   ([[FieldService::schedule()]])। বাতিল ভিজিট দেখানো হয় না।
+     */
+    public function board(Request $request): View
+    {
+        $request->validate(['date' => ['nullable', 'date'], 'view' => ['nullable', 'in:day,week']]);
+        $user = $request->user();
+        $week = $request->query('view') === 'week';
+        $day = ($request->filled('date') ? Carbon::parse((string) $request->query('date')) : today())->startOfDay();
+        $from = $week ? $day->copy()->startOfWeek(Carbon::SATURDAY) : $day->copy();
+        $to = $week ? $from->copy()->addDays(6)->endOfDay() : $day->copy()->endOfDay();
+
+        $manager = $user->can('service.field.manage');
+        $technicians = Technician::query()->inViewedBranch()->with('user')->where('is_active', true)
+            ->when(! $manager, fn ($q) => $q->where('user_id', $user->id))
+            ->get()->sortBy(fn (Technician $t) => $t->name())->values();
+
+        $visits = FieldVisit::query()->with('job')
+            ->whereIn('technician_id', $technicians->pluck('id'))
+            ->where('state', '!=', FieldVisit::CANCELLED)
+            ->whereBetween('scheduled_at', [$from, $to])
+            ->orderBy('scheduled_at')->get();
+
+        // ⓘ ঘর: দিনে ঘণ্টা (৮–২০), সপ্তাহে তারিখ; প্রতি ভিজিট একটাই ঘরে
+        $slots = $week
+            ? collect(range(0, 6))->map(fn ($i) => $from->copy()->addDays($i)->toDateString())->all()
+            : range(self::FIRST_HOUR, self::LAST_HOUR);
+        $cells = [];
+        foreach ($visits as $v) {
+            $slot = $week ? $v->scheduled_at->toDateString() : max(self::FIRST_HOUR, min(self::LAST_HOUR, (int) $v->scheduled_at->format('G')));
+            $cells[(int) $v->technician_id][$slot][] = $v;
+        }
+
+        return view('service::field.board', [
+            'menu' => $this->menu->forUser($user), 'week' => $week, 'day' => $day, 'from' => $from, 'to' => $to,
+            'technicians' => $technicians, 'slots' => $slots, 'cells' => $cells, 'count' => $visits->count(),
+        ]);
+    }
+
+    /** ⓘ দিনের ক্যালেন্ডারের প্রথম আর শেষ ঘণ্টা */
+    public const FIRST_HOUR = 8;
+
+    public const LAST_HOUR = 20;
 
     public function show(Request $request, FieldVisit $visit): View
     {

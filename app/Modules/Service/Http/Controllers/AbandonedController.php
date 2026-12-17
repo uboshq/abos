@@ -29,7 +29,9 @@ class AbandonedController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:viewAny,'.JobCard::class, only: ['index']),
-            new Middleware('can:bill,job', only: ['mark']),
+            new Middleware('can:bill,job', only: ['mark', 'stockForm', 'stock']),
+            // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে তোলা: আলাদা চাবি
+            new Middleware('can:service.abandoned.stock', only: ['stockForm', 'stock']),
         ];
     }
 
@@ -44,6 +46,40 @@ class AbandonedController extends Controller implements HasMiddleware
             'jobs' => $jobs,
             'limit' => (int) $settings->get('service.abandon_days', 90),
         ]);
+    }
+
+    /** ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র পুরনো মাল হিসেবে মজুদে ([[AbandonedToStock]]): মডেল, গ্রেড, গুদাম বাছা */
+    public function stockForm(Request $request, JobCard $job): View
+    {
+        abort_unless($job->abandoned_at !== null && $job->stocked_at === null && $job->status === JobCard::READY, 404);
+        $guess = trim((string) $job->model);
+        $products = \App\Modules\Inventory\Models\Product::query()->where('track_serial', true)->whereNull('used_twin_of')
+            ->when($guess !== '', fn ($q) => $q->orderByRaw('CASE WHEN name_en LIKE ? OR name_bn LIKE ? THEN 0 ELSE 1 END', ['%'.$guess.'%', '%'.$guess.'%']))
+            ->orderBy('name_en')->limit(300)->get()->mapWithKeys(fn ($p) => [$p->id => $p->name().' · '.$p->code])->all();
+
+        return view('service::abandoned.stock', [
+            'menu' => $this->menu->forUser($request->user()), 'job' => $job, 'products' => $products,
+            'grades' => \App\Modules\Inventory\Models\UsedGrade::query()->where('is_active', true)->orderBy('sort')->get()
+                ->mapWithKeys(fn ($g) => [$g->id => $g->name_bn ?: $g->name_en])->all(),
+            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->where('is_active', true)
+                ->where(fn ($q) => $q->where('branch_id', $job->branch_id)->orWhereNull('branch_id'))->orderByDesc('is_default')->get()
+                ->mapWithKeys(fn ($w) => [$w->id => (string) ($w->name_en ?: $w->name_bn)])->all(),
+            'parts' => app(\App\Modules\Service\Services\JobParts::class)->partsOf($job),
+        ]);
+    }
+
+    public function stock(Request $request, JobCard $job, \App\Modules\Service\Services\AbandonedToStock $stocker): RedirectResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'grade_id' => ['required', 'integer'],
+            'warehouse_id' => ['required', 'integer'],
+        ]);
+        $done = $stocker->take($job, (int) $data['product_id'], (int) $data['grade_id'], (int) $data['warehouse_id']);
+
+        return redirect()->route('service.abandoned.index')->with('saved', __('service::message.abandoned_stocked', [
+            'no' => $done->document_no, 'cost' => \App\Core\Support\Money::format((string) $done->stocked_cost),
+        ]));
     }
 
     public function mark(JobCard $job, SettingsService $settings): RedirectResponse

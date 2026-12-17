@@ -20,6 +20,7 @@ return [
     'technicians' => 'টেকনিশিয়ান',
     'price_list' => 'সেবার দামের তালিকা',
     'contracts' => 'সেবা চুক্তি (AMC)',
+    'field_board' => 'মাঠের ক্যালেন্ডার',
     'field_service' => 'মাঠের সেবা',
     'reports' => 'রিপোর্ট',
     'settings' => 'সেটিংস',

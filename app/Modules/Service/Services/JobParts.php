@@ -153,7 +153,7 @@ final class JobParts
     }
 
     /** @return array<int, string> পণ্য → মোট পরিমাণ (একই পণ্য দুই সারিতে থাকলে যোগ) */
-    private function partsOf(JobCard $job): array
+    public function partsOf(JobCard $job): array
     {
         $parts = [];
         QuoteLine::query()->where('job_card_id', $job->id)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
