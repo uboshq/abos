@@ -862,4 +862,9 @@ return [
     'reorder_make' => 'Requisition for the ticked parts',
     'reorder_purpose' => 'Service parts — reorder from demand',
     'reorder_narration' => 'Service demand',
+    'merged_into' => 'Merged into',
+    'merge_title' => 'Duplicate ticket? Merge it',
+    'merge_into_no' => 'Job number to keep',
+    'merge_go' => 'Merge and cancel this one',
+    'merge_hint' => 'Progress, contacts and photos move over; this ticket is cancelled. Not allowed once it has quote lines, a bill, held parts or a loaner.',
 ];

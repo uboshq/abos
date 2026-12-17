@@ -84,6 +84,24 @@
             </ul>
         @endif
 
+        {{-- ⭐ ফাঁক ১৩৪ — বাড়তি টিকিট আসলটায় মেলানো --}}
+        @if ($job->merged_into_id)
+            <p class="mt-2 text-sm" data-merged-into><x-ui.badge tone="draft">{{ __('service::field.merged_into') }}</x-ui.badge>
+                <a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $job->merged_into_id]) }}">{{ \App\Modules\Service\Models\JobCard::query()->whereKey($job->merged_into_id)->value('document_no') }}</a></p>
+        @elseif (in_array($job->status, \App\Modules\Service\Services\JobMerge::FROM_STATES, true))
+            @can('assign', $job)
+                <details class="mt-2 text-sm" data-job-merge>
+                    <summary class="cursor-pointer">{{ __('service::field.merge_title') }}</summary>
+                    <form method="POST" action="{{ route('service.job.merge', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <x-ui.field name="into" :label="__('service::field.merge_into_no')" required />
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.merge_go') }}</x-ui.button>
+                    </form>
+                    <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.merge_hint') }}</p>
+                </details>
+            @endcan
+        @endif
+
         {{-- ⭐ ফাঁক ১১৬ — ডেটা মোছা আর তার সনদ --}}
         <div class="mt-2 text-sm" data-job-wipe>
             @if ($job->wipe_at !== null)

@@ -142,4 +142,6 @@ return [
     'declined_estimate' => 'Estimate made from the declined work.',
     'contact_saved' => 'Contact logged.',
     'reorder_made' => 'Purchase requisition :no drafted.',
+    'merged' => 'Ticket :no merged into this job.',
+    'merged_into' => 'Duplicate — merged into :no',
 ];
