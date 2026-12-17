@@ -69,6 +69,8 @@ return [
             ['label' => 'commerce::menu.referrals', 'icon' => 'customer', 'route' => 'commerce.referral.index', 'permission' => 'commerce.view'],
             // ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া
             ['label' => 'commerce::menu.marketplaces', 'icon' => 'globe', 'route' => 'commerce.marketplace.index', 'permission' => 'commerce.view'],
+            // ⭐ D6ঙ (28 Dec 2026) — রিপোর্ট আর লাইভ ভিউ
+            ['label' => 'commerce::menu.reports', 'icon' => 'reports', 'route' => 'commerce.report.index', 'permission' => 'commerce.view'],
             // ⭐ D6ক (26 Dec 2026) — রিভিউ ও রেটিং
             ['label' => 'commerce::menu.reviews', 'icon' => 'chat', 'route' => 'commerce.review.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],

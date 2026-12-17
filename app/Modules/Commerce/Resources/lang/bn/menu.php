@@ -24,6 +24,7 @@ return [
     'flash_sales' => 'ফ্ল্যাশ সেল',
     'referrals' => 'রেফারাল',
     'marketplaces' => 'Daraz/Shopify/Woo',
+    'reports' => 'রিপোর্ট ও লাইভ',
     'reviews' => 'রিভিউ',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

@@ -575,3 +575,8 @@ Schedule::command('commerce:back-in-stock')->twiceDaily(9, 16)->withoutOverlappi
  * ⓘ ১৫ মিনিট পরপর — বাইরে বিক্রি হয়ে যাওয়া মাল দোকানেও দ্রুত কমে।
  */
 Schedule::command('commerce:marketplace-sync')->everyFifteenMinutes()->withoutOverlapping();
+
+/*
+ * ⭐ D6ঙ — দোকান-ভিজিটের ছাপ ৯০ দিন পরে মোছা ([[ShopReports::prune()]]; 28 Dec 2026)।
+ */
+Schedule::command('commerce:visits-prune')->dailyAt('03:40')->withoutOverlapping();

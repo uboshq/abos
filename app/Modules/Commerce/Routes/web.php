@@ -13,6 +13,7 @@ use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\ReportController;
 use App\Modules\Commerce\Http\Controllers\ReviewController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
@@ -102,6 +103,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
     Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');
     Route::post('/marketplaces', [MarketplaceController::class, 'save'])->name('marketplace.save');
+    // ⭐ D6ঙ — রিপোর্ট আর লাইভ ভিউ
+    Route::get('/reports', [ReportController::class, 'index'])->name('report.index');
     // ⭐ D6ক — রিভিউয়ের সারি
     Route::get('/reviews', [ReviewController::class, 'index'])->name('review.index');
     Route::post('/reviews/{review}/decide', [ReviewController::class, 'decide'])->name('review.decide');

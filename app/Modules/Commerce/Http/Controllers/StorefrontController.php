@@ -24,6 +24,7 @@ use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\ShopReports;
 use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
@@ -69,6 +70,8 @@ final class StorefrontController extends Controller
         app(Referrals::class)->remember($request, $shop);
         // ⭐ D6গ — utm_source / fbclid / ttclid
         app(SocialEvents::class)->remember($request, $shop);
+        // ⭐ D6ঙ — লাইভ ভিউ আর কনভার্শনের জন্য ভিজিট (নাম/IP নয়)
+        app(ShopReports::class)->seen($request, $shop);
 
         return view('commerce::storefront.show', [
             'shop' => $shop,

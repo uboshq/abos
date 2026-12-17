@@ -23,6 +23,7 @@ return [
     'flash_sales' => 'Flash sales',
     'referrals' => 'Referrals',
     'marketplaces' => 'Daraz/Shopify/Woo',
+    'reports' => 'Reports & live',
     'reviews' => 'Reviews',
     'subscriptions' => 'Subscriptions',
 ];
