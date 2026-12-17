@@ -116,6 +116,11 @@
                             — {{ collect($order->risk_reasons)->map(fn ($r) => __('commerce::order.risk_reason.'.$r))->join(', ') }}
                         @endif
                     </dd>
+                    @if ($order->slot_date)
+                        {{-- ⭐ E4 — ক্রেতার বাছা সময় --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.slot') }}</dt>
+                        <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
+                    @endif
                     @if ($order->shown_currency)
                         {{-- ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকায়) --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.shown_currency') }}</dt>

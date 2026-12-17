@@ -33,6 +33,7 @@ use App\Modules\Commerce\Services\ShopReports;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
+use App\Modules\Commerce\Services\TimeSlots;
 use App\Modules\Commerce\Services\TradeBuyers;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Services\Wishlists;
@@ -112,6 +113,8 @@ final class StorefrontController extends Controller
             'trade' => $trade,
             // ⭐ E2 — দর চাওয়ার বোতাম কেবল বিক্রয়ের উদ্ধৃতি চালু থাকলে
             'quoteOpen' => $trade && app(QuoteRequests::class)->open(),
+            // ⭐ E4 — সময়-ঘর (দোকানে চালু থাকলে)
+            'slots' => app(TimeSlots::class)->offered($shop),
             // ⓘ নাম, ফোন আর মূল ঠিকানা আগে থেকে বসানো (বদলানো যায়)
             'savedAddress' => $buyer === null ? null : BuyerAddress::query()->where('customer_id', $buyer->id)
                 ->orderByDesc('is_default')->orderBy('id')->first(),
@@ -333,6 +336,8 @@ final class StorefrontController extends Controller
             // ⭐ E3 — কিটের সংখ্যা (কিট আইডি => কতটা)
             'kit' => ['nullable', 'array', 'max:20'],
             'kit.*' => ['nullable', 'integer', 'min:0', 'max:'.Bundles::MAX_KITS],
+            // ⭐ E4 — "তারিখ|ঘর"; চালু দোকানে বাধ্যতামূলক, যাচাই লেনদেনের ভেতরে ([[TimeSlots::take()]])
+            'slot' => [Rule::requiredIf((bool) $shop->slots_on), 'nullable', 'string', 'max:30'],
         ]);
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
@@ -423,6 +428,8 @@ final class StorefrontController extends Controller
         return DB::transaction(function () use ($shop, $data, $lines, $loggedIn, $trade, $referrerId) {
             // ⓘ D5খ — লগইন করা ক্রেতা নিজের নামেই; না হলে ফোনে খোঁজা বা নতুন
             $buyer = $loggedIn ?? $this->buyers->forPhone($shop, $data['name'], $data['phone']);
+            // ⭐ E4 — বাছা ঘর আবার যাচাই, দোকানের সারি আটকে (শেষ জায়গা একজনই পান)
+            $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
             $placed = $this->orders->place($shop, [
                 'customer_id' => (int) $buyer->id,
@@ -438,6 +445,8 @@ final class StorefrontController extends Controller
                 'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
                 'buyer_ref' => $data['buyer_ref'] ?? null,
                 'kits' => $data['kits'] ?? [],
+                'slot_date' => $slot['slot_date'],
+                'slot_window' => $slot['slot_window'],
                 'line_notes' => $data['line_notes'] ?? [],
                 'source' => $data['_source']['source'] ?? null,
                 'click_ids' => $data['_source']['clicks'] ?? [],

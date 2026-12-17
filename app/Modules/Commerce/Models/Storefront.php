@@ -62,6 +62,7 @@ class Storefront extends Model
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
         'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order',
+        'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
     ];
 
@@ -101,6 +102,11 @@ class Storefront extends Model
             'trade_open' => 'boolean',
             'trade_price_list_id' => 'integer',
             'trade_min_order' => 'decimal:4',
+            'slots_on' => 'boolean',
+            'slot_windows' => 'array',
+            'slot_days' => 'integer',
+            'slot_capacity' => 'integer',
+            'slot_lead_minutes' => 'integer',
             'referral_on' => 'boolean',
             'referral_reward' => 'decimal:4',
             'referral_percent' => 'decimal:2',

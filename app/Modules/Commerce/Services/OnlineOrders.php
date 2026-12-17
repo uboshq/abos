@@ -179,6 +179,9 @@ final class OnlineOrders
                 'payment_state' => 'unpaid',
                 'pay_mode' => $payMode,
                 'kits' => ($data['kits'] ?? []) === [] ? null : $data['kits'],
+                // ⭐ E4 — ক্রেতার বাছা সময় ([[TimeSlots::take()]])
+                'slot_date' => $data['slot_date'] ?? null,
+                'slot_window' => $data['slot_window'] ?? null,
                 'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
                 'created_by' => auth()->id(),
             ]);

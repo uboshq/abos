@@ -20,6 +20,11 @@
             <dd class="col-span-2">{{ __('commerce::order.status.'.$order->status->value) }}</dd>
             <dt class="text-(--color-ink-muted)">{{ __('commerce::checkout.payment') }}</dt>
             <dd class="col-span-2">{{ __('commerce::order.payment_state.'.$order->payment_state) }}</dd>
+            @if ($order->slot_date)
+                {{-- ⭐ E4 --}}
+                <dt class="text-(--color-ink-muted)">{{ __('commerce::checkout.slot') }}</dt>
+                <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
+            @endif
         </dl>
 
         {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}

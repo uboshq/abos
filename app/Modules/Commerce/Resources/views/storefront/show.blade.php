@@ -196,6 +196,15 @@
                                  :options="collect(\App\Modules\Commerce\Models\Subscription::EVERY)->mapWithKeys(fn ($d) => [$d => __('commerce::subscription.every', ['days' => $d])])->all()"
                                  :hint="__('commerce::subscription.repeat_hint')" />
                 @endif
+                {{-- ⭐ E4 — সময়-ঘর (দোকানে চালু থাকলে; ভরা ঘর তালিকায় আসে না) --}}
+                @if ((bool) $shop->slots_on)
+                    @if (($slots ?? []) === [])
+                        <p class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.slot_none') }}</p>
+                    @else
+                        <x-ui.select name="slot" :label="__('commerce::checkout.slot')" :hint="__('commerce::checkout.slot_hint')" required
+                                     :selected="old('slot')" :options="collect($slots)->mapWithKeys(fn ($s) => [$s['value'] => $s['label']])->all()" />
+                    @endif
+                @endif
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}
                 <label class="flex items-start gap-2 text-sm">

@@ -26,6 +26,11 @@ return [
         'status' => 'Status',
     ],
     'field' => [
+        'slots_on' => 'Buyers choose a time',
+        'slot_windows' => 'Time windows',
+        'slot_days' => 'Days ahead',
+        'slot_capacity' => 'Orders per window',
+        'slot_lead_minutes' => 'Earliest after (minutes)',
         'referral_on' => 'Buyers can bring friends (referral)',
         'referral_reward' => 'Referral reward (fixed)',
         'referral_percent' => 'Referral reward (% of goods)',
@@ -55,6 +60,8 @@ return [
         'sign_in_microsoft' => 'Sign in with Microsoft',
     ],
     'hint' => [
+        'slot_windows' => 'Every day, e.g. 10:00-12:00, 16:00-18:00 (24-hour).',
+        'slot_capacity' => '0 = no limit; cancelled orders free their place.',
         'show_currencies' => 'Buyers pick a currency on the shop and see approximate prices (today\'s Master Data rate). Orders, bills and payment stay in taka. A currency with no rate is not shown.',
         'referral' => 'Paid as store credit once the friend\'s first order is delivered and past its return days.',
         'trade_price_list' => 'Logged-in customers whose party type is in the B2B group see these prices; products not on it keep the shop price.',
@@ -69,6 +76,9 @@ return [
         'closed' => 'Closed',
     ],
     'refuse' => [
+        'slot_window' => 'Not a time window: :w (write 10:00-12:00).',
+        'slot_many' => 'At most :n windows.',
+        'slot_none' => 'Write at least one time window, or switch time choice off.',
         'move' => 'The shop cannot go from ":from" to ":to".',
         'no_price_list' => 'Choose the shop\'s price list before it goes live.',
         'no_warehouse' => 'Add at least one warehouse before the shop goes live.',

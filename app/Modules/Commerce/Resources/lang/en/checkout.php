@@ -41,6 +41,7 @@ return [
     'pay_at_shop' => 'Pay when you pick it up.',
     'keep_link' => 'Keep this page link — the order status shows here.',
     'refuse' => [
+        'slot' => 'That time is no longer open. Please choose another.',
         'account_not_allowed' => 'Ordering on account is only for logged-in business buyers.',
         'account_over_limit' => 'This order is above your account limit. Pay online or on delivery, or call the shop.',
         'below_trade_min' => 'The order must be at least :min for trade prices.',
@@ -68,5 +69,9 @@ return [
     'offers_sms' => 'Send me offers by SMS',
     'offers_email' => 'Send me offers by email',
     // ⭐ E1 — পণ্যের নিজের পাতার বোতাম
+    // ⭐ E4 — time windows
+    'slot' => 'When',
+    'slot_hint' => 'Pickup time or delivery window.',
+    'slot_none' => 'No time is open in the next days. Please check back later.',
     'page_buy' => 'Buy from the shop page',
 ];
