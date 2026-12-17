@@ -163,6 +163,11 @@ Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScree
     Route::post('/{company}/my/{token}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:10,1,service-book')->name('cancel');
 });
 
+// ⭐ ফাঁক ৩৭ — মেরামতের দামের খোলা তালিকা (সেটিং `service.price_list_public`); ⛔ throttle
+Route::group(['prefix' => 'repair/prices', 'as' => 'prices.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/{company}', \App\Modules\Service\Http\Controllers\PublicPriceController::class)->middleware('throttle:30,1,service-prices')->name('public');
+});
+
 Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');

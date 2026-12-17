@@ -31,6 +31,7 @@ return [
     'contract_code' => 'Service contract service product code',
     'sms_visit_reminder' => 'SMS three days before maintenance',
     'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
+    'price_list_public' => 'Repair price list on an open page, no login (link from the shop website/Facebook)',
     'review_url' => 'Online review link sent after feedback (Google/Facebook, https://…) — empty = off',
     'review_min_score' => 'Send the review link from this many stars up (1 = everyone; Google forbids asking only happy customers)',
     'data_consent' => 'Ask about the data (backup / may be lost) at drop-off — required',

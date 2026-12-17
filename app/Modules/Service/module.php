@@ -178,6 +178,8 @@ return [
         // ⭐ ফাঁক ৪১ — অনলাইন অনুরোধের আগের দিন গ্রাহককে SMS
         // ⭐ ফাঁক ৪৩ — জমার সময় ডেটার কথা জিজ্ঞেস করা বাধ্যতামূলক
         // ⭐ ফাঁক ৪৭ — মতামতের পরে অনলাইন রিভিউর লিংক (খালি = বন্ধ); কত তারা থেকে (Google-এর নিয়মে ডিফল্ট ১ = সবাই)
+        // ⭐ ফাঁক ৩৭ — মেরামতের দামের তালিকা লগইন ছাড়া খোলা
+        ['key' => 'service.price_list_public', 'label' => 'service::settings.price_list_public', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.review_url', 'label' => 'service::settings.review_url', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.review_min_score', 'label' => 'service::settings.review_min_score', 'type' => 'integer', 'default' => 1, 'group' => 'service'],
         ['key' => 'service.data_consent', 'label' => 'service::settings.data_consent', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
