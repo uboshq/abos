@@ -67,7 +67,7 @@
                         {{-- ⭐ মেরামতের পরের পরীক্ষা — "প্রস্তুত (মেরামত হয়েছে)"-তে লাগে (ফাঁক ৪) --}}
                         <fieldset class="sm:col-span-2 grid gap-2 sm:grid-cols-3" data-qc-checks>
                             <legend class="text-sm font-medium">{{ __('service::field.qc_checks') }}</legend>
-                            @foreach (JobCard::PRE_CHECKS as $check)
+                            @foreach ($job->checksFor() as $check)
                                 <x-ui.select name="qc_checks[{{ $check }}]" :id="'qc_check_'.$check" :label="__('service::field.check_is.'.$check)"
                                              :options="collect(JobCard::CHECK_RESULTS)->mapWithKeys(fn ($r) => [$r => __('service::field.result_is.'.$r)])->all()"
                                              :selected="old('qc_checks.'.$check, ($job->pre_checks ?? [])[$check] ?? 'untested')" />

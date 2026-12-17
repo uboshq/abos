@@ -291,10 +291,11 @@ final class JobWorkflow
      */
     private function afterRepairTest(JobCard $locked, ?array $checks): void
     {
-        $checks = array_intersect_key((array) $checks, array_flip(JobCard::PRE_CHECKS));
+        $wanted = $locked->checksFor(); // ⭐ ফাঁক ৪৪ — যন্ত্রের ধরন ধরে
+        $checks = array_intersect_key((array) $checks, array_flip($wanted));
         $on = (bool) $this->settings->get('service.qc.checklist', true);
         if ($on) {
-            foreach (JobCard::PRE_CHECKS as $check) {
+            foreach ($wanted as $check) {
                 if (! in_array($checks[$check] ?? null, JobCard::CHECK_RESULTS, true)) {
                     throw ValidationException::withMessages(["qc_checks.$check" => __('service::validation.qc_needed')]);
                 }

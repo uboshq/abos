@@ -110,6 +110,28 @@ class JobCard extends Model implements Drillable
 
     public const CHECK_RESULTS = ['ok', 'fault', 'untested'];
 
+    /** ⭐ ফাঁক ৪৪ — যন্ত্রের ধরন ধরে পরীক্ষার ঘর (ঘড়িতে ক্যামেরা নেই, ল্যাপটপে টাচ নেই); অচেনা ধরন = সব */
+    public const CHECKS_BY_TYPE = [
+        'laptop' => ['power', 'display', 'camera', 'speaker', 'microphone', 'charging', 'network', 'buttons'],
+        'watch' => ['power', 'display', 'touch', 'charging', 'buttons'],
+        'other' => ['power'],
+    ];
+
+    /**
+     * ⓘ এই যন্ত্রের পরীক্ষার ঘর: সেটিং `service.qc.checks.{ধরন}` (কমা দিয়ে) থাকলে সেটা, নইলে [[CHECKS_BY_TYPE]], নইলে সব।
+     *   চেনা নামগুলোই নেওয়া; সব বাদ পড়লে সব ঘর — খালি তালিকায় পরীক্ষা "পাস" হয়ে যেত।
+     *
+     * @return list<string>
+     */
+    public function checksFor(): array
+    {
+        $set = (string) app(\App\Core\Services\SettingsService::class)->get('service.qc.checks.'.$this->device_type, '');
+        $list = $set !== '' ? array_map('trim', explode(',', $set)) : (self::CHECKS_BY_TYPE[$this->device_type] ?? self::PRE_CHECKS);
+        $list = array_values(array_intersect(self::PRE_CHECKS, $list));
+
+        return $list === [] ? self::PRE_CHECKS : $list;
+    }
+
     public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
 
     /** ⓘ শেষের ফল — "প্রস্তুত" ধাপে যন্ত্র ফেরতের অপেক্ষায়, কিন্তু কেন: সারানো, সারানো গেল না, নাকি গ্রাহক না বললেন */

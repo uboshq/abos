@@ -94,12 +94,28 @@ final class TheRepairIsTestedBeforeItGoesBackTest extends TestCase
         return array_merge(array_fill_keys(JobCard::PRE_CHECKS, 'ok'), $over);
     }
 
-    private function job(): JobCard
+    /** ⭐ ফাঁক ৪৪ — ঘড়ির পরীক্ষায় ক্যামেরা-নেটওয়ার্ক লাগে না; সেটিং দিয়ে ধরন ধরে তালিকা বদলায় */
+    public function test_the_list_follows_the_kind_of_device(): void
+    {
+        $watch = $this->job('watch');
+        $this->assertSame(['power', 'display', 'touch', 'charging', 'buttons'], $watch->checksFor());
+        $done = app(JobWorkflow::class)->move($watch, JobCard::READY, null, JobCard::REPAIRED,
+            array_fill_keys(['power', 'display', 'touch', 'charging', 'buttons'], 'ok'));
+        $this->assertSame(JobCard::READY, $done->status);
+        $this->assertArrayNotHasKey('camera', (array) $done->qc_checks);
+
+        app(SettingsService::class)->set('service.qc.checks.phone', 'power, display, nonsense');
+        $this->assertSame(['power', 'display'], $this->job()->checksFor());
+        app(SettingsService::class)->set('service.qc.checks.phone', 'nonsense');
+        $this->assertSame(JobCard::PRE_CHECKS, $this->job()->checksFor(), '⛔ খালি তালিকায় পরীক্ষা ছাড়াই পাস হয়ে যেত।');
+    }
+
+    private function job(string $type = 'phone'): JobCard
     {
         return JobCard::query()->create([
             'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-Q-'.uniqid(), 'received_at' => now()->subDay(),
             'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::QC, 'customer_name' => 'Test', 'customer_phone' => '01700000000',
-            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
+            'device_type' => $type, 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
             'quote_version' => 1, 'consent_state' => 'approved', 'consent_version' => 1,
         ])->fresh();
     }
