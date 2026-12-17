@@ -21,6 +21,7 @@
         <form method="GET" class="contents">
             <x-ui.toolbar :title="__('service::menu.estimates')" :count="(string) $estimates->total()" :columns="$columns" :search-placeholder="__('service::field.search')">
                 <x-slot:actions>
+                    <x-ui.button tone="secondary" :href="route('service.declined.index')">{{ __('service::field.declined_link') }}</x-ui.button>
                     @can('create', \App\Modules\Service\Models\JobCard::class)
                         <x-ui.button tone="primary" icon="plus" :href="route('service.estimate.create')">{{ __('service::field.estimate_new') }}</x-ui.button>
                     @endcan

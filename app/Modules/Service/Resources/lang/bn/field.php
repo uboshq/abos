@@ -831,4 +831,11 @@ return [
     'flag_add' => 'গ্রাহকের সতর্কতা যোগ',
     'flag_kind' => 'সতর্কতা',
     'flag_is' => ['vip' => 'VIP', 'bad_payer' => 'বাকি রাখেন', 'difficult' => 'সাবধানে সামলান', 'callback' => 'কাজের আগে ফোন'],
+    'declined_title' => '"না" বলা কাজ',
+    'declined_on' => '"না" বলার দিন',
+    'declined_amount' => 'প্রস্তাবের টাকা',
+    'declined_make_estimate' => 'নতুন এস্টিমেট',
+    'declined_open_estimate' => 'এস্টিমেট দেখুন',
+    'declined_from' => 'কাজ :no-এ "না" বলা',
+    'declined_link' => '"না" বলা কাজ',
 ];

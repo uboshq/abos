@@ -138,4 +138,5 @@ return [
     'progress_saved' => 'Progress saved.',
     'flag_saved' => 'Customer alert saved.',
     'flag_removed' => 'Customer alert removed.',
+    'declined_estimate' => 'Estimate made from the declined work.',
 ];
