@@ -47,7 +47,7 @@ final class MushakController
 
     public function show(SalesInvoice $invoice): View
     {
-        abort_unless($invoice->status === DocumentStatus::POSTED, 404);
+        abort_unless(in_array($invoice->status, DocumentStatus::POSTED, true), 404);
         $invoice->load(['lines.product.unit', 'customer', 'branch']);
         $company = Company::query()->findOrFail(CompanyContext::id());
 
