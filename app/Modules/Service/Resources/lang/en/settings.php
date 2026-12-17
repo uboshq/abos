@@ -81,4 +81,5 @@ return [
     'portal_enabled' => 'Customer portal (see all jobs with a code sent to the phone)',
     'labour_cost_per_hour' => 'Labour cost per clocked hour (for job profit)',
     'contract_remind_days' => 'Days before a service contract ends to text the customer about renewal (0 = off)',
+    'queue_token' => 'Waiting-room screen key (empty = off; changing it shuts the old TV address)',
 ];

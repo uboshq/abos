@@ -128,11 +128,14 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
     public function test_the_waiting_room_screen_masks_names(): void
     {
         $this->assertSame('R••• U•••', \App\Modules\Service\Http\Controllers\QueueScreenController::mask('Rahim Uddin Khan'));
-        $this->assertSame('…0042', \App\Modules\Service\Http\Controllers\QueueScreenController::tail('JOB-2027-0042'));
-        $page = $this->get(route('service.queue.screen'))->assertOk()->assertSee('data-queue-working', false)->assertSee('data-queue-ready', false)
+        $kiosk = $this->get(route('service.queue.screen'))->assertRedirect()->headers->get('Location');
+        $token = (string) app(\App\Core\Services\SettingsService::class)->get('service.queue_token', '');
+        $this->assertSame(40, strlen($token), '⛔ কিয়স্ক-চাবি তৈরি হয়নি।');
+        auth()->logout();
+        $page = $this->get((string) $kiosk)->assertOk()->assertSee('data-queue-working', false)->assertSee('data-queue-ready', false)
             ->assertSee('http-equiv="refresh"', false);
         $this->assertStringNotContainsString('01711', (string) $page->getContent(), '⛔ পর্দায় ফোন নম্বর।');
-        auth()->logout();
-        $this->get(route('service.queue.screen'))->assertRedirect();
+        $this->get(str_replace($token, str_repeat('x', 40), (string) $kiosk))->assertNotFound();
+        $this->get(route('service.queue.screen'))->assertRedirect(route('login'));
     }
 }
