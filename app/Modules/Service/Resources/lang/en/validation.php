@@ -51,6 +51,7 @@ return [
     'qc_needed' => 'Fill in this line of the after-repair test.',
     'qc_failed' => 'The test found faults: :list — send it back to repair, or mark it unrepairable.',
     'booking_phone' => 'Enter a valid mobile number.',
+    'booking_slot_full' => 'That time is full — please pick another time or day.',
     'booking_too_many' => 'You already have open requests from this number. We will call you.',
     'booking_handled' => 'This request was already handled.',
 ];
