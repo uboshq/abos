@@ -113,6 +113,7 @@ return [
     'diagnosis_fee' => 'Diagnosis fee',
     'quote' => 'Quote',
     'quote_total' => 'Quote total',
+    'quote_valid_until' => 'This price holds until :date',
     'quote_version' => 'Version',
     'line_kind' => 'Kind',
     'line_kind_is' => ['part' => 'Part', 'labour' => 'Labour'],

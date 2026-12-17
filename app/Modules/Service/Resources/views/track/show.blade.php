@@ -57,6 +57,9 @@
                 @endforeach
             </ul>
             <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ number_format((float) $job->quote_total, 2) }}</span></p>
+            @if ($validUntil = app(\App\Modules\Service\Services\JobWorkflow::class)->quoteValidUntil($job))
+                <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.quote_valid_until', ['date' => $validUntil->format('d/m/Y')]) }}</p>
+            @endif
             <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" x-data="signaturePad" class="mt-3 grid grid-cols-2 gap-2">
                 @csrf
                 <div class="col-span-2">

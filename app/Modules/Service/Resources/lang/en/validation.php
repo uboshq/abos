@@ -13,6 +13,7 @@ return [
     'quote_wrong_stage' => 'A quote can only follow the start of diagnosis',
     'part_unknown' => 'No product has the code ":code"',
     'consent_via' => 'Pick how the approval was taken',
+    'quote_expired' => 'The quote ran out on :date — send a new quote, then take approval',
     'not_awaiting_consent' => 'The card is not waiting for approval',
     'clock_wrong_stage' => 'The clock runs only during diagnosis and repair',
     'rma_needs_warranty' => 'Only our own sale, in warranty, can go to the brand',

@@ -113,6 +113,7 @@ return [
     'diagnosis_fee' => 'রোগনির্ণয়ের ফি',
     'quote' => 'খরচের প্রস্তাব',
     'quote_total' => 'প্রস্তাবের মোট',
+    'quote_valid_until' => 'এই দাম :date পর্যন্ত',
     'quote_version' => 'সংস্করণ',
     'line_kind' => 'ধরন',
     'line_kind_is' => ['part' => 'যন্ত্রাংশ', 'labour' => 'মজুরি'],
