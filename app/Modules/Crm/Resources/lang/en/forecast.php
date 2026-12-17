@@ -47,7 +47,6 @@ return [
     'qty' => 'Qty',
     'deals' => 'Deals',
     'everyone' => 'Everyone',
-    'person' => 'Person',
     'none_products' => 'No deals close in this month.',
     'back' => 'Forecast by person',
 ];
