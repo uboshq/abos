@@ -302,6 +302,8 @@ class PosController extends Controller implements HasMiddleware
              * ম্যানেজারের পাসওয়ার্ড ক্যাশিয়ারের মুখস্থ হয়ে যেত।
              */
             'awaitingApproval' => $this->awaitingApproval($request),
+            // ⭐ ম্যানেজারের মোবাইলে অনুমোদন — অপেক্ষার ফিতা এই ঠিকানা দেখে ([[approvalState()]], নমুনা v2 অমিল ৯৪)
+            'approvalStateUrl' => $this->awaitingApproval($request) ? route('sales.pos.approval_state', (int) $request->query('resume')) : null,
         ]);
     }
 
