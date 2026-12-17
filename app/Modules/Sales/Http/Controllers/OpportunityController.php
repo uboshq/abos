@@ -133,6 +133,7 @@ class OpportunityController extends Controller implements HasMiddleware
              */
             // ⛔ চাবি ছাড়া বাটন দেখালে চাপলেই ৪০৩ — সেটাও মরা লিংক
             'quotationUrl' => $record->isWon() && $record->sales_quotation_id === null
+                && $this->opportunities->mayEdit($record, $request->user())
                 && Route::has('sales.quotation.create')
                 && $request->user()->can('sales.quotation.create')
                     ? route('sales.quotation.create', ['opportunity' => $record->id])

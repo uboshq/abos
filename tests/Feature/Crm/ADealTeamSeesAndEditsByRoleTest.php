@@ -133,4 +133,19 @@ final class ADealTeamSeesAndEditsByRoleTest extends TestCase
         $this->assertNotContains($other, $seen);
         $this->actingAs($this->mate)->get(route('sales.opportunity.edit', $later))->assertForbidden();
     }
+
+    /** ⛔ দলের সদস্য বাড়তি কিছু দেখেন না: তালিকা আর তার মোট কেবল ভাগ করা সুযোগের, পূর্বাভাসে তাঁর ভাগ শূন্য */
+    public function test_a_member_sees_no_more_than_the_shared_deal_in_lists_totals_and_forecast(): void
+    {
+        $shared = $this->deal($this->seller->id);
+        $hidden = $this->deal($this->seller->id);
+        DB::table('sal_opportunities')->where('id', $hidden)->update(['title' => 'Hidden deal', 'estimated_value' => '7777']);
+        $this->actingAs($this->seller)->post(route('crm.team.add'), ['type' => 'opportunity', 'id' => $shared, 'user_id' => $this->mate->id, 'role' => 'support', 'access' => 'read'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->mate)->get(route('sales.opportunity.index'))->assertOk()
+            ->assertSee('Team deal')->assertDontSee('Hidden deal')->assertDontSee('7,777');
+        $this->assertSame([$shared], Opportunity::query()->visibleTo($this->mate)->where('stage_id', $this->stage)->pluck('id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame([], app(\App\Modules\Crm\Services\Forecasts::class)->byProduct($this->company->id, \Carbon\CarbonImmutable::now(), $this->mate->id));
+    }
 }

@@ -111,7 +111,9 @@ final class CrmPanels implements ContributesPanels
             if (auth()->user()?->can('crm.playbook.use') ?? false) {
                 $books = app(\App\Modules\Crm\Services\Playbooks::class)->forDeal($record);
                 if ($books->isNotEmpty()) {
-                    $panels[] = view('crm::playbook.panel', ['deal' => $record, 'books' => $books]);
+                    $panels[] = view('crm::playbook.panel', ['deal' => $record, 'books' => $books,
+                        /* ⛔ দলের "read" ভূমিকায় উত্তরের বোতাম নেই (দ্বিতীয় ফাঁক ১০) */
+                        'canAnswer' => app(\App\Modules\Sales\Services\OpportunityService::class)->mayEdit($record, auth()->user())]);
                 }
             }
 

@@ -11,7 +11,9 @@
                     @else
                         <x-ui.badge tone="success">{{ __('crm::playbook.done_of', ['done' => $row['done'], 'all' => $row['playbook']->questions->count()]) }}</x-ui.badge>
                     @endif
-                    <x-ui.button tone="secondary" :href="route('crm.playbook.fill', [$deal->id, $row['playbook']->id])">{{ __('crm::playbook.answer') }}</x-ui.button>
+                    @if ($canAnswer ?? true)
+                        <x-ui.button tone="secondary" :href="route('crm.playbook.fill', [$deal->id, $row['playbook']->id])">{{ __('crm::playbook.answer') }}</x-ui.button>
+                    @endif
                 </div>
             </div>
             @if ($row['playbook']->guidance)
