@@ -60,6 +60,10 @@
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
         @if ($job->express) <x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge> @endif
+        {{-- ⭐ ফাঁক ১২৪ — গ্রাহকের সতর্কতা --}}
+        @foreach (\App\Modules\Service\Models\CustomerFlag::forPhone($job->customer_phone) as $flag)
+            <span data-customer-flag="{{ $flag->kind }}" title="{{ $flag->note }}"><x-ui.badge :tone="$flag->tone()">{{ __('service::field.flag_is.'.$flag->kind) }}</x-ui.badge></span>
+        @endforeach
         @if ($job->activation_lock === 'on') <span data-activation-lock-on><x-ui.badge tone="danger">{{ __('service::field.activation_lock_on') }}</x-ui.badge></span> @endif
         @if ($job->under_warranty && ! $job->warranty_void)
             <x-ui.badge tone="success">{{ __('service::field.under_warranty') }}</x-ui.badge>
@@ -142,6 +146,7 @@
     </div>
 
     @include('service::job.partials.workflow')
+    @include('service::job.partials.flags')
     @include('service::job.partials.rma')
     @include('service::job.partials.logistics')
     @include('service::job.partials.used')

@@ -159,4 +159,5 @@ return [
     'wipe_not_now' => 'A wipe is recorded once, before hand-over.',
     'wipe_first' => 'Record the data wipe before this device goes to stock.',
     'risk_needs_signature' => 'This quote has risks: the customer must sign; a phone yes is not enough.',
+    'flag_no_phone' => 'This job has no customer phone to keep the alert on.',
 ];

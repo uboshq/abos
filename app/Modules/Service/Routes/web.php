@@ -36,6 +36,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ ফাঁক ১১২ — চুরি/হারানো যন্ত্রের তালিকা
     Route::get('/blocked', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'index'])->name('blocked.index');
     Route::post('/blocked', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'store'])->name('blocked.store');
+    // ⭐ ফাঁক ১২৪ — গ্রাহকের সতর্কতা
+    Route::get('/flags', [\App\Modules\Service\Http\Controllers\CustomerFlagController::class, 'index'])->name('flags.index');
+    Route::delete('/flags/{flag}', [\App\Modules\Service\Http\Controllers\CustomerFlagController::class, 'destroy'])->whereNumber('flag')->name('flags.destroy');
     Route::delete('/blocked/{device}', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'destroy'])->whereNumber('device')->name('blocked.destroy');
     // ⭐ ফাঁক ১০৮ — রিকল/প্রচারের SMS
     // ⭐ ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ
@@ -101,6 +104,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/sublet', [JobActionController::class, 'sublet'])->whereNumber('job')->name('sublet'); // ⭐ ফাঁক ১১১
         Route::post('/{job}/sublet/{sublet}/back', [JobActionController::class, 'subletBack'])->whereNumber(['job', 'sublet'])->name('sublet.back');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
+        Route::post('/{job}/flag', [\App\Modules\Service\Http\Controllers\CustomerFlagController::class, 'store'])->whereNumber('job')->name('flag'); // ⭐ ফাঁক ১২৪
         Route::post('/{job}/wipe', [JobActionController::class, 'wipe'])->whereNumber('job')->name('wipe'); // ⭐ ফাঁক ১১৬
         Route::post('/{job}/progress', [JobActionController::class, 'progress'])->whereNumber('job')->name('progress'); // ⭐ ফাঁক ১১৮
         Route::get('/{job}/wipe-certificate', [JobCardController::class, 'wipeCertificate'])->whereNumber('job')->name('wipe.print');
