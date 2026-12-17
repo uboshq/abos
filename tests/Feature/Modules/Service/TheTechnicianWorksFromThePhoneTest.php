@@ -82,6 +82,22 @@ final class TheTechnicianWorksFromThePhoneTest extends TestCase
         $this->assertSame(JobCard::IN_REPAIR, $job->fresh()->status, '⛔ যন্ত্রাংশ চাইলে ধাপ বদলে গেছে।');
     }
 
+    /** ⭐ ফাঁক ১৮ — চাওয়াটা ডেস্কের চাহিদার পাতায়, "দেওয়া হলো" চাপলে তালিকা থেকে সরে */
+    public function test_the_ask_reaches_the_parts_page_until_given(): void
+    {
+        $job = $this->job(['technician_id' => $this->tech->id, 'status' => JobCard::IN_REPAIR]);
+        $this->post(route('service.my.part', ['job' => $job->id]), ['part' => 'Back glass', 'qty' => 2])->assertSessionHasNoErrors();
+        $ask = JobEvent::query()->where('job_card_id', $job->id)->whereNotNull('part_ask')->firstOrFail();
+        $this->assertSame(2, (int) $ask->part_qty);
+
+        $this->get(route('service.parts.index'))->assertOk()->assertSee('data-part-ask="'.$ask->id.'"', false)->assertSee('Back glass');
+
+        $this->post(route('service.parts.ask.done', ['event' => $ask->id]))->assertRedirect(route('service.parts.index'));
+        $this->assertNotNull($ask->fresh()->part_done_at);
+        $this->get(route('service.parts.index'))->assertOk()->assertDontSee('data-part-ask="'.$ask->id.'"', false);
+        $this->post(route('service.parts.ask.done', ['event' => $ask->id]))->assertNotFound();
+    }
+
     public function test_someone_not_on_the_list_is_told_so(): void
     {
         $this->tech->delete();

@@ -375,4 +375,6 @@ return [
     'batch_show' => 'Received together :ref',
     'batch_new' => 'Many devices at once',
     'row_no' => '#',
+    'part_asks' => 'Asked by technicians',
+    'part_given' => 'Given',
 ];

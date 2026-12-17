@@ -87,6 +87,8 @@ class MyJobsController extends Controller implements HasMiddleware
         JobEvent::query()->create([
             'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status, 'note' => mb_substr($note, 0, 300),
             'technician_id' => $job->technician_id, 'user_id' => $request->user()->id, 'happened_at' => Carbon::now(),
+            // ⭐ ফাঁক ১৮ — ডেস্কের চাহিদার পাতায় ওঠে, "দেওয়া হলো" পর্যন্ত
+            'part_ask' => mb_substr($data['part'], 0, 120), 'part_qty' => (int) $data['qty'],
         ]);
 
         $title = $job->document_no.' — '.$note;

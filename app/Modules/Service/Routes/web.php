@@ -69,6 +69,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
     Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
     Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
+    Route::post('/parts/asks/{event}/done', [RmaController::class, 'askDone'])->whereNumber('event')->name('parts.ask.done');
     // ⭐ S5 — পড়ে থাকা যন্ত্র
     Route::get('/abandoned', [AbandonedController::class, 'index'])->name('abandoned.index');
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
