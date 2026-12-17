@@ -39,6 +39,7 @@ use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TimeSlots;
 use App\Modules\Commerce\Services\TradeBuyers;
+use App\Modules\Commerce\Services\TradeMembers;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Services\Wishlists;
 use App\Modules\Commerce\Support\Fulfilment;
@@ -435,6 +436,18 @@ final class StorefrontController extends Controller
         // ⭐ E9 — পণ্যপ্রতি কম আর বেশির সীমা, মিলিয়ে নেওয়া লাইনে (কিটের উপাদান আর দ্রুত অর্ডারও) ([[OrderLimits]])
         app(OrderLimits::class)->check($shop, $lines);
 
+        // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোকের অর্ডার নিজের সীমার বেশি হলে বসে না; অনুমোদনকারীর হ্যাঁ-র অপেক্ষায় ([[TradeMembers]]);
+        //    কার্ট-মনে-করানো ধরা হয় না — অর্ডার বসেনি, ফেলে যাওয়াও নয়
+        $members = app(TradeMembers::class);
+        $member = $trade ? $members->current($request, $shop, $buyer) : null;
+
+        if ($member !== null && $lines !== [] && $members->needsApproval($member, $total = $members->estimate($shop, $lines))) {
+            $data['_source'] = app(SocialEvents::class)->remembered($request, $shop);
+            $members->ask($shop, $member, [...$this->orderAttrs($shop, $data, $trade), '_slot' => $data['slot'] ?? null], $lines, $total);
+
+            return redirect()->route('commerce.account.show', $shop->public_id)->with('saved', __('commerce::trade.asked', ['total' => $total]));
+        }
+
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);
         $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false), $buyer?->id);
@@ -451,6 +464,11 @@ final class StorefrontController extends Controller
             }
 
             throw $e;
+        }
+
+        // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের কোন লোক দিলেন
+        if ($member !== null) {
+            $order->forceFill(['trade_member_id' => $member->id])->save();
         }
 
         // ⭐ D5ঙ — পরের অর্ডার রাতের কাজে ([[Subscriptions::runDue()]]); প্রথমটা এইমাত্র বসল
@@ -510,35 +528,43 @@ final class StorefrontController extends Controller
             // ⭐ E4 — বাছা ঘর আবার যাচাই, দোকানের সারি আটকে (শেষ জায়গা একজনই পান)
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
-            $placed = $this->orders->place($shop, [
-                'customer_id' => (int) $buyer->id,
-                'fulfilment' => $data['fulfilment'],
-                'channel' => 'web',
-                'ship_name' => $data['name'],
-                'ship_phone' => $data['phone'],
-                'ship_address' => $data['ship_address'] ?? null,
-                'ship_area' => $data['ship_area'] ?? null,
-                // ⓘ ওয়েবে দোকান থেকে নেওয়া মানে দোকানের নিজের শাখায়
-                'pickup_branch_id' => $data['fulfilment'] === Fulfilment::PICKUP->value ? (int) $shop->branch_id : null,
-                'note' => $data['note'] ?? null,
-                'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
-                'buyer_ref' => $data['buyer_ref'] ?? null,
-                'kits' => $data['kits'] ?? [],
-                'slot_date' => $slot['slot_date'],
-                'slot_window' => $slot['slot_window'],
-                'is_gift' => $data['is_gift'] ?? false,
-                'gift_message' => $data['gift_message'] ?? null,
-                'gift_wrap' => $data['gift_wrap'] ?? false,
-                'line_notes' => $data['line_notes'] ?? [],
-                'source' => $data['_source']['source'] ?? null,
-                'click_ids' => $data['_source']['clicks'] ?? [],
-            ], $lines);
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot], $lines);
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
 
             return $placed;
         });
+    }
+
+    /**
+     * ⓘ অর্ডারের ঘর (গ্রাহক আর ঘর-সময় বাদে) — সরাসরি অর্ডারে আর গ্যাপ ৫-এর অনুমোদনের অপেক্ষায় একই ([[TradeMembers::ask()]])
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function orderAttrs(Storefront $shop, array $data, bool $trade): array
+    {
+        return [
+            'fulfilment' => $data['fulfilment'],
+            'channel' => 'web',
+            'ship_name' => $data['name'],
+            'ship_phone' => $data['phone'],
+            'ship_address' => $data['ship_address'] ?? null,
+            'ship_area' => $data['ship_area'] ?? null,
+            // ⓘ ওয়েবে দোকান থেকে নেওয়া মানে দোকানের নিজের শাখায়
+            'pickup_branch_id' => $data['fulfilment'] === Fulfilment::PICKUP->value ? (int) $shop->branch_id : null,
+            'note' => $data['note'] ?? null,
+            'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
+            'buyer_ref' => $data['buyer_ref'] ?? null,
+            'kits' => $data['kits'] ?? [],
+            'is_gift' => $data['is_gift'] ?? false,
+            'gift_message' => $data['gift_message'] ?? null,
+            'gift_wrap' => $data['gift_wrap'] ?? false,
+            'line_notes' => $data['line_notes'] ?? [],
+            'source' => $data['_source']['source'] ?? null,
+            'click_ids' => $data['_source']['clicks'] ?? [],
+        ];
     }
 
     public function pay(Request $request): View

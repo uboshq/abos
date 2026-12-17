@@ -16,6 +16,45 @@
         </div>
 
         {{-- ⭐ D6 কনসেন্ট — অফারের খবরে নিজের হ্যাঁ/না (খাতা CRM-এর; থাকলে কেবল) --}}
+        {{-- ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোকের সীমার বেশি অর্ডার: লোক দেখেন নিজেরগুলো, প্রতিষ্ঠান বা অনুমোদনকারী হ্যাঁ/না বলেন --}}
+        @if ($tradeMember || $tradeAsks->isNotEmpty())
+            <section data-boxed aria-labelledby="trade-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="trade-h" class="font-semibold">{{ __('commerce::trade.title') }}</h2>
+                {{-- ⓘ হ্যাঁ দিলেও অর্ডার না বসলে (মাল নেই, বাকির সীমা, ঘর ভরা) কারণ এখানেই --}}
+                @foreach (['trade', 'customer_id', 'qty', 'slot', 'pay_mode'] as $tradeKey)
+                    @error($tradeKey)<p role="alert" class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
+                @endforeach
+                @if ($tradeMember)
+                    <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade.you_are', ['name' => $tradeMember->name, 'role' => __('commerce::trade.role.'.$tradeMember->role)]) }}
+                        @if ($tradeMember->order_limit !== null && ! $tradeMember->approves()) · {{ __('commerce::trade.your_limit', ['amount' => $shop->currency.' '.number_format((float) $tradeMember->order_limit, 2)]) }}@endif</p>
+                @endif
+                @forelse ($tradeAsks as $ask)
+                    <article class="border-t border-(--color-border) pt-2 text-sm">
+                        <p class="font-medium">{{ $ask->member?->name }} · {{ $ask->created_at?->format('d M Y H:i') }} · <span class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $ask->total, 2) }}</span>
+                            · {{ __('commerce::trade.status.'.$ask->status) }}</p>
+                        <ul class="text-(--color-ink-muted)">
+                            @foreach ((array) $ask->lines as $l)
+                                <li>{{ $tradeNames[(int) $l['product_id']] ?? '#'.$l['product_id'] }} × {{ rtrim(rtrim(number_format((float) $l['qty'], 4, '.', ''), '0'), '.') }}</li>
+                            @endforeach
+                        </ul>
+                        @if ($ask->status !== 'waiting')
+                            <p class="text-(--color-ink-muted)">{{ $ask->decider?->name ?? $customer->name_en }}@if ($ask->decided_note) — {{ $ask->decided_note }}@endif
+                                @if ($ask->onlineOrder) · <a href="{{ route('commerce.pay.show', $ask->onlineOrder->pay_token) }}" class="underline">{{ $ask->onlineOrder->salesOrder?->document_no ?? '#'.$ask->onlineOrder->id }}</a>@endif</p>
+                        @elseif ($tradeDecides && (int) $ask->member_id !== (int) $tradeMember?->id)
+                            <form method="POST" action="{{ route('commerce.account.trade', [$shop->public_id, $ask->id, 'refuse']) }}" class="flex flex-wrap items-end gap-2">
+                                @csrf
+                                <x-ui.field name="note" :label="__('commerce::trade.note')" maxlength="300" />
+                                <x-ui.button type="submit" tone="primary" formaction="{{ route('commerce.account.trade', [$shop->public_id, $ask->id, 'approve']) }}">{{ __('commerce::trade.approve') }}</x-ui.button>
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::trade.refuse_btn') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </article>
+                @empty
+                    <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade.none_asks') }}</p>
+                @endforelse
+            </section>
+        @endif
+
         {{-- ⭐ E2 — নিজের চাওয়া দর: দর দেখা যায় দোকান পাঠালে; পাঠানো দরে রাজি / রাজি নই --}}
         @if ($quotes->isNotEmpty())
             <section data-boxed aria-labelledby="quotes-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

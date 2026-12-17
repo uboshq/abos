@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\Services\DuplicateGuard;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\TradeMember;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\MasterData\Support\PartyKinds;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/**
+ * ⭐ গ্যাপ ৫ — B2B প্রতিষ্ঠানের লোক: কে, কোন ফোন, অনুমোদনকারী কি না, এক অর্ডারে কত পর্যন্ত ([[TradeMembers]])।
+ * ⓘ কেবল হেডারের শাখার দোকানগুলোর শাখার B2B গ্রাহক; বদলাতে [[commerce.shop.manage]]।
+ */
+final class TradeMemberController extends Controller implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:commerce.view'),
+            new Middleware('can:commerce.shop.manage', except: ['index']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $branches = $this->branches();
+        $editing = $request->integer('edit') > 0 ? TradeMember::query()->with('customer')->whereIn('branch_id', $branches)->find($request->integer('edit')) : null;
+
+        return view('commerce::trade.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'rows' => TradeMember::query()->with('customer')->whereIn('branch_id', $branches)
+                ->orderBy('customer_id')->orderByDesc('role')->orderBy('name')->paginate(50),
+            'editing' => $editing,
+            'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,
+        ]);
+    }
+
+    public function save(Request $request, ?TradeMember $member = null): RedirectResponse
+    {
+        $branches = $this->branches();
+        abort_if($member !== null && ! in_array((int) $member->branch_id, $branches, true), 404);
+
+        $data = $request->validate([
+            'customer_code' => [Rule::requiredIf($member === null), 'nullable', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{9,20}$/'],
+            'role' => ['required', Rule::in(TradeMember::ROLES)],
+            'order_limit' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+        ]);
+
+        $customer = $member?->customer ?? $this->customer((string) $data['customer_code'], $branches);
+        // ⓘ ফোন পুরো অঙ্কে রাখা (SMS যায় এতে); মেলানো শেষ ৯ অঙ্কে, গ্রাহকের মতোই
+        $phone = preg_replace('/\D+/', '', (string) $data['phone']) ?? '';
+        $needle = DuplicateGuard::normalisePhone($phone);
+
+        // ⛔ একই শাখায় এক ফোন একজনেরই — লগইনে ফোনেই চেনা; প্রতিষ্ঠান বা অন্য গ্রাহকের নিজের ফোনও নয়
+        $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)
+            ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->exists()
+            || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)->exists();
+
+        if (strlen($needle) < 9 || $taken) {
+            throw ValidationException::withMessages(['phone' => __('commerce::trade.refuse.phone')]);
+        }
+
+        if ($member === null && TradeMember::query()->where('customer_id', $customer->id)->count() >= TradeMember::MAX_PER_CUSTOMER) {
+            throw ValidationException::withMessages(['customer_code' => __('commerce::trade.refuse.too_many_people', ['max' => TradeMember::MAX_PER_CUSTOMER])]);
+        }
+
+        $row = $member ?? new TradeMember(['company_id' => CompanyContext::id(), 'branch_id' => $customer->branch_id, 'customer_id' => $customer->id,
+            'created_by' => $request->user()?->id]);
+        $row->fill([
+            'name' => $data['name'], 'phone' => $phone, 'role' => $data['role'],
+            // ⓘ অনুমোদনকারীর নিজের সীমা নেই
+            'order_limit' => $data['role'] === TradeMember::APPROVER || ($data['order_limit'] ?? null) === null ? null : (string) $data['order_limit'],
+            'is_active' => $request->boolean('is_active', true),
+        ])->save();
+
+        return redirect()->route('commerce.trade.index', ['edit' => $row->id])->with('saved', __('commerce::trade.saved'));
+    }
+
+    public function destroy(TradeMember $member): RedirectResponse
+    {
+        abort_unless(in_array((int) $member->branch_id, $this->branches(), true), 404);
+        // ⓘ চাওয়া আর অর্ডারে নাম থাকে বলে মোছা নয়, বন্ধ
+        $member->forceFill(['is_active' => false])->save();
+
+        return redirect()->route('commerce.trade.index')->with('saved', __('commerce::trade.stopped'));
+    }
+
+    /** @return list<int> হেডারের শাখার দোকানগুলোর শাখা */
+    private function branches(): array
+    {
+        return array_values(array_unique(array_map('intval', Storefront::query()->inViewedBranch()->pluck('branch_id')->all())));
+    }
+
+    /** @param list<int> $branches */
+    private function customer(string $code, array $branches): Customer
+    {
+        $customer = Customer::query()->with('partyType')->where('code', trim($code))->whereIn('branch_id', $branches)->first();
+
+        if ($customer === null || $customer->partyType?->segment !== PartyKinds::B2B) {
+            throw ValidationException::withMessages(['customer_code' => __('commerce::trade.refuse.customer')]);
+        }
+
+        return $customer;
+    }
+}

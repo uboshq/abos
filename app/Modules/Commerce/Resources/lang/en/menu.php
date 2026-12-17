@@ -33,6 +33,7 @@ return [
     'quotes' => 'Quote requests',
     'bundles' => 'Kits',
     'reviews' => 'Reviews',
+    'trade_people' => 'Business buyers (B2B)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',
     'subscriptions' => 'Subscriptions',

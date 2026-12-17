@@ -34,6 +34,7 @@ return [
     'quotes' => 'চাওয়া দর',
     'bundles' => 'কিট',
     'reviews' => 'রিভিউ',
+    'trade_people' => 'প্রতিষ্ঠানের লোক (B2B)',
     'questions' => 'পণ্যের প্রশ্ন',
     'pages' => 'দোকানের পাতা',
     'subscriptions' => 'সাবস্ক্রিপশন',

@@ -33,6 +33,7 @@ final class EveryCommerceListFollowsTheHeaderBranchTest extends TestCase
         'QuickController' => 'inViewedBranch()',
         'QuoteController' => 'inViewedBranch()',
         'ReportController' => 'shopIds(',
+        'TradeMemberController' => 'inViewedBranch()',
     ];
 
     /** ⓘ শাখা নয়, কোম্পানির সেটিং */

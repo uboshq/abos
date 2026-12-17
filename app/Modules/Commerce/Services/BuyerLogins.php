@@ -38,6 +38,7 @@ final class BuyerLogins
     public function __construct(
         private readonly WebBuyers $buyers,
         private readonly SmsOutboxService $sms,
+        private readonly TradeMembers $members,
     ) {}
 
     public function sendCode(Storefront $shop, string $phone, ?string $ip): void
@@ -67,10 +68,14 @@ final class BuyerLogins
         ]);
 
         $customer = $this->buyers->known($shop, $phone);
+        // ⭐ গ্যাপ ৫ — B2B প্রতিষ্ঠানের লোক নিজের ফোনে ([[TradeMembers::byPhone()]]); কোড যায় তাঁর ফোনেই
+        $member = $customer === null ? $this->members->byPhone($shop, $phone) : null;
+        $to = $member !== null ? $member->phone : (string) $customer?->phone;
+        $customer ??= $member?->customer;
 
         // ⓘ অচেনা বা বন্ধ ফোনে SMS নেই — উত্তর তবু একই ([[sendCode()]]-এর ডাকে কোনো পার্থক্য নেই)
         if ($customer !== null && (bool) $customer->is_active) {
-            $this->sms->queue((string) $customer->phone, __('commerce::account.sms', ['shop' => $shop->name(), 'code' => $code, 'minutes' => self::MINUTES]),
+            $this->sms->queue($to, __('commerce::account.sms', ['shop' => $shop->name(), 'code' => $code, 'minutes' => self::MINUTES]),
                 'commerce_login', $row->id);
         }
     }
@@ -94,7 +99,7 @@ final class BuyerLogins
             return $match;
         });
 
-        $customer = $ok ? $this->buyers->known($shop, $phone) : null;
+        $customer = $ok ? ($this->buyers->known($shop, $phone) ?? $this->members->byPhone($shop, $phone)?->customer) : null;
 
         if ($customer === null || ! (bool) $customer->is_active) {
             throw $wrong();
@@ -112,7 +117,7 @@ final class BuyerLogins
 
     public function logOut(Request $request, Storefront $shop): void
     {
-        $request->session()->forget(self::SESSION.$shop->id);
+        $request->session()->forget([self::SESSION.$shop->id, TradeMembers::SESSION.$shop->id]);
         $request->session()->regenerateToken();
     }
 
@@ -127,7 +132,18 @@ final class BuyerLogins
 
         $customer = Customer::query()->whereKey($id)->where('branch_id', $shop->branch_id)->first();
 
-        return $customer !== null && (bool) $customer->is_active ? $customer : null;
+        if ($customer === null || ! (bool) $customer->is_active) {
+            return null;
+        }
+
+        // ⛔ গ্যাপ ৫ — প্রতিষ্ঠানের লোক হিসেবে ঢোকা: লোক বন্ধ বা সরানো হলে, বা প্রতিষ্ঠান আর B2B না থাকলে, আর লগইন নেই
+        //    (নইলে বন্ধ লোক "প্রতিষ্ঠান নিজে" হয়ে অনুমোদন দিতে পারতেন)
+        if (is_int($request->session()->get(TradeMembers::SESSION.$shop->id))
+            && ($this->members->current($request, $shop, $customer) === null || ! app(TradeBuyers::class)->isTrade($shop, $customer))) {
+            return null;
+        }
+
+        return $customer;
     }
 
     private function hash(Storefront $shop, string $phone, string $code): string

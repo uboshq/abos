@@ -12,8 +12,11 @@ use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\QuoteRequest;
 use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\TradeRequest;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\QuoteRequests;
+use App\Modules\Commerce\Services\TradeMembers;
+use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,6 +69,10 @@ final class BuyerAccountController extends Controller
 
         $customer = $this->logins->verify($shop, $data['phone'], $data['code']);
         $this->logins->logIn($request, $shop, $customer);
+        // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের নিজের ফোন না হলে কোন লোক ([[TradeMembers]]); প্রতিষ্ঠানের ফোনে লগইন = প্রতিষ্ঠান নিজে
+        $members = app(TradeMembers::class);
+        $member = app(WebBuyers::class)->known($shop, $data['phone']) === null ? $members->byPhone($shop, $data['phone']) : null;
+        $members->logIn($request, $shop, $member !== null && (int) $member->customer_id === (int) $customer->id ? $member : null);
         $request->session()->forget('commerce_login_phone');
 
         return redirect()->route('commerce.account.show', $shop->public_id);
@@ -80,9 +87,26 @@ final class BuyerAccountController extends Controller
             return redirect()->route('commerce.account.login', $shop->public_id);
         }
 
+        // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোক: নিজের অপেক্ষার চাওয়া; প্রতিষ্ঠান নিজে বা অনুমোদনকারী: সবার অপেক্ষার চাওয়া
+        $members = app(TradeMembers::class);
+        $member = $members->current($request, $shop, $customer);
+        $isTrade = app(\App\Modules\Commerce\Services\TradeBuyers::class)->isTrade($shop, $customer);
+
+        $tradeAsks = $isTrade
+            ? TradeRequest::query()->with(['member', 'decider', 'onlineOrder.salesOrder'])->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
+                ->when($member !== null && ! $member->approves(), fn ($q) => $q->where('member_id', $member->id))
+                ->orderByRaw("CASE status WHEN 'waiting' THEN 0 ELSE 1 END")->latest('id')->limit(30)->get()
+            : collect();
+
         return view('commerce::storefront.account', [
             'shop' => $shop,
             'customer' => $customer,
+            'tradeMember' => $member,
+            'tradeDecides' => $isTrade && $members->canDecide($member),
+            'tradeAsks' => $tradeAsks,
+            'tradeNames' => \App\Modules\Inventory\Models\Product::query()
+                ->whereIn('id', $tradeAsks->flatMap(fn (TradeRequest $r) => array_map(fn ($l) => (int) $l['product_id'], (array) $r->lines))->unique()->all())
+                ->pluck('name_en', 'id')->all(),
             'orders' => OnlineOrder::query()->with('salesOrder')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
                 ->latest('id')->limit(50)->get(),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
@@ -223,6 +247,23 @@ final class BuyerAccountController extends Controller
         $now = app(\App\Modules\Commerce\Services\Wishlists::class)->toggle($store, $customer, $product);
 
         return back()->with('saved', __($now ? 'commerce::wishlist.added' : 'commerce::wishlist.removed'));
+    }
+
+    /** ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোকের সীমার বেশি অর্ডারে হ্যাঁ/না (প্রতিষ্ঠান নিজে বা অনুমোদনকারী; নিজের চাওয়ায় নয়) */
+    public function trade(Request $request, string $shop, int $ask, string $answer): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $members = app(TradeMembers::class);
+        // ⛔ অন্য প্রতিষ্ঠান বা অন্য দোকানের চাওয়া — অস্তিত্বও জানানো হয় না
+        $row = TradeRequest::query()->whereKey($ask)->where('storefront_id', $store->id)->where('customer_id', $customer->id)->firstOrFail();
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:300']]);
+
+        $order = $members->decide($store, $row, $customer, $members->current($request, $store, $customer), $answer === 'approve', $data['note'] ?? null);
+
+        return back()->with('saved', $order !== null
+            ? __('commerce::trade.approved', ['no' => $order->salesOrder?->document_no ?? '#'.$order->id])
+            : __('commerce::trade.refused'));
     }
 
     /** ⭐ E2 — পাঠানো দরে রাজি / রাজি নন (নিজের চাওয়া দরেই কেবল) */

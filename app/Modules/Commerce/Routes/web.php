@@ -30,6 +30,7 @@ use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
+use App\Modules\Commerce\Http\Controllers\TradeMemberController;
 use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Services\OnlinePayments;
@@ -154,6 +155,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/pages/{page?}', [ContentPageController::class, 'save'])->whereNumber('page')->name('content.save');
     Route::delete('/pages/{page}', [ContentPageController::class, 'destroy'])->whereNumber('page')->name('content.destroy');
     // ⭐ E8 — পণ্যের প্রশ্নের সারি
+    // ⭐ গ্যাপ ৫ — B2B প্রতিষ্ঠানের লোক
+    Route::get('/trade-people', [TradeMemberController::class, 'index'])->name('trade.index');
+    Route::post('/trade-people/{member?}', [TradeMemberController::class, 'save'])->whereNumber('member')->name('trade.save');
+    Route::delete('/trade-people/{member}', [TradeMemberController::class, 'destroy'])->whereNumber('member')->name('trade.destroy');
     Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
     Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
@@ -211,6 +216,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/store/{shop}/account/quotes/{quote}/{answer}', [BuyerAccountController::class, 'quoteAnswer'])->whereNumber('quote')
         ->whereIn('answer', ['accept', 'reject'])->middleware('throttle:10,1')->name('account.quote');
     // ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো
+    // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোকের সীমার বেশি অর্ডারে হ্যাঁ/না
+    Route::post('/store/{shop}/account/trade/{ask}/{answer}', [BuyerAccountController::class, 'trade'])->whereNumber('ask')
+        ->whereIn('answer', ['approve', 'refuse'])->middleware('throttle:20,1')->name('account.trade');
     Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
         ->middleware('throttle:30,1')->name('account.wish');
     // ⭐ E5 — সংরক্ষিত কার্ট (নিজের; রাখা, খোলা, নাম বদল, মোছা) আর পছন্দের তালিকার শেয়ার-লিংক ([[SavedCartController]])
