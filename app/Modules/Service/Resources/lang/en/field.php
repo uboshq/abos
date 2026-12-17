@@ -838,4 +838,10 @@ return [
     'declined_open_estimate' => 'Open estimate',
     'declined_from' => 'Declined on job :no',
     'declined_link' => 'Declined work',
+    'warranty_card' => 'Warranty card',
+    'warranty_covers' => 'Work covered',
+    'warranty_terms' => 'Terms',
+    'warranty_scan' => 'Scan to check the warranty',
+    'warranty_over_on' => 'Warranty ended on :date',
+    'warranty_terms_default' => ['0' => 'Covers only the work and parts listed above.', '1' => 'Not covered: physical or liquid damage, or the device opened elsewhere after this repair.', '2' => 'Bring this card or the job number.'],
 ];

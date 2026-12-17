@@ -71,7 +71,9 @@
     @if ($job->status === JobCard::DELIVERED)
         <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('service::field.delivered_on') }} {{ $job->delivered_at?->format('d/m/Y H:i') }}
             @if ($job->collected_by) · {{ __('service::field.collected_by') }}: {{ $job->collected_by }} @endif
-            @if ($job->repair_warranty_to) · {{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }} @endif</p>
+            @if ($job->repair_warranty_to) · {{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }}
+                · <a class="text-(--color-link) hover:underline" href="{{ route('service.job.warranty.print', ['job' => $job->id]) }}" data-warranty-print>{{ __('service::field.warranty_card') }}</a>
+            @endif</p>
     @endif
 
     @can('bill', $job)

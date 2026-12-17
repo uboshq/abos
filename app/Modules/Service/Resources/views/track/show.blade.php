@@ -19,6 +19,16 @@
 
     <p class="text-sm"><b>{{ $job->deviceName() }}</b></p>
     <p class="mt-1 text-sm">{{ __('service::field.status') }}: <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge></p>
+    {{-- ⭐ ফাঁক ১২৬ — ওয়ারেন্টি কার্ডের QR এখানে আনে: এখনো আছে কিনা --}}
+    @if ($job->status === JobCard::DELIVERED && $job->repair_warranty_to)
+        <p class="mt-1 text-sm" data-track-warranty="{{ $job->repair_warranty_to->endOfDay()->isPast() ? 'over' : 'on' }}">
+            @if ($job->repair_warranty_to->endOfDay()->isPast())
+                <x-ui.badge tone="draft">{{ __('service::field.warranty_over_on', ['date' => $job->repair_warranty_to->format('d/m/Y')]) }}</x-ui.badge>
+            @else
+                <x-ui.badge tone="success">{{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }}</x-ui.badge>
+            @endif
+        </p>
+    @endif
     {{-- ⭐ abos-64 — কোন শাখা থেকে নেবেন (কাজ অন্য শাখায় যেতে পারে) --}}
     @if ($job->branch)
         <p class="mt-1 text-sm" data-track-branch>{{ __('service::field.collect_at') }}: <b>{{ $job->branch->name() }}</b>@if ($job->branch->phone) · {{ $job->branch->phone }}@endif</p>
