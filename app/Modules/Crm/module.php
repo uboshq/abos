@@ -46,6 +46,8 @@ return [
                 'permission' => 'crm.desk.manage'],
             ['label' => 'crm::landing.title', 'icon' => 'documents', 'route' => 'crm.landing.index',
                 'permission' => 'crm.campaign.view'],
+            ['label' => 'crm::social.title', 'icon' => 'messaging', 'route' => 'crm.social.index',
+                'permission' => 'crm.social.view'],
             ['label' => 'crm::event.title', 'icon' => 'messaging', 'route' => 'crm.event.index',
                 'permission' => 'crm.event.view'],
             ['label' => 'crm::activity.title', 'icon' => 'inbox', 'route' => 'crm.activity.index',
@@ -91,13 +93,14 @@ return [
         /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
         \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class, \App\Modules\Crm\Listeners\RunLeadWorkflows::class],
         /* ⭐ প্রচারণার শেষ সই পড়লে অনুমোদিত, "না" হলে খসড়ায় ([[ApproveTheSignedCampaign]]) */
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Crm\Listeners\ApproveTheSignedCampaign::class, \App\Modules\Crm\Listeners\EraseTheSignedPersonalData::class],
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Crm\Listeners\ApproveTheSignedCampaign::class, \App\Modules\Crm\Listeners\EraseTheSignedPersonalData::class, \App\Modules\Crm\Listeners\PostTheSignedSocialPost::class],
     ],
 
     /* ⭐ অনুমোদনের ছক — Approval Centre-এর পর্দায় কাজটা দেখায়; কোম্পানি ছক না বসালে জমা দেওয়াই অনুমোদন ([[Campaigns::submit()]]) */
     'approvals' => [
         'campaign' => 'crm::campaign.approval_action',
         'data_erase' => 'crm::privacy.approval_action',
+        'social_post' => 'crm::social.approval_action',
     ],
 
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
@@ -111,6 +114,10 @@ return [
         'crm.activity.view',
         'crm.activity.manage',
         /* ইভেন্ট: দেখা আর দরজায় কোড; বানানো, বন্ধ, না-আসা লেখা আলাদা চাবিতে */
+        /* ফেসবুক পেজের পোস্ট: দেখা; লেখা-জমা-বাতিল আলাদা চাবিতে; পেজের টোকেন জোড়া আরেক চাবিতে (পোস্টের অনুমোদন সইয়ে) */
+        'crm.social.view',
+        'crm.social.manage',
+        'crm.social.connect',
         'crm.event.view',
         'crm.event.manage',
         /* বুকিং লিংক: নিজের লিংক আর সাক্ষাৎ; সবার আর অন্যের নামে লিংক আলাদা চাবিতে */

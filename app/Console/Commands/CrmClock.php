@@ -12,6 +12,7 @@ use App\Modules\Crm\Services\FollowUps;
 use App\Modules\Crm\Services\Forecasts;
 use App\Modules\Crm\Services\ServiceContracts;
 use App\Modules\Crm\Services\SlaWatch;
+use App\Modules\Crm\Services\SocialPosts;
 use App\Modules\Crm\Services\Surveys;
 use App\Modules\Crm\Services\TicketRouting;
 use App\Modules\Crm\Services\TierPlacement;
@@ -84,6 +85,8 @@ final class CrmClock extends Command
             /* ⓘ CSAT সমাধানের কয়েক ঘণ্টা পরে — তাই পাঁচ মিনিটের ঘড়িতে; তৈরি লিংক সাথে সাথে SMS-এ */
             'csat' => fn () => app(Surveys::class)->askCsat($companyId, $now),
             'survey links' => fn () => app(Surveys::class)->send($companyId, $now),
+            /* ⓘ ফেসবুক পেজ — জোড়া আর যাচাই না থাকলে কিছুই যায় না ([[SocialPosts::publishDue()]]) */
+            'social posts' => fn () => app(SocialPosts::class)->publishDue($companyId, $now),
         ];
     }
 

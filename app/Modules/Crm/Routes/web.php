@@ -14,6 +14,7 @@ use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
+use App\Modules\Crm\Http\Controllers\SocialPostController;
 use App\Modules\Crm\Http\Controllers\LandingPublicController;
 use App\Modules\Crm\Http\Controllers\DeskSetupController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
@@ -144,6 +145,15 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/landing-pages', [LandingPageController::class, 'index'])->name('landing.index');
     Route::post('/landing-pages', [LandingPageController::class, 'store'])->name('landing.store');
     Route::post('/landing-pages/{page}/close', [LandingPageController::class, 'close'])->whereNumber('page')->name('landing.close');
+
+    /* ⭐ ফেসবুক পেজের পোস্ট ([[SocialPostController]]) */
+    Route::get('/social-posts', [SocialPostController::class, 'index'])->name('social.index');
+    Route::post('/social-posts', [SocialPostController::class, 'store'])->name('social.store');
+    Route::post('/social-posts/{post}/submit', [SocialPostController::class, 'submit'])->whereNumber('post')->name('social.submit');
+    Route::post('/social-posts/{post}/cancel', [SocialPostController::class, 'cancel'])->whereNumber('post')->name('social.cancel');
+    Route::post('/social-posts/{post}/retry', [SocialPostController::class, 'retry'])->whereNumber('post')->name('social.retry');
+    Route::post('/social-posts/page', [SocialPostController::class, 'connect'])->name('social.connect');
+    Route::post('/social-posts/page/check', [SocialPostController::class, 'check'])->middleware('throttle:10,1')->name('social.check');
 
     /* ⭐ ইভেন্ট আর ওয়েবিনার — কর্মীর দিক ([[EventController]]) */
     Route::get('/events', [EventController::class, 'index'])->name('event.index');
