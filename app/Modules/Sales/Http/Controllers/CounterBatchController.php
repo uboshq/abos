@@ -37,7 +37,7 @@ final class CounterBatchController extends Controller
 
         $empty = ['list' => [], 'expired' => '0'];
 
-        if (! $features->on('batch_guard', ViewedBranch::one())) {
+        if (! $features->on('batch_guard', ViewedBranch::one() ?? CompanyContext::branchId())) {
             return response()->json($empty);
         }
 
@@ -63,7 +63,7 @@ final class CounterBatchController extends Controller
         $batches = Batch::query()->whereIn('id', $rows->keys())->get();
 
         $list = $batches->filter(fn (Batch $b): bool => ! $b->hasExpired() && bccomp((string) $rows[$b->id]->qty, '0', 4) > 0)
-            ->sortBy(fn (Batch $b): string => ($b->expiry_date === null ? '1' : '0').($b->expiry_date?->format('Ymd') ?? '').str_pad((string) $b->id, 10, '0', STR_PAD_LEFT))
+            ->sortBy(fn (Batch $b): string => ($b->expiry_date === null ? '1' : '0').($b->expiry_date?->format('Ymd') ?? '').str_pad((string) $b->id, 10, '0', STR_PAD_LEFT), SORT_STRING)
             ->values()
             ->map(fn (Batch $b): array => [
                 'id' => (int) $b->id,
