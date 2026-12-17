@@ -437,4 +437,8 @@ return [
     'print_quote' => 'Quote',
     'job_history' => 'Job history',
     'print_history' => 'Job history',
+    'rep_parts_demand' => 'Parts used in 90 days vs stock (fewest weeks first)',
+    'rep_used_90' => 'Used (90 days)',
+    'rep_in_stock' => 'In stock',
+    'rep_weeks_left' => 'Weeks left',
 ];

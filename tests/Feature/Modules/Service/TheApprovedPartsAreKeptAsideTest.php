@@ -139,6 +139,21 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame($rows, \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()->count());
     }
 
+    /** ⭐ ফাঁক ৫৮ — ৯০ দিনে লাগা বনাম মজুদ, রিপোর্টের পাতায় */
+    public function test_the_report_shows_how_long_the_stock_lasts(): void
+    {
+        $this->stock('5');
+        $job = $this->quoted('13');
+        $job->forceFill(['status' => JobCard::DELIVERED, 'delivered_at' => now()->subDays(3)])->save();
+
+        $rows = app(\App\Modules\Service\Services\ServiceReports::class)->partsDemand();
+        $row = $rows->firstWhere('product_id', (int) $this->product->id);
+        $this->assertNotNull($row, '⛔ লাগা যন্ত্রাংশ রিপোর্টে নেই।');
+        $this->assertSame(0, bccomp('13', $row['used'], 4));
+        $this->assertNotNull($row['weeks']);
+        $this->get(route('service.report.index'))->assertOk()->assertSee('data-parts-demand', false);
+    }
+
     public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
     {
         app(SettingsService::class)->set('service.parts.reserve', false);

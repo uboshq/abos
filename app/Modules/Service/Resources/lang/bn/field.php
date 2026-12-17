@@ -437,4 +437,8 @@ return [
     'print_quote' => 'কোটেশন',
     'job_history' => 'কাজের ইতিহাস',
     'print_history' => 'কাজের ইতিহাস',
+    'rep_parts_demand' => '৯০ দিনে লাগা যন্ত্রাংশ বনাম মজুদ (কম সপ্তাহ আগে)',
+    'rep_used_90' => 'লেগেছে (৯০ দিন)',
+    'rep_in_stock' => 'মজুদে',
+    'rep_weeks_left' => 'কত সপ্তাহ চলবে',
 ];

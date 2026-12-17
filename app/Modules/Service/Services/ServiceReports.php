@@ -183,6 +183,41 @@ final class ServiceReports
     }
 
     /**
+     * ⭐ সার্ভিসের ফাঁক ৫৮ — গত ৯০ দিনে হাতে দেওয়া কাজে কোন মজুদের যন্ত্রাংশ কত লাগল, আর এখন মজুদে কত — কত সপ্তাহ চলবে।
+     *   ⓘ কেনাকাটার আগাম ইঙ্গিত (আবার কেনার সংখ্যা নয় — সেটা মজুদের নিজের নিয়মে)। কম সপ্তাহ আগে।
+     *
+     * @return Collection<int, array{product_id: int, part: string, used: string, available: string, weeks: ?float}>
+     */
+    public function partsDemand(int $days = 90, int $top = 20): Collection
+    {
+        $jobIds = $this->jobs()->where('status', JobCard::DELIVERED)->where('delivered_at', '>=', Carbon::now()->subDays($days))->pluck('id');
+        if ($jobIds->isEmpty()) {
+            return collect();
+        }
+        $stock = app(\App\Modules\Inventory\Services\StockService::class);
+
+        return QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
+            ->groupBy('product_id')
+            ->map(function (Collection $rows, $productId) use ($stock, $days): ?array {
+                $product = \App\Modules\Inventory\Models\Product::query()->find((int) $productId);
+                if ($product === null || $product->isService()) {
+                    return null;
+                }
+                $used = $rows->reduce(fn (string $sum, QuoteLine $l): string => bcadd($sum, $l->billedQty(), 4), '0');
+                if (bccomp($used, '0', 4) <= 0) {
+                    return null;
+                }
+                $available = (string) $stock->availableQty($product);
+                $perWeek = (float) $used / $days * 7;
+
+                return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $used, 'available' => $available,
+                    'weeks' => $perWeek > 0 ? round(max(0.0, (float) $available) / $perWeek, 1) : null];
+            })
+            ->filter()
+            ->sortBy(fn (array $r) => $r['weeks'] ?? PHP_FLOAT_MAX)->take($top)->values();
+    }
+
+    /**
      * ⭐ সার্ভিসের ফাঁক ৫০ — কোটেশনের যন্ত্রাংশ বনাম সত্যিই লাগা ([[QuoteLine::billedQty()]]), হাতে দেওয়া কাজে, যন্ত্রাংশ ধরে।
      *   ⓘ কোন যন্ত্রাংশ বারবার বেশি ধরা হয় (রোগনির্ণয়ে ভুল, নাকি কোটেশন ফোলানো) — আর গ্রাহকের কত টাকা কম লাগল।
      *
