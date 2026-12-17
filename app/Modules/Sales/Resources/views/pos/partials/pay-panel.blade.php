@@ -53,13 +53,13 @@
                     @can('customer.create')
                     <div class="pos-cr" data-pos-cust-new>
                         <h3>{{ __('sales::counter.cust_new_title') }} <small>{{ __('sales::counter.cust_new_sub') }}</small></h3>
-                        <label class="pos-cf">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span>
+                        <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span></span>
                             <input type="tel" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
-                        <label class="pos-cf">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span>
+                        <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span></span>
                             <input type="text" x-model="custNewName" maxlength="191" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
                         @php $custTypes = \App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->limit(4)->get(); @endphp
                         @if ($custTypes->isNotEmpty())
-                            <div class="pos-cf"><span>{{ __('sales::counter.cust_f_type') }}</span>
+                            <div class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_type') }}</span>
                                 <div class="pos-cseg" role="group" aria-label="{{ __('sales::counter.cust_f_type') }}">
                                     @foreach ($custTypes as $t)
                                         <button type="button" :aria-pressed="custNewTypeIs({{ (int) $t->id }})" @click="custNewType = {{ (int) $t->id }}">{{ $t->name() }}</button>
@@ -67,12 +67,12 @@
                                 </div></div>
                         @endif
                         <div class="pos-ctwo">
-                            <label class="pos-cf">{{ __('sales::counter.cust_f_birthday') }} <small>{{ __('sales::counter.cust_f_birthday_hint') }}</small>
+                            <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_birthday') }} <small>{{ __('sales::counter.cust_f_birthday_hint') }}</small></span>
                                 <input type="date" x-model="custNewBirth"></label>
-                            <label class="pos-cf">{{ __('sales::counter.cust_f_email') }}
+                            <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_email') }}</span>
                                 <input type="email" x-model="custNewEmail" maxlength="191" autocomplete="off"></label>
                         </div>
-                        <label class="pos-cf">{{ __('sales::counter.cust_f_address') }} <small>{{ __('sales::counter.cust_f_address_hint') }}</small>
+                        <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_address') }} <small>{{ __('sales::counter.cust_f_address_hint') }}</small></span>
                             <input type="text" x-model="custNewAddress" maxlength="500" autocomplete="off"></label>
                         <p class="pos-cerr" role="alert" x-show="custNewError" x-text="custNewError"></p>
                         <button type="button" class="pos-cgo" @click="saveNewCustomer()" :disabled="custNewBusy">{{ __('sales::counter.cust_new_save') }} <kbd>Ctrl+Enter</kbd></button>
