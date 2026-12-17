@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Service\Services;
 
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\ViewedBranch;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -23,7 +25,7 @@ final class ServiceReports
     /** @return Collection<int, array{state: string, total: int, buckets: array<string, int>, breached: int}> */
     public function openByStage(): Collection
     {
-        $jobs = JobCard::query()->whereIn('status', JobCard::OPEN_STATES)->get(['id', 'status', 'received_at', 'stage_since', 'express']);
+        $jobs = $this->jobs()->whereIn('status', JobCard::OPEN_STATES)->get(['id', 'status', 'received_at', 'stage_since', 'express']);
 
         return collect(JobCard::OPEN_STATES)->map(function (string $state) use ($jobs) {
             $here = $jobs->where('status', $state);
@@ -50,7 +52,7 @@ final class ServiceReports
     {
         $ready = JobEvent::query()->where('to_state', JobCard::READY)->whereBetween('happened_at', [$from, $to])
             ->orderBy('happened_at')->get(['job_card_id', 'happened_at'])->unique('job_card_id');
-        $jobs = JobCard::query()->whereIn('id', $ready->pluck('job_card_id'))->get(['id', 'received_at', 'promised_on'])->keyBy('id');
+        $jobs = $this->jobs()->whereIn('id', $ready->pluck('job_card_id'))->get(['id', 'received_at', 'promised_on'])->keyBy('id');
 
         $hours = [];
         $kept = 0;
@@ -78,7 +80,7 @@ final class ServiceReports
     /** @return Collection<int, array{technician: string, done: int, minutes: int, csat: ?float, comebacks: int}> */
     public function technicians(Carbon $from, Carbon $to): Collection
     {
-        $jobs = JobCard::query()->with('technician.user')->whereNotNull('technician_id')
+        $jobs = $this->jobs()->with('technician.user')->whereNotNull('technician_id')
             ->whereIn('status', [JobCard::READY, JobCard::DELIVERED])->whereBetween('updated_at', [$from, $to])->get();
         $comebacks = $this->comebackIds($from, $to);
 
@@ -98,7 +100,7 @@ final class ServiceReports
      */
     public function money(Carbon $from, Carbon $to): array
     {
-        $jobs = JobCard::query()->with('invoice')->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->get();
+        $jobs = $this->jobs()->with('invoice')->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->get();
 
         $paid = $jobs->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true));
         $revenue = '0';
@@ -108,7 +110,7 @@ final class ServiceReports
             $cost = bcadd($cost, (string) ($j->invoice->cost_of_goods ?? '0'), 4);
         }
 
-        $claims = JobCard::query()->whereNotNull('claim_state')->get(['claim_state', 'claim_amount']);
+        $claims = $this->jobs()->whereNotNull('claim_state')->get(['claim_state', 'claim_amount']);
         $rated = $jobs->whereNotNull('csat_score');
 
         return [
@@ -130,7 +132,7 @@ final class ServiceReports
      */
     public function comebackRate(Carbon $from, Carbon $to): array
     {
-        $delivered = JobCard::query()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->count();
+        $delivered = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->count();
         $back = count($this->comebackIds($from, $to));
 
         return ['delivered' => $delivered, 'comebacks' => $back, 'rate' => $delivered === 0 ? null : round($back * 100 / $delivered, 1)];
@@ -139,13 +141,13 @@ final class ServiceReports
     /** @return list<int> আগের কাজগুলোর id, যাদের যন্ত্র ৩০ দিনে ফিরেছে */
     private function comebackIds(Carbon $from, Carbon $to): array
     {
-        $done = JobCard::query()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])
+        $done = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])
             ->where(fn ($q) => $q->whereNotNull('imei1')->orWhereNotNull('serial_no'))->get(['id', 'imei1', 'serial_no', 'delivered_at']);
         if ($done->isEmpty()) {
             return [];
         }
 
-        $later = JobCard::query()->where('received_at', '>=', $from)
+        $later = $this->jobs()->where('received_at', '>=', $from)
             ->where(fn ($q) => $q->whereIn('imei1', $done->pluck('imei1')->filter())->orWhereIn('serial_no', $done->pluck('serial_no')->filter()))
             ->get(['id', 'imei1', 'serial_no', 'received_at']);
 
@@ -153,5 +155,37 @@ final class ServiceReports
             && (($d->imei1 && $l->imei1 === $d->imei1) || ($d->serial_no && $l->serial_no === $d->serial_no))
             && $l->received_at->greaterThan($d->delivered_at) && $l->received_at->lessThanOrEqualTo($d->delivered_at->copy()->addDays(30))))
             ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /**
+     * ⭐ ড্যাশবোর্ড (১৯ ডিসেম্বর ২০২৬) — হেডারের শাখা মানে: একটা শাখা বাছা থাকলে সব হিসাব সেই শাখার ([[ViewedBranch]])।
+     *   ⓘ ব্যবহারকারীর নিজের শাখার দেয়াল (user-branch scope) তার ওপরে থাকেই।
+     *
+     * @return Builder<JobCard>
+     */
+    private function jobs(): Builder
+    {
+        return ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id');
+    }
+
+    /**
+     * ⭐ সপ্তাহ ধরে — গড় মেরামতের সময় (ঘণ্টা), হাতে দেওয়া আর আবার-ফেরত; শেষ `$weeks` সপ্তাহ, পুরোনো আগে।
+     *
+     * @return list<array{from: Carbon, to: Carbon, avg_hours: float, median_hours: float, delivered: int, comebacks: int}>
+     */
+    public function weekly(int $weeks = 8): array
+    {
+        $out = [];
+        $end = Carbon::today()->endOfDay();
+        for ($i = $weeks - 1; $i >= 0; $i--) {
+            $to = $end->copy()->subWeeks($i);
+            $from = $to->copy()->subDays(6)->startOfDay();
+            $tat = $this->turnaround($from, $to);
+            $back = $this->comebackRate($from, $to);
+            $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => (float) ($tat['avg_hours'] ?? 0), 'median_hours' => (float) ($tat['median_hours'] ?? 0),
+                'delivered' => $back['delivered'], 'comebacks' => $back['comebacks']];
+        }
+
+        return $out;
     }
 }
