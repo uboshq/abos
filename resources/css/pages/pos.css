@@ -851,7 +851,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
     display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
 [data-pos-sale] .pos-buypay .pos-note.is-t { display: flex; gap: 8px; margin-block: 0; background: #e6f6f4; color: #115e57; }
 [data-pos-sale] .pos-buypay .pos-note.is-a { display: flex; gap: 8px; }
-[data-pos-sale] .pos-buypay .pos-grand.is-out { background: #0f766e; color: #fff; }
-[data-pos-sale] .pos-buypay .pos-grand.is-out b { color: #fff; }
+/* ⓘ নমুনা s4: "বিক্রেতাকে দিন" হালকা ঘরে, অঙ্কটা গাঢ় সবুজ; বাছা টাকার পথ হালকা সবুজ, টানা নীল নয় */
+[data-pos-sale] .pos-buypay .pos-grand.is-out { background: #f4f6fa; color: var(--color-ink); border-top: 1px solid var(--color-border); }
+[data-pos-sale] .pos-buypay .pos-grand.is-out b { color: #14532d; }
+[data-pos-sale] .pos-buypay .pos-tenders.is-four button[aria-pressed='true'] { background: #e6f6f4; border-color: #0f766e; color: #115e57; box-shadow: none; }
+/* ⓘ নমুনা s4-এ ভেতরের বড় কার্ড নেই — বাঁ আর মাঝের কলাম সরাসরি */
+[data-pos-sale] .pos-card.pos-buy { background: transparent; border: 0; box-shadow: none; }
+[data-pos-sale] .pos-buy .pos-buyin > input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: 0; font: inherit; padding: 0; }
+[data-pos-sale] .pos-buy .pos-buyin > em { font-style: normal; font-size: 13px; color: var(--color-ink-muted); white-space: nowrap; }
+[data-pos-sale] .pos-buy .pos-buyin:focus-within { border-color: var(--color-brand-500); box-shadow: 0 0 0 3px var(--color-brand-100, #e3f2ec); }
+[data-pos-sale] .pos-buy .pos-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy { background: var(--color-success); }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy.is-wait { background: #475569; }

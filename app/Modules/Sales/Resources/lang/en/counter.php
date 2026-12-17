@@ -475,6 +475,8 @@ return [
     'buy_otp' => 'Send OTP',
     'buy_otp_soon' => 'Coming soon — sending an OTP to the seller is not built yet',
     'buy_nid' => 'NID / passport',
+    'buy_address' => 'Address',
+    'buy_sold_before' => 'This person has sold to us :n time(s) before (last: :date) — see the ledger.',
     'buy_photo_nid' => 'NID — both sides',
     'buy_photo_face' => "Seller's face",
     'buy_photo_front' => 'Front',

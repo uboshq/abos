@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -743,6 +743,39 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const first = order.find((k) => !done[k]);
 
             return done[step] ? 'd' : (step === first ? 'c' : '');
+        },
+
+        /** নমুনা s4 "ঠিকানা" — বাছা বিক্রেতার খাতার ঠিকানা (কেবল দেখানো) */
+        get buySellerAddress() {
+            return this.tradeWalkin ? '—' : (custAddresses[String(this.custId)] || '—');
+        },
+
+        /** নমুনা s4 — এই বিক্রেতা আগে কতবার ফোন বেচেছেন (এই কোম্পানির পুরনো কেনার খাতা) */
+        get buySellerNote() {
+            const seen = this.tradeWalkin || !trade || !trade.sold_before ? null : trade.sold_before[String(this.custId)];
+            if (!seen) return '';
+            return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
+        },
+
+        /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
+        buyPriceKey() {
+            document.querySelector('.pos-buy .pos-grade button')?.focus();
+        },
+
+        /** Alt+K — যে ছবির ঘর এখনও খালি, তার প্রথমটা খোলে (NID আগে) */
+        buyPhotoKey() {
+            const empty = ['nid', 'face', 'front', 'back', 'battery'].find((k) => !this.buy.photos[k]);
+            document.querySelector('.pos-buy input[name="photos[' + (empty || 'nid') + ']"]')?.click();
+        },
+
+        get buyLedgerOpen() {
+            return !!urls.sellerLedger && !this.tradeWalkin && String(this.custId || '') !== '';
+        },
+
+        /** Alt+L — বিক্রেতার খাতা নতুন ট্যাবে (অনুমতি থাকলে) */
+        buyLedgerKey() {
+            if (this.mode !== 'buy' || !this.buyLedgerOpen) return;
+            window.open(urls.sellerLedger.replace('__ID__', encodeURIComponent(String(this.custId))), '_blank', 'noopener');
         },
 
         get buyReady() {
@@ -1981,6 +2014,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** Alt+P — দামের তালিকা: গ্রেডের দরের সারিতে */
         priceListKey() {
+            if (this.mode === 'buy') return this.buyPriceKey();
             if (this.mode !== 'swap') return;
             document.querySelector('.pos-swap .pos-grade button')?.focus();
         },
@@ -2005,6 +2039,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** Alt+K — ছবি তুলুন */
         photoKey() {
+            if (this.mode === 'buy') return this.buyPhotoKey();
             if (this.mode === 'swap') this.$refs.tradePhotos?.click();
         },
 
