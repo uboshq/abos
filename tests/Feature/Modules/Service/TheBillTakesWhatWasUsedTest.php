@@ -98,7 +98,9 @@ final class TheBillTakesWhatWasUsedTest extends TestCase
         $this->post(route('service.job.used', ['job' => $this->job->id]), ['old_part' => [$this->glue->id => 'stolen']])
             ->assertSessionHasErrors('old_part.'.$this->glue->id);
 
-        $this->get(route('service.job.report', ['job' => $this->job->id]))->assertOk()
+        // ⓘ রিপোর্ট এখন PDF (লেখা চাপা থাকে) — কাগজ আসে কিনা দেখা, আর লেখাটা কাজের পাতায় (sv22)
+        $this->get(route('service.job.report', ['job' => $this->job->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get(route('service.job.show', ['job' => $this->job->id]))->assertOk()
             ->assertSee(__('service::field.old_part_is.returned'));
 
         $this->job->forceFill(['status' => JobCard::DELIVERED])->save();

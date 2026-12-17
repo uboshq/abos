@@ -73,8 +73,9 @@ final class AJobGoesOutToAnotherRepairerTest extends TestCase
     {
         $this->actingAs($this->owner);
         $closed = $this->job(JobCard::DELIVERED);
+        // ⓘ বন্ধ কাজে ভার দেওয়ার চাবিই খাটে না (নীতি) — ৪০৩ (sv22)
         $this->post(route('service.job.sublet', ['job' => $closed->id]), ['vendor_name' => 'X', 'work' => 'Y'])
-            ->assertSessionHasErrors('sublet');
+            ->assertForbidden();
         $this->assertSame(0, JobSublet::query()->where('job_card_id', $closed->id)->count());
 
         $a = $this->job(JobCard::IN_REPAIR);

@@ -195,9 +195,14 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
     {
         $job = $this->job();
         $this->actingAs($this->owner);
-        $other = \App\Models\User::query()->where('is_active', true)->whereKeyNot($this->owner->id)
-            ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->get()->first(fn ($u) => $u->can('service.job.view'));
-        $this->assertNotNull($other, 'ডেমোতে কাজ দেখার চাবিওয়ালা আরেকজন নেই।');
+        // ⓘ নিজের সহকর্মী — ডেমোর ওপর ভর নয় (Mac sv22)
+        $other = User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()]);
+        $other->companies()->attach(CompanyContext::id(), ['is_active' => true]);
+        foreach (['service.view', 'service.job.view'] as $key) {
+            \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');
+        }
+        $other->givePermissionTo(['service.view', 'service.job.view']);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->post(route('service.job.note', ['job' => $job->id]), ['note' => 'বোর্ড বদলাতে হবে', 'mentions' => [$other->id, 999999]])
             ->assertSessionHasNoErrors()->assertRedirect();

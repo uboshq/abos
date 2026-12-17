@@ -181,7 +181,7 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $billing->deliver($job->fresh(), 'Rahim', null);
 
         $row = $reports->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
-        $this->assertSame(0, bccomp((string) $row['labour'], '500', 2));
+        $this->assertSame(0, bccomp((string) $row['labour'], '500', 2), $this->billState($job));
         $this->assertSame(0, bccomp((string) $row['incentive'], '50', 2));
     }
 
@@ -262,7 +262,7 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $billing->deliver($job->fresh(), 'Rahim', null);
 
         $row = app(ServiceReports::class)->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
-        $this->assertSame(0, bccomp((string) $row['incentive'], '80', 2), '⛔ নির্দিষ্ট প্রণোদনার বদলে % ধরা হলো।');
+        $this->assertSame(0, bccomp((string) $row['incentive'], '80', 2), '⛔ নির্দিষ্ট প্রণোদনার বদলে % ধরা হলো। '.$this->billState($job));
         $this->get(route('service.price.edit', ['item' => $item->id]))->assertOk()->assertSee('name="commission"', false);
     }
 
@@ -346,6 +346,17 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
 
         $settings->set('service.storage_fee_per_day', '0');
         $this->assertNull(app(\App\Modules\Service\Services\StorageFee::class)->notice(), '⛔ বন্ধ থাকলেও স্লিপে রাখার খরচের কথা লেখা।');
+    }
+
+    /** ⓘ sv22 — লাল হলে বিলের অবস্থা সাথে (মজুরি গোনার শর্ত: পাকা, বাকি নেই, ফেরত নেই, হাতে দেওয়া) */
+    private function billState(JobCard $job): string
+    {
+        $j = $job->fresh(['invoice']);
+        $b = $j?->invoice;
+
+        return $b === null ? 'no bill; job '.$j?->status : sprintf('job %s · bill %s total %s collected %s due %s returned %s · rows %d',
+            $j->status, $b->status, $b->total, $b->collectedAmount(), $b->dueAmount(), $b->returnedAmount(),
+            app(ServiceReports::class)->technicians(now()->subDays(29), now()->endOfDay()->addDay())->count());
     }
 
     private function job(string $kind, string $outcome): JobCard

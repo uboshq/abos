@@ -367,6 +367,14 @@ final class JobBilling
             if ($job->status !== JobCard::READY || $job->stage_since === null || $v->finished_at === null || $v->finished_at->lt($job->stage_since->copy()->subMinutes(5))) {
                 throw ValidationException::withMessages(['paid' => __('service::validation.visit_before_ready')]);
             }
+            // ⓘ sv22 — আগে টাকার অঙ্ক (কম টাকায় কাজ বন্ধ নয়), তারপর কোথায় জমা
+            if (! $this->needsBill($job)) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.nothing_to_bill')]);
+            }
+            $due = $this->total($job);
+            if (bccomp(bcadd($paid, '0', 4), $due, 4) !== 0) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.visit_pay_in_full', ['amount' => Money::format($due)])]);
+            }
             // ⛔ নগদ — কেবল ভিজিটের টেকনিশিয়ান নিজে, আর তাঁর নিজের চালু বাক্সে (নইলে দোকানের টিলে লেখা হত, টাকা তাঁর পকেটে — CRM)
             $own = null;
             if ($methodId === null) {
@@ -375,13 +383,6 @@ final class JobBilling
                 if ($techUser === null || (int) $techUser !== (int) Actor::userId() || $own === null) {
                     throw ValidationException::withMessages(['payment_method_id' => __('service::validation.visit_cash_needs_own_till')]);
                 }
-            }
-            if (! $this->needsBill($job)) {
-                throw ValidationException::withMessages(['paid' => __('service::validation.nothing_to_bill')]);
-            }
-            $due = $this->total($job);
-            if (bccomp(bcadd($paid, '0', 4), $due, 4) !== 0) {
-                throw ValidationException::withMessages(['paid' => __('service::validation.visit_pay_in_full', ['amount' => Money::format($due)])]);
             }
 
             $invoice = $job->invoice;

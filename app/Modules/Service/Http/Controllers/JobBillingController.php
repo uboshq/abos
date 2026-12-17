@@ -21,7 +21,10 @@ class JobBillingController extends Controller implements HasMiddleware
 {
     public static function middleware(): array
     {
-        return [new Middleware('can:bill,job')];
+        return [
+            new Middleware('can:bill,job', except: ['exchange']),
+            new Middleware('can:exchange,job', only: ['exchange']), // ⭐ ফাঁক ১১৪ — প্রস্তুত হওয়ার আগেও
+        ];
     }
 
     public function bill(Request $request, JobCard $job, JobBilling $billing): RedirectResponse

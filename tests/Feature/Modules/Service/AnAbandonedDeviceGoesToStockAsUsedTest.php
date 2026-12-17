@@ -34,7 +34,7 @@ final class AnAbandonedDeviceGoesToStockAsUsedTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const IMEI = '356938035643801';
+    private const IMEI = '356938035643809';
 
     private Product $model;
 

@@ -70,6 +70,7 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $have = app(StockService::class)->availableQty($this->product, $this->warehouse);
         $want = bcadd($have, '3', 4);
         $job = $this->quoted($want);
+        $desk = $this->desk();
 
         $job = app(JobWorkflow::class)->consent($job, true, 'phone', null);
 
@@ -77,7 +78,7 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertStringContainsString(__('service::message.parts_short', ['list' => '']), (string) $job->events()->latest('id')->value('note'));
         // ⭐ ফাঁক ২২ — ঘাটতির খবর ডেস্কে (মালিক সব চাবির মালিক)
         $this->assertTrue(\App\Models\Notification::query()->where('type', 'service.parts_short')
-            ->where('user_id', User::query()->where('email', 'owner@abos.test')->value('id'))->exists(), '⛔ মাল কম, অথচ কাউকে জানানো হয়নি।');
+            ->where('user_id', $desk->id)->exists(), '⛔ মাল কম, অথচ কাউকে জানানো হয়নি।');
         if (bccomp($have, '0', 4) > 0) {
             $this->assertSame(0, bccomp($have, $this->held($job)[(int) $this->product->id] ?? '0', 4), 'যতটা আছে ততটা ধরা হয়নি।');
         }
@@ -184,7 +185,8 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $all = app(\App\Modules\Service\Services\ServiceReports::class)->partsDemand()->firstWhere('product_id', (int) $this->product->id);
 
         $this->assertNotNull($one);
-        $this->assertSame(0, bccomp(bcadd($one['available'], '100', 4), $all['available'], 4), '⛔ শাখার রিপোর্টে অন্য শাখার মজুদ ঢুকেছে।');
+        // ⓘ "সব শাখা"-তে ডেমোর অন্য শাখার মজুদও থাকে (sv22) — তাই অন্তত দূরের ১০০ বেশি; শাখার রিপোর্টে দূরেরটা নেই
+        $this->assertGreaterThanOrEqual(0, bccomp(bcsub($all['available'], $one['available'], 4), '100', 4), '⛔ শাখার রিপোর্টে অন্য শাখার মজুদ ঢুকেছে।');
     }
 
     public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
@@ -259,6 +261,20 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
     private function held(JobCard $job): array
     {
         return array_map(fn (string $q): string => bcadd($q, '0', 4), app(JobParts::class)->held($job));
+    }
+
+    /** ⓘ খবর পাওয়ার ডেস্কের মানুষ — নিজের কাজের খবর নিজে পান না (NotificationService), তাই মালিক নয়, আলাদা জন (sv22) */
+    private function desk(): User
+    {
+        $desk = User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()]);
+        $desk->companies()->attach(CompanyContext::id(), ['is_active' => true]);
+        foreach (['service.view', 'service.job.view', 'service.job.assign'] as $key) {
+            \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');
+        }
+        $desk->givePermissionTo(['service.view', 'service.job.view', 'service.job.assign']);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $desk;
     }
 
     private function quoted(string $qty): JobCard

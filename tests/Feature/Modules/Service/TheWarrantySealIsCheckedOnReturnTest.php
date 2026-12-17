@@ -24,7 +24,7 @@ final class TheWarrantySealIsCheckedOnReturnTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const IMEI = '356938035643136';
+    private const IMEI = '356938035643130';
 
     protected function setUp(): void
     {

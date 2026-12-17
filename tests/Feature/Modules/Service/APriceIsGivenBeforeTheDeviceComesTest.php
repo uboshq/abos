@@ -61,7 +61,7 @@ final class APriceIsGivenBeforeTheDeviceComesTest extends TestCase
         $to = $this->post(route('service.estimate.convert', ['estimate' => $estimate->id]))->assertRedirect()->headers->get('Location');
         $this->assertStringContainsString('source='.urlencode(JobCard::FROM_ESTIMATE), (string) $to);
         $this->assertStringContainsString('estimate=1700.00', (string) $to);
-        $this->get((string) $to)->assertOk()->assertSee('Rahim')->assertSee('Cracked screen')->assertSee('value="1700.00"', false);
+        $this->get((string) $to)->assertOk()->assertSee('Rahim')->assertSee('Cracked screen')->assertSee('value="1700"', false); // ⓘ সংখ্যার ঘর শেষের শূন্য ফেলে (x-ui.field)
 
         app(\App\Modules\Service\Services\JobCardService::class)->receive([
             'customer_name' => 'Rahim', 'customer_phone' => '01711000111', 'device_type' => 'phone', 'brand' => 'Acme', 'model' => 'X1',

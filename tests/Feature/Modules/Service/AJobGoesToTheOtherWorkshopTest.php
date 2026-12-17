@@ -76,11 +76,12 @@ final class AJobGoesToTheOtherWorkshopTest extends TestCase
         $this->get(JobCard::query()->withoutGlobalScopes()->findOrFail($job->id)->trackUrl())->assertOk()->assertSee('data-track-branch', false)->assertSee('Big workshop');
 
         $held = $this->job(JobCard::RECEIVED);
+        $home = (int) $held->branch_id; // ⓘ অবস্থার পাতা খোলায় চলতি শাখা বদলায় (sv22) — কাজের নিজের শাখা ধরে তুলনা
         $loaner = \App\Modules\Service\Models\Loaner::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'Spare phone', 'status' => 'out']);
         \App\Modules\Service\Models\LoanerIssue::query()->create(['loaner_id' => $loaner->id, 'job_card_id' => $held->id, 'issued_at' => now()]);
         $this->post(route('service.job.transfer', ['job' => $held->id]), ['branch_id' => $this->away, 'transfer_reason' => 'big bench'])
             ->assertSessionHasErrors('branch_id');
-        $this->assertSame((int) CompanyContext::branchId(), (int) $held->fresh()->branch_id);
+        $this->assertSame($home, (int) JobCard::query()->withoutGlobalScopes()->findOrFail($held->id)->branch_id);
     }
 
     public function test_not_after_pricing_and_not_to_a_strange_branch(): void

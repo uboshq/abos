@@ -49,7 +49,8 @@ final class TheBrandClaimMoneyIsReconciledTest extends TestCase
         $back = $this->job('Acme');
         $this->post(route('service.job.claim', ['job' => $back->id]), ['claim_amount' => '300', 'claim_state' => 'rejected', 'claim_received' => '100'])->assertSessionHasNoErrors();
         $this->assertNull($back->fresh()->claim_received);
-        $back->forceFill(['claim_amount' => null, 'claim_state' => null])->save();
+        // ⓘ sv22: মেমোরির $back পুরোনো (null) — refresh ছাড়া forceFill 'বদল নেই' ভেবে সংরক্ষণ করত না
+        $back->refresh()->forceFill(['claim_amount' => null, 'claim_state' => null])->save();
         $this->assertSame(now()->toDateString(), $a->fresh()->claim_opened_on->toDateString());
 
         $old = $this->job('Zeta');

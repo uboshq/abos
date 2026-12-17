@@ -39,14 +39,14 @@ final class ALockedOrStolenDeviceIsCaughtAtTheCounterTest extends TestCase
     public function test_a_blocked_imei_is_refused_until_taken_off_the_list(): void
     {
         $this->get(route('service.blocked.index'))->assertOk()->assertSee('data-blocked-add', false);
-        $this->post(route('service.blocked.store'), ['code' => '35 123456-789012 3', 'reason' => 'stolen', 'reported_by' => 'Gulshan PS'])->assertSessionHasNoErrors();
-        $this->post(route('service.blocked.store'), ['code' => '351234567890123', 'reason' => 'lost'])->assertSessionHasErrors('code');
+        $this->post(route('service.blocked.store'), ['code' => '35 123456-789012 4', 'reason' => 'stolen', 'reported_by' => 'Gulshan PS'])->assertSessionHasNoErrors();
+        $this->post(route('service.blocked.store'), ['code' => '351234567890124', 'reason' => 'lost'])->assertSessionHasErrors('code');
         $row = BlockedDevice::query()->firstOrFail();
-        $this->assertSame('351234567890123', $row->code);
+        $this->assertSame('351234567890124', $row->code);
 
-        $form = $this->form(['imei1' => '351234567890123', 'duplicate_ok' => '1']);
+        $form = $this->form(['imei1' => '351234567890124', 'duplicate_ok' => '1']);
         $this->post(route('service.job.store'), $form)->assertSessionHasErrors('imei1');
-        $this->assertFalse(JobCard::query()->where('imei1', '351234567890123')->exists());
+        $this->assertFalse(JobCard::query()->where('imei1', '351234567890124')->exists());
 
         $this->delete(route('service.blocked.destroy', ['device' => $row->id]), [])->assertSessionHasErrors('why');
         $this->delete(route('service.blocked.destroy', ['device' => $row->id]), ['why' => 'Owner found it'])->assertSessionHasNoErrors();
