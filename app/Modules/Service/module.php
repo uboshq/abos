@@ -294,6 +294,7 @@ return [
         // ⭐ ফাঁক ১১৬ — পরিত্যক্ত যন্ত্র মজুদে তোলার আগে ডেটা মোছা বাধ্যতামূলক কি না
         ['key' => 'service.wipe_before_stock', 'label' => 'service::settings.wipe_before_stock', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.activation_lock_required', 'label' => 'service::settings.activation_lock_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        ['key' => 'service.heard_from_required', 'label' => 'service::settings.heard_from_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৩৭
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],

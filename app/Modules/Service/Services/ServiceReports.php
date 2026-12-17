@@ -123,6 +123,25 @@ final class ServiceReports
      *   ⓘ বাকিতে দেওয়া কাজ আদায় হলে তবেই গোনা হয় (আন্তর্জাতিক সাধারণ নিয়ম: আদায়ের ওপর প্রণোদনা)।
      */
     /**
+     * ⭐ ফাঁক ১৩৭ — গ্রাহক কোথা থেকে চিনলেন: সময়ে জমা হওয়া কাজ উৎস ধরে — কয়টা এল, কয়টা হাতে দেওয়া, আর নিশ্চিত বিলের আয়
+     *   (কর বাদে; ফেরত বাদ দেওয়া হয় না — এটা বিপণনের মাপ, লাভ নয়)। ⓘ উৎস না-লেখা কাজ `null` সারিতে। হেডারের শাখা মানে।
+     *
+     * @return Collection<int, array{source: ?string, jobs: int, delivered: int, revenue: string}>
+     */
+    public function heardFrom(Carbon $from, Carbon $to): Collection
+    {
+        return $this->jobs()->with('invoice')->whereBetween('received_at', [$from, $to])->get(['id', 'heard_from', 'status', 'sales_invoice_id'])
+            ->groupBy(fn (JobCard $j) => (string) $j->heard_from)
+            ->map(fn (Collection $g, string $k) => [
+                'source' => $k === '' ? null : $k,
+                'jobs' => $g->count(),
+                'delivered' => $g->where('status', JobCard::DELIVERED)->count(),
+                'revenue' => (string) $g->reduce(fn (string $s, JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true)
+                    ? bcadd($s, bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4), 4) : $s, '0'),
+            ])->sortByDesc('jobs')->values();
+    }
+
+    /**
      * ⭐ ফাঁক ১৩৩ — এক টেকনিশিয়ানের কমিশনের হিসাব-পাতা: সময়ে হাতে দেওয়া, এখনো না-দেওয়া (`commission_payout_id` ফাঁকা) কাজ,
      *   প্রতিটির আদায়-হওয়া মজুরি আর প্রণোদনা ([[technicians()]]-এর একই নিয়ম — ৩০ দিনে ফেরত কাজ শূন্য)।
      *

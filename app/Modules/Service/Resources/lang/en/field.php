@@ -908,4 +908,12 @@ return [
     'lead_days' => 'Days to arrive',
     'lead_days_is' => ':n days',
     'rate' => 'Price',
+    // ⭐ ফাঁক ১৩৭
+    'heard_from' => 'How they found us',
+    'heard_from_is' => ['walk_in' => 'Walked past', 'returning' => 'Came before', 'referral' => 'Someone told them', 'facebook' => 'Facebook', 'google' => 'Google / maps', 'sign' => 'Sign or poster', 'other' => 'Other'],
+    'heard_from_missing' => 'Not asked',
+    'rep_heard_from' => 'Where customers come from',
+    'rep_heard_jobs' => 'Jobs',
+    'rep_heard_delivered' => 'Handed over',
+    'rep_heard_revenue' => 'Billed (before tax)',
 ];

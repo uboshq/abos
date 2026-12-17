@@ -68,6 +68,21 @@ final class ALockedOrStolenDeviceIsCaughtAtTheCounterTest extends TestCase
         $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-activation-lock-on', false);
     }
 
+    /** ⭐ ফাঁক ১৩৭ — কোথা থেকে চিনলেন: জমায় লেখা, সেটিং চালু হলে বাধ্যতামূলক, রিপোর্টে উৎস ধরে */
+    public function test_the_job_remembers_how_the_customer_found_us(): void
+    {
+        $this->get(route('service.job.create'))->assertOk()->assertSee('name="heard_from"', false);
+        $this->post(route('service.job.store'), $this->form(['customer_phone' => '01711000895', 'heard_from' => 'facebook']))->assertSessionHasNoErrors();
+        $this->post(route('service.job.store'), $this->form(['customer_phone' => '01711000896', 'heard_from' => 'tv_ad']))->assertSessionHasErrors('heard_from');
+        app(SettingsService::class)->set('service.heard_from_required', true);
+        $this->post(route('service.job.store'), $this->form(['customer_phone' => '01711000897']))->assertSessionHasErrors('heard_from');
+
+        $this->assertSame('facebook', JobCard::query()->where('customer_phone', '01711000895')->value('heard_from'));
+        $row = app(\App\Modules\Service\Services\ServiceReports::class)->heardFrom(now()->subDay(), now()->addDay())->firstWhere('source', 'facebook');
+        $this->assertSame(1, $row['jobs'] ?? null);
+        $this->get(route('service.report.index'))->assertOk()->assertSee('data-heard="facebook"', false);
+    }
+
     /** @param  array<string, mixed>  $with */
     private function form(array $with = []): array
     {

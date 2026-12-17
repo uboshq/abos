@@ -189,6 +189,9 @@
                 {{-- ⭐ ফাঁক ৫৪ — গ্রাহকের SMS কোন ভাষায় --}}
                 <x-ui.select name="sms_locale" :label="__('service::field.sms_locale')" placeholder="{{ __('service::field.sms_locale_default') }}"
                              :options="['bn' => 'বাংলা', 'en' => 'English']" :selected="old('sms_locale')" />
+                {{-- ⭐ ফাঁক ১৩৭ — কোথা থেকে চিনলেন --}}
+                <x-ui.select name="heard_from" :label="__('service::field.heard_from')" placeholder="—"
+                             :options="collect(\App\Modules\Service\Models\JobCard::HEARD_FROM)->mapWithKeys(fn ($k) => [$k => __('service::field.heard_from_is.'.$k)])->all()" :selected="old('heard_from')" />
             </div>
             <label class="mt-2 flex min-h-(--spacing-touch) items-center gap-2 text-sm">
                 <input type="checkbox" name="express" value="1" @checked(old('express')) class="size-4 rounded-(--radius-field) border-(--color-border)">
