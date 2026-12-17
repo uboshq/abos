@@ -3148,6 +3148,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.rxBlock = this.rxNeeded;
             if (this.rxBlock) return;
 
+            // ⭐ কোম্পানির বিলের অংশ — কোম্পানির ভাগ বাছার পরে কার্ট বদলালে নগদটা পুরনো থাকত, আর বাড়তিটা নীরবে কোম্পানির
+            //   ভাগে উঠত (সার্ভার ভাগ = মোট − শোধ)। F9-এ নগদ = এখনকার মোট − বাছা ভাগ (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
+            if (this.cb.on && this.cb.mode === 'part' && ! this.splitting) {
+                this.paid = Math.max(0, this.total - Math.min(this.total, Math.max(0, Number(this.cb.share) || 0))).toFixed(2);
+            }
+
             if (String(this.paid).trim() === '' && this.tender !== 'credit') {
                 this.paid = this.total.toFixed(2);
             }
