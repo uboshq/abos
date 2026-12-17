@@ -123,4 +123,10 @@
     @include('service::job.partials.rma')
     @include('service::job.partials.logistics')
     @include('service::job.partials.billing')
+
+    {{-- ⭐ সার্ভিসের ফাঁক ৬ (১৮ ডিসেম্বর ২০২৬) — জমার সময়ের যন্ত্রের ছবি, দাগ-ফাটলের প্রমাণ, মেরামতের পরের ছবি, ব্র্যান্ডের কাগজ
+         (RepairDesk / Zoho FSM-এর "job photos")। ⓘ সাধারণ কাগজের দরজা দিয়েই — বাইট দেখে ধরন, শাখার দেয়াল, কে সরাতে পারেন --}}
+    <div data-job-photos>
+        <x-ui.attachments :document="$job" />
+    </div>
 </x-layouts.app>
