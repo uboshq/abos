@@ -11,4 +11,6 @@ return [
     'thanks' => ':company: জব :no নেওয়ার জন্য ধন্যবাদ। সেবা কেমন লাগল জানান: :link',
     'visit_due' => ':company: চুক্তি :no — আপনার যন্ত্রের নিয়মিত রক্ষণাবেক্ষণ :date তারিখে। সময় ঠিক করতে ফোন করুন।',
     'stage' => ':company: জব :no — আপনার :device এখন: :stage। :link',
+    'booking_received' => ':company: ধন্যবাদ :name, আপনার মেরামতের অনুরোধ পেয়েছি। শিগগির ফোন করব।',
+    'booking_declined' => ':company: দুঃখিত :name, আপনার অনুরোধ নিতে পারছি না: :reason',
 ];

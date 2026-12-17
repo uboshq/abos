@@ -11,4 +11,6 @@ return [
     'thanks' => ':company: thank you for collecting job :no. Tell us how we did: :link',
     'visit_due' => ':company: contract :no — your device maintenance is due on :date. Call us to fix a time.',
     'stage' => ':company: job :no — your :device is now: :stage. :link',
+    'booking_received' => ':company: thank you :name, we got your repair request. We will call you soon.',
+    'booking_declined' => ':company: sorry :name, we cannot take your repair request: :reason',
 ];

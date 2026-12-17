@@ -42,7 +42,10 @@ class JobCard extends Model implements Drillable
     /** ⭐ S6 ধাপ ৪ — জব কোথা থেকে এল: CRM-এর টিকিট ([[JobCardStatusChanged]]) */
     public const FROM_CRM_TICKET = 'crm.ticket';
 
-    public const SOURCES = [self::FROM_CRM_TICKET];
+    /** ⭐ ১৮ ডিসেম্বর — গ্রাহকের অনলাইন অনুরোধ ([[BookingDesk]]) */
+    public const FROM_BOOKING = 'online.booking';
+
+    public const SOURCES = [self::FROM_CRM_TICKET, self::FROM_BOOKING];
 
     // ── জমার ধরন ─────────────────────────────────────────────────────
     public const OWN_REPAIR = 'own_repair';

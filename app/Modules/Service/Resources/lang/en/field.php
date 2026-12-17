@@ -321,4 +321,18 @@ return [
     'signed_by' => 'Signed by',
     'quote_unchanged' => 'Quote unchanged since signing',
     'quote_changed_since' => 'Quote changed after signing',
+    // ⭐ 18 Dec — online requests
+    'book_title' => 'Ask for a repair',
+    'book_lead' => 'Tell us about the device. We will call to fix a time.',
+    'book_button' => 'Send request',
+    'preferred_on' => 'Preferred day',
+    'preferred_slot' => 'Preferred time',
+    'slot_is' => ['morning' => 'Morning', 'afternoon' => 'Afternoon', 'evening' => 'Evening'],
+    'home_visit' => 'Please come to my address',
+    'booking_state_is' => ['new' => 'New', 'accepted' => 'Taken in', 'declined' => 'Declined'],
+    'booking_link' => 'Share this link with customers',
+    'booking_accept' => 'Take in',
+    'booking_decline' => 'Decline',
+    'decline_reason' => 'Reason (the customer sees it)',
+    'requested_at' => 'Sent',
 ];

@@ -321,4 +321,18 @@ return [
     'signed_by' => 'সই করেছেন',
     'quote_unchanged' => 'সইয়ের পরে কোটেশন বদলায়নি',
     'quote_changed_since' => 'সইয়ের পরে কোটেশন বদলেছে',
+    // ⭐ ১৮ ডিসেম্বর — অনলাইনের অনুরোধ
+    'book_title' => 'মেরামতের অনুরোধ',
+    'book_lead' => 'যন্ত্রের কথা লিখুন। সময় ঠিক করতে আমরা ফোন করব।',
+    'book_button' => 'অনুরোধ পাঠান',
+    'preferred_on' => 'পছন্দের দিন',
+    'preferred_slot' => 'পছন্দের সময়',
+    'slot_is' => ['morning' => 'সকাল', 'afternoon' => 'দুপুর', 'evening' => 'সন্ধ্যা'],
+    'home_visit' => 'আমার ঠিকানায় আসুন',
+    'booking_state_is' => ['new' => 'নতুন', 'accepted' => 'নেওয়া হয়েছে', 'declined' => 'নেওয়া হয়নি'],
+    'booking_link' => 'গ্রাহকদের এই লিংক দিন',
+    'booking_accept' => 'জব হিসেবে নিন',
+    'booking_decline' => 'নেব না',
+    'decline_reason' => 'কারণ (গ্রাহক দেখবেন)',
+    'requested_at' => 'পাঠানো',
 ];

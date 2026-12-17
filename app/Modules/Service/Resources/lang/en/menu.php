@@ -24,4 +24,5 @@ return [
     // ⭐ S6
     'trips' => 'Pickups and drops',
     'loaners' => 'Loaner devices',
+    'bookings' => 'Online requests',
 ];
