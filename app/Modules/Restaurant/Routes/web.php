@@ -2,7 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\Restaurant\Http\Controllers\AnalyticsController;
+use App\Modules\Restaurant\Http\Controllers\EquipmentController;
+use App\Modules\Restaurant\Http\Controllers\GuestController;
+use App\Modules\Restaurant\Http\Controllers\HygieneController;
 use App\Modules\Restaurant\Http\Controllers\KitchenBoardController;
+use App\Modules\Restaurant\Http\Controllers\OnlineChannelController;
+use App\Modules\Restaurant\Http\Controllers\RestaurantSettingsController;
 use App\Modules\Restaurant\Http\Controllers\ProductionController;
 use App\Modules\Restaurant\Http\Controllers\RecipeController;
 use App\Modules\Restaurant\Http\Controllers\RestaurantReportController;
@@ -93,6 +99,43 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
      * সরানো মানে রেস্তোরাঁর নিজের একটা রিপোর্ট-দরজা লাগে।
      */
     Route::get('/reports/{slug}', [RestaurantReportController::class, 'show'])->name('report.show');
+
+    /*
+     * ⭐ "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬) — যন্ত্রপাতি, স্বাস্থ্যবিধি, অতিথি, অনলাইন চ্যানেল, বিশ্লেষণ, সেটিংস।
+     * ⓘ কম্বো আর লয়্যালটি নিজের রুট পায়নি — মেনু POS-এর বান্ডেল আর প্রোমোশনের পয়েন্টে যায় (এক ইঞ্জিন)।
+     */
+    Route::prefix('equipment')->name('equipment.')->group(function () {
+        Route::get('/', [EquipmentController::class, 'index'])->name('index');
+        Route::get('/create', [EquipmentController::class, 'create'])->name('create');
+        Route::post('/', [EquipmentController::class, 'store'])->name('store');
+        Route::get('/{equipment}/edit', [EquipmentController::class, 'edit'])->whereNumber('equipment')->name('edit');
+        Route::put('/{equipment}', [EquipmentController::class, 'update'])->whereNumber('equipment')->name('update');
+        Route::post('/{equipment}/serviced', [EquipmentController::class, 'serviced'])->whereNumber('equipment')->name('serviced');
+    });
+
+    Route::get('/hygiene', [HygieneController::class, 'index'])->name('hygiene.index');
+    Route::post('/hygiene', [HygieneController::class, 'store'])->name('hygiene.store');
+
+    Route::prefix('guests')->name('guest.')->group(function () {
+        Route::get('/', [GuestController::class, 'index'])->name('index');
+        Route::get('/create', [GuestController::class, 'create'])->name('create');
+        Route::post('/', [GuestController::class, 'store'])->name('store');
+        Route::get('/{guest}/edit', [GuestController::class, 'edit'])->whereNumber('guest')->name('edit');
+        Route::put('/{guest}', [GuestController::class, 'update'])->whereNumber('guest')->name('update');
+    });
+
+    Route::prefix('online')->name('online.')->group(function () {
+        Route::get('/', [OnlineChannelController::class, 'index'])->name('index');
+        Route::get('/create', [OnlineChannelController::class, 'create'])->name('create');
+        Route::post('/', [OnlineChannelController::class, 'store'])->name('store');
+        Route::get('/{channel}/edit', [OnlineChannelController::class, 'edit'])->whereNumber('channel')->name('edit');
+        Route::put('/{channel}', [OnlineChannelController::class, 'update'])->whereNumber('channel')->name('update');
+    });
+
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+
+    Route::get('/settings', [RestaurantSettingsController::class, 'edit'])->name('settings');
+    Route::put('/settings', [RestaurantSettingsController::class, 'update'])->name('settings.update');
 
     // ⭐ টেবিল ও মেঝে, মেনু কার্ড — "শীঘ্রই" থেকে আসল পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬)
     Route::prefix('tables')->name('table.')->group(function () {
