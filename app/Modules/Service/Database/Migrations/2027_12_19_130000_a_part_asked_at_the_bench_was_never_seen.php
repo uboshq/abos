@@ -15,6 +15,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('svc_job_events', 'part_ask')) {
+            return; // ⓘ আবার চালালে ভাঙে না
+        }
         Schema::table('svc_job_events', function (Blueprint $table) {
             $table->string('part_ask', 120)->nullable();
             $table->unsignedSmallInteger('part_qty')->nullable();
@@ -25,6 +28,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('svc_job_events', 'part_ask')) {
+            return;
+        }
         Schema::table('svc_job_events', function (Blueprint $table) {
             $table->dropColumn(['part_ask', 'part_qty', 'part_done_at', 'part_done_by']);
         });

@@ -15,6 +15,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('svc_job_events', 'for_customer')) {
+            return; // ⓘ আবার চালালে ভাঙে না
+        }
         Schema::table('svc_job_events', function (Blueprint $table) {
             $table->boolean('for_customer')->default(false);
         });
@@ -22,6 +25,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('svc_job_events', 'for_customer')) {
+            return;
+        }
         Schema::table('svc_job_events', function (Blueprint $table) {
             $table->dropColumn('for_customer');
         });
