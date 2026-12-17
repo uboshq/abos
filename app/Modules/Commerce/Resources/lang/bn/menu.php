@@ -35,6 +35,7 @@ return [
     'bundles' => 'কিট',
     'reviews' => 'রিভিউ',
     'trade_people' => 'প্রতিষ্ঠানের লোক (B2B)',
+    'trade_catalogs' => 'প্রতিষ্ঠানের ক্যাটালগ',
     'listing_import' => 'CSV দিয়ে পণ্য তোলা',
     'questions' => 'পণ্যের প্রশ্ন',
     'pages' => 'দোকানের পাতা',

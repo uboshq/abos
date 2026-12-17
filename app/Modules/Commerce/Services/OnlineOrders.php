@@ -86,7 +86,7 @@ final class OnlineOrders
         }
 
         $products = Product::query()->whereIn('id', array_keys($lines))->get()->keyBy('id');
-        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade, (int) $data['customer_id']);
         $soLines = [];
         // ⭐ D5চ — ফ্ল্যাশ সেলের দামে যাওয়া সারি: অর্ডার বসার লেনদেনে একক গোনা ([[FlashSales::claim()]])
         $flashClaims = [];

@@ -81,10 +81,10 @@ final class TradeMembers
     }
 
     /** @param list<array{product_id: int, qty: string}> $lines ক্রেতাকে দেখানো দামে মোট (B2B দাম; অচেনা দামের লাইন বসবেই না) */
-    public function estimate(Storefront $shop, array $lines): string
+    public function estimate(Storefront $shop, array $lines, ?int $customerId = null): string
     {
         $products = Product::query()->whereIn('id', array_map(fn (array $l) => (int) $l['product_id'], $lines))->get();
-        $shelf = $this->shelf->linesFor($shop, $products->all(), null, true);
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, true, $customerId);
         $total = '0';
 
         foreach ($lines as $l) {

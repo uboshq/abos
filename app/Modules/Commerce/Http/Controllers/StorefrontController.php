@@ -106,7 +106,7 @@ final class StorefrontController extends Controller
         $currencies->remember($request, $shop);
 
         // ⭐ গ্যাপ ৮ — খোঁজা, ছাঁকা আর সাজানো (ঠিকানার ?q=&brand=&min=&max=&in_stock=1&sort=); কিট আর সুপারিশ পুরো তাক থেকেই
-        $all = $this->onSale($shop, $trade);
+        $all = $this->onSale($shop, $trade, $buyer?->id);
         $find = $this->finding($request);
 
         return view('commerce::storefront.show', [
@@ -235,7 +235,7 @@ final class StorefrontController extends Controller
         abort_if($page === null, 404);
         $buyer = $this->logins->current($request, $store);
         $trade = $this->tradeBuyers->isTrade($store, $buyer);
-        $shelf = collect($this->onSale($store, $trade))->keyBy(fn (array $l) => (int) $l['product']->id);
+        $shelf = collect($this->onSale($store, $trade, $buyer?->id))->keyBy(fn (array $l) => (int) $l['product']->id);
         $line = $shelf->get((int) $page->product_id);
         abort_if($line === null, 404);
 
@@ -281,8 +281,9 @@ final class StorefrontController extends Controller
     public function compareToggle(Request $request, string $shop, int $product): RedirectResponse
     {
         $store = $this->shop($request);
-        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
-        $onShelf = collect($this->onSale($store, $trade))->contains(fn (array $l) => (int) $l['product']->id === $product);
+        $buyer = $this->logins->current($request, $store);
+        $trade = $this->tradeBuyers->isTrade($store, $buyer);
+        $onShelf = collect($this->onSale($store, $trade, $buyer?->id))->contains(fn (array $l) => (int) $l['product']->id === $product);
         abort_unless($onShelf, 404);
 
         $key = self::COMPARE.$store->id;
@@ -307,8 +308,9 @@ final class StorefrontController extends Controller
     public function compare(Request $request): View
     {
         $store = $this->shop($request);
-        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
-        $shelf = collect($this->onSale($store, $trade))->keyBy(fn (array $l) => (int) $l['product']->id);
+        $buyer = $this->logins->current($request, $store);
+        $trade = $this->tradeBuyers->isTrade($store, $buyer);
+        $shelf = collect($this->onSale($store, $trade, $buyer?->id))->keyBy(fn (array $l) => (int) $l['product']->id);
         // ⓘ তাক থেকে নামানো পণ্য চুপচাপ বাদ
         $lines = collect((array) $request->session()->get(self::COMPARE.$store->id, []))->map(fn ($id) => $shelf->get((int) $id))->filter()->values();
         $ids = $lines->map(fn (array $l) => (int) $l['product']->id)->all();
@@ -331,8 +333,9 @@ final class StorefrontController extends Controller
         abort_if($page === null, 404);
 
         $wanted = array_map('intval', (array) ($page->products ?? []));
-        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
-        $byId = collect($this->onSale($store, $trade))->keyBy(fn (array $l) => (int) $l['product']->id);
+        $buyer = $this->logins->current($request, $store);
+        $trade = $this->tradeBuyers->isTrade($store, $buyer);
+        $byId = collect($this->onSale($store, $trade, $buyer?->id))->keyBy(fn (array $l) => (int) $l['product']->id);
         $items = array_values(array_filter(array_map(fn (int $id) => $byId->get($id), $wanted)));
 
         return view('commerce::storefront.page', [
@@ -397,7 +400,7 @@ final class StorefrontController extends Controller
         // ⓘ কেবল এই দোকানে বিক্রিতে থাকা পণ্য, শুরুর দর পাইকারি তাকের দাম
         $prices = [];
 
-        foreach ($this->onSale($shop, true) as $line) {
+        foreach ($this->onSale($shop, true, $buyer->id) as $line) {
             $prices[(int) $line['product']->id] = (string) $line['rate'];
         }
 
@@ -520,7 +523,7 @@ final class StorefrontController extends Controller
         $members = app(TradeMembers::class);
         $member = $trade ? $members->current($request, $shop, $buyer) : null;
 
-        if ($member !== null && $lines !== [] && $members->needsApproval($member, $total = $members->estimate($shop, $lines))) {
+        if ($member !== null && $lines !== [] && $members->needsApproval($member, $total = $members->estimate($shop, $lines, (int) $member->customer_id))) {
             $data['_source'] = app(SocialEvents::class)->remembered($request, $shop);
             $members->ask($shop, $member, [...$this->orderAttrs($shop, $data, $trade), '_slot' => $data['slot'] ?? null], $lines, $total);
 
@@ -859,11 +862,12 @@ final class StorefrontController extends Controller
         return $name !== null ? trim($name) : null;
     }
 
-    private function onSale(Storefront $shop, bool $trade = false): array
+    private function onSale(Storefront $shop, bool $trade = false, ?int $customerId = null): array
     {
         $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
         $products = Product::query()->with('brandRow')->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
-        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
+        // ⭐ গ্যাপ ১৩ — প্রতিষ্ঠানের নিজের ক্যাটালগ (দাম আর পণ্য) তাকেই ([[TradeCatalogs]])
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade, $trade ? $customerId : null);
         $out = [];
 
         foreach ($products as $product) {

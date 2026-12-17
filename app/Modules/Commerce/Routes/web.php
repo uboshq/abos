@@ -33,6 +33,7 @@ use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
+use App\Modules\Commerce\Http\Controllers\TradeCatalogController;
 use App\Modules\Commerce\Http\Controllers\TradeMemberController;
 use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -177,6 +178,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/trade-people', [TradeMemberController::class, 'index'])->name('trade.index');
     Route::post('/trade-people/{member?}', [TradeMemberController::class, 'save'])->whereNumber('member')->name('trade.save');
     Route::delete('/trade-people/{member}', [TradeMemberController::class, 'destroy'])->whereNumber('member')->name('trade.destroy');
+    // ⭐ গ্যাপ ১৩ — প্রতিষ্ঠানের নিজের ক্যাটালগ (দামের তালিকা আর বাছা পণ্য)
+    Route::get('/trade-catalogs', [TradeCatalogController::class, 'index'])->name('trade_catalog.index');
+    Route::post('/trade-catalogs', [TradeCatalogController::class, 'store'])->name('trade_catalog.store');
+    Route::delete('/trade-catalogs/{catalog}', [TradeCatalogController::class, 'destroy'])->whereNumber('catalog')->name('trade_catalog.destroy');
     Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
     Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');

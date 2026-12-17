@@ -42,13 +42,20 @@ final class ShopShelf
      * @param  iterable<Product>  $products
      * @return array<int, ShelfLine>
      */
-    public function linesFor(Storefront $shop, iterable $products, ?DateTimeInterface $at = null, bool $trade = false): array
+    public function linesFor(Storefront $shop, iterable $products, ?DateTimeInterface $at = null, bool $trade = false, ?int $customerId = null): array
     {
         $at ??= now();
         $byId = [];
 
         foreach ($products as $product) {
             $byId[(int) $product->id] = $product;
+        }
+
+        // ⭐ গ্যাপ ১৩ — প্রতিষ্ঠানের নিজের ক্যাটালগ: "কেবল বাছা পণ্য" হলে বাকিগুলো তাকে নেই (অর্ডারেও নয়) ([[TradeCatalogs]])
+        $catalog = $trade ? app(TradeCatalogs::class)->for($shop, $customerId) : null;
+
+        if ($catalog !== null && $catalog->only_listed) {
+            $byId = array_intersect_key($byId, array_flip(app(TradeCatalogs::class)->productIds($catalog)));
         }
 
         if ($byId === []) {
@@ -71,6 +78,11 @@ final class ShopShelf
         // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার পাইকারি দাম; তালিকায় না থাকা পণ্য দোকানের সাধারণ দামে ([[TradeBuyers]])
         if ($trade && $shop->trade_price_list_id !== null) {
             $prices = $this->pricesFor((int) $shop->trade_price_list_id, $byId, $at) + $prices;
+        }
+
+        // ⭐ গ্যাপ ১৩ — প্রতিষ্ঠানের নিজের দামের তালিকা সবার আগে; তাতে না থাকা পণ্য আগের দামে
+        if ($catalog !== null && $catalog->price_list_id !== null) {
+            $prices = $this->pricesFor((int) $catalog->price_list_id, $byId, $at) + $prices;
         }
 
         // ⭐ D5চ — সই হওয়া, সময়ের ভেতরের ফ্ল্যাশ সেল: তাকের দাম আর সেলের দামের কমটা; তাকের দাম না থাকলে সেলও নয়
