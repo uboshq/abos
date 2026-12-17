@@ -163,4 +163,5 @@ return [
     'shift_note_saved' => 'Handover note saved.',
     'shift_note_read' => 'Marked as read.',
     'ewaste_saved' => 'E-waste lot written down.',
+    'insurance_saved' => 'Insurance claim saved.',
 ];

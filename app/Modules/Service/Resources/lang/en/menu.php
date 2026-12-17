@@ -45,4 +45,5 @@ return [
     'tools' => 'Tools',
     'shift_notes' => 'Shift handover',
     'ewaste' => 'E-waste',
+    'insurance' => 'Insurance claims',
 ];

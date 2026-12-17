@@ -108,6 +108,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/part-quotes', [\App\Modules\Service\Http\Controllers\PartQuoteController::class, 'store'])->whereNumber('job')->name('part_quote'); // ⭐ ফাঁক ১৪২
         Route::post('/{job}/part-quotes/{quote}/choose', [\App\Modules\Service\Http\Controllers\PartQuoteController::class, 'choose'])->whereNumber('job')->whereNumber('quote')->name('part_quote.choose');
         Route::post('/{job}/remote', [JobActionController::class, 'remote'])->whereNumber('job')->name('remote'); // ⭐ ফাঁক ১৫০
+        Route::post('/{job}/insurance', [\App\Modules\Service\Http\Controllers\InsuranceClaimController::class, 'save'])->whereNumber('job')->name('insurance'); // ⭐ ফাঁক ১৫৮
         Route::post('/{job}/battery', [JobActionController::class, 'battery'])->whereNumber('job')->name('battery'); // ⭐ ফাঁক ১৩৮
         Route::post('/{job}/seal', [JobActionController::class, 'seal'])->whereNumber('job')->name('seal'); // ⭐ ফাঁক ১৩৬
         Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪
@@ -257,6 +258,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/', [\App\Modules\Service\Http\Controllers\ShiftNoteController::class, 'store'])->name('store');
         Route::post('/{note}/read', [\App\Modules\Service\Http\Controllers\ShiftNoteController::class, 'read'])->whereNumber('note')->name('read');
     });
+
+    // ⭐ ফাঁক ১৫৮ — বিমা দাবির তালিকা
+    Route::get('/insurance-claims', [\App\Modules\Service\Http\Controllers\InsuranceClaimController::class, 'index'])->name('insurance.index');
 
     // ⭐ ফাঁক ১৫৬ — ই-বর্জ্যের খাতা
     Route::get('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'index'])->name('ewaste.index');
