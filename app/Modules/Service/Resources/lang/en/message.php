@@ -126,4 +126,10 @@ return [
     'blocked_added' => ':code added to the blocked list.',
     'blocked_removed' => ':code removed from the blocked list.',
     'exchanged' => 'Exchange unit given from stock.',
+    // ⭐ Gap 109
+    'package_saved' => 'Package saved.',
+    'package_sold' => 'Package :no sold and in use.',
+    'package_waits' => 'Package :no waits for the discount signature — take the money once it is signed.',
+    'package_used' => 'The line is paid by the package.',
+    'package_unused' => 'The package use is undone.',
 ];

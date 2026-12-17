@@ -36,4 +36,5 @@ return [
     'timesheet' => 'টাইমশিট',
     'recalls' => 'রিকল SMS',
     'blocked' => 'আটকানো যন্ত্র',
+    'packages' => 'সার্ভিস প্যাকেজ',
 ];

@@ -113,6 +113,11 @@ Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
 
+// ⭐ সার্ভিসের ফাঁক ১০৯ — মেয়াদ পেরোনো প্যাকেজের বাকি দায় আয়ে
+Schedule::command('service:packages-expire')
+    ->dailyAt('00:20')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১০৩ — চুক্তি শেষের আগে নবায়নের SMS
 Schedule::command('service:contracts-ending')
     ->dailyAt('10:10')

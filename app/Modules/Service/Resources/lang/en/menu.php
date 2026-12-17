@@ -36,4 +36,5 @@ return [
     'timesheet' => 'Timesheet',
     'recalls' => 'Recall SMS',
     'blocked' => 'Blocked devices',
+    'packages' => 'Service packages',
 ];

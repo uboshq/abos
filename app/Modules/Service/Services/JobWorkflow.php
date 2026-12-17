@@ -158,8 +158,15 @@ final class JobWorkflow
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages(['technician_id' => __('service::validation.job_closed')]);
             }
-            $this->stopClock($locked);
+            // ⓘ abos-64 (১০৭) — হাতবদলে কেবল মূলের ঘড়ি থামে; সহকারীরা কাজ চালিয়ে যান
+            $this->stopLead($locked);
             $changed = (int) $locked->technician_id !== (int) $technician->id;
+            // ⭐ abos-64 (১০৭) — নতুন মূল আগে সহকারী থাকলে তাঁর সারি থামিয়ে মোছা (নইলে দুই ঘড়ি, দুবার গোনা)
+            $wasHelper = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->where('technician_id', $technician->id)->first();
+            if ($wasHelper !== null) {
+                $this->stopHelper($locked, $wasHelper);
+                $wasHelper->delete();
+            }
             $locked->technician_id = $technician->id;
             if ($locked->status === JobCard::RECEIVED) {
                 $this->record($locked, JobCard::DIAGNOSING, __($auto ? 'service::message.assigned_auto' : 'service::message.assigned', ['name' => $technician->name()]));
@@ -523,9 +530,13 @@ final class JobWorkflow
                 if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true)) {
                     throw ValidationException::withMessages(['clock' => __('service::validation.clock_wrong_stage')]);
                 }
+                if ($locked->work_started_at === null && $locked->technician_id !== null) {
+                    $this->mustBeFree((int) $locked->technician_id);
+                }
                 $locked->work_started_at ??= Carbon::now();
             } else {
-                $this->stopClock($locked);
+                // ⭐ abos-64 (১০৭) — মূলের নিজের থামায় সহকারীর ঘড়ি চলে (থামে কেবল ধাপ বদলালে বা কাজ বন্ধ হলে)
+                $this->stopLead($locked);
             }
             $locked->save();
 
@@ -544,7 +555,9 @@ final class JobWorkflow
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->where('technician_id', $technicianId)->first();
             if ($add) {
-                $tech = \App\Modules\Service\Models\Technician::query()->where('is_active', true)->find($technicianId);
+                // ⭐ abos-64 (১০৭) — কেবল এই কাজের শাখার (বা সব শাখার) টেকনিশিয়ান
+                $tech = \App\Modules\Service\Models\Technician::query()->where('is_active', true)
+                    ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', (int) $locked->branch_id))->find($technicianId);
                 if ($tech === null || (int) $locked->technician_id === $technicianId || ! $locked->isOpen()
                     || \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->count() >= 5) {
                     throw ValidationException::withMessages(['helper' => __('service::validation.helper_not_allowed')]);
@@ -572,6 +585,9 @@ final class JobWorkflow
                 if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true)) {
                     throw ValidationException::withMessages(['clock' => __('service::validation.clock_wrong_stage')]);
                 }
+                if ($row->work_started_at === null) {
+                    $this->mustBeFree((int) $row->technician_id);
+                }
                 $row->work_started_at ??= Carbon::now();
                 $row->save();
             } else {
@@ -598,12 +614,33 @@ final class JobWorkflow
         $row->save();
     }
 
+    /**
+     * ⭐ abos-64 (১০৭) — একজনের একসাথে একটাই চলা ঘড়ি, মূল আর সহকারী মিলিয়ে, সব কাজ জুড়ে (নইলে এক ঘণ্টা তিন কাজে তিন ঘণ্টা)।
+     *   টেকনিশিয়ানের সারি লক করে দেখা, যাতে দুই কাজে প্রায় একসাথে চালু দুটোই না পেরোয়। ⛔ লেনদেনের ভেতরে ডাকতে হবে।
+     */
+    private function mustBeFree(int $technicianId): void
+    {
+        Technician::query()->lockForUpdate()->find($technicianId);
+        $busy = JobCard::query()->where('technician_id', $technicianId)->whereNotNull('work_started_at')->exists()
+            || \App\Modules\Service\Models\JobHelper::query()->where('technician_id', $technicianId)->whereNotNull('work_started_at')->exists();
+        if ($busy) {
+            throw ValidationException::withMessages(['clock' => __('service::validation.clock_elsewhere')]);
+        }
+    }
+
+    /** ⓘ ধাপ বদল, কাজ বন্ধ বা শাখা বদল — সহকারীদের ঘড়ি আর মূলের ঘড়ি দুটোই থামে */
     private function stopClock(JobCard $job): void
     {
         // ⭐ ফাঁক ১০৭ — ধাপ বদলালে সহকারীদের ঘড়িও থামে
         foreach (\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->whereNotNull('work_started_at')->get() as $row) {
             $this->stopHelper($job, $row);
         }
+        $this->stopLead($job);
+    }
+
+    /** ⓘ কেবল মূল টেকনিশিয়ানের ঘড়ি থামা (নিজের থামা বা হাতবদল) */
+    private function stopLead(JobCard $job): void
+    {
         if ($job->work_started_at !== null) {
             $now = Carbon::now();
             $minutes = max(0, (int) $job->work_started_at->diffInMinutes($now));
@@ -850,6 +887,8 @@ final class JobWorkflow
             $note = mb_substr(__('service::message.transferred', ['from' => $from, 'to' => $to]).' — '.trim($reason), 0, 300);
 
             $this->stopClock($locked);
+            // ⭐ abos-64 (১০৭) — সহকারীরা পুরোনো শাখার; নতুন শাখায় যান না (ঘড়ি আগেই থেমেছে, মিনিট থাকে)
+            \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->delete();
             $this->parts->release($locked);
             JobEvent::query()->create([
                 'job_card_id' => $locked->id, 'from_state' => $locked->status, 'to_state' => $locked->status, 'note' => $note,
