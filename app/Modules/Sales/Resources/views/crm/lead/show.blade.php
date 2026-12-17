@@ -139,5 +139,10 @@
                 </form>
             </section>
         @endif
+
+        {{-- ⓘ CRM-এর অংশ (স্কোর, একই লিড) — CRM-এর নিজের ফাইলে; CRM বন্ধ থাকলে রুট নেই, কিছু আঁকা হয় না --}}
+        @if (\Illuminate\Support\Facades\Route::has('crm.lead.merge') && app(\App\Modules\Crm\Support\ModulesOn::class)->on('crm'))
+            @include('crm::lead.panel', ['lead' => $lead])
+        @endif
     </div>
 </x-layouts.app>

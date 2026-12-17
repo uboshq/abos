@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
+use App\Modules\Crm\Http\Controllers\LeadCrmController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{ticket}/change', [TicketController::class, 'change'])->whereNumber('ticket')->name('change');
         Route::post('/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('assign');
     });
+
+    /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    Route::post('/leads/{lead}/merge/{other}', [LeadCrmController::class, 'merge'])->whereNumber(['lead', 'other'])->name('lead.merge');
+    Route::post('/leads/{lead}/dismiss/{other}', [LeadCrmController::class, 'dismiss'])->whereNumber(['lead', 'other'])->name('lead.dismiss');
 
     /* ⓘ সেবা-চুক্তির CRM শর্ত — `{contract}` Service-এর চুক্তির id */
     Route::get('/contracts/{contract}/terms', [ContractTermsController::class, 'edit'])->whereNumber('contract')->name('contract.terms');
