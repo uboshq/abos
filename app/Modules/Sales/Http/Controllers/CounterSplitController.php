@@ -26,6 +26,9 @@ final class CounterSplitController extends Controller
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        return response()->json($split->preview(array_values($data['lines'] ?? [])));
+        $lines = array_values($data['lines'] ?? []);
+
+        // ⓘ সুইচ বন্ধ: ভাগ নয়, কেবল করযোগ্য মূল্য আর ভ্যাট (নমুনা v2 s1-এর ডানের ঘর) — `groups` ফাঁকা
+        return response()->json($split->preview($lines) ?? $split->taxes($lines));
     }
 }

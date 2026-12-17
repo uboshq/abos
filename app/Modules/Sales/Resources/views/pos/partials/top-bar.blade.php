@@ -104,7 +104,7 @@
                     <span>{{ __('sales::counter.me_theme') }}</span>
                     <span class="pos-me-seg" role="group" aria-label="{{ __('sales::counter.me_theme') }}">
                         @foreach (['light', 'dark'] as $mode)
-                            <button type="submit" name="theme" value="{{ $mode }}" aria-pressed="{{ $meTheme === $mode ? 'true' : 'false' }}">{{ __('core.appearance.'.$mode) }}</button>
+                            <button type="submit" name="theme" value="{{ $mode }}" aria-pressed="{{ $meTheme === $mode ? 'true' : 'false' }}"><x-ui.icon :name="$mode === 'light' ? 'sun' : 'moon'" :size="16" /> {{ __('core.appearance.'.$mode) }}</button>
                         @endforeach
                     </span>
                 </form>
