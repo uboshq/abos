@@ -10,6 +10,12 @@
         <a data-timesheet-export class="text-sm text-(--color-link) hover:underline" href="{{ route('service.report.timesheet.export', ['week' => $sheet['from']->toDateString()]) }}">{{ __('service::field.ts_export') }}</a>
     </form>
 
+    {{-- ⭐ ফাঁক ১১৭ — মাসের বেতন-পাতা (CSV) --}}
+    <form method="GET" action="{{ route('service.report.paysheet.export') }}" class="mb-4 flex flex-wrap items-end gap-2" data-paysheet>
+        <div class="w-44"><x-ui.field name="month" type="month" :label="__('service::field.paysheet_month')" :value="$sheet['from']->format('Y-m')" :max="today()->format('Y-m')" /></div>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.paysheet_export') }}</x-ui.button>
+    </form>
+
     <section data-boxed data-timesheet class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <table class="w-full text-sm">
             <thead>

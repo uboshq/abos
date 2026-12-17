@@ -813,4 +813,6 @@ return [
     'wipe_statement' => 'The data on this device was erased by the method above, following NIST SP 800-88, and checked as shown. No customer data was copied or kept.',
     'quote_versions' => 'Quote versions',
     'quote_version_n' => 'Version :n',
+    'paysheet_month' => 'Pay sheet month',
+    'paysheet_export' => 'Monthly pay sheet (Excel)',
 ];

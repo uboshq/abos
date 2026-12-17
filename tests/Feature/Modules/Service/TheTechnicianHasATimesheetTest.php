@@ -68,6 +68,29 @@ final class TheTechnicianHasATimesheetTest extends TestCase
         $this->assertStringContainsString('3.50', $csv->streamedContent());
     }
 
+    /** ⭐ ফাঁক ১১৭ — মাসের বেতন-পাতা: মাসের ভেতরের মিনিটটুকুই; মাস পেরোনো পালা ভাগ হয়; CSV নামে; ভবিষ্যতের মাস নয় */
+    public function test_the_month_pay_sheet_counts_only_its_own_month(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $tech = Technician::query()->create(['branch_id' => $this->here, 'user_id' => $owner->id, 'is_active' => true]);
+        $a = $this->job();
+        $this->workSession($a, $tech, '2026-11-14 10:00', 90);
+        $this->workSession($a, $tech, '2026-11-30 09:00', 30);
+        $this->workSession($a, $tech, '2026-10-31 22:00', 240); // ⓘ ২ ঘণ্টা অক্টোবরে, ২ ঘণ্টা নভেম্বরে
+        $this->workSession($a, $tech, '2026-12-01 09:00', 600); // ⓘ পরের মাস — গোনা নয়
+
+        $m = app(Timesheet::class)->month(Carbon::parse('2026-11-17'));
+        $row = $m['rows']->firstWhere('technician', $tech->fresh()->name());
+        $this->assertNotNull($row);
+        $this->assertSame(240, $row['minutes'], '⛔ মাসের বাইরের মিনিট বেতন-পাতায় এলো।');
+
+        $csv = $this->actingAs($owner)->get(route('service.report.paysheet.export', ['month' => '2026-11']));
+        $csv->assertOk();
+        $this->assertStringContainsString('4.00', $csv->streamedContent());
+        $this->actingAs($owner)->get(route('service.report.paysheet.export', ['month' => now()->addMonths(2)->format('Y-m')]))->assertStatus(422);
+        $this->actingAs($owner)->get(route('service.report.timesheet', ['week' => '2026-11-17']))->assertOk()->assertSee('data-paysheet', false);
+    }
+
     private function workSession(JobCard $job, Technician $tech, string $at, int $minutes): void
     {
         WorkSession::query()->create(['job_card_id' => $job->id, 'technician_id' => $tech->id,

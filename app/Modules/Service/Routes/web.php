@@ -204,6 +204,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ ফাঁক ১০৬ — টেকনিশিয়ানের টাইমশিট আর তার CSV
     Route::get('/reports/timesheet', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'index'])->name('report.timesheet');
     Route::get('/reports/timesheet/export', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'export'])->name('report.timesheet.export');
+    Route::get('/reports/paysheet/export', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'paysheet'])->name('report.paysheet.export'); // ⭐ ফাঁক ১১৭
     // ⭐ ফাঁক ৯৯ — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত
     Route::get('/reports/csat', [\App\Modules\Service\Http\Controllers\CsatController::class, 'index'])->name('report.csat');
     Route::post('/csat/{job}/follow', [\App\Modules\Service\Http\Controllers\CsatController::class, 'follow'])->whereNumber('job')->name('csat.follow');

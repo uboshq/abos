@@ -91,7 +91,7 @@ final class ServiceReports
      *   প্রণোদনা = সেই মজুরির `service.incentive_percent`%। ⛔ যে কাজ ৩০ দিনে আবার ফিরেছে তার মজুরি প্রণোদনায় নয় (শিল্পের সাধারণ নিয়ম)।
      *   ⓘ এটা রিপোর্ট — বেতনে বা খাতায় কিছু লেখে না।
      *
-     * @return Collection<int, array{technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float, labour: string, incentive: string}>
+     * @return Collection<int, array{technician_id: int, technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float, labour: string, incentive: string}>
      */
     public function technicians(Carbon $from, Carbon $to): Collection
     {
@@ -104,6 +104,7 @@ final class ServiceReports
         $comebacks = $this->comebackIds($from, $to);
 
         return $jobs->groupBy('technician_id')->map(fn (Collection $g) => [
+            'technician_id' => (int) $g->first()->technician_id, // ⭐ ফাঁক ১১৭ — মাসের বেতন-পাতা নাম নয়, এটা ধরে মেলায়
             'technician' => $g->first()->technician?->name() ?? '—',
             'done' => $g->count(),
             'minutes' => (int) $g->sum('work_minutes'),

@@ -49,6 +49,29 @@ final class TimesheetController extends Controller implements HasMiddleware
         }, 'service-timesheet-'.$data['from']->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /** ⭐ ফাঁক ১১৭ — মাসের বেতন-পাতা, CSV (Excel খোলে); ?month=YYYY-MM */
+    public function paysheet(Request $request, Timesheet $sheet): StreamedResponse
+    {
+        $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = $request->filled('month') ? Carbon::createFromFormat('Y-m-d', $request->query('month').'-01') : Carbon::today();
+        abort_if($month->copy()->startOfMonth()->isAfter(Carbon::today()), 422);
+        $data = $sheet->month($month);
+        app(\App\Core\Services\ExportJournal::class)->wrote($data['rows']->count());
+
+        return response()->streamDownload(function () use ($data): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [__('service::field.technician'), __('service::field.ts_hours'), __('service::field.rep_done'), __('service::field.rep_comeback'),
+                __('service::field.rep_labour'), __('service::field.rep_incentive')]);
+            foreach ($data['rows'] as $r) {
+                $tech = preg_match('/^[=+\-@\t\r]/', ltrim($r['technician'], ' ')) === 1 ? "'".$r['technician'] : $r['technician'];
+                fputcsv($out, [$tech, self::hours($r['minutes']), (string) $r['done'], (string) $r['comebacks'],
+                    bcadd($r['labour'], '0', 2), bcadd($r['incentive'], '0', 2)]);
+            }
+            fclose($out);
+        }, 'service-paysheet-'.$data['from']->format('Y-m').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     /** ঘণ্টা, দুই দশমিক (মিনিট ÷ ৬০) */
     public static function hours(int $minutes): string
     {

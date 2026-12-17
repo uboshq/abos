@@ -77,6 +77,39 @@ final class Timesheet
     }
 
     /**
+     * ⭐ ফাঁক ১১৭ — মাসের বেতন-পাতা: প্রতি টেকনিশিয়ানের ঘড়ির ঘণ্টা (সহকারী হিসেবেও; মাসের ভেতরের অংশটুকু), হাতে দেওয়া কাজ,
+     *   ফেরত আসা কাজ, আদায় হওয়া মজুরি আর প্রণোদনা ([[ServiceReports::technicians()]]-এর একই নিয়ম)। ⓘ রিপোর্ট — বেতনে বা খাতায় কিছু লেখে না।
+     *
+     * @return array{from: Carbon, to: Carbon, rows: Collection<int, array{technician: string, minutes: int, done: int, comebacks: int, labour: string, incentive: string}>}
+     */
+    public function month(Carbon $any): array
+    {
+        $from = $any->copy()->startOfMonth()->startOfDay();
+        $to = $any->copy()->endOfMonth()->endOfDay();
+        $minutes = [];
+        foreach ($this->sessions($from, $to) as $s) {
+            foreach (self::byDay($s) as $day => $m) {
+                if ($day >= $from->toDateString() && $day <= $to->toDateString()) {
+                    $minutes[(int) $s->technician_id] = ($minutes[(int) $s->technician_id] ?? 0) + $m;
+                }
+            }
+        }
+        $work = app(ServiceReports::class)->technicians($from, $to)->keyBy('technician_id');
+        $names = Technician::query()->with('user')->get()->keyBy('id');
+        $rows = collect(array_unique([...array_keys($minutes), ...$work->keys()->map(fn ($k) => (int) $k)->all()]))
+            ->map(fn (int $id): array => [
+                'technician' => (string) ($names->get($id)?->name() ?? '—'),
+                'minutes' => $minutes[$id] ?? 0,
+                'done' => (int) ($work->get($id)['done'] ?? 0),
+                'comebacks' => (int) ($work->get($id)['comebacks'] ?? 0),
+                'labour' => (string) ($work->get($id)['labour'] ?? '0'),
+                'incentive' => (string) ($work->get($id)['incentive'] ?? '0'),
+            ])->sortBy('technician')->values();
+
+        return ['from' => $from, 'to' => $to, 'rows' => $rows];
+    }
+
+    /**
      * এক পালার মিনিট দিনে দিনে — ঘড়ির সময়ের অনুপাতে, শেষ দিনে বাকিটা (মোট মিনিট মেলে)।
      *
      * @return array<string, int> তারিখ => মিনিট
