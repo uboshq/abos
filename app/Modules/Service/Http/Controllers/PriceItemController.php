@@ -90,6 +90,7 @@ class PriceItemController extends Controller implements HasMiddleware
             'commission' => ['nullable', 'numeric', 'min:0', 'lte:labour_price'], // ⭐ ফাঁক ৮৪ — মজুরির বেশি নয়
             'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'steps' => ['nullable', 'string', 'max:4000'],
+            'kit' => ['nullable', 'string', 'max:2000'], // ⭐ ফাঁক ৯৪ — প্রতি লাইনে "কোড সংখ্যা"
             'is_active' => ['nullable', 'boolean'],
         ]);
 
@@ -104,6 +105,24 @@ class PriceItemController extends Controller implements HasMiddleware
             $partId = $part->id;
         }
         unset($data['part_code']);
+
+        // ⭐ ফাঁক ৯৪ — কিট: প্রতি লাইনে "কোড সংখ্যা" (সংখ্যা না দিলে ১); অচেনা বা সেবা-পণ্য হলে কোন লাইন তা বলে থামা
+        $kit = [];
+        foreach (preg_split('/\R+/', trim((string) ($data['kit'] ?? ''))) ?: [] as $n => $row) {
+            $row = trim($row);
+            if ($row === '') {
+                continue;
+            }
+            $bits = preg_split('/\s+/', $row) ?: [];
+            $qty = count($bits) > 1 && is_numeric(end($bits)) ? (string) array_pop($bits) : '1';
+            $kitCode = implode(' ', $bits);
+            $product = Product::query()->where('code', $kitCode)->orWhere('barcode', $kitCode)->first();
+            if ($product === null || $product->isService() || bccomp($qty, '0', 4) <= 0 || bccomp($qty, '999', 4) > 0) {
+                throw ValidationException::withMessages(['kit' => __('service::validation.kit_line_bad', ['line' => $n + 1, 'code' => $kitCode])]);
+            }
+            $kit[] = ['product_id' => $product->id, 'qty' => bcadd($qty, '0', 4)];
+        }
+        $data['kit'] = $kit === [] ? null : array_slice($kit, 0, 20);
 
         foreach (['brand', 'model', 'fault', 'steps'] as $k) {
             $data[$k] = isset($data[$k]) && trim((string) $data[$k]) !== '' ? trim((string) $data[$k]) : null;
