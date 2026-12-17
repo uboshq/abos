@@ -604,6 +604,41 @@
         @endif
         @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)
             && $job->lines->contains(fn ($l) => $l->kind === 'part' && $l->product_id !== null))
+            {{-- ⭐ ফাঁক ১৪২ — সরবরাহকারীদের দর; বাছাটা বিশেষ অর্ডারে যায় --}}
+            @php($partQuotes = \App\Modules\Service\Models\PartQuote::query()->with(['product', 'supplier'])->where('job_card_id', $job->id)->orderBy('product_id')->orderBy('rate')->get())
+            <div class="mt-3" data-part-quotes>
+                <p class="text-sm font-medium">{{ __('service::field.part_quotes') }}</p>
+                @foreach ($partQuotes as $pq)
+                    <div class="flex flex-wrap items-center gap-2 py-1 text-sm" data-part-quote="{{ $pq->id }}">
+                        <span>{{ $pq->product?->name() }}</span> · <span>{{ $pq->supplier?->name() }}</span>
+                        · <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $pq->rate) }}</b>
+                        @if ($pq->lead_days !== null) · {{ __('service::field.lead_days_is', ['n' => $pq->lead_days]) }} @endif
+                        @if ($pq->note) · <span class="text-(--color-ink-muted)">{{ $pq->note }}</span> @endif
+                        @if ($pq->chosen)
+                            <x-ui.badge tone="success">{{ __('service::field.part_quote_chosen') }}</x-ui.badge>
+                        @else
+                            @can('update', $job)
+                                <form method="POST" action="{{ route('service.job.part_quote.choose', ['job' => $job->id, 'quote' => $pq->id]) }}">
+                                    @csrf
+                                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.part_quote_choose') }}</x-ui.button>
+                                </form>
+                            @endcan
+                        @endif
+                    </div>
+                @endforeach
+                @can('update', $job)
+                    <form method="POST" action="{{ route('service.job.part_quote', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-6" data-part-quote-form>
+                        @csrf
+                        <x-ui.select name="product_id" :label="__('service::field.part')" required
+                            :options="$job->lines->filter(fn ($l) => $l->kind === 'part' && $l->product_id !== null)->mapWithKeys(fn ($l) => [$l->product_id => $l->description])->all()" />
+                        <x-ui.field name="supplier_code" :label="__('service::field.supplier_code')" required />
+                        <x-ui.field name="rate" :label="__('service::field.rate')" numeric required />
+                        <x-ui.field type="number" name="lead_days" :label="__('service::field.lead_days')" min="0" max="365" />
+                        <x-ui.field name="note" id="part_quote_note" :label="__('service::field.note')" />
+                        <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.part_quote_add') }}</x-ui.button></div>
+                    </form>
+                @endcan
+            </div>
             @can('update', $job)
                 @can('purchase.requisition.create')
                     <form method="POST" action="{{ route('service.job.special_order', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2">

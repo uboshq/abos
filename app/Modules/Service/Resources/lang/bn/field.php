@@ -900,4 +900,12 @@ return [
     'battery_save' => 'ব্যাটারির মাপ রাখুন',
     'before' => 'আগে',
     'after' => 'পরে',
+    'part_quotes' => 'যন্ত্রাংশে সরবরাহকারীদের দর',
+    'part_quote_chosen' => 'বাছা',
+    'part_quote_choose' => 'বাছুন',
+    'part_quote_add' => 'দর যোগ',
+    'supplier_code' => 'সরবরাহকারীর কোড',
+    'lead_days' => 'আসতে কত দিন',
+    'lead_days_is' => ':n দিন',
+    'rate' => 'দর',
 ];

@@ -184,7 +184,11 @@ final class JobParts
             }
             $lines = [];
             foreach ($this->missing($locked) as $productId => $qty) {
-                $lines[] = ['product_id' => $productId, 'qty' => $qty, 'narration' => $locked->document_no];
+                // ⭐ ফাঁক ১৪২ — বাছা দর থাকলে আনুমানিক দর আর সরবরাহকারীর নাম চাহিদায়
+                $chosen = \App\Modules\Service\Models\PartQuote::query()->with('supplier')->where('job_card_id', $locked->id)
+                    ->where('product_id', $productId)->where('chosen', true)->first();
+                $lines[] = ['product_id' => $productId, 'qty' => $qty, 'estimated_rate' => $chosen?->rate,
+                    'narration' => mb_substr($locked->document_no.($chosen?->supplier ? ' · '.$chosen->supplier->name() : ''), 0, 250)];
             }
             if ($lines === []) {
                 throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_nothing')]);

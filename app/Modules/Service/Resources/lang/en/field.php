@@ -900,4 +900,12 @@ return [
     'battery_save' => 'Save battery reading',
     'before' => 'before',
     'after' => 'after',
+    'part_quotes' => 'Supplier quotes for parts',
+    'part_quote_chosen' => 'Chosen',
+    'part_quote_choose' => 'Choose',
+    'part_quote_add' => 'Add quote',
+    'supplier_code' => 'Supplier code',
+    'lead_days' => 'Days to arrive',
+    'lead_days_is' => ':n days',
+    'rate' => 'Price',
 ];
