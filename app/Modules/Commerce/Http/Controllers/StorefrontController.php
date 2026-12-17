@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\BuyerAddress;
+use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
-use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\TradeBuyers;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,39 +43,71 @@ final class StorefrontController extends Controller
         private readonly OnlineOrders $orders,
         private readonly WebBuyers $buyers,
         private readonly OnlinePayments $payments,
+        private readonly BuyerLogins $logins,
+        private readonly TradeBuyers $tradeBuyers,
         private readonly OnlineReturns $returns,
     ) {}
 
     public function show(Request $request): View
     {
         $shop = $this->shop($request);
+        // ⭐ D5খ — লগইন করা ক্রেতা; D5গ — প্রাতিষ্ঠানিক হলে পাইকারি দাম আর বাকিতে অর্ডার
+        $buyer = $this->logins->current($request, $shop);
+        $trade = $this->tradeBuyers->isTrade($shop, $buyer);
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
-            'lines' => $this->onSale($shop),
+            'lines' => $this->onSale($shop, $trade),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
             // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
-            'payModes' => $this->payModes(),
-            // ⭐ D5খ — লগইন করা ক্রেতার নাম, ফোন আর মূল ঠিকানা আগে থেকে বসানো (বদলানো যায়)
-            'buyer' => $buyer = app(\App\Modules\Commerce\Services\BuyerLogins::class)->current($request, $shop),
-            'savedAddress' => $buyer === null ? null : \App\Modules\Commerce\Models\BuyerAddress::query()->where('customer_id', $buyer->id)
+            'payModes' => $this->payModes($trade),
+            'buyer' => $buyer,
+            'trade' => $trade,
+            // ⓘ নাম, ফোন আর মূল ঠিকানা আগে থেকে বসানো (বদলানো যায়)
+            'savedAddress' => $buyer === null ? null : BuyerAddress::query()->where('customer_id', $buyer->id)
                 ->orderByDesc('is_default')->orderBy('id')->first(),
+            // ⭐ D5গ — আগের অর্ডার আবার: নিজের অর্ডারের পরিমাণ বসানো (দাম আজকের)
+            'prefill' => $this->reorder($request, $shop, $buyer),
             // ⭐ D4 — জোন আর চার্জ, এলাকার ঘরের নিচে দেখানোর জন্য (চার্জ অর্ডারে বসে সার্ভারের হিসাবে)
-            'zones' => \App\Modules\Commerce\Models\DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
+            'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
         ]);
     }
 
     /** @return list<string> */
-    private function payModes(): array
+    private function payModes(bool $trade = false): array
     {
         $online = PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->exists();
+        $modes = $online ? [OnlineOrder::PREPAID, OnlineOrder::COD] : [OnlineOrder::COD];
 
-        return $online ? [OnlineOrder::PREPAID, OnlineOrder::COD] : [OnlineOrder::COD];
+        // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার বাকিতে অর্ডার (সীমা বিক্রয়ের নিজের নিয়মে)
+        return $trade ? [OnlineOrder::ON_ACCOUNT, ...$modes] : $modes;
+    }
+
+    /** @return array<int, string> product_id => qty */
+    private function reorder(Request $request, Storefront $shop, ?Customer $buyer): array
+    {
+        $id = (int) $request->query('reorder', '0');
+
+        if ($buyer === null || $id <= 0) {
+            return [];
+        }
+
+        // ⛔ কেবল নিজের, এই দোকানের অর্ডার — অন্যেরটা চুপচাপ খালি
+        $order = OnlineOrder::query()->with('salesOrder.lines')->whereKey($id)->where('storefront_id', $shop->id)->where('customer_id', $buyer->id)->first();
+        $out = [];
+
+        foreach ($order?->salesOrder?->lines ?? [] as $line) {
+            $out[(int) $line->product_id] = rtrim(rtrim((string) $line->ordered_qty, '0'), '.');
+        }
+
+        return $out;
     }
 
     public function checkout(Request $request): RedirectResponse
     {
         $shop = $this->shop($request);
+        $buyer = $this->logins->current($request, $shop);
+        $trade = $this->tradeBuyers->isTrade($shop, $buyer);
 
         // ⓘ যন্ত্রের ফর্ম-ভরা — মানুষ এই ঘর দেখেন না; চুপচাপ ফেরানো, কোনো সারি নয়
         if (filled($request->input('website'))) {
@@ -84,24 +121,31 @@ final class StorefrontController extends Controller
             'ship_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
             'ship_area' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
-            'pay_mode' => ['nullable', Rule::in($this->payModes())],
-            'qty' => ['required', 'array', 'max:50'],
+            'pay_mode' => ['nullable', Rule::in($this->payModes($trade))],
+            'qty' => ['nullable', 'array', 'max:50'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")
+            'buyer_ref' => ['nullable', 'string', 'max:60'],
+            'quick' => ['nullable', 'string', 'max:3000'],
         ]);
 
         $lines = [];
 
-        foreach ($data['qty'] as $productId => $qty) {
+        foreach ($data['qty'] ?? [] as $productId => $qty) {
             $lines[] = ['product_id' => (int) $productId, 'qty' => (string) $qty];
+        }
+
+        if ($trade && filled($data['quick'] ?? null)) {
+            $lines = [...$lines, ...$this->quickLines($shop, (string) $data['quick'])];
         }
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
         try {
-            $order = $this->placeFor($shop, $data, $lines);
+            $order = $this->placeFor($shop, $data, $lines, $buyer, $trade);
         } catch (ValidationException $e) {
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
             if (array_key_exists('customer_id', $e->errors())) {
-                throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_not_allowed')]);
+                throw ValidationException::withMessages(['pay_mode' => __($trade ? 'commerce::checkout.refuse.account_over_limit' : 'commerce::checkout.refuse.cod_not_allowed')]);
             }
 
             throw $e;
@@ -114,10 +158,11 @@ final class StorefrontController extends Controller
      * @param  array<string, mixed>  $data
      * @param  list<array{product_id: int, qty: string}>  $lines
      */
-    private function placeFor(Storefront $shop, array $data, array $lines): OnlineOrder
+    private function placeFor(Storefront $shop, array $data, array $lines, ?Customer $loggedIn, bool $trade): OnlineOrder
     {
-        return DB::transaction(function () use ($shop, $data, $lines) {
-            $buyer = $this->buyers->forPhone($shop, $data['name'], $data['phone']);
+        return DB::transaction(function () use ($shop, $data, $lines, $loggedIn, $trade) {
+            // ⓘ D5খ — লগইন করা ক্রেতা নিজের নামেই; না হলে ফোনে খোঁজা বা নতুন
+            $buyer = $loggedIn ?? $this->buyers->forPhone($shop, $data['name'], $data['phone']);
 
             return $this->orders->place($shop, [
                 'customer_id' => (int) $buyer->id,
@@ -130,7 +175,8 @@ final class StorefrontController extends Controller
                 // ⓘ ওয়েবে দোকান থেকে নেওয়া মানে দোকানের নিজের শাখায়
                 'pickup_branch_id' => $data['fulfilment'] === Fulfilment::PICKUP->value ? (int) $shop->branch_id : null,
                 'note' => $data['note'] ?? null,
-                'pay_mode' => $data['pay_mode'] ?? OnlineOrder::COD,
+                'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
+                'buyer_ref' => $data['buyer_ref'] ?? null,
             ], $lines);
         });
     }
@@ -197,6 +243,57 @@ final class StorefrontController extends Controller
         return redirect()->away($url);
     }
 
+    /**
+     * ⭐ D5গ দ্রুত অর্ডার — প্রতি লাইনে পণ্যের কোড বা বারকোড, তারপর পরিমাণ ("TEA250 24")। কেবল এই দোকানে প্রকাশিত পণ্য।
+     *
+     * @return list<array{product_id: int, qty: string}>
+     */
+    private function quickLines(Storefront $shop, string $text): array
+    {
+        $wanted = [];
+        $bad = [];
+
+        foreach (preg_split('/\R/', $text) ?: [] as $row) {
+            $row = trim($row);
+
+            if ($row === '') {
+                continue;
+            }
+
+            if (count($wanted) >= 50 || preg_match('/^(\S+)[\s,;]+(\d{1,4})$/u', $row, $m) !== 1) {
+                $bad[] = mb_substr($row, 0, 40);
+
+                continue;
+            }
+
+            $wanted[] = [$m[1], $m[2]];
+        }
+
+        $codes = array_values(array_unique(array_column($wanted, 0)));
+        $published = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
+        $found = Product::query()->whereIn('id', $published)->where('is_active', true)
+            ->where(fn ($q) => $q->whereIn('code', $codes)->orWhereIn('barcode', $codes))->get(['id', 'code', 'barcode']);
+        $out = [];
+
+        foreach ($wanted as [$code, $qty]) {
+            $product = $found->first(fn ($p) => $p->code === $code || $p->barcode === $code);
+
+            if ($product === null) {
+                $bad[] = $code;
+
+                continue;
+            }
+
+            $out[] = ['product_id' => (int) $product->id, 'qty' => $qty];
+        }
+
+        if ($bad !== []) {
+            throw ValidationException::withMessages(['quick' => __('commerce::checkout.refuse.quick_unknown', ['rows' => implode(', ', array_slice($bad, 0, 5))])]);
+        }
+
+        return $out;
+    }
+
     private function shop(Request $request): Storefront
     {
         /** @var Storefront $shop */
@@ -210,11 +307,11 @@ final class StorefrontController extends Controller
      *
      * @return list<array{product: Product, price: ?string, state: ShelfState}>
      */
-    private function onSale(Storefront $shop): array
+    private function onSale(Storefront $shop, bool $trade = false): array
     {
         $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
         $products = Product::query()->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
-        $shelf = $this->shelf->linesFor($shop, $products->all());
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
         $out = [];
 
         foreach ($products as $product) {

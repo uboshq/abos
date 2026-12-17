@@ -3,6 +3,7 @@
 // ⭐ D5খ (22 Dec 2026) — the web buyer's account: log in with a code sent to the phone, own orders, saved addresses.
 return [
     'my_account' => 'My account',
+    'reorder' => 'Order again',
     'login_title' => 'Log in with your mobile number',
     'send_code' => 'Send code',
     'code' => 'Code',

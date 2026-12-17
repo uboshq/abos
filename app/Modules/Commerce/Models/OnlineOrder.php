@@ -25,7 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Fulfilment $fulfilment
  * @property string|null $pay_token
  * @property string $payment_state
- * @property string $pay_mode prepaid|cod
+ * @property string $pay_mode prepaid|cod|account
+ * @property string|null $buyer_ref ক্রেতার নিজের PO নম্বর (D5গ)
  * @property int|null $zone_id
  * @property string $delivery_charge D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের
  */
@@ -41,10 +42,13 @@ class OnlineOrder extends Model
 
     public const COD = 'cod';
 
+    /** ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার বাকিতে অর্ডার; বাকির সীমা সবসময় দেখা হয়, কুরিয়ারে COD নেই */
+    public const ON_ACCOUNT = 'account';
+
     protected $fillable = [
         'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'status',
         'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'zone_id', 'delivery_charge', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
-        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'pay_mode', 'created_by',
+        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'pay_mode', 'buyer_ref', 'created_by',
     ];
 
     /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */

@@ -42,7 +42,7 @@ final class ShopShelf
      * @param  iterable<Product>  $products
      * @return array<int, ShelfLine>
      */
-    public function linesFor(Storefront $shop, iterable $products, ?DateTimeInterface $at = null): array
+    public function linesFor(Storefront $shop, iterable $products, ?DateTimeInterface $at = null, bool $trade = false): array
     {
         $at ??= now();
         $byId = [];
@@ -61,7 +61,12 @@ final class ShopShelf
             ->get()
             ->keyBy('product_id');
 
-        $prices = $this->pricesFor($shop, $byId, $at);
+        $prices = $this->pricesFor($shop->price_list_id === null ? null : (int) $shop->price_list_id, $byId, $at);
+
+        // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার পাইকারি দাম; তালিকায় না থাকা পণ্য দোকানের সাধারণ দামে ([[TradeBuyers]])
+        if ($trade && $shop->trade_price_list_id !== null) {
+            $prices = $this->pricesFor((int) $shop->trade_price_list_id, $byId, $at) + $prices;
+        }
         $sellable = $this->sellableFor($shop, array_keys($byId));
         $shopIsLive = $shop->status->value === 'live';
 
@@ -101,9 +106,9 @@ final class ShopShelf
      * @param  array<int, Product>  $byId
      * @return array<int, string>
      */
-    private function pricesFor(Storefront $shop, array $byId, DateTimeInterface $at): array
+    private function pricesFor(?int $listId, array $byId, DateTimeInterface $at): array
     {
-        if ($shop->price_list_id === null) {
+        if ($listId === null) {
             return [];
         }
 
@@ -111,7 +116,7 @@ final class ShopShelf
         $out = [];
 
         $items = PriceListItem::query()
-            ->where('price_list_id', $shop->price_list_id)
+            ->where('price_list_id', $listId)
             ->whereIn('product_id', array_keys($byId))
             ->whereDate('valid_from', '<=', $day)
             ->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $day))

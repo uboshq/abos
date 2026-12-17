@@ -157,9 +157,15 @@ final class ShopController implements HasMiddleware
             'phone_code_required' => ['sometimes', 'boolean'],
             'sign_in_google' => ['sometimes', 'boolean'],
             'sign_in_microsoft' => ['sometimes', 'boolean'],
+            // ⭐ D5গ — B2B দোকান
+            'trade_open' => ['sometimes', 'boolean'],
+            'trade_price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ]);
 
-        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft'] as $flag) {
+        $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
+
+        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

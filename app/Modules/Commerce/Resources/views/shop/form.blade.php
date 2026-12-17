@@ -54,13 +54,21 @@
                 </div>
 
                 <div class="mt-3 flex flex-wrap gap-6">
-                    @foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft'] as $flag)
+                    @foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open'] as $flag)
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="{{ $flag }}" value="0">
                             <input type="checkbox" name="{{ $flag }}" value="1" class="size-4" @checked(old($flag, $shop->{$flag}))>
                             {{ __('commerce::shop.field.'.$flag) }}
                         </label>
                     @endforeach
+                </div>
+
+                {{-- ⭐ D5গ — B2B: প্রাতিষ্ঠানিক ক্রেতার (দলের ধরন B2B, লগইন করা) পাইকারি দাম আর সর্বনিম্ন অর্ডার --}}
+                <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <x-ui.select name="trade_price_list_id" :label="__('commerce::shop.field.trade_price_list')" :options="$priceLists"
+                                 :selected="old('trade_price_list_id', $shop->trade_price_list_id)" placeholder="—" :hint="__('commerce::shop.hint.trade_price_list')" />
+                    <x-ui.field name="trade_min_order" type="number" numeric :label="__('commerce::shop.field.trade_min_order')"
+                                :value="old('trade_min_order', $shop->trade_min_order ?? '0')" :hint="__('commerce::shop.hint.trade_min_order')" />
                 </div>
             </section>
 

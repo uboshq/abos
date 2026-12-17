@@ -11,6 +11,12 @@
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::checkout.products') }}</h2>
+            {{-- ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতা: পাইকারি দাম আর সর্বনিম্ন অর্ডার --}}
+            @if ($trade)
+                <p class="mb-3 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-sm text-(--color-badge-info-ink)">
+                    {{ __('commerce::checkout.trade_badge') }}@if ((float) $shop->trade_min_order > 0) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.number_format((float) $shop->trade_min_order, 2)]) }}@endif
+                </p>
+            @endif
             @if ($lines === [])
                 <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.empty') }}</p>
             @else
@@ -33,7 +39,7 @@
                             @if ($buyable)
                                 <label class="flex items-center gap-2 text-sm">
                                     <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
-                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id) }}" min="0" max="1000" step="1" inputmode="numeric"
+                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, $prefill[$product->id] ?? null) }}" min="0" max="1000" step="1" inputmode="numeric"
                                            class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
                                 </label>
                             @endif
@@ -74,6 +80,18 @@
                     <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
                                 :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.number_format((float) $z->charge, 2))->implode(' · ')])" />
                 </div>
+                @if ($trade)
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <x-ui.field name="buyer_ref" :label="__('commerce::checkout.buyer_ref')" maxlength="60" :hint="__('commerce::checkout.buyer_ref_hint')" />
+                        <label class="block space-y-1 text-sm">
+                            <span class="font-medium">{{ __('commerce::checkout.quick') }}</span>
+                            <textarea name="quick" rows="4" maxlength="3000" spellcheck="false" aria-describedby="quick-hint"
+                                      class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('quick') }}</textarea>
+                            <span id="quick-hint" class="block text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.quick_hint') }}</span>
+                            @error('quick')<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror
+                        </label>
+                    </div>
+                @endif
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
             </section>

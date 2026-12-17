@@ -27,6 +27,7 @@
                             <th scope="col">{{ __('commerce::payment.when') }}</th>
                             <th scope="col">{{ __('commerce::account.state') }}</th>
                             <th scope="col" class="text-end">{{ __('commerce::checkout.total') }}</th>
+                            <th scope="col"><span class="sr-only">{{ __('commerce::account.reorder') }}</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -34,7 +35,7 @@
                             <tr>
                                 <td>
                                     @if ($o->pay_token)
-                                        <a href="{{ route('commerce.pay.show', $o->pay_token) }}" class="underline">{{ $o->salesOrder?->document_no ?? '#'.$o->id }}</a>
+                                        <a href="{{ route('commerce.pay.show', $o->pay_token) }}" class="underline">{{ $o->salesOrder?->document_no ?? '#'.$o->id }}</a>@if ($o->buyer_ref) <span class="text-(--color-ink-muted)">· {{ $o->buyer_ref }}</span>@endif
                                     @else
                                         {{ $o->salesOrder?->document_no ?? '#'.$o->id }}
                                     @endif
@@ -42,6 +43,7 @@
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
                                 <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}</td>
                                 <td class="text-end tabular-nums">{{ number_format((float) $o->salesOrder?->total + (float) $o->delivery_charge, 2) }}</td>
+                                <td class="text-end"><a href="{{ route('commerce.storefront.show', [$shop->public_id, 'reorder' => $o->id]) }}" class="underline">{{ __('commerce::account.reorder') }}</a></td>
                             </tr>
                         @endforeach
                     </tbody>

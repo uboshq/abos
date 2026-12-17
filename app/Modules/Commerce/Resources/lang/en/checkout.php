@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 // ⓘ Public shop — one-page checkout and payment link (D2-2, 18 Dec 2026)
 return [
+    // ⭐ D5গ — B2B
+    'trade_badge' => 'Trade prices for your business account.',
+    'trade_min' => 'Minimum order :min',
+    'buyer_ref' => 'Your PO number',
+    'buyer_ref_hint' => 'Printed on our papers so your office can match it.',
+    'quick' => 'Quick order',
+    'quick_hint' => 'One line each: product code or barcode, then quantity. Example: TEA250 24',
     'products' => 'Products',
     'empty' => 'Nothing is on sale right now.',
     'sold_out' => 'Sold out',
@@ -34,12 +41,17 @@ return [
     'pay_at_shop' => 'Pay when you pick it up.',
     'keep_link' => 'Keep this page link — the order status shows here.',
     'refuse' => [
+        'account_not_allowed' => 'Ordering on account is only for logged-in business buyers.',
+        'account_over_limit' => 'This order is above your account limit. Pay online or on delivery, or call the shop.',
+        'below_trade_min' => 'The order must be at least :min for trade prices.',
+        'quick_unknown' => 'These lines were not understood or are not in this shop: :rows',
         'cod_not_allowed' => 'Cash on delivery is not available for this order — please pay online now, or contact the shop.',
         'phone' => 'Enter a valid mobile number.',
         'inactive' => 'Orders cannot be taken on this number — please contact the shop.',
     ],
     'pay_how' => 'How will you pay',
     'pay_mode' => [
+        'account' => 'On account (pay by the agreed terms)',
         'prepaid' => 'Pay online now',
         'cod' => 'Pay on delivery (cash on delivery)',
     ],

@@ -26,6 +26,9 @@ return [
         'status' => 'Status',
     ],
     'field' => [
+        'trade_open' => 'Open to business buyers (B2B)',
+        'trade_price_list' => 'Trade price list',
+        'trade_min_order' => 'Minimum business order',
         'code' => 'Code',
         'name' => 'Name',
         'name_en' => 'Name (English)',
@@ -46,6 +49,8 @@ return [
         'sign_in_microsoft' => 'Sign in with Microsoft',
     ],
     'hint' => [
+        'trade_price_list' => 'Logged-in customers whose party type is in the B2B group see these prices; products not on it keep the shop price.',
+        'trade_min_order' => 'Goods value before delivery charge; 0 = no minimum.',
         'branch' => 'Leave empty to pick warehouses of any branch.',
         'price_list' => 'Online prices come only from this list.',
         'low_stock_below' => 'Leave empty to never show "few left".',

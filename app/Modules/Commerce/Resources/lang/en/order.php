@@ -39,6 +39,7 @@ return [
     ],
 
     'field' => [
+        'buyer_ref' => 'Buyer PO',
         'pay_mode' => 'How it is paid',
         'no' => 'Order',
         'date' => 'Date',
@@ -106,6 +107,7 @@ return [
         'wrong_step' => 'The order is not at this step — reopen the page.',
     ],
     'pay_mode' => [
+        'account' => 'On account (business buyer)',
         'prepaid' => 'Paid ahead (online)',
         'cod' => 'Cash on delivery',
     ],

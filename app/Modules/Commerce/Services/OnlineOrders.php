@@ -12,6 +12,7 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
@@ -43,6 +44,7 @@ final class OnlineOrders
         private readonly SalesOrderService $orders,
         private readonly Webhooks $hooks,
         private readonly SettingsService $settings,
+        private readonly TradeBuyers $trade,
     ) {}
 
     /**
@@ -67,8 +69,21 @@ final class OnlineOrders
             throw ValidationException::withMessages(['pickup_branch_id' => __('commerce::order.refuse.no_pickup_branch')]);
         }
 
+        // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতা: পাইকারি দাম, বাকিতে অর্ডার, সর্বনিম্ন অর্ডার ([[TradeBuyers]])
+        $trade = $this->trade->isTrade($shop, Customer::query()->find((int) $data['customer_id']));
+        $payMode = (string) ($data['pay_mode'] ?? OnlineOrder::COD);
+
+        if (! in_array($payMode, [OnlineOrder::PREPAID, OnlineOrder::COD, OnlineOrder::ON_ACCOUNT], true)) {
+            $payMode = OnlineOrder::COD;
+        }
+
+        // ⛔ বাকিতে অর্ডার কেবল প্রাতিষ্ঠানিক ক্রেতার
+        if ($payMode === OnlineOrder::ON_ACCOUNT && ! $trade) {
+            throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.account_not_allowed')]);
+        }
+
         $products = Product::query()->whereIn('id', array_keys($lines))->get()->keyBy('id');
-        $shelf = $this->shelf->linesFor($shop, $products->all());
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
         $soLines = [];
 
         foreach ($lines as $productId => $qty) {
@@ -86,9 +101,20 @@ final class OnlineOrders
             $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price];
         }
 
-        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
+        // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
+        if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0) {
+            $sum = '0';
 
-        $payMode = ($data['pay_mode'] ?? OnlineOrder::COD) === OnlineOrder::PREPAID ? OnlineOrder::PREPAID : OnlineOrder::COD;
+            foreach ($soLines as $l) {
+                $sum = bcadd($sum, bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), 4);
+            }
+
+            if (bccomp($sum, (string) $shop->trade_min_order, 4) < 0) {
+                throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => number_format((float) $shop->trade_min_order, 2)])]);
+            }
+        }
+
+        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
 
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
         $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
@@ -133,6 +159,7 @@ final class OnlineOrders
                 'pay_token' => Str::random(40),
                 'payment_state' => 'unpaid',
                 'pay_mode' => $payMode,
+                'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
                 'created_by' => auth()->id(),
             ]);
         });
@@ -227,6 +254,11 @@ final class OnlineOrders
      */
     private function limitSkipped(string $payMode): bool
     {
+        // ⛔ D5গ — বাকিতে অর্ডার মানেই বাকি: সীমা সবসময় দেখা হয়, কোম্পানির নিয়ম যা-ই হোক
+        if ($payMode === OnlineOrder::ON_ACCOUNT) {
+            return false;
+        }
+
         $rule = (string) $this->settings->get('commerce.online_credit_rule', 'prepaid_free');
 
         return match ($rule) {
