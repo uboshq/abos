@@ -30,5 +30,6 @@ return [
     'sms_visit_reminder' => 'SMS three days before maintenance',
     'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
     'quote_signature' => 'Customer signs on screen to approve a quote (in store or by link)',
+    'parts_reserve' => 'Reserve the quoted parts in the branch warehouse when the customer approves',
     'booking_enabled' => 'Customers can ask for a repair online (public page)',
 ];

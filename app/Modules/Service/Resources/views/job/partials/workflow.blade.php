@@ -197,5 +197,14 @@
                 </ul>
             @endif
         @endcan
+        {{-- ⭐ গ্রাহকের "হ্যাঁ"-তে শাখার গুদামে ধরা যন্ত্রাংশ (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬) --}}
+        @php($held = app(\App\Modules\Service\Services\JobParts::class)->held($job))
+        @if ($job->lines->contains(fn ($l) => $l->kind === 'part' && $l->product_id !== null))
+            <p class="mt-2 text-xs text-slate-600" data-parts-held>
+                {{ $held === [] ? __('service::field.parts_held_none') : __('service::field.parts_held') }}@if ($held !== []):
+                    @foreach ($job->lines->where('kind', 'part')->whereNotNull('product_id')->unique('product_id') as $l){{ $l->product?->name() }} × {{ rtrim(rtrim($held[$l->product_id] ?? '0', '0'), '.') ?: '0' }}@if (! $loop->last), @endif @endforeach
+                @endif
+            </p>
+        @endif
     </section>
 </div>

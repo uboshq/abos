@@ -320,6 +320,8 @@ return [
     'quote_sign_hint' => 'To approve, write your name and sign inside the box. Not needed to decline.',
     'signed_by' => 'Signed by',
     'quote_unchanged' => 'Quote unchanged since signing',
+    'parts_held' => 'Reserved',
+    'parts_held_none' => 'Not reserved',
     'quote_changed_since' => 'Quote changed after signing',
     // ⭐ 18 Dec — online requests
     'book_title' => 'Ask for a repair',

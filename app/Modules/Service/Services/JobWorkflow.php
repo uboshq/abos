@@ -48,6 +48,7 @@ final class JobWorkflow
     public function __construct(
         private readonly SettingsService $settings,
         private readonly SmsOutboxService $sms,
+        private readonly JobParts $parts,
     ) {}
 
     /** @return list<string> এই কার্ড এখন যেখানে যেতে পারে */
@@ -85,6 +86,14 @@ final class JobWorkflow
 
             if ($to === JobCard::CANCELLED && trim((string) $note) === '') {
                 throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
+            }
+
+            // ⭐ যন্ত্রাংশ এল (অপেক্ষা → মেরামত): আবার ধরা; বাতিল হলে ধরা মাল ছেড়ে দেওয়া (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬)
+            if ($to === JobCard::IN_REPAIR && $locked->status === JobCard::AWAITING_PARTS) {
+                $this->parts->reserve($locked);
+            }
+            if ($to === JobCard::CANCELLED) {
+                $this->parts->release($locked);
             }
 
             $this->stopClock($locked);
@@ -142,6 +151,8 @@ final class JobWorkflow
                 throw ValidationException::withMessages(['diagnosis' => __('service::validation.quote_wrong_stage')]);
             }
 
+            // ⓘ সারি বদলাবে — আগের ধরা যন্ত্রাংশ আগে ছাড়া (নতুন "হ্যাঁ"-তে বা নিচে আবার ধরা হয়)
+            $this->parts->release($locked);
             $locked->lines()->delete();
             $total = '0';
             foreach (array_values($lines) as $i => $line) {
@@ -180,6 +191,11 @@ final class JobWorkflow
                 }
             }
             $locked->save();
+
+            // ⓘ সম্মতি আগেই আছে আর খরচ বাড়েনি — নতুন সারির যন্ত্রাংশ এখনই ধরা
+            if (! $needsConsent && $locked->consented() && in_array($locked->status, [JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
+                $this->parts->reserve($locked);
+            }
 
             if ($needsConsent) {
                 $this->text($locked, 'service::sms.quote', ['total' => Money::format($total)]);
@@ -228,7 +244,13 @@ final class JobWorkflow
             ]);
 
             if ($approved) {
-                $this->record($locked, JobCard::IN_REPAIR, __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]));
+                // ⭐ "হ্যাঁ"-র সাথে যন্ত্রাংশ ধরা; কিছু কম পড়লে মেরামতে নয়, "যন্ত্রাংশের অপেক্ষা"-য় — কী কত কম, লেখা থাকে
+                $short = $this->parts->reserve($locked);
+                $note = __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]);
+                if ($short !== []) {
+                    $note .= ' — '.__('service::message.parts_short', ['list' => implode(', ', array_map(fn (array $p): string => $p['name'].' × '.$p['short'], $short))]);
+                }
+                $this->record($locked, $short === [] ? JobCard::IN_REPAIR : JobCard::AWAITING_PARTS, $note);
             } else {
                 $locked->outcome = JobCard::DECLINED;
                 $this->record($locked, JobCard::READY, __('service::message.consent_no', ['via' => __('service::field.via_is.'.$via)]));

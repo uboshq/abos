@@ -14,6 +14,7 @@ return [
     'quote_sent' => 'Quote ৳:total — waiting for the customer',
     'quote_saved' => 'Quote saved',
     'consent_yes' => 'Customer approved (:via)',
+    'parts_short' => 'parts short: :list',
     'consent_no' => 'Customer declined (:via) — diagnosis fee only',
     'consent_saved' => 'Approval recorded',
     'hold_saved' => 'Reason saved',
