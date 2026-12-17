@@ -11,4 +11,6 @@ return [
     'parts_short' => 'Short in stock: :list for :no — please arrange to buy',
     'job_assigned' => 'New job for you: :no (:device)',
     'job_go_ahead' => 'Customer said yes — start the repair: :no (:device)',
+    'booking_moved' => 'Customer moved their request: :name → :date :slot',
+    'booking_cancelled' => 'Customer cancelled their request: :name (:date :slot)',
 ];

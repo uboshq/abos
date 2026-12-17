@@ -167,10 +167,14 @@ final class JobBilling
         });
     }
 
-    /** ⭐ যন্ত্র হাতে — প্রস্তুত থেকে বিতরণ; টাকার কাজে বিল আগে কাউন্টারে নিশ্চিত হতে হবে */
-    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false): JobCard
+    /**
+     * ⭐ যন্ত্র হাতে — প্রস্তুত থেকে বিতরণ; টাকার কাজে বিল আগে কাউন্টারে নিশ্চিত হতে হবে
+     *
+     * @param  list<string>|null  $returned  ⭐ ফাঁক ৩১ — জমার কোন জিনিস ফেরত দেওয়া হলো (টিক); null = পর্দা জিজ্ঞেস করেনি (ব্যাচ/পুরনো পথ)
+     */
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null): JobCard
     {
-        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override): JobCard {
+        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -215,8 +219,22 @@ final class JobBilling
                 }
             }
 
+            // ⛔ ফাঁক ৩১ — জমার জিনিস সব ফেরত না গেলে কারণ লিখতেই হবে (কী রইল, কেন)
+            $given = array_values(array_intersect((array) ($locked->accessories ?? []), JobCard::ACCESSORIES));
+            $back = null;
+            if ($returned !== null) {
+                $back = array_values(array_intersect($given, $returned));
+                $missing = array_diff($given, $back);
+                if ($missing !== [] && trim((string) $note) === '') {
+                    throw ValidationException::withMessages(['accessories_returned' => __('service::validation.accessories_missing', [
+                        'list' => implode(', ', array_map(fn (string $a): string => (string) __('service::field.accessory_is.'.$a), $missing)),
+                    ])]);
+                }
+            }
+
             $now = Carbon::now();
             $locked->forceFill([
+                'accessories_returned' => $back,
                 'pickup_checked_by' => $checked,
                 'delivered_at' => $now,
                 'delivered_by' => Actor::userId(),

@@ -60,7 +60,7 @@ final class TheCustomerSignsAtDropOffTest extends TestCase
     private function form(array $with = []): array
     {
         return $with + ['customer_name' => 'Rahim', 'customer_phone' => '01711000999', 'device_type' => 'phone', 'brand' => 'Samsung',
-            'model' => 'A15', 'problem' => 'No charging', 'terms_accepted' => '1'];
+            'model' => 'A15', 'problem' => 'No charging', 'terms_accepted' => '1', 'data_backup' => 'backed_up'];
     }
 
     private function png(): string

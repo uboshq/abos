@@ -119,6 +119,14 @@ Schedule::command('service:uncollected')
     ->withoutOverlapping();
 
 /*
+ * ⭐ সার্ভিসের ফাঁক ৪১ — অনলাইন অনুরোধের আগের দিন মনে করানো ([[ServiceBookingRemind]]); প্রতিটায় একবারই, বিকেলে।
+ */
+Schedule::command('service:booking-remind')
+    ->hourly()
+    ->between('16:00', '20:00')
+    ->withoutOverlapping();
+
+/*
  * ⭐ সার্ভিস S6 — চুক্তির রক্ষণাবেক্ষণের ৩ দিন আগে মনে করানো ([[ServiceVisitsDue]]); প্রতিটায় একবারই, দিনের বেলায়।
  */
 Schedule::command('service:visits-due')

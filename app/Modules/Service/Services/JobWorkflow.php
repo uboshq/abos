@@ -201,6 +201,7 @@ final class JobWorkflow
             if ($needsConsent) {
                 $locked->quote_version = $locked->quote_version + 1;
                 $locked->consent_state = 'pending';
+                $locked->quote_sent_at = Carbon::now(); // ⭐ ফাঁক ২৯ — মেয়াদ এখান থেকে গোনা
                 $this->stopClock($locked);
                 if ($locked->status !== JobCard::AWAITING_CONSENT) {
                     $this->record($locked, JobCard::AWAITING_CONSENT, __('service::message.quote_sent', ['total' => Money::format($total)]));
@@ -250,6 +251,11 @@ final class JobWorkflow
             if ($locked->status !== JobCard::AWAITING_CONSENT) {
                 throw ValidationException::withMessages(['via' => __('service::validation.not_awaiting_consent')]);
             }
+            // ⛔ ফাঁক ২৯ — মেয়াদ পেরোনো কোটেশনে "হ্যাঁ" নয় (দাম ততদিনে বদলাতে পারে); "না" নেওয়া যায়
+            $until = $this->quoteValidUntil($locked);
+            if ($approved && $until !== null && Carbon::now()->greaterThan($until)) {
+                throw ValidationException::withMessages(['via' => __('service::validation.quote_expired', ['date' => $until->format('d/m/Y')])]);
+            }
 
             $locked->fill([
                 'consent_state' => $approved ? 'approved' : 'declined', 'consent_version' => $locked->quote_version,
@@ -280,6 +286,17 @@ final class JobWorkflow
 
             return $locked;
         });
+    }
+
+    /** ⓘ ফাঁক ২৯ — কোটেশন কবে পর্যন্ত চলে; সেটিং ০ বা পাঠানোর দিন অজানা (পুরনো কার্ড) হলে null = মেয়াদ নেই */
+    public function quoteValidUntil(JobCard $job): ?Carbon
+    {
+        $days = (int) $this->settings->get('service.quote_valid_days', 7);
+        if ($days <= 0 || $job->quote_sent_at === null) {
+            return null;
+        }
+
+        return $job->quote_sent_at->copy()->addDays($days)->endOfDay();
     }
 
     /**

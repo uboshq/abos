@@ -173,6 +173,14 @@ return [
         ['key' => 'service.csat.alert_below', 'label' => 'service::settings.csat_alert_below', 'type' => 'integer', 'default' => 2, 'group' => 'service'],
         ['key' => 'service.booking.per_slot', 'label' => 'service::settings.booking_per_slot', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.booking.enabled', 'label' => 'service::settings.booking_enabled', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        // ⭐ ফাঁক ২৯ — কোটেশনের মেয়াদ (দিন); পেরোলে "হ্যাঁ" নয়, নতুন কোটেশন। ০ = মেয়াদ নেই
+        // ⭐ ফাঁক ৩৩ — টেকনিশিয়ানের প্রণোদনা: হাতে দেওয়া, বিল হওয়া কাজের মজুরির কত % (০ = দেখানো হয় শুধু মজুরি)
+        // ⭐ ফাঁক ৪১ — অনলাইন অনুরোধের আগের দিন গ্রাহককে SMS
+        // ⭐ ফাঁক ৪৩ — জমার সময় ডেটার কথা জিজ্ঞেস করা বাধ্যতামূলক
+        ['key' => 'service.data_consent', 'label' => 'service::settings.data_consent', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.sms.booking_reminder', 'label' => 'service::settings.sms_booking_reminder', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.incentive_percent', 'label' => 'service::settings.incentive_percent', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.quote_valid_days', 'label' => 'service::settings.quote_valid_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
         ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.qc.checklist', 'label' => 'service::settings.qc_checklist', 'type' => 'boolean', 'default' => true, 'group' => 'service'],

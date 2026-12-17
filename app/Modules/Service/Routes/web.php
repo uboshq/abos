@@ -157,6 +157,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
 Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}', [BookingController::class, 'form'])->middleware('throttle:30,1,service-book-view')->name('form');
     Route::post('/{company}', [BookingController::class, 'store'])->middleware('throttle:5,1,service-book')->name('store');
+    // ⭐ ফাঁক ৩৯ — গ্রাহকের নিজের অনুরোধ (চাবির লিংক): দেখা, দিন বদল, বাতিল
+    Route::get('/{company}/my/{token}', [BookingController::class, 'mine'])->middleware('throttle:30,1,service-book-view')->name('mine');
+    Route::post('/{company}/my/{token}/change', [BookingController::class, 'change'])->middleware('throttle:10,1,service-book')->name('change');
+    Route::post('/{company}/my/{token}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:10,1,service-book')->name('cancel');
 });
 
 Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {

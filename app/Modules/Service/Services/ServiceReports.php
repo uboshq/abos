@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Services;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\ViewedBranch;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
+use App\Modules\Service\Models\QuoteLine;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -80,11 +82,20 @@ final class ServiceReports
     /**
      * ⭐ ফাঁক ২৩ — প্রতি কাজে গড় মিনিট আর আবার-ফেরতের হার (%) — টেকনিশিয়ানের কাজের মাপ এক নজরে
      *
-     * @return Collection<int, array{technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float}>
+     * ⭐ ফাঁক ৩৩ — প্রণোদনা: সময়ের মধ্যে হাতে দেওয়া (`delivered_at`) আর বিলের টাকা পুরো আদায় হওয়া কাজের মজুরি, বিলের ছাড়ের
+     *   অনুপাতে কমিয়ে; ফেরত হওয়া বিল বাদ (abos-64-এর পর্যালোচনা, ১৯ ডিসেম্বর);
+     *   প্রণোদনা = সেই মজুরির `service.incentive_percent`%। ⛔ যে কাজ ৩০ দিনে আবার ফিরেছে তার মজুরি প্রণোদনায় নয় (শিল্পের সাধারণ নিয়ম)।
+     *   ⓘ এটা রিপোর্ট — বেতনে বা খাতায় কিছু লেখে না।
+     *
+     * @return Collection<int, array{technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float, labour: string, incentive: string}>
      */
     public function technicians(Carbon $from, Carbon $to): Collection
     {
-        $jobs = $this->jobs()->with('technician.user')->whereNotNull('technician_id')
+        $pct = (string) max(0, (float) app(SettingsService::class)->get('service.incentive_percent', 0));
+        // ⓘ মজুরি আর প্রণোদনা হাতে দেওয়ার দিন ধরে — `updated_at` পরে বদলায় (মতামত, মনে করানো), তাই এক কাজ দুই মাসে গোনা যেত
+        $paidRows = $this->jobs()->with(['invoice', 'lines'])->whereNotNull('technician_id')->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->get()->groupBy('technician_id');
+        $jobs = $this->jobs()->with(['technician.user'])->whereNotNull('technician_id')
             ->whereIn('status', [JobCard::READY, JobCard::DELIVERED])->whereBetween('updated_at', [$from, $to])->get();
         $comebacks = $this->comebackIds($from, $to);
 
@@ -96,7 +107,32 @@ final class ServiceReports
             'comebacks' => $back = $g->filter(fn (JobCard $j) => in_array($j->id, $comebacks, true))->count(),
             'avg_minutes' => ($timed = $g->filter(fn (JobCard $j) => (int) $j->work_minutes > 0))->isEmpty() ? null : (int) round($timed->avg('work_minutes')),
             'comeback_rate' => ($delivered = $g->where('status', JobCard::DELIVERED)->count()) === 0 ? null : round($back * 100 / $delivered, 1),
+            'labour' => ($paidRows[$g->first()->technician_id] ?? collect())->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'),
+            'incentive' => bcdiv(bcmul(($paidRows[$g->first()->technician_id] ?? collect())->reject(fn (JobCard $j) => in_array($j->id, $comebacks, true))
+                ->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'), $pct, 6), '100', 2),
         ])->sortByDesc('done')->values();
+    }
+
+    /**
+     * ⓘ ফাঁক ৩৩ — মজুরির সারির টাকা, কেবল হাতে দেওয়া, বিল নিশ্চিত, পুরো আদায় আর ফেরত-না-হওয়া কাজে; বিলের ছাড় থাকলে সেই অনুপাতে কম।
+     *   ⓘ বাকিতে দেওয়া কাজ আদায় হলে তবেই গোনা হয় (আন্তর্জাতিক সাধারণ নিয়ম: আদায়ের ওপর প্রণোদনা)।
+     */
+    private function paidLabour(JobCard $job): string
+    {
+        $bill = $job->invoice;
+        if ($job->status !== JobCard::DELIVERED || $bill === null || ! in_array($bill->status, DocumentStatus::POSTED, true)
+            || bccomp($bill->dueAmount(), '0', 4) > 0 || bccomp($bill->returnedAmount(), '0', 4) > 0) {
+            return '0';
+        }
+        $gross = (string) $job->lines->where('kind', QuoteLine::LABOUR)->reduce(fn (string $s, QuoteLine $l) => bcadd($s, (string) $l->amount, 4), '0');
+        $sub = (string) ($bill->subtotal ?? '0');
+        $off = bcadd((string) ($bill->discount ?? '0'), (string) ($bill->bill_discount ?? '0'), 4);
+        if (bccomp($sub, '0', 4) <= 0 || bccomp($off, '0', 4) <= 0) {
+            return $gross;
+        }
+        $keep = bcdiv(bcsub($sub, min($off, $sub), 8), $sub, 8); // ⓘ ছাড়ের পরে কত অংশ থাকে (০–১)
+
+        return bcmul($gross, $keep, 4);
     }
 
     /**

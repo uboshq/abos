@@ -69,6 +69,8 @@
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_comeback') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_avg_minutes') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_comeback_rate') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_labour') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_incentive') }}</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($techs as $t)
@@ -80,9 +82,11 @@
                             <td class="{{ $td }} text-end">{{ $t['comebacks'] ?: '' }}</td>
                             <td class="{{ $td }} text-end">{{ $t['avg_minutes'] ?? '—' }}</td>
                             <td class="{{ $td }} text-end">{{ $t['comeback_rate'] === null ? '—' : $t['comeback_rate'].'%' }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ Money::format($t['labour']) }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ Money::format($t['incentive']) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        <tr><td colspan="9" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

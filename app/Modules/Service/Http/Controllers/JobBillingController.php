@@ -53,8 +53,11 @@ class JobBillingController extends Controller implements HasMiddleware
             'note' => ['nullable', 'string', 'max:300'],
             'pickup_code' => ['nullable', 'string', 'max:12'],
             'pickup_override' => ['nullable', 'boolean'],
+            'accessories_returned' => ['nullable', 'array'],
+            'accessories_returned.*' => ['string', 'in:'.implode(',', JobCard::ACCESSORIES)],
         ]);
-        $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, $data['pickup_code'] ?? null, (bool) ($data['pickup_override'] ?? false));
+        $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, $data['pickup_code'] ?? null, (bool) ($data['pickup_override'] ?? false),
+            array_values((array) ($data['accessories_returned'] ?? []))); // ⭐ ফাঁক ৩১ — পর্দা সবসময় জিজ্ঞেস করে
 
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.delivered'));
     }

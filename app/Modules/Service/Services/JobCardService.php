@@ -88,6 +88,7 @@ final class JobCardService
                 'conditions' => array_values($data['conditions'] ?? []),
                 'pre_checks' => $data['pre_checks'] ?? [],
                 'condition_note' => $data['condition_note'] ?? null,
+                'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
                 'problem' => $data['problem'],
                 'passcode' => ($data['passcode'] ?? '') === '' ? null : $data['passcode'],
                 'passcode_kind' => ($data['passcode'] ?? '') === '' ? null : ($data['passcode_kind'] ?? 'pin'),
