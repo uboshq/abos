@@ -608,6 +608,12 @@ class JobCard extends Model implements Drillable
     }
 
     /** ⭐ ফাঁক ১০৭ — সহকারী টেকনিশিয়ান */
+    /** ⭐ ফাঁক ১১৩ — প্রস্তাবের সংস্করণগুলো */
+    public function quoteVersions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(QuoteVersion::class, 'job_card_id');
+    }
+
     /** ⭐ ফাঁক ১১১ — বাইরের মেরামতকারীর কাছে পাঠানো */
     public function sublets(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

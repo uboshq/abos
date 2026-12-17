@@ -331,6 +331,34 @@
             </form>
         @endcan
 
+        {{-- ⭐ ফাঁক ১১৩ — প্রস্তাবের সংস্করণ: কোনোটা মোছে না; গ্রাহক কোনটায় কী বলেছিলেন --}}
+        @php($versions = $job->quoteVersions()->with('maker')->orderByDesc('id')->get())
+        @if ($versions->count() > 1)
+            <h3 class="mb-1 mt-4 font-semibold">{{ __('service::field.quote_versions') }}</h3>
+            <ol class="space-y-1 text-sm" data-quote-versions>
+                @foreach ($versions as $v)
+                    <li>
+                        <details>
+                            <summary class="cursor-pointer">
+                                {{ __('service::field.quote_version_n', ['n' => $v->version]) }} · {{ $v->created_at->format('d/m H:i') }} · ৳{{ \App\Core\Support\Money::format((string) $v->total) }} · {{ $v->maker?->name ?? '—' }}
+                                @if ($v->consent_state)
+                                    <x-ui.badge :tone="$v->consent_state === 'approved' ? 'success' : 'danger'">{{ __('service::field.consent_state_is.'.$v->consent_state) }}</x-ui.badge>
+                                @endif
+                            </summary>
+                            <ul class="ms-4 mt-1 text-(--color-ink-muted)">
+                                @foreach ($v->lines as $l)
+                                    <li>@if ($l['option_no']){{ __('service::field.option_n', ['n' => $l['option_no']]) }} · @endif{{ $l['description'] }} — {{ $l['qty'] }} × ৳{{ \App\Core\Support\Money::format($l['unit_price']) }} = ৳{{ \App\Core\Support\Money::format($l['amount']) }}</li>
+                                @endforeach
+                                @if (bccomp((string) $v->fee, '0', 4) > 0)
+                                    <li>{{ __('service::field.diagnosis_fee') }} — ৳{{ \App\Core\Support\Money::format((string) $v->fee) }}</li>
+                                @endif
+                            </ul>
+                        </details>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+
         <h3 class="mb-1 mt-4 font-semibold">{{ __('service::field.history') }}</h3>
         <ol class="space-y-0.5 text-sm">
             @foreach ($job->events as $event)

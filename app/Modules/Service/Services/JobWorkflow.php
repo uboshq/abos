@@ -266,6 +266,7 @@ final class JobWorkflow
                 }
             }
             $locked->save();
+            $this->snapshotQuote($locked); // ⭐ ফাঁক ১১৩
 
             // ⓘ সম্মতি আগেই আছে আর খরচ বাড়েনি — নতুন সারির যন্ত্রাংশ এখনই ধরা
             if (! $needsConsent && $locked->consented() && in_array($locked->status, [JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
@@ -379,6 +380,9 @@ final class JobWorkflow
                 'consent_ip' => isset($sign['ip']) ? mb_substr((string) $sign['ip'], 0, 45) : null,
                 'consent_hash' => self::quoteHash($locked),
             ]);
+            // ⭐ ফাঁক ১১৩ — সিদ্ধান্ত সেই সংস্করণের শেষ ছবিতে
+            \App\Modules\Service\Models\QuoteVersion::query()->where('job_card_id', $locked->id)->where('version', (int) $locked->quote_version)
+                ->latest('id')->first()?->update(['consent_state' => $approved ? 'approved' : 'declined', 'consent_at' => Carbon::now()]);
 
             if ($approved) {
                 // ⭐ "হ্যাঁ"-র সাথে যন্ত্রাংশ ধরা; কিছু কম পড়লে মেরামতে নয়, "যন্ত্রাংশের অপেক্ষা"-য় — কী কত কম, লেখা থাকে
@@ -789,6 +793,20 @@ final class JobWorkflow
     }
 
     /** ⓘ সই করা কোটেশন আর এখনকার কোটেশন এক কি না */
+    /** ⭐ ফাঁক ১১৩ — প্রস্তাবের ছবি: সারি, রোগনির্ণয়, ফি, মোট; আগের ছবি কখনো মোছে না */
+    private function snapshotQuote(JobCard $job): void
+    {
+        $lines = QuoteLine::query()->where('job_card_id', $job->id)->orderBy('line_no')->get()
+            ->map(fn (QuoteLine $l): array => ['kind' => (string) $l->kind, 'description' => (string) $l->description, 'qty' => (string) $l->qty,
+                'unit_price' => (string) $l->unit_price, 'amount' => (string) $l->amount, 'option_no' => $l->option_no === null ? null : (int) $l->option_no,
+                'customer_supplied' => (bool) $l->customer_supplied])->all();
+        \App\Modules\Service\Models\QuoteVersion::query()->create([
+            'company_id' => $job->company_id, 'job_card_id' => $job->id, 'version' => max(1, (int) $job->quote_version),
+            'diagnosis' => $job->diagnosis, 'fee' => (string) ($job->diagnosis_fee ?? '0'), 'total' => (string) ($job->quote_total ?? '0'),
+            'lines' => $lines, 'made_by' => Actor::userId(),
+        ]);
+    }
+
     public static function quoteMatches(JobCard $job): bool
     {
         return $job->consent_hash !== null && hash_equals((string) $job->consent_hash, self::quoteHash($job));

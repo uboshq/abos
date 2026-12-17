@@ -811,4 +811,6 @@ return [
     'wipe_save' => 'Save wipe',
     'wipe_done' => 'Data wiped: :method, :at',
     'wipe_statement' => 'The data on this device was erased by the method above, following NIST SP 800-88, and checked as shown. No customer data was copied or kept.',
+    'quote_versions' => 'Quote versions',
+    'quote_version_n' => 'Version :n',
 ];

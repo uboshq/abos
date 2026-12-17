@@ -112,6 +112,30 @@ final class AnOldQuoteCannotBeSaidYesToTest extends TestCase
         $this->assertSame('approved', $done->consent_state);
     }
 
+    /** ⭐ ফাঁক ১১৩ — প্রস্তাবের সংস্করণ: দাম বাড়লে নতুন সংস্করণ, আগেরটা মোছে না; "হ্যাঁ" কেবল নতুনটায়; পাতায় দুটোই */
+    public function test_every_quote_keeps_its_versions_and_the_answer_sits_on_its_own(): void
+    {
+        $job = $this->quoted();
+        app(JobWorkflow::class)->quote($job->fresh(), 'Screen broken', '200', [
+            ['kind' => 'labour', 'description' => 'Screen fit', 'qty' => '1', 'unit_price' => '800'],
+            ['kind' => 'labour', 'description' => 'Frame fix', 'qty' => '1', 'unit_price' => '300'],
+        ]);
+        app(JobWorkflow::class)->consent($job->fresh(), true, 'phone', 'ok');
+
+        $v = \App\Modules\Service\Models\QuoteVersion::query()->where('job_card_id', $job->id)->orderBy('id')->get();
+        $this->assertCount(2, $v, '⛔ নতুন প্রস্তাব আগেরটা মুছে দিল।');
+        $this->assertSame([1, 2], $v->pluck('version')->all());
+        $this->assertNull($v[0]->consent_state, '⛔ পুরোনো সংস্করণে "হ্যাঁ" বসল।');
+        $this->assertSame('approved', $v[1]->consent_state, '"হ্যাঁ" নতুন সংস্করণে বসেনি।');
+        $this->assertCount(1, $v[0]->lines);
+        $this->assertCount(2, $v[1]->lines);
+        $this->assertSame(0, bccomp((string) $v[0]->total, '1000', 4));
+        $this->assertSame(0, bccomp((string) $v[1]->total, '1300', 4));
+
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()
+            ->assertSee('data-quote-versions', false)->assertSee('Frame fix');
+    }
+
     public function test_zero_days_means_no_limit(): void
     {
         app(SettingsService::class)->set('service.quote_valid_days', 0);
