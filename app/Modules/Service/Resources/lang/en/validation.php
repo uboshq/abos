@@ -161,4 +161,6 @@ return [
     'risk_needs_signature' => 'This quote has risks: the customer must sign; a phone yes is not enough.',
     'flag_no_phone' => 'This job has no customer phone to keep the alert on.',
     'declined_nothing' => 'This job has no declined lines.',
+    'reorder_one_branch' => 'Pick one branch in the header — the requisition needs a branch.',
+    'reorder_nothing' => 'Nothing to order for the ticked parts.',
 ];

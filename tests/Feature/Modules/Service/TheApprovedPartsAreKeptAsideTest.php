@@ -152,6 +152,14 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame(0, bccomp('13', $row['used'], 4));
         $this->assertNotNull($row['weeks']);
         $this->get(route('service.report.index'))->assertOk()->assertSee('data-parts-demand', false);
+
+        // ⭐ ফাঁক ১২৭ — আনার প্রস্তাব: ১২ সপ্তাহের লাগা − হাতে, ওপরের পূর্ণ সংখ্যায়
+        app(\App\Core\Services\SettingsService::class)->set('service.reorder_cover_weeks', 12);
+        $row = app(\App\Modules\Service\Services\ServiceReports::class)->partsDemand()->firstWhere('product_id', (int) $this->product->id);
+        $expected = max(0, (int) ceil(13 * 84 / 90 - (float) $row['available']));
+        $this->assertSame((string) $expected, $row['suggest']);
+        $this->get(route('service.report.index'))->assertOk()->assertSee('data-reorder', false);
+        $this->post(route('service.report.reorder'), ['product_ids' => [999999]])->assertSessionHasErrors('product_ids');
     }
 
     /** ⛔ abos-64 — মজুদ পড়া দেখা-শাখার গুদাম থেকে; "সব শাখা"-তে সব */

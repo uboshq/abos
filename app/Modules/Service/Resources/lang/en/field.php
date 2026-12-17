@@ -850,4 +850,8 @@ return [
     'parts_released' => 'Parts put back (idle)',
     'customer_fault' => 'Customer’s fault',
     'penalty_line' => ['no_show' => 'No-show visit :date', 'late_cancel' => 'Late-cancelled visit :date'],
+    'reorder_suggest' => 'Suggested order',
+    'reorder_make' => 'Requisition for the ticked parts',
+    'reorder_purpose' => 'Service parts — reorder from demand',
+    'reorder_narration' => 'Service demand',
 ];

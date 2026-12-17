@@ -850,4 +850,8 @@ return [
     'parts_released' => 'মাল তাকে ফেরানো (অলস)',
     'customer_fault' => 'গ্রাহকের কারণে',
     'penalty_line' => ['no_show' => 'গ্রাহক না থাকায় ব্যর্থ ভিজিট :date', 'late_cancel' => 'দেরিতে বাতিল ভিজিট :date'],
+    'reorder_suggest' => 'আনার প্রস্তাব',
+    'reorder_make' => 'বাছাগুলোর ক্রয়-চাহিদাপত্র',
+    'reorder_purpose' => 'সার্ভিসের যন্ত্রাংশ — চাহিদা থেকে আনার প্রস্তাব',
+    'reorder_narration' => 'সার্ভিসের চাহিদা',
 ];

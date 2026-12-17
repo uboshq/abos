@@ -295,9 +295,11 @@ final class ServiceReports
         $used = QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('product_id')
             ->groupBy('product_id')->selectRaw('product_id, SUM(COALESCE(used_qty, qty)) as used')->pluck('used', 'product_id');
         $products = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $used->keys())->get()->keyBy('id');
+        // ⭐ ফাঁক ১২৭ — কত সপ্তাহের মাল হাতে রাখা হবে (আনার প্রস্তাব = সেই সপ্তাহের লাগা − হাতে, ওপরের পূর্ণ সংখ্যায়)
+        $cover = max(1, (int) app(SettingsService::class)->get('service.reorder_cover_weeks', 4));
 
         return $used
-            ->map(function ($sum, $productId) use ($stock, $days, $warehouses, $products): ?array {
+            ->map(function ($sum, $productId) use ($stock, $days, $warehouses, $products, $cover): ?array {
                 $product = $products->get((int) $productId);
                 if ($product === null || $product->isService() || bccomp((string) $sum, '0', 4) <= 0) {
                     return null;
@@ -308,9 +310,11 @@ final class ServiceReports
                     $available = bcadd($available, (string) $stock->availableQty($product, $w), 4);
                 }
                 $perWeek = (float) $usedQty / $days * 7;
+                $need = bcsub(bcdiv(bcmul($usedQty, (string) ($cover * 7), 6), (string) $days, 6), $available, 6);
+                $suggest = bccomp($need, '0', 6) > 0 ? (string) ((int) ceil((float) $need)) : '0';
 
                 return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $usedQty, 'available' => $available,
-                    'weeks' => $perWeek > 0 ? round(max(0.0, (float) $available) / $perWeek, 1) : null];
+                    'weeks' => $perWeek > 0 ? round(max(0.0, (float) $available) / $perWeek, 1) : null, 'suggest' => $suggest];
             })
             ->filter()
             ->sortBy(fn (array $r) => $r['weeks'] ?? PHP_FLOAT_MAX)->take($top)->values();
