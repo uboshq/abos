@@ -33,6 +33,19 @@
         </ol>
     @endif
 
+    {{-- ⭐ সার্ভিসের ফাঁক ১২ — কবে কোন ধাপে গেল, আর কর্মী যে টীকা গ্রাহককে দেখাতে বেছেছেন। ⛔ কে করলেন বা ভেতরের টীকা নয় --}}
+    @if ($job->events->isNotEmpty())
+        <section data-track-history class="mt-4">
+            <h2 class="mb-1 text-sm font-semibold">{{ __('service::field.track_history') }}</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($job->events->reverse() as $event)
+                    <li>{{ $event->happened_at?->format('d/m/Y H:i') }} · {{ __('service::field.state_is.'.$event->to_state) }}
+                        @if ($event->for_customer && $event->note)<span class="block text-(--color-ink-muted)">{{ $event->note }}</span>@endif</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($job->status === JobCard::AWAITING_CONSENT)
         <section class="mt-4 rounded-(--radius-field) border border-(--color-border) p-3">
             <h2 class="font-semibold">{{ __('service::field.track_quote') }}</h2>

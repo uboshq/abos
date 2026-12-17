@@ -53,7 +53,7 @@ class TrackController extends Controller
         $job = $this->job($code);
 
         return view('service::track.show', [
-            'job' => $job->load(['lines', 'invoice']),
+            'job' => $job->load(['lines', 'invoice', 'events']),
             'company' => \App\Models\Company::query()->find($job->company_id),
             'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
         ]);
