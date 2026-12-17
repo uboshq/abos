@@ -214,6 +214,22 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame(0, app(JobParts::class)->arrived(), '⛔ একই কাজ দুবার চালু হলো।');
     }
 
+    /** ⭐ ফাঁক ৮১ — চাওয়া অগ্রিম জমা না থাকলে "হ্যাঁ"-র পরেও কাজ আটকে (কারণসহ); সেটিং বন্ধে কিছুই নয় */
+    public function test_a_deposit_not_yet_paid_holds_the_job_after_the_yes(): void
+    {
+        $this->stock('5');
+        $job = app(JobWorkflow::class)->consent($this->quoted('1'), true, 'phone', null);
+        $this->assertNull($job->hold_reason, '⛔ সেটিং বন্ধ, অথচ কাজ আটকে গেল।');
+
+        app(SettingsService::class)->set('service.deposit_percent', 30);
+        $job = $this->quoted('1');
+        $this->assertSame('450.0000', JobWorkflow::deposit($job)['need']);
+        $job = app(JobWorkflow::class)->consent($job, true, 'phone', null);
+        $this->assertSame(JobCard::IN_REPAIR, $job->status);
+        $this->assertNotNull($job->hold_since);
+        $this->assertStringContainsString('450', (string) $job->hold_reason, '⛔ অগ্রিম ছাড়াই কাজ চালু থাকল।');
+    }
+
     private function stock(string $qty): void
     {
         app(StockService::class)->move(product: $this->product, warehouse: $this->warehouse, sourceType: StockService::ADJUSTMENT,

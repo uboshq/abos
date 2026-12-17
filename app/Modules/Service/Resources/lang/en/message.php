@@ -109,4 +109,7 @@ return [
     'bulk_not_allowed' => 'not allowed for you',
     'estimate_saved' => 'Estimate saved.',
     'no_estimates' => 'No estimates yet.',
+    'note_saved' => 'Note saved',
+    'deposit_wait' => 'Waiting for the deposit — ৳:amount more',
+    'deposit_refund' => 'Customer advance ৳:amount held — refund it',
 ];

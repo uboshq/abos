@@ -581,6 +581,9 @@ return [
     'bulk_assign' => 'Give to technician',
     'bulk_move' => 'Move to stage',
     'bulk_tags' => 'Print tags',
+    'job_note' => 'Internal note (customer does not see it)',
+    'job_mentions' => 'Tell whom (@mention)',
+    'job_note_save' => 'Save note',
     'commission' => 'Technician incentive, fixed',
     'commission_hint' => 'Fixed amount each time this job is done; empty = the incentive % of the labour (settings)',
     'estimate' => 'Estimate',
@@ -594,4 +597,6 @@ return [
     'estimate_price_items' => 'From the price list',
     'estimate_print_note' => 'An estimate before seeing the device; the final price is set after diagnosis.',
     'estimate_print' => 'Print the estimate',
+    'deposit_need' => 'Deposit asked',
+    'deposit_short' => '৳:amount still to come',
 ];

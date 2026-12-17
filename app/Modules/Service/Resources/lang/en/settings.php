@@ -69,4 +69,5 @@ return [
     'self_take' => 'Technicians may take unassigned jobs themselves',
     'work_hours_per_day' => 'Working hours a day (for technician busy %)',
     'fault_codes' => 'Fault codes at diagnosis (one per line: CODE name; empty = none)',
+    'deposit_percent' => 'Deposit at approval, % of the quote (0 = none)',
 ];

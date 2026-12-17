@@ -61,6 +61,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
         Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');
         Route::post('/{job}/used', [JobActionController::class, 'used'])->whereNumber('job')->name('used');
+        Route::post('/{job}/note', [JobActionController::class, 'note'])->whereNumber('job')->name('note'); // ⭐ ফাঁক ৮৭
         Route::post('/{job}/special-order', [JobActionController::class, 'specialOrder'])->whereNumber('job')->name('special_order'); // ⭐ ফাঁক ৮৩
         // ⭐ ফাঁক ৭১ — নষ্ট/DOA যন্ত্রাংশ সরবরাহকারীর কাছে ফেরত
         Route::post('/{job}/part-returns', [\App\Modules\Service\Http\Controllers\PartReturnController::class, 'store'])->whereNumber('job')->name('part_return');

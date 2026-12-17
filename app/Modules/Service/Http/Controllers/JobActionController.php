@@ -28,11 +28,25 @@ class JobActionController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'specialOrder']),
+            new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
         ];
+    }
+
+    /** ⭐ ফাঁক ৮৭ — কাজের ভেতরের নোট আর @উল্লেখ ([[JobWorkflow::note()]]) */
+    public function note(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'note' => ['required', 'string', 'max:300'],
+            'mentions' => ['nullable', 'array', 'max:10'],
+            'mentions.*' => ['integer'],
+        ]);
+        $this->workflow->note($job, $data['note'], array_values((array) ($data['mentions'] ?? [])));
+
+        return $this->back($request, $job, __('service::message.note_saved'));
     }
 
     /** ⭐ ফাঁক ৮৩ — কাজ থেকেই ঘাটতির যন্ত্রাংশের বিশেষ অর্ডার (ক্রয়-চাহিদার খসড়া, [[JobParts::specialOrder()]]) */

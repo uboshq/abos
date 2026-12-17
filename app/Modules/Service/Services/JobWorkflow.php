@@ -13,6 +13,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Models\Company;
 use App\Models\SmsOutbox;
+use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
@@ -369,6 +370,12 @@ final class JobWorkflow
                     $note .= ' — '.__('service::message.parts_short', ['list' => implode(', ', array_map(fn (array $p): string => $p['name'].' × '.$p['short'], $short))]);
                 }
                 $this->record($locked, $short === [] ? JobCard::IN_REPAIR : JobCard::AWAITING_PARTS, $note);
+                // ⭐ ফাঁক ৮১ — চাওয়া অগ্রিম গ্রাহকের খাতায় না থাকলে কাজ আটকে (কারণসহ, ঘড়ি থামে); টাকা এলে ডেস্ক ছাড়ে
+                $deposit = self::deposit($locked);
+                if (bccomp($deposit['short'], '0', 4) > 0) {
+                    $locked->hold_reason = mb_substr(__('service::message.deposit_wait', ['amount' => Money::format($deposit['short'])]), 0, 200);
+                    $locked->hold_since = Carbon::now();
+                }
                 $this->tellTechnician($locked, 'service::notify.job_go_ahead', 'high');
             } else {
                 $locked->outcome = JobCard::DECLINED;
@@ -553,6 +560,13 @@ final class JobWorkflow
         if ($to === JobCard::READY && $job->rework_of_id !== null && ! in_array($job->comeback_reason, JobCard::COMEBACK_REASONS, true)) {
             throw ValidationException::withMessages(['comeback_reason' => __('service::validation.comeback_reason_needed')]);
         }
+        // ⭐ ফাঁক ৮১ — বাতিলে গ্রাহকের জমা আগাম থাকলে ইতিহাসেই মনে করানো: ফেরত দিন (বিক্রয়ের ফেরতের পথে)
+        if ($to === JobCard::CANCELLED && $job->customer !== null && (int) app(SettingsService::class)->get('service.deposit_percent', 0) > 0) {
+            $held = app(\App\Modules\Sales\Services\OrderStanding::class)->for($job->customer)['advance'];
+            if (bccomp((string) $held, '0', 4) > 0) {
+                $note = trim(($note ?? '').' · '.__('service::message.deposit_refund', ['amount' => Money::format((string) $held)]), ' ·');
+            }
+        }
         $now = Carbon::now();
         JobEvent::query()->create([
             'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $to, 'note' => $note === null ? null : mb_substr($note, 0, 300),
@@ -568,6 +582,68 @@ final class JobWorkflow
         if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {
             $this->text($job, 'service::sms.stage', ['stage' => __('service::field.state_is.'.$to)]);
         }
+    }
+
+    /**
+     * ⭐ ফাঁক ৮১ (১৯ ডিসেম্বর ২০২৬) — সম্মতির সময় অগ্রিম (RepairDesk deposit): কোটেশনের সেটিংয়ের % (পূর্ণ টাকায় ওপরে),
+     *   গ্রাহকের খাতায় জমা আগাম (বিক্রয়ের আদায় — বিলে কাউন্টারে মেলে, বাতিলে ফেরতের পথ বিক্রয়ের)। হাঁটা-গ্রাহকে জমা ০।
+     *
+     * @return array{need: string, held: string, short: string}
+     */
+    public static function deposit(JobCard $job): array
+    {
+        $pct = (int) app(SettingsService::class)->get('service.deposit_percent', 0);
+        $total = (string) ($job->quote_total ?? '0');
+        if ($pct <= 0 || bccomp($total, '0', 4) <= 0) {
+            return ['need' => '0.0000', 'held' => '0.0000', 'short' => '0.0000'];
+        }
+        $need = bcadd((string) ceil((float) bcdiv(bcmul($total, (string) min($pct, 100), 4), '100', 4)), '0', 4);
+        $held = $job->customer === null ? '0.0000' : app(\App\Modules\Sales\Services\OrderStanding::class)->for($job->customer)['advance'];
+        $short = bcsub($need, (string) $held, 4);
+
+        return ['need' => $need, 'held' => bcadd((string) $held, '0', 4), 'short' => bccomp($short, '0', 4) > 0 ? $short : '0.0000'];
+    }
+
+    /**
+     * ⭐ ফাঁক ৮৭ (১৯ ডিসেম্বর ২০২৬) — কাজের ভেতরের নোট আর @উল্লেখ (ServiceTitan job notes): কাউন্টার আর টেকনিশিয়ানের নিজেদের কথা,
+     *   ধাপ বদলায় না, গ্রাহক দেখেন না; উল্লেখ করা জন (কাজ দেখার চাবি থাকলে) একটা খবর পান, কাজের পাতার লিংকসহ।
+     *
+     * @param  list<int>  $mentionIds
+     */
+    public function note(JobCard $job, string $text, array $mentionIds = []): JobEvent
+    {
+        $text = trim($text);
+        if ($text === '') {
+            throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
+        }
+        $people = self::mentionable()->whereIn('id', array_map('intval', $mentionIds))->values();
+        $tail = $people->isEmpty() ? '' : ' → '.$people->map(fn (User $u): string => '@'.$u->name)->implode(', ');
+        $event = JobEvent::query()->create([
+            'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
+            'note' => mb_substr($text, 0, max(50, 300 - mb_strlen($tail))).$tail,
+            'technician_id' => $job->technician_id, 'user_id' => Actor::userId(), 'happened_at' => Carbon::now(),
+        ]);
+        $url = \Illuminate\Support\Facades\Route::has('service.job.show') ? route('service.job.show', ['job' => $job->id]) : null;
+        foreach ($people as $user) {
+            app(\App\Core\Services\NotificationService::class)->send($user, 'service.job_note',
+                __('service::notify.job_note', ['no' => $job->document_no, 'who' => (string) (auth()->user()?->name ?? '—')]),
+                mb_substr($text, 0, 300), $url, key: 'svc-note:'.$event->id.':'.$user->id, about: $job);
+        }
+
+        return $event;
+    }
+
+    /**
+     * ⓘ কাকে উল্লেখ করা যায় — এই কোম্পানির চালু ব্যবহারকারী, যাঁর কাজ দেখার চাবি আছে
+     *
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public static function mentionable(): \Illuminate\Support\Collection
+    {
+        return User::query()->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))
+            ->orderBy('name')->limit(300)->get()
+            ->filter(fn (User $u): bool => $u->can('service.job.view'))->values();
     }
 
     /** @return list<string> */
