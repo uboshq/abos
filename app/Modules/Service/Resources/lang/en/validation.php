@@ -158,4 +158,5 @@ return [
     'sublet_already_back' => 'The device is already back.',
     'wipe_not_now' => 'A wipe is recorded once, before hand-over.',
     'wipe_first' => 'Record the data wipe before this device goes to stock.',
+    'risk_needs_signature' => 'This quote has risks: the customer must sign; a phone yes is not enough.',
 ];

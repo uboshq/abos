@@ -342,6 +342,12 @@ final class JobWorkflow
         $png = trim((string) ($sign['png'] ?? ''));
         $signer = trim((string) ($sign['name'] ?? ''));
         $needSign = $approved && ! in_array($via, ['phone', JobCard::PREAPPROVED], true) && (bool) $this->settings->get('service.quote_signature', true);
+        // ⭐ ফাঁক ১২০ — ঝুঁকির মেরামতে "হ্যাঁ" মানে দায়মুক্তিতে সই: ফোনে বা আগাম-অনুমতিতে নয়, আর সেটিং যা-ই হোক সই লাগে
+        $risky = $approved && ! empty(JobCard::query()->find($job->id)?->risk_kinds);
+        if ($risky && in_array($via, ['phone', JobCard::PREAPPROVED], true)) {
+            throw ValidationException::withMessages(['via' => __('service::validation.risk_needs_signature')]);
+        }
+        $needSign = $needSign || $risky;
         if ($png !== '' && ! FieldService::isSignature($png)) {
             throw ValidationException::withMessages(['signature' => __('service::validation.signature_needed')]);
         }

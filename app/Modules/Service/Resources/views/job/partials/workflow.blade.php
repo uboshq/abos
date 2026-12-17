@@ -296,6 +296,14 @@
     {{-- খ · সম্মতি আর ইতিহাস --}}
     <section data-boxed class="{{ $box }}">
         <h2 class="mb-2 font-semibold">{{ __('service::field.consent') }}</h2>
+        @if (! empty($job->risk_kinds))
+            <div data-risk-waiver class="mb-2 rounded-(--radius-field) border border-(--color-border) p-2 text-sm">
+                <p class="font-medium">{{ __('service::field.risk_waiver') }}</p>
+                <ul class="mt-1 list-disc ps-5">
+                    @foreach ($job->risk_kinds as $r)<li>{{ __('service::field.risk_text.'.$r) }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
         @if ($job->consent_state)
             <p class="text-sm">{{ __('service::field.consent_state_is.'.$job->consent_state) }}
                 @if ($job->consent_via) · {{ __('service::field.via_is.'.$job->consent_via) }} @endif
@@ -427,6 +435,19 @@
                         @error('fault_code')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
                     </div>
                 @endif
+                {{-- ⭐ ফাঁক ১২০ — ঝুঁকির মেরামত: টিক দিলে গ্রাহকের "হ্যাঁ"-তে সই লাগবে --}}
+                <fieldset data-risk-kinds class="mt-2">
+                    <legend class="text-sm font-medium">{{ __('service::field.risks') }}</legend>
+                    <div class="mt-1 flex flex-wrap gap-x-4">
+                        @foreach (\App\Modules\Service\Models\JobCard::RISKS as $r)
+                            <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                                <input type="checkbox" name="risks[]" value="{{ $r }}" @checked(in_array($r, old('risks', $job->risk_kinds ?? []), true)) class="size-4">
+                                {{ __('service::field.risk_is.'.$r) }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.risks_hint') }}</p>
+                </fieldset>
                 {{-- ⭐ ফাঁক ১১০ — রোগনির্ণয়ের চেকলিস্ট (যন্ত্রের ধরন ধরে) --}}
                 @if ($job->diagChecklist() !== [])
                     <fieldset data-diag-checklist class="mt-2">

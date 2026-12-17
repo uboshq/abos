@@ -87,6 +87,14 @@
             @if ($validUntil = app(\App\Modules\Service\Services\JobWorkflow::class)->quoteValidUntil($job))
                 <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.quote_valid_until', ['date' => $validUntil->format('d/m/Y')]) }}</p>
             @endif
+            @if (! empty($job->risk_kinds))
+                <div data-risk-waiver class="mt-3 rounded-(--radius-field) border border-(--color-border) p-2 text-sm">
+                    <p class="font-medium">{{ __('service::field.risk_waiver') }}</p>
+                    <ul class="mt-1 list-disc ps-5">
+                        @foreach ($job->risk_kinds as $r)<li>{{ __('service::field.risk_text.'.$r) }}</li>@endforeach
+                    </ul>
+                </div>
+            @endif
             <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" x-data="signaturePad" class="mt-3 grid grid-cols-2 gap-2">
                 @csrf
                 @if (($trackOptions = \App\Modules\Service\Services\JobWorkflow::options($job)) !== [])

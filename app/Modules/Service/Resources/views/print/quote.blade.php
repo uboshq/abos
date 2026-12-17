@@ -46,6 +46,13 @@
     <tr class="total"><td>{{ __('service::field.quote_total') }}</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $job->quote_total) }}</td></tr>
 </table>
 
+@if (! empty($job->risk_kinds))
+    <div class="note">
+        <b>{{ __('service::field.risk_waiver') }}</b>
+        @foreach ($job->risk_kinds as $r)<div>· {{ __('service::field.risk_text.'.$r) }}</div>@endforeach
+    </div>
+@endif
+
 <div class="note">
     @if ($validUntil) {{ __('service::field.quote_valid_until', ['date' => $validUntil->format('d/m/Y')]) }} · @endif
     {{ __('service::field.quote_print_note') }}

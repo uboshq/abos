@@ -819,4 +819,9 @@ return [
     'progress_add' => 'Add a progress note or photos',
     'progress_note' => 'What was done or found',
     'progress_save' => 'Save progress',
+    'risks' => 'Risky repair',
+    'risk_is' => ['board_work' => 'Board-level work', 'liquid_damage' => 'Liquid damage', 'screen_removal' => 'Screen removal', 'data_loss' => 'Data may be lost', 'prior_tamper' => 'Opened elsewhere before'],
+    'risks_hint' => 'Ticked risks print on the quote; the customer\'s yes then always needs a signature.',
+    'risk_waiver' => 'Risks the customer accepts',
+    'risk_text' => ['board_work' => 'Board-level repair can leave other functions (camera, Wi-Fi, sensors) weaker or dead; the shop is not liable for that.', 'liquid_damage' => 'A liquid-damaged device can fail again at any time, even after repair; no warranty on parts not replaced.', 'screen_removal' => 'Removing the screen can crack it or the frame; a new screen is then charged at list price.', 'data_loss' => 'Data on the device can be lost in this repair; the customer has backed it up or accepts the loss.', 'prior_tamper' => 'The device was opened elsewhere; hidden earlier damage is not the shop\'s responsibility.'],
 ];

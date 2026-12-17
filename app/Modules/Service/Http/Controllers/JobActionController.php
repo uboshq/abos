@@ -118,6 +118,9 @@ class JobActionController extends Controller implements HasMiddleware
             'diagnosis_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             // ⭐ ফাঁক ১১০ — চেকলিস্ট; সেটিং service.diag.required চালু থাকলে প্রতিটা ঘরে ফল বাধ্যতামূলক ("পরীক্ষা হয়নি"-ও একটা ফল)
             'diag' => ['nullable', 'array'],
+            // ⭐ ফাঁক ১২০ — ঝুঁকির টিক (কোটেশনের সাথে)
+            'risks' => ['nullable', 'array'],
+            'risks.*' => [Rule::in(JobCard::RISKS)],
             'diag.*' => ['nullable', Rule::in(JobCard::CHECK_RESULTS)],
             'lines' => ['nullable', 'array', 'max:30'],
             'lines.*.kind' => ['nullable', Rule::in([...QuoteLine::KINDS, QuoteLine::OWN_PART])],
@@ -179,6 +182,9 @@ class JobActionController extends Controller implements HasMiddleware
             if ($diag !== []) {
                 $job->newQuery()->whereKey($job->id)->update(['diag_checks' => json_encode($diag, JSON_UNESCAPED_UNICODE)]);
             }
+            // ⭐ ফাঁক ১২০ — প্রতিটা কোটেশনে ঝুঁকি নতুন করে (খালি = কোনো ঝুঁকি নেই); সংস্করণ বাড়ে বলে পুরনো "হ্যাঁ" এতে চলে না
+            $risks = array_values(array_intersect(JobCard::RISKS, (array) ($data['risks'] ?? [])));
+            $job->newQuery()->whereKey($job->id)->update(['risk_kinds' => $risks === [] ? null : json_encode($risks)]);
         });
 
         return $this->back($request, $job, __('service::message.quote_saved'));
