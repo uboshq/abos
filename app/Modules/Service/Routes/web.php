@@ -101,6 +101,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{visit}/start', [FieldVisitController::class, 'start'])->whereNumber('visit')->name('start');
         Route::post('/{visit}/arrive', [FieldVisitController::class, 'arrive'])->whereNumber('visit')->name('arrive');
         Route::post('/{visit}/finish', [FieldVisitController::class, 'finish'])->whereNumber('visit')->name('finish');
+        Route::post('/{visit}/photo', [FieldVisitController::class, 'photo'])->whereNumber('visit')->name('photo'); // ⭐ ফাঁক ৬৮
         Route::post('/{visit}/fail', [FieldVisitController::class, 'fail'])->whereNumber('visit')->name('fail');
         Route::post('/{visit}/cancel', [FieldVisitController::class, 'cancel'])->whereNumber('visit')->name('cancel');
     });

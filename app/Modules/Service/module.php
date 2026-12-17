@@ -199,6 +199,9 @@ return [
         ['key' => 'service.qc.checks.tablet', 'label' => 'service::settings.qc_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.qc.checks.laptop', 'label' => 'service::settings.qc_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.qc.checks.watch', 'label' => 'service::settings.qc_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ ফাঁক ৬৮ — বাড়ির ভিজিটের চেকলিস্ট (কমা/নতুন লাইনে) আর শেষের আগে "পরের" ছবি বাধ্যতামূলক কি না
+        ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.field.after_photo', 'label' => 'service::settings.field_after_photo', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

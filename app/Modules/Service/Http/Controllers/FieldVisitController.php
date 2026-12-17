@@ -32,7 +32,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index']),
             new Middleware('can:view,visit', only: ['show']),
             new Middleware('can:create,'.FieldVisit::class, only: ['schedule']),
-            new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail']),
+            new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
             new Middleware('can:cancel,visit', only: ['cancel']),
         ];
     }
@@ -64,7 +64,8 @@ class FieldVisitController extends Controller implements HasMiddleware
         $visit->load(['job.customer', 'technician.user']);
 
         return view('service::field.show', ['menu' => $this->menu->forUser($request->user()), 'visit' => $visit,
-            'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null]);
+            'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
+            'checklist' => FieldService::checklist(), 'photos' => FieldService::photos($visit)]); // ⭐ ফাঁক ৬৮
     }
 
     public function schedule(Request $request, JobCard $job): RedirectResponse
@@ -103,10 +104,28 @@ class FieldVisitController extends Controller implements HasMiddleware
             'work_done' => ['required', 'string', 'max:2000'],
             'signer_name' => ['required', 'string', 'max:120'],
             'signature' => ['required', 'string', 'max:'.FieldService::SIGNATURE_MAX],
+            'checks' => ['nullable', 'array', 'max:20'], // ⭐ ফাঁক ৬৮
+            'checks.*' => ['nullable', 'string', 'in:'.implode(',', JobCard::CHECK_RESULTS)],
         ]);
-        $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature']);
+        $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []));
 
         return $this->back($visit, 'visit_done');
+    }
+
+    /** ⭐ ফাঁক ৬৮ — ভিজিটের আগে/পরের ছবি, কাজের কাগজে (কাজের পাতার কাগজের তালিকায় দেখা যায়); কেবল পৌঁছানোর পরে */
+    public function photo(Request $request, FieldVisit $visit, \App\Core\Engines\Attachment\AttachmentEngine $attachments, \App\Core\Engines\Drill\DrillResolver $drill): RedirectResponse
+    {
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'max:10240'],
+            'when' => ['required', 'in:before,after'],
+        ]);
+        abort_unless($visit->state === FieldVisit::ARRIVED, 422);
+        $stored = $attachments->store(file: $request->file('photo'), module: (string) $drill->moduleFor(JobCard::drillSourceType()),
+            entity: JobCard::drillSourceType(), entityId: (int) $visit->job_card_id);
+        \App\Models\Attachment::query()->whereKey($stored->id)
+            ->update(['original_name' => mb_substr(FieldService::photoPrefix($visit, $data['when']).$stored->original_name, 0, 250)]);
+
+        return $this->back($visit, 'photo_kept');
     }
 
     public function fail(Request $request, FieldVisit $visit): RedirectResponse

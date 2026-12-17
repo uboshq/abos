@@ -1,6 +1,7 @@
 {{-- ⭐ S6 ধাপ ৩ — একটা সাইট-ভিজিট, ফোনের মাপে ([[FieldVisitController::show()]]): ফোন, মানচিত্র, পথে/পৌঁছেছি, সই নিয়ে শেষ --}}
 @php
     use App\Modules\Service\Models\FieldVisit;
+    use App\Modules\Service\Models\JobCard;
 
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $area = 'mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
@@ -56,8 +57,36 @@
                 </form>
             @endif
             @if ($visit->state === FieldVisit::ARRIVED)
+                {{-- ⭐ ফাঁক ৬৮ — আগে/পরের ছবি (কাজের কাগজে যায়) --}}
+                <section data-visit-photos class="{{ $box }} grid gap-2 sm:grid-cols-2">
+                    @foreach (['before', 'after'] as $when)
+                        <form method="POST" action="{{ route('service.field.photo', ['visit' => $visit->id]) }}" enctype="multipart/form-data" class="grid gap-1">
+                            @csrf
+                            <input type="hidden" name="when" value="{{ $when }}">
+                            <label class="text-sm font-medium" for="visit-photo-{{ $when }}">{{ __('service::field.photo_'.$when) }} ({{ $photos[$when] }})</label>
+                            <input id="visit-photo-{{ $when }}" type="file" name="photo" accept="image/*" capture="environment" required class="text-sm">
+                            <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.take_photo') }}</x-ui.button></div>
+                        </form>
+                    @endforeach
+                    @error('photo')<p class="text-xs text-(--color-danger) sm:col-span-2">{{ $message }}</p>@enderror
+                </section>
                 <form method="POST" action="{{ route('service.field.finish', ['visit' => $visit->id]) }}" x-data="signaturePad" class="{{ $box }} grid gap-3">
                     @csrf
+                    @if ($checklist !== [])
+                        {{-- ⭐ ফাঁক ৬৮ — চেকলিস্ট: প্রতিটার ফল লাগবে --}}
+                        <fieldset data-visit-checklist class="grid gap-1">
+                            <legend class="text-sm font-medium">{{ __('service::field.visit_checklist') }}</legend>
+                            @foreach ($checklist as $i => $item)
+                                <div class="flex flex-wrap items-center gap-3 text-sm">
+                                    <span class="grow">{{ $item }}</span>
+                                    @foreach (JobCard::CHECK_RESULTS as $r)
+                                        <label class="flex min-h-(--spacing-touch) items-center gap-1"><input type="radio" name="checks[{{ $i }}]" value="{{ $r }}" class="size-4" @checked(old('checks.'.$i) === $r)> {{ __('service::field.result_is.'.$r) }}</label>
+                                    @endforeach
+                                </div>
+                                @error('checks.'.$i)<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                            @endforeach
+                        </fieldset>
+                    @endif
                     <div>
                         <label for="work_done" class="text-sm font-medium">{{ __('service::field.work_done') }}</label>
                         <textarea id="work_done" name="work_done" rows="3" required class="{{ $area }}">{{ old('work_done') }}</textarea>
@@ -95,6 +124,14 @@
                 <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.finished_at') }}:</span> {{ $visit->finished_at?->format('d/m/Y H:i') }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.signer_name') }}:</span> {{ $visit->signer_name }}</p>
+                @if (! empty($visit->checks))
+                    <ul class="mt-2" data-visit-checks>
+                        @foreach ($visit->checks as $c)
+                            <li>{{ $c['item'] ?? '' }} — <x-ui.badge :tone="($c['result'] ?? '') === 'ok' ? 'success' : (($c['result'] ?? '') === 'fault' ? 'danger' : 'draft')">{{ __('service::field.result_is.'.($c['result'] ?? 'untested')) }}</x-ui.badge></li>
+                        @endforeach
+                    </ul>
+                @endif
+                <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.visit_photos') }}:</span> {{ $photos['before'] }} / {{ $photos['after'] }}</p>
                 @if ($signature)
                     <img src="{{ $signature }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-32 rounded-(--radius-field) border border-(--color-border) bg-white">
                 @endif

@@ -75,4 +75,6 @@ return [
     'option_needed' => 'Choose one of the options to approve.',
     'close_with_loaner_out' => 'The loaner is still with the customer — take it back and settle the deposit first.',
     'kept_over_deposit' => 'You cannot keep more than the deposit.',
+    'visit_check_needed' => 'Give a result for: :item',
+    'visit_photo_needed' => 'Take at least one after photo before finishing.',
 ];

@@ -61,4 +61,6 @@ return [
     'self_intake' => 'Customers fill the drop-off form from the shop QR',
     'auto_assign' => 'Assign a technician on drop-off (by skill and workload)',
     'auto_assign_max' => 'Skip technicians holding this many open jobs (0 = no limit)',
+    'field_checklist' => 'House-visit checklist (comma or one per line; empty = none)',
+    'field_after_photo' => 'A house visit needs an after photo to finish',
 ];

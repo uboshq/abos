@@ -468,4 +468,6 @@ return [
     'option_pick' => 'Which option',
     'quote_from' => 'Quote from',
     'own_part_note' => 'customer-supplied part — no charge, no shop warranty on the part (labour is covered)',
+    'visit_checklist' => 'Visit checklist',
+    'visit_photos' => 'Photos before / after',
 ];

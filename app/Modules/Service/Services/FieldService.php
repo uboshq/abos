@@ -64,12 +64,26 @@ final class FieldService
         $this->move($visit, [FieldVisit::PLANNED, FieldVisit::ON_THE_WAY], $fill);
     }
 
-    public function finish(FieldVisit $visit, string $workDone, string $signer, string $signature): void
+    /** @param  array<int|string, string>  $checks  ⭐ ফাঁক ৬৮ — চেকলিস্টের ক্রম => ফল ([[JobCard::CHECK_RESULTS]]) */
+    public function finish(FieldVisit $visit, string $workDone, string $signer, string $signature, array $checks = []): void
     {
         if (! self::isSignature($signature)) {
             throw ValidationException::withMessages(['signature' => __('service::validation.signature_needed')]);
         }
+        // ⭐ ফাঁক ৬৮ — তালিকার প্রতিটা কথার ফল লাগবে; সেটিং চালু থাকলে "পরের" ছবি ছাড়া শেষ নয়
+        $answers = [];
+        foreach (self::checklist() as $i => $item) {
+            $result = $checks[$i] ?? null;
+            if (! in_array($result, JobCard::CHECK_RESULTS, true)) {
+                throw ValidationException::withMessages(['checks.'.$i => __('service::validation.visit_check_needed', ['item' => $item])]);
+            }
+            $answers[] = ['item' => $item, 'result' => $result];
+        }
+        if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.field.after_photo', false) && self::photos($visit)['after'] === 0) {
+            throw ValidationException::withMessages(['photo' => __('service::validation.visit_photo_needed')]);
+        }
         $this->move($visit, [FieldVisit::ARRIVED], [
+            'checks' => $answers === [] ? null : $answers,
             'state' => FieldVisit::DONE, 'finished_at' => Carbon::now(), 'work_done' => $workDone,
             'signer_name' => $signer, 'signature' => $signature, 'finished_by' => Actor::userId(),
         ]);
@@ -87,6 +101,40 @@ final class FieldService
     }
 
     /** ⓘ কেবল পর্দার আঁকা PNG — অন্য কিছু (SVG, লিংক) নয়, যাতে দেখানোর সময় কিছু চলে না */
+    /**
+     * ⭐ ফাঁক ৬৮ — কোম্পানির ভিজিট-চেকলিস্ট (সেটিং `service.field.checklist`, কমা বা নতুন লাইনে আলাদা; খালি = চেকলিস্ট নেই)
+     *
+     * @return list<string>
+     */
+    public static function checklist(): array
+    {
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.checklist', '');
+        $items = array_values(array_filter(array_map(fn (string $s): string => mb_substr(trim($s), 0, 100), preg_split('/[,\n]+/', $raw) ?: []), fn (string $s): bool => $s !== ''));
+
+        return array_slice($items, 0, 20);
+    }
+
+    /**
+     * ⭐ ফাঁক ৬৮ — ভিজিটের আগে/পরের ছবি কয়টা (কাজের কাগজে "visit{id}-before-…" / "visit{id}-after-…" নামে)
+     *
+     * @return array{before: int, after: int}
+     */
+    public static function photos(FieldVisit $visit): array
+    {
+        $out = [];
+        foreach (['before', 'after'] as $when) {
+            $out[$when] = \App\Models\Attachment::query()->where('source_entity', JobCard::drillSourceType())
+                ->where('source_entity_id', (int) $visit->job_card_id)->where('original_name', 'like', self::photoPrefix($visit, $when).'%')->count();
+        }
+
+        return $out;
+    }
+
+    public static function photoPrefix(FieldVisit $visit, string $when): string
+    {
+        return 'visit'.$visit->id.'-'.$when.'-';
+    }
+
     public static function isSignature(string $value): bool
     {
         if (strlen($value) > self::SIGNATURE_MAX || ! str_starts_with($value, 'data:image/png;base64,')) {
