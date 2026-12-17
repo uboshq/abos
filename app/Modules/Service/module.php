@@ -256,6 +256,8 @@ return [
         ['key' => 'service.diag.checks.watch', 'label' => 'service::settings.diag_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.other', 'label' => 'service::settings.diag_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         // ⭐ ফাঁক ১১২ — জমায় অ্যাক্টিভেশন-লকের অবস্থা বাধ্যতামূলক কি না (ফোন, ট্যাবলেট, ঘড়ি)
+        // ⭐ ফাঁক ১১৬ — পরিত্যক্ত যন্ত্র মজুদে তোলার আগে ডেটা মোছা বাধ্যতামূলক কি না
+        ['key' => 'service.wipe_before_stock', 'label' => 'service::settings.wipe_before_stock', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.activation_lock_required', 'label' => 'service::settings.activation_lock_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],

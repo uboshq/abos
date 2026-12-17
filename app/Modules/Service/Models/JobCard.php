@@ -167,6 +167,9 @@ class JobCard extends Model implements Drillable
 
     public const LOCKABLE_TYPES = ['phone', 'tablet', 'watch'];
 
+    /** ⭐ ফাঁক ১১৬ — ডেটা মোছার পদ্ধতি (NIST SP 800-88): কারখানার রিসেট · এনক্রিপশন-চাবি মোছা · পুরো লিখে মোছা · ভেঙে নষ্ট */
+    public const WIPE_METHODS = ['factory_reset', 'crypto_erase', 'overwrite', 'destroyed'];
+
     public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
 
     /** ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত আসার কারণ (কাজের মান · একই যন্ত্রাংশ · নতুন সমস্যা · গ্রাহকের হাতে নষ্ট · প্রথমবার সারেনি) */
@@ -244,7 +247,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'wipe_method', 'wipe_at', 'wipe_by', 'wipe_note', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -278,6 +281,7 @@ class JobCard extends Model implements Drillable
             'qc_checks' => 'array',
             'diag_checks' => 'array', // ⭐ ফাঁক ১১০
             'exchange_at' => 'datetime', // ⭐ ফাঁক ১১৪
+            'wipe_at' => 'datetime', // ⭐ ফাঁক ১১৬
             'qc_at' => 'datetime',
             'sla_alert' => 'integer',
             'passcode' => 'encrypted',

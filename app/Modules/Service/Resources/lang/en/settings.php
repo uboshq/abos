@@ -89,4 +89,5 @@ return [
     'diag_checks_other' => 'Diagnosis checklist: other devices (one per line)',
     'diag_required' => 'Every diagnosis checklist line needs a result before the quote',
     'activation_lock_required' => 'Activation lock state needed at drop-off (phones, tablets, watches)',
+    'wipe_before_stock' => 'Data wipe needed before an abandoned device goes to stock',
 ];

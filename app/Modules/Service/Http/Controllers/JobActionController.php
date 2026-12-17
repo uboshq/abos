@@ -29,7 +29,7 @@ class JobActionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assign,job', only: ['helper']), // ⭐ ফাঁক ১০৭
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -306,6 +306,24 @@ class JobActionController extends Controller implements HasMiddleware
         $job->auditAction('bin', $job->bin ?? '');
 
         return $this->back($request, $job, __('service::message.bin_saved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ১১৬ — ডেটা মোছা হলো: পদ্ধতি আর কী দেখে নিশ্চিত; একবারই (সনদ বদলায় না), হাতে দেওয়ার আগে। ইতিহাসে লেখা।
+     */
+    public function wipe(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'wipe_method' => ['required', Rule::in(JobCard::WIPE_METHODS)],
+            'wipe_note' => ['required', 'string', 'max:300'],
+        ]);
+        if ($job->wipe_at !== null || $job->status === JobCard::DELIVERED) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['wipe_method' => __('service::validation.wipe_not_now')]);
+        }
+        $job->forceFill(['wipe_method' => $data['wipe_method'], 'wipe_note' => $data['wipe_note'], 'wipe_at' => now(), 'wipe_by' => $request->user()?->id])->save();
+        $job->auditAction('wiped', $data['wipe_method'].' · '.$data['wipe_note']);
+
+        return $this->back($request, $job, __('service::message.wipe_saved'));
     }
 
     /** ⓘ বোর্ড থেকে এলে বোর্ডে ফেরা, নইলে কার্ডে */

@@ -52,6 +52,25 @@
         @endif
 
         {{-- ⭐ ফাঁক ১০২ — যন্ত্র কোন তাকে/বিনে --}}
+        {{-- ⭐ ফাঁক ১১৬ — ডেটা মোছা আর তার সনদ --}}
+        <div class="mt-2 text-sm" data-job-wipe>
+            @if ($job->wipe_at !== null)
+                <x-ui.badge tone="success">{{ __('service::field.wipe_done', ['method' => __('service::field.wipe_method_is.'.$job->wipe_method), 'at' => $job->wipe_at->format('d/m/Y')]) }}</x-ui.badge>
+                <a class="text-(--color-link) hover:underline" href="{{ route('service.job.wipe.print', ['job' => $job->id]) }}" data-wipe-print>{{ __('service::field.wipe_certificate') }}</a>
+            @elseif ($job->status !== \App\Modules\Service\Models\JobCard::DELIVERED && auth()->user()?->can('update', $job))
+                <details>
+                    <summary class="cursor-pointer">{{ __('service::field.wipe_record') }}</summary>
+                    <form method="POST" action="{{ route('service.job.wipe', ['job' => $job->id]) }}" class="mt-1 grid gap-2 sm:grid-cols-3">
+                        @csrf
+                        <x-ui.select name="wipe_method" id="wipe_method" :label="__('service::field.wipe_method')" required placeholder="—"
+                            :options="collect(\App\Modules\Service\Models\JobCard::WIPE_METHODS)->mapWithKeys(fn ($m) => [$m => __('service::field.wipe_method_is.'.$m)])->all()" />
+                        <x-ui.field name="wipe_note" :label="__('service::field.wipe_note')" :hint="__('service::field.wipe_note_hint')" required />
+                        <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.wipe_save') }}</x-ui.button></div>
+                    </form>
+                </details>
+            @endif
+        </div>
+
         <div class="mt-2 text-sm" data-job-bin>
             {{ __('service::field.bin') }}: <b>{{ $job->bin ?? '—' }}</b>
             @can('update', $job)

@@ -132,4 +132,5 @@ return [
     'package_waits' => 'Package :no waits for the discount signature — take the money once it is signed.',
     'package_used' => 'The line is paid by the package.',
     'package_unused' => 'The package use is undone.',
+    'wipe_saved' => 'Data wipe recorded; the certificate can be printed.',
 ];
