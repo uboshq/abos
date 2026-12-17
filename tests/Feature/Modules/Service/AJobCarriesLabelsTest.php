@@ -16,6 +16,8 @@ use Tests\TestCase;
 /**
  * ⭐ ১৯ ডিসেম্বর ২০২৬ — সার্ভিসের ফাঁক ১৫৩: কাজের লেবেল।
  *
+ * ⭐ ফাঁক ১৬৫ — ত্রুটির কোড ধরে মেরামতের ধাপ কাজের পাতায়।
+ *
  * ⓘ যা ধরে: দোকানের তালিকার লেবেল বসে, তালিকার বাইরেরটা ফেরত; কাজের তালিকায় লেবেল দিয়ে ছাঁকা যায়; সব তুলে দিলে খালি।
  */
 final class AJobCarriesLabelsTest extends TestCase
@@ -55,5 +57,26 @@ final class AJobCarriesLabelsTest extends TestCase
         $this->post(route('service.job.labels', ['job' => $vip->id]), [])->assertSessionHasNoErrors();
         $this->assertNull($vip->fresh()->labels);
         $this->assertNull($plain->fresh()->labels);
+    }
+
+    public function test_the_repair_steps_of_the_fault_code_show_on_the_job(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        app(SettingsService::class)->set('service.enabled', true);
+        app(SettingsService::class)->set('service.fault_codes', "SCR Broken screen\nBAT Weak battery");
+        app(SettingsService::class)->set('service.fault_sop', "scr: Remove the frame | Heat the glue | Fit and test touch\nXYZ: never shown");
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+
+        $job = $this->job('JOB-SOP-1');
+        $this->assertSame([], $job->sopSteps());
+
+        $job->forceFill(['fault_code' => 'SCR'])->save();
+        $this->assertSame(['Remove the frame', 'Heat the glue', 'Fit and test touch'], $job->fresh()->sopSteps());
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-fault-sop', false)->assertSee('Heat the glue');
+
+        $job->forceFill(['fault_code' => 'BAT'])->save();
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertDontSee('data-fault-sop', false);
     }
 }

@@ -568,6 +568,7 @@ return [
     'van_refill_narration' => 'ভ্যান ভরা — :name',
     'van_link' => 'ভ্যান',
     'fault_code' => 'ত্রুটির কোড',
+    'fault_sop' => 'মেরামতের ধাপ',
     'rep_fault_codes' => 'ত্রুটির কোড ধরে কাজ (ফেরত দেওয়া)',
     'rep_fault_revenue' => 'পরিশোধিত আয়',
     'rep_fault_hours' => 'জমা থেকে ফেরত, গড় ঘণ্টা',

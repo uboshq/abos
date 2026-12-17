@@ -568,6 +568,7 @@ return [
     'van_refill_narration' => 'Van refill — :name',
     'van_link' => 'Van',
     'fault_code' => 'Fault code',
+    'fault_sop' => 'Repair steps',
     'rep_fault_codes' => 'Jobs by fault code (delivered)',
     'rep_fault_revenue' => 'Paid revenue',
     'rep_fault_hours' => 'Avg hours, in to out',

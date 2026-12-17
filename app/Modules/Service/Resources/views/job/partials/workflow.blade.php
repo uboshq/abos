@@ -521,6 +521,13 @@
                 · {{ __('service::field.quote_version') }} {{ $job->quote_version }}</p>
         @endif
 
+        {{-- ⭐ ফাঁক ১৬৫ — এই ত্রুটির মেরামতের ধাপ --}}
+        @if ($job->sopSteps() !== [])
+            <div data-fault-sop class="my-2 rounded border border-(--color-border) p-2 text-sm">
+                <p class="font-medium">{{ __('service::field.fault_sop') }}</p>
+                <ol class="ms-5 list-decimal">@foreach ($job->sopSteps() as $step)<li data-sop-step>{{ $step }}</li>@endforeach</ol>
+            </div>
+        @endif
         @can('diagnose', $job)
             <form method="POST" action="{{ route('service.job.quote', ['job' => $job->id]) }}">
                 @csrf
