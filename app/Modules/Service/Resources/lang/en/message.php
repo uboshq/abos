@@ -81,4 +81,5 @@ return [
     'transfer_done' => ':no sent to the other branch',
     'batch_delivered' => ':count devices handed over',
     'express_saved' => 'Urgency saved',
+    'storage_notice' => 'If not collected within :free days of being ready, a storage charge of ৳ :rate per day applies after that.',
 ];

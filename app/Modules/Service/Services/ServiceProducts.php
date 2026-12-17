@@ -28,6 +28,7 @@ final class ServiceProducts
         'service.diagnosis_code' => ['SVC-DIAG', 'Diagnosis fee', 'রোগনির্ণয়ের ফি'],
         'service.trip_code' => ['SVC-TRIP', 'Pickup and drop-off', 'যন্ত্র আনা-নেওয়া'],
         'service.contract_code' => ['SVC-AMC', 'Service contract', 'সেবা চুক্তি'],
+        'service.storage_code' => ['SVC-STORE', 'Storage of an uncollected device', 'নিতে না আসা যন্ত্র রাখার খরচ'],
     ];
 
     public function __construct(private readonly SettingsService $settings) {}

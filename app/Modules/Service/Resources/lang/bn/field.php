@@ -437,4 +437,5 @@ return [
     'print_quote' => 'কোটেশন',
     'job_history' => 'কাজের ইতিহাস',
     'print_history' => 'কাজের ইতিহাস',
+    'storage_fee_line' => 'রাখার খরচ — :days দিন',
 ];

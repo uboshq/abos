@@ -497,10 +497,20 @@ final class JobWorkflow
      * ⭐ সার্ভিসের ফাঁক ১৯ — "প্রস্তুত" SMS; সেটিং `service.pickup_code` চালু হলে সাথে ৬ অঙ্কের নেওয়ার কোড
      *   (কেবল hash রাখা — [[JobCard::pickupCodeMatches()]])। হাতে দেওয়ার সময় মেলে ([[JobBilling::deliver()]])।
      */
+    /** ⭐ ফাঁক ৫৫ — রাখার খরচ চালু থাকলে "প্রস্তুত"-এর সাথে আগাম জানানো: কত দিন বিনা খরচে, তারপর দিনে কত */
+    private function storageText(JobCard $locked): void
+    {
+        $notice = app(StorageFee::class)->notice($locked->smsLocale());
+        if ($notice !== null) {
+            $this->text($locked, 'service::sms.storage_notice', ['notice' => $notice]);
+        }
+    }
+
     private function readyText(JobCard $locked): void
     {
         if (! (bool) $this->settings->get('service.pickup_code', false)) {
             $this->text($locked, 'service::sms.ready');
+            $this->storageText($locked);
 
             return;
         }
@@ -508,6 +518,7 @@ final class JobWorkflow
         $code = (string) random_int(100000, 999999);
         $locked->forceFill(['pickup_code_hash' => JobCard::pickupHash((int) $locked->id, $code)])->save();
         $this->text($locked, 'service::sms.ready_code', ['code' => $code]);
+        $this->storageText($locked);
     }
 
     /** ⓘ অন্য শাখায় পাঠানো যায় কেবল দাম বলার আগে — তারপর কোটেশন, ধরা মাল আর গ্রাহকের খাতা এই শাখার */

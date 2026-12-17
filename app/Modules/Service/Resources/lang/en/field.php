@@ -437,4 +437,5 @@ return [
     'print_quote' => 'Quote',
     'job_history' => 'Job history',
     'print_history' => 'Job history',
+    'storage_fee_line' => 'Storage charge — :days days',
 ];

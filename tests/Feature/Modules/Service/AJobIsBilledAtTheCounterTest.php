@@ -166,6 +166,48 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         app(JobBilling::class)->deliver($job, null, null);
     }
 
+    /** ⭐ ফাঁক ৫৫ — বিনা খরচের দিন পেরোলে দিনে ঠিক টাকা; সীমা থাকলে তার বেশি নয়; বন্ধে কিছুই নয় */
+    public function test_an_uncollected_device_is_charged_for_storage_after_the_free_days(): void
+    {
+        $settings = app(SettingsService::class);
+        $this->serviceProduct('SVC-STORE-T');
+        $settings->set('service.storage_code', 'SVC-STORE-T');
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        $job->forceFill(['stage_since' => now()->subDays(40)])->save();
+        $billing = app(JobBilling::class);
+        $before = $billing->total($job->fresh());
+
+        $this->assertCount(2, $billing->linesFor($job->fresh()), '⛔ রাখার খরচ বন্ধ থাকলেও বিলে উঠল।');
+
+        $settings->set('service.storage_fee_per_day', '20');
+        $settings->set('service.storage_free_days', 30);
+        $lines = $billing->linesFor($job->fresh());
+        $this->assertCount(3, $lines);
+        $this->assertSame('200.0000', $lines[2]['rate'], '⛔ ৪০ দিনে ৩০ দিন বিনা খরচে, বাকি ১০ দিন × ২০ = ২০০ হওয়ার কথা।');
+        $this->assertSame(bcadd($before, '200', 4), $billing->total($job->fresh()), '⛔ মোটে রাখার খরচ যোগ হয়নি।');
+
+        $settings->set('service.storage_fee_cap', '150');
+        $this->assertSame('150.0000', $billing->linesFor($job->fresh())[2]['rate'], '⛔ সর্বোচ্চ সীমা মানা হয়নি।');
+
+        $job->forceFill(['stage_since' => now()->subDays(10)])->save();
+        $this->assertCount(2, $billing->linesFor($job->fresh()), '⛔ বিনা খরচের দিনের মধ্যেই খরচ ধরল।');
+    }
+
+    /** ⭐ ফাঁক ৫৫ — গ্রাহক আগে জানেন: স্লিপের শর্তে আর নিতে না আসার SMS-এ জমা খরচসহ */
+    public function test_the_customer_is_told_about_the_storage_charge(): void
+    {
+        $settings = app(SettingsService::class);
+        $settings->set('service.storage_fee_per_day', '20');
+        $settings->set('service.storage_free_days', 30);
+        $notice = app(\App\Modules\Service\Services\StorageFee::class)->notice();
+        $this->assertNotNull($notice);
+        $this->assertStringContainsString('30', $notice);
+        $this->assertStringContainsString('20', $notice);
+
+        $settings->set('service.storage_fee_per_day', '0');
+        $this->assertNull(app(\App\Modules\Service\Services\StorageFee::class)->notice(), '⛔ বন্ধ থাকলেও স্লিপে রাখার খরচের কথা লেখা।');
+    }
+
     private function job(string $kind, string $outcome): JobCard
     {
         $job = JobCard::query()->create([

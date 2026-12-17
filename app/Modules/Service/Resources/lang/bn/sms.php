@@ -22,4 +22,6 @@ return [
     'ready_code' => ':company: জব :no — আপনার :device প্রস্তুত। নিন :branch শাখা থেকে, এই কোড বলুন: :code (কাউকে দেবেন না)।',
     'promise_moved' => ':company: জব :no — আপনার :device দেওয়ার নতুন তারিখ :date। দেরির জন্য দুঃখিত। :link',
     'transferred' => ':company: জব :no — মেরামতের জন্য আপনার :device আমাদের :branch শাখায় গেছে। প্রস্তুত হলে সেখান থেকে নেবেন। :link',
+    'storage_notice' => ':company: জব :no — :notice',
+    'uncollected_fee' => ':company: জব :no — আপনার :device :days দিন ধরে প্রস্তুত পড়ে আছে। এখন পর্যন্ত রাখার খরচ ৳ :amount। দয়া করে নিয়ে যান। :link',
 ];

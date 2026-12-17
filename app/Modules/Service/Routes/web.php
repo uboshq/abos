@@ -44,7 +44,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{job}/history', [JobCardController::class, 'history'])->whereNumber('job')->name('history'); // ⭐ ফাঁক ৫৬
         Route::get('/{job}/report', [JobCardController::class, 'report'])->whereNumber('job')->name('report');
         // ⭐ ফাঁক ৫১ — গ্রাহকের জন্য কোটেশন
-        Route::get('/{job}/quote', [JobCardController::class, 'quote'])->whereNumber('job')->name('quote');
+        Route::get('/{job}/quote', [JobCardController::class, 'quote'])->whereNumber('job')->name('quote.print');
 
         // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
         Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');

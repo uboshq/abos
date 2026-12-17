@@ -22,4 +22,6 @@ return [
     'ready_code' => ':company: job :no — your :device is ready. Collect it at :branch and say this code: :code (do not share it).',
     'promise_moved' => ':company: job :no — the new date for your :device is :date. Sorry for the wait. :link',
     'transferred' => ':company: job :no — your :device has moved to our :branch branch for the repair. Collect it there when ready. :link',
+    'storage_notice' => ':company: job :no — :notice',
+    'uncollected_fee' => ':company: job :no — your :device has been ready for :days days. Storage charge so far: ৳ :amount. Please collect it. :link',
 ];
