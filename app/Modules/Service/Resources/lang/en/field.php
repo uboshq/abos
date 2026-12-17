@@ -980,6 +980,7 @@ return [
     'ber_value' => 'Estimated value of the device',
     'ber_repair_cost' => 'Estimated repair cost',
     'ber_save' => 'Save',
+    'job_labels' => 'Labels',
     'ber_statement' => 'We examined this device and it cannot be repaired economically for the reason above.',
     'ber_signed' => 'Technician / manager',
     'shift_hint' => 'What was left for the next shift — your open jobs are attached',

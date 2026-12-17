@@ -120,6 +120,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{job}/warranty-card', [JobCardController::class, 'warrantyCard'])->whereNumber('job')->name('warranty.print'); // ⭐ ফাঁক ১২৬
         Route::get('/{job}/ber-letter', [JobCardController::class, 'berLetter'])->whereNumber('job')->name('ber.print'); // ⭐ ফাঁক ১৫১
         Route::post('/{job}/ber', [JobActionController::class, 'ber'])->whereNumber('job')->name('ber');
+        Route::post('/{job}/labels', [JobActionController::class, 'labels'])->whereNumber('job')->name('labels'); // ⭐ ফাঁক ১৫৩
         Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 
         // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])

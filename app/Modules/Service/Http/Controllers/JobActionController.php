@@ -322,6 +322,21 @@ class JobActionController extends Controller implements HasMiddleware
         return $this->back($request, $job, __('service::message.ber_saved'));
     }
 
+    /** ⭐ ফাঁক ১৫৩ — কাজের লেবেল বসানো/তোলা; কেবল দোকানের তালিকার, পাঁচটা পর্যন্ত */
+    public function labels(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'labels' => ['nullable', 'array', 'max:5'],
+            'labels.*' => ['string', \Illuminate\Validation\Rule::in(JobCard::labelChoices())],
+        ], ['labels.*.in' => __('service::validation.label_unknown')]);
+        $labels = array_values(array_unique($data['labels'] ?? []));
+        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $labels): void {
+            JobCard::query()->lockForUpdate()->findOrFail($job->id)->forceFill(['labels' => $labels === [] ? null : $labels])->save();
+        });
+
+        return $this->back($request, $job, __('service::message.labels_saved'));
+    }
+
     /** ⭐ ফাঁক ১৪৩ — বিনা টাকার গুডউইল মেরামত চাওয়া, সইয়ে যায় ([[\App\Modules\Service\Services\Goodwill::ask()]]) */
     public function goodwill(Request $request, JobCard $job): RedirectResponse
     {
