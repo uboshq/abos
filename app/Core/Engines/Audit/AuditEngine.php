@@ -270,6 +270,8 @@ final class AuditEngine
          * এমন সারি লিখলে তালিকাটা "কিছু বদলায়নি" সারিতে ভরে যেত, আর
          * আসল পরিবর্তনগুলো খুঁজে বের করা কঠিন হত।
          */
+        $changes = $this->withoutHidden($subject, $changes);
+
         if ($action === AuditTrail::UPDATED && $changes === []) {
             return null;
         }
@@ -381,7 +383,7 @@ final class AuditEngine
                 : [$subject->getOriginal($field), $new];
         }
 
-        return $changes;
+        return $this->withoutHidden($subject, $changes);
     }
 
     /**
@@ -396,9 +398,11 @@ final class AuditEngine
     public function attributesOf(Model $subject): array
     {
         $changes = [];
+        /* ⛔ মডেলের নিজের "লিখো না" তালিকা জন্মের ছবিতেও — নইলে বাইরের লিংকের চাবি প্রথম সারিতেই খোলা থাকত */
+        $ignored = method_exists($subject, 'auditIgnores') ? $subject->auditIgnores() : [];
 
         foreach ($subject->getAttributes() as $field => $value) {
-            if (in_array($field, self::NEVER_LOGGED, true) || $value === null || $value === '') {
+            if (in_array($field, self::NEVER_LOGGED, true) || in_array($field, $ignored, true) || $value === null || $value === '') {
                 continue;
             }
 
@@ -407,7 +411,7 @@ final class AuditEngine
                 : [null, $value];
         }
 
-        return $changes;
+        return $this->withoutHidden($subject, $changes);
     }
 
     /**
@@ -445,6 +449,24 @@ final class AuditEngine
      * cast দেখলে নিয়মটা নিজে থেকেই চলে: যে ঘর এনক্রিপ্টেড, তার মান
      * অডিটে যায় না। **কিছু মনে রাখতে হয় না।**
      */
+    /**
+     * ⛔ মডেলের `$hidden` ঘর — JSON-এ যা যায় না, অডিটের খাতাতেও তা যায় না (তৈরি, বদল, মোছা; NEVER_LOGGED-এর মতো)।
+     * ⓘ encrypted ঘর বাদ পড়ে না — সেখানে মান আগেই "••••", কেবল "বদলেছে" ঘটনাটা থাকে (যেমন সাপ্লায়ারের ব্যাংক হিসাব)।
+     *
+     * @param  array<string, array{0: mixed, 1: mixed}>  $changes
+     * @return array<string, array{0: mixed, 1: mixed}>
+     */
+    private function withoutHidden(Model $subject, array $changes): array
+    {
+        foreach ($subject->getHidden() as $field) {
+            if (array_key_exists($field, $changes) && ! $this->encrypted($subject, $field)) {
+                unset($changes[$field]);
+            }
+        }
+
+        return $changes;
+    }
+
     private function encrypted(Model $subject, string $field): bool
     {
         return str_starts_with((string) ($subject->getCasts()[$field] ?? ''), 'encrypted');
