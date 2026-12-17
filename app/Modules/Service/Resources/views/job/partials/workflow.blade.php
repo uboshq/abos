@@ -272,6 +272,26 @@
                         @error('fault_code')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
                     </div>
                 @endif
+                {{-- ⭐ ফাঁক ১১০ — রোগনির্ণয়ের চেকলিস্ট (যন্ত্রের ধরন ধরে) --}}
+                @if ($job->diagChecklist() !== [])
+                    <fieldset data-diag-checklist class="mt-2">
+                        <legend class="text-sm font-medium">{{ __('service::field.diag_checks') }}</legend>
+                        <div class="mt-1 grid gap-1 sm:grid-cols-2">
+                            @foreach ($job->diagChecklist() as $i => $item)
+                                <label class="flex items-center justify-between gap-2 text-sm">
+                                    <span>{{ $item }}</span>
+                                    <select name="diag[{{ $i }}]" @required((bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false)) class="{{ $input }} w-36">
+                                        <option value="">—</option>
+                                        @foreach (\App\Modules\Service\Models\JobCard::CHECK_RESULTS as $res)
+                                            <option value="{{ $res }}" @selected(old('diag.'.$i, ($job->diag_checks ?? [])[$item] ?? '') === $res)>{{ __('service::field.result_is.'.$res) }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('diag')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+                    </fieldset>
+                @endif
                 <div class="mt-2 max-w-60">
                     <x-ui.field name="diagnosis_fee" type="number" numeric :label="__('service::field.diagnosis_fee')" :value="old('diagnosis_fee', $job->diagnosis_fee)" />
                 </div>
@@ -324,6 +344,13 @@
         @else
             @if ($job->faultLabel())<p data-fault-label class="text-sm font-medium">{{ __('service::field.fault_code') }}: {{ $job->faultLabel() }}</p>@endif
             <p class="whitespace-pre-line text-sm">{{ $job->diagnosis ?: '—' }}</p>
+            @if (! empty($job->diag_checks))
+                <ul data-diag-result class="mt-1 flex flex-wrap gap-1 text-xs">
+                    @foreach ($job->diag_checks as $item => $res)
+                        <li><x-ui.badge :tone="$res === 'ok' ? 'success' : ($res === 'fault' ? 'danger' : 'draft')">{{ $item }}: {{ __('service::field.result_is.'.$res) }}</x-ui.badge></li>
+                    @endforeach
+                </ul>
+            @endif
             @if ($job->lines->isNotEmpty())
                 <ul class="mt-2 text-sm">
                     @foreach ($job->lines as $l)

@@ -133,4 +133,5 @@ return [
     'claim_settled_needs_money' => 'Write how much came in before marking it received.',
     'handover_signature_needed' => 'Take the customer signature before handing over.',
     'contract_not_renewable' => 'Only an active (or expired) contract not already renewed can be renewed.',
+    'diag_incomplete' => 'Give a result for every line of the diagnosis checklist.',
 ];

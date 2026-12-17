@@ -82,4 +82,10 @@ return [
     'labour_cost_per_hour' => 'Labour cost per clocked hour (for job profit)',
     'contract_remind_days' => 'Days before a service contract ends to text the customer about renewal (0 = off)',
     'queue_token' => 'Waiting-room screen key (empty = off; changing it shuts the old TV address)',
+    'diag_checks_phone' => 'Diagnosis checklist: phone (one per line)',
+    'diag_checks_tablet' => 'Diagnosis checklist: tablet (one per line)',
+    'diag_checks_laptop' => 'Diagnosis checklist: laptop (one per line)',
+    'diag_checks_watch' => 'Diagnosis checklist: watch (one per line)',
+    'diag_checks_other' => 'Diagnosis checklist: other devices (one per line)',
+    'diag_required' => 'Every diagnosis checklist line needs a result before the quote',
 ];

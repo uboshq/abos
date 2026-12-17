@@ -718,4 +718,6 @@ return [
     'queue_screen' => 'Waiting-room screen',
     'queue_working' => 'In progress',
     'queue_ready' => 'Ready — please collect',
+    'diag_checks' => 'Diagnosis checklist',
+    'diag_default' => ['phone' => "Battery health\nCharging port\nBoard power draw\nDisplay and touch\nCameras\nSpeaker and microphone\nNetwork and SIM\nWater indicators", 'tablet' => "Battery health\nCharging port\nDisplay and touch\nCameras\nSpeaker and microphone\nWi-Fi", 'laptop' => "Power and charger\nBattery health\nDisplay\nKeyboard and touchpad\nStorage health\nMemory test\nFan and heat\nPorts", 'watch' => "Battery health\nCharging\nDisplay and touch\nSensors\nStrap and buttons", 'other' => "Power\nMain function"],
 ];
