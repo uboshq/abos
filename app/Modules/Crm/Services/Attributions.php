@@ -49,17 +49,19 @@ final class Attributions
         }
 
         $n = count($chosen);
-        $share = round(1 / $n, 4);
-        DB::transaction(function () use ($deal, $model, $chosen, $n, $share, $total) {
-            $given = 0.0;
+        /*
+         * ⭐ পয়সায় ভাগ (CO, abos-64-এর টেস্ট, ১৭ ডিসেম্বর ২০২৬): round(total × share) উপরে উঠলে শেষজনের "বাকি" ঋণাত্মক হত
+         * (৳1.00 ÷ ৪০ → −0.17)। এখন সবাই floor(পয়সা ÷ n), বাকি পয়সা প্রথম কয়েকজন এক করে — কেউ শূন্যের নিচে নয়, যোগ ঠিক চুক্তি।
+         * অনুপাতও একইভাবে দশ-হাজার ভাগে।
+         */
+        $amounts = self::splitEvenly((int) round($total * 100), $n);
+        $shares = self::splitEvenly(10000, $n);
+        DB::transaction(function () use ($deal, $model, $chosen, $amounts, $shares) {
             foreach (array_values($chosen) as $i => $touch) {
-                // ⓘ শেষজন বাকিটুকু পান — ভাগের যোগ ঠিক চুক্তির টাকায় মেলে, পয়সা হারায় না
-                $amount = $i === $n - 1 ? round($total - $given, 2) : round($total * $share, 2);
-                $given += $amount;
                 Attribution::query()->create([
                     'company_id' => $deal->company_id, 'won_deal_id' => $deal->id, 'model' => $model,
                     'touch_type' => $touch['type'], 'touch_id' => $touch['id'], 'source_key' => $touch['source'],
-                    'touched_at' => $touch['at'], 'share' => $i === $n - 1 ? round(1 - $share * ($n - 1), 4) : $share, 'amount' => $amount,
+                    'touched_at' => $touch['at'], 'share' => $shares[$i] / 10000, 'amount' => $amounts[$i] / 100,
                 ]);
             }
         });
@@ -123,5 +125,25 @@ final class Attributions
         if (! $ok) {
             throw new InvalidArgumentException($message);
         }
+    }
+
+    /**
+     * পূর্ণসংখ্যা এককে (পয়সা) সমান ভাগ: সবাই floor(units ÷ n), বাকি এককগুলো প্রথম কয়েকজন এক করে।
+     * ⓘ সমান ওজনে largest-remainder এটাই — সবার ভগ্নাংশ সমান, তাই আগের সারি আগে পায়।
+     *
+     * @return list<int>
+     */
+    public static function splitEvenly(int $units, int $n): array
+    {
+        $sign = $units < 0 ? -1 : 1;
+        $abs = abs($units);
+        $base = intdiv($abs, $n);
+        $extra = $abs - $base * $n;
+        $out = [];
+        for ($i = 0; $i < $n; $i++) {
+            $out[] = $sign * ($base + ($i < $extra ? 1 : 0));
+        }
+
+        return $out;
     }
 }
