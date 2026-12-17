@@ -60,7 +60,7 @@ final class SlaWatch
                     $level = (int) $job->sla_alert;
                     $over = $now->gt($due);
 
-                    if ($over && $level < self::ESCALATED && $after > 0 && $now->gte($due->copy()->addHours($after))) {
+                    if ($over && $level < self::ESCALATED && $after > 0 && $now->gte(\App\Modules\Service\Support\OpenHours::add($due, $after))) {
                         $this->tell($job, 'escalated', $this->whoCan('service.settings.manage'), 'high');
                         $this->mark($job, self::ESCALATED);
                         $done['escalated']++;

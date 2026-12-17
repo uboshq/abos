@@ -380,7 +380,7 @@ class JobCard extends Model implements Drillable
         $contract = $this->contract_id === null ? null : $this->contract;
         if ($contract !== null && $this->received_at !== null && $this->status !== self::READY) {
             // ⓘ আটকে থাকার মোট সময় চুক্তির ঘড়িতেও যোগ হয় না (abos-64: জমার সময় সরে না, তাই জমানো সেকেন্ড যোগ)
-            $start = $this->received_at->copy()->addSeconds(max(0, (int) ($this->held_seconds ?? 0)));
+            $start = \App\Modules\Service\Support\OpenHours::addMinutes($this->received_at, intdiv(max(0, (int) ($this->held_seconds ?? 0)), 60)); // ⓘ খোলা সেকেন্ড
             if ($this->status === self::RECEIVED && (int) $contract->sla_respond_hours > 0) {
                 return \App\Modules\Service\Support\OpenHours::add($start, (int) $contract->sla_respond_hours); // ⭐ ফাঁক ৯১
             }
@@ -553,6 +553,12 @@ class JobCard extends Model implements Drillable
     public function reworkOf(): BelongsTo
     {
         return $this->belongsTo(self::class, 'rework_of_id')->withoutGlobalScope('user-branch');
+    }
+
+    /** ⓘ ফাঁক ৯৯ — অখুশি গ্রাহককে কে ফোন করলেন */
+    public function csatFollower(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'csat_followed_by');
     }
 
     public function technician(): BelongsTo

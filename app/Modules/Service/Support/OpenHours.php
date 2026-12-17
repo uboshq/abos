@@ -20,14 +20,20 @@ final class OpenHours
     /** ⓘ শুরুর সময় থেকে `$hours` খোলা ঘণ্টা পরে কখন */
     public static function add(Carbon $start, int $hours): Carbon
     {
+        return self::addMinutes($start, $hours * 60);
+    }
+
+    /** ⓘ শুরুর সময় থেকে `$minutes` খোলা মিনিট পরে কখন */
+    public static function addMinutes(Carbon $start, int $minutes): Carbon
+    {
         $setup = self::setup();
-        if ($setup === null || $hours <= 0) {
-            return $start->copy()->addHours($hours);
+        if ($setup === null || $minutes <= 0) {
+            return $start->copy()->addMinutes(max(0, $minutes));
         }
         [$open, $close, $closedDays, $holidays] = $setup;
-        $left = $hours * 60;
+        $left = $minutes;
         $cursor = $start->copy()->second(0);
-        for ($guard = 0; $guard < 800; $guard++) {
+        for ($guard = 0; $guard < 20000; $guard++) { // ⓘ রিভিউ: দিনে ২ ঘণ্টা খোলা আর বড় চুক্তি-ঘণ্টাতেও লুপ ফুরোয় না
             $dayOpen = $cursor->copy()->setTimeFromTimeString($open);
             $dayClose = $cursor->copy()->setTimeFromTimeString($close);
             if (in_array(self::DAYS[$cursor->dayOfWeek], $closedDays, true) || in_array($cursor->toDateString(), $holidays, true) || $cursor->gte($dayClose)) {
@@ -46,7 +52,34 @@ final class OpenHours
             $cursor = $cursor->copy()->addDay()->setTimeFromTimeString($open);
         }
 
-        return $start->copy()->addHours($hours); // ⓘ সব দিন বন্ধ এমন ভুল সেটিংয়ে আগের মতো
+        return $start->copy()->addMinutes($minutes); // ⓘ সব দিন বন্ধ এমন ভুল সেটিংয়ে আগের মতো
+    }
+
+    /** ⓘ রিভিউ (abos-64): দুই সময়ের মাঝে কত খোলা সেকেন্ড — আটকে থাকার রাত SLA-র ঘড়ি সরায় না; সেটিং না থাকলে দেয়ালের ঘড়ি */
+    public static function secondsBetween(Carbon $from, Carbon $to): int
+    {
+        if ($to->lte($from)) {
+            return 0;
+        }
+        $setup = self::setup();
+        if ($setup === null) {
+            return (int) $from->diffInSeconds($to);
+        }
+        [$open, $close, $closedDays, $holidays] = $setup;
+        $sum = 0;
+        $day = $from->copy()->startOfDay();
+        for ($guard = 0; $guard < 20000 && $day->lt($to); $guard++, $day = $day->copy()->addDay()) {
+            if (in_array(self::DAYS[$day->dayOfWeek], $closedDays, true) || in_array($day->toDateString(), $holidays, true)) {
+                continue;
+            }
+            $a = $day->copy()->setTimeFromTimeString($open)->max($from);
+            $b = $day->copy()->setTimeFromTimeString($close)->min($to);
+            if ($b->gt($a)) {
+                $sum += (int) $a->diffInSeconds($b);
+            }
+        }
+
+        return $sum;
     }
 
     /** @return array{0: string, 1: string, 2: list<string>, 3: list<string>}|null */

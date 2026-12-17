@@ -73,6 +73,23 @@ final class JobParts
      * ⛔ abos-64 (৭৯ খ/গ) — ভ্যান কেবল খোলা ভিজিটে; শেষ হওয়া ভিজিটে কেবল তখন, যখন বিল হচ্ছে সেই ভিজিটেই, বাসায় ($atVisit, ফাঁক ৭৭)।
      *   দোকানে এনে সারানো হলে মাল শাখার গুদাম থেকে। নিষ্ক্রিয় টেকনিশিয়ানের ভ্যান নয়।
      */
+    /**
+     * ⓘ রিভিউ (abos-64): বাসায় বিলের গুদাম — চালু, কাজের শাখার বা শাখাহীন; ভ্যান হলে কেবল এই ভিজিটের টেকনিশিয়ানের ভ্যান
+     *
+     * @return \Illuminate\Support\Collection<int, Warehouse>
+     */
+    public function collectWarehouses(JobCard $job, \App\Modules\Service\Models\FieldVisit $visit): \Illuminate\Support\Collection
+    {
+        $vans = \App\Modules\Service\Models\Technician::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
+            ->whereNotNull('van_warehouse_id')->pluck('van_warehouse_id')->map(fn ($id): int => (int) $id)->all();
+        $mine = $this->vanFor($job, $visit)?->id;
+
+        return Warehouse::query()->withoutGlobalScopes()->where('company_id', $job->company_id)->where('is_active', true)
+            ->where(fn ($q) => $q->where('branch_id', $job->branch_id)->orWhereNull('branch_id')->when($mine !== null, fn ($q) => $q->orWhere('id', $mine)))
+            ->orderBy('id')->get()
+            ->filter(fn (Warehouse $w): bool => ! in_array((int) $w->id, $vans, true) || (int) $w->id === (int) $mine)->values();
+    }
+
     public function vanFor(JobCard $job, ?\App\Modules\Service\Models\FieldVisit $atVisit = null): ?Warehouse
     {
         $visit = $atVisit !== null && (int) $atVisit->job_card_id === (int) $job->id

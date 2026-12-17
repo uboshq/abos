@@ -49,7 +49,7 @@ final class TheCustomerSeesAllTheirJobsTest extends TestCase
 
         $phone = (string) PartyMessages::phone('01711666777');
         $key = 'svc-portal:'.$this->company->id.':'.hash('sha256', $phone);
-        Cache::put($key, ['hash' => hash('sha256', '123456'), 'tries' => 0], 600);
+        Cache::put($key, ['hash' => hash('sha256', '123456'), 'expires' => now()->addMinutes(10)->timestamp], 600);
 
         $this->post(route('service.portal.verify', ['company' => 'tdepot']), ['phone' => '01711666777', 'code' => '654321'])->assertSessionHasErrors('code');
         $this->get(route('service.portal.jobs', ['company' => 'tdepot']))->assertRedirect(route('service.portal.form', ['company' => 'tdepot']));
@@ -66,7 +66,7 @@ final class TheCustomerSeesAllTheirJobsTest extends TestCase
         app(SettingsService::class)->set('service.portal.enabled', true);
         $this->job('01711666777');
         $phone = (string) PartyMessages::phone('01711666777');
-        Cache::put('svc-portal:'.$this->company->id.':'.hash('sha256', $phone), ['hash' => hash('sha256', '123456'), 'tries' => 0], 600);
+        Cache::put('svc-portal:'.$this->company->id.':'.hash('sha256', $phone), ['hash' => hash('sha256', '123456'), 'expires' => now()->addMinutes(10)->timestamp], 600);
         for ($i = 0; $i < 5; $i++) {
             $this->post(route('service.portal.verify', ['company' => 'tdepot']), ['phone' => '01711666777', 'code' => '000000']);
         }

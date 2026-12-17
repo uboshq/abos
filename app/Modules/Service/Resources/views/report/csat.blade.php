@@ -35,7 +35,7 @@
                         </div>
                         <div>
                             @if ($j->csat_followed_at)
-                                <p><x-ui.badge tone="success">{{ __('service::field.csat_followed') }}</x-ui.badge> {{ $j->csat_followed_at->format('d/m H:i') }} — {{ $j->csat_follow_note }}</p>
+                                <p><x-ui.badge tone="success">{{ __('service::field.csat_followed') }}</x-ui.badge> {{ $j->csat_followed_at->format('d/m H:i') }} · {{ $j->csatFollower?->name ?? '—' }} — {{ $j->csat_follow_note }}</p>
                             @endif
                             @can('update', $j)
                                 <form method="POST" action="{{ route('service.csat.follow', ['job' => $j->id]) }}" class="mt-1 flex items-end gap-2">

@@ -139,12 +139,19 @@ final class TheFieldCalendarShowsEachTechniciansDayTest extends TestCase
         $route = \App\Modules\Service\Services\FieldService::route([
             $v('2027-01-10 10:00', 23.80, 90.40),             // ⓘ শুরু
             $v('2027-01-10 11:00', 23.90, 90.50),             // ⓘ দূরে
-            $v('2027-01-10 12:00', 23.81, 90.41),             // ⓘ কাছে — আগে
+            $v('2027-01-10 11:30', 23.81, 90.41),             // ⓘ একই ঘণ্টায় কাছে — আগে
             $v('2027-01-10 13:00', null, null),                // ⓘ স্থানাঙ্ক নেই
             $v('2027-01-10 09:00', 23.0, 90.0, \App\Modules\Service\Models\FieldVisit::DONE), // ⓘ শেষ
         ]);
 
         $this->assertCount(3, $route['order']);
+        $this->assertSame(1, $route['skipped']);
         $this->assertSame('https://www.google.com/maps/dir/23.8,90.4/23.81,90.41/23.9,90.5', $route['url']);
+
+        // ⓘ রিভিউ: ১১টার বুকিং বিকেলের কাছের ভিজিটের আগে যায়
+        $timed = \App\Modules\Service\Services\FieldService::route([
+            $v('2027-01-10 10:00', 23.80, 90.40), $v('2027-01-10 11:00', 23.90, 90.50), $v('2027-01-10 16:00', 23.81, 90.41),
+        ]);
+        $this->assertSame('https://www.google.com/maps/dir/23.8,90.4/23.9,90.5/23.81,90.41', $timed['url'], '⛔ গ্রাহককে বলা সময় মানা হয়নি।');
     }
 }
