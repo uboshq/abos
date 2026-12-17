@@ -182,6 +182,7 @@ class OpportunityController extends Controller implements HasMiddleware
             'expected_close_date' => ['nullable', 'date'],
             'competitor' => ['nullable', 'string', 'max:191'],
             'remarks' => ['nullable', 'string', 'max:5000'],
+            'lost_reason' => ['nullable', 'string', 'max:500'],
 
             'lines' => ['nullable', 'array', 'max:'.self::LINE_ROWS],
             'lines.*.product_id' => ['nullable', 'integer',

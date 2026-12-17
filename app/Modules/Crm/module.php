@@ -77,6 +77,9 @@ return [
                 'permission' => 'crm.campaign.view'],
             ['label' => 'crm::webform.forms', 'icon' => 'mail', 'route' => 'crm.webform.index',
                 'permission' => 'crm.campaign.view'],
+            /* ⭐ দ্বিতীয় ফাঁক ১ — হার-জিত (সেখান থেকে ধাপের শর্ত) */
+            ['label' => 'crm::stage.win_loss', 'icon' => 'reports', 'route' => 'crm.deal_stage.win_loss',
+                'permission' => 'crm.win_loss.view'],
             /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ */
             ['label' => 'crm::credit.title', 'icon' => 'reports', 'route' => 'crm.credit.index',
                 'permission' => 'crm.credit.view'],
@@ -86,6 +89,8 @@ return [
     /* ⭐ সম্মতির খাতা অন্য মডিউলের জন্য — কমার্সের কার্ট-রিমাইন্ডার CRM-এর "না" মানে ([[CrmCustomerConsent]]) */
     'bindings' => [
         \App\Core\Contracts\CustomerConsent::class => \App\Modules\Crm\Services\CrmCustomerConsent::class,
+        /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের ধাপের শর্ত আর ধাপ বদলের খাতা ([[StageGates]]) */
+        \App\Core\Contracts\DealStageGate::class => \App\Modules\Crm\Services\StageGates::class,
         /* ⭐ দোকানের চেকআউট/অ্যাকাউন্টে ক্রেতার হ্যাঁ/না একই খাতায় ([[CrmConsentRecorder]], কমার্স D6) */
         \App\Core\Contracts\ConsentRecorder::class => \App\Modules\Crm\Services\CrmConsentRecorder::class,
     ],
@@ -162,6 +167,8 @@ return [
         /* পূর্বাভাস: নিজের সারি ও অনুমান; সবার সারি, অন্যের বদল, তালা, ধাপের শ্রেণি আলাদা চাবিতে */
         'crm.forecast.view',
         'crm.forecast.manage',
+        'crm.win_loss.view',
+        'crm.stage_rule.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

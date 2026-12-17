@@ -37,7 +37,7 @@ class Opportunity extends Model
     protected $fillable = [
         'company_id', 'document_no', 'title', 'customer_id', 'lead_id',
         'salesperson_user_id', 'stage_id', 'estimated_value', 'probability',
-        'expected_close_date', 'competitor', 'remarks', 'sales_quotation_id',
+        'expected_close_date', 'competitor', 'remarks', 'lost_reason', 'sales_quotation_id',
         'closed_at', 'created_by',
     ];
 

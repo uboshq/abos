@@ -11,6 +11,7 @@ use App\Modules\Crm\Http\Controllers\BookingPageController;
 use App\Modules\Crm\Http\Controllers\CalendarFeedController;
 use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
+use App\Modules\Crm\Http\Controllers\DealStageController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
@@ -65,6 +66,13 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⭐ দ্বিতীয় ফাঁক ১ — ধাপের শর্ত আর হার-জিত */
+    Route::prefix('deal-stages')->name('deal_stage.')->group(function (): void {
+        Route::get('/', [DealStageController::class, 'rules'])->name('rules');
+        Route::post('/', [DealStageController::class, 'save'])->name('save');
+        Route::get('/win-loss', [DealStageController::class, 'winLoss'])->name('win_loss');
     });
 
     /* ⭐ C6 — বিক্রির পূর্বাভাস: মাস, অনুমান, তালা, ধাপের শ্রেণি */

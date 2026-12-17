@@ -43,7 +43,7 @@ class SocialPost extends Model implements ShowsItselfForSigning
     public function signingSheet(): array
     {
         $facts = [
-            ['label' => __('crm::social.network'), 'value' => 'Facebook'],
+            ['label' => __('crm::social.network'), 'value' => __('crm::social.networks.' . ($this->network ?: 'facebook'))],
             ['label' => __('crm::social.when'), 'value' => (string) ($this->publish_at?->format('d M Y, H:i') ?? __('crm::social.asap'))],
             ['label' => __('crm::social.message'), 'value' => (string) $this->message],
             ['label' => __('crm::social.link'), 'value' => (string) ($this->link ?? '')],

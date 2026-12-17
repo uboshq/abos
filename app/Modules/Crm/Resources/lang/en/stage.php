@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+/* ⭐ CRM দ্বিতীয় ফাঁক ১ — ডিলের ধাপের শর্ত, ধাপের ইতিহাস, হার-জিত ([[StageGates]]) */
+return [
+    'field' => [
+        'customer_id' => 'Customer (not a lead)',
+        'salesperson_user_id' => 'Salesperson',
+        'expected_close_date' => 'Expected close date',
+        'competitor' => 'Competitor',
+        'remarks' => 'Remarks',
+    ],
+    'needed' => 'Fill in :field before moving the deal to this stage',
+    'rules' => 'Deal stage rules',
+    'rules_note' => 'What must be filled in before a deal may enter each stage. A lost stage always needs the reason.',
+    'stage' => 'Stage',
+    'lost_needs_reason' => 'Reason lost is always required',
+    'no_stages' => 'No active stages yet',
+    'saved' => 'Stage rules saved',
+    'win_loss' => 'Win / loss',
+    'win_loss_note' => 'Deals closed in the period, why deals were lost, and how long deals sit in each stage',
+    'period_from' => 'From',
+    'period_to' => 'To',
+    'show' => 'Show',
+    'period_bad' => 'Pick a period of at most one year, start before end',
+    'won' => 'Won',
+    'lost' => 'Lost',
+    'rate' => 'Win rate',
+    'reasons' => 'Why deals were lost',
+    'reasons_none' => 'No lost deals in this period',
+    'reason' => 'Reason',
+    'count' => 'Deals',
+    'value' => 'Value',
+    'days_by_stage' => 'Average days in each stage',
+    'days_none' => 'No stage moves in this period',
+    'moves' => 'Moves out',
+    'avg_days' => 'Average days',
+    'history' => 'Stage history',
+    'history_none' => 'No stage moves yet',
+    'when' => 'When',
+    'from' => 'From',
+    'to' => 'To',
+    'days_in_from' => 'Days in the earlier stage',
+    'new' => 'New deal',
+];

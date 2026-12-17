@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Panels;
 use App\Core\Contracts\ContributesPanels;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
+use App\Modules\Sales\Models\Opportunity;
 use App\Modules\Sales\Models\SalesQuotation;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,10 @@ final class CrmPanels implements ContributesPanels
         /* ⭐ গ্রাহকের পাতায় ৩৬০° টাইমলাইন — বিল, আদায়, বার্তা, মেইল, অভিযোগ… নতুন আগে ([[CustomerTimeline]]) */
         if ($entity === 'customer' && $record instanceof Customer && (auth()->user()?->can('crm.timeline.view') ?? false)) {
             return [view('crm::timeline.panel', ['entries' => app(\App\Modules\Crm\Services\CustomerTimeline::class)->for($record, null, null, 50)])];
+        }
+        /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের পাতায় ধাপের ইতিহাস: কোথা থেকে কোথায়, কে, আগের ধাপে কত দিন ([[StageGates]]) */
+        if ($entity === 'sales_opportunity' && $record instanceof Opportunity) {
+            return [view('crm::deal_stage.panel', ['moves' => app(\App\Modules\Crm\Services\StageGates::class)->historyOf((int) $record->id)])];
         }
         /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
         if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {

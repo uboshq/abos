@@ -76,6 +76,9 @@ class ModuleServiceProvider extends ServiceProvider
         // ⓘ বিক্রয় বন্ধ থাকলে ডিও বা খসড়া বিল নেই — আটকে থাকা টাকা শূন্য
         $this->app->bind(CreditHolds::class, NoCreditHolds::class);
 
+        // ⭐ ডিলের ধাপের শর্ত আর ধাপ বদলের খাতা — CRM বন্ধ থাকলে কিছু নেই ([[DealStageGate]])
+        $this->app->bind(\App\Core\Contracts\DealStageGate::class, \App\Core\Services\NoDealStageGate::class);
+
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের বাকির দেয়াল — বিক্রয় বন্ধ থাকলে নেই (নকশা v5, ২৩ নভেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\CreditWall::class, \App\Core\Services\NoCreditWall::class);
 

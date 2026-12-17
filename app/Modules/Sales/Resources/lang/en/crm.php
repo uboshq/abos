@@ -128,4 +128,6 @@ return [
     // ── Number series ──────────────────────────────────────────────────
     'doc_lead' => 'Lead',
     'doc_opportunity' => 'Opportunity',
+    'deal_lost_reason_hint' => 'Required when the stage is a lost stage',
+    'lost_reason_required' => 'Pick a lost stage only with the reason the deal was lost',
 ];

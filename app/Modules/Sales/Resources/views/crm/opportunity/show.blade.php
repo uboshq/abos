@@ -54,6 +54,7 @@
                     'sales::crm.salesperson' => $opportunity->salesperson?->name ?: '-',
                     'sales::crm.competitor' => $opportunity->competitor ?: '-',
                     'sales::crm.remarks' => $opportunity->remarks ?: '-',
+                    'sales::crm.lost_reason' => $opportunity->lost_reason ?: '-',
                 ] as $label => $value)
                     <div>
                         <dt class="text-(--color-ink-muted)">{{ __($label) }}</dt>
@@ -82,5 +83,7 @@
 
             <x-ui.table :rows="$opportunity->lines" :columns="$lineColumns" :empty="__('sales::crm.lines_required')" />
         </section>
+
+        <x-ui.record-panels entity="sales_opportunity" :record="$opportunity" />
     </div>
 </x-layouts.app>

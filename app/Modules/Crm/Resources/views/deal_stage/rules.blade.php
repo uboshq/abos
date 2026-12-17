@@ -1,0 +1,64 @@
+{{--
+    ধাপের শর্ত — কোন ধাপে ঢুকতে কোন ঘর ভরা চাই ([[StageGates]])। হারানো ধাপে কারণ সবসময় লাগে (বিক্রয়ের নিজের নিয়ম)।
+--}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('crm::stage.rules') }}</x-slot:title>
+
+    <x-slot:header>
+        <x-ui.page-header :title="__('crm::stage.rules')" :subtitle="__('crm::stage.rules_note')" />
+    </x-slot:header>
+
+    @if (session('saved'))
+        <div role="status"
+             class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
+                    text-(--color-badge-success-ink)">
+            {{ session('saved') }}
+        </div>
+    @endif
+
+    <x-ui.errors />
+
+    <form method="POST" action="{{ route('crm.deal_stage.save') }}" class="space-y-4">
+        @csrf
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            @if ($stages->isEmpty())
+                <x-ui.empty-state :message="__('crm::stage.no_stages')" />
+            @else
+                <table class="ui-grid w-full text-sm">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="text-left">{{ __('crm::stage.stage') }}</th>
+                            @foreach ($fields as $field => $label)
+                                <th scope="col" class="text-center">{{ __($label) }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($stages as $stage)
+                            <tr data-stage="{{ $stage->code }}">
+                                <th scope="row" class="text-left font-medium">
+                                    {{ $stage->name_bn ?: $stage->name_en }}
+                                    @if ($stage->is_lost)
+                                        <span class="block text-2xs text-(--color-ink-muted)">{{ __('crm::stage.lost_needs_reason') }}</span>
+                                    @endif
+                                </th>
+                                @foreach ($fields as $field => $label)
+                                    <td class="text-center">
+                                        <input type="checkbox" name="rule[{{ $stage->id }}][]" value="{{ $field }}"
+                                               aria-label="{{ ($stage->name_bn ?: $stage->name_en) . ' · ' . __($label) }}"
+                                               @checked(in_array($field, old('rule.' . $stage->id, ($rules[$stage->id] ?? collect())->all()), true))>
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+
+        <div class="flex flex-wrap gap-2">
+            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+            <x-ui.button tone="secondary" :href="route('crm.deal_stage.win_loss')">{{ __('crm::stage.win_loss') }}</x-ui.button>
+        </div>
+    </form>
+</x-layouts.app>
