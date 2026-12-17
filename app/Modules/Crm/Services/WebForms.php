@@ -58,8 +58,11 @@ final class WebForms
         ]);
     }
 
-    /** @param array<string, mixed> $payload */
-    public function submit(string $token, array $payload, ?string $ip = null, ?CarbonImmutable $now = null): WebFormEntry
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $utm  utm_source/medium/campaign/term/content — কোন বিজ্ঞাপন বা লিংক থেকে (ল্যান্ডিং পেজ)
+     */
+    public function submit(string $token, array $payload, ?string $ip = null, ?CarbonImmutable $now = null, ?int $landingPageId = null, array $utm = []): WebFormEntry
     {
         $now ??= CarbonImmutable::now();
         $form = WebForm::query()->withoutGlobalScopes()->where('token', $token)->first();
@@ -68,17 +71,23 @@ final class WebForms
         }
 
         // ⓘ ফর্ম বাইরের মানুষ জমা দেন — কোনো লগইন নেই, তাই কোম্পানি ফর্ম থেকে
-        return CompanyContext::forCompany((int) $form->company_id, fn () => $this->take($form, $payload, $ip, $now));
+        return CompanyContext::forCompany((int) $form->company_id, fn () => $this->take($form, $payload, $ip, $now, $landingPageId, $utm));
     }
 
-    /** @param array<string, mixed> $payload */
-    private function take(WebForm $form, array $payload, ?string $ip, CarbonImmutable $now): WebFormEntry
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $utm
+     */
+    private function take(WebForm $form, array $payload, ?string $ip, CarbonImmutable $now, ?int $landingPageId = null, array $utm = []): WebFormEntry
     {
+        $utm = array_filter(array_map(fn ($v) => is_scalar($v) ? Str::limit(trim((string) $v), 100, '') : null,
+            array_intersect_key($utm, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']))), fn ($v) => $v !== null && $v !== '');
         $keep = array_intersect_key($payload, array_flip(['name', 'phone', 'email', 'company', 'message', 'consent', 'website']));
         $keep = array_map(fn ($v) => is_scalar($v) ? Str::limit((string) $v, 1000, '') : null, $keep);
         $ipHash = $ip !== null && $ip !== '' ? hash('sha256', $form->id.'|'.$ip) : null;
         $entry = fn (string $status, ?int $leadId = null) => WebFormEntry::query()->create([
-            'company_id' => $form->company_id, 'form_id' => $form->id, 'payload' => $keep, 'ip_hash' => $ipHash,
+            'company_id' => $form->company_id, 'form_id' => $form->id, 'landing_page_id' => $landingPageId,
+            'payload' => $keep, 'utm' => $utm === [] ? null : $utm, 'ip_hash' => $ipHash,
             'status' => $status, 'lead_id' => $leadId, 'at' => $now,
         ]);
 
@@ -118,7 +127,8 @@ final class WebForms
             'phone' => $phone,
             'email' => $email,
             'source' => 'web_form',
-            'notes' => trim($form->name.($message !== '' ? ': '.$message : '')),
+            'notes' => Str::limit(trim($form->name.($message !== '' ? ': '.$message : '')
+                .($utm !== [] ? ' ['.implode(', ', array_map(fn ($k, $v) => $k.'='.$v, array_keys($utm), $utm)).']' : '')), 1000, ''),
         ], $owner);
 
         return $entry('lead', (int) $lead->id);

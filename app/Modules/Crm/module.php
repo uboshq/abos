@@ -44,6 +44,8 @@ return [
                 'permission' => 'crm.ticket.view'],
             ['label' => 'crm::deskset.title', 'icon' => 'help', 'route' => 'crm.desk.setup',
                 'permission' => 'crm.desk.manage'],
+            ['label' => 'crm::landing.title', 'icon' => 'documents', 'route' => 'crm.landing.index',
+                'permission' => 'crm.campaign.view'],
             ['label' => 'crm::activity.title', 'icon' => 'inbox', 'route' => 'crm.activity.index',
                 'permission' => 'crm.activity.view'],
             ['label' => 'crm::booking.title', 'icon' => 'inbox', 'route' => 'crm.booking.index',

@@ -11,6 +11,8 @@ use App\Modules\Crm\Http\Controllers\BookingPageController;
 use App\Modules\Crm\Http\Controllers\CalendarFeedController;
 use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
+use App\Modules\Crm\Http\Controllers\LandingPageController;
+use App\Modules\Crm\Http\Controllers\LandingPublicController;
 use App\Modules\Crm\Http\Controllers\DeskSetupController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
@@ -136,6 +138,11 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/my-day/calendar-link', [CalendarFeedController::class, 'make'])->middleware('throttle:10,1')->name('calendar.make');
     Route::post('/my-day/calendar-link/stop', [CalendarFeedController::class, 'stop'])->name('calendar.stop');
 
+    /* ⭐ ল্যান্ডিং পেজ — কর্মীর দিক ([[LandingPageController]]) */
+    Route::get('/landing-pages', [LandingPageController::class, 'index'])->name('landing.index');
+    Route::post('/landing-pages', [LandingPageController::class, 'store'])->name('landing.store');
+    Route::post('/landing-pages/{page}/close', [LandingPageController::class, 'close'])->whereNumber('page')->name('landing.close');
+
     /* ⭐ বুকিং লিংক — কর্মীর দিক ([[BookingPageController]]) */
     Route::get('/booking-links', [BookingPageController::class, 'index'])->name('booking.index');
     Route::post('/booking-links', [BookingPageController::class, 'store'])->name('booking.store');
@@ -218,4 +225,10 @@ Route::group(['prefix' => 'crm/t', 'as' => 'track.', 'middleware' => 'throttle:1
 /* ⭐ "আমার দিন"-এর iCal লিংক — ক্যালেন্ডার (Google/Outlook/Apple) নিজে পড়ে; লগইন নেই, লিংকের চাবিই চাবি ([[CalendarFeedController]]) */
 Route::group(['prefix' => 'crm/calendar', 'as' => 'calendar.', 'middleware' => 'throttle:60,1,crm-calendar', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}.ics', [CalendarFeedController::class, 'read'])->where('token', '[A-Za-z0-9]{48}')->name('read');
+});
+
+/* ⭐ ল্যান্ডিং পেজ — বাইরের মানুষ; লগইন নেই, ঠিকানার slug-ই চাবি; জমা ওয়েব-ফর্মের দরজায় ([[LandingPublicController]]) */
+Route::group(['prefix' => 'crm/p', 'as' => 'landing.', 'middleware' => 'throttle:60,1,crm-landing', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{slug}', [LandingPublicController::class, 'show'])->where('slug', '[a-z0-9-]{8,90}')->name('public');
+    Route::post('/{slug}', [LandingPublicController::class, 'submit'])->where('slug', '[a-z0-9-]{8,90}')->middleware('throttle:10,1')->name('submit');
 });

@@ -20,10 +20,10 @@ class WebFormEntry extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['company_id', 'form_id', 'payload', 'ip_hash', 'status', 'lead_id', 'at'];
+    protected $fillable = ['company_id', 'form_id', 'landing_page_id', 'payload', 'utm', 'ip_hash', 'status', 'lead_id', 'at'];
 
     protected function casts(): array
     {
-        return ['payload' => 'array', 'at' => 'datetime'];
+        return ['payload' => 'array', 'utm' => 'array', 'at' => 'datetime'];
     }
 }

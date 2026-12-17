@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Landing pages',
+    'note' => 'A page of its own for a campaign — the form inside brings leads, and you see which ad or link they came from',
+    'saved' => 'Saved',
+    'closed_now' => 'The page is closed',
+    'form_wrong' => 'Pick an open web form of the same branch.',
+    'page_title' => 'Title',
+    'address' => 'Address to share',
+    'views' => 'Views',
+    'leads' => 'Leads',
+    'rate' => 'Leads per view',
+    'sources' => 'From (utm_source)',
+    'state' => 'State',
+    'close' => 'Close the page',
+    'closed' => 'Closed',
+    'none' => 'No pages yet.',
+    'utm_help' => 'Add ?utm_source=facebook&utm_campaign=winter to the address in each ad to see where leads come from.',
+    'new' => 'New page',
+    'form' => 'Web form that takes the answers',
+    'branch' => 'Branch',
+    'button' => 'Button text',
+    'intro' => 'What the page says (empty line = new paragraph)',
+    'points' => 'Main points (one per line, up to 6)',
+    'your_name' => 'Your name',
+    'phone' => 'Mobile',
+    'email' => 'Email',
+    'company' => 'Company (optional)',
+    'message' => 'Message (optional)',
+    'send' => 'Send',
+    'thanks' => 'Thank you — we will be in touch.',
+    'need_contact' => 'Please give your name and a mobile number or an email.',
+];
