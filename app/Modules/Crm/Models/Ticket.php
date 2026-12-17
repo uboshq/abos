@@ -8,12 +8,13 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserDealers;
+use App\Core\Contracts\Drillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * অভিযোগ বা সেবার অনুরোধ ([[TicketDesk]])। status: open, in_progress, resolved, closed। ⛔ শাখার গ্রাহক।
  */
-class Ticket extends Model
+class Ticket extends Model implements Drillable
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -33,5 +34,27 @@ class Ticket extends Model
     public function isOpen(): bool
     {
         return in_array($this->status, ['open', 'in_progress'], true);
+    }
+
+    // ── Drillable — নিয়ম ১ ────────────────────────────────────────────
+
+    public static function drillSourceType(): string
+    {
+        return 'crm_ticket';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->ticket_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) $this->subject;
+    }
+
+    public function drillRoute(): array
+    {
+        return ['crm.ticket.show', ['ticket' => $this->id]];
     }
 }

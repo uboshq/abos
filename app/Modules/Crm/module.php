@@ -17,7 +17,7 @@ use App\Modules\Crm\Models\Mark;
  * ⛔ মালিকের নিয়ম (১২ ডিসেম্বর): একই গ্রাহক প্রতিটা শাখায় আলাদা ID আর আলাদা হিসাব। তাই এখানকার প্রতিটা সারি
  * একটা শাখার একটা গ্রাহক-ID ধরে রাখা হয়। শাখা পেরিয়ে মেলানো বা যোগ করা হয় না, সম্মতিও শাখা ধরে।
  *
- * ⓘ মেনু নেই: প্রতিটা পর্দা আগে নমুনা, তারপর মালিকের OK, তারপর কোড।
+ * ⓘ পর্দা: অভিযোগ (১৭ ডিসেম্বর ২০২৬, মালিকের আদেশ CO-র মাধ্যমে); বাকি পর্দা একটার পর একটা।
  */
 return [
     'code' => 'crm',
@@ -34,7 +34,13 @@ return [
 
     'depends_on' => ['customer', 'sales', 'promotion'],
 
-    'menu' => [],
+    /* ⭐ পর্দা শুরু: অভিযোগ (CO-র মাধ্যমে মালিকের আদেশ, ১৭ ডিসেম্বর ২০২৬ — "কেউ বসে থাকবে না") */
+    'menu' => [
+        'transactions' => [
+            ['label' => 'crm::desk.tickets', 'icon' => 'messaging', 'route' => 'crm.ticket.index',
+                'permission' => 'crm.ticket.view'],
+        ],
+    ],
 
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
     'imports' => [
@@ -47,7 +53,18 @@ return [
     ],
 
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
-    'permissions' => [],
+    'permissions' => [
+        /* অভিযোগ: দেখা-লেখা-উত্তর; কারো হাতে দেওয়া আলাদা চাবিতে */
+        'crm.ticket.view',
+        'crm.ticket.manage',
+    ],
+
+    /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */
+    'drill_sources' => [
+        'crm_ticket' => \App\Modules\Crm\Models\Ticket::class,
+    ],
+
+    'custom_fields' => ['crm_ticket'],
 
     'duplicates' => [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
