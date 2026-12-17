@@ -597,7 +597,6 @@ return [
             'pos::menu.e_receipts' => ['direct', 'send'],
             'pos::menu.serial_lookup' => ['direct', 'scan-barcode'],
             'pos::menu.warranty' => ['direct', 'shield-check'],
-            'pos::menu.exchange' => ['direct', 'arrow-left-right'],
             'pos::menu.purchase_counter' => ['direct', 'import'],
             'pos::menu.shift' => ['direct', 'clock'],
             'pos::menu.cash_in_out' => ['direct', 'banknote'],
