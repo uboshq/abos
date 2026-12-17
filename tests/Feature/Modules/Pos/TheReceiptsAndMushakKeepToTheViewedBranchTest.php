@@ -64,12 +64,12 @@ final class TheReceiptsAndMushakKeepToTheViewedBranchTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
     public function test_one_viewed_branch_shows_only_its_own_bills_and_switching_swaps_them(string $route, int $linked): void
     {
-        $this->view($this->here);
+        $this->lookAtBranch($this->here);
         $nos = $this->numbers($route, $linked);
         $this->assertContains($this->homeBill->document_no, $nos);
         $this->assertNotContains($this->awayBill->document_no, $nos, '⛔ অন্য শাখার বিল দেখা গেল।');
 
-        $this->view($this->away);
+        $this->lookAtBranch($this->away);
         $nos = $this->numbers($route, $linked);
         $this->assertContains($this->awayBill->document_no, $nos, 'হেডারে শাখা বদলালে নতুন শাখার বিল আসে।');
         $this->assertNotContains($this->homeBill->document_no, $nos, '⛔ শাখা বদলানোর পরেও আগের শাখার বিল রইল।');
@@ -78,7 +78,7 @@ final class TheReceiptsAndMushakKeepToTheViewedBranchTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DataProvider('pages')]
     public function test_all_branches_shows_both(string $route, int $linked): void
     {
-        $this->view(null);
+        $this->lookAtBranch(null);
         $nos = $this->numbers($route, $linked);
 
         $this->assertContains($this->homeBill->document_no, $nos);
@@ -87,13 +87,13 @@ final class TheReceiptsAndMushakKeepToTheViewedBranchTest extends TestCase
 
     public function test_another_branchs_mushak_63_does_not_open_while_one_branch_is_viewed(): void
     {
-        $this->view($this->here);
+        $this->lookAtBranch($this->here);
         $this->get(route('pos.mushak_63.show', $this->homeBill->id))->assertOk();
         $this->get(route('pos.mushak_63.show', $this->awayBill->id))->assertNotFound();
     }
 
     /** ⓘ হেডারে শাখা বাছা = ব্যবহারকারীর চলতি শাখা আর "সব শাখা" বন্ধ; null = "সব শাখা" */
-    private function view(?int $branch): void
+    private function lookAtBranch(?int $branch): void
     {
         $this->owner->forceFill(['view_all_branches' => $branch === null, 'current_branch_id' => $branch ?? $this->here])->save();
         $this->owner = $this->owner->fresh();
