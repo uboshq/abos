@@ -42,7 +42,7 @@
                         <li class="rounded-(--radius-field) border border-(--color-border) px-3 py-2 text-sm
                                    {{ $message->is_internal ? 'bg-(--color-badge-pending-bg)' : '' }}">
                             <div class="mb-1 flex flex-wrap items-center gap-2 text-xs text-(--color-ink-muted)">
-                                <span>{{ $people[$message->author_user_id] ?? '-' }}</span>
+                                <span>{{ $message->from_customer ? __('crm::desk.from_customer') : ($people[$message->author_user_id] ?? '-') }}</span>
                                 <span>{{ $message->created_at?->format('d M Y, H:i') }}</span>
                                 @if ($message->is_internal)
                                     <x-ui.badge tone="pending">{{ __('crm::desk.internal_badge') }}</x-ui.badge>

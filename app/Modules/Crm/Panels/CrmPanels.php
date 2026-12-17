@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Panels;
 
 use App\Core\Contracts\ContributesPanels;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Models\SalesQuotation;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,10 @@ final class CrmPanels implements ContributesPanels
     {
         if ($entity === 'sales_lead' && $record instanceof Lead) {
             return [view('crm::lead.panel', ['lead' => $record])];
+        }
+        /* ⭐ C7 — পোর্টালের প্রথম পাতায় নিজের অভিযোগের লিংক */
+        if ($entity === 'portal_home' && $record instanceof Customer) {
+            return [view('crm::portal.home-card')];
         }
         /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
         if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {

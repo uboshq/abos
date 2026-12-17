@@ -9,11 +9,13 @@ use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
+use App\Modules\Crm\Http\Controllers\PortalSupportController;
 use App\Modules\Crm\Http\Controllers\QuoteAnswerController;
 use App\Modules\Crm\Http\Controllers\QuoteLinkController;
 use App\Modules\Crm\Http\Controllers\SegmentController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use App\Modules\Crm\Http\Controllers\WebFormController;
+use App\Http\Middleware\EnsurePortalStillOpen;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use Illuminate\Support\Facades\Route;
 
@@ -116,4 +118,16 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 Route::group(['prefix' => 'crm/quote', 'as' => 'quote.', 'middleware' => 'throttle:30,1,crm-quote', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}', [QuoteAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->name('public');
     Route::post('/{token}', [QuoteAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{48}')->name('answer');
+});
+
+/*
+ * ⭐ C7 — গ্রাহকের পোর্টালে নিজের অভিযোগ: একই লগইন (`auth:portal`), দ্বিতীয় পোর্টাল নয় ([[PortalSupportController]])।
+ * ⓘ `picks_its_company` — গ্রাহকের কোম্পানি সেশন থেকে; CRM-এর সুইচ নিয়ন্ত্রক দেখে।
+ */
+Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => ['auth:portal', EnsurePortalStillOpen::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/', [PortalSupportController::class, 'index'])->name('index');
+    Route::get('/new', [PortalSupportController::class, 'create'])->name('create');
+    Route::post('/', [PortalSupportController::class, 'store'])->middleware('throttle:10,1')->name('store');
+    Route::get('/{id}', [PortalSupportController::class, 'show'])->whereUuid('id')->name('show');
+    Route::post('/{id}', [PortalSupportController::class, 'reply'])->whereUuid('id')->middleware('throttle:20,1')->name('reply');
 });

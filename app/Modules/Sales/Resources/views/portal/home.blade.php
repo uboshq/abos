@@ -20,6 +20,9 @@
         {{ __('sales::portal.claim_title') }}
     </a>
 
+    {{-- ⓘ অন্য মডিউলের লিংক এই পাতায় — কে কী দেয়, পোর্টাল জানে না ([[PanelRegistry]]) --}}
+    <x-ui.record-panels entity="portal_home" :record="$customer" />
+
     {{-- ⭐ নিজের বিক্রয় আদেশ — কোম্পানি DO ছেড়ে আদেশে চলে গেলে (DO+SO মেশানো, ধাপ ৯, ৫ অক্টোবর ২০২৬); খোলা DO নিচের ছোট লিংকে শেষ হয় --}}
     @if ($ordersOn ?? false)
         <a href="{{ route('sales.portal.order.index') }}" data-portal-orders

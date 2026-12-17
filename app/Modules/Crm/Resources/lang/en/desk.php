@@ -79,4 +79,5 @@ return [
         'chat' => 'Chat',
         'portal' => 'Portal',
     ],
+    'from_customer' => 'Customer (portal)',
 ];

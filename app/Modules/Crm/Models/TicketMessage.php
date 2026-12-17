@@ -19,11 +19,11 @@ class TicketMessage extends Model
 
     protected $table = 'crm_ticket_messages';
 
-    protected $fillable = ['company_id', 'ticket_id', 'body', 'is_internal', 'author_user_id'];
+    protected $fillable = ['company_id', 'ticket_id', 'body', 'is_internal', 'from_customer', 'author_user_id'];
 
     protected function casts(): array
     {
-        return ['is_internal' => 'boolean'];
+        return ['is_internal' => 'boolean', 'from_customer' => 'boolean'];
     }
 
     protected static function booted(): void

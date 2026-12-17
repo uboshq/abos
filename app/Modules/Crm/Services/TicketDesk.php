@@ -201,6 +201,33 @@ final class TicketDesk
         });
     }
 
+    /**
+     * ⭐ C7 — গ্রাহক নিজে লেখেন (পোর্টাল)। কর্মীর উত্তর নয়: "প্রথম উত্তর"-এর ঘড়ি থামে না।
+     * ⓘ সমাধান-হওয়া অভিযোগে গ্রাহক লিখলে আবার চলতি (সমাধান মোছে); বন্ধ অভিযোগে লেখা যায় না।
+     */
+    public function customerSays(Ticket $ticket, string $body): TicketMessage
+    {
+        if ($ticket->status === 'closed') {
+            throw new LogicException("Ticket {$ticket->ticket_no} is closed.");
+        }
+        $body = trim($body);
+        $this->mustBe($body !== '', 'An empty message says nothing.');
+
+        return DB::transaction(function () use ($ticket, $body) {
+            $message = TicketMessage::query()->create([
+                'company_id' => $ticket->company_id, 'ticket_id' => $ticket->id, 'body' => $body,
+                'is_internal' => false, 'from_customer' => true, 'author_user_id' => null,
+            ]);
+            if ($ticket->status === 'resolved') {
+                $ticket->status = 'in_progress';
+                $ticket->resolved_at = null;
+                $ticket->save();
+            }
+
+            return $message;
+        });
+    }
+
     /** @return array<string, array{0:int, 1:int}> অগ্রাধিকার => [প্রথম উত্তর, সমাধান] */
     public function hours(int $companyId): array
     {
