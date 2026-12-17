@@ -901,6 +901,20 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
         },
 
+        /** নমুনা s4 ওপরের বার — এবারেরটা এই বিক্রেতার কততম পুরনো বিক্রি (আগের পুরনো কেনা + ১); বিক্রেতা বাছা না হলে "—" */
+        get buySoldNth() {
+            if (this.tradeWalkin || !this.custId) return '—';
+            const seen = trade && trade.sold_before ? trade.sold_before[String(this.custId)] : null;
+            const n = (seen ? Number(seen.n) || 0 : 0) + 1;
+            const list = Array.isArray(texts.soldNth) ? texts.soldNth : [];
+            return list[n - 1] || (texts.soldNthMore || '').replace(':n', String(n));
+        },
+
+        /** নমুনা s4 r2 "সদস্য: যাচাই করা আইডি" — কেবল NID নম্বর আর NID-র ছবি পাওয়ার পরে (বিক্রেতার ধাপ হয়ে গেলে); তার আগে "—" */
+        get buyIdShown() {
+            return !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid ? (texts.idVerified || '') : '—';
+        },
+
         /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
         buyPriceKey() {
             document.querySelector('.pos-buy .pos-grade button')?.focus();
