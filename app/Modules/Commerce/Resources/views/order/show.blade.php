@@ -122,7 +122,7 @@
                         <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
                     @endif
                     @if ($order->coupon_code)
-                        {{-- ⭐ E6 — কার্টের শেষ ধাপে পাঠানো সই-করা কুপন; বিলে খাটানো হয় --}}
+                        {{-- ⭐ E6 — কার্টের শেষ ধাপে পাঠানো অনুমোদিত কুপন; বিলে খাটানো হয় --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.coupon') }}</dt>
                         <dd class="col-span-2"><span class="font-mono">{{ $order->coupon_code }}</span> · {{ __('commerce::order.coupon_at_bill') }}</dd>
                     @endif
