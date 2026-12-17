@@ -102,4 +102,5 @@ return [
     'declined_remind_days' => 'Declined work SMS — days after, once (0 = off)',
     'warranty_terms' => 'Warranty card terms (one per line; empty = standard terms)',
     'parts_reserve_days' => 'Days before parts held by a job on hold or waiting for parts go back on the shelf (0 = never)',
+    'digest_phones' => 'Daily service summary by SMS to (numbers, comma separated; empty = off)',
 ];

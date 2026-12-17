@@ -236,6 +236,8 @@ return [
         ['key' => 'service.quote_valid_days', 'label' => 'service::settings.quote_valid_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
         ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ ফাঁক ১২৮ — আটকে থাকা / যন্ত্রাংশের অপেক্ষার কাজের ধরা মাল কত দিন পর তাকে ফেরে (০ = কখনো নয়)
+        // ⭐ ফাঁক ১৩০ — দৈনিক সারাংশ কোন নম্বরে (কমা দিয়ে; খালি = বন্ধ), রাত ৯:৩০-এ
+        ['key' => 'service.digest.phones', 'label' => 'service::settings.digest_phones', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.parts.reserve_days', 'label' => 'service::settings.parts_reserve_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ ফাঁক ৫৯ — গ্রাহক-SMS-এর কোম্পানির নিজের লেখা (আলাদা পাতায়, [[SmsTemplates]])

@@ -34,4 +34,5 @@ return [
     'contract_ending' => ':company: your service contract :no ends on :date. Tell us to renew it.',
     'maintenance_due' => ':company: your :device is due a cleaning and checkup. Drop by when it suits you.',
     'declined_work' => ':company: the work you skipped on your :device (:no) can still be done. Ask us for a fresh price.',
+    'digest' => 'Service :date — in :in, out :out, revenue :revenue, profit :profit; open :open, late :late, ready :ready, come-backs :back.',
 ];
