@@ -529,4 +529,8 @@ return [
     'rep_jobs' => 'Jobs',
     'my_visits' => 'Today\'s house visits',
     'my_visit_open' => 'Open the visit',
+    'fault_code' => 'Fault code',
+    'rep_fault_codes' => 'Jobs by fault code (delivered)',
+    'rep_fault_revenue' => 'Paid revenue',
+    'rep_fault_hours' => 'Avg hours, in to out',
 ];

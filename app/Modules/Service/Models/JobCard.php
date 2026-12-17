@@ -137,6 +137,39 @@ class JobCard extends Model implements Drillable
     /** ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত আসার কারণ (কাজের মান · একই যন্ত্রাংশ · নতুন সমস্যা · গ্রাহকের হাতে নষ্ট · প্রথমবার সারেনি) */
     public const COMEBACK_REASONS = ['workmanship', 'same_part', 'new_fault', 'customer_damage', 'not_fixed'];
 
+    /**
+     * ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (সেটিং service.fault_codes: প্রতি লাইনে "কোড নাম", যেমন "SCR ভাঙা পর্দা")।
+     *   ⓘ কোড বড় হাতের অক্ষর/সংখ্যা/হাইফেন, ২০ অক্ষর পর্যন্ত; খালি তালিকা = কোড ছাড়াই আগের মতো।
+     *
+     * @return array<string, string> কোড => নাম
+     */
+    public static function faultCodes(): array
+    {
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.fault_codes', '');
+        $codes = [];
+        foreach (preg_split('/\R+/', $raw) ?: [] as $line) {
+            $parts = preg_split('/\s+/', trim($line), 2) ?: [];
+            $code = mb_strtoupper((string) ($parts[0] ?? ''));
+            if ($code === '' || preg_match('/^[A-Z0-9-]{1,20}$/', $code) !== 1 || isset($codes[$code])) {
+                continue;
+            }
+            $codes[$code] = mb_substr(trim((string) ($parts[1] ?? '')), 0, 80) ?: $code;
+        }
+
+        return array_slice($codes, 0, 100, true);
+    }
+
+    /** ⭐ ফাঁক ৮০ — পর্দার লেখা: "SCR · ভাঙা পর্দা"; তালিকা থেকে বাদ পড়া পুরনো কোড কেবল কোডেই দেখায় */
+    public function faultLabel(): ?string
+    {
+        if ($this->fault_code === null || $this->fault_code === '') {
+            return null;
+        }
+        $label = self::faultCodes()[$this->fault_code] ?? null;
+
+        return $label === null || $label === $this->fault_code ? $this->fault_code : $this->fault_code.' · '.$label;
+    }
+
     /** ⭐ ফাঁক ৪৩ — ডেটার কথা: ব্যাকআপ নেওয়া / মুছে যেতে পারে মেনে নিলেন / ডেটা নেই (যেমন চার্জার) */
     public const DATA_BACKUP = ['backed_up', 'may_lose', 'no_data'];
 
@@ -176,7 +209,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'storage_free_days',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'storage_free_days',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];

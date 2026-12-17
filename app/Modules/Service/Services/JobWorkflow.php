@@ -173,9 +173,9 @@ final class JobWorkflow
      *
      * @param  list<array{kind: string, product_code?: ?string, description: string, qty: string|float, unit_price: string|float}>  $lines
      */
-    public function quote(JobCard $job, string $diagnosis, ?string $fee, array $lines): JobCard
+    public function quote(JobCard $job, string $diagnosis, ?string $fee, array $lines, ?string $faultCode = null): JobCard
     {
-        return DB::transaction(function () use ($job, $diagnosis, $fee, $lines): JobCard {
+        return DB::transaction(function () use ($job, $diagnosis, $fee, $lines, $faultCode): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
@@ -221,6 +221,9 @@ final class JobWorkflow
 
             $before = $locked->quote_total;
             $locked->diagnosis = $diagnosis;
+            if ($faultCode !== null) {
+                $locked->fault_code = $faultCode; // ⭐ ফাঁক ৮০
+            }
             $locked->diagnosis_fee = $fee;
             $locked->quote_total = $total;
 

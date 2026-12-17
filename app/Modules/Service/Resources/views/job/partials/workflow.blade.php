@@ -228,6 +228,19 @@
                 @csrf
                 <label for="diagnosis" class="block text-sm font-medium">{{ __('service::field.diagnosis') }}</label>
                 <textarea id="diagnosis" name="diagnosis" rows="2" required class="{{ $input }}">{{ old('diagnosis', $job->diagnosis) }}</textarea>
+                {{-- ⭐ ফাঁক ৮০ — ত্রুটির কোড (সেটিংয়ে তালিকা থাকলে) --}}
+                @if (\App\Modules\Service\Models\JobCard::faultCodes() !== [])
+                    <div data-fault-code class="mt-2 max-w-80">
+                        <label for="fault_code" class="block text-sm font-medium">{{ __('service::field.fault_code') }}</label>
+                        <select id="fault_code" name="fault_code" required class="{{ $input }}">
+                            <option value="">—</option>
+                            @foreach (\App\Modules\Service\Models\JobCard::faultCodes() as $code => $label)
+                                <option value="{{ $code }}" @selected(old('fault_code', $job->fault_code) === $code)>{{ $code }} · {{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('fault_code')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+                    </div>
+                @endif
                 <div class="mt-2 max-w-60">
                     <x-ui.field name="diagnosis_fee" type="number" numeric :label="__('service::field.diagnosis_fee')" :value="old('diagnosis_fee', $job->diagnosis_fee)" />
                 </div>
@@ -278,6 +291,7 @@
                 <div class="mt-3"><x-ui.button type="submit" tone="primary">{{ __('service::field.save_quote') }}</x-ui.button></div>
             </form>
         @else
+            @if ($job->faultLabel())<p data-fault-label class="text-sm font-medium">{{ __('service::field.fault_code') }}: {{ $job->faultLabel() }}</p>@endif
             <p class="whitespace-pre-line text-sm">{{ $job->diagnosis ?: '—' }}</p>
             @if ($job->lines->isNotEmpty())
                 <ul class="mt-2 text-sm">

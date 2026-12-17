@@ -529,4 +529,8 @@ return [
     'rep_jobs' => 'কাজ',
     'my_visits' => 'আজকের বাড়ির ভিজিট',
     'my_visit_open' => 'ভিজিট খুলুন',
+    'fault_code' => 'ত্রুটির কোড',
+    'rep_fault_codes' => 'ত্রুটির কোড ধরে কাজ (ফেরত দেওয়া)',
+    'rep_fault_revenue' => 'পরিশোধিত আয়',
+    'rep_fault_hours' => 'জমা থেকে ফেরত, গড় ঘণ্টা',
 ];

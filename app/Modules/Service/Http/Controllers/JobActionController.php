@@ -81,6 +81,8 @@ class JobActionController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'diagnosis' => ['required', 'string', 'max:2000'],
+            // ⭐ ফাঁক ৮০ — তালিকা থাকলে কোড বাছা বাধ্যতামূলক; তালিকার বাইরের কোড নয়
+            'fault_code' => [JobCard::faultCodes() === [] ? 'nullable' : 'required', 'string', Rule::in(array_keys(JobCard::faultCodes()))],
             'diagnosis_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lines' => ['nullable', 'array', 'max:30'],
             'lines.*.kind' => ['nullable', Rule::in([...QuoteLine::KINDS, QuoteLine::OWN_PART])],
@@ -123,7 +125,7 @@ class JobActionController extends Controller implements HasMiddleware
             }
         }
 
-        $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines);
+        $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines, $data['fault_code'] ?? null);
 
         return $this->back($request, $job, __('service::message.quote_saved'));
     }
