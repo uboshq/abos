@@ -58,7 +58,7 @@
                 <summary class="cursor-pointer">{{ __('service::field.progress_add') }}</summary>
                 <form method="POST" action="{{ route('service.job.progress', ['job' => $job->id]) }}" enctype="multipart/form-data" class="mt-1 grid gap-2">
                     @csrf
-                    <x-ui.field name="progress_note" :label="__('service::field.progress_note')" required maxlength="500" />
+                    <x-ui.field name="progress_note" :label="__('service::field.progress_note')" required maxlength="500" list="svc-canned-note" />
                     <input type="file" name="progress_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple class="text-sm">
                     @error('progress_photos')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @error('progress_photos.*')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
@@ -410,7 +410,7 @@
         @can('view', $job)
             <form method="POST" action="{{ route('service.job.note', ['job' => $job->id]) }}" class="mt-4 grid gap-2 sm:grid-cols-2" data-job-note>
                 @csrf
-                <x-ui.field name="note" id="job_note" :label="__('service::field.job_note')" required />
+                <x-ui.field name="note" id="job_note" :label="__('service::field.job_note')" required list="svc-canned-note" />
                 <div>
                     <label for="job_mentions" class="text-sm">{{ __('service::field.job_mentions') }}</label>
                     <select name="mentions[]" id="job_mentions" multiple size="3" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) text-sm">
@@ -473,7 +473,14 @@
             <form method="POST" action="{{ route('service.job.quote', ['job' => $job->id]) }}">
                 @csrf
                 <label for="diagnosis" class="block text-sm font-medium">{{ __('service::field.diagnosis') }}</label>
-                <textarea id="diagnosis" name="diagnosis" rows="2" required class="{{ $input }}">{{ old('diagnosis', $job->diagnosis) }}</textarea>
+                {{-- ⭐ ফাঁক ১৪৪ — তৈরি লেখা থাকলে বাছা যায়; নিজের লেখা থাকলে বাছাটা আগে বসে --}}
+                @if (\App\Modules\Service\Models\JobCard::canned('diagnosis') !== [])
+                    <div class="mb-2 max-w-xl" data-canned-diagnosis>
+                        <x-ui.select name="diagnosis_pick" :label="__('service::field.canned_pick')" placeholder="—"
+                            :options="collect(\App\Modules\Service\Models\JobCard::canned('diagnosis'))->mapWithKeys(fn ($t) => [$t => $t])->all()" />
+                    </div>
+                @endif
+                <textarea id="diagnosis" name="diagnosis" rows="2" class="{{ $input }}">{{ old('diagnosis', $job->diagnosis) }}</textarea>
                 {{-- ⭐ ফাঁক ৮০ — ত্রুটির কোড (সেটিংয়ে তালিকা থাকলে) --}}
                 @if (\App\Modules\Service\Models\JobCard::faultCodes() !== [])
                     <div data-fault-code class="mt-2 max-w-80">

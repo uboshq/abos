@@ -916,4 +916,5 @@ return [
     'rep_heard_jobs' => 'Jobs',
     'rep_heard_delivered' => 'Handed over',
     'rep_heard_revenue' => 'Billed (before tax)',
+    'canned_pick' => 'Ready-made diagnosis',
 ];

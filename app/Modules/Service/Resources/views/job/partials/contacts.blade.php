@@ -8,7 +8,7 @@
             :options="collect(\App\Modules\Service\Models\JobContact::CHANNELS)->mapWithKeys(fn ($c) => [$c => __('service::field.contact_channel_is.'.$c)])->all()" />
         <x-ui.select name="outcome" :label="__('service::field.contact_outcome')" required placeholder="—"
             :options="collect(\App\Modules\Service\Models\JobContact::OUTCOMES)->mapWithKeys(fn ($o) => [$o => __('service::field.contact_outcome_is.'.$o)])->all()" />
-        <x-ui.field name="note" :label="__('service::field.note')" />
+        <x-ui.field name="note" :label="__('service::field.note')" list="svc-canned-note" />
         <x-ui.field type="datetime-local" name="next_at" :label="__('service::field.contact_next_at')" />
         <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.contact_add') }}</x-ui.button></div>
     </form>

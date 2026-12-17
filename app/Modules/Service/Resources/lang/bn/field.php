@@ -916,4 +916,5 @@ return [
     'rep_heard_jobs' => 'কাজ',
     'rep_heard_delivered' => 'হাতে দেওয়া',
     'rep_heard_revenue' => 'বিল (কর বাদে)',
+    'canned_pick' => 'তৈরি রোগনির্ণয়',
 ];

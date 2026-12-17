@@ -187,6 +187,18 @@ class JobCard extends Model implements Drillable
      *
      * @return array<string, string> কোড => নাম
      */
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৪৪ — তৈরি লেখা (RepairShopr-এর "canned responses"): সেটিংয়ে প্রতি লাইনে একটা; ৩০টা পর্যন্ত, প্রতিটা ৩০০ অক্ষর।
+     *
+     * @return list<string>
+     */
+    public static function canned(string $kind): array
+    {
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.canned.'.$kind, '');
+
+        return array_slice(array_values(array_unique(array_filter(array_map(fn (string $l) => mb_substr(trim($l), 0, 300), preg_split('/\R+/', $raw) ?: [])))), 0, 30);
+    }
+
     public static function faultCodes(): array
     {
         $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.fault_codes', '');
