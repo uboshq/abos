@@ -68,4 +68,5 @@ return [
     'auto_assign_skilled_only' => 'Only to someone with the device skill (otherwise the desk decides)',
     'self_take' => 'Technicians may take unassigned jobs themselves',
     'work_hours_per_day' => 'Working hours a day (for technician busy %)',
+    'fault_codes' => 'Fault codes at diagnosis (one per line: CODE name; empty = none)',
 ];

@@ -259,6 +259,31 @@ final class ServiceReports
      *
      * @return array{reasons: Collection<int, array{reason: ?string, total: int}>, technicians: Collection<int, array{technician: string, total: int}>}
      */
+    /**
+     * ⭐ ফাঁক ৮০ — ত্রুটির কোড ধরে: সময়ে ফেরত দেওয়া কাজের সংখ্যা, জমা থেকে ফেরত পর্যন্ত গড় ঘণ্টা, আর পরিশোধিত বিলের আয়।
+     *
+     * @return Collection<int, array{code: string, label: ?string, jobs: int, avg_hours: ?float, revenue: string}>
+     */
+    public function faultCodes(Carbon $from, Carbon $to): Collection
+    {
+        $names = JobCard::faultCodes();
+        $jobs = $this->jobs()->with('invoice')->where('status', JobCard::DELIVERED)->whereNotNull('fault_code')
+            ->whereBetween('delivered_at', [$from, $to])->get();
+
+        return $jobs->groupBy(fn (JobCard $j) => (string) $j->fault_code)->map(function (Collection $g, string $code) use ($names): array {
+            $revenue = '0';
+            foreach ($g as $j) {
+                if ($j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true)) {
+                    $revenue = bcadd($revenue, (string) $j->invoice->total, 4);
+                }
+            }
+            $timed = $g->filter(fn (JobCard $j) => $j->received_at !== null && $j->delivered_at !== null);
+
+            return ['code' => $code, 'label' => $names[$code] ?? null, 'jobs' => $g->count(), 'revenue' => $revenue,
+                'avg_hours' => $timed->isEmpty() ? null : round($timed->avg(fn (JobCard $j) => $j->received_at->diffInMinutes($j->delivered_at)) / 60, 1)];
+        })->sortByDesc('jobs')->values();
+    }
+
     public function comebackReasons(Carbon $from, Carbon $to): array
     {
         $jobs = $this->jobs()->whereNotNull('rework_of_id')->whereBetween('received_at', [$from, $to])->with('reworkOf.technician.user')->get();

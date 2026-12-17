@@ -207,6 +207,33 @@
             </div>
         </section>
 
+        {{-- ⭐ ফাঁক ৮০ — ত্রুটির কোড ধরে কাজ, গড় সময়, আয় --}}
+        <section data-boxed data-fault-codes class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_fault_codes') }}</h2>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-(--color-ink-muted)">
+                        <th class="{{ $td }} text-start">{{ __('service::field.fault_code') }}</th>
+                        <th class="{{ $td }} text-end">{{ __('service::field.rep_jobs') }}</th>
+                        <th class="{{ $td }} text-end">{{ __('service::field.rep_fault_hours') }}</th>
+                        <th class="{{ $td }} text-end">{{ __('service::field.rep_fault_revenue') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($faults as $f)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="{{ $td }}">{{ $f['code'] }}@if ($f['label'] && $f['label'] !== $f['code']) · {{ $f['label'] }}@endif</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $f['jobs'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $f['avg_hours'] ?? '—' }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ \App\Core\Support\Money::format($f['revenue']) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+
         {{-- ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত: কারণ আর আগের টেকনিশিয়ান --}}
         <section data-boxed data-comeback-reasons class="{{ $box }} grid gap-4 sm:grid-cols-2">
             <div>
