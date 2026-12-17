@@ -266,8 +266,9 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
     {
         $job = $this->job();
         $this->actingAs($this->owner);
-        $techs = \App\Modules\Service\Models\Technician::query()->where('is_active', true)->orderBy('id')->limit(2)->get();
-        $this->assertCount(2, $techs, 'ডেমোতে দুজন চালু টেকনিশিয়ান নেই।');
+        // ⓘ নিজের দুজন টেকনিশিয়ান — ডেমোর ওপর ভর নয় (Mac sv21)
+        $techs = collect([0, 1])->map(fn () => \App\Modules\Service\Models\Technician::query()->create([
+            'branch_id' => CompanyContext::branchId(), 'user_id' => User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()])->id, 'is_active' => true]));
         $job->forceFill(['technician_id' => $techs[0]->id, 'status' => JobCard::IN_REPAIR])->save();
         $wf = app(JobWorkflow::class);
 
