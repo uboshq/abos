@@ -83,8 +83,9 @@ class EstimateController extends Controller implements HasMiddleware
         $lines = [];
         foreach (PriceItem::query()->where('is_active', true)->with('part')->whereKey($data['price_items'] ?? [])->get() as $item) {
             $lines[] = ['description' => $item->name, 'amount' => Money::round((string) $item->labour_price)];
-            if ($item->part !== null) {
-                $lines[] = ['description' => $item->part->name(), 'amount' => Money::round((string) ($item->part->sale_price ?? '0'))];
+            foreach ($item->partLines() as $p) { // ⭐ ফাঁক ৯৪ — কিটসহ
+                $lines[] = ['description' => $p['product']->name().(bccomp($p['qty'], '1', 4) === 0 ? '' : ' × '.rtrim(rtrim($p['qty'], '0'), '.')),
+                    'amount' => Money::round(bcmul((string) ($p['product']->sale_price ?? '0'), $p['qty'], 4))];
             }
         }
         foreach ($data['lines'] ?? [] as $i => $line) {

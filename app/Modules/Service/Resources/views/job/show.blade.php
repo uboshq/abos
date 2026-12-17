@@ -176,7 +176,10 @@
     @php($theirs = $job->customerJobs())
     @if ($theirs->isNotEmpty())
         <section data-customer-history class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-2 font-semibold">{{ __('service::field.customer_history') }} ({{ $theirs->count() }})</h2>
+            <h2 class="mb-2 flex flex-wrap items-center justify-between gap-2 font-semibold">
+                <span>{{ __('service::field.customer_history') }} ({{ $theirs->count() }})</span>
+                <a data-customer-devices-link class="text-sm font-normal text-(--color-link) underline" href="{{ route('service.job.devices', ['job' => $job->id]) }}">{{ __('service::field.customer_devices') }}</a>
+            </h2>
             <ul class="ui-list text-sm">
                 @foreach ($theirs as $other)
                     <li data-customer-job="{{ $other->id }}">

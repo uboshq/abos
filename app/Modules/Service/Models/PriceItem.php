@@ -25,11 +25,11 @@ class PriceItem extends Model
     protected $table = 'svc_price_items';
 
     protected $fillable = ['company_id', 'device_type', 'brand', 'model', 'name', 'fault', 'labour_price', 'part_product_id',
-        'minutes', 'warranty_days', 'steps', 'is_active', 'commission', 'created_by'];
+        'minutes', 'warranty_days', 'steps', 'is_active', 'commission', 'kit', 'created_by'];
 
     protected function casts(): array
     {
-        return ['commission' => 'decimal:4', 'labour_price' => 'decimal:4', 'minutes' => 'integer', 'warranty_days' => 'integer', 'is_active' => 'boolean'];
+        return ['kit' => 'array', 'commission' => 'decimal:4', 'labour_price' => 'decimal:4', 'minutes' => 'integer', 'warranty_days' => 'integer', 'is_active' => 'boolean'];
     }
 
     public function part(): BelongsTo
@@ -48,6 +48,43 @@ class PriceItem extends Model
             ->where(fn ($w) => $w->whereNull('brand')->orWhere('brand', $brand))
             ->where(fn ($w) => $w->whereNull('model')->orWhere('model', $model))
             ->orderByRaw('model is null')->orderByRaw('brand is null')->orderBy('name');
+    }
+
+    /**
+     * ⭐ ফাঁক ৯৪ — এই কাজের সব যন্ত্রাংশ: মূলটা (১টা) আর কিটের বাকিগুলো সংখ্যাসহ; চালু নয় বা সেবা-পণ্য হলে বাদ।
+     *
+     * @return list<array{product: Product, qty: string}>
+     */
+    public function partLines(): array
+    {
+        $out = [];
+        if ($this->part !== null) {
+            $out[] = ['product' => $this->part, 'qty' => '1'];
+        }
+        $kit = collect((array) ($this->kit ?? []))->filter(fn ($k) => is_array($k) && isset($k['product_id'], $k['qty']));
+        if ($kit->isNotEmpty()) {
+            $products = Product::query()->whereKey($kit->pluck('product_id')->all())->get()->keyBy('id');
+            foreach ($kit as $k) {
+                $p = $products->get((int) $k['product_id']);
+                if ($p !== null && ! $p->isService()) {
+                    $out[] = ['product' => $p, 'qty' => (string) $k['qty']];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** ⓘ ফর্মের জন্য কিট লেখায়: প্রতি লাইনে "কোড সংখ্যা" */
+    public function kitText(): string
+    {
+        $kit = collect((array) ($this->kit ?? []));
+        if ($kit->isEmpty()) {
+            return '';
+        }
+        $codes = Product::query()->whereKey($kit->pluck('product_id')->all())->pluck('code', 'id');
+
+        return $kit->map(fn ($k) => ($codes[(int) ($k['product_id'] ?? 0)] ?? '?').' '.rtrim(rtrim((string) ($k['qty'] ?? '1'), '0'), '.'))->implode("\n");
     }
 
     public function label(): string
