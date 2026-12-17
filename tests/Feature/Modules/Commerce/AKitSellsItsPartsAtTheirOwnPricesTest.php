@@ -106,6 +106,70 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
         ])->assertSessionHasErrors('kit');
     }
 
+    /** ⭐ abos-64 — অর্ডার মনে রাখে কোন কিট কতটা; লাইনের নোটে কিটের নাম; পেমেন্টের পাতায় বিলের দামে কিটের যোগফল */
+    public function test_the_order_remembers_its_kits_and_the_pay_page_shows_the_billed_sum(): void
+    {
+        $kit = $this->kit(true);
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'Kit Buyer', 'phone' => '01719900053', 'fulfilment' => 'pickup', 'kit' => [$kit->id => '2'],
+        ])->assertSessionHasNoErrors();
+
+        $order = OnlineOrder::query()->with('salesOrder.lines')->latest('id')->firstOrFail();
+        $this->assertSame([['id' => (int) $kit->id, 'name' => 'Tea Pack', 'qty' => 2]], array_map(fn ($k) => array_intersect_key($k, ['id' => 1, 'name' => 1, 'qty' => 1]), $order->kits));
+        $this->assertStringContainsString('Tea Pack', (string) $order->salesOrder->lines->firstWhere('product_id', $this->tea->id)?->narration);
+
+        // ⓘ (170 + 2 × 30) × 2 = 460
+        $this->get(route('commerce.pay.show', $order->pay_token))->assertOk()->assertSee('Tea Pack')->assertSee('BDT 460.00', false);
+    }
+
+    public function test_one_products_total_from_kits_is_capped(): void
+    {
+        $kit = Bundle::query()->create(['storefront_id' => $this->shop->id, 'name_en' => 'Crate', 'is_active' => true]);
+        $kit->items()->create(['product_id' => $this->tea->id, 'qty' => '2000']);
+        $kit->items()->create(['product_id' => $this->other->id, 'qty' => '1']);
+
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'Kit Buyer', 'phone' => '01719900054', 'fulfilment' => 'pickup', 'kit' => [$kit->id => '60'],
+        ])->assertSessionHasErrors('kit');
+    }
+
+    public function test_the_form_refuses_split_units_and_a_shared_barcode(): void
+    {
+        $this->actingAs($this->owner);
+        $this->tea->loadMissing('unit');
+        $this->tea->unit?->forceFill(['allows_fraction' => false])->save();
+        $form = ['storefront_id' => $this->shop->id, 'name_en' => 'Half Pack', 'is_active' => '1'];
+
+        $this->post(route('commerce.bundle.save'), $form + ['items' => $this->tea->code." 1.5\n".$this->other->code.' 1'])->assertSessionHasErrors('items');
+
+        $this->tea->forceFill(['barcode' => 'DUPBAR1'])->save();
+        Product::query()->whereKeyNot($this->tea->id)->whereKeyNot($this->other->id)->orderBy('id')->firstOrFail()->forceFill(['barcode' => 'DUPBAR1'])->save();
+        $this->post(route('commerce.bundle.save'), $form + ['items' => "DUPBAR1 1\n".$this->other->code.' 1'])->assertSessionHasErrors('items');
+        $this->assertSame(0, Bundle::query()->count());
+    }
+
+    public function test_a_kit_can_be_deleted_but_not_from_another_branch(): void
+    {
+        $kit = $this->kit(true);
+        $ntk = Branch::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('code', 'NTK')->firstOrFail();
+        $far = Storefront::query()->create(['code' => 'WEBK3N', 'name_en' => 'Far Shop', 'branch_id' => $ntk->id,
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $farKit = Bundle::query()->create(['storefront_id' => $far->id, 'name_en' => 'Far Kit', 'is_active' => true]);
+
+        $this->actingAs($this->owner)->post(route('branch.switch'), ['branch_id' => (string) CompanyContext::branchId()])->assertRedirect();
+        app(\App\Core\Services\DataScope::class)->forget();
+        $this->app->forgetScopedInstances();
+        $this->actingAs($this->owner->fresh());
+
+        $this->get(route('commerce.bundle.index'))->assertOk()->assertSee('Tea Pack')->assertDontSee('Far Kit');
+        $this->delete(route('commerce.bundle.destroy', $farKit))->assertNotFound();
+        $this->post(route('commerce.bundle.save', $farKit), ['storefront_id' => $this->shop->id, 'name_en' => 'X', 'items' => 'A 1'])->assertNotFound();
+        $this->assertTrue(Bundle::query()->whereKey($farKit->id)->exists());
+
+        $this->delete(route('commerce.bundle.destroy', $kit))->assertRedirect(route('commerce.bundle.index'));
+        $this->assertFalse(Bundle::query()->whereKey($kit->id)->exists());
+    }
+
     private function kit(bool $active): Bundle
     {
         $kit = Bundle::query()->create(['storefront_id' => $this->shop->id, 'name_en' => 'Tea Pack', 'is_active' => $active]);

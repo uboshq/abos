@@ -350,7 +350,11 @@ final class StorefrontController extends Controller
         }
 
         // ⭐ E3 — কিট ভেঙে উপাদানের লাইন (একই পণ্য এক লাইনে); শূন্য পরিমাণের লাইন বাদ
-        $lines = array_values(array_filter(app(Bundles::class)->expand($shop, $data['kit'] ?? [], $lines), fn (array $l) => bccomp((string) $l['qty'], '0', 4) > 0));
+        $expanded = app(Bundles::class)->expand($shop, $data['kit'] ?? [], $lines);
+        $lines = array_values(array_filter($expanded['lines'], fn (array $l) => bccomp((string) $l['qty'], '0', 4) > 0));
+        // ⓘ কোন কিট কতটা — অর্ডারে রাখা (abos-64); লাইনের নোটে কিটের নাম
+        $data['kits'] = $expanded['kits'];
+        $data['line_notes'] = $expanded['notes'];
 
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);
@@ -433,6 +437,8 @@ final class StorefrontController extends Controller
                 'note' => $data['note'] ?? null,
                 'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
                 'buyer_ref' => $data['buyer_ref'] ?? null,
+                'kits' => $data['kits'] ?? [],
+                'line_notes' => $data['line_notes'] ?? [],
                 'source' => $data['_source']['source'] ?? null,
                 'click_ids' => $data['_source']['clicks'] ?? [],
             ], $lines);
@@ -607,7 +613,7 @@ final class StorefrontController extends Controller
             $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
 
             if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
-                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state, 'flash' => $line->flash];
+                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable];
             }
         }
 

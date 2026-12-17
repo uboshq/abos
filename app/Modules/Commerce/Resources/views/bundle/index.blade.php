@@ -69,6 +69,13 @@
                         <x-ui.button type="submit" tone="primary">{{ __('commerce::bundle.save') }}</x-ui.button>
                     </div>
                 </form>
+                @if ($editing)
+                    <form method="POST" action="{{ route('commerce.bundle.destroy', $editing) }}">
+                        @csrf
+                        @method('DELETE')
+                        <x-ui.button type="submit" tone="secondary">{{ __('commerce::bundle.delete') }}</x-ui.button>
+                    </form>
+                @endif
             </section>
         @endif
     </div>

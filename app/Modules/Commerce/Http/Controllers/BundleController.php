@@ -81,12 +81,23 @@ final class BundleController extends Controller implements HasMiddleware
         return redirect()->route('commerce.bundle.index')->with('saved', __('commerce::bundle.saved'));
     }
 
+    /** ⓘ কিট মোছা — পুরনো অর্ডারে কিটের নাম আর উপাদান নিজের সারিতে রাখা আছে (commerce_orders.kits), তাই কিছু হারায় না */
+    public function destroy(Bundle $bundle): RedirectResponse
+    {
+        abort_unless(Storefront::query()->inViewedBranch()->whereKey($bundle->storefront_id)->exists(), 404);
+        $bundle->delete();
+
+        return redirect()->route('commerce.bundle.index')->with('saved', __('commerce::bundle.deleted'));
+    }
+
     /** @return array<int, string> product_id => qty */
     private function parse(int $shopId, string $text): array
     {
         $published = StorefrontProduct::query()->where('storefront_id', $shopId)->where('published', true)->pluck('product_id')->all();
         $out = [];
         $bad = [];
+        $twice = [];
+        $whole = [];
 
         foreach (preg_split('/\R/', trim($text)) ?: [] as $row) {
             $row = trim($row);
@@ -98,7 +109,18 @@ final class BundleController extends Controller implements HasMiddleware
             $parts = preg_split('/[\s,;]+/', $row) ?: [];
             $code = (string) ($parts[0] ?? '');
             $qty = (string) ($parts[1] ?? '1');
-            $id = Product::query()->where(fn ($q) => $q->where('code', $code)->orWhere('barcode', $code))->value('id');
+            // ⓘ কোড আগে; না মিললে বারকোড — একই বারকোড একাধিক পণ্যে থাকলে আটকানো (abos-64)
+            $found = Product::query()->with('unit')->where('code', $code)->get();
+            $found = $found->isEmpty() ? Product::query()->with('unit')->where('barcode', $code)->get() : $found;
+
+            if ($found->count() > 1) {
+                $twice[] = $row;
+
+                continue;
+            }
+
+            $product = $found->first();
+            $id = $product?->id;
 
             if ($id === null || ! in_array($id, $published, false) || preg_match('/^\d+(\.\d{1,4})?$/', $qty) !== 1 || bccomp($qty, '0', 4) <= 0) {
                 $bad[] = $row;
@@ -106,7 +128,22 @@ final class BundleController extends Controller implements HasMiddleware
                 continue;
             }
 
+            // ⓘ একক ভাঙা না গেলে পূর্ণ সংখ্যা (abos-64)
+            if (! (bool) ($product->unit?->allows_fraction ?? false) && bccomp($qty, bcadd($qty, '0', 0), 4) !== 0) {
+                $whole[] = $row;
+
+                continue;
+            }
+
             $out[(int) $id] = bcadd($out[(int) $id] ?? '0', $qty, 4);
+        }
+
+        if ($twice !== []) {
+            throw ValidationException::withMessages(['items' => __('commerce::bundle.refuse.barcode_twice', ['rows' => implode(', ', array_slice($twice, 0, 5))])]);
+        }
+
+        if ($whole !== []) {
+            throw ValidationException::withMessages(['items' => __('commerce::bundle.refuse.decimal', ['rows' => implode(', ', array_slice($whole, 0, 5))])]);
         }
 
         if ($bad !== [] || count($out) < 2 || count($out) > Bundle::MAX_ITEMS) {

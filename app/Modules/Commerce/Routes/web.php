@@ -134,6 +134,7 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ E3 — কিট (চাবি কন্ট্রোলারে)
     Route::get('/bundles', [BundleController::class, 'index'])->name('bundle.index');
     Route::post('/bundles/{bundle?}', [BundleController::class, 'save'])->whereNumber('bundle')->name('bundle.save');
+    Route::delete('/bundles/{bundle}', [BundleController::class, 'destroy'])->whereNumber('bundle')->name('bundle.destroy');
     // ⭐ D6ঙ — রিপোর্ট আর লাইভ ভিউ
     Route::get('/reports', [ReportController::class, 'index'])->name('report.index');
     // ⭐ D6ক — রিভিউয়ের সারি

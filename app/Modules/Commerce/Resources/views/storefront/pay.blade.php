@@ -22,11 +22,22 @@
             <dd class="col-span-2">{{ __('commerce::order.payment_state.'.$order->payment_state) }}</dd>
         </dl>
 
+        {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}
+        @if (! empty($order->kits))
+            @php($rates = collect($so?->lines ?? [])->mapWithKeys(fn ($l) => [(int) $l->product_id => (string) $l->rate]))
+            <ul class="text-sm">
+                @foreach ($order->kits as $kit)
+                    <li>{{ __('commerce::bundle.billed', ['name' => $kit['name'], 'n' => $kit['qty'],
+                        'sum' => $shop->currency.' '.number_format((float) collect($kit['parts'])->reduce(fn ($c, $q, $pid) => bcadd($c, bcmul(bcmul((string) $q, (string) $kit['qty'], 4), $rates[(int) $pid] ?? '0', 4), 4), '0'), 2)]) }}</li>
+                @endforeach
+            </ul>
+        @endif
+
         <table class="w-full">
             <tbody class="divide-y divide-(--color-border)">
                 @foreach ($so?->lines ?? [] as $line)
                     <tr>
-                        <td class="py-1">{{ app()->getLocale() === 'bn' && filled($line->product?->name_bn) ? $line->product->name_bn : $line->product?->name_en }}</td>
+                        <td class="py-1">{{ app()->getLocale() === 'bn' && filled($line->product?->name_bn) ? $line->product->name_bn : $line->product?->name_en }}@if ($line->narration)<br><span class="text-xs text-(--color-ink-muted)">{{ $line->narration }}</span>@endif</td>
                         <td class="py-1 text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ number_format((float) $line->rate, 2) }}</td>
                         <td class="py-1 text-end tabular-nums">{{ number_format((float) $line->amount, 2) }}</td>
                     </tr>

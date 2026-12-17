@@ -136,7 +136,8 @@
                             @if ($kit['buyable'])
                                 <label class="flex items-center gap-2 text-sm">
                                     <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
-                                    <input type="number" name="kit[{{ $kit['bundle']->id }}]" value="{{ old('kit.'.$kit['bundle']->id) }}" min="0" max="100" step="1" inputmode="numeric"
+                                    <input type="number" name="kit[{{ $kit['bundle']->id }}]" value="{{ old('kit.'.$kit['bundle']->id) }}" min="0" max="{{ $kit['max'] }}" step="1" inputmode="numeric"
+                                           title="{{ __('commerce::bundle.max_hint', ['n' => $kit['max']]) }}"
                                            class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
                                 </label>
                             @endif

@@ -54,7 +54,7 @@ class OnlineOrder extends Model
         // ⭐ D7 — কুইক কমার্স: হাব, কথা দেওয়া সময়, তোলা
         'hub_id', 'promised_at', 'pick_started_at', 'picked_at', 'picked_by',
         // ⭐ D6 Flow — নিয়মের বসানো ট্যাগ
-        'tags',
+        'tags', 'kits',
         // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রা/হারে দেখেছিলেন
         'shown_currency', 'shown_rate',
     ];
@@ -103,6 +103,7 @@ class OnlineOrder extends Model
             // ⭐ D6গ — বিজ্ঞাপনের ক্লিকের চিহ্ন
             'click_ids' => 'array',
             'tags' => 'array',
+            'kits' => 'array',
             'ready_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'cancelled_at' => 'datetime',

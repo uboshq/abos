@@ -103,7 +103,8 @@ final class OnlineOrders
                 throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.short', ['product' => $product->name_en, 'qty' => $line->sellable])]);
             }
 
-            $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price];
+            // ⓘ E3 — কিট থেকে এলে লাইনের নোটে কিটের নাম
+            $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price, 'narration' => $data['line_notes'][$productId] ?? null];
 
             if ($line->flash !== null) {
                 $flashClaims[] = [(int) $line->flash->id, $qty];
@@ -177,6 +178,7 @@ final class OnlineOrders
                 'pay_token' => Str::random(40),
                 'payment_state' => 'unpaid',
                 'pay_mode' => $payMode,
+                'kits' => ($data['kits'] ?? []) === [] ? null : $data['kits'],
                 'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
                 'created_by' => auth()->id(),
             ]);
