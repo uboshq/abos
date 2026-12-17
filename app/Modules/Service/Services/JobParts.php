@@ -12,6 +12,7 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ⭐ গ্রাহক "হ্যাঁ" বললে কোটেশনের যন্ত্রাংশ শাখার গুদামে ধরে রাখা (১৮ ডিসেম্বর ২০২৬, সার্ভিসের আন্তর্জাতিক ফাঁক ৩ —
@@ -82,14 +83,19 @@ final class JobParts
             if ($product === null || $product->isService()) {
                 continue;
             }
-            $have = $warehouse === null ? '0' : $this->stock->availableQty($product, $warehouse);
-            $take = bccomp($have, $qty, 4) >= 0 ? $qty : (bccomp($have, '0', 4) > 0 ? $have : '0');
-            if ($warehouse !== null && bccomp($take, '0', 4) > 0) {
-                $this->stock->move(
-                    product: $product, warehouse: $warehouse, sourceType: self::SOURCE, sourceId: (int) $job->id,
-                    reserved: $take, date: now(), documentNo: $job->document_no,
-                );
-            }
+            // ⛔ পড়া আর ধরা এক লেনদেনে, তালাসহ — নইলে দুই কাজ একই শেষ মাল দুইবার ধরত (TwoJobsKeptTheLastPartTest)
+            $take = $warehouse === null ? '0' : DB::transaction(function () use ($product, $warehouse, $qty, $job): string {
+                $have = $this->stock->lockedAvailableQty($product, $warehouse);
+                $take = bccomp($have, $qty, 4) >= 0 ? $qty : (bccomp($have, '0', 4) > 0 ? $have : '0');
+                if (bccomp($take, '0', 4) > 0) {
+                    $this->stock->move(
+                        product: $product, warehouse: $warehouse, sourceType: self::SOURCE, sourceId: (int) $job->id,
+                        reserved: $take, date: now(), documentNo: $job->document_no,
+                    );
+                }
+
+                return $take;
+            });
             $missing = bcsub($qty, $take, 4);
             if (bccomp($missing, '0', 4) > 0) {
                 $short[] = ['name' => (string) $product->name(), 'short' => Money::quantity($missing)];

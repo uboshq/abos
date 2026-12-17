@@ -1319,6 +1319,22 @@ final class StockService
         return $this->statesFor($product, $warehouse)['available'];
     }
 
+    /**
+     * ⭐ বিক্রয়যোগ্য পরিমাণ — তালাসহ, সর্বশেষ কমিট ধরে (সার্ভিসের যন্ত্রাংশ ধরা, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ [[availableQty()]] তালা ছাড়া পড়ে: দুই কাজ একই মুহূর্তে শেষ মালটা পড়ে দুজনেই ধরে নিত।
+     * ⓘ লেনদেনের ভেতর থেকে ডাকতে হবে — সূত্র [[assertEnoughAvailable()]]-এর মতোই।
+     */
+    public function lockedAvailableQty(Product $product, Warehouse $warehouse): string
+    {
+        return (string) $this->movements()
+            ->forProduct($product->id)
+            ->inWarehouse($warehouse->id)
+            ->lockForUpdate()
+            ->selectRaw('COALESCE(SUM('.self::availableSql().'), 0) as available')
+            ->value('available');
+    }
+
     // ── নিয়ম ───────────────────────────────────────────────────────────
 
     private function assertSomethingMoves(
