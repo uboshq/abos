@@ -2199,6 +2199,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     // ⓘ ক্রেতার ডিসপ্লের জন্য — কোড আর রং ([[pos-display.js]])
                     code: product.code || '',
                     colour: product.colour || null,
+                    // ⓘ নম্বরের ধরন (মালিক, ১৭ ডিসেম্বর): 'serial' হলে শুধু সিরিয়াল — IMEI-2/লুন নেই
+                    snkind: product.snkind || null,
                     // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
                     //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
                     rate: String(piece?.price ?? product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
@@ -3447,7 +3449,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return p && p.imei2 ? String(p.imei2) : '';
         },
 
+        get pieceIsSerial() {
+            return (this.pieceLineNow?.snkind ?? null) === 'serial';
+        },
+
+        get pieceNoLabel() {
+            return this.pieceIsSerial ? (texts.kindSerialNo || '') : 'IMEI-1';
+        },
+
         get pieceLuhn() {
+            if (this.pieceIsSerial) return '';
             const d = this.pieceImei1.replace(/\D/g, '');
             if (d.length !== 15) return '';
             let sum = 0;
