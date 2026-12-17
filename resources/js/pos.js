@@ -13,6 +13,8 @@ import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 
 
 const FAV = '\u0000fav';
+// ⓘ পপআপের "পুরনো" ভাগ — দোকানের কেনা পুরনো মাল (নমুনা v2 s1b/s7); আসল ভাগের নামের সাথে মেশে না
+const USED = '\u0000used';
 
 /**
  * ⭐ অফার আর কুপনের দাম জিজ্ঞেসের ঠিকানা — কার্টটা query-তে (`lines[0][product_id]=…`), কারণ জিজ্ঞেসটা কিছু লেখে না (GET)।
@@ -539,7 +541,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             ['lines', 'pointsInput', 'pointsInfo', 'roundingInput', 'roundingSign', 'chosen'].forEach((k) => this.$watch?.(k, () => this.pushDisplay()));
 
             // ⭐ বিলের ভাগ (category · করযোগ্য · ভ্যাট) — সুইচ চালু থাকলে কার্ট বদলালেই আবার জিজ্ঞেস ([[BillSplit]])
-            if (this.features.category_split && urls.split) {
+            // ⓘ সুইচ বন্ধ থাকলেও করযোগ্য মূল্য আর ভ্যাটের জন্য জিজ্ঞেস — তখন ভাগ ফাঁকা আসে ([[BillSplit::taxes()]])
+            if (urls.split) {
                 ['lines', 'chosen'].forEach((k) => this.$watch?.(k, () => this.queueSplit()));
                 this.queueSplit();
             }
@@ -1038,6 +1041,20 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.custQ = '';
         },
 
+        /*
+         * ⭐ নতুন গ্রাহকের ফোনের পাশে সবুজ লেখা — "১১ অঙ্ক ✓ · এই শাখায় নতুন" (নমুনা v2 s1c)।
+         * ⓘ এই শাখার তালিকায় একই নম্বর থাকলে বলে দেয় (শাখা ধরে আলাদা গ্রাহক — মালিক, ১২ ডিসেম্বর); সার্ভার আবারও দেখে।
+         */
+        get custPhoneNote() {
+            let d = String(this.custNewPhone || '').replace(/\D/g, '');
+            if (d === '') return { text: '', bad: false };
+            if (d.startsWith('880')) d = d.slice(2);
+            if (d.length !== 11 || ! d.startsWith('01')) return { text: texts.custPhoneBad || '', bad: true };
+            const taken = custList.some((c) => String(c.phone || '').replace(/\D/g, '').endsWith(d));
+
+            return taken ? { text: texts.custPhoneTaken || '', bad: true } : { text: texts.custPhoneOk || '', bad: false };
+        },
+
         async saveNewCustomer() {
             if (this.custNewBusy) return;
             if (String(this.custNewPhone).trim() === '' || String(this.custNewName).trim() === '') {
@@ -1272,6 +1289,18 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.chooseCat(FAV);
         },
 
+        get usedCount() {
+            return this.catalogue.filter(p => p.used).length;
+        },
+
+        get isUsedCat() {
+            return this.cat === USED;
+        },
+
+        chooseUsed() {
+            this.chooseCat(USED);
+        },
+
         get matching() {
             // ⭐ জেনেরিক বোতাম (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — একই জেনেরিক ও শক্তির সব ব্র্যান্ড, কম দাম আগে
             if (this.genericOf !== '') {
@@ -1281,6 +1310,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const t = this.term.trim().toLowerCase();
             const inCat = this.cat === '' ? this.catalogue
                 : this.cat === FAV ? this.catalogue.filter(p => p.fav)
+                : this.cat === USED ? this.catalogue.filter(p => p.used)
                 : this.catalogue.filter(p => p.category === this.cat);
 
             // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
@@ -1321,6 +1351,30 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
         },
 
+        /** ⭐ ছাঁকনির "অবস্থা"-য় গ্রেডের বোতাম — তালিকার পুরনো মালের মজুদে যে গ্রেডগুলো আছে (নমুনা v2 s7: গ্রেড A · B · C) */
+        get usedGradeCodes() {
+            const all = new Set();
+            this.catalogue.forEach((p) => { if (p.used && p.grade) String(p.grade).split('/').forEach((g) => all.add(g)); });
+
+            return [...all].sort();
+        },
+
+        condIs(key) {
+            return this.f.cond === key ? 'true' : 'false';
+        },
+
+        pickCond(key) {
+            this.f.cond = this.f.cond === key ? '' : key;
+        },
+
+        gradeKey(code) {
+            return 'g:' + code;
+        },
+
+        gradeLabel(code) {
+            return (texts.kindGrade || '') + ' ' + code;
+        },
+
         get filterCount() {
             return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.cond !== '' ? 1 : 0)
                 + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
@@ -1348,7 +1402,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** নমুনা s7-এর মাথা "ছাঁকনি — মোবাইল" — বাছা ভাগের নাম, নইলে কেবল "ছাঁকনি" */
         get filterTitle() {
-            const cat = this.cat === '' || this.cat === FAV ? '' : this.cat;
+            const cat = this.cat === '' || this.cat === FAV ? '' : (this.cat === USED ? (texts.kindUsed || '') : this.cat);
 
             return (texts.filterTitle || '') + (cat ? ' — ' + cat : '');
         },
@@ -1357,7 +1411,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get filterPicked() {
             const parts = [...this.f.brands];
             if (this.f.min !== '' || this.f.max !== '') parts.push('৳' + (this.f.min || '0') + '–' + (this.f.max || '…'));
-            if (this.f.cond !== '') parts.push((texts.filterCond || {})[this.f.cond] || this.f.cond);
+            if (this.f.cond !== '') parts.push(this.f.cond.startsWith('g:') ? (texts.kindGrade || '') + ' ' + this.f.cond.slice(2) : ((texts.filterCond || {})[this.f.cond] || this.f.cond));
             parts.push(...this.f.colours);
             if (this.f.kind !== '') parts.push((texts.filterKind || {})[this.f.kind] || this.f.kind);
             if (parts.length === 0) return texts.filterHint || '';
@@ -1372,7 +1426,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return rows.filter((p) => (this.f.brands.length === 0 || this.f.brands.includes(p.brand))
                 && (min === null || Number(p.rate) >= min)
                 && (max === null || Number(p.rate) <= max)
-                && (this.f.cond === '' || (this.f.cond === 'used') === !! p.used)
+                && (this.f.cond === '' || (this.f.cond.startsWith('g:') ? !! p.used && String(p.grade || '').split('/').includes(this.f.cond.slice(2)) : (this.f.cond === 'used') === !! p.used))
                 && (this.f.colours.length === 0 || (p.colour && this.f.colours.includes(p.colour.name)))
                 && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial));
         },
@@ -2327,6 +2381,21 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.payments = [{ method_id: String(plan.method_id), amount: this.total.toFixed(2), reference: '', emi_plan_id: plan.id }];
         },
 
+        /** বাছা EMI প্ল্যান (না থাকলে null) — ডানের পট্টি আর টাকার ভাগে (নমুনা v2 s1) */
+        get emiChosen() {
+            return this.isGroup('emi') ? (this.emiPlans.find((p) => String(p.id) === this.emiPlanId) || null) : null;
+        },
+
+        /** বাংলা QR রাখা কোনো পদ্ধতি আছে কি না — থাকলে MFS-এর সবুজ নোট */
+        get hasQr() {
+            return qrMethodIds.length > 0;
+        },
+
+        /** ⭐ বাকি থাকবে — "বাকি" বাছলে বিলের যা নগদে এল না (নমুনা v2 s1-এর ঘর) */
+        get dueLater() {
+            return this.isGroup('credit') ? Math.max(0, this.total - (Number(this.paid) || 0)) : 0;
+        },
+
         get emiNote() {
             const plan = this.emiPlans.find((p) => String(p.id) === this.emiPlanId);
 
@@ -2412,7 +2481,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ ক্যাশিয়ার অঙ্ক টাইপ করেন না — অঙ্ক মেশিনে সার্ভার পাঠায়; মেশিন চুপ থাকলে হাতে অনুমোদন নম্বর (সংযুক্ত মেশিনে ম্যানেজারের PIN)।
          */
         s10: { open: false, part: -1, side: 'card', terminal: '', charge: null, error: '', busy: false,
-            code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' },
+            code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '', how: 'qr' },
 
         s10TerminalsFor(methodId) {
             return cardTerminals.filter((t) => String(t.method_id) === String(methodId));
@@ -2485,7 +2554,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const side = this.s10Needs(this.payments[p]);
             const terms = this.s10TerminalsFor(this.payments[p] ? this.payments[p].method_id : '');
             this.s10 = { open: true, part: p, side: side || 'card', terminal: terms.length ? String(terms[0].id) : '', charge: null, error: '', busy: false,
-                code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' };
+                code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '', how: 'qr' };
             if (side === 'qr') this.s10LoadQr();
         },
 
@@ -2604,11 +2673,67 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
         },
 
+        /*
+         * ⭐ s10-এর ডান পাশ — "কোন হিসাবে জমা" (ব্যাংক/MFS-এর হিসাব) আর "কীভাবে এল" (বাংলা QR · পে-বিল/সরাসরি · ব্যাংক ট্রান্সফার), নমুনা v2।
+         * ⓘ একটা হিসাব একবারই; "কীভাবে এল" কেবল রেফারেন্সের সাথে লেখা থাকে। QR কেবল যে হিসাবে ব্যাংক QR দিয়েছে — অন্যগুলোতে ধূসর।
+         */
+        get s10Accounts() {
+            return this.methods.filter((m) => m.group === 'bank' || m.group === 'mfs');
+        },
+
+        get s10HasQr() {
+            return !! this.s10Part && qrMethodIds.includes(String(this.s10Part.method_id));
+        },
+
+        isS10Account(id) {
+            return this.s10Part && String(this.s10Part.method_id) === String(id) ? 'true' : 'false';
+        },
+
+        pickS10Account(id) {
+            if (! this.s10Part) return;
+            this.s10Part.method_id = String(id);
+            if (! this.s10HasQr && this.s10.how === 'qr') this.s10.how = 'paybill';
+            this.s10ShowHow();
+        },
+
+        s10HowIs(how) {
+            return this.s10.how === how ? 'true' : 'false';
+        },
+
+        s10HowOff(how) {
+            return how === 'qr' && ! this.s10HasQr ? 'true' : 'false';
+        },
+
+        pickS10How(how) {
+            if (how === 'qr' && ! this.s10HasQr) return;
+            this.s10.how = how;
+            this.s10ShowHow();
+        },
+
+        /** QR বাছা থাকলে নতুন হিসাবের QR আনে; নাহলে গ্রাহকের পর্দা থেকেও QR সরায় */
+        s10ShowHow() {
+            if (this.s10.how === 'qr') {
+                this.s10LoadQr();
+
+                return;
+            }
+            this.s10.qrSvg = '';
+            this.s10.qrPayload = '';
+            this.s10.qrError = '';
+            this.pushDisplay();
+        },
+
+        get s10IsQrHow() {
+            return this.isS10Side('qr') && this.s10.how === 'qr';
+        },
+
         /** QR-এ টাকা এল — ব্যাংকের SMS/অ্যাপের রেফারেন্স ভাগে বসে, পরিশোধ আবার চলে (ব্যাংকের API এলে এটা লাগবে না) */
         s10QrDone() {
             const ref = this.s10.qrRef.trim();
             if (ref === '' || !this.s10Part) return;
-            this.s10Part.reference = ref;
+            // ⓘ "কীভাবে এল" QR না হলে রেফারেন্সের আগে লেখা থাকে (নমুনা v2: "কেবল সাথে লেখা থাকে")
+            const how = this.s10.how !== 'qr' ? ((texts.s10How || {})[this.s10.how] || '') : '';
+            this.s10Part.reference = (how !== '' ? how + ' · ' + ref : ref).slice(0, 100);
             this.s10.open = false;
             this.pay();
         },
@@ -2634,6 +2759,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         /** পপআপের ধরন-ট্যাগ (নমুনা s1b) — IMEI ×2 · IMEI ×1 · সিরিয়াল */
+        /** পুরনো মালের ট্যাগ — "পুরনো · গ্রেড B" (মজুদের পিসের গ্রেড; না থাকলে কেবল "পুরনো") */
+        usedTagText(p) {
+            const used = texts.kindUsed || '';
+
+            return p && p.grade ? used + ' · ' + (texts.kindGrade || '') + ' ' + p.grade : used;
+        },
+
         snKindText(p) {
             return p && p.snkind === 'imei2' ? 'IMEI ×2' : (p && p.snkind === 'imei1' ? 'IMEI ×1' : (texts.kindSerialNo || ''));
         },

@@ -529,3 +529,14 @@ Schedule::command('abos:company-backups')
     ->hourlyAt(23)
     ->withoutOverlapping(120)
     ->appendOutputTo(storage_path('logs/company-backups.log'));
+
+/*
+ * ⭐ সদস্যপদের স্তর — রোজ রাতে গত ১২ মাসের কেনা ধরে নিজে থেকে ওঠানামা ([[MemberTiers]]; মালিক, ১৭ ডিসেম্বর ২০২৬)।
+ * ⓘ হাতে বসানো (manual) স্তর ছোঁয় না — সেটা সইয়ে বসেছে।
+ */
+Schedule::command('promotion:member-tiers')->dailyAt('02:40')->withoutOverlapping();
+
+/*
+ * ⭐ EFD/SDC — যে বিল যন্ত্রে যেতে ব্যর্থ, তাকে আবার পাঠায় ([[EfdLink]]; মালিক, ১৭ ডিসেম্বর ২০২৬)।
+ */
+Schedule::command('pos:efd-retry')->everyTenMinutes()->withoutOverlapping();

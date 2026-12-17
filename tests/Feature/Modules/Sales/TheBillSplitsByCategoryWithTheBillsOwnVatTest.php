@@ -86,7 +86,9 @@ class TheBillSplitsByCategoryWithTheBillsOwnVatTest extends TestCase
         app(SettingsService::class)->set(CounterFeatures::key('category_split'), false);
 
         $this->assertNull(app(BillSplit::class)->preview($this->lines));
-        $this->assertEmpty($this->getJson(route('sales.pos.split', ['lines' => $this->lines]))->assertOk()->json());
+        // ⓘ ভাগ ফাঁকা (ভাগের ঘর দেখা যায় না), তবে করযোগ্য মূল্য আর ভ্যাট আসে — নমুনা v2 s1-এর ডানের ঘর
+        $this->getJson(route('sales.pos.split', ['lines' => $this->lines]))->assertOk()
+            ->assertJsonPath('groups', [])->assertJsonPath('vat', '34.50');
     }
 
     public function test_the_counter_route_answers_the_split(): void

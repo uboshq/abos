@@ -1003,3 +1003,18 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 
 /* ⭐ ওষুধের ঘর আর কোম্পানির বিল খুললে প্যানেল লম্বা হয় — পরিশোধের বোতাম নিচে আটকে থাকে, ঢেকে যায় না (১৮ ডিসেম্বর ২০২৬) */
 [data-pos-sale] .pos-pay > .pos-paybtn { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -8px 16px -8px rgb(15 23 42 / .25); }
+
+/* ⭐ নমুনা v2 s1 — মোটের ভেতরের চার জোড়ার ঘর, EMI-র পট্টি, টাকার ভাগ (কাউন্টার মেলানো, ১৮ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-tot .pos-tx { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; background: #fff; border: 1px solid #dde4ee; border-radius: 8px; padding: 6px 10px; margin: 6px 0 2px; font-size: 13.5px; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-tot .pos-tx dd { text-align: right; font-weight: 700; color: var(--color-ink); }
+[data-pos-sale] .pos-opt { display: flex; align-items: center; gap: 10px; margin: 4px 12px; border: 1px solid #d7e9e0; border-radius: var(--pos-r-s); padding: 10px 14px; font-size: 14.5px; }
+[data-pos-sale] .pos-opt b { font-weight: 600; }
+[data-pos-sale] .pos-opt .pos-tag { margin-inline-start: auto; }
+[data-pos-sale] .pos-psplit { margin: 4px 12px; font-size: 14.5px; border-radius: var(--pos-r-s); background: #f3f8f6; border: 1px solid #d7e9e0; padding: 10px 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
+[data-pos-sale] .pos-psplit b { text-align: right; }
+[data-pos-sale] .pos-psplit span:nth-last-of-type(1), [data-pos-sale] .pos-psplit b:last-child { border-top: 1px dashed #cfd8e4; padding-top: 4px; font-weight: 700; }
+[data-pos-sale] .pos-cphone { font-style: normal; font-size: 12.5px; color: #166534; font-weight: 600; margin-inline-start: 8px; }
+[data-pos-sale] .pos-cphone.is-bad { color: var(--color-danger); }
+[data-pos-sale] .pos-s10-pick { display: grid; gap: 6px; }
+[data-pos-sale] .pos-s10-pick [aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+[data-pos-sale] .pos-s10-em { font-style: normal; font-size: 12.5px; color: var(--color-ink-muted); font-weight: 600; margin-inline-start: 6px; }
