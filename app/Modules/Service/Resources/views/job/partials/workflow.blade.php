@@ -77,6 +77,16 @@
                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.save_hold') }}</x-ui.button>
             </form>
 
+            {{-- ⭐ ফাঁক ২৬ — দেওয়ার তারিখ বদল, কারণসহ; গ্রাহক SMS পান --}}
+            @if ($job->isOpen() && $job->status !== JobCard::READY)
+                <form method="POST" action="{{ route('service.job.promise', ['job' => $job->id]) }}" class="mt-3 flex flex-wrap items-end gap-2" data-promise-move>
+                    @csrf
+                    <div class="w-44"><x-ui.field type="date" name="promised_on" :label="__('service::field.promised_on')" :value="$job->promised_on?->format('Y-m-d')" required /></div>
+                    <div class="min-w-48 flex-1"><x-ui.field name="promise_reason" :label="__('service::field.promise_reason')" required /></div>
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.promise_save') }}</x-ui.button>
+                </form>
+            @endif
+
             <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
                 <span>{{ __('service::field.clock') }}: {{ __('service::field.worked') }} {{ __('service::field.minutes', ['m' => $job->work_minutes]) }}
                     @if ($job->clockRunning()) · {{ __('service::field.clock_running', ['time' => $job->work_started_at->format('H:i')]) }} @endif</span>

@@ -50,6 +50,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
         Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
+        Route::post('/{job}/promise', [JobActionController::class, 'promise'])->whereNumber('job')->name('promise');
         Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
 
         // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])

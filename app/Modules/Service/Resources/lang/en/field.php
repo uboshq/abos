@@ -385,4 +385,6 @@ return [
     'customer_history' => 'Other jobs of this customer',
     'rep_avg_minutes' => 'Avg minutes per job',
     'rep_comeback_rate' => 'Comeback rate',
+    'promise_reason' => 'Why the date moves',
+    'promise_save' => 'Move the date',
 ];

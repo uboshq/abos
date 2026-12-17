@@ -315,6 +315,32 @@ final class JobWorkflow
         return $job;
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২৬ — দেওয়ার তারিখ বদল: কারণ বাধ্যতামূলক, অডিটে থাকে, গ্রাহক নতুন তারিখ SMS-এ পান।
+     * ⓘ কেবল চলতি কাজে (প্রস্তুত হয়ে গেলে তারিখের মানে নেই)।
+     */
+    public function promise(JobCard $job, string $date, string $reason): JobCard
+    {
+        return DB::transaction(function () use ($job, $date, $reason): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! $locked->isOpen() || $locked->status === JobCard::READY) {
+                throw ValidationException::withMessages(['promised_on' => __('service::validation.promise_closed')]);
+            }
+            $new = Carbon::parse($date)->startOfDay();
+            if ($locked->promised_on !== null && $locked->promised_on->isSameDay($new)) {
+                return $locked;
+            }
+            $old = $locked->promised_on?->format('d/m/Y') ?? '—';
+            $locked->promised_on = $new;
+            $locked->save();
+            $locked->auditAction('promise_moved', mb_substr($old.' → '.$new->format('d/m/Y').': '.trim($reason), 0, 300));
+            $this->text($locked, 'service::sms.promise_moved', ['date' => $new->format('d/m/Y')]);
+
+            return $locked;
+        });
+    }
+
     /** ⭐ কাজের ঘড়ি — মজুরির ঘণ্টা (অংশ ৫)। ⓘ কেবল মেরামত চলার সময়; ধাপ বদলালে নিজে থামে */
     public function clock(JobCard $job, bool $start): JobCard
     {

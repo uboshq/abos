@@ -27,7 +27,7 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise']),
             new Middleware('can:assign,job', only: ['assign']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
@@ -133,6 +133,18 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->hold($job, $data['hold_reason'] ?? null);
 
         return $this->back($request, $job, __('service::message.hold_saved'));
+    }
+
+    /** ⭐ ফাঁক ২৬ — দেওয়ার তারিখ বদল ([[JobWorkflow::promise()]]) */
+    public function promise(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'promised_on' => ['required', 'date', 'after_or_equal:today'],
+            'promise_reason' => ['required', 'string', 'min:3', 'max:200'],
+        ]);
+        $this->workflow->promise($job, $data['promised_on'], $data['promise_reason']);
+
+        return $this->back($request, $job, __('service::message.promise_moved'));
     }
 
     public function clock(Request $request, JobCard $job): RedirectResponse

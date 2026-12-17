@@ -74,4 +74,5 @@ return [
     'part_given' => ':part asked for :no has been given.',
     'part_given_saved' => 'Marked as given — the technician has been told.',
     'no_part_asks' => 'No part asks from technicians are waiting.',
+    'promise_moved' => 'New date saved and the customer told',
 ];
