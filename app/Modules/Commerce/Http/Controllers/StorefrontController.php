@@ -517,6 +517,7 @@ final class StorefrontController extends Controller
                 : [],
             // ⭐ D5ক — ফেরত চাওয়ার ঘর, কেবল সীমার ভিতরে; আগের অনুরোধ আর তাদের অবস্থা
             'returnRoom' => $this->returns->returnable($order) ? $this->returns->room($order) : [],
+            'returnKits' => $this->returns->returnable($order) ? $this->returns->kitRoom($order) : [],
             'returnRows' => \App\Modules\Commerce\Models\OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
             // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
             'giftOn' => app(OrderGiftCards::class)->isOn(),
@@ -551,11 +552,14 @@ final class StorefrontController extends Controller
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:500'],
-            'qty' => ['required', 'array', 'max:200'],
+            'qty' => ['nullable', 'array', 'max:200'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            // ⭐ পুরো কিট ফেরত (E3 ফাঁক)
+            'kit' => ['nullable', 'array', 'max:20'],
+            'kit.*' => ['nullable', 'integer', 'min:0', 'max:100'],
         ]);
 
-        $this->returns->request($order, ReturnController::lines($data['qty']), $data['reason'], 'buyer');
+        $this->returns->request($order, ReturnController::lines($data['qty'] ?? []), $data['reason'], 'buyer', $data['kit'] ?? []);
 
         return back()->with('saved', __('commerce::return.buyer_asked'));
     }

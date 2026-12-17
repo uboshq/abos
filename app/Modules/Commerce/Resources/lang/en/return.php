@@ -42,7 +42,11 @@ return [
     'refund' => 'Give the money back',
     'refunded' => 'Refund of :amount sent through online refunds (waits for signing if that is on).',
     'money_back' => 'Money on its way back',
+    // ⭐ E3 ফাঁক — পুরো কিট ফেরত
+    'whole_kit' => 'Whole kit: :name (up to :max)',
+    'kit_note' => 'kit returned: :kits',
     'refuse' => [
+        'kit' => 'That kit is not on this order, or more kits than were bought.',
         'not_returnable' => 'A return cannot be asked for on this order now — not delivered yet, or past the day limit.',
         'too_many' => 'You cannot return more than was ordered.',
         'no_lines' => 'Enter which goods and how many.',

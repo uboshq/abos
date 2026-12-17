@@ -66,11 +66,14 @@ final class ReturnController extends Controller implements HasMiddleware
     {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:500'],
-            'qty' => ['required', 'array'],
+            'qty' => ['nullable', 'array'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            // ⭐ পুরো কিট ফেরত (E3 ফাঁক)
+            'kit' => ['nullable', 'array', 'max:20'],
+            'kit.*' => ['nullable', 'integer', 'min:0', 'max:100'],
         ]);
 
-        $row = $this->returns->request($order, $this->lines($data['qty']), $data['reason'], 'staff');
+        $row = $this->returns->request($order, $this->lines($data['qty'] ?? []), $data['reason'], 'staff', $data['kit'] ?? []);
 
         return back()->with('saved', __('commerce::return.asked', ['no' => 'RMA-'.$row->id]));
     }

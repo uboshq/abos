@@ -27,6 +27,8 @@ use Illuminate\Validation\ValidationException;
  * ⓘ ধাপ: ক্রেতা বা কর্মী চান ([[request()]]) → দোকান মানে বা ফেরায় → মাল এলে [[receive()]] — বিক্রয় ফেরতের খসড়া।
  * ⛔ এক ইঞ্জিন: মাল গুদামে ফেরা, খাতা, ভ্যাট, সই — সব [[SalesReturnService]]-এর নিজের পথে (খসড়া থেকে বিক্রয় ফেরতের পর্দায় নিশ্চিত)।
  *    টাকা ফেরত অনলাইন টাকার ফেরতের পথে ([[OnlinePayments::refund()]]) — এখানে টাকা নড়ে না।
+ * ⭐ কিট (E3 ফাঁক): "পুরো কিট ফেরত" — অর্ডারে রাখা কিটের উপাদানে ভাঙে ([[kitRoom()]]), তারপর একই পরিমাণের সীমা;
+ *    কিটে ছাড় নেই, তাই উপাদানের নিজের দামে ফেরত ঠিক — আলাদা টাকার নিয়ম লাগে না।
  * ⛔ সীমা: হাতে পৌঁছানোর পর কোম্পানির বেছে নেওয়া দিনের মধ্যে (`commerce.return_days`), আর অর্ডারের পরিমাণের বেশি নয়
  *    (আগের অনুরোধ — ফেরানো ছাড়া — বাদ দিয়ে)।
  */
@@ -79,16 +81,75 @@ final class OnlineReturns
         return array_filter($room, fn (string $q) => bccomp($q, '0', 4) > 0);
     }
 
-    /** @param list<array{product_id?: mixed, qty?: mixed}> $lines */
-    public function request(OnlineOrder $order, array $lines, string $reason, string $askedBy): OnlineReturn
+    /**
+     * ⭐ E3 ফাঁক — অর্ডারের কোন কিট পুরোটা আর কয়টা ফেরত চাওয়া যায়: প্রতিটা উপাদানের বাকি ফেরতযোগ্য ÷ কিটে তার পরিমাণ, সবচেয়ে কম; কিটের সংখ্যার বেশি নয়।
+     *
+     * @return array<int, array{name: string, max: int}> bundle_id => …
+     */
+    public function kitRoom(OnlineOrder $order): array
     {
-        return DB::transaction(function () use ($order, $lines, $reason, $askedBy) {
+        $kits = (array) ($order->kits ?? []);
+
+        if ($kits === []) {
+            return [];
+        }
+
+        $room = $this->room($order);
+        $out = [];
+
+        foreach ($kits as $kit) {
+            $max = (int) ($kit['qty'] ?? 0);
+
+            foreach ((array) ($kit['parts'] ?? []) as $productId => $partQty) {
+                $max = bccomp((string) $partQty, '0', 4) > 0 ? min($max, (int) bcdiv($room[(int) $productId] ?? '0', (string) $partQty, 0)) : 0;
+            }
+
+            if ($max >= 1 && ($kit['parts'] ?? []) !== []) {
+                $out[(int) $kit['id']] = ['name' => (string) ($kit['name'] ?? ''), 'max' => $max];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array{product_id?: mixed, qty?: mixed}>  $lines
+     * @param  array<int|string, mixed>  $kits  bundle_id => পুরো কিটের সংখ্যা (অর্ডারে রাখা কিটই কেবল)
+     */
+    public function request(OnlineOrder $order, array $lines, string $reason, string $askedBy, array $kits = []): OnlineReturn
+    {
+        return DB::transaction(function () use ($order, $lines, $reason, $askedBy, $kits) {
             // ⓘ একই অর্ডারে দুই অনুরোধ একসাথে — পরিমাণের সীমা একবারই গোনা হয়
             $order = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
 
             if (! $this->returnable($order)) {
                 throw ValidationException::withMessages(['lines' => __('commerce::return.refuse.not_returnable')]);
             }
+
+            // ⓘ পুরো কিট → উপাদানের লাইন (কিটে যা ছিল ঠিক ততটা); তারপর নিচের একই সীমা
+            $kitNames = [];
+
+            foreach ($kits as $kitId => $n) {
+                $n = trim((string) $n);
+
+                if ($n === '' || $n === '0') {
+                    continue;
+                }
+
+                $kit = collect((array) ($order->kits ?? []))->firstWhere('id', (int) $kitId);
+
+                if ($kit === null || preg_match('/^\d+$/', $n) !== 1 || (int) $n > (int) ($kit['qty'] ?? 0)) {
+                    throw ValidationException::withMessages(['lines' => __('commerce::return.refuse.kit')]);
+                }
+
+                foreach ((array) ($kit['parts'] ?? []) as $productId => $partQty) {
+                    $lines[] = ['product_id' => (int) $productId, 'qty' => bcmul((string) $partQty, $n, 4)];
+                }
+
+                $kitNames[] = $kit['name'].' × '.$n;
+            }
+
+            $reason = $kitNames === [] ? $reason : trim($reason).' ('.__('commerce::return.kit_note', ['kits' => implode(', ', $kitNames)]).')';
 
             $room = $this->room($order);
             $clean = [];

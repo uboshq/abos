@@ -125,6 +125,7 @@ final class OrderController implements HasMiddleware
             // ⭐ D5ক — ফেরতের অনুরোধ আর আর কত চাওয়া যায়
             'returnRows' => OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
             'returnRoom' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->room($order) : [],
+            'returnKits' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->kitRoom($order) : [],
         ]);
     }
 

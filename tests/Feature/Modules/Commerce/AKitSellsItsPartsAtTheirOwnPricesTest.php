@@ -11,8 +11,11 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Commerce\Models\Bundle;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -145,6 +148,40 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
 
         app(SettingsService::class)->set('sales.vat_enabled', true);
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee(__('commerce::checkout.vat_added'));
+    }
+
+    /** ⭐ E3 ফাঁক — "পুরো কিট ফেরত": কিটের উপাদানে ভাঙে, একই পরিমাণের সীমা; অর্ডারে নেই এমন কিট বা বেশি সংখ্যা নয় */
+    public function test_a_whole_kit_can_be_returned_as_its_parts_inside_the_same_limit(): void
+    {
+        $kit = $this->kit(true);
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'Kit Buyer', 'phone' => '01719900059', 'fulfilment' => 'pickup', 'kit' => [$kit->id => '2'],
+        ])->assertSessionHasNoErrors();
+        $order = OnlineOrder::query()->latest('id')->firstOrFail();
+        $orders = app(OnlineOrders::class);
+        $orders->handOver($orders->markReady($order));
+        $order = $order->fresh();
+        $returns = app(OnlineReturns::class);
+        $this->assertSame([(int) $kit->id => ['name' => 'Tea Pack', 'max' => 2]], $returns->kitRoom($order));
+
+        $back = fn (array $form) => $this->from(route('commerce.pay.show', $order->pay_token))
+            ->post(route('commerce.return.request', $order->pay_token), $form + ['reason' => 'gift not needed']);
+
+        $back(['kit' => [$kit->id => '3']])->assertSessionHasErrors('lines');
+        $back(['kit' => [999999 => '1']])->assertSessionHasErrors('lines');
+        $back(['kit' => [$kit->id => '1']])->assertSessionHasNoErrors();
+
+        $row = OnlineReturn::query()->where('online_order_id', $order->id)->sole();
+        $lines = collect($row->lines)->keyBy('product_id');
+        $this->assertSame(0, bccomp('1', (string) $lines[$this->tea->id]['qty'], 4));
+        $this->assertSame(0, bccomp('2', (string) $lines[$this->other->id]['qty'], 4));
+        $this->assertStringContainsString('Tea Pack × 1', (string) $row->reason);
+
+        // ⓘ এক কিট বাকি; একটা উপাদান আলাদা ফেরত চাইলে পুরো কিটের জায়গাও কমে
+        $this->assertSame(1, $returns->kitRoom($order->fresh())[(int) $kit->id]['max']);
+        $back(['qty' => [$this->tea->id => '1']])->assertSessionHasNoErrors();
+        $this->assertSame([], $returns->kitRoom($order->fresh()));
+        $back(['kit' => [$kit->id => '1']])->assertSessionHasErrors('lines');
     }
 
     public function test_one_products_total_from_kits_is_capped(): void

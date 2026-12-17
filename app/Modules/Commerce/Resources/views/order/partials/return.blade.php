@@ -11,6 +11,11 @@
         @if ($returnRoom !== [] && (auth()->user()?->can('commerce.return.manage') ?? false))
             <form method="POST" action="{{ route('commerce.return.store', $order) }}" class="space-y-2">
                 @csrf
+                {{-- ⭐ পুরো কিট ফেরত — উপাদানে ভাঙে, একই সীমা --}}
+                @foreach (($returnKits ?? []) as $kitId => $kit)
+                    <x-ui.field name="kit[{{ $kitId }}]" error-key="kit.{{ $kitId }}" type="number" min="0" :max="$kit['max']" step="1" inputmode="numeric"
+                                :label="__('commerce::return.whole_kit', ['name' => $kit['name'], 'max' => $kit['max']])" />
+                @endforeach
                 @foreach ($returnRoom as $productId => $max)
                     <x-ui.field name="qty[{{ $productId }}]" error-key="qty.{{ $productId }}" type="number" min="0" :max="$max" step="1"
                                 :label="($so?->lines->firstWhere('product_id', $productId)?->product?->name_en ?? '#'.$productId).' · '.__('commerce::return.up_to', ['qty' => (float) $max])" />
