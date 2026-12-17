@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Modules\Crm\Http\Controllers\CampaignController;
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
+use App\Modules\Crm\Http\Controllers\SegmentController;
 use App\Modules\Crm\Http\Controllers\TicketController;
+use App\Modules\Crm\Http\Controllers\WebFormController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -44,6 +47,36 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/lock', [ForecastController::class, 'lock'])->name('lock');
         Route::get('/categories', [ForecastController::class, 'categories'])->name('categories');
         Route::post('/categories', [ForecastController::class, 'saveCategories'])->name('categories.save');
+    });
+
+    /* ⭐ C5 — প্রচারণা (সইয়ে অনুমোদন), গ্রাহকের ভাগ, ওয়েব-ফর্ম; `{id}` সংখ্যা, কন্ট্রোলার মডেলের শাখার দেয়াল দিয়ে খোঁজে */
+    Route::prefix('campaigns')->name('campaign.')->group(function (): void {
+        Route::get('/', [CampaignController::class, 'index'])->name('index');
+        Route::get('/create', [CampaignController::class, 'create'])->name('create');
+        Route::post('/', [CampaignController::class, 'store'])->name('store');
+        Route::get('/{campaign}', [CampaignController::class, 'show'])->whereNumber('campaign')->name('show');
+        Route::post('/{campaign}/submit', [CampaignController::class, 'submit'])->whereNumber('campaign')->name('submit');
+        Route::post('/{campaign}/cancel', [CampaignController::class, 'cancel'])->whereNumber('campaign')->name('cancel');
+        Route::post('/{campaign}/send', [CampaignController::class, 'send'])->whereNumber('campaign')
+            ->middleware('throttle:6,1')->name('send');
+        Route::post('/{campaign}/winner', [CampaignController::class, 'winner'])->whereNumber('campaign')->name('winner');
+    });
+    Route::prefix('segments')->name('segment.')->group(function (): void {
+        Route::get('/', [SegmentController::class, 'index'])->name('index');
+        Route::get('/create', [SegmentController::class, 'create'])->name('create');
+        Route::post('/', [SegmentController::class, 'store'])->name('store');
+        Route::get('/{segment}/edit', [SegmentController::class, 'edit'])->whereNumber('segment')->name('edit');
+        Route::post('/{segment}', [SegmentController::class, 'update'])->whereNumber('segment')->name('update');
+        Route::post('/{segment}/members', [SegmentController::class, 'add'])->whereNumber('segment')->name('add');
+        Route::post('/{segment}/members/{customer}/remove', [SegmentController::class, 'remove'])->whereNumber(['segment', 'customer'])->name('remove');
+        Route::post('/{segment}/retire', [SegmentController::class, 'retire'])->whereNumber('segment')->name('retire');
+    });
+    Route::prefix('web-forms')->name('webform.')->group(function (): void {
+        Route::get('/', [WebFormController::class, 'index'])->name('index');
+        Route::get('/create', [WebFormController::class, 'create'])->name('create');
+        Route::post('/', [WebFormController::class, 'store'])->name('store');
+        Route::get('/{form}', [WebFormController::class, 'show'])->whereNumber('form')->name('show');
+        Route::post('/{form}/close', [WebFormController::class, 'close'])->whereNumber('form')->name('close');
     });
 
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */

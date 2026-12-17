@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,6 +18,8 @@ class WebForm extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    /* ⛔ শাখার দেয়াল — অন্য শাখার ফর্ম আর তার লিড পর্দায় খোলে না; ওয়েবসাইটের জমা অতিথির পথ, দেয়াল সেখানে খাটে না */
+    use ScopedToUserBranch;
 
     protected $table = 'crm_web_forms';
 

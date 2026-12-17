@@ -45,6 +45,13 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ C5 — প্রচারণা, গ্রাহকের ভাগ, ওয়েব-ফর্ম (এক চাবিতে) */
+            ['label' => 'crm::campaign.campaigns', 'icon' => 'messaging', 'route' => 'crm.campaign.index',
+                'permission' => 'crm.campaign.view'],
+            ['label' => 'crm::segment.segments', 'icon' => 'inbox', 'route' => 'crm.segment.index',
+                'permission' => 'crm.campaign.view'],
+            ['label' => 'crm::webform.forms', 'icon' => 'mail', 'route' => 'crm.webform.index',
+                'permission' => 'crm.campaign.view'],
         ],
     ],
 
@@ -78,6 +85,9 @@ return [
         /* পূর্বাভাস: নিজের সারি ও অনুমান; সবার সারি, অন্যের বদল, তালা, ধাপের শ্রেণি আলাদা চাবিতে */
         'crm.forecast.view',
         'crm.forecast.manage',
+        /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
+        'crm.campaign.view',
+        'crm.campaign.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */
