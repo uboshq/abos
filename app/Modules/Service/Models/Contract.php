@@ -51,11 +51,11 @@ class Contract extends Model
     protected $table = 'svc_contracts';
 
     protected $fillable = ['company_id', 'branch_id', 'document_no', 'kind', 'customer_id', 'title', 'starts_on', 'ends_on', 'price',
-        'covers', 'visits_per_year', 'terms', 'status', 'sales_invoice_id', 'cancel_reason', 'created_by'];
+        'covers', 'visits_per_year', 'terms', 'status', 'sales_invoice_id', 'cancel_reason', 'created_by', 'sla_respond_hours', 'sla_fix_hours'];
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'price' => 'decimal:4', 'visits_per_year' => 'integer'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'price' => 'decimal:4', 'visits_per_year' => 'integer', 'sla_respond_hours' => 'integer', 'sla_fix_hours' => 'integer'];
     }
 
     public function customer(): BelongsTo

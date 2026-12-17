@@ -50,7 +50,7 @@ final class SlaWatch
             ->where('sla_alert', '<', self::ESCALATED)
             ->whereNotNull('stage_since')
             ->whereNull('hold_since')
-            ->with(['technician' => fn ($q) => $q->withoutGlobalScopes()])
+            ->with(['technician' => fn ($q) => $q->withoutGlobalScopes(), 'contract']) // ⓘ ফাঁক ৭৩ — চুক্তির SLA
             ->orderBy('id')->chunkById(200, function ($jobs) use ($now, $warn, $after, &$done): void {
                 foreach ($jobs as $job) {
                     $due = $job->slaDue();

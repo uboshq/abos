@@ -154,6 +154,23 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $this->assertNull($fresh->hold_reason);
     }
 
+    /** ⭐ ফাঁক ৭৩ — চুক্তির কাজে চুক্তির ঘণ্টা: জমায় সাড়া দেওয়ার, পরে সারানোর; চুক্তিতে ঘণ্টা না থাকলে দোকানের ধাপের */
+    public function test_a_contract_job_runs_on_the_contracts_hours(): void
+    {
+        $job = $this->job();
+        $job->forceFill(['received_at' => Carbon::parse('2027-01-10 08:00')]);
+        $job->contract_id = 999;
+        $job->setRelation('contract', new \App\Modules\Service\Models\Contract(['sla_respond_hours' => 2, 'sla_fix_hours' => 8]));
+
+        $this->assertTrue($job->slaDue()->equalTo(Carbon::parse('2027-01-10 16:00')), '⛔ চুক্তির সারানোর ঘণ্টা খাটেনি: '.$job->slaDue());
+        $job->status = JobCard::RECEIVED;
+        $this->assertTrue($job->slaDue()->equalTo(Carbon::parse('2027-01-10 10:00')), '⛔ চুক্তির সাড়া দেওয়ার ঘণ্টা খাটেনি।');
+
+        $job->status = JobCard::IN_REPAIR;
+        $job->setRelation('contract', new \App\Modules\Service\Models\Contract([]));
+        $this->assertTrue($job->slaDue()->equalTo($job->stage_since->copy()->addHours(24)), '⛔ ঘণ্টাহীন চুক্তিতে দোকানের ধাপের সময় খাটেনি।');
+    }
+
     /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */
     public function test_changing_the_reason_keeps_the_clock_where_it_was(): void
     {

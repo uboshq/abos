@@ -87,4 +87,12 @@ return [
     'cf_key_taken' => 'This device type already has a field with this key.',
     'visit_checklist_changed' => 'The checklist has changed since this page was opened — open it again.',
     'job_taken' => 'Someone else has just taken this job.',
+    // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
+    'abandoned_not_marked' => 'Only a ready device marked abandoned can go into stock.',
+    'abandoned_already_stocked' => 'This device is already in stock.',
+    'abandoned_billed' => 'This job already has a bill — cancel or settle the bill first.',
+    'abandoned_no_number' => 'The device needs an IMEI or serial number to go into stock.',
+    'abandoned_warehouse' => 'Pick an active warehouse of this branch.',
+    'abandoned_grade' => 'Pick an active grade.',
+    'abandoned_product' => 'Pick a model from the catalogue.',
 ];

@@ -328,6 +328,16 @@ class JobCard extends Model implements Drillable
         if ($this->hold_since !== null) {
             return null;
         }
+        // ⭐ ফাঁক ৭৩ — চুক্তির কাজে চুক্তির ঘণ্টা: জমায় থাকলে সাড়া দেওয়ার, তারপর প্রস্তুত পর্যন্ত সারানোর (জমা থেকে গোনা)
+        $contract = $this->contract_id === null ? null : $this->contract;
+        if ($contract !== null && $this->received_at !== null && $this->status !== self::READY) {
+            if ($this->status === self::RECEIVED && (int) $contract->sla_respond_hours > 0) {
+                return $this->received_at->copy()->addHours((int) $contract->sla_respond_hours);
+            }
+            if ((int) $contract->sla_fix_hours > 0) {
+                return $this->received_at->copy()->addHours((int) $contract->sla_fix_hours);
+            }
+        }
 
         return $hours > 0 && $this->stage_since !== null ? $this->stage_since->copy()->addHours($hours) : null;
     }

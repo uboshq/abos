@@ -13,6 +13,12 @@
         ['key' => 'reminded_days', 'label' => __('service::field.reminded_at'), 'width' => '8rem', 'render' => fn ($j) => $j->reminded_days > 0 ? (string) $j->reminded_days : '—'],
         ['key' => 'abandoned_at', 'label' => __('service::field.abandoned'), 'width' => '12rem', 'render' => function ($j) use ($days, $limit) {
             if ($j->abandoned_at !== null) {
+                // ⭐ ফাঁক ৬৯ — চিহ্ন দেওয়া যন্ত্র মজুদে তোলার পথ (চাবি থাকলে)
+                if (auth()->user()?->can('service.abandoned.stock') && auth()->user()?->can('bill', $j)) {
+                    return new HtmlString(e($j->abandoned_at->format('d/m/Y')).' · <a class="text-sm font-medium text-(--color-link) hover:underline" href="'
+                        .e(route('service.abandoned.stock_form', ['job' => $j->id])).'">'.e(__('service::field.abandoned_to_stock')).'</a>');
+                }
+
                 return $j->abandoned_at->format('d/m/Y');
             }
             if ($days($j) < $limit || ! auth()->user()?->can('bill', $j)) {
