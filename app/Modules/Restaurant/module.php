@@ -160,6 +160,16 @@ return [
             'restaurant.production.view',
             'restaurant.production.create',
             'restaurant.production.confirm',
+
+            // ⭐ "শীঘ্রই" থেকে আসল পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬): অর্ডার নেওয়া/রান্নাঘরে পাঠানো/বিলে তোলা, পাঠানো পদ বাতিল
+            // (আলাদা চাবি — রান্না হয়ে যাওয়া খাবার ফেলা টাকার ক্ষতি), টেবিল আর মেনু কার্ড সাজানো, বুকিং, ডেলিভারি, অপচয়
+            'restaurant.order.manage',
+            'restaurant.order.void',
+            'restaurant.table.manage',
+            'restaurant.card.manage',
+            'restaurant.reservation.manage',
+            'restaurant.delivery.manage',
+            'restaurant.wastage.manage',
         ],
     ],
 
@@ -233,9 +243,9 @@ return [
 
         'master' => [
             ['label' => 'restaurant::menu.tables', 'icon' => 'columns', 'route' => 'restaurant.table.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.menu_cards', 'icon' => 'list', 'route' => 'restaurant.card.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             /*
              * ⭐ রেসিপি — `planned` ছিল, ১৫ সেপ্টেম্বর ২০২৬-এ আসল হলো।
              *

@@ -35,19 +35,19 @@
             @endforeach
             <form id="tier-new" method="POST" action="{{ route('pos.memberships.tiers') }}">@csrf</form>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="ui-grid is-dense w-full text-sm">
                     <thead class="text-left text-(--color-ink-muted)">
                         <tr>
-                            <th class="p-2">{{ __('promotion::tiers.col_code') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_name_bn') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_name_en') }}</th>
-                            <th class="p-2 text-right">{{ __('promotion::tiers.col_min') }}</th>
-                            <th class="p-2 text-right">{{ __('promotion::tiers.col_mult') }}</th>
-                            <th class="p-2 text-right">{{ __('promotion::tiers.col_disc') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_colour') }}</th>
-                            <th class="p-2 text-right">{{ __('promotion::tiers.col_members') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_active') }}</th>
-                            @if ($canManage)<th class="p-2"></th>@endif
+                            <th>{{ __('promotion::tiers.col_code') }}</th>
+                            <th>{{ __('promotion::tiers.col_name_bn') }}</th>
+                            <th>{{ __('promotion::tiers.col_name_en') }}</th>
+                            <th class="text-right">{{ __('promotion::tiers.col_min') }}</th>
+                            <th class="text-right">{{ __('promotion::tiers.col_mult') }}</th>
+                            <th class="text-right">{{ __('promotion::tiers.col_disc') }}</th>
+                            <th>{{ __('promotion::tiers.col_colour') }}</th>
+                            <th class="text-right">{{ __('promotion::tiers.col_members') }}</th>
+                            <th>{{ __('promotion::tiers.col_active') }}</th>
+                            @if ($canManage)<th></th>@endif
                         </tr>
                     </thead>
                     <tbody>
@@ -55,41 +55,41 @@
                             @php($f = 'tier-'.$t->id)
                             <tr class="border-t border-(--color-border)" data-tier-row="{{ $t->code }}">
                                 @if ($canManage)
-                                    <td class="p-2"><input form="{{ $f }}" name="code" value="{{ $t->code }}" maxlength="20" required class="{{ $field }} w-24 uppercase" aria-label="{{ __('promotion::tiers.col_code') }}"></td>
-                                    <td class="p-2"><input form="{{ $f }}" name="name_bn" value="{{ $t->name_bn }}" maxlength="60" class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_bn') }}"></td>
-                                    <td class="p-2"><input form="{{ $f }}" name="name_en" value="{{ $t->name_en }}" maxlength="60" required class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_en') }}"></td>
-                                    <td class="p-2 text-right"><input form="{{ $f }}" name="min_spend" type="number" min="0" step="1" value="{{ (float) $t->min_spend }}" required class="{{ $field }} w-28 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_min') }}"></td>
-                                    <td class="p-2 text-right"><input form="{{ $f }}" name="points_multiplier" type="number" min="0" step="0.01" value="{{ (float) $t->points_multiplier }}" required class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_mult') }}"></td>
-                                    <td class="p-2 text-right"><input form="{{ $f }}" name="discount_percent" type="number" min="0" max="100" step="0.01" value="{{ (float) $t->discount_percent }}" class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_disc') }}"></td>
-                                    <td class="p-2"><input form="{{ $f }}" name="colour" type="color" value="{{ $t->colour ?: '#94a3b8' }}" class="h-8 w-10" aria-label="{{ __('promotion::tiers.col_colour') }}"></td>
-                                    <td class="p-2 text-right tabular-nums">{{ (int) ($counts[$t->id] ?? 0) }}</td>
-                                    <td class="p-2"><input form="{{ $f }}" type="checkbox" name="is_active" value="1" @checked($t->is_active) aria-label="{{ __('promotion::tiers.col_active') }}"></td>
-                                    <td class="p-2"><x-ui.button type="submit" form="{{ $f }}" tone="primary">{{ __('promotion::tiers.save') }}</x-ui.button></td>
+                                    <td><input form="{{ $f }}" name="code" value="{{ $t->code }}" maxlength="20" required class="{{ $field }} w-24 uppercase" aria-label="{{ __('promotion::tiers.col_code') }}"></td>
+                                    <td><input form="{{ $f }}" name="name_bn" value="{{ $t->name_bn }}" maxlength="60" class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_bn') }}"></td>
+                                    <td><input form="{{ $f }}" name="name_en" value="{{ $t->name_en }}" maxlength="60" required class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_en') }}"></td>
+                                    <td class="text-right"><input form="{{ $f }}" name="min_spend" type="number" min="0" step="1" value="{{ (float) $t->min_spend }}" required class="{{ $field }} w-28 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_min') }}"></td>
+                                    <td class="text-right"><input form="{{ $f }}" name="points_multiplier" type="number" min="0" step="0.01" value="{{ (float) $t->points_multiplier }}" required class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_mult') }}"></td>
+                                    <td class="text-right"><input form="{{ $f }}" name="discount_percent" type="number" min="0" max="100" step="0.01" value="{{ (float) $t->discount_percent }}" class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_disc') }}"></td>
+                                    <td><input form="{{ $f }}" name="colour" type="color" value="{{ $t->swatch() }}" class="h-8 w-10" aria-label="{{ __('promotion::tiers.col_colour') }}"></td>
+                                    <td class="text-right tabular-nums">{{ (int) ($counts[$t->id] ?? 0) }}</td>
+                                    <td><input form="{{ $f }}" type="checkbox" name="is_active" value="1" @checked($t->is_active) aria-label="{{ __('promotion::tiers.col_active') }}"></td>
+                                    <td><x-ui.button type="submit" form="{{ $f }}" tone="primary">{{ __('promotion::tiers.save') }}</x-ui.button></td>
                                 @else
-                                    <td class="p-2 font-semibold"><svg class="mr-1 inline-block size-3 align-middle" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="{{ $t->colour ?: '#94a3b8' }}"/></svg>{{ $t->code }}</td>
-                                    <td class="p-2">{{ $t->name_bn }}</td>
-                                    <td class="p-2">{{ $t->name_en }}</td>
-                                    <td class="p-2 text-right tabular-nums">{{ $money($t->min_spend) }}</td>
-                                    <td class="p-2 text-right tabular-nums">×{{ (float) $t->points_multiplier }}</td>
-                                    <td class="p-2 text-right tabular-nums">{{ (float) $t->discount_percent }}%</td>
-                                    <td class="p-2"></td>
-                                    <td class="p-2 text-right tabular-nums">{{ (int) ($counts[$t->id] ?? 0) }}</td>
-                                    <td class="p-2">{{ $t->is_active ? '✓' : '—' }}</td>
+                                    <td class="font-semibold"><svg class="mr-1 inline-block size-3 align-middle" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="{{ $t->swatch() }}"/></svg>{{ $t->code }}</td>
+                                    <td>{{ $t->name_bn }}</td>
+                                    <td>{{ $t->name_en }}</td>
+                                    <td class="text-right tabular-nums">{{ $money($t->min_spend) }}</td>
+                                    <td class="text-right tabular-nums">×{{ (float) $t->points_multiplier }}</td>
+                                    <td class="text-right tabular-nums">{{ (float) $t->discount_percent }}%</td>
+                                    <td></td>
+                                    <td class="text-right tabular-nums">{{ (int) ($counts[$t->id] ?? 0) }}</td>
+                                    <td>{{ $t->is_active ? '✓' : '—' }}</td>
                                 @endif
                             </tr>
                         @endforeach
                         @if ($canManage)
                             <tr class="border-t border-(--color-border)" data-tier-new>
-                                <td class="p-2"><input form="tier-new" name="code" maxlength="20" required class="{{ $field }} w-24 uppercase" aria-label="{{ __('promotion::tiers.col_code') }}"></td>
-                                <td class="p-2"><input form="tier-new" name="name_bn" maxlength="60" class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_bn') }}"></td>
-                                <td class="p-2"><input form="tier-new" name="name_en" maxlength="60" required class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_en') }}"></td>
-                                <td class="p-2 text-right"><input form="tier-new" name="min_spend" type="number" min="0" step="1" required class="{{ $field }} w-28 text-right" aria-label="{{ __('promotion::tiers.col_min') }}"></td>
-                                <td class="p-2 text-right"><input form="tier-new" name="points_multiplier" type="number" min="0" step="0.01" value="1" required class="{{ $field }} w-20 text-right" aria-label="{{ __('promotion::tiers.col_mult') }}"></td>
-                                <td class="p-2 text-right"><input form="tier-new" name="discount_percent" type="number" min="0" max="100" step="0.01" value="0" class="{{ $field }} w-20 text-right" aria-label="{{ __('promotion::tiers.col_disc') }}"></td>
-                                <td class="p-2"><input form="tier-new" name="colour" type="color" value="#94a3b8" class="h-8 w-10" aria-label="{{ __('promotion::tiers.col_colour') }}"></td>
-                                <td class="p-2"></td>
-                                <td class="p-2"><input form="tier-new" type="checkbox" name="is_active" value="1" checked aria-label="{{ __('promotion::tiers.col_active') }}"></td>
-                                <td class="p-2"><x-ui.button type="submit" form="tier-new" tone="primary">{{ __('promotion::tiers.add') }}</x-ui.button></td>
+                                <td><input form="tier-new" name="code" maxlength="20" required class="{{ $field }} w-24 uppercase" aria-label="{{ __('promotion::tiers.col_code') }}"></td>
+                                <td><input form="tier-new" name="name_bn" maxlength="60" class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_bn') }}"></td>
+                                <td><input form="tier-new" name="name_en" maxlength="60" required class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_en') }}"></td>
+                                <td class="text-right"><input form="tier-new" name="min_spend" type="number" min="0" step="1" required class="{{ $field }} w-28 text-right" aria-label="{{ __('promotion::tiers.col_min') }}"></td>
+                                <td class="text-right"><input form="tier-new" name="points_multiplier" type="number" min="0" step="0.01" value="1" required class="{{ $field }} w-20 text-right" aria-label="{{ __('promotion::tiers.col_mult') }}"></td>
+                                <td class="text-right"><input form="tier-new" name="discount_percent" type="number" min="0" max="100" step="0.01" value="0" class="{{ $field }} w-20 text-right" aria-label="{{ __('promotion::tiers.col_disc') }}"></td>
+                                <td><input form="tier-new" name="colour" type="color" value="{{ \App\Modules\Promotion\Models\MemberTier::DEFAULT_COLOUR }}" class="h-8 w-10" aria-label="{{ __('promotion::tiers.col_colour') }}"></td>
+                                <td></td>
+                                <td><input form="tier-new" type="checkbox" name="is_active" value="1" checked aria-label="{{ __('promotion::tiers.col_active') }}"></td>
+                                <td><x-ui.button type="submit" form="tier-new" tone="primary">{{ __('promotion::tiers.add') }}</x-ui.button></td>
                             </tr>
                         @endif
                     </tbody>
@@ -112,24 +112,24 @@
                 </form>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="text-left text-(--color-ink-muted)">
                         <tr>
-                            <th class="p-2">{{ __('promotion::tiers.customer') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_code') }}</th>
-                            <th class="p-2 text-right">{{ __('promotion::tiers.col_spend') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_source') }}</th>
-                            <th class="p-2">{{ __('promotion::tiers.col_since') }}</th>
+                            <th>{{ __('promotion::tiers.customer') }}</th>
+                            <th>{{ __('promotion::tiers.col_code') }}</th>
+                            <th class="text-right">{{ __('promotion::tiers.col_spend') }}</th>
+                            <th>{{ __('promotion::tiers.col_source') }}</th>
+                            <th>{{ __('promotion::tiers.col_since') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($members as $m)
                             <tr class="border-t border-(--color-border)" data-member-row>
-                                <td class="p-2">{{ $m->customer?->code }} · {{ $m->customer?->name() }}</td>
-                                <td class="p-2 font-semibold"><svg class="mr-1 inline-block size-3 align-middle" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="{{ $m->tier?->colour ?: '#94a3b8' }}"/></svg>{{ $m->tier?->name() }}</td>
-                                <td class="p-2 text-right tabular-nums">{{ $money($m->spend_12m) }}</td>
-                                <td class="p-2">{{ __('promotion::tiers.source_'.$m->source) }}</td>
-                                <td class="p-2 tabular-nums">{{ $m->since?->format('d-m-Y') }}</td>
+                                <td>{{ $m->customer?->code }} · {{ $m->customer?->name() }}</td>
+                                <td class="font-semibold"><svg class="mr-1 inline-block size-3 align-middle" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="{{ $m->tier?->swatch() ?? \App\Modules\Promotion\Models\MemberTier::DEFAULT_COLOUR }}"/></svg>{{ $m->tier?->name() }}</td>
+                                <td class="text-right tabular-nums">{{ $money($m->spend_12m) }}</td>
+                                <td>{{ __('promotion::tiers.source_'.$m->source) }}</td>
+                                <td class="tabular-nums">{{ $m->since?->format('d-m-Y') }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="p-3 text-center text-(--color-ink-muted)">{{ __('promotion::tiers.none') }}</td></tr>
@@ -167,26 +167,26 @@
 
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-tier-changes>
             <h2 class="mb-3 font-semibold">{{ __('promotion::tiers.waiting_h') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list w-full text-sm">
                 <thead class="text-left text-(--color-ink-muted)">
                     <tr>
-                        <th class="p-2">{{ __('promotion::tiers.word') }}</th>
-                        <th class="p-2">{{ __('promotion::tiers.customer') }}</th>
-                        <th class="p-2">{{ __('promotion::tiers.from_to') }}</th>
-                        <th class="p-2">{{ __('promotion::tiers.reason') }}</th>
-                        <th class="p-2">{{ __('promotion::tiers.asked_by') }}</th>
-                        <th class="p-2">{{ __('promotion::tiers.col_status') }}</th>
+                        <th>{{ __('promotion::tiers.word') }}</th>
+                        <th>{{ __('promotion::tiers.customer') }}</th>
+                        <th>{{ __('promotion::tiers.from_to') }}</th>
+                        <th>{{ __('promotion::tiers.reason') }}</th>
+                        <th>{{ __('promotion::tiers.asked_by') }}</th>
+                        <th>{{ __('promotion::tiers.col_status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($changes as $c)
                         <tr class="border-t border-(--color-border)" data-tier-change-row="{{ $c->status }}">
-                            <td class="p-2 tabular-nums">{{ $c->drillDocumentNo() }}</td>
-                            <td class="p-2">{{ $c->customer?->name() }}</td>
-                            <td class="p-2">{{ $c->fromTier?->name() ?? '—' }} → {{ $c->toTier?->name() ?? __('promotion::tiers.auto') }}</td>
-                            <td class="p-2">{{ $c->reason }}</td>
-                            <td class="p-2">{{ $c->requester?->name }}</td>
-                            <td class="p-2">{{ __('promotion::tiers.status_'.$c->status) }}</td>
+                            <td class="tabular-nums">{{ $c->drillDocumentNo() }}</td>
+                            <td>{{ $c->customer?->name() }}</td>
+                            <td>{{ $c->fromTier?->name() ?? '—' }} → {{ $c->toTier?->name() ?? __('promotion::tiers.auto') }}</td>
+                            <td>{{ $c->reason }}</td>
+                            <td>{{ $c->requester?->name }}</td>
+                            <td>{{ __('promotion::tiers.status_'.$c->status) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="p-3 text-center text-(--color-ink-muted)">{{ __('promotion::tiers.none') }}</td></tr>
