@@ -91,7 +91,20 @@ final class PosService
 
         $customer = $this->resolveCustomer($data['customer_id'] ?? null);
 
-        return DB::transaction(function () use ($data, $lines, $customer) {
+        /*
+         * ⭐ বাছা পিস বিলের সাথে রাখা (নমুনা v2 অমিল ৩৬) — পিসের তালিকায় "অন্য বিলে রাখা (#বিল)" হলুদ, বেচা যায় না।
+         * ⛔ একই পিস দুই রাখা বিলে নয় — আরেকটা রাখা বিলে থাকলে থামে।
+         */
+        $serials = array_values(array_unique(array_filter(array_map(
+            fn ($n) => mb_strtoupper(trim((string) $n)),
+            array_merge(...array_map(fn (array $l) => array_values((array) ($l['serials'] ?? [])), $lines)),
+        ), fn (string $n) => $n !== '')));
+
+        foreach ($this->heldOn($serials) as $no => $bill) {
+            throw ValidationException::withMessages(['lines' => __('sales::validation.piece_held_elsewhere', ['no' => $no, 'bill' => $bill])]);
+        }
+
+        return DB::transaction(function () use ($data, $lines, $customer, $serials) {
             $invoice = $this->invoices->create(
                 [
                     'customer_id' => $customer->id,
@@ -102,7 +115,7 @@ final class PosService
                 $lines,
             );
 
-            $invoice->forceFill(['parked_at' => now()])->save();
+            $invoice->forceFill(['parked_at' => now(), 'parked_serials' => $serials === [] ? null : $serials])->save();
 
             /*
              * ⚠️ মাল আটকানো — মালিকের শর্ত, ৩ সেপ্টেম্বর ২০২৬।
@@ -147,6 +160,34 @@ final class PosService
      * দিলে একই বিল দুই কাউন্টারে একসাথে তোলা যেত, আর একজন নিশ্চিত করার
      * পর অন্যজন খালি পর্দা নিয়ে বসে থাকতেন।
      */
+    /**
+     * কোন পিস কোন রাখা বিলে — নম্বর → বিলের নম্বর। কেবল এখনো ঝুলে থাকা খসড়া; তোলা, পাকা বা বাতিল হলে পিস ছাড়া পায়।
+     *
+     * @param  list<string>  $numbers  পিসের খাতার নম্বর (serial_no)
+     * @return array<string, string>
+     */
+    public function heldOn(array $numbers): array
+    {
+        if ($numbers === []) {
+            return [];
+        }
+
+        $want = array_flip(array_map(fn (string $n) => mb_strtoupper($n), $numbers));
+        $held = [];
+
+        SalesInvoice::query()->whereNotNull('parked_at')->where('status', DocumentStatus::DRAFT)->whereNotNull('parked_serials')
+            ->orderBy('parked_at')->get(['id', 'document_no', 'parked_serials'])
+            ->each(function (SalesInvoice $bill) use ($want, &$held): void {
+                foreach ((array) $bill->parked_serials as $no) {
+                    if (isset($want[$no]) && ! isset($held[$no])) {
+                        $held[$no] = (string) $bill->document_no;
+                    }
+                }
+            });
+
+        return $held;
+    }
+
     public function resume(SalesInvoice $invoice): SalesInvoice
     {
         if ($invoice->parked_at === null) {
