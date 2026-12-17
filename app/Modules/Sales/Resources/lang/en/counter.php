@@ -250,6 +250,8 @@ return [
     'piece_none' => 'No piece of this product in this warehouse.',
     'piece_rule' => 'Sell the oldest first (FIFO); pieces awaiting QC or in repair cannot be picked. One number never goes on two bills — the server blocks it too.',
     'piece_done' => 'Put these pieces on the bill',
+    'piece_new_pick' => 'Newly picked',
+    'm_void_row' => 'Delete row',
     'piece_scan1' => 'scan the box sticker',
     'piece_imei2_auto' => 'fills itself',
     'piece_from_book' => 'from the stock book',
@@ -354,7 +356,7 @@ return [
     'col_branch' => 'Branch',
     'col_warehouse' => 'Warehouse',
     'price_note' => 'A lower price or a discount needs the owner\'s approval before the bill is posted.',
-    'edit_foot' => 'Wrong IMEI? Pick another piece here and update — who changed it and when is logged.',
+    'edit_foot' => 'Wrong IMEI? Pick another piece here and update — the old piece goes back to stock by itself; who changed it and when stays in the books.',
     'update' => 'Update',
     // ⭐ EMI — কাউন্টারে কার্ডে কিস্তি (১৭ ডিসেম্বর ২০২৬)
     'emi_plan' => ':bank · :months months',

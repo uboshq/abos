@@ -793,8 +793,14 @@
         <div x-show="editAt !== null" x-effect="panel($el, editAt !== null)" x-cloak class="pos-modal" @click.self="editAt = null"
              @keydown.enter="$event.target.tagName === 'BUTTON' ? null : saveEdit()">
             <template x-if="editAt !== null">
-            <div class="pos-dialog pos-pieces pos-edit" role="dialog" aria-modal="true" aria-labelledby="pos-edit-h">
-                <h2 id="pos-edit-h" x-text="editLine ? @js(__('sales::counter.edit_title', ['n' => '__N__', 'product' => '__P__'])).replace('__N__', editAt + 1).replace('__P__', editLine.name) : ''"></h2>
+            <div class="pos-dialog pos-pieces pos-edit pos-sdlg" role="dialog" aria-modal="true" aria-labelledby="pos-edit-h">
+                {{-- ⭐ নমুনা v2 s2b হুবহু (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                <div class="pos-sdlg-h">
+                    <svg viewBox="0 0 24 24" class="pos-sdlg-ic" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    <h2 id="pos-edit-h" x-text="editLine ? @js(__('sales::counter.edit_title', ['n' => '__N__', 'product' => '__P__'])).replace('__N__', editAt + 1).replace('__P__', editLine.name) : ''"></h2>
+                    <button type="button" class="pos-cust-x" @click="editAt = null">{{ __('sales::counter.cust_modal_close') }} · Esc</button>
+                </div>
+                <div class="pos-sdlg-b">
                 <div class="pos-tabs" role="tablist" aria-label="{{ __('sales::counter.edit_tabs') }}">
                     <button type="button" role="tab" id="pos-tab-piece" aria-controls="pos-tp-piece" x-show="editLine && editLine.serial" :aria-selected="isTab('piece') ? 'true' : 'false'" @click="showTab('piece')">{{ __('sales::counter.tab_piece') }}</button>
                     <button type="button" role="tab" id="pos-tab-elsewhere" aria-controls="pos-tp-elsewhere" :aria-selected="isTab('elsewhere') ? 'true' : 'false'" @click="showTab('elsewhere')">{{ __('sales::counter.tab_elsewhere') }}</button>
@@ -804,46 +810,59 @@
 
                 {{-- পিস ও IMEI --}}
                 <div id="pos-tp-piece" role="tabpanel" aria-labelledby="pos-tab-piece" x-show="isTab('piece')" class="pos-tp">
-                    <label class="pos-field-row">{{ __('sales::counter.piece_scan') }}
-                        <input type="text" inputmode="text" autocomplete="off" spellcheck="false" x-model="pieceScan"
-                               @keydown.enter.prevent.stop="scanPiece()" class="tabular-nums">
-                    </label>
-                    <p class="pos-note is-b" x-show="swapNote !== ''" x-text="swapNote"></p>
+                    <div class="pos-row3">
+                        <label class="pos-f3"><span>IMEI-1 <span class="pos-req">*</span> — {{ __('sales::counter.piece_scan1') }}</span>
+                            <span class="pos-in is-focus">
+                                <input type="text" inputmode="text" autocomplete="off" spellcheck="false" x-model="pieceScan" :placeholder="pieceImei1"
+                                       @keydown.enter.prevent.stop="scanPiece()" class="tabular-nums">
+                                <em x-show="pieceLuhn !== ''" x-text="pieceLuhn"></em>
+                            </span></label>
+                        <div class="pos-f3"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
+                            <span class="pos-in is-ok tabular-nums"><b x-text="pieceImei2 || '—'"></b><em>{{ __('sales::counter.piece_from_book') }}</em></span></div>
+                        <div class="pos-f3"><span>{{ __('sales::counter.piece_06') }}</span>
+                            <span class="pos-seg3" role="group" aria-label="{{ __('sales::counter.piece_06') }}">
+                                <button type="button" :aria-pressed="piece06Is(true)" @click="piece06 = true">{{ __('sales::counter.piece_06_yes') }}</button>
+                                <button type="button" :aria-pressed="piece06Is(false)" @click="piece06 = false">{{ __('sales::counter.piece_06_skip') }}</button>
+                            </span></div>
+                    </div>
+                    <p class="pos-note is-b" x-show="swapNote !== ''"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span x-text="swapNote"></span></p>
                     <p class="pos-alert" role="alert" x-show="pieceErr !== ''" x-text="pieceErr"></p>
                     <p class="pos-hint" role="status" x-show="pieceLoading">{{ __('sales::counter.piece_loading') }}</p>
                     <div class="pos-scroll pos-piece-list" tabindex="0" role="region" aria-label="{{ __('sales::counter.tab_piece') }}" x-show="! pieceLoading">
-                        <table class="ui-lines pos-lines tabular-nums">
+                        <table class="pos-ctable pos-ptable tabular-nums">
                             <thead>
                                 <tr>
                                     <th scope="col"><span class="sr-only">{{ __('sales::counter.piece_pick') }}</span></th>
-                                    <th scope="col">IMEI-1 / {{ __('sales::counter.piece_serial') }}</th>
+                                    <th scope="col">IMEI-1</th>
                                     <th scope="col">IMEI-2</th>
+                                    <th scope="col">{{ __('sales::counter.piece_colour') }}</th>
                                     <th scope="col">{{ __('sales::counter.piece_came') }}</th>
-                                    <th scope="col" class="pos-r">{{ __('sales::counter.piece_days') }}</th>
+                                    <th scope="col" class="r">{{ __('sales::counter.piece_days') }}</th>
                                     <th scope="col">{{ __('sales::counter.piece_state') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template x-for="piece in pieceList" :key="'e' + piece.number">
-                                    <tr :class="isPicked(piece) ? 'is-cur' : ''">
+                                    <tr :class="pieceRowClass(piece)" @click="togglePiece(piece)" tabindex="0" role="button" :aria-pressed="isPicked(piece) ? 'true' : 'false'"
+                                        @keydown.space.prevent="togglePiece(piece)" @keydown.enter.prevent.stop="togglePiece(piece)">
                                         <td>
-                                            <input type="checkbox" :checked="isPicked(piece)" :disabled="! piece.sellable" @change="togglePiece(piece)"
-                                                   :aria-label="@js(__('sales::counter.piece_pick')) + ' · ' + (piece.imei1 || piece.number)">
-                                            <span class="pos-tag" x-show="editBefore.includes(piece.number)">{{ __('sales::counter.piece_now') }}</span>
-                                            <span class="pos-tag is-warn" x-show="piece.number === firstSellable && ! isPicked(piece)">{{ __('sales::counter.piece_first') }}</span>
+                                            <span class="pos-ctag" x-show="editBefore.includes(piece.number)">{{ __('sales::counter.piece_now') }}</span>
+                                            <b x-show="isPicked(piece) && ! editBefore.includes(piece.number)">{{ __('sales::counter.piece_new_pick') }}</b>
+                                            <span class="pos-ctag is-type" x-show="piece.number === firstSellable && ! isPicked(piece) && ! editBefore.includes(piece.number)">{{ __('sales::counter.piece_first') }}</span>
                                         </td>
                                         <td x-text="piece.imei1 || piece.number"></td>
                                         <td x-text="piece.imei2 || '—'"></td>
+                                        <td x-text="pieceColour(piece)"></td>
                                         <td x-text="piece.received || '—'"></td>
-                                        <td class="pos-r" x-text="pieceDays(piece)"></td>
-                                        <td><span class="pos-tag" :class="piece.sellable ? 'is-ok' : 'is-bad'" x-text="piece.label"></span></td>
+                                        <td class="r" x-text="pieceDays(piece)"></td>
+                                        <td><span class="pos-stag" :class="pieceTagClass(piece)" x-text="piece.label"></span></td>
                                     </tr>
                                 </template>
                             </tbody>
                         </table>
                         <p class="pos-empty" x-show="pieceList.length === 0 && pieceErr === ''">{{ __('sales::counter.piece_none') }}</p>
                     </div>
-                    <p class="pos-note is-a">{{ __('sales::counter.piece_rule') }}</p>
+                    <p class="pos-note is-a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span x-text="pieceFifoText"></span></p>
                 </div>
 
                 {{-- অন্য শাখার মজুদ — কেবল দেখা, এই কোম্পানির শাখাগুলো --}}
@@ -893,11 +912,13 @@
                     <p class="pos-note is-a">{{ __('sales::counter.price_note') }}</p>
                 </div>
 
-                <div class="pos-dlgf">
+                </div>
+                <div class="pos-sdlg-f">
                     <span class="pos-hint">{{ __('sales::counter.edit_foot') }}</span>
-                    <button type="button" class="pos-kb is-esc" @click="voidFromEdit()">{{ __('sales::counter.m_void') }}<kbd>Del</kbd></button>
-                    <button type="button" class="pos-kb is-pri" @click="saveEdit()">{{ __('sales::counter.update') }}<kbd>Enter</kbd></button>
-                    <button type="button" class="pos-kb" @click="editAt = null">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+                    <span class="pos-sp"></span>
+                    <a class="pos-btn2" :href="pieceHistoryUrl" target="_blank" rel="noopener" x-show="editLine && editLine.serial">{{ __('sales::counter.piece_history') }} <kbd>Alt+H</kbd></a>
+                    <button type="button" class="pos-btn2 is-red" @click="voidFromEdit()"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ __('sales::counter.m_void_row') }} <kbd>Del</kbd></button>
+                    <button type="button" class="pos-btn2 is-pri" @click="saveEdit()">{{ __('sales::counter.update') }} <kbd>Enter</kbd></button>
                 </div>
             </div>
             </template>
