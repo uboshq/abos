@@ -35,7 +35,7 @@ class TechnicianController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $technicians = Technician::query()->with(['user', 'branch'])
+        $technicians = Technician::query()->inViewedBranch()->with(['user', 'branch'])
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES)])
             ->withSum(['jobs as minutes' => fn ($q) => $q->where('received_at', '>=', now()->subDays(30))], 'work_minutes')
             ->orderByDesc('is_active')->orderBy('id')->get();

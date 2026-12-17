@@ -40,6 +40,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/passcode', [JobCardController::class, 'passcode'])->whereNumber('job')->name('passcode');
         Route::get('/{job}/slip', [JobCardController::class, 'slip'])->whereNumber('job')->name('slip');
         Route::get('/{job}/tag', [JobCardController::class, 'tag'])->whereNumber('job')->name('tag');
+        // ⭐ ফাঁক ৯ — মেরামতের প্রতিবেদন (প্রস্তুত বা হাতে দেওয়া কাজের)
+        Route::get('/{job}/report', [JobCardController::class, 'report'])->whereNumber('job')->name('report');
 
         // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
         Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');

@@ -55,6 +55,14 @@
                 @else
                     <p><x-ui.badge tone="draft">{{ __('service::field.not_own_sale') }}</x-ui.badge></p>
                 @endif
+                {{-- ⭐ ফাঁক ৭ — আমাদের আগের মেরামতের ওয়ারেন্টিতে ফেরত --}}
+                @if (($v['rework_of'] ?? null) !== null)
+                    <p data-rework>
+                        <x-ui.badge :tone="$v['rework_void'] ? 'pending' : 'success'">{{ __('service::field.rework_of') }}</x-ui.badge>
+                        {{ $v['rework_of']->document_no }} · {{ __('service::field.repair_warranty_to') }} {{ $v['rework_of']->repair_warranty_to?->format('d/m/Y') }}
+                        @if ($v['rework_void']) · <span class="text-(--color-text-muted)">{{ __('service::field.rework_void') }}</span> @endif
+                    </p>
+                @endif
             </div>
         @endif
     </form>

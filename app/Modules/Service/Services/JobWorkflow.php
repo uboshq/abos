@@ -96,7 +96,10 @@ final class JobWorkflow
             if ($to === JobCard::IN_REPAIR && $locked->status === JobCard::AWAITING_PARTS) {
                 $this->parts->reserve($locked);
             }
-            if ($to === JobCard::CANCELLED) {
+            // ⛔ যন্ত্রাংশ আর লাগবে না — বাতিল, বা সারাই ছাড়াই প্রস্তুত (মেরামত সম্ভব নয় / গ্রাহক না বললেন): ধরা মাল ছেড়ে দেওয়া।
+            //   ⓘ সারাই হলে মাল ছাড়ে কাউন্টারের বিল ([[JobBilling::bill()]])। (ম্যাক ts19: মেরামত চলার পরে বাতিলের পথই নেই, তাই
+            //   আটকে থাকা মাল কখনো ফিরত না)
+            if ($to === JobCard::CANCELLED || ($to === JobCard::READY && $locked->outcome !== JobCard::REPAIRED)) {
                 $this->parts->release($locked);
             }
 

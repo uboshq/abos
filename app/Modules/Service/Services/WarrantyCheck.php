@@ -25,7 +25,7 @@ final class WarrantyCheck
      * @param  list<string>  $conditions  জমার সময়ের বাইরের অবস্থা ([[JobCard::CONDITIONS]])
      * @return array{piece: ?SerialNumber, own_sale: bool, sold_on: ?Carbon, warranty_kind: ?string, warranty_to: ?Carbon,
      *   under_warranty: bool, void: bool, void_reasons: list<string>, kind: string, kinds: list<string>, imei_valid: ?bool,
-     *   brand: ?string, model: ?string, color: ?string}
+     *   brand: ?string, model: ?string, color: ?string, rework_of: ?JobCard, rework_void: bool}
      */
     public function check(?string $code, array $conditions = [], ?Carbon $on = null): array
     {
@@ -44,6 +44,17 @@ final class WarrantyCheck
             default => JobCard::OWN_PAID,
         };
 
+        // ⭐ ফাঁক ৭ — আমাদের আগের মেরামতের ওয়ারেন্টিতে ফেরত (একই IMEI/সিরিয়াল, হস্তান্তর হয়েছে, মেরামতের ওয়ারেন্টি আজও চলছে)।
+        //   ⓘ তখন সারাই আমাদের খরচে — নিজেরা সারাই; একই সমস্যা না হলে মানুষ টাকার কাজ বাছতে পারেন। ⛔ পানি/খোলা/ভাঙা থাকলে
+        //   এই ওয়ারেন্টিও বাতিল (কারখানার ওয়ারেন্টির একই শর্ত)।
+        $rework = $code === '' ? null : $this->lastRepair($code, $on);
+        $reworkReasons = $rework === null ? [] : $reasons;
+        $kinds = $kind === JobCard::OWN_REPAIR ? [JobCard::OWN_REPAIR, JobCard::OWN_RMA] : [$kind];
+        if ($rework !== null && $reworkReasons === [] && $kind !== JobCard::OWN_REPAIR) {
+            $kinds = [JobCard::OWN_REPAIR, $kind];
+            $kind = JobCard::OWN_REPAIR;
+        }
+
         return [
             'piece' => $piece,
             'own_sale' => $ownSale,
@@ -56,13 +67,27 @@ final class WarrantyCheck
             'void' => $void,
             'void_reasons' => $void ? $reasons : [],
             'kind' => $kind,
-            // ⓘ মানুষ যা বাছতে পারেন: ওয়ারেন্টিতে থাকলে নিজেরা সারাই বা ব্র্যান্ডে পাঠাই; বাকিগুলোয় ধরন একটাই
-            'kinds' => $kind === JobCard::OWN_REPAIR ? [JobCard::OWN_REPAIR, JobCard::OWN_RMA] : [$kind],
+            // ⓘ মানুষ যা বাছতে পারেন: ওয়ারেন্টিতে থাকলে নিজেরা সারাই বা ব্র্যান্ডে পাঠাই; মেরামতের ওয়ারেন্টিতে ফেরতে নিজেরা বা টাকার কাজ
+            'kinds' => $kinds,
+            'rework_of' => $rework,
+            'rework_void' => $rework !== null && $reworkReasons !== [],
             'imei_valid' => preg_match('/^\d{15}$/', $code) === 1 ? Imei::valid($code) : null,
             'brand' => $piece?->product?->brandRow?->name_en ?? (is_string($piece?->product?->brand) ? $piece->product->brand : null),
             'model' => $piece?->product?->name('en'),
             'color' => $piece?->color,
         ];
+    }
+
+    /**
+     * ⓘ এই যন্ত্রের শেষ হস্তান্তর হওয়া কাজ, যার মেরামতের ওয়ারেন্টি আজও চলছে। ⓘ শাখার দেয়াল ছাড়া — অন্য শাখায় সারানো যন্ত্রও
+     *   ওয়ারেন্টিতে আসে; কোম্পানির দেয়াল থাকে।
+     */
+    private function lastRepair(string $code, Carbon $on): ?JobCard
+    {
+        return JobCard::query()->withoutGlobalScope('user-branch')
+            ->where('status', JobCard::DELIVERED)->whereDate('repair_warranty_to', '>=', $on->toDateString())
+            ->where(fn ($q) => $q->where('imei1', $code)->orWhere('imei2', $code)->orWhere('serial_no', $code))
+            ->orderByDesc('delivered_at')->orderByDesc('id')->first();
     }
 
     private function find(string $code): ?SerialNumber

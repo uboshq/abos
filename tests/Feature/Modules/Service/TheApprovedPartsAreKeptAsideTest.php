@@ -86,7 +86,8 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $job = app(JobWorkflow::class)->consent($this->quoted('1'), true, 'phone', null);
         $this->assertNotSame([], $this->held($job));
 
-        app(JobWorkflow::class)->move($job, JobCard::CANCELLED, 'customer left');
+        // ⓘ মেরামত চলার পরে বাতিলের পথ নেই (JobWorkflow::NEXT) — সারাই ছাড়াই প্রস্তুত হলে মাল ছাড়ে (ম্যাক ts19)
+        app(JobWorkflow::class)->move($job, JobCard::READY, 'customer left', JobCard::UNREPAIRABLE);
 
         $this->assertSame([], $this->held($job), '⛔ বাতিলের পরেও মাল ধরা রয়ে গেল।');
     }

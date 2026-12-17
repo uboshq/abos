@@ -17,6 +17,8 @@
         $row(__('service::field.sold_on'), $job->sold_on?->format('d/m/Y')),
         $row(__('service::field.warranty'), $job->warranty_kind ? __('service::field.warranty_kind_is.'.$job->warranty_kind) : null),
         $row(__('service::field.warranty_to'), $job->warranty_to?->format('d/m/Y')),
+        // ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত
+        ...($job->rework_of_id !== null ? [$row(__('service::field.rework_of'), $job->reworkOf?->document_no)] : []),
     ];
     $checks = collect($job->pre_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ');
 @endphp
@@ -36,6 +38,9 @@
             <x-ui.print-menu :documents="[
                 ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],
                 ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
+                // ⭐ ফাঁক ৯ — হাতে দেওয়ার সময় মেরামতের প্রতিবেদন
+                ...(in_array($job->status, [\App\Modules\Service\Models\JobCard::READY, \App\Modules\Service\Models\JobCard::DELIVERED], true)
+                    ? [['label' => __('service::field.print_report'), 'url' => route('service.job.report', ['job' => $job->id])]] : []),
             ]" />
         </x-slot:actions>
     </x-ui.page-header>
@@ -126,6 +131,25 @@
 
     {{-- ⭐ সার্ভিসের ফাঁক ৬ (১৮ ডিসেম্বর ২০২৬) — জমার সময়ের যন্ত্রের ছবি, দাগ-ফাটলের প্রমাণ, মেরামতের পরের ছবি, ব্র্যান্ডের কাগজ
          (RepairDesk / Zoho FSM-এর "job photos")। ⓘ সাধারণ কাগজের দরজা দিয়েই — বাইট দেখে ধরন, শাখার দেয়াল, কে সরাতে পারেন --}}
+    {{-- ⭐ সার্ভিসের ফাঁক ৮ — এই যন্ত্র আগে কবে এসেছিল ([[JobCard::earlierJobs()]]) --}}
+    @php($earlier = $job->earlierJobs())
+    @if ($earlier->isNotEmpty())
+        <section data-device-history class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.device_history') }} ({{ $earlier->count() }})</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($earlier as $old)
+                    <li data-earlier-job="{{ $old->id }}">
+                        <a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $old->id]) }}">{{ $old->document_no }}</a>
+                        · {{ $old->received_at?->format('d/m/Y') }}
+                        · {{ __('service::field.state_is.'.$old->status) }}@if ($old->outcome) · {{ __('service::field.outcome_is.'.$old->outcome) }}@endif
+                        @if ($old->technician) · {{ $old->technician->name() }}@endif
+                        @if ($old->problem)<span class="block text-(--color-text-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <div data-job-photos>
         <x-ui.attachments :document="$job" />
     </div>
