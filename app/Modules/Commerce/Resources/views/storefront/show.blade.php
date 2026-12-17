@@ -246,7 +246,7 @@
                     @endif
                 </fieldset>
                 <fieldset class="space-y-1">
-                    <legend class="text-sm font-medium">{{ __('commerce::checkout.pay_how') }}</legend>
+                    <legend class="text-sm font-medium">{{ __('commerce::checkout.pay_choose') }}</legend>
                     @foreach ($payModes as $mode)
                         <label class="flex items-center gap-2 text-sm">
                             <input type="radio" name="pay_mode" value="{{ $mode }}" class="size-4" @checked(old('pay_mode', $payModes[0]) === $mode)>

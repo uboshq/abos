@@ -92,7 +92,7 @@ return [
         'phone' => 'Enter a valid mobile number.',
         'inactive' => 'Orders cannot be taken on this number — please contact the shop.',
     ],
-    'pay_how' => 'How will you pay',
+    'pay_choose' => 'How will you pay',
     'pay_mode' => [
         'account' => 'On account (pay by the agreed terms)',
         'prepaid' => 'Pay online now',
