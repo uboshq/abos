@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { pos } from './pos.js'
 
 // ⭐ বিলের হিসাবের বাক্স — মোট = সারি − পয়েন্ট − বান্ডল + খরচ + রাউন্ডিং − বদল − গিফট; রাউন্ডিং পয়সায়
@@ -171,5 +172,21 @@ describe('bill box', () => {
         expect(JSON.parse(calls[0][1].body)).toEqual({ code: '1111-2222-3333-4444', pin: '123456' })
         expect(calls[0][1].headers['X-CSRF-TOKEN']).toBe('t0k')
         expect(c.giftAmount).toBe('10.00')
+    })
+    it('the bill box shows a VAT row only when there is VAT outside the price, figures only, nothing to press', () => {
+        const blade = readFileSync('app/Modules/Sales/Resources/views/pos/partials/pay-panel.blade.php', 'utf8')
+        const row = blade.split('\n').find((l) => l.includes('data-pos-bs-vat'))
+        expect(row).toBeTruthy()
+        expect(row).toContain('<div class="pos-bs-row is-vat"')
+        expect(row).toContain('x-show="vatTaka > 0"')
+        expect(row).toContain('x-text="bsSigned(vatTaka)"')
+        expect(row).not.toMatch(/@click|<button|is-tap/)
+
+        const c = counter(false)
+        c.lines = [line(1, 1, '500')]
+        expect(c.vatTaka > 0).toBe(false)
+        c.lines = [{ ...line(1, 1, '500'), vat: 15 }]
+        expect(c.vatTaka > 0).toBe(true)
+        expect(c.bsSigned(c.vatTaka)).toBe('+৳' + '75.00')
     })
 })
