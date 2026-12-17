@@ -10,6 +10,7 @@ use App\Modules\Accounts\Services\MoneyAccountRule;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Commerce\Couriers\Courier;
+use App\Modules\Commerce\Couriers\OwnRiders;
 use App\Modules\Commerce\Couriers\Pathao;
 use App\Modules\Commerce\Couriers\Redx;
 use App\Modules\Commerce\Couriers\Steadfast;
@@ -55,6 +56,8 @@ final class Shipments
             'pathao' => app(Pathao::class),
             'steadfast' => app(Steadfast::class),
             'redx' => app(Redx::class),
+            // ⭐ D7 — নিজের রাইডার
+            'own' => app(OwnRiders::class),
             default => throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.no_courier')]),
         };
     }

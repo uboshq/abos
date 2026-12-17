@@ -119,7 +119,7 @@ final class OrderController implements HasMiddleware
             'payments' => OnlinePayment::query()->with('refunds')->where('online_order_id', $order->id)->latest('id')->get(),
             // ⭐ D4 — কুরিয়ারের পার্সেল, বুক করার কুরিয়ার আর জোন (অর্ডারের এলাকা থেকে আন্দাজ করা জোন আগে বাছা)
             'shipments' => Shipment::query()->with('events')->where('online_order_id', $order->id)->latest('id')->get(),
-            'couriers' => CourierAccount::query()->where('is_active', true)->orderBy('courier')->get(),
+            'couriers' => CourierAccount::query()->where('is_active', true)->whereIn('courier', CourierAccount::OUTSIDE)->orderBy('courier')->get(),
             'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(),
             'guessedZone' => DeliveryZone::forArea($order->ship_area),
             // ⭐ D5ক — ফেরতের অনুরোধ আর আর কত চাওয়া যায়

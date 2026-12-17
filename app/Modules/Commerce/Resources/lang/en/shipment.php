@@ -13,6 +13,7 @@ return [
         'pathao' => 'Pathao',
         'steadfast' => 'Steadfast',
         'redx' => 'RedX',
+        'own' => 'Own riders',
     ],
     'field' => [
         'client_id' => 'Client ID',

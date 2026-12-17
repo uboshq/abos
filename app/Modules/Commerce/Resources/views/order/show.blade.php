@@ -100,6 +100,11 @@
                         <dd class="col-span-2">{{ $order->ship_phone ?: '—' }}</dd>
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.ship_address') }}</dt>
                         <dd class="col-span-2">{{ $order->ship_address }}{{ $order->ship_area ? ', '.$order->ship_area : '' }}</dd>
+                        @if ($order->hub_id)
+                            {{-- ⭐ D7 — হাবের অর্ডার --}}
+                            <dt class="text-(--color-ink-muted)">{{ __('commerce::quick.hub') }}</dt>
+                            <dd class="col-span-2">{{ __('commerce::quick.order_hub', ['hub' => $order->hub?->name, 'time' => $order->promised_at?->format('H:i') ?? '—']) }}</dd>
+                        @endif
                     @else
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.pickup_branch') }}</dt>
                         <dd class="col-span-2">{{ $order->pickupBranch?->code }} · {{ $order->pickupBranch?->name_en }}</dd>

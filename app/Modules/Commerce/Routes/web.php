@@ -13,6 +13,7 @@ use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\QuickController;
 use App\Modules\Commerce\Http\Controllers\ReportController;
 use App\Modules\Commerce\Http\Controllers\ReviewController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
@@ -103,6 +104,17 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
     Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');
     Route::post('/marketplaces', [MarketplaceController::class, 'save'])->name('marketplace.save');
+    // ⭐ D7 — কুইক কমার্স: তোলার সারি, রাইডার, হাব, পাওনা (চাবি কন্ট্রোলারে)
+    Route::get('/quick', [QuickController::class, 'index'])->name('quick.index');
+    Route::post('/quick/orders/{order}/pick-start', [QuickController::class, 'pickStart'])->name('quick.pick_start');
+    Route::post('/quick/orders/{order}/pick-done', [QuickController::class, 'pickDone'])->name('quick.pick_done');
+    Route::post('/quick/orders/{order}/dispatch', [QuickController::class, 'dispatch'])->name('quick.dispatch');
+    Route::post('/quick/runs/{run}/step', [QuickController::class, 'step'])->name('quick.step');
+    Route::get('/quick/setup', [QuickController::class, 'setup'])->name('quick.setup');
+    Route::post('/quick/hubs/{hub?}', [QuickController::class, 'saveHub'])->name('quick.hub.save');
+    Route::post('/quick/riders/{rider?}', [QuickController::class, 'saveRider'])->name('quick.rider.save');
+    Route::get('/quick/pay', [QuickController::class, 'pay'])->name('quick.pay');
+    Route::post('/quick/riders/{rider}/settle', [QuickController::class, 'settle'])->name('quick.settle');
     // ⭐ D6ঙ — রিপোর্ট আর লাইভ ভিউ
     Route::get('/reports', [ReportController::class, 'index'])->name('report.index');
     // ⭐ D6ক — রিভিউয়ের সারি

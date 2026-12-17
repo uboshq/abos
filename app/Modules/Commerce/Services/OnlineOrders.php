@@ -123,12 +123,15 @@ final class OnlineOrders
             }
         }
 
-        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
+        // ⭐ D7 — এলাকা কোনো খোলা হাবের হলে সেই হাবের গুদাম আগে; মাল না থাকলে আগের মতো অন্য গুদাম, তখন হাব নয়
+        $hub = $fulfilment === Fulfilment::DELIVERY ? app(QuickCommerce::class)->hubFor($shop, $data['ship_area'] ?? null) : null;
+        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines, $hub?->warehouse_id);
+        $hub = $hub !== null && (int) $hub->warehouse_id === (int) $warehouse->id ? $hub : null;
 
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
         $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $trade) {
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
@@ -151,6 +154,8 @@ final class OnlineOrders
                 'sales_order_id' => $order->id,
                 'customer_id' => (int) $data['customer_id'],
                 'warehouse_id' => $warehouse->id,
+                'hub_id' => $hub?->id,
+                'promised_at' => $hub !== null ? now()->addMinutes($hub->promise_minutes) : null,
                 'fulfilment' => $fulfilment,
                 'channel' => in_array($data['channel'] ?? 'manual', ['web', 'marketplace'], true) ? $data['channel'] : 'manual',
                 // ⭐ D6গ — কোথা থেকে এল (কেবল চেনা নাম) আর বিজ্ঞাপনের ক্লিকের চিহ্ন
@@ -233,11 +238,14 @@ final class OnlineOrders
      * @param  array<int, Product>  $products
      * @param  array<int, string>  $lines
      */
-    public function pickWarehouse(Storefront $shop, array $products, array $lines): Warehouse
+    public function pickWarehouse(Storefront $shop, array $products, array $lines, ?int $first = null): Warehouse
     {
         $ids = $shop->warehouses()->orderBy('id')->pluck('warehouse_id')->all();
+        // ⭐ D7 — হাবের গুদাম আগে (দোকানের গুদামের তালিকায় থাকলে তবেই)
+        $warehouses = Warehouse::query()->whereIn('id', $ids)->orderBy('id')->get()
+            ->sortBy(fn (Warehouse $w) => $first !== null && (int) $w->id === $first ? 0 : 1, SORT_REGULAR)->values();
 
-        foreach (Warehouse::query()->whereIn('id', $ids)->orderBy('id')->get() as $warehouse) {
+        foreach ($warehouses as $warehouse) {
             $fits = true;
 
             foreach ($lines as $productId => $qty) {

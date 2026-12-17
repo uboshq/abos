@@ -31,7 +31,10 @@
                         <x-ui.field name="credentials[{{ $field }}]" error-key="credentials.{{ $field }}" type="password" autocomplete="off"
                                     :label="__('commerce::shipment.field.'.$field)" :hint="$row !== null ? __('commerce::payment.keep_hint') : null" />
                     @endforeach
-                    @if ($row !== null)
+                    @if ($courier === 'own')
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::quick.own_courier_note') }}</p>
+                    @endif
+                    @if ($row !== null && $courier !== 'own')
                         <div class="space-y-1 text-xs">
                             <p class="text-(--color-ink-muted)">{{ __('commerce::shipment.hook_url') }}</p>
                             <p class="font-mono break-all">{{ route('api.commerce.courier.hook', [$courier, $row->hook_token]) }}</p>
@@ -41,9 +44,11 @@
                         </div>
                     @endif
                     <div class="flex flex-wrap gap-4 text-sm">
-                        <label class="flex items-center gap-2"><input type="checkbox" name="sandbox" value="1" class="size-4" @checked($row?->sandbox ?? true)> {{ __('commerce::payment.sandbox') }}</label>
+                        @if ($courier !== 'own')
+                            <label class="flex items-center gap-2"><input type="checkbox" name="sandbox" value="1" class="size-4" @checked($row?->sandbox ?? true)> {{ __('commerce::payment.sandbox') }}</label>
+                        @endif
                         <label class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" class="size-4" @checked($row?->is_active ?? true)> {{ __('commerce::payment.on') }}</label>
-                        @if ($row !== null)
+                        @if ($row !== null && $courier !== 'own')
                             <label class="flex items-center gap-2"><input type="checkbox" name="new_hook" value="1" class="size-4"> {{ __('commerce::shipment.new_hook') }}</label>
                         @endif
                     </div>
@@ -56,7 +61,7 @@
             <h2 class="text-sm font-semibold">{{ __('commerce::shipment.zones') }}</h2>
             <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::shipment.zones_note') }}</p>
 
-            @php($courierOptions = collect(\App\Modules\Commerce\Models\CourierAccount::COURIERS)->mapWithKeys(fn ($c) => [$c => __('commerce::shipment.courier.'.$c)])->all())
+            @php($courierOptions = collect(\App\Modules\Commerce\Models\CourierAccount::OUTSIDE)->mapWithKeys(fn ($c) => [$c => __('commerce::shipment.courier.'.$c)])->all())
 
             @foreach ($zones as $zone)
                 <form method="POST" action="{{ route('commerce.zone.update', $zone) }}" class="grid gap-3 border-t border-(--color-border) pt-3 sm:grid-cols-3 lg:grid-cols-6">

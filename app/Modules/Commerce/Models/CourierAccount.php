@@ -27,13 +27,18 @@ class CourierAccount extends Model
     use BelongsToCompany;
     use IsAudited;
 
-    public const COURIERS = ['pathao', 'steadfast', 'redx'];
+    /** ⭐ D7 — own = নিজের রাইডার (চাবি নেই, ধাপ [[RiderRun]] থেকে) */
+    public const COURIERS = ['pathao', 'steadfast', 'redx', 'own'];
+
+    /** ⓘ বাইরের সার্ভার আছে এমন কুরিয়ার — অঞ্চল (জোন) আর অর্ডারের পাতার বুকিং এগুলোতেই */
+    public const OUTSIDE = ['pathao', 'steadfast', 'redx'];
 
     /** ⓘ প্রতিটা কুরিয়ারের কোন কোন চাবি লাগে — ফর্ম আর যাচাই এখান থেকে */
     public const FIELDS = [
         'pathao' => ['client_id', 'client_secret', 'username', 'password', 'store_id', 'webhook_secret'],
         'steadfast' => ['api_key', 'secret_key'],
         'redx' => ['access_token'],
+        'own' => [],
     ];
 
     protected $table = 'commerce_couriers';

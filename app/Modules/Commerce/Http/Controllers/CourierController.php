@@ -90,7 +90,7 @@ final class CourierController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:80', Rule::unique('commerce_delivery_zones', 'name')
                 ->where('company_id', CompanyContext::id())->ignore($zone?->id)],
             'areas' => ['required', 'string', 'max:4000'],
-            'courier' => ['nullable', Rule::in(CourierAccount::COURIERS)],
+            'courier' => ['nullable', Rule::in(CourierAccount::OUTSIDE)],
             'city_ref' => ['nullable', 'integer', 'min:1'],
             'zone_ref' => ['nullable', 'integer', 'min:1'],
             'area_ref' => ['nullable', 'integer', 'min:1'],
