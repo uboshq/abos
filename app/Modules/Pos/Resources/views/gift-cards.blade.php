@@ -125,5 +125,6 @@
                 </table>
             @endif
         </section>
+        <x-ui.pager :rows="$cards" />
     </div>
 </x-layouts.app>

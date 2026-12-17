@@ -51,7 +51,7 @@ final class WastageBook
         return DB::transaction(function () use ($product, $reason, $warehouse, $qty, $date, $data, $by): Wastage {
             $row = Wastage::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => RestaurantBranch::required(),
                 'trx_date' => $date, 'product_id' => $product->id, 'qty' => $qty, 'cause' => $data['cause'], 'reason_code_id' => $reason->id,
-                'warehouse_id' => $warehouse->id, 'cost' => '0', 'order_line_id' => $data['order_line_id'] ?? null,
+                'warehouse_id' => $warehouse->id, 'cost' => '0', 'by_recipe' => false, 'order_line_id' => $data['order_line_id'] ?? null,
                 'note' => $data['note'] ?? null, 'created_by' => $by->id]);
             $row->forceFill(['waste_no' => 'WST-'.str_pad((string) $row->id, 6, '0', STR_PAD_LEFT)])->save();
 
