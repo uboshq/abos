@@ -31,6 +31,8 @@ return [
     'contract_code' => 'Service contract service product code',
     'sms_visit_reminder' => 'SMS three days before maintenance',
     'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
+    'review_url' => 'Online review link sent after feedback (Google/Facebook, https://…) — empty = off',
+    'review_min_score' => 'Send the review link from this many stars up (1 = everyone; Google forbids asking only happy customers)',
     'data_consent' => 'Ask about the data (backup / may be lost) at drop-off — required',
     'sms_booking_reminder' => 'SMS the customer the day before their online request date',
     'incentive_percent' => 'Technician incentive — % of labour on delivered, billed jobs (0 = off)',

@@ -101,6 +101,10 @@
             </form>
         @else
             <p class="mt-4 text-sm text-(--color-ink-muted)">{{ __('service::field.track_rated', ['score' => $job->csat_score]) }}</p>
+            {{-- ⭐ ফাঁক ৪৭ — রিভিউর লিংক --}}
+            @if ($reviewUrl = app(\App\Modules\Service\Services\ReviewAsk::class)->linkFor($job))
+                <a href="{{ $reviewUrl }}" target="_blank" rel="noopener" data-track-review class="mt-2 inline-flex min-h-(--spacing-touch) items-center font-medium text-(--color-link) hover:underline">{{ __('service::field.track_review') }}</a>
+            @endif
         @endif
     @endif
 </x-auth.plain>

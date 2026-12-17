@@ -177,6 +177,9 @@ return [
         // ⭐ ফাঁক ৩৩ — টেকনিশিয়ানের প্রণোদনা: হাতে দেওয়া, বিল হওয়া কাজের মজুরির কত % (০ = দেখানো হয় শুধু মজুরি)
         // ⭐ ফাঁক ৪১ — অনলাইন অনুরোধের আগের দিন গ্রাহককে SMS
         // ⭐ ফাঁক ৪৩ — জমার সময় ডেটার কথা জিজ্ঞেস করা বাধ্যতামূলক
+        // ⭐ ফাঁক ৪৭ — মতামতের পরে অনলাইন রিভিউর লিংক (খালি = বন্ধ); কত তারা থেকে (Google-এর নিয়মে ডিফল্ট ১ = সবাই)
+        ['key' => 'service.review_url', 'label' => 'service::settings.review_url', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.review_min_score', 'label' => 'service::settings.review_min_score', 'type' => 'integer', 'default' => 1, 'group' => 'service'],
         ['key' => 'service.data_consent', 'label' => 'service::settings.data_consent', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.sms.booking_reminder', 'label' => 'service::settings.sms_booking_reminder', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.incentive_percent', 'label' => 'service::settings.incentive_percent', 'type' => 'integer', 'default' => 0, 'group' => 'service'],

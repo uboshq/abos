@@ -11,6 +11,7 @@ return [
     'thanks' => ':company: thank you for collecting job :no. Tell us how we did: :link',
     'visit_due' => ':company: contract :no — your device maintenance is due on :date. Call us to fix a time.',
     'stage' => ':company: job :no — your :device is now: :stage. :link',
+    'review_ask' => ':company: thank you :name! A short review would mean a lot: :link',
     'whatsapp_status' => ':company: :name, your :device (:no) is now — :state. Details: :link',
     'booking_tomorrow' => ':company: :name, your repair visit is tomorrow :slot. Change or cancel: :link',
     'booking_received' => ':company: thank you :name, we got your repair request. We will call you soon. Change or cancel: :link',
