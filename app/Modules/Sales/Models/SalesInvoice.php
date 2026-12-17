@@ -75,6 +75,8 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
          * করতে হত।
          */
         'parked_at',
+        // ⭐ রাখা বিলের পিসের নম্বর ([[PosService::heldOn()]], নমুনা v2 অমিল ৩৬)
+        'parked_serials',
         'to_counter_at',
         'to_counter_by',
         'manual_no',
@@ -124,6 +126,7 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
             'due_on' => 'date',
             'cancelled_at' => 'datetime',
             'parked_at' => 'datetime',
+            'parked_serials' => 'array',
             'to_counter_at' => 'datetime',
             'counter_draft' => 'array',
             'counter_screen' => 'array',

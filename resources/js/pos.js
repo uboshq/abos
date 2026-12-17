@@ -3500,7 +3500,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         pieceTagClass(piece) {
-            return piece.sellable ? 'is-ok' : (piece.status === 'in_qc' ? 'is-warn' : 'is-bad');
+            // ⓘ হলুদ: QC বাকি, বা অন্য রাখা বিলে (নমুনা v2 অমিল ৩৬); লাল: মেরামত ইত্যাদি
+            return piece.sellable ? 'is-ok' : (piece.status === 'in_qc' || piece.held_on ? 'is-warn' : 'is-bad');
         },
 
         pieceRowClass(piece) {

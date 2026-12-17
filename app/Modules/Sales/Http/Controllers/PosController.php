@@ -1026,6 +1026,9 @@ class PosController extends Controller implements HasMiddleware
              */
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ বাছা পিস — রাখা বিল মনে রাখে, অন্য কাউন্টারে "অন্য বিলে রাখা" ([[PosService::heldOn()]], নমুনা v2 অমিল ৩৬)
+            'lines.*.serials' => ['nullable', 'array', 'max:500'],
+            'lines.*.serials.*' => ['string', 'max:64'],
             // ⭐ কাউন্টারে পাঠান — রাখা বিলই, কেবল কে আর কখন পাঠালেন ([[CounterFeatures]] `to_counter`, ১৮ ডিসেম্বর ২০২৬)
             'to_counter' => ['nullable', 'boolean'],
         ]);
@@ -1494,7 +1497,10 @@ class PosController extends Controller implements HasMiddleware
             ->limit(200)
             ->get();
 
-        return response()->json($pieces->map(fn (SerialNumber $piece) => $this->pieceFacts($piece))->values());
+        // ⭐ রাখা বিলের পিস — হলুদ "অন্য বিলে রাখা (#বিল)", বেচা যায় না (নমুনা v2 অমিল ৩৬)
+        $held = $this->pos->heldOn($pieces->map(fn (SerialNumber $p) => (string) $p->serial_no)->all());
+
+        return response()->json($pieces->map(fn (SerialNumber $piece) => $this->pieceFacts($piece, $held[mb_strtoupper((string) $piece->serial_no)] ?? null))->values());
     }
 
     /**
@@ -1638,9 +1644,10 @@ class PosController extends Controller implements HasMiddleware
     /**
      * একটা পিস পর্দার জন্য — বিলে যায় `number` (খাতার সিরিয়াল; সার্ভার যেকোনো নম্বরেই মেলায়), দেখায় IMEI-১/২।
      *
-     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string, used: bool, grade: ?string, price: ?string, warranty_days: ?int}
+     * @param  string|null  $heldOn  যে রাখা বিলে পিসটা আছে ([[PosService::heldOn()]])
+     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string, used: bool, grade: ?string, price: ?string, warranty_days: ?int, held_on: ?string}
      */
-    private function pieceFacts(SerialNumber $piece): array
+    private function pieceFacts(SerialNumber $piece, ?string $heldOn = null): array
     {
         $ids = $piece->identifiers->pluck('value', 'kind');
 
@@ -1651,8 +1658,9 @@ class PosController extends Controller implements HasMiddleware
             'received' => $piece->received_on?->format('d-m-Y'),
             'days' => $piece->received_on === null ? null : (int) $piece->received_on->diffInDays(now()->startOfDay()),
             'status' => (string) $piece->status,
-            'sellable' => $piece->status === SerialNumber::IN_STOCK,
-            'label' => __('inventory::status.serial_'.$piece->status),
+            'sellable' => $piece->status === SerialNumber::IN_STOCK && $heldOn === null,
+            'label' => $heldOn !== null ? __('sales::counter.piece_held_on', ['no' => $heldOn]) : __('inventory::status.serial_'.$piece->status),
+            'held_on' => $heldOn,
             // ⭐ পুরনো যন্ত্র — গ্রেড, নিজের দাম, দোকানের ওয়ারেন্টি (দিন); কাউন্টার ঐ দামেই আলাদা সারিতে বসায় (POS তালিকার ৬)
             'used' => $piece->item_condition === SerialNumber::USED,
             'grade' => $piece->item_condition === SerialNumber::USED ? $piece->grade?->name() : null,

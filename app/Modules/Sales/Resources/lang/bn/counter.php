@@ -703,6 +703,7 @@ return [
     'emi_on_card' => 'কার্ডে',
     'emi_picked' => 'EMI বাছা',
     'emi_line_tag' => 'ব্যাংক কিস্তি · :months মাস',
+    'piece_held_on' => 'অন্য বিলে রাখা (#:no)',
     'tenders_how' => 'পরিশোধ কীভাবে',
     'psplit_total' => 'মোট',
     'mfs_note' => '<b>MFS বাছলে</b> গ্রাহকের পর্দায় টাকাসহ QR — টাকা এলে বিল নিজেই পোস্ট হয়।',
