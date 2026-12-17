@@ -4248,6 +4248,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         ptsMsg: '',
 
         get ptsOk() {
+            // ⓘ কোডের সুইচ বন্ধ (শুরুতে তাই) — ক্যাশিয়ার নিজেই ভাঙান
+            if (! this.features.points_otp) return true;
+
             return this.ptsFor !== '' && this.ptsFor === String(this.custId || '');
         },
 

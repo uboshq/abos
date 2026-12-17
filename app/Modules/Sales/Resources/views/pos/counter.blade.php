@@ -36,7 +36,7 @@
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
-             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js($features ?? []),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on()]),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
              doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),

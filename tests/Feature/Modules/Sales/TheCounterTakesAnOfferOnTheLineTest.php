@@ -202,6 +202,7 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
      */
     public function test_points_need_the_code_sent_to_the_customers_own_mobile(): void
     {
+        app(SettingsService::class)->set('sales.points_otp', true);
         $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-OTP', BenefitKind::POINTS, '50');
         $customer = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
         $customer->forceFill(['phone' => '01711000111', 'email' => null])->save();

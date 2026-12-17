@@ -54,14 +54,7 @@
                     <span class="pos-top-ybname" title="{{ $u?->name }}">{{ $u?->name }}</span>
                 </label>
             @endif
-            {{-- ⭐ বিল কোথা থেকে — দোকানে এসে · ফোনে · অনলাইনে · হোয়াটসঅ্যাপে (অ্যাপোলোর Tracking Ref, ১৮ ডিসেম্বর ২০২৬) --}}
-            <label data-pos-source><small>{{ __('sales::counter.src_label') }}</small>
-                <select name="extra[source]" form="pos-billform" x-model="billSource" aria-label="{{ __('sales::counter.src_label') }}">
-                    @foreach (\App\Modules\Sales\Models\InvoiceExtra::SOURCES as $src)
-                        <option value="{{ $src }}">{{ __('sales::counter.src_'.$src) }}</option>
-                    @endforeach
-                </select>
-            </label>
+            {{-- ⓘ "বিল কোথা থেকে" এখন নিচের চিকন সারিতে — হলুদ বক্স কেবল বিক্রয়কর্মী আর বিক্রির ধরন (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
             <label><small>{{ __('sales::counter.top_kind') }}</small>
                 {{-- ⭐ বদল আর পুরনো কেনা এই ঘর থেকেই (মালিক, ১৭ ডিসেম্বর ২০২৬) — আলাদা কাউন্টার নয় --}}
                 <select data-pos-sale-kind aria-label="{{ __('sales::counter.top_kind') }}" x-model="mode">
@@ -163,6 +156,14 @@
                     </span>
                     <span class="pos-top-chip is-offer">{{ __('sales::counter.top_offer_on') }}</span>
                 </span>
+                {{-- ⭐ বিল কোথা থেকে — অফার চালুর পরে, কোম্পানির বিলের আগে (মালিক, ১৯ ডিসেম্বর ২০২৬); ডিফল্ট "দোকানে এসে" --}}
+                <label class="pos-top-src" data-pos-source><span>{{ __('sales::counter.src_label') }}:</span>
+                    <select name="extra[source]" form="pos-billform" x-model="billSource" aria-label="{{ __('sales::counter.src_label') }}">
+                        @foreach (\App\Modules\Sales\Models\InvoiceExtra::SOURCES as $src)
+                            <option value="{{ $src }}">{{ __('sales::counter.src_'.$src) }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 {{-- ⭐ কোম্পানির বিল — টপ বারের নিচের সারির ডানে, নমুনার "Others/Corporate Billing"-এর জায়গায় (মালিক, ১৮ ডিসেম্বর ২০২৬, অ্যাপোলোর ছবি); বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-cbill pos-top-cbwrap" x-show="features.company_bill" x-cloak data-pos-cbill @click.outside="cb.open = false">
                     <button type="button" class="pos-cbtn" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">
