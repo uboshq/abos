@@ -52,7 +52,7 @@
                         <td class="text-right tabular-nums">{{ $n['skipped'] ?? 0 }}</td>
                         <td class="text-right tabular-nums">{{ $n['failed'] ?? 0 }}</td>
                         <td>
-                            <x-ui.badge :tone="$r->is_active ? 'success' : 'neutral'">{{ __($r->is_active ? 'crm::workflow.on' : 'crm::workflow.off') }}</x-ui.badge>
+                            <x-ui.badge :tone="$r->is_active ? 'success' : 'draft'">{{ __($r->is_active ? 'crm::workflow.on' : 'crm::workflow.off') }}</x-ui.badge>
                             @if ($canManage)
                                 <form method="POST" action="{{ route('crm.workflow.toggle', $r->id) }}" class="inline">
                                     @csrf
@@ -87,7 +87,7 @@
                         <td>{{ $names[$run->workflow_id] ?? '-' }}</td>
                         <td>{{ $run->subject_type }} #{{ $run->subject_id }}</td>
                         <td>
-                            <x-ui.badge :tone="match ($run->status) { 'done' => 'success', 'failed' => 'danger', default => 'neutral' }">{{ __('crm::workflow.' . $run->status) }}</x-ui.badge>
+                            <x-ui.badge :tone="match ($run->status) { 'done' => 'success', 'failed' => 'danger', default => 'draft' }">{{ __('crm::workflow.' . $run->status) }}</x-ui.badge>
                         </td>
                         <td class="text-xs">{{ \Illuminate\Support\Str::limit(json_encode($run->detail, JSON_UNESCAPED_UNICODE), 160) }}</td>
                     </tr>

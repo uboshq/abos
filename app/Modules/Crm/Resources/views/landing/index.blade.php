@@ -49,7 +49,7 @@
                                     <x-ui.button type="submit" tone="secondary">{{ __('crm::landing.close') }}</x-ui.button>
                                 </form>
                             @elseif (! $p->is_active)
-                                <x-ui.badge tone="neutral">{{ __('crm::landing.closed') }}</x-ui.badge>
+                                <x-ui.badge tone="draft">{{ __('crm::landing.closed') }}</x-ui.badge>
                             @endif
                         </td>
                     </tr>

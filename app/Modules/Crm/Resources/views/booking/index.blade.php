@@ -48,7 +48,7 @@
                                     <x-ui.button type="submit" tone="secondary">{{ __('crm::booking.close') }}</x-ui.button>
                                 </form>
                             @else
-                                <x-ui.badge tone="neutral">{{ __('crm::booking.closed') }}</x-ui.badge>
+                                <x-ui.badge tone="draft">{{ __('crm::booking.closed') }}</x-ui.badge>
                             @endif
                         </td>
                     </tr>
