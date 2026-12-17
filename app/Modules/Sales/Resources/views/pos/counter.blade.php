@@ -100,6 +100,7 @@
          @keydown.window.alt.o.prevent="originKey()"
          @keydown.window.alt.p.prevent="priceListKey()"
          @keydown.window.alt.k.prevent="photoKey()"
+         @keydown.window.alt.q.prevent="toCounterKey()"
          @keydown.window.alt.n.prevent="focusTradeCheck('neir')"
          @keydown.window.alt.l.prevent="buyLedgerKey()"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
@@ -581,6 +582,7 @@
                 <button type="button" class="pos-kb" @click="focusDiscount()" :disabled="lines.length === 0">{{ __('sales::counter.k_discount') }}<kbd>F4</kbd></button>
             @endif
             <button type="button" class="pos-kb" @click="$press($refs.hold)" :disabled="lines.length === 0">{{ __('sales::counter.k_hold') }}<kbd>F5</kbd></button>
+            <button type="button" class="pos-kb" x-show="features.to_counter" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
             <button type="button" class="pos-kb" @click="toggleHeld()">
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
@@ -679,8 +681,10 @@
                 @forelse ($parked as $bill)
                     <form method="POST" action="{{ route('sales.pos.resume', ['invoice' => $bill->id, ...$stay]) }}">
                         @csrf
-                        <button type="submit" class="pos-held tabular-nums">
-                            <b>{{ $bill->no }}</b><span>{{ $bill->lines }} · ৳{{ Money::format($bill->total) }} · {{ $bill->since }}</span>
+                        <button type="submit" class="pos-held tabular-nums @if ($bill->to_counter) is-tc @endif">
+                            <b>{{ $bill->no }}</b>
+                            @if ($bill->to_counter)<span class="pos-tag is-tc">{{ __('sales::counter.tc_tag') }}{{ $bill->by !== '' ? ' · '.$bill->by : '' }}</span>@endif
+                            <span>{{ $bill->lines }} · ৳{{ Money::format($bill->total) }} · {{ $bill->since }}</span>
                         </button>
                     </form>
                 @empty

@@ -75,6 +75,8 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
          * করতে হত।
          */
         'parked_at',
+        'to_counter_at',
+        'to_counter_by',
 
         /*
          * ⭐ কাউন্টারের "খসড়া রাখুন" — পর্দাটা হুবহু, যাতে একই পর্দায় ফিরে
@@ -121,6 +123,7 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
             'due_on' => 'date',
             'cancelled_at' => 'datetime',
             'parked_at' => 'datetime',
+            'to_counter_at' => 'datetime',
             'counter_draft' => 'array',
             'counter_screen' => 'array',
             'counter_source_id' => 'integer',

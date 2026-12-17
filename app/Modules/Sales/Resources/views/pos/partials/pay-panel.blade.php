@@ -303,6 +303,8 @@
                 </button>
                 {{-- ⚠️ "বিল রাখুন" জমা-বোতাম "পরিশোধ"-এর **পরে** — ঘরে Enter চাপলে ব্রাউজার প্রথম জমা-বোতামটা চাপে, আগে থাকলে বিল নীরবে রাখা হয়ে যেত --}}
                 <button type="submit" formaction="{{ route('sales.pos.park', $stay) }}" x-ref="hold" class="sr-only" tabindex="-1">{{ __('sales::counter.k_hold') }}</button>
+                {{-- ⭐ কাউন্টারে পাঠান — রাখা বিলই, সাথে কে পাঠালেন (Alt+Q) --}}
+                <button type="submit" name="to_counter" value="1" formaction="{{ route('sales.pos.park', $stay) }}" x-ref="toCounter" class="sr-only" tabindex="-1">{{ __('sales::counter.tc_btn') }}</button>
                 {{-- ⭐ পুরনো কেনা — ডানে কেবল ক্রেতাকে কত দিতে হবে আর কেনার বোতাম (বাকি সব লুকানো, pos.css) --}}
                 @if ($trade)
                     {{-- ⭐ পুরনো কেনার ডানের কলাম — নমুনা s4-এর হুবহু: দর, চাইলেন/ঠিক হলো, অনুমোদন, টাকার পথ, বিক্রেতাকে দিন (১৮ ডিসেম্বর ২০২৬) --}}

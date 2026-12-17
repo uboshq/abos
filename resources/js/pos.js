@@ -1413,6 +1413,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.cb.on ? String(this.cb.name) + (this.cb.ref ? ' · ' + this.cb.ref : '') : '';
         },
 
+        /** ⭐ Alt+Q — কাউন্টারে পাঠান (রাখা বিল + কে পাঠালেন); সুইচ বন্ধ বা বিল খালি হলে কিছু না */
+        toCounterKey() {
+            if (! this.features.to_counter || this.lines.length === 0 || ! this.$refs.toCounter) return;
+
+            this.$press(this.$refs.toCounter);
+        },
+
         oosWhere(o) {
             const list = (o.elsewhere || []).map((r) => r.branch + ' ' + r.qty);
 

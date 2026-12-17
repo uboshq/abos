@@ -646,4 +646,8 @@ return [
     'cb_need_name' => 'Write the name of the person who took the goods',
     'cb_need_share' => 'Write how much the company pays',
     'cb_off' => 'Company billing is off for this branch — turn it on in the control panel',
+    // ⓘ কাউন্টারে পাঠান (অ্যাপোলোর To Counter, ১৮ ডিসেম্বর ২০২৬)
+    'tc_btn' => 'Send to counter',
+    'tc_tag' => 'Sent to counter',
+    'tc_sent' => 'Bill :no sent to the cash counter — the cashier finds it under F6',
 ];

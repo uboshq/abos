@@ -963,3 +963,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-cbrow > * { flex: 1; }
 [data-pos-sale] .pos-cbrow button[aria-pressed] { min-height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
 [data-pos-sale] .pos-cbrow button[aria-pressed="true"] { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+
+/* ⭐ কাউন্টারে পাঠানো বিল — রাখা বিলের তালিকায় আগে, সবুজ চিহ্নে (১৮ ডিসেম্বর ২০২৬) */
+.pos-held.is-tc { border-color: #0f6b4f; background: #ecfdf5; }
+.pos-tag.is-tc { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }

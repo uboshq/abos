@@ -264,12 +264,15 @@ class PosController extends Controller implements HasMiddleware
              * যেটা সবচেয়ে বেশিক্ষণ ঝুলে আছে সেটাই সবচেয়ে সম্ভাব্য
              * পরিত্যক্ত, আর দিন শেষে ওটাই আগে সিদ্ধান্ত চায়।
              */
-            'parked' => $this->pos->parked()->map(fn (SalesInvoice $bill) => (object) [
+            // ⭐ কাউন্টারে পাঠানো বিল আগে — ক্যাশিয়ারের টাকা নেওয়ার অপেক্ষায় ([[CounterFeatures]] `to_counter`)
+            'parked' => $this->pos->parked()->sortBy(fn (SalesInvoice $bill) => $bill->to_counter_at === null ? 1 : 0)->values()->map(fn (SalesInvoice $bill) => (object) [
                 'id' => $bill->id,
                 'no' => $bill->document_no,
                 'since' => $bill->parked_at?->diffForHumans(),
                 'total' => (string) $bill->total,
                 'lines' => $bill->lines->count(),
+                'to_counter' => $bill->to_counter_at !== null,
+                'by' => $bill->to_counter_by !== null ? (string) (User::query()->find($bill->to_counter_by)?->name ?? '') : '',
             ]),
 
             /*
@@ -810,13 +813,22 @@ class PosController extends Controller implements HasMiddleware
              */
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ কাউন্টারে পাঠান — রাখা বিলই, কেবল কে আর কখন পাঠালেন ([[CounterFeatures]] `to_counter`, ১৮ ডিসেম্বর ২০২৬)
+            'to_counter' => ['nullable', 'boolean'],
         ]);
+
+        $toCounter = (bool) ($data['to_counter'] ?? false)
+            && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', \App\Core\Support\ViewedBranch::one());
 
         $invoice = $this->pos->park($data, $data['lines']);
 
+        if ($toCounter) {
+            $invoice->forceFill(['to_counter_at' => now(), 'to_counter_by' => $request->user()?->id])->save();
+        }
+
         return redirect()
             ->route('sales.pos.index', $this->stay())
-            ->with('saved', __('sales::message.pos_parked', ['no' => $invoice->document_no]));
+            ->with('saved', __($toCounter ? 'sales::counter.tc_sent' : 'sales::message.pos_parked', ['no' => $invoice->document_no]));
     }
 
     /**
