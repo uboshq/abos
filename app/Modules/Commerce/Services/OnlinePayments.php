@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Support\Money;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
@@ -401,7 +402,7 @@ final class OnlinePayments
             $after = bcadd((string) $fresh->refunded_amount, $amount, 4);
 
             if ($fresh->status !== PaymentStatus::PAID || bccomp($after, (string) $fresh->amount, 4) > 0) {
-                throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.refund_amount', ['left' => number_format((float) bcsub((string) $fresh->amount, (string) $fresh->refunded_amount, 4), 2)])]);
+                throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.refund_amount', ['left' => Money::format(bcsub((string) $fresh->amount, (string) $fresh->refunded_amount, 4), 2)])]);
             }
 
             $full = bccomp($after, (string) $fresh->amount, 4) === 0;
@@ -443,7 +444,7 @@ final class OnlinePayments
         $left = bcsub(bcsub((string) $payment->amount, (string) $payment->refunded_amount, 4), $waiting, 4);
 
         if ($payment->status !== PaymentStatus::PAID || bccomp($amount, '0', 4) <= 0 || bccomp($amount, $left, 4) > 0) {
-            throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.refund_amount', ['left' => number_format((float) max(0, (float) $left), 2)])]);
+            throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.refund_amount', ['left' => Money::format(bccomp(Money::of($left), '0', 4) === 1 ? $left : '0', 2)])]);
         }
     }
 

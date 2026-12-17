@@ -109,7 +109,7 @@ final class ACourierParcelPaysOnlyWhenTheCourierSaysItArrivedTest extends TestCa
         $this->assertSame('7001', $shipment->consignment_id);
         $this->assertSame(0, bccomp($due, (string) $shipment->cod_amount, 4), 'COD-এর অঙ্ক বাকি থেকে আসেনি');
         $this->assertSame(OnlineOrderStatus::HANDED_OVER, $order->fresh()?->status);
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'create_order') && (float) $r['cod_amount'] === (float) $due);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'create_order') && bccomp((string) $r['cod_amount'], (string) $due, 2) === 0);
 
         // ⛔ একই অর্ডারে দ্বিতীয় পার্সেল নয়
         $this->post(route('commerce.shipment.book', $order), ['courier_id' => $this->steadfast->id, 'weight_grams' => 700])->assertSessionHasErrors();

@@ -42,7 +42,7 @@
                                 </td>
                                 <td>
                                     @foreach ($r->lines as $l)
-                                        <span class="block">{{ $products->get($l['product_id'])?->name_en ?? '#'.$l['product_id'] }} × {{ (float) $l['qty'] }}</span>
+                                        <span class="block">{{ $products->get($l['product_id'])?->name_en ?? '#'.$l['product_id'] }} × {{ \App\Core\Support\Money::quantity($l['qty'], 4) }}</span>
                                     @endforeach
                                 </td>
                                 <td>{{ $r->reason }}@if ($r->answer)<br><span class="text-xs text-(--color-ink-muted)">{{ $r->answer }}</span>@endif</td>

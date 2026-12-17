@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
@@ -94,9 +95,9 @@ final class OrderExportController extends Controller implements HasMiddleware
                         $this->safe((string) $o->source),
                         $this->safe((string) $o->coupon_code),
                         (int) ($o->salesOrder?->lines_count ?? 0),
-                        number_format((float) $total, 2, '.', ''),
-                        number_format((float) $charge, 2, '.', ''),
-                        number_format((float) bcadd($total, $charge, 4), 2, '.', ''),
+                        Money::round($total, 2),
+                        Money::round($charge, 2),
+                        Money::round(bcadd($total, $charge, 4), 2),
                     ]);
                 }
 

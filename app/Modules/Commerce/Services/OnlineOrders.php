@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SettingsService;
+use App\Core\Support\Money;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
@@ -127,7 +128,7 @@ final class OnlineOrders
             }
 
             if (bccomp($sum, (string) $shop->trade_min_order, 4) < 0) {
-                throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => number_format((float) $shop->trade_min_order, 2)])]);
+                throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
             }
         }
 

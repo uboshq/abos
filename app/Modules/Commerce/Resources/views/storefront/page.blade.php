@@ -30,7 +30,7 @@
                                 {{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}
                             @endif
                         </span>
-                        <span class="shrink-0 tabular-nums">{{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}@if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif</span>
+                        <span class="shrink-0 tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format($line['price'], 2) }}@if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif</span>
                         @if ($line['state']->value !== 'sold_out')
                             <a href="{{ route('commerce.storefront.show', $shop->public_id).'#p-'.$product->id }}" class="shrink-0 underline">{{ __('commerce::checkout.page_buy') }}</a>
                         @endif

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\Support\Money;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
@@ -166,12 +167,12 @@ final class OrderController implements HasMiddleware
     {
         $row = app(\App\Modules\Commerce\Services\OrderGiftCards::class)->restore($orderGiftCard);
 
-        return back()->with('saved', __('commerce::payment.gift_restored_done', ['amount' => number_format((float) $row->amount, 2)]));
+        return back()->with('saved', __('commerce::payment.gift_restored_done', ['amount' => Money::format($row->amount, 2)]));
     }
 
     private function refundWord(OnlineRefund $refund): string
     {
-        $amount = number_format((float) $refund->amount, 2);
+        $amount = Money::format($refund->amount, 2);
 
         return match ($refund->status) {
             OnlineRefund::PENDING => __('commerce::payment.refund_asked', ['amount' => $amount]),

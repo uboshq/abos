@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Module\ModuleRegistry;
+use App\Core\Support\Money;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Modules\Commerce\Models\OnlineOrder;
@@ -67,7 +68,7 @@ final class OrderGiftCards
             $want = bcadd($want, '0', 2);
 
             if (bccomp($want, bcadd($due, '0', 2), 2) > 0) {
-                throw ValidationException::withMessages(['gift_card.amount' => __('commerce::payment.refuse.gift_over_due', ['due' => number_format((float) $due, 2)])]);
+                throw ValidationException::withMessages(['gift_card.amount' => __('commerce::payment.refuse.gift_over_due', ['due' => Money::format($due, 2)])]);
             }
 
             $customer = Customer::query()->findOrFail($fresh->customer_id);

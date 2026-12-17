@@ -52,7 +52,7 @@
                                     @php($was = $l?->{$col})
                                     <td>
                                         <input type="number" name="lines[{{ $i }}][{{ $col }}]" step="{{ $step }}" min="0" inputmode="decimal" aria-label="{{ __('commerce::flash.'.$col) }}"
-                                               value="{{ old('lines.'.$i.'.'.$col, $was !== null ? (float) $was : null) }}"
+                                               value="{{ old('lines.'.$i.'.'.$col, $was !== null ? rtrim(rtrim(\App\Core\Support\Money::round($was, 4), '0'), '.') : null) }}"
                                                class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
                                     </td>
                                 @endforeach

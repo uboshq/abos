@@ -31,8 +31,8 @@
                             <tr>
                                 <td>{{ $rider?->name }}<br><span class="text-xs text-(--color-ink-muted)">{{ $rider?->phone }}</span></td>
                                 <td class="text-right tabular-nums">{{ $row->drops }}</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) $row->pay, 2) }}</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) $row->cash, 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row->pay, 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row->cash, 2) }}</td>
                                 <td>
                                     @if ($rider)
                                         <form method="POST" action="{{ route('commerce.quick.settle', $rider) }}" class="flex flex-wrap items-end gap-2">
@@ -72,7 +72,7 @@
                                 <td>{{ $run->rider?->name }}</td>
                                 <td>{{ $run->order?->salesOrder?->document_no }}</td>
                                 <td>{{ $run->settled_ref }}</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) $run->pay, 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($run->pay, 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

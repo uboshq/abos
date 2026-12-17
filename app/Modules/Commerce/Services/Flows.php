@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\CustomerConsent;
+use App\Core\Support\Money;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Jobs\RunFlow;
@@ -130,7 +131,7 @@ final class Flows
         $map = [
             '{order}' => (string) $order->salesOrder?->document_no,
             '{shop}' => (string) ($order->storefront?->name_bn ?: $order->storefront?->name_en),
-            '{total}' => number_format((float) ($order->salesOrder?->total ?? 0), 2),
+            '{total}' => Money::format(($order->salesOrder?->total ?? 0), 2),
             '{name}' => (string) ($order->ship_name ?: $order->customer?->name()),
             '{area}' => (string) $order->ship_area,
             '{status}' => __('commerce::order.status.'.$order->status->value),

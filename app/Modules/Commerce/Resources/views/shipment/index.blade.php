@@ -38,9 +38,9 @@
                             <tr>
                                 <td>{{ __('commerce::shipment.courier.'.$o->courier) }}</td>
                                 <td class="text-end">{{ $o->n }}</td>
-                                <td class="text-end">{{ number_format((float) $o->collected, 2) }}</td>
-                                <td class="text-end">{{ number_format((float) $o->fees, 2) }}</td>
-                                <td class="text-end font-medium">{{ number_format((float) $o->collected - (float) $o->fees, 2) }}</td>
+                                <td class="text-end">{{ \App\Core\Support\Money::format($o->collected, 2) }}</td>
+                                <td class="text-end">{{ \App\Core\Support\Money::format($o->fees, 2) }}</td>
+                                <td class="text-end font-medium">{{ \App\Core\Support\Money::format(bcsub(\App\Core\Support\Money::of($o->collected), \App\Core\Support\Money::of($o->fees), 4), 2) }}</td>
                                 <td class="text-end">{{ $o->not_booked }}</td>
                             </tr>
                         @endforeach
@@ -83,8 +83,8 @@
                                 <td>{{ __('commerce::shipment.courier.'.$s->courier) }}</td>
                                 <td class="font-mono text-xs">{{ $s->consignment_id }}</td>
                                 <td>{{ __('commerce::shipment.status.'.$s->status->value) }}</td>
-                                <td class="text-end tabular-nums">{{ number_format((float) $s->cod_amount, 2) }}</td>
-                                <td class="text-end tabular-nums">{{ (float) $s->collected > 0 ? number_format((float) $s->collected, 2) : '' }}</td>
+                                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($s->cod_amount, 2) }}</td>
+                                <td class="text-end tabular-nums">{{ bccomp(\App\Core\Support\Money::of($s->collected), '0', 4) > 0 ? \App\Core\Support\Money::format($s->collected, 2) : '' }}</td>
                                 <td>{{ $s->cod_voucher_id ? __('commerce::payment.in_books') : ($s->books_note ?? '') }}</td>
                             </tr>
                         @endforeach

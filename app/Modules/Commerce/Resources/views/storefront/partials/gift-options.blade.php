@@ -16,7 +16,7 @@
         @if ($wrapOffer = \App\Modules\Commerce\Services\GiftOptions::wrapOffer($shop))
             <label class="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="gift_wrap" value="1" class="mt-1" @checked(old('gift_wrap'))>
-                <span>{{ __('commerce::gift.wrap', ['name' => $wrapOffer['name']]) }} <span class="tabular-nums text-(--color-ink-muted)">+ {{ $shop->currency }} {{ number_format((float) $wrapOffer['price'], 2) }}</span></span>
+                <span>{{ __('commerce::gift.wrap', ['name' => $wrapOffer['name']]) }} <span class="tabular-nums text-(--color-ink-muted)">+ {{ $shop->currency }} {{ \App\Core\Support\Money::format($wrapOffer['price'], 2) }}</span></span>
             </label>
         @endif
         @error('gift_wrap')

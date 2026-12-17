@@ -33,7 +33,7 @@
                         <tr>
                             <th scope="row">{{ __('commerce::checkout.compare.price') }}</th>
                             @foreach ($lines as $l)
-                                <td class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $l['price'], 2) }}@if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif</td>
+                                <td class="tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format($l['price'], 2) }}@if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif</td>
                             @endforeach
                         </tr>
                         <tr>

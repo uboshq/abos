@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Payments;
 
 use App\Modules\Commerce\Models\OnlinePayment;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\PaymentGateway;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +30,7 @@ final class SslCommerz implements Gateway
             $response = Http::asForm()->timeout(20)->post($this->base($account).'/gwprocess/v4/api.php', [
                 'store_id' => $account->secret('store_id'),
                 'store_passwd' => $account->secret('store_password'),
-                'total_amount' => number_format((float) $payment->amount, 2, '.', ''),
+                'total_amount' => Money::round($payment->amount, 2),
                 'currency' => $payment->currency,
                 'tran_id' => $payment->tran_id,
                 'success_url' => $urls['success'],
@@ -112,7 +113,7 @@ final class SslCommerz implements Gateway
         try {
             $answer = Http::timeout(20)->get($this->base($account).'/validator/api/merchantTransIDvalidationAPI.php', [
                 'bank_tran_id' => $bankTranId,
-                'refund_amount' => number_format((float) $amount, 2, '.', ''),
+                'refund_amount' => Money::round($amount, 2),
                 'refund_remarks' => mb_substr($reason, 0, 250),
                 'store_id' => $account->secret('store_id'),
                 'store_passwd' => $account->secret('store_password'),

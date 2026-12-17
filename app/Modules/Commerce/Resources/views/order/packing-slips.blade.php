@@ -38,7 +38,7 @@
                     @continue(bccomp($open, '0', 4) <= 0)
                     <tr>
                         <td>{{ $line->product?->code }} · {{ $line->product?->name() }}</td>
-                        <td class="n">{{ rtrim(rtrim(number_format((float) $open, 4, '.', ''), '0'), '.') }}</td>
+                        <td class="n">{{ rtrim(rtrim(\App\Core\Support\Money::round($open, 4), '0'), '.') }}</td>
                     </tr>
                 @endforeach
             </tbody>

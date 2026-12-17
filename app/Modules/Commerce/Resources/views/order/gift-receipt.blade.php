@@ -35,7 +35,7 @@
             @continue(bccomp($qty, '0', 4) <= 0)
             <tr>
                 <td>{{ $line->product?->name() }}</td>
-                <td class="q">{{ rtrim(rtrim(number_format((float) $qty, 4, '.', ''), '0'), '.') }}</td>
+                <td class="q">{{ rtrim(rtrim(\App\Core\Support\Money::round($qty, 4), '0'), '.') }}</td>
             </tr>
         @endforeach
     </tbody>

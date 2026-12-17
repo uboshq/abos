@@ -52,7 +52,7 @@
                                 <td><a href="{{ route('commerce.order.show', $o) }}" class="underline">{{ $o->salesOrder?->document_no }}</a><br><span class="text-xs text-(--color-ink-muted)">{{ $o->hub?->name }}</span></td>
                                 <td class="text-sm">
                                     @foreach ($o->salesOrder?->lines ?? [] as $l)
-                                        <span class="block">{{ rtrim(rtrim(number_format((float) $l->ordered_qty, 4, '.', ''), '0'), '.') }} × {{ $l->product?->name_en }}</span>
+                                        <span class="block">{{ rtrim(rtrim(\App\Core\Support\Money::round($l->ordered_qty, 4), '0'), '.') }} × {{ $l->product?->name_en }}</span>
                                     @endforeach
                                 </td>
                                 <td>{{ $o->ship_area }}</td>
@@ -105,7 +105,7 @@
                                 <td>{{ $run->rider?->name }}<br><span class="text-xs text-(--color-ink-muted)">{{ $run->rider?->phone }}</span></td>
                                 <td><a href="{{ route('commerce.order.show', $run->online_order_id) }}" class="underline">{{ $run->order?->salesOrder?->document_no }}</a><br><span class="text-xs text-(--color-ink-muted)">{{ $run->order?->ship_area }}</span></td>
                                 <td class="tabular-nums">{{ $run->order?->promised_at?->format('H:i') ?? '—' }}</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) ($run->shipment?->cod_amount ?? 0), 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format(($run->shipment?->cod_amount ?? 0), 2) }}</td>
                                 <td>{{ __('commerce::quick.run_status.'.$run->status) }}</td>
                                 @if ($canAct)
                                     <td>

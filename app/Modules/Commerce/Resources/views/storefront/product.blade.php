@@ -18,7 +18,7 @@
         'aggregateRating' => $summary ? ['@type' => 'AggregateRating', 'ratingValue' => round($summary['avg'], 1), 'reviewCount' => $summary['count']] : null,
         'offers' => [
             '@type' => 'Offer',
-            'price' => number_format((float) $line['price'], 2, '.', ''),
+            'price' => \App\Core\Support\Money::round($line['price'], 2),
             'priceCurrency' => $shop->currency,
             'availability' => $line['state']->value === 'sold_out' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
             'url' => route('commerce.storefront.product', [$shop->public_id, $page->slug]),
@@ -50,7 +50,7 @@
             <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-sm underline">{{ __('commerce::review.line', ['avg' => number_format($summary['avg'], 1), 'n' => $summary['count']]) }}</a>
         @endif
         <p class="text-lg tabular-nums">
-            {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
+            {{ $shop->currency }} {{ \App\Core\Support\Money::format($line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
             @if ($line['state']->value === 'low')
                 · <span class="text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
             @elseif ($line['state']->value === 'sold_out')
@@ -70,7 +70,7 @@
                 <ul class="flex flex-wrap gap-2">
                     @foreach ($options as $o)
                         @php($oName = filled($o['product']->variant_label) ? $o['product']->variant_label : (app()->getLocale() === 'bn' && filled($o['product']->name_bn) ? $o['product']->name_bn : $o['product']->name_en))
-                        @php($oNote = $shop->currency.' '.number_format((float) $o['price'], 2).($o['state']->value === 'sold_out' ? ' · '.__('commerce::checkout.sold_out') : ''))
+                        @php($oNote = $shop->currency.' '.\App\Core\Support\Money::format($o['price'], 2).($o['state']->value === 'sold_out' ? ' · '.__('commerce::checkout.sold_out') : ''))
                         <li>
                             @if ((int) $o['product']->id === (int) $product->id)
                                 <span aria-current="true" class="inline-block rounded-(--radius-field) border-2 border-(--color-border) px-2 py-1 font-semibold">{{ $oName }} <span class="text-xs tabular-nums">{{ $oNote }}</span></span>
@@ -127,7 +127,7 @@
                                 {{ $tName }}
                             @endif
                         </span>
-                        <span class="shrink-0 tabular-nums">{{ $shop->currency }} {{ number_format((float) $t['price'], 2) }}</span>
+                        <span class="shrink-0 tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format($t['price'], 2) }}</span>
                         <a href="{{ route('commerce.storefront.show', $shop->public_id).'#p-'.$t['product']->id }}" class="shrink-0 underline">{{ __('commerce::checkout.page_buy') }}</a>
                     </li>
                 @endforeach

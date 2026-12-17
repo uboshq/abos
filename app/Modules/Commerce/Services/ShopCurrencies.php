@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SettingsService;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\MasterData\Models\Currency;
@@ -58,7 +59,12 @@ final class ShopCurrencies
         $rate = (string) $this->rate($currency);
         $places = max(0, min(4, (int) $currency->decimal_places));
 
-        return number_format((float) bcdiv($amount, $rate, $places + 2), $places);
+        // ⓘ বিদেশি মুদ্রা — হাজারে কমা (1,234,567.89), লাখের ধাঁচ নয়; float ছাড়া (bcmath)
+        $rounded = Money::round(bcdiv($amount, $rate, $places + 2), $places);
+        $negative = str_starts_with($rounded, '-');
+        [$whole, $fraction] = array_pad(explode('.', ltrim($rounded, '-'), 2), 2, '');
+
+        return ($negative ? '-' : '').strrev(implode(',', str_split(strrev($whole), 3))).($places > 0 ? '.'.$fraction : '');
     }
 
     /**

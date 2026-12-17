@@ -28,7 +28,7 @@
                         <li class="flex items-center gap-2 py-1">
                             <input type="checkbox" name="receipts[]" value="{{ $row['receipt']->id }}" class="size-4" checked aria-label="{{ $row['receipt']->instrument_no }}">
                             <span class="font-mono text-xs">{{ $row['receipt']->instrument_no }}</span>
-                            <span class="tabular-nums">{{ number_format((float) $row['amount'], 2) }}</span>
+                            <span class="tabular-nums">{{ \App\Core\Support\Money::format($row['amount'], 2) }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -40,7 +40,7 @@
                             @foreach ($result[$key] as $row)
                                 <li class="py-1">
                                     <span class="font-mono text-xs">{{ $row['receipt']->instrument_no }}</span> ·
-                                    <span class="tabular-nums">{{ number_format((float) $row['amount'], 2) }}</span>
+                                    <span class="tabular-nums">{{ \App\Core\Support\Money::format($row['amount'], 2) }}</span>
                                     @isset($row['bank_amount']) · {{ __('commerce::payment.gateway_says', ['amount' => $row['bank_amount']]) }} @endisset
                                 </li>
                             @endforeach
@@ -65,7 +65,7 @@
                             <li class="flex items-center gap-2 py-1">
                                 <input type="checkbox" name="refunds[]" value="{{ $row['receipt']->id }}" class="size-4" checked aria-label="{{ $row['receipt']->instrument_no }}">
                                 <span class="font-mono text-xs">{{ $row['receipt']->instrument_no }}</span>
-                                <span class="tabular-nums">−{{ number_format((float) $row['amount'], 2) }}</span>
+                                <span class="tabular-nums">−{{ \App\Core\Support\Money::format($row['amount'], 2) }}</span>
                             </li>
                         @endforeach
                     </ul>

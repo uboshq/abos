@@ -50,7 +50,7 @@
                     <x-ui.field name="name" :id="'rdr-name-'.$key" :label="$rider === null ? __('commerce::quick.add_rider') : __('commerce::quick.name')" :value="$rider?->name" required />
                     <x-ui.field name="phone" :id="'rdr-phone-'.$key" type="tel" :label="__('commerce::quick.phone')" :value="$rider?->phone" required />
                     <x-ui.select name="hub_id" :id="'rdr-hub-'.$key" :label="__('commerce::quick.hub')" :placeholder="__('commerce::quick.any_hub')" :options="$hubOptions" :selected="$rider?->hub_id" />
-                    <x-ui.field name="pay_per_drop" :id="'rdr-pay-'.$key" type="number" :label="__('commerce::quick.pay_per_drop')" :value="$rider ? (float) $rider->pay_per_drop : null" required />
+                    <x-ui.field name="pay_per_drop" :id="'rdr-pay-'.$key" type="number" :label="__('commerce::quick.pay_per_drop')" :value="$rider ? \App\Core\Support\Money::round($rider->pay_per_drop, 2) : null" required />
                     <div class="flex items-end gap-4 lg:col-span-2">
                         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" class="size-4" @checked($rider?->is_active ?? true)> {{ __('commerce::quick.active') }}</label>
                         <x-ui.button type="submit" tone="primary">{{ __('commerce::quick.save') }}</x-ui.button>

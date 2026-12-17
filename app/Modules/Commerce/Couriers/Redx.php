@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Couriers;
 
 use App\Modules\Commerce\Models\CourierAccount;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Support\ShipmentStatus;
@@ -52,10 +53,10 @@ final class Redx implements Courier
             'delivery_area_id' => $zone->area_ref,
             'customer_address' => mb_substr($parcel['address'], 0, 250),
             'merchant_invoice_id' => $parcel['invoice'],
-            'cash_collection_amount' => (string) round((float) $parcel['cod']),
+            'cash_collection_amount' => Money::round($parcel['cod'], 0),
             'parcel_weight' => max(1, $parcel['weight_grams']),
             'instruction' => mb_substr((string) ($parcel['note'] ?? ''), 0, 200),
-            'value' => (string) round((float) $parcel['cod']),
+            'value' => Money::round($parcel['cod'], 0),
         ]);
 
         $id = (string) ($answer['tracking_id'] ?? '');

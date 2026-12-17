@@ -26,15 +26,15 @@
                 @endforeach
                 @if ($tradeMember)
                     <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade.you_are', ['name' => $tradeMember->name, 'role' => __('commerce::trade.role.'.$tradeMember->role)]) }}
-                        @if ($tradeMember->order_limit !== null && ! $tradeMember->approves()) · {{ __('commerce::trade.your_limit', ['amount' => $shop->currency.' '.number_format((float) $tradeMember->order_limit, 2)]) }}@endif</p>
+                        @if ($tradeMember->order_limit !== null && ! $tradeMember->approves()) · {{ __('commerce::trade.your_limit', ['amount' => $shop->currency.' '.\App\Core\Support\Money::format($tradeMember->order_limit, 2)]) }}@endif</p>
                 @endif
                 @forelse ($tradeAsks as $ask)
                     <article class="border-t border-(--color-border) pt-2 text-sm">
-                        <p class="font-medium">{{ $ask->member?->name }} · {{ $ask->created_at?->format('d M Y H:i') }} · <span class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $ask->total, 2) }}</span>
+                        <p class="font-medium">{{ $ask->member?->name }} · {{ $ask->created_at?->format('d M Y H:i') }} · <span class="tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format($ask->total, 2) }}</span>
                             · {{ __('commerce::trade.status.'.$ask->status) }}</p>
                         <ul class="text-(--color-ink-muted)">
                             @foreach ((array) $ask->lines as $l)
-                                <li>{{ $tradeNames[(int) $l['product_id']] ?? '#'.$l['product_id'] }} × {{ rtrim(rtrim(number_format((float) $l['qty'], 4, '.', ''), '0'), '.') }}</li>
+                                <li>{{ $tradeNames[(int) $l['product_id']] ?? '#'.$l['product_id'] }} × {{ rtrim(rtrim(\App\Core\Support\Money::round($l['qty'], 4), '0'), '.') }}</li>
                             @endforeach
                         </ul>
                         @if ($ask->status !== 'waiting')
@@ -67,10 +67,10 @@
                             @php($state = $q->effectiveStatus())
                             <ul class="text-(--color-ink-muted)">
                                 @foreach ($q->lines as $l)
-                                    <li>{{ $l->product?->name_en }} × {{ rtrim(rtrim(number_format((float) $l->qty, 4, '.', ''), '0'), '.') }} @ {{ number_format((float) $l->rate, 2) }}</li>
+                                    <li>{{ $l->product?->name_en }} × {{ rtrim(rtrim(\App\Core\Support\Money::round($l->qty, 4), '0'), '.') }} @ {{ \App\Core\Support\Money::format($l->rate, 2) }}</li>
                                 @endforeach
                             </ul>
-                            <p class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $q->total, 2) }}
+                            <p class="tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format($q->total, 2) }}
                                 · {{ __('sales::quotation.status.'.$state) }}
                                 @if ($q->valid_until) · {{ __('commerce::quote.valid_until', ['date' => $q->valid_until->format('d M Y')]) }}@endif</p>
                             {{-- ⭐ abos-64 — আদেশ হলে সেই অর্ডার --}}
@@ -141,7 +141,7 @@
                                 </td>
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
                                 <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}</td>
-                                <td class="text-end tabular-nums">{{ number_format((float) $o->salesOrder?->total + (float) $o->delivery_charge, 2) }}</td>
+                                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($o->salesOrder?->total), \App\Core\Support\Money::of($o->delivery_charge), 4), 2) }}</td>
                                 <td class="text-end"><a href="{{ route('commerce.storefront.show', [$shop->public_id, 'reorder' => $o->id]) }}" class="underline">{{ __('commerce::account.reorder') }}</a></td>
                             </tr>
                         @endforeach
@@ -154,12 +154,12 @@
         @if ($invite)
             <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="font-semibold">{{ __('commerce::referral.invite_title') }}</h2>
-                <p class="text-(--color-ink-muted)">{{ __('commerce::referral.invite_note', ['reward' => trim(((float) $shop->referral_reward > 0 ? $shop->currency.' '.number_format((float) $shop->referral_reward, 2) : '').((float) $shop->referral_percent > 0 ? ((float) $shop->referral_reward > 0 ? ' + ' : '').(float) $shop->referral_percent.'%' : ''))]) }}</p>
+                <p class="text-(--color-ink-muted)">{{ __('commerce::referral.invite_note', ['reward' => trim((bccomp(\App\Core\Support\Money::of($shop->referral_reward), '0', 4) === 1 ? $shop->currency.' '.\App\Core\Support\Money::format($shop->referral_reward, 2) : '').(bccomp(\App\Core\Support\Money::of($shop->referral_percent), '0', 4) === 1 ? (bccomp(\App\Core\Support\Money::of($shop->referral_reward), '0', 4) === 1 ? ' + ' : '').\App\Core\Support\Money::quantity($shop->referral_percent, 4).'%' : ''))]) }}</p>
                 <label class="block space-y-1">
                     <span class="font-medium">{{ __('commerce::referral.your_link') }}</span>
                     <input type="text" readonly value="{{ $invite }}" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-xs">
                 </label>
-                <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::referral.so_far', ['joined' => $referrals->count(), 'rewarded' => $referrals->where('status', 'rewarded')->count(), 'amount' => number_format((float) $referrals->where('status', 'rewarded')->sum('amount'), 2)]) }}</p>
+                <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::referral.so_far', ['joined' => $referrals->count(), 'rewarded' => $referrals->where('status', 'rewarded')->count(), 'amount' => \App\Core\Support\Money::format($referrals->where('status', 'rewarded')->sum('amount'), 2)]) }}</p>
             </section>
         @endif
 
@@ -211,7 +211,7 @@
                 @foreach ($subscriptions as $s)
                     <div class="flex flex-wrap items-start justify-between gap-2 border-t border-(--color-border) pt-2">
                         <p>
-                            {{ $s->lines->map(fn ($l) => ($l->product?->name_en ?? '#'.$l->product_id).' × '.(float) $l->qty)->implode(', ') }}<br>
+                            {{ $s->lines->map(fn ($l) => ($l->product?->name_en ?? '#'.$l->product_id).' × '.\App\Core\Support\Money::quantity($l->qty, 4))->implode(', ') }}<br>
                             <span class="text-(--color-ink-muted)">{{ __('commerce::subscription.every', ['days' => $s->every_days]) }} · {{ __('commerce::subscription.status.'.$s->status) }}@if ($s->status === 'active') · {{ __('commerce::subscription.next') }}: {{ $s->next_on->format('d M Y') }}@endif</span>
                         </p>
                         <div class="flex flex-wrap gap-2">

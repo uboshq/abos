@@ -34,7 +34,7 @@
             <ul class="text-sm">
                 @foreach ($order->kits as $kit)
                     <li>{{ __('commerce::bundle.billed', ['name' => $kit['name'], 'n' => $kit['qty'],
-                        'sum' => $shop->currency.' '.number_format((float) collect($kit['parts'])->reduce(fn ($c, $q, $pid) => bcadd($c, bcmul(bcmul((string) $q, (string) $kit['qty'], 4), $rates[(int) $pid] ?? '0', 4), 4), '0'), 2)]) }}</li>
+                        'sum' => $shop->currency.' '.\App\Core\Support\Money::format(collect($kit['parts'])->reduce(fn ($c, $q, $pid) => bcadd($c, bcmul(bcmul((string) $q, (string) $kit['qty'], 4), $rates[(int) $pid] ?? '0', 4), 4), '0'), 2)]) }}</li>
                 @endforeach
             </ul>
         @endif
@@ -45,28 +45,28 @@
                     <tr>
                         <td class="py-1">{{ app()->getLocale() === 'bn' && filled($line->product?->name_bn) ? $line->product->name_bn : $line->product?->name_en }}@if ($line->narration)<br><span class="text-xs text-(--color-ink-muted)">{{ $line->narration }}</span>@endif</td>
                         {{-- ⓘ ভ্যাটসহ দোকানে এককের দাম যা দোকানে দেখানো হয়েছিল (সারির মোট ÷ পরিমাণ) --}}
-                        <td class="py-1 text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ number_format($shop->showsVatInside() && (float) $line->ordered_qty > 0 ? (float) $line->amount / (float) $line->ordered_qty : (float) $line->rate, 2) }}</td>
-                        <td class="py-1 text-end tabular-nums">{{ number_format((float) $line->amount, 2) }}</td>
+                        <td class="py-1 text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ \App\Core\Support\Money::format($shop->showsVatInside() && bccomp(\App\Core\Support\Money::of($line->ordered_qty), '0', 4) === 1 ? bcdiv(\App\Core\Support\Money::of($line->amount), \App\Core\Support\Money::of($line->ordered_qty), 6) : $line->rate, 2) }}</td>
+                        <td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($line->amount, 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot class="border-t border-(--color-border)">
                 @unless ($shop->showsVatInside())
-                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->subtotal, 2) }}</td></tr>
-                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->tax, 2) }}</td></tr>
+                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->subtotal, 2) }}</td></tr>
+                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
                 @endunless
                 {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের --}}
-                @if ((float) $order->delivery_charge > 0)
-                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $order->delivery_charge, 2) }}</td></tr>
+                @if (bccomp(\App\Core\Support\Money::of($order->delivery_charge), '0', 4) === 1)
+                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($order->delivery_charge, 2) }}</td></tr>
                 @endif
-                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ number_format((float) $so?->total + (float) $order->delivery_charge, 2) }}</td></tr>
+                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($so?->total), \App\Core\Support\Money::of($order->delivery_charge), 4), 2) }}</td></tr>
                 {{-- ⭐ ভ্যাটসহ দোকানে মোটের নিচে "এর মধ্যে ভ্যাট" --}}
-                @if ($shop->showsVatInside() && (float) $so?->tax > 0)
-                    <tr><td colspan="2" class="py-1 text-end text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_of_which') }}</td><td class="py-1 text-end text-xs tabular-nums text-(--color-ink-muted)">{{ number_format((float) $so?->tax, 2) }}</td></tr>
+                @if ($shop->showsVatInside() && bccomp(\App\Core\Support\Money::of($so?->tax), '0', 4) === 1)
+                    <tr><td colspan="2" class="py-1 text-end text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_of_which') }}</td><td class="py-1 text-end text-xs tabular-nums text-(--color-ink-muted)">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
                 @endif
                 {{-- ⭐ D5ঘ — কার্ডে দেওয়া (কার্ডের শেষ চার অঙ্ক) --}}
                 @foreach ($giftRows as $g)
-                    <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::payment.gift_line', ['last' => substr((string) $g->card?->code, -4)]) }}@if ($g->restore_move_id) · {{ __('commerce::payment.gift_restored') }}@endif</td><td class="text-end tabular-nums">−{{ number_format((float) $g->amount, 2) }}</td></tr>
+                    <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::payment.gift_line', ['last' => substr((string) $g->card?->code, -4)]) }}@if ($g->restore_move_id) · {{ __('commerce::payment.gift_restored') }}@endif</td><td class="text-end tabular-nums">−{{ \App\Core\Support\Money::format($g->amount, 2) }}</td></tr>
                 @endforeach
             </tfoot>
         </table>
@@ -76,7 +76,7 @@
                 <p class="font-medium">{{ __('commerce::checkout.pay_how') }}</p>
                 {{-- ⓘ D3 — অনলাইনে; অঙ্ক সার্ভারের হিসাবে, ফর্মে কোনো অঙ্ক নেই --}}
                 @if ($gateways !== [])
-                    <p>{{ __('commerce::payment.pay_now', ['amount' => $shop->currency.' '.number_format((float) $due, 2)]) }}</p>
+                    <p>{{ __('commerce::payment.pay_now', ['amount' => $shop->currency.' '.\App\Core\Support\Money::format($due, 2)]) }}</p>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($gateways as $gateway)
                             <form method="POST" action="{{ route('commerce.pay.start', [$order->pay_token, $gateway]) }}">
@@ -91,11 +91,11 @@
             </div>
         @endif
         {{-- ⭐ D5ঘ — গিফট কার্ড বা স্টোর ক্রেডিট দিয়ে (কাউন্টারের কার্ডই); অঙ্ক না দিলে বাকি বা ব্যালান্সের কম যেটা --}}
-        @if ($giftOn && $order->status->isOpen() && (float) $due > 0)
+        @if ($giftOn && $order->status->isOpen() && bccomp(\App\Core\Support\Money::of($due), '0', 4) === 1)
             <form method="POST" action="{{ route('commerce.pay.gift', $order->pay_token) }}" class="grid gap-2 border-t border-(--color-border) pt-3 sm:grid-cols-3">
                 @csrf
                 <x-ui.field name="gift_card[code]" error-key="gift_card.code" :label="__('commerce::payment.gift_code')" maxlength="24" required autocomplete="off" spellcheck="false" inputmode="numeric" />
-                <x-ui.field name="gift_card[amount]" error-key="gift_card.amount" type="number" numeric :label="__('commerce::payment.gift_amount')" :hint="__('commerce::payment.gift_amount_hint', ['due' => number_format((float) $due, 2)])" />
+                <x-ui.field name="gift_card[amount]" error-key="gift_card.amount" type="number" numeric :label="__('commerce::payment.gift_amount')" :hint="__('commerce::payment.gift_amount_hint', ['due' => \App\Core\Support\Money::format($due, 2)])" />
                 <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.gift_use') }}</x-ui.button></div>
             </form>
         @endif

@@ -36,7 +36,7 @@
                         @foreach ($picks as $p)
                             <tr>
                                 <td>{{ $p['code'] }} · {{ $p['name'] }}</td>
-                                <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $p['qty'], 4, '.', ''), '0'), '.') }}</td>
+                                <td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Core\Support\Money::round($p['qty'], 4), '0'), '.') }}</td>
                                 <td class="text-right tabular-nums">{{ $p['orders'] }}</td>
                             </tr>
                         @endforeach

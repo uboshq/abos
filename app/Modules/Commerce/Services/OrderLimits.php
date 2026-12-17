@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Modules\Commerce\Models\Storefront;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Validation\ValidationException;
@@ -91,7 +92,7 @@ final class OrderLimits
     /** "2.5000" → "2.5", "3.0000" → "3" */
     public static function show(mixed $qty): string
     {
-        $text = number_format((float) $qty, 4, '.', '');
+        $text = Money::round($qty, 4);
 
         return rtrim(rtrim($text, '0'), '.');
     }

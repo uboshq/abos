@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Payments;
 
 use App\Modules\Commerce\Models\OnlinePayment;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\PaymentGateway;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -57,7 +58,7 @@ final class Nagad implements Gateway
                 'merchantId' => $merchant,
                 'orderId' => $payment->tran_id,
                 'currencyCode' => '050',
-                'amount' => number_format((float) $payment->amount, 2, '.', ''),
+                'amount' => Money::round($payment->amount, 2),
                 'challenge' => $theirChallenge,
             ]),
             'merchantCallbackURL' => $urls['success'],
