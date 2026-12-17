@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\DuplicateDismissal;
 use App\Modules\Crm\Models\FollowupRun;
+use App\Modules\Crm\Models\LeadMerge;
 use App\Modules\Crm\Models\WebFormEntry;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
@@ -91,6 +92,8 @@ final class LeadDuplicates
             $keep = Lead::query()->withoutGlobalScopes()->whereKey($keep->id)->lockForUpdate()->firstOrFail();
             $drop = Lead::query()->withoutGlobalScopes()->whereKey($drop->id)->lockForUpdate()->firstOrFail();
 
+            /* ⭐ দ্বিতীয় ফাঁক ৯ — বাদ পড়া লিড আগে কেমন ছিল, খাতার জন্য */
+            $before = $drop->only(['document_no', 'name', 'contact_person', 'phone', 'email', 'address', 'location_id', 'source', 'status', 'owner_user_id', 'notes', 'score']);
             $fill = ['status' => $keep->status, 'owner_user_id' => $keep->owner_user_id];
             foreach (['contact_person', 'phone', 'email', 'address', 'location_id'] as $field) {
                 if (blank($keep->{$field}) && filled($drop->{$field})) {
@@ -102,23 +105,53 @@ final class LeadDuplicates
             }
             $this->leads->update($keep, $fill, $actor);
 
+            $moved = ['activities' => 0, 'opportunities' => 0, 'web_form_entries' => 0, 'followups_stopped' => 0];
             foreach (Activity::query()->withoutGlobalScopes()->where('lead_id', $drop->id)->get() as $row) {
                 $row->forceFill(['lead_id' => $keep->id])->save();
+                $moved['activities']++;
             }
             foreach (Opportunity::query()->withoutGlobalScopes()->where('lead_id', $drop->id)->get() as $row) {
                 $row->forceFill(['lead_id' => $keep->id])->save();
+                $moved['opportunities']++;
             }
             foreach (WebFormEntry::query()->withoutGlobalScopes()->where('lead_id', $drop->id)->get() as $row) {
                 $row->forceFill(['lead_id' => $keep->id])->save();
+                $moved['web_form_entries']++;
             }
             foreach (FollowupRun::query()->withoutGlobalScopes()->where('lead_id', $drop->id)->where('status', 'running')->get() as $run) {
                 $run->forceFill(['status' => 'stopped', 'stop_reason' => 'merged into '.$keep->document_no, 'next_step_no' => null, 'next_due_on' => null])->save();
+                $moved['followups_stopped']++;
             }
+
+            LeadMerge::query()->create([
+                'company_id' => $keep->company_id,
+                'branch_id' => $keep->branch_id,
+                'kept_lead_id' => $keep->id,
+                'dropped_lead_id' => $drop->id,
+                'dropped_no' => (string) $drop->document_no,
+                'dropped_before' => $before,
+                'filled' => array_diff_key($fill, ['status' => 0, 'owner_user_id' => 0]),
+                'moved' => $moved,
+                'merged_by' => $actor->id,
+                'merged_at' => CarbonImmutable::now(),
+            ]);
 
             $this->leads->update($drop, ['status' => Lead::LOST, 'lost_reason' => 'Merged into '.$keep->document_no, 'owner_user_id' => $drop->owner_user_id], $actor);
 
             return $keep->fresh();
         });
+    }
+
+    /**
+     * ⭐ দ্বিতীয় ফাঁক ৯ — এই লিডের একত্র করার ইতিহাস: এখানে মেশানো লিডগুলো, আর এটা কোথায় মিশেছে।
+     *
+     * @return \Illuminate\Support\Collection<int, LeadMerge>
+     */
+    public function historyOf(Lead $lead): \Illuminate\Support\Collection
+    {
+        return LeadMerge::query()->where('company_id', $lead->company_id)
+            ->where(fn ($q) => $q->where('kept_lead_id', $lead->id)->orWhere('dropped_lead_id', $lead->id))
+            ->with(['kept:id,document_no', 'mergedBy:id,name'])->latest('merged_at')->limit(50)->get();
     }
 
     private function same(?string $phone, ?string $email, ?string $tail, ?string $wantEmail): bool

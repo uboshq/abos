@@ -57,6 +57,7 @@ import { fitVizBoards } from './viz-fit.js'
 import { sidebarStore } from './sidebar-state.js'
 import { bottomNav } from './bottom-nav.js'
 import documentScan from './document-scan.js'
+import cardScan from './card-scan.js'
 import { listenForColumnChoice } from './columns.js'
 import { listenForFreshData } from './live.js'
 import { watchIdle } from './idle-watch.js'
@@ -168,6 +169,7 @@ document.addEventListener('alpine:init', () => {
      * ⓘ কারণ আর পথের পাহারা `document-scan.js`-এ।
      */
     Alpine.data('documentScan', documentScan)
+    Alpine.data('cardScan', cardScan)
     // ⓘ ফোনের নিচের বার — স্ক্রলে সরে যাওয়া, আবার চাপ, লম্বা চাপের মেনু ([[shell.bottom-nav]])
     Alpine.data('bottomNav', () => bottomNav())
 

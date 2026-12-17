@@ -54,6 +54,7 @@ return [
         'field_visit' => 'মাঠে গিয়ে',
         'referral' => 'কারো সুপারিশে',
         'phone_call' => 'ফোনে',
+        'business_card' => 'ভিজিটিং কার্ড',
         'walk_in' => 'নিজে এসেছেন',
         'web_form' => 'ওয়েবসাইটের ফর্ম',
         'other' => 'অন্যভাবে',

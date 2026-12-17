@@ -24,6 +24,9 @@
     /* ⭐ জেতা/হারা লিড থেকে শেখা সম্ভাবনা — চলতি ওজনে এখনই গোনা, তাই নতুন লিডেও ([[LeadChance]]) */
     $learned = $open ? \App\Modules\Crm\Models\LeadModel::query()->first() : null;
     $likely = $learned ? \App\Modules\Crm\Services\LeadChance::chance($lead, $learned->weights) : null;
+    /* ⭐ দ্বিতীয় ফাঁক ৯ — কার্ডের ছবি আর একত্র করার ইতিহাস */
+    $card = app(\App\Modules\Crm\Services\CardReader::class)->cardOf($lead);
+    $merges = app(\App\Modules\Crm\Services\LeadDuplicates::class)->historyOf($lead);
 @endphp
 
 <section data-boxed data-crm-lead class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -118,5 +121,31 @@
                 <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.add') }}</x-ui.button>
             </div>
         </form>
+    @endif
+
+    {{-- ⭐ দ্বিতীয় ফাঁক ৯ — কার্ডের ছবি, আর একত্র করার ইতিহাস ([[CardReader]], [[LeadDuplicates::historyOf()]]) --}}
+    @if ($card)
+        <p class="mt-3 text-sm"><a class="text-(--color-link) underline" href="{{ route('crm.card.image', $lead->id) }}" target="_blank" rel="noopener">{{ __('crm::card.open_card') }}</a></p>
+    @endif
+    @if ($merges->isNotEmpty())
+        <h3 class="mt-4 mb-1 text-sm font-semibold">{{ __('crm::card.merges') }}</h3>
+        <ul class="space-y-2 text-sm" data-lead-merges>
+            @foreach ($merges as $merge)
+                <li>
+                    @if ((int) $merge->kept_lead_id === (int) $lead->id)
+                        {{ __('crm::card.merged_in', ['no' => $merge->dropped_no, 'who' => $merge->mergedBy?->name ?? '-', 'at' => $merge->merged_at->format('d M Y, H:i')]) }}
+                        <span class="block text-xs text-(--color-ink-muted)">
+                            {{ __('crm::card.merge_before', ['name' => $merge->dropped_before['name'] ?? '-', 'phone' => $merge->dropped_before['phone'] ?? '-', 'email' => $merge->dropped_before['email'] ?? '-']) }}
+                            @if ($merge->filled !== [])
+                                · {{ __('crm::card.merge_filled', ['list' => implode(', ', array_keys($merge->filled))]) }}
+                            @endif
+                            · {{ __('crm::card.merge_moved', ['a' => $merge->moved['activities'] ?? 0, 'o' => $merge->moved['opportunities'] ?? 0, 'w' => $merge->moved['web_form_entries'] ?? 0, 'f' => $merge->moved['followups_stopped'] ?? 0]) }}
+                        </span>
+                    @else
+                        {{ __('crm::card.merged_into', ['no' => $merge->kept?->document_no ?? '-', 'who' => $merge->mergedBy?->name ?? '-', 'at' => $merge->merged_at->format('d M Y, H:i')]) }}
+                    @endif
+                </li>
+            @endforeach
+        </ul>
     @endif
 </section>

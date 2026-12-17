@@ -18,6 +18,7 @@ use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
+use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\DocPublicController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
@@ -280,6 +281,11 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
+    Route::get('/leads/card', [CardScanController::class, 'create'])->name('card.create');
+    Route::post('/leads/card/read', [CardScanController::class, 'read'])->middleware('throttle:60,1')->name('card.read');
+    Route::post('/leads/card', [CardScanController::class, 'store'])->middleware('throttle:30,1')->name('card.store');
+    Route::get('/leads/{lead}/card', [CardScanController::class, 'image'])->whereNumber('lead')->name('card.image');
     Route::post('/leads/{lead}/merge/{other}', [LeadCrmController::class, 'merge'])->whereNumber(['lead', 'other'])->name('lead.merge');
     Route::post('/leads/{lead}/dismiss/{other}', [LeadCrmController::class, 'dismiss'])->whereNumber(['lead', 'other'])->name('lead.dismiss');
 

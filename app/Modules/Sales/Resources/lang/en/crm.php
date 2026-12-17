@@ -54,6 +54,7 @@ return [
         'field_visit' => 'Field visit',
         'referral' => 'Referral',
         'phone_call' => 'Phone call',
+        'business_card' => 'Business card',
         'walk_in' => 'Walk-in',
         'web_form' => 'Website form',
         'other' => 'Other',

@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
+            ['label' => 'crm::card.title', 'icon' => 'documents', 'route' => 'crm.card.create',
+                'permission' => 'crm.card.scan'],
             /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
             ['label' => 'crm::builder.title', 'icon' => 'reports', 'route' => 'crm.builder.index',
                 'permission' => 'crm.report.build'],
@@ -191,6 +194,7 @@ return [
         'crm.playbook.use',
         'crm.report.build',
         'crm.doc.share',
+        'crm.card.scan',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
