@@ -882,4 +882,12 @@ return [
     'seal_put' => 'Seal applied',
     'seal_broken_q' => 'Warranty seal :no is broken or missing',
     'seal_was_broken' => 'Seal broken — no shop warranty',
+    'battery' => 'Battery health (cycles)',
+    'battery_in' => 'Battery health at drop-off, %',
+    'cycles_in' => 'Charge cycles at drop-off',
+    'battery_out' => 'Battery health at hand-over, %',
+    'cycles_out' => 'Charge cycles at hand-over',
+    'battery_save' => 'Save battery reading',
+    'before' => 'before',
+    'after' => 'after',
 ];

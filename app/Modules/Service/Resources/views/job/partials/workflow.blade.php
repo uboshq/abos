@@ -84,6 +84,24 @@
             </ul>
         @endif
 
+        {{-- ⭐ ফাঁক ১৩৮ — ব্যাটারি: জমায় আর দেওয়ার আগে --}}
+        @if ($job->battery_in !== null || $job->battery_out !== null)
+            <p class="mt-2 text-sm" data-battery>{{ __('service::field.battery') }}:
+                {{ __('service::field.before') }} {{ $job->battery_in !== null ? $job->battery_in.'%' : '—' }}@if ($job->cycles_in !== null) ({{ $job->cycles_in }}) @endif
+                → {{ __('service::field.after') }} {{ $job->battery_out !== null ? $job->battery_out.'%' : '—' }}@if ($job->cycles_out !== null) ({{ $job->cycles_out }}) @endif
+            </p>
+        @endif
+        @if (in_array($job->status, [\App\Modules\Service\Models\JobCard::IN_REPAIR, \App\Modules\Service\Models\JobCard::QC, \App\Modules\Service\Models\JobCard::READY], true))
+            @can('update', $job)
+                <form method="POST" action="{{ route('service.job.battery', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2" data-battery-form>
+                    @csrf
+                    <x-ui.field type="number" name="battery_out" :label="__('service::field.battery_out')" :value="$job->battery_out" min="0" max="100" required />
+                    <x-ui.field type="number" name="cycles_out" :label="__('service::field.cycles_out')" :value="$job->cycles_out" min="0" max="9999" />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.battery_save') }}</x-ui.button>
+                </form>
+            @endcan
+        @endif
+
         {{-- ⭐ ফাঁক ১৩৬ — ওয়ারেন্টির সিল --}}
         @if ($job->seal_broken)
             <p class="mt-2 text-sm" data-seal-broken><x-ui.badge tone="danger">{{ __('service::field.seal_was_broken') }}</x-ui.badge></p>

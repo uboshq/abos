@@ -29,7 +29,7 @@ class JobActionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -394,6 +394,22 @@ class JobActionController extends Controller implements HasMiddleware
         $job->auditAction('sealed', $no);
 
         return $this->back($request, $job, __('service::message.seal_saved'));
+    }
+
+    /** ⭐ সার্ভিসের ফাঁক ১৩৮ — দেওয়ার আগের ব্যাটারির মাপ (মেরামত, QC বা প্রস্তুত ধাপে; আবার দিলে বদলায়, অডিটে) */
+    public function battery(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'battery_out' => ['required', 'integer', 'min:0', 'max:100'],
+            'cycles_out' => ['nullable', 'integer', 'min:0', 'max:9999'],
+        ]);
+        if (! in_array($job->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['battery_out' => __('service::validation.battery_stage')]);
+        }
+        $job->forceFill(['battery_out' => (int) $data['battery_out'], 'cycles_out' => isset($data['cycles_out']) ? (int) $data['cycles_out'] : null])->save();
+        $job->auditAction('battery_measured', $data['battery_out'].'%');
+
+        return $this->back($request, $job, __('service::message.battery_saved'));
     }
 
     public function wipe(Request $request, JobCard $job): RedirectResponse

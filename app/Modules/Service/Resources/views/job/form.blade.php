@@ -219,6 +219,12 @@
                 @error('data_backup')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
             </fieldset>
 
+            {{-- ⭐ ফাঁক ১৩৮ — ব্যাটারির স্বাস্থ্য জমার সময় (ঐচ্ছিক) --}}
+            <div class="mt-3 grid gap-3 sm:grid-cols-4" data-battery-in>
+                <x-ui.field type="number" name="battery_in" :label="__('service::field.battery_in')" :value="old('battery_in')" min="0" max="100" />
+                <x-ui.field type="number" name="cycles_in" :label="__('service::field.cycles_in')" :value="old('cycles_in')" min="0" max="9999" />
+            </div>
+
             {{-- ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক (iCloud/Google FRP) --}}
             <fieldset class="mt-3" data-activation-lock>
                 <legend class="text-sm font-medium">{{ __('service::field.activation_lock') }}</legend>
