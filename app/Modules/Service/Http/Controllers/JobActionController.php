@@ -29,7 +29,7 @@ class JobActionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -377,6 +377,25 @@ class JobActionController extends Controller implements HasMiddleware
     /**
      * ⭐ ফাঁক ১১৬ — ডেটা মোছা হলো: পদ্ধতি আর কী দেখে নিশ্চিত; একবারই (সনদ বদলায় না), হাতে দেওয়ার আগে। ইতিহাসে লেখা।
      */
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৩৬ — ওয়ারেন্টির সিল লাগানো: মেরামত, QC বা প্রস্তুত ধাপে; একই নম্বর আরেক জবে থাকলে নয়। অডিটে।
+     */
+    public function seal(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['seal_no' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-]{3,30}$/']]);
+        $no = mb_strtoupper($data['seal_no']);
+        if (! in_array($job->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_stage')]);
+        }
+        if (JobCard::query()->withoutGlobalScope('user-branch')->where('seal_no', $no)->whereKeyNot($job->id)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_reused')]);
+        }
+        $job->forceFill(['seal_no' => $no])->save();
+        $job->auditAction('sealed', $no);
+
+        return $this->back($request, $job, __('service::message.seal_saved'));
+    }
+
     public function wipe(Request $request, JobCard $job): RedirectResponse
     {
         $data = $request->validate([

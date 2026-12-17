@@ -144,4 +144,5 @@ return [
     'reorder_made' => 'Purchase requisition :no drafted.',
     'merged' => 'Ticket :no merged into this job.',
     'merged_into' => 'Duplicate — merged into :no',
+    'seal_saved' => 'Warranty seal saved.',
 ];

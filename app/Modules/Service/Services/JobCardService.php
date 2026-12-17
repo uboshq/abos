@@ -42,6 +42,9 @@ final class JobCardService
         }
 
         $kind = (string) ($data['intake_kind'] ?? $verdict['kind']);
+        // ⭐ ফাঁক ১৩৬ — আগের মেরামতে সিল ছিল আর তা ভাঙা: দোকানের ওয়ারেন্টি নেই (আগের কাজের সাথে বাঁধা থাকে, দেখার জন্য)
+        $sealBroken = ($verdict['rework_of'] ?? null) !== null && ($verdict['rework_of']->seal_no ?? null) !== null
+            ? (bool) ($data['seal_broken'] ?? false) : null;
         if (! in_array($kind, $verdict['kinds'], true)) {
             throw ValidationException::withMessages(['intake_kind' => __('service::validation.kind_not_allowed', [
                 'kind' => __('service::field.kind_is.'.$kind),
@@ -82,8 +85,9 @@ final class JobCardService
                     ? JobCard::SHOP_WARRANTY : $verdict['warranty_kind'],
                 'warranty_to' => $kind === JobCard::OWN_REPAIR && ! $verdict['under_warranty'] && $verdict['rework_of'] !== null
                     ? $verdict['rework_of']->repair_warranty_to : $verdict['warranty_to'],
-                'under_warranty' => $verdict['under_warranty'] || ($kind === JobCard::OWN_REPAIR && $verdict['rework_of'] !== null),
-                'warranty_void' => $verdict['void'],
+                'under_warranty' => $verdict['under_warranty'] || ($kind === JobCard::OWN_REPAIR && $verdict['rework_of'] !== null && $sealBroken !== true),
+                'warranty_void' => $verdict['void'] || ($kind === JobCard::OWN_REPAIR && $sealBroken === true),
+                'seal_broken' => $sealBroken,
                 'accessories' => array_values($data['accessories'] ?? []),
                 'conditions' => array_values($data['conditions'] ?? []),
                 'pre_checks' => $data['pre_checks'] ?? [],

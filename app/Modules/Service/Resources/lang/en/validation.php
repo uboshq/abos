@@ -170,4 +170,6 @@ return [
     'merge_into_closed' => 'The job to keep is already closed.',
     'merge_other_customer' => 'The two tickets are for different customer phones.',
     'merge_has_money' => 'This ticket has quote lines, a bill, held parts or a loaner — settle those first.',
+    'seal_stage' => 'A seal goes on during repair, QC or when ready.',
+    'seal_reused' => 'That seal number is already on another job.',
 ];

@@ -91,6 +91,7 @@ class JobCardRequest extends FormRequest
             'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
             'duplicate_ok' => ['nullable', 'boolean'],
             // ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক (iCloud/Google FRP); সেটিং চালু থাকলে ফোন-ট্যাবলেট-ঘড়িতে বাধ্যতামূলক
+            'seal_broken' => ['nullable', 'boolean'], // ⭐ ফাঁক ১৩৬
             'activation_lock' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.activation_lock_required', false)
                 && in_array((string) $this->input('device_type'), JobCard::LOCKABLE_TYPES, true) ? 'required' : 'nullable', Rule::in(JobCard::ACTIVATION_LOCKS)],
             'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪

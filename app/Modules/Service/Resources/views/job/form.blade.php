@@ -69,6 +69,13 @@
 
     <form method="POST" action="{{ route('service.job.store') }}" enctype="multipart/form-data" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', $from['device_type'] ?? 'phone')) }">
         @csrf
+        {{-- ⭐ ফাঁক ১৩৬ — আগের মেরামতের সিল: ভাঙা হলে দোকানের ওয়ারেন্টি নেই --}}
+        @if (($v['rework_of'] ?? null) !== null && $v['rework_of']->seal_no)
+            <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm" data-seal-check>
+                <input type="checkbox" name="seal_broken" value="1" @checked(old('seal_broken')) class="size-4 rounded-(--radius-field) border-(--color-border)">
+                {{ __('service::field.seal_broken_q', ['no' => $v['rework_of']->seal_no]) }}
+            </label>
+        @endif
 
         {{-- ২ · গ্রাহক --}}
         <section data-boxed class="{{ $box }}">

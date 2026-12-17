@@ -84,6 +84,22 @@
             </ul>
         @endif
 
+        {{-- ⭐ ফাঁক ১৩৬ — ওয়ারেন্টির সিল --}}
+        @if ($job->seal_broken)
+            <p class="mt-2 text-sm" data-seal-broken><x-ui.badge tone="danger">{{ __('service::field.seal_was_broken') }}</x-ui.badge></p>
+        @endif
+        @if ($job->seal_no)
+            <p class="mt-2 text-sm" data-seal-no>{{ __('service::field.seal_no') }}: <b class="font-mono">{{ $job->seal_no }}</b></p>
+        @elseif (in_array($job->status, [\App\Modules\Service\Models\JobCard::IN_REPAIR, \App\Modules\Service\Models\JobCard::QC, \App\Modules\Service\Models\JobCard::READY], true))
+            @can('update', $job)
+                <form method="POST" action="{{ route('service.job.seal', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2" data-seal-form>
+                    @csrf
+                    <x-ui.field name="seal_no" :label="__('service::field.seal_no')" required />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.seal_put') }}</x-ui.button>
+                </form>
+            @endcan
+        @endif
+
         {{-- ⭐ ফাঁক ১৩৪ — বাড়তি টিকিট আসলটায় মেলানো --}}
         @if ($job->merged_into_id)
             <p class="mt-2 text-sm" data-merged-into><x-ui.badge tone="draft">{{ __('service::field.merged_into') }}</x-ui.badge>

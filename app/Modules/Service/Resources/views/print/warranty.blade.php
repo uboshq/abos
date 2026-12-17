@@ -27,6 +27,7 @@
     @if ($job->serial_no) <tr><td class="k">{{ __('service::field.serial_no') }}</td><td>{{ $job->serial_no }}</td></tr> @endif
     <tr><td class="k">{{ __('service::field.customer') }}</td><td>{{ $job->customer_name }}</td></tr>
     <tr><td class="k">{{ __('service::field.delivered_on') }}</td><td>{{ $job->delivered_at?->format('d/m/Y') }}</td></tr>
+    @if ($job->seal_no) <tr><td class="k">{{ __('service::field.seal_no') }}</td><td>{{ $job->seal_no }}</td></tr> @endif
 </table>
 
 <div class="until" data-warranty-until>{{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }}</div>

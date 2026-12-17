@@ -867,4 +867,8 @@ return [
     'merge_into_no' => 'Job number to keep',
     'merge_go' => 'Merge and cancel this one',
     'merge_hint' => 'Progress, contacts and photos move over; this ticket is cancelled. Not allowed once it has quote lines, a bill, held parts or a loaner.',
+    'seal_no' => 'Warranty seal no.',
+    'seal_put' => 'Seal applied',
+    'seal_broken_q' => 'Warranty seal :no is broken or missing',
+    'seal_was_broken' => 'Seal broken — no shop warranty',
 ];
