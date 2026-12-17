@@ -37,6 +37,7 @@
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
              cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js($features ?? []),
+             cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
              custAddresses: @js($trade ? $customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all() : []),
              custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->nameWithPoint(), 'phone' => (string) $c->phone,
                  // ⓘ কোম্পানির বিলে বাছার যোগ্য — সাধারণ গ্রাহক (CONSUMER) আর হাঁটা খদ্দের নয়
@@ -361,6 +362,8 @@
                 @if ($errors->any())
                     <div role="alert" class="pos-alert">
                         <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                        {{-- ⭐ সার্ভার বিল ফেরালে কার্ট ফেরে ([[pos.js]] saveCartBack) — ক্যাশিয়ার জানেন বিলটা জমা হয়নি, আবার টাইপ নয় --}}
+                        <p class="pos-backnote" x-show="cartBackNote" x-cloak data-pos-cart-back>{{ __('sales::counter.cart_back') }}</p>
                     </div>
                 @endif
 

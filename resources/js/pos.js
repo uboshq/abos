@@ -67,7 +67,47 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
+/*
+ * ⭐ সার্ভার বিল ফেরালে কার্ট ফেরে (Abos CO, ১৮ ডিসেম্বর ২০২৬ — ডেমোতে walk-in না থাকায় বিল ফিরল, আর পুরো কার্ট মুছে গেল)।
+ * ⓘ F9-এ বিল পাঠানোর ঠিক আগে কার্টের ছবি এই ট্যাবের sessionStorage-এ, বিলের একবারের চাবির (idempotency_key) সাথে।
+ *   সার্ভার ভুল বলে ফেরালে পাতায় আগের চাবিটা আসে (old input, `cartBack`) — চাবি মিললে তবেই ছবিটা ফেরে; বিক্রি হলে বা নতুন
+ *   পাতায় ছবিটা মুছে যায়। ⛔ অন্য ট্যাব/অন্য বিলের ছবি কখনো আসে না; আধা ঘণ্টার পুরনো ছবিও নয়।
+ * ⓘ ফেরে: সারি (পিস/সিরিয়াল, ওয়ারেন্টি), অফার/বান্ডেল/কুপন, পয়েন্ট, গিফট কার্ড, রাউন্ডিং, পরিশোধের ভাগ (মেশিনের অনুমোদিত চার্জসহ —
+ *   আবার কার্ড ঘষতে হয় না), কোম্পানির বিল, ডেলিভারি, বদলের পুরনো ফোনের ঘর। গ্রাহক ফেরে সার্ভারের old('customer_id') দিয়ে।
+ *   ⓘ ফাইল (পুরনো ফোনের ছবি) ব্রাউজার ফেরাতে দেয় না — আবার তুলতে হয়। পুরনো কেনা (buy) নিজের পথে জমা, তাই এখানে নেই।
+ */
+export const CART_BACK = 'abos.pos.cart-back';
+export const CART_BACK_KEYS = ['mode', 'lines', 'chosen', 'offerChoices', 'bundlesChosen', 'coupon', 'giftCode', 'giftAmount', 'giftInfo',
+    'pointsInput', 'pointsInfo', 'roundingSign', 'roundingInput', 'splitting', 'payments', 'paid', 'tender', 'tenderGroup', 'emiPlanId',
+    'cb', 'fulfil', 'trade', 'tradeChecks', 'tradeFrom'];
+const CART_BACK_MAX_MS = 30 * 60 * 1000;
+
+export function saveCartBack(c, key, store = globalThis.sessionStorage, now = Date.now()) {
+    if (!key || c.mode === 'buy') return;
+    const cart = {};
+    CART_BACK_KEYS.forEach((k) => { cart[k] = c[k]; });
+    try {
+        store.setItem(CART_BACK, JSON.stringify({ key: String(key), at: now, cart }));
+    } catch {
+        // ব্যক্তিগত উইন্ডো বা ভরা জায়গা — বিল তবুও যায়, কেবল ফেরত আসবে না
+    }
+}
+
+/** ফেরত পাতায় — চাবি মিললে কার্টের ছবি, নাহলে null; যা-ই হোক ছবিটা মুছে যায় (একবারই ফেরে) */
+export function takeCartBack(key, store = globalThis.sessionStorage, now = Date.now()) {
+    let saved = null;
+    try {
+        saved = JSON.parse(store.getItem(CART_BACK) || 'null');
+        store.removeItem(CART_BACK);
+    } catch {
+        return null;
+    }
+    if (!key || !saved || saved.key !== String(key) || !(now - Number(saved.at) < CART_BACK_MAX_MS) || !saved.cart) return null;
+
+    return saved.cart;
+}
+
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '' } = {}) {
     return {
         catalogue,
         walkinId,
@@ -443,7 +483,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         chosen: {},
         offerTimer: null,
 
+        /** ⭐ ফেরত আসা বিল — কার্টটা ফিরল, ভুলটা ওপরে লাল; ঠিক করে আবার F9 */
+        cartBackNote: false,
+
+        restoreCart(store = globalThis.sessionStorage) {
+            const cart = takeCartBack(cartBack, store);
+            if (!cart) return false;
+            CART_BACK_KEYS.forEach((k) => {
+                if (k in cart && cart[k] !== undefined) this[k] = cart[k];
+            });
+            this.cartBackNote = (this.lines || []).length > 0;
+
+            return true;
+        },
+
         init() {
+            this.restoreCart();
             this.tick();
             setInterval(() => this.tick(), 30000);
             // ⓘ কাউন্টার ঠিক জানালার বাকি উচ্চতায় — উপরে নোটিশের পট্টি থাকলেও নিচের বোতামের সারি কাটে না
@@ -2829,6 +2884,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            // ⭐ পাঠানোর ঠিক আগে কার্টের ছবি — সার্ভার ফেরালে ফেরত পাতায় কার্ট ফেরে ([[saveCartBack]])
+            const key = document.querySelector('#pos-billform [name=idempotency_key]');
+            saveCartBack(this, key ? key.value : '');
             this.$nextTick(() => this.$refs.checkout?.form?.requestSubmit(this.$refs.checkout));
         },
 

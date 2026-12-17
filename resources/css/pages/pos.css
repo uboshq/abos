@@ -963,3 +963,6 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-cbrow > * { flex: 1; }
 [data-pos-sale] .pos-cbrow button[aria-pressed] { min-height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
 [data-pos-sale] .pos-cbrow button[aria-pressed="true"] { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+
+/* ⭐ ফেরত আসা বিল — ভুলের নিচে এক লাইন, কার্ট ফিরেছে */
+[data-pos-sale] .pos-backnote { margin: 6px 0 0; font-weight: 600; }
