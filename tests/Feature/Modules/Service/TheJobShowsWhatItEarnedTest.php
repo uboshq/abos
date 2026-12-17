@@ -82,6 +82,24 @@ final class TheJobShowsWhatItEarnedTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $extra */
+    /** ⭐ ফাঁক ১৫৭ — এই মডেলে আগের কাজের বিল: নিশ্চিত বিলই গোনা, খসড়া নয়, অন্য মডেল নয়, এই কাজ নয় */
+    public function test_the_model_history_gives_a_price_hint(): void
+    {
+        $buyer = \App\Modules\Customer\Models\Customer::query()->create(['code' => 'MH-C1', 'name_en' => 'History Buyer', 'branch_id' => $this->here, 'is_active' => true]);
+        $bill = fn (string $total, string $status) => SalesInvoice::query()->create(['document_no' => 'SI-MH-'.uniqid(), 'customer_id' => $buyer->id,
+            'branch_id' => $this->here, 'trx_date' => now()->toDateString(), 'due_on' => now()->toDateString(),
+            'subtotal' => $total, 'discount' => '0', 'tax' => '0', 'total' => $total, 'status' => $status]);
+        $this->job(['sales_invoice_id' => $bill('1000', DocumentStatus::POSTED[0])->id, 'model' => 'm157']);
+        $this->job(['sales_invoice_id' => $bill('2000', DocumentStatus::POSTED[0])->id, 'model' => 'M157']);
+        $this->job(['sales_invoice_id' => $bill('9000', DocumentStatus::DRAFT)->id, 'model' => 'M157']);
+        $this->job(['sales_invoice_id' => $bill('5000', DocumentStatus::POSTED[0])->id, 'model' => 'Other']);
+        $now = $this->job(['model' => 'M157', 'status' => JobCard::DIAGNOSING, 'delivered_at' => null]);
+
+        $h = app(ServiceReports::class)->modelHistory($now);
+        $this->assertSame(['jobs' => 2, 'avg' => '1500.00', 'min' => '1000.00', 'max' => '2000.00'], $h);
+        $this->assertNull(app(ServiceReports::class)->modelHistory($this->job(['model' => 'Never', 'status' => JobCard::DIAGNOSING, 'delivered_at' => null])));
+    }
+
     private function job(array $extra): JobCard
     {
         return JobCard::query()->create([

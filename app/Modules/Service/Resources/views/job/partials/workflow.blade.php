@@ -569,6 +569,12 @@
                     </fieldset>
                 @endif
 
+                {{-- ⭐ ফাঁক ১৫৭ — এই মডেলে আগের কাজের বিল --}}
+                @php($past = app(\App\Modules\Service\Services\ServiceReports::class)->modelHistory($job))
+                @if ($past !== null)
+                    <p class="mt-2 text-sm text-(--color-ink-muted)" data-model-history>{{ __('service::field.model_history', ['jobs' => $past['jobs'], 'avg' => \App\Core\Support\Money::format($past['avg']), 'min' => \App\Core\Support\Money::format($past['min']), 'max' => \App\Core\Support\Money::format($past['max'])]) }}</p>
+                @endif
+
                 <div class="mt-3 overflow-x-auto">
                     <div class="grid min-w-[50rem] grid-cols-[8rem_10rem_1fr_5rem_7rem_6rem] gap-2 text-xs font-medium text-(--color-ink-muted)">
                         <span>{{ __('service::field.line_kind') }}</span><span>{{ __('service::field.product_code') }}</span>

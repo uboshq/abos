@@ -969,4 +969,6 @@ return [
     'price_old' => 'আগে',
     'price_new' => 'পরে',
     'price_changed_by' => 'কে',
+    // ⭐ ফাঁক ১৫৭
+    'model_history' => 'গত এক বছরে এই মডেলে :jobs কাজ, গড় বিল :avg (:min থেকে :max, কর বাদে)',
 ];

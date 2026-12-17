@@ -123,6 +123,36 @@ final class ServiceReports
      *   ⓘ বাকিতে দেওয়া কাজ আদায় হলে তবেই গোনা হয় (আন্তর্জাতিক সাধারণ নিয়ম: আদায়ের ওপর প্রণোদনা)।
      */
     /**
+     * ⭐ ফাঁক ১৫৭ — এই মডেলে আগের কাজের বিল (কোটেশনের সময় দামের ইঙ্গিত): গত এক বছরে হাতে দেওয়া, নিশ্চিত বিলের একই ব্র্যান্ড-মডেলের
+     *   কাজ — কয়টা, গড়, সবচেয়ে কম আর বেশি (কর বাদে)। ⓘ বড়-ছোট হাতের অক্ষর মানে না; এই কাজটা বাদ; হেডারের শাখা মানে।
+     *   ⓘ কেবল ইঙ্গিত — দাম কোথাও বসায় না।
+     *
+     * @return array{jobs: int, avg: string, min: string, max: string}|null
+     */
+    public function modelHistory(JobCard $job): ?array
+    {
+        $brand = mb_strtolower(trim((string) $job->brand));
+        $model = mb_strtolower(trim((string) $job->model));
+        if ($brand === '' || $model === '') {
+            return null;
+        }
+        $bills = $this->jobs()->with('invoice')->whereKeyNot($job->id)->where('status', JobCard::DELIVERED)
+            ->where('delivered_at', '>=', Carbon::now()->subYear())
+            ->whereRaw('LOWER(brand) = ?', [$brand])->whereRaw('LOWER(model) = ?', [$model])->whereNotNull('sales_invoice_id')
+            ->latest('delivered_at')->limit(200)->get()
+            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))
+            ->map(fn (JobCard $j) => bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4))->values();
+        if ($bills->isEmpty()) {
+            return null;
+        }
+        $sum = (string) $bills->reduce(fn (string $s, string $v) => bcadd($s, $v, 4), '0');
+        $sorted = $bills->sort(fn (string $a, string $b) => bccomp($a, $b, 4))->values();
+
+        return ['jobs' => $bills->count(), 'avg' => bcdiv($sum, (string) $bills->count(), 2),
+            'min' => bcadd((string) $sorted->first(), '0', 2), 'max' => bcadd((string) $sorted->last(), '0', 2)];
+    }
+
+    /**
      * ⭐ ফাঁক ১৩৭ — গ্রাহক কোথা থেকে চিনলেন: সময়ে জমা হওয়া কাজ উৎস ধরে — কয়টা এল, কয়টা হাতে দেওয়া, আর নিশ্চিত বিলের আয়
      *   (কর বাদে; ফেরত বাদ দেওয়া হয় না — এটা বিপণনের মাপ, লাভ নয়)। ⓘ উৎস না-লেখা কাজ `null` সারিতে। হেডারের শাখা মানে।
      *
