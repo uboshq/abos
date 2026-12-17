@@ -1278,3 +1278,12 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r2 .pos-top-chips.is-r2 + .pos-top-cbwrap { margin-inline-start: 0; }
 [data-pos-sale] .pos-top-r2 .pos-net, .pos-top-r2 .pos-top-chip { padding: 1px 10px; font-size: 12.5px; line-height: 1.5; }
 .pos-top-r2 .pos-net .pos-wifi { width: 14px; height: 14px; }
+/* ⭐ চাপা-যায় এমন সারি (ছাড় · খরচ · গিফট · পয়েন্ট) — দেখতে বাকি সারির মতোই, লেখা বাঁয়ে; চাপলে পপআপ */
+[data-pos-sale] button.pos-bs-row { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--pos-bs-sep); font: inherit; font-size: 15px; text-align: start; cursor: pointer; color: inherit; }
+[data-pos-sale] button.pos-bs-row .pos-bs-l { justify-self: start; }
+[data-pos-sale] button.pos-bs-row .pos-bs-c { justify-content: flex-end; }
+[data-pos-sale] button.pos-bs-row .pos-bs-v { justify-self: end; }
+[data-pos-sale] button.pos-bs-row:hover .pos-bs-l { text-decoration: underline; text-underline-offset: 3px; }
+[data-pos-sale] button.pos-bs-row:focus-visible { outline: 2px solid var(--pos-bs-focus); outline-offset: -2px; }
+[data-pos-sale] button.pos-bs-row:disabled { cursor: default; }
+[data-pos-sale] button.pos-bs-row:disabled .pos-bs-l { text-decoration: none; }
