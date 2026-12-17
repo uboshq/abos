@@ -13,6 +13,7 @@ use App\Modules\Commerce\Http\Controllers\FlowController;
 use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\GiftReceiptController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
+use App\Modules\Commerce\Http\Controllers\ListingImportController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
@@ -58,6 +59,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6গ — Meta/TikTok সংযোগ
     Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', ['meta', 'tiktok'])->name('shop.social');
 
+    // ⭐ গ্যাপ ১০ — দোকানে পণ্য আর পাতা CSV দিয়ে একসাথে
+    Route::get('/listings/import', [ListingImportController::class, 'form'])->name('listing.import');
+    Route::get('/listings/import/current.csv', [ListingImportController::class, 'template'])->name('listing.import.template');
+    Route::post('/listings/import', [ListingImportController::class, 'import'])->middleware('throttle:10,1')->name('listing.import.run');
     Route::get('/listings', [ListingController::class, 'index'])->name('listing.index');
     Route::post('/listings', [ListingController::class, 'store'])->name('listing.store');
     Route::put('/listings/{listing}', [ListingController::class, 'update'])->name('listing.update');

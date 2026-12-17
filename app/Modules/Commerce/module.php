@@ -40,6 +40,7 @@ return [
         'master' => [
             ['label' => 'commerce::menu.shops', 'icon' => 'building', 'route' => 'commerce.shop.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.online_products', 'icon' => 'list', 'route' => 'commerce.listing.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.listing_import', 'icon' => 'share', 'route' => 'commerce.listing.import', 'permission' => 'commerce.listing.manage'],
             // ⭐ E3 — কিট
             ['label' => 'commerce::menu.bundles', 'icon' => 'inventory', 'route' => 'commerce.bundle.index', 'permission' => 'commerce.view'],
             ['from' => 'inventory', 'label' => 'commerce::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',

@@ -44,6 +44,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'mail.signature.update' => 'the person\'s own mail signature and photo; no paper, no money, no branch',
         'mail.unsubscribe' => 'a customer stops offer mail by a signed link (RFC 8058, no login); no paper, no money, no branch — one address leaves one company\'s offer list',
         'mail.trust' => 'remembers "always show this sender\'s pictures" for the person; no paper, no money',
+        'commerce.listing.import.run' => 'gap 10: puts products in the header-branch shops and writes their product pages from a CSV, behind commerce.listing.manage; all or nothing; no paper, no money, no stock (prices stay on the price list); each shop already belongs to its branch',
         'mail.addresses.import' => 'creates own-domain mail addresses from a CSV, behind mail.manage; no paper, no money, no branch',
         'assistant.draft.dunning.send' => 'Copilot dunning SMS the person ticked — queues text messages on the office phone and logs them per party; no paper, no money (claimed: CopilotSeesOnlyWhatItsPersonMaySeeTest)',
         'assistant.quick' => 'Copilot quick ask from the top bar — a question in, an answer out as JSON; writes only the audit row, no paper, no money (claimed: CopilotSeesOnlyWhatItsPersonMaySeeTest)',
