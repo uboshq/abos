@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা */
+            ['label' => 'crm::contact.title', 'icon' => 'people', 'route' => 'crm.contact.index',
+                'permission' => 'crm.contact.view'],
             /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
             ['label' => 'crm::card.title', 'icon' => 'documents', 'route' => 'crm.card.create',
                 'permission' => 'crm.card.scan'],
@@ -198,6 +201,8 @@ return [
         'crm.doc.share',
         'crm.card.scan',
         'crm.team.manage',
+        'crm.contact.view',
+        'crm.contact.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

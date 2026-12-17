@@ -20,6 +20,7 @@ use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
 use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\TeamController;
+use App\Modules\Crm\Http\Controllers\ContactController;
 use App\Modules\Crm\Http\Controllers\DocPublicController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
@@ -282,6 +283,15 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা, সুযোগে ভূমিকা */
+    Route::get('/contacts', [ContactController::class, 'index'])->name('contact.index');
+    Route::post('/contacts', [ContactController::class, 'store'])->name('contact.store');
+    Route::get('/contacts/{contact}/edit', [ContactController::class, 'edit'])->whereNumber('contact')->name('contact.edit');
+    Route::put('/contacts/{contact}', [ContactController::class, 'update'])->whereNumber('contact')->name('contact.update');
+    Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])->whereNumber('contact')->name('contact.destroy');
+    Route::post('/deals/{deal}/contacts', [ContactController::class, 'role'])->whereNumber('deal')->name('contact.role');
+    Route::post('/deals/{deal}/contacts/{row}/remove', [ContactController::class, 'dropRole'])->whereNumber(['deal', 'row'])->name('contact.role.drop');
+
     /* ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগ আর গ্রাহকের দল */
     Route::post('/teams', [TeamController::class, 'add'])->name('team.add');
     Route::post('/teams/{member}/remove', [TeamController::class, 'remove'])->whereNumber('member')->name('team.remove');

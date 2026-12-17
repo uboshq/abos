@@ -22,8 +22,31 @@ final class CrmPanels implements ContributesPanels
         $mail = self::mailPanel($entity, $record);
         $docs = self::docPanel($entity, $record);
         $team = self::teamPanel($entity, $record);
+        $people = self::contactPanel($entity, $record);
 
-        return array_merge(self::own($entity, $record), array_values(array_filter([$mail, $docs, $team])));
+        return array_merge(self::own($entity, $record), array_values(array_filter([$people, $mail, $docs, $team])));
+    }
+
+    /** ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক বা লিডের মানুষেরা; সুযোগে তাঁদের ভূমিকা ([[Contacts]]) */
+    private static function contactPanel(string $entity, Model $record): ?\Illuminate\Contracts\View\View
+    {
+        $user = auth()->user();
+        if ($user === null || ! $user->can('crm.contact.view')) {
+            return null;
+        }
+        $contacts = app(\App\Modules\Crm\Services\Contacts::class);
+        $canManage = $user->can('crm.contact.manage');
+
+        return match (true) {
+            $entity === 'customer' && $record instanceof Customer => view('crm::contact.panel', [
+                'type' => 'customer', 'id' => (int) $record->id, 'contacts' => $contacts->ofCustomer($record), 'canManage' => $canManage]),
+            $entity === 'sales_lead' && $record instanceof Lead => view('crm::contact.panel', [
+                'type' => 'lead', 'id' => (int) $record->id, 'contacts' => $contacts->ofLead($record), 'canManage' => $canManage]),
+            $entity === 'sales_opportunity' && $record instanceof Opportunity => view('crm::contact.deal', [
+                'deal' => $record, 'roles' => $contacts->rolesOf($record), 'people' => $contacts->forDeal($record),
+                'canEdit' => $canManage && app(\App\Modules\Sales\Services\OpportunityService::class)->mayEdit($record, $user)]),
+            default => null,
+        };
     }
 
     /** ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগের বা গ্রাহকের দল ([[Teams]]); দেখেন সবাই যাঁরা রেকর্ডটা দেখেন, সাজান কেবল অধিকারী */
