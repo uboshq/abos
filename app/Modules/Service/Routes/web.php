@@ -171,6 +171,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/reports', ReportController::class)->name('report.index');
     // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ ([[DayEnd]])
     Route::get('/reports/day', \App\Modules\Service\Http\Controllers\DayEndController::class)->name('report.day');
+    // ⭐ ফাঁক ৯৯ — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত
+    Route::get('/reports/csat', [\App\Modules\Service\Http\Controllers\CsatController::class, 'index'])->name('report.csat');
+    Route::post('/csat/{job}/follow', [\App\Modules\Service\Http\Controllers\CsatController::class, 'follow'])->whereNumber('job')->name('csat.follow');
 
     // ⭐ S5 — সেবার দামের তালিকা
     Route::prefix('prices')->name('price.')->group(function () {
