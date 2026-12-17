@@ -120,6 +120,33 @@
             @endif
         </section>
 
+        {{-- ⭐ E3 — কিট: এক ক্লিকে কয়েকটা পণ্য; দাম উপাদানের যোগফল, কেনার সময় উপাদানের লাইন হয়ে বসে --}}
+        @if (($kits ?? []) !== [])
+            <section data-boxed aria-labelledby="kits-h" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="kits-h" class="mb-3 text-sm font-semibold">{{ __('commerce::bundle.title') }}</h2>
+                <ul class="divide-y divide-(--color-border)">
+                    @foreach ($kits as $kit)
+                        <li class="flex items-center justify-between gap-3 py-2">
+                            <div class="min-w-0">
+                                <p class="font-medium">{{ $kit['bundle']->name() }}</p>
+                                <p class="text-xs text-(--color-ink-muted)">{{ $kit['bundle']->items->map(fn ($i) => (app()->getLocale() === 'bn' && filled($i->product?->name_bn) ? $i->product->name_bn : $i->product?->name_en).' × '.rtrim(rtrim(number_format((float) $i->qty, 4, '.', ''), '0'), '.'))->implode(' + ') }}</p>
+                                <p class="text-sm tabular-nums text-(--color-ink-muted)">{{ $shop->currency }} {{ number_format((float) $kit['price'], 2) }}
+                                    @unless ($kit['buyable']) · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>@endunless</p>
+                            </div>
+                            @if ($kit['buyable'])
+                                <label class="flex items-center gap-2 text-sm">
+                                    <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
+                                    <input type="number" name="kit[{{ $kit['bundle']->id }}]" value="{{ old('kit.'.$kit['bundle']->id) }}" min="0" max="100" step="1" inputmode="numeric"
+                                           class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
+                                </label>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('commerce::bundle.note') }}</p>
+            </section>
+        @endif
+
         @if ($lines !== [])
             <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="text-sm font-semibold">{{ __('commerce::checkout.your_details') }}</h2>

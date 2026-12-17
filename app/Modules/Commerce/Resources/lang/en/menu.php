@@ -31,6 +31,7 @@ return [
     'quick_pay' => 'Rider pay',
     'reports' => 'Reports & live',
     'quotes' => 'Quote requests',
+    'bundles' => 'Kits',
     'reviews' => 'Reviews',
     'subscriptions' => 'Subscriptions',
 ];

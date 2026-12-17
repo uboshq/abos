@@ -32,6 +32,7 @@ return [
     'quick_pay' => 'রাইডারের পাওনা',
     'reports' => 'রিপোর্ট ও লাইভ',
     'quotes' => 'চাওয়া দর',
+    'bundles' => 'কিট',
     'reviews' => 'রিভিউ',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

@@ -15,6 +15,7 @@ use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\Subscription;
+use App\Modules\Commerce\Services\Bundles;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\Experiments;
@@ -100,6 +101,8 @@ final class StorefrontController extends Controller
             'wished' => app(Wishlists::class)->idsFor($shop, $buyer),
             // ⭐ E1 — নিজের পাতা আছে এমন পণ্যের নাম সেই পাতায় যায়
             'pages' => app(ProductPages::class)->slugsFor($shop),
+            // ⭐ E3 — কিট (উপাদানের তাকের দামের যোগফল; সব উপাদান বিক্রিতে থাকলে কেনা যায়)
+            'kits' => app(Bundles::class)->shelf($shop, collect($lines)->keyBy(fn (array $l) => (int) $l['product']->id)->all()),
             // ⭐ D6ক — প্রকাশিত রিভিউয়ের গড় আর সংখ্যা
             'ratings' => app(Reviews::class)->summary($shop, array_map(fn (array $l) => (int) $l['product']->id, $lines)),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
@@ -323,6 +326,9 @@ final class StorefrontController extends Controller
             'remind' => ['nullable', 'boolean'],
             'offers_sms' => ['nullable', 'boolean'],
             'offers_email' => ['nullable', 'boolean'],
+            // ⭐ E3 — কিটের সংখ্যা (কিট আইডি => কতটা)
+            'kit' => ['nullable', 'array', 'max:20'],
+            'kit.*' => ['nullable', 'integer', 'min:0', 'max:'.Bundles::MAX_KITS],
         ]);
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
@@ -338,6 +344,9 @@ final class StorefrontController extends Controller
         if ($trade && filled($data['quick'] ?? null)) {
             $lines = [...$lines, ...$this->quickLines($shop, (string) $data['quick'])];
         }
+
+        // ⭐ E3 — কিট ভেঙে উপাদানের লাইন (একই পণ্য এক লাইনে); শূন্য পরিমাণের লাইন বাদ
+        $lines = array_values(array_filter(app(Bundles::class)->expand($shop, $data['kit'] ?? [], $lines), fn (array $l) => bccomp((string) $l['qty'], '0', 4) > 0));
 
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);

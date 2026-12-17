@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Modules\Commerce\Http\Controllers\BundleController;
 use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\ExperimentController;
@@ -130,6 +131,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/quick/riders/{rider}/settle', [QuickController::class, 'settle'])->name('quick.settle');
     // ⭐ E2 — দোকান থেকে চাওয়া দর (উদ্ধৃতি বিক্রয়ের পর্দায়)
     Route::get('/quotes', [QuoteController::class, 'index'])->name('quote.index');
+    // ⭐ E3 — কিট (চাবি কন্ট্রোলারে)
+    Route::get('/bundles', [BundleController::class, 'index'])->name('bundle.index');
+    Route::post('/bundles/{bundle?}', [BundleController::class, 'save'])->whereNumber('bundle')->name('bundle.save');
     // ⭐ D6ঙ — রিপোর্ট আর লাইভ ভিউ
     Route::get('/reports', [ReportController::class, 'index'])->name('report.index');
     // ⭐ D6ক — রিভিউয়ের সারি
