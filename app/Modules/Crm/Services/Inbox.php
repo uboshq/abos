@@ -105,6 +105,11 @@ final class Inbox
             $conversation->waiting_since ??= $now;
             $conversation->save();
 
+            if ($conversation->wasRecentlyCreated) {
+                /* ⓘ নতুন কথোপকথন — নিয়মে চলা কাজ ([[Workflows]]), যেমন "অমুক শাখার WhatsApp রহিমকে" */
+                app(Workflows::class)->fire('conversation.started', $conversation, $now);
+            }
+
             return $message;
         });
     }

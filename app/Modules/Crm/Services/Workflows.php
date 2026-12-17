@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Services;
+
+use App\Core\Services\SmsOutboxService;
+use App\Core\Support\CompanyContext;
+use App\Models\User;
+use App\Modules\Crm\Models\Conversation;
+use App\Modules\Crm\Models\Mark;
+use App\Modules\Crm\Models\Survey;
+use App\Modules\Crm\Models\Ticket;
+use App\Modules\Crm\Models\WonDeal;
+use App\Modules\Crm\Models\Workflow;
+use App\Modules\Crm\Models\WorkflowRun;
+use App\Modules\Crm\Support\ConsentChannel;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Sales\Models\Lead;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Throwable;
+
+/**
+ * CRM বাড়তি অংশ — নিয়মে চলা কাজ (NEXUS-এর CrmAutomation-এর ধারণা থেকে; Salesforce Flow / HubSpot Workflows-এর মতো):
+ *
+ * - ঘটনা (trigger): lead.created · ticket.created · deal.won · conversation.started · survey.answered।
+ * - শর্ত: প্রতিটা ঘটনার জানা ঘরেই (TRIGGERS) — eq, neq, in, gte, lte, contains, empty, not_empty; সব মিলতে হবে।
+ * - কাজ: assign_user · create_todo · add_mark · set_priority (শুধু অভিযোগ) · send_sms (সম্মতি দেখে)।
+ * - একটা নিয়ম একটা জিনিসে একবারই চলে (crm_workflow_runs unique) — দুবার ডাকলেও দুবার নয়।
+ * - কোনো কাজ আটকালে সেই নিয়মের সব কাজ ফিরে যায়, "failed" আর কারণ খাতায় থাকে — আসল কাজ (লিড, অভিযোগ) থামে না।
+ * - কাজের লেখা অন্য ইঞ্জিন দিয়েই: করণীয় Activities, চিহ্ন CustomerMarks, অগ্রাধিকার TicketDesk, বণ্টন TicketRouting,
+ *   SMS SmsOutbox — এখানে নতুন করে কিছু লেখা হয় না।
+ */
+final class Workflows
+{
+    /** ঘটনা => [বিষয়ের নাম, শর্তে চলা ঘর] */
+    public const TRIGGERS = [
+        'lead.created' => ['lead', ['source', 'status', 'name', 'phone', 'email', 'expected_value', 'owner_user_id']],
+        'ticket.created' => ['ticket', ['priority', 'channel', 'category', 'branch_id', 'customer_id', 'subject']],
+        'deal.won' => ['deal', ['total', 'branch_id', 'customer_id']],
+        'conversation.started' => ['conversation', ['channel', 'branch_id', 'customer_id']],
+        'survey.answered' => ['survey', ['kind', 'score', 'customer_id']],
+    ];
+
+    public const OPS = ['eq', 'neq', 'in', 'gte', 'lte', 'contains', 'empty', 'not_empty'];
+
+    public const ACTIONS = ['assign_user', 'create_todo', 'add_mark', 'set_priority', 'send_sms'];
+
+    /**
+     * @param  list<array{field:string, op:string, value?:mixed}>  $conditions
+     * @param  list<array<string, mixed>>  $actions
+     */
+    public function save(int $companyId, string $name, string $trigger, array $conditions, array $actions, ?int $by = null, ?Workflow $workflow = null): Workflow
+    {
+        $this->mustBe(trim($name) !== '', 'A workflow needs a name.');
+        $this->mustBe(isset(self::TRIGGERS[$trigger]), "Unknown trigger: {$trigger}");
+        $fields = self::TRIGGERS[$trigger][1];
+        foreach ($conditions as $c) {
+            $this->mustBe(in_array($c['field'] ?? null, $fields, true), 'A condition can only look at: '.implode(', ', $fields).'.');
+            $this->mustBe(in_array($c['op'] ?? null, self::OPS, true), 'Unknown condition: '.($c['op'] ?? ''));
+        }
+        $this->mustBe($actions !== [], 'A workflow needs at least one action.');
+        foreach ($actions as $a) {
+            $type = (string) ($a['type'] ?? '');
+            $this->mustBe(in_array($type, self::ACTIONS, true), "Unknown action: {$type}");
+            match ($type) {
+                'assign_user' => $this->mustBe(User::query()->whereKey((int) ($a['user_id'] ?? 0))->where('is_active', true)->exists(), 'Assign to an active user.'),
+                'create_todo' => $this->mustBe(trim((string) ($a['subject'] ?? '')) !== '' && (int) ($a['days'] ?? 0) >= 0 && (int) ($a['days'] ?? 0) <= 60, 'A to-do needs words and 0–60 days.'),
+                'add_mark' => $this->mustBe(Mark::query()->whereKey((int) ($a['mark_id'] ?? 0))->where('company_id', $companyId)->exists(), 'Pick a mark of this company.'),
+                'set_priority' => $this->mustBe($trigger === 'ticket.created' && in_array($a['priority'] ?? null, TicketDesk::PRIORITIES, true), 'Priority is set only on a complaint, to a known priority.'),
+                'send_sms' => $this->mustBe(trim((string) ($a['text'] ?? '')) !== '' && in_array($a['purpose'] ?? null, ['service', 'promotion'], true), 'An SMS needs words and a purpose: service or promotion.'),
+            };
+        }
+
+        $workflow ??= new Workflow(['company_id' => $companyId, 'created_by' => $by]);
+        $workflow->fill(['name' => trim($name), 'trigger' => $trigger, 'conditions' => array_values($conditions), 'actions' => array_values($actions)]);
+        $workflow->save();
+
+        return $workflow;
+    }
+
+    /** ⭐ একটা ঘটনা ঘটল — মেলা নিয়মগুলো ক্রমে চলে; ফেরত: কয়টা নিয়ম কাজ করল */
+    public function fire(string $trigger, Model $subject, ?CarbonImmutable $now = null): int
+    {
+        if (! isset(self::TRIGGERS[$trigger])) {
+            return 0;
+        }
+        $now ??= CarbonImmutable::now();
+        $companyId = (int) $subject->getAttribute('company_id');
+        [$type, $fields] = self::TRIGGERS[$trigger];
+        $done = 0;
+
+        $workflows = Workflow::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('trigger', $trigger)
+            ->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+
+        foreach ($workflows as $workflow) {
+            $ran = WorkflowRun::query()->withoutGlobalScopes()->where('workflow_id', $workflow->id)
+                ->where('subject_type', $type)->where('subject_id', $subject->getKey())->exists();
+            if ($ran) {
+                continue;
+            }
+            $row = ['company_id' => $companyId, 'workflow_id' => $workflow->id, 'subject_type' => $type, 'subject_id' => $subject->getKey(), 'at' => $now];
+
+            if (! $this->matches((array) $workflow->conditions, $subject, $fields)) {
+                WorkflowRun::query()->create($row + ['status' => 'skipped', 'detail' => ['why' => 'conditions']]);
+
+                continue;
+            }
+
+            try {
+                $detail = CompanyContext::forCompany($companyId, fn () => DB::transaction(function () use ($workflow, $subject, $now) {
+                    $out = [];
+                    foreach ((array) $workflow->actions as $action) {
+                        $out[] = [$action['type'] => $this->act($action, $subject, $now)];
+                    }
+
+                    return $out;
+                }));
+                WorkflowRun::query()->create($row + ['status' => 'done', 'detail' => $detail]);
+                $done++;
+            } catch (Throwable $e) {
+                WorkflowRun::query()->create($row + ['status' => 'failed', 'detail' => ['error' => mb_substr($e->getMessage(), 0, 300)]]);
+            }
+        }
+
+        return $done;
+    }
+
+    /** @param list<array{field:string, op:string, value?:mixed}> $conditions */
+    private function matches(array $conditions, Model $subject, array $fields): bool
+    {
+        foreach ($conditions as $c) {
+            if (! in_array($c['field'], $fields, true)) {
+                return false;
+            }
+            $have = $subject->getAttribute($c['field']);
+            $want = $c['value'] ?? null;
+            $ok = match ($c['op']) {
+                'eq' => (string) $have === (string) $want,
+                'neq' => (string) $have !== (string) $want,
+                'in' => in_array((string) $have, array_map('strval', (array) $want), true),
+                'gte' => is_numeric($have) && (float) $have >= (float) $want,
+                'lte' => is_numeric($have) && (float) $have <= (float) $want,
+                'contains' => $want !== null && $want !== '' && mb_stripos((string) $have, (string) $want) !== false,
+                'empty' => $have === null || $have === '',
+                'not_empty' => $have !== null && $have !== '',
+                default => false,
+            };
+            if (! $ok) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @param array<string, mixed> $action */
+    private function act(array $action, Model $subject, CarbonImmutable $now): string
+    {
+        $customerId = $subject->getAttribute('customer_id') !== null ? (int) $subject->getAttribute('customer_id') : null;
+
+        switch ($action['type']) {
+            case 'assign_user':
+                $userId = (int) $action['user_id'];
+                if (! User::query()->whereKey($userId)->where('is_active', true)->exists()) {
+                    throw new InvalidArgumentException("User {$userId} can no longer take work.");
+                }
+                if ($subject instanceof Ticket) {
+                    app(TicketRouting::class)->byHand($subject, $userId, null, $now);
+                } elseif ($subject instanceof Lead || $subject instanceof Conversation) {
+                    $subject->owner_user_id = $userId;
+                    $subject->save();
+                } else {
+                    return 'skipped: nothing to assign';
+                }
+
+                return 'user '.$userId;
+
+            case 'create_todo':
+                $owner = isset($action['user_id']) ? (int) $action['user_id'] : $this->ownerOf($subject);
+                $leadId = $subject instanceof Lead ? (int) $subject->id : null;
+                if ($owner === null || ($leadId === null && $customerId === null)) {
+                    return 'skipped: no owner or no customer';
+                }
+                $activity = app(Activities::class)->schedule([
+                    'kind' => 'todo', 'subject' => (string) $action['subject'], 'owner_user_id' => $owner,
+                    'due_at' => $now->addDays((int) ($action['days'] ?? 0)), 'lead_id' => $leadId, 'customer_id' => $customerId,
+                ]);
+
+                return 'activity '.$activity->id;
+
+            case 'add_mark':
+                $mark = Mark::query()->findOrFail((int) $action['mark_id']);
+                if ($customerId === null) {
+                    return 'skipped: no customer';
+                }
+                $customer = Customer::acrossDealers()->findOrFail($customerId);
+                app(CustomerMarks::class)->give($customer, $mark);
+
+                return 'mark '.$action['mark_id'];
+
+            case 'set_priority':
+                if (! $subject instanceof Ticket) {
+                    return 'skipped: not a complaint';
+                }
+                app(TicketDesk::class)->change($subject, ['priority' => (string) $action['priority']], $now);
+
+                return 'priority '.$action['priority'];
+
+            case 'send_sms':
+                [$phone, $customer] = $this->phoneOf($subject, $customerId);
+                if ($phone === null) {
+                    return 'skipped: no phone';
+                }
+                if ($customer !== null && ! app(ConsentRegister::class)->mayTell($customer, ConsentChannel::SMS, (string) $action['purpose'])) {
+                    return 'skipped: no consent';
+                }
+                if ($customer === null && $action['purpose'] === 'promotion') {
+                    return 'skipped: no consent';
+                }
+                $text = strtr((string) $action['text'], [
+                    '{name}' => (string) ($customer?->name_en ?? $subject->getAttribute('contact_name') ?? $subject->getAttribute('name') ?? ''),
+                    '{ticket}' => (string) ($subject->getAttribute('ticket_no') ?? ''),
+                ]);
+                $sms = app(SmsOutboxService::class)->queue($phone, $text, 'crm_workflow', (int) $subject->getKey());
+
+                return 'sms '.$sms->id;
+        }
+
+        return 'skipped';
+    }
+
+    private function ownerOf(Model $subject): ?int
+    {
+        $id = match (true) {
+            $subject instanceof Lead, $subject instanceof Conversation => $subject->owner_user_id,
+            $subject instanceof Ticket => $subject->assignee_user_id,
+            $subject instanceof Survey => $subject->owner_user_id,
+            $subject instanceof WonDeal => $subject->won_by,
+            default => null,
+        };
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /** @return array{0: ?string, 1: ?Customer} */
+    private function phoneOf(Model $subject, ?int $customerId): array
+    {
+        $customer = $customerId !== null ? Customer::acrossDealers()->find($customerId) : null;
+        $raw = $customer?->phone
+            ?? $subject->getAttribute('contact_mobile')
+            ?? $subject->getAttribute('mobile')
+            ?? $subject->getAttribute('phone')
+            ?? ($subject instanceof Conversation && in_array($subject->channel, ['sms', 'whatsapp'], true) ? $subject->address : null);
+
+        return [ConsentRegister::phone($raw), $customer];
+    }
+
+    private function mustBe(bool $ok, string $message): void
+    {
+        if (! $ok) {
+            throw new InvalidArgumentException($message);
+        }
+    }
+}

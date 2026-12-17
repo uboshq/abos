@@ -97,7 +97,8 @@ final class Surveys
     {
         $now ??= CarbonImmutable::now();
 
-        return DB::transaction(function () use ($token, $score, $comment, $now) {
+        /* ⓘ মেয়াদ পেরোনো লিংক: "expired" লেখা থাকে — তাই ভুলটা লেনদেনের বাইরে ছোড়া হয়, নইলে লেখাটাও ফিরে যেত */
+        $survey = DB::transaction(function () use ($token, $score, $comment, $now) {
             $survey = Survey::acrossDealers()->withoutGlobalScopes()->where('token', $token)->lockForUpdate()->first();
             if ($survey === null || in_array($survey->status, ['skipped'], true)) {
                 throw new InvalidArgumentException('No such survey.');
@@ -107,7 +108,8 @@ final class Surveys
             }
             if ($survey->status === 'expired' || ($survey->expires_at !== null && $now->greaterThan($survey->expires_at))) {
                 $survey->forceFill(['status' => 'expired'])->save();
-                throw new LogicException('This survey link has expired.');
+
+                return null;
             }
             [$min, $max] = $survey->kind === 'csat' ? [1, 5] : [0, 10];
             if ($score < $min || $score > $max) {
@@ -138,6 +140,15 @@ final class Surveys
 
             return $survey;
         });
+
+        if ($survey === null) {
+            throw new LogicException('This survey link has expired.');
+        }
+
+        /* ⓘ নিয়মে চলা কাজ — কম নম্বরে চিহ্ন, SMS ইত্যাদি কোম্পানি নিজে লেখে ([[Workflows]]) */
+        app(Workflows::class)->fire('survey.answered', $survey, $now);
+
+        return $survey;
     }
 
     /** মেয়াদ পেরোনো লিংক বন্ধ। @return int কয়টা */

@@ -59,8 +59,12 @@ final class WonDeals
             ]);
         });
 
+        $isNew = $deal->wasRecentlyCreated;
         if ($this->modules->on('sales')) {
             $this->handOverOne($deal);
+        }
+        if ($isNew) {
+            app(Workflows::class)->fire('deal.won', $deal->fresh());
         }
 
         return $deal->fresh();

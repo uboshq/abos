@@ -110,6 +110,9 @@ final class TicketDesk
             $this->routing->route($companyId, $now);
         }
 
+        /* ⓘ নিয়মে চলা কাজ ([[Workflows]]) — বণ্টনের পরে, যাতে নিয়মের "এঁকে দাও" শেষ কথা হয় */
+        app(Workflows::class)->fire('ticket.created', $ticket->fresh(), $now);
+
         return $ticket->fresh();
     }
 
