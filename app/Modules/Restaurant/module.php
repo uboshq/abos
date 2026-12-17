@@ -241,9 +241,9 @@ return [
             ['label' => 'restaurant::menu.reservation', 'icon' => 'calendar', 'route' => 'restaurant.reservation.index',
                 'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.payments', 'icon' => 'cash', 'route' => 'restaurant.payment.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.wastage', 'icon' => 'trash', 'route' => 'restaurant.wastage.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
         ],
 
         'master' => [
