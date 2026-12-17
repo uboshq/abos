@@ -116,6 +116,12 @@ class ProductRequest extends FormRequest
              */
             'track_batch' => ['nullable', 'boolean'],
             'qc_required' => ['nullable', 'boolean'],
+            // ⭐ ওষুধের তথ্য (18 Dec 2026) — সব ফাঁকা-যোগ্য
+            'generic_name' => ['nullable', 'string', 'max:160'],
+            'strength' => ['nullable', 'string', 'max:60'],
+            'mrp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'rx_required' => ['nullable', 'boolean'],
+            'pack_size' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'track_serial' => ['nullable', 'boolean'],
             // ⭐ সেবা পণ্য, মজুদ নেই (CO সিদ্ধান্ত ক) — বদল আটকায় [[ProductService::assertKindCanChange()]]
             'is_service' => ['nullable', 'boolean'],

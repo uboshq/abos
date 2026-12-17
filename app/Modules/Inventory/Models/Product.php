@@ -51,6 +51,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'barcode', 'primary_image_id',
+        // ⭐ ওষুধের তথ্য — জেনেরিক, শক্তি, MRP, নিয়ন্ত্রিত, পাতার মাপ (18 Dec 2026; ফার্মেসি কাউন্টার)
+        'generic_name', 'strength', 'mrp', 'rx_required', 'pack_size',
         // ⭐ রঙের ভ্যারিয়েন্ট — কোন মডেলের রং, রঙের নাম, ফিতার রং (12 Dec 2026; [[ProductVariants]])
         'variant_of_id', 'variant_label', 'variant_swatch',
         // ⭐ কোন ক্যাটালগ-সংস্করণ থেকে এল (13 Dec 2026; [[CatalogCopy]])
@@ -116,11 +118,35 @@ class Product extends Model implements Drillable, IsAMasterRecord
         return (bool) $this->is_service;
     }
 
+    /**
+     * ⭐ MRP বদলালে আগেরটা `old_mrp`-এ, তারিখসহ — কাউন্টারে পুরনো/নতুন MRP দেখায় (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬)।
+     * ⓘ হাতে লেখা যায় না (fillable নয়) — কেবল MRP বদলের সাথে।
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product): void {
+            if (! $product->exists || ! $product->isDirty('mrp')) {
+                return;
+            }
+
+            $before = $product->getOriginal('mrp');
+            if ($before !== null && bccomp((string) $before, (string) ($product->mrp ?? '0'), 4) !== 0) {
+                $product->old_mrp = $before;
+                $product->mrp_changed_on = now()->toDateString();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'purchase_price' => 'decimal:4',
             'sale_price' => 'decimal:4',
+            'mrp' => 'decimal:4',
+            'old_mrp' => 'decimal:4',
+            'mrp_changed_on' => 'date',
+            'rx_required' => 'boolean',
+            'pack_size' => 'integer',
             'pricing_pct' => 'decimal:4',
             'reorder_level' => 'decimal:4',
             'unload_rate' => 'decimal:4',
