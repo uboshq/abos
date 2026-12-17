@@ -427,4 +427,9 @@ return [
     'rep_part' => 'Part',
     'rep_lines' => 'Lines',
     'rep_less_value' => 'Billed less by',
+    'quote_doc' => 'Repair quote',
+    'quote_sent_on' => 'Quoted on',
+    'quote_print_note' => 'If more faults are found we will ask you again before doing more.',
+    'quote_customer_agrees' => 'Customer agrees',
+    'print_quote' => 'Quote',
 ];

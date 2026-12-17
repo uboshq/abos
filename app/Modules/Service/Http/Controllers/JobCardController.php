@@ -165,6 +165,25 @@ class JobCardController extends Controller implements HasMiddleware
      *   কী পাওয়া গেল, কী করা হলো, কোন যন্ত্রাংশ বদলাল, পরীক্ষার ফল আর কে পরীক্ষা করলেন, মেরামতের ওয়ারেন্টি কবে পর্যন্ত — আর গ্রাহকের
      *   "ঠিকঠাক বুঝে পেলাম" সই। ⓘ টাকার রসিদ কাউন্টারের বিল; এটা কাজের কাগজ। কাজ প্রস্তুত বা হাতে দেওয়া না হলে পাতা নেই (404)।
      */
+    /** ⭐ ফাঁক ৫১ — গ্রাহকের জন্য কোটেশনের ছাপা পাতা; কোটেশন না থাকলে 404 */
+    public function quote(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
+    {
+        abort_unless((int) $job->quote_version > 0 && $job->quote_total !== null, 404);
+        $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80));
+
+        $pdf = $print->render(
+            template: 'service::print.quote',
+            data: [
+                'title' => __('service::field.quote_doc').' '.$job->document_no,
+                'job' => $job->load(['branch', 'lines']),
+                'validUntil' => app(\App\Modules\Service\Services\JobWorkflow::class)->quoteValidUntil($job),
+            ],
+            paper: $paper,
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-quote.pdf"']);
+    }
+
     public function report(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
     {
         abort_unless(in_array($job->status, [JobCard::READY, JobCard::DELIVERED], true), 404);

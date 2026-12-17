@@ -427,4 +427,9 @@ return [
     'rep_part' => 'যন্ত্রাংশ',
     'rep_lines' => 'সারি',
     'rep_less_value' => 'বিলে কম',
+    'quote_doc' => 'মেরামতের কোটেশন',
+    'quote_sent_on' => 'কোটেশনের দিন',
+    'quote_print_note' => 'যন্ত্র খুলে নতুন সমস্যা পেলে আগে জানিয়ে আবার সম্মতি নেওয়া হবে।',
+    'quote_customer_agrees' => 'গ্রাহকের সম্মতি',
+    'print_quote' => 'কোটেশন',
 ];
