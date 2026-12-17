@@ -67,6 +67,8 @@
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_hours_worked') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_csat') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_comeback') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_avg_minutes') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_comeback_rate') }}</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($techs as $t)
@@ -76,9 +78,11 @@
                             <td class="{{ $td }} text-end">{{ round($t['minutes'] / 60, 1) }}</td>
                             <td class="{{ $td }} text-end">{{ $t['csat'] ?? '—' }}</td>
                             <td class="{{ $td }} text-end">{{ $t['comebacks'] ?: '' }}</td>
+                            <td class="{{ $td }} text-end">{{ $t['avg_minutes'] ?? '—' }}</td>
+                            <td class="{{ $td }} text-end">{{ $t['comeback_rate'] === null ? '—' : $t['comeback_rate'].'%' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        <tr><td colspan="7" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

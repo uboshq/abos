@@ -383,4 +383,6 @@ return [
     'intake_signature' => 'জমার সময় গ্রাহকের সই',
     'intake_signed' => 'জমার সই',
     'customer_history' => 'এই গ্রাহকের অন্য কাজ',
+    'rep_avg_minutes' => 'প্রতি কাজে গড় মিনিট',
+    'rep_comeback_rate' => 'আবার-ফেরতের হার',
 ];

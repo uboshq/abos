@@ -77,7 +77,11 @@ final class ServiceReports
         ];
     }
 
-    /** @return Collection<int, array{technician: string, done: int, minutes: int, csat: ?float, comebacks: int}> */
+    /**
+     * ⭐ ফাঁক ২৩ — প্রতি কাজে গড় মিনিট আর আবার-ফেরতের হার (%) — টেকনিশিয়ানের কাজের মাপ এক নজরে
+     *
+     * @return Collection<int, array{technician: string, done: int, minutes: int, avg_minutes: ?int, csat: ?float, comebacks: int, comeback_rate: ?float}>
+     */
     public function technicians(Carbon $from, Carbon $to): Collection
     {
         $jobs = $this->jobs()->with('technician.user')->whereNotNull('technician_id')
@@ -89,7 +93,9 @@ final class ServiceReports
             'done' => $g->count(),
             'minutes' => (int) $g->sum('work_minutes'),
             'csat' => $g->whereNotNull('csat_score')->isEmpty() ? null : round((float) $g->whereNotNull('csat_score')->avg('csat_score'), 1),
-            'comebacks' => $g->filter(fn (JobCard $j) => in_array($j->id, $comebacks, true))->count(),
+            'comebacks' => $back = $g->filter(fn (JobCard $j) => in_array($j->id, $comebacks, true))->count(),
+            'avg_minutes' => ($timed = $g->filter(fn (JobCard $j) => (int) $j->work_minutes > 0))->isEmpty() ? null : (int) round($timed->avg('work_minutes')),
+            'comeback_rate' => ($delivered = $g->where('status', JobCard::DELIVERED)->count()) === 0 ? null : round($back * 100 / $delivered, 1),
         ])->sortByDesc('done')->values();
     }
 

@@ -383,4 +383,6 @@ return [
     'intake_signature' => 'Customer signature at drop-off',
     'intake_signed' => 'Drop-off signature',
     'customer_history' => 'Other jobs of this customer',
+    'rep_avg_minutes' => 'Avg minutes per job',
+    'rep_comeback_rate' => 'Comeback rate',
 ];
