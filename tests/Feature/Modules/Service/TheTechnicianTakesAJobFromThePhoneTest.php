@@ -48,6 +48,17 @@ final class TheTechnicianTakesAJobFromThePhoneTest extends TestCase
         $this->assertNull($free->fresh()->technician_id);
     }
 
+    /** ⭐ CRM রিভিউ — ৩০টা পুরনো অমিল কাজের পরেও দক্ষতা মেলা নতুন কাজ তালিকায় আসে */
+    public function test_a_matching_job_beyond_thirty_old_ones_still_shows(): void
+    {
+        app(SettingsService::class)->set('service.self_take', true);
+        for ($i = 0; $i < 31; $i++) {
+            $this->job(['device_type' => 'laptop', 'received_at' => now()->subDays(40 - $i)]);
+        }
+        $phone = $this->job([]);
+        $this->get(route('service.my.index'))->assertOk()->assertSee('data-my-free="'.$phone->id.'"', false);
+    }
+
     public function test_a_free_job_is_taken_once(): void
     {
         app(SettingsService::class)->set('service.self_take', true);

@@ -55,6 +55,16 @@ final class TheWorkshopSeesItsKpisTest extends TestCase
         $this->assertSame(20.0, (float) $k['by_device']->firstWhere('device_type', 'phone')['avg_hours']);
         $this->assertSame(3.0, (float) $k['utilisation']->first()['hours']);
 
+        // ⭐ CRM রিভিউ — মিনিট সময়কাল আর সেই সময়ের টেকনিশিয়ান ধরে: পুরনো মাসের ঘড়ি বাদ, হাতবদলের আগের মিনিট আগের জনের
+        $other = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => User::factory()->create()->id, 'is_active' => true]);
+        \App\Modules\Service\Models\WorkSession::query()->create(['job_card_id' => $kept->id, 'technician_id' => $tech->id,
+            'started_at' => now()->subDays(60), 'ended_at' => now()->subDays(60)->addMinutes(600), 'minutes' => 600]);
+        \App\Modules\Service\Models\WorkSession::query()->create(['job_card_id' => $kept->id, 'technician_id' => $other->id,
+            'started_at' => now()->subHours(5), 'ended_at' => now()->subHours(5)->addMinutes(30), 'minutes' => 30]);
+        $k = app(ServiceReports::class)->benchKpis(now()->subDays(29)->startOfDay(), now()->endOfDay());
+        $this->assertSame(3.0, (float) $k['utilisation']->firstWhere('technician', $tech->name())['hours']);
+        $this->assertSame(0.5, (float) $k['utilisation']->firstWhere('technician', $other->name())['hours']);
+
         $this->get(route('service.report.index'))->assertOk()->assertSee('data-bench-kpis', false)->assertSee(__('service::field.kpi_is.promise_kept'));
     }
 
@@ -69,6 +79,10 @@ final class TheWorkshopSeesItsKpisTest extends TestCase
         ])->fresh();
         JobEvent::query()->create(['job_card_id' => $job->id, 'from_state' => JobCard::IN_REPAIR, 'to_state' => JobCard::READY,
             'happened_at' => $job->received_at->copy()->addHours($hours)]);
+        if ($tech !== null && $minutes > 0) {
+            \App\Modules\Service\Models\WorkSession::query()->create(['job_card_id' => $job->id, 'technician_id' => $tech->id,
+                'started_at' => now()->subHours(3), 'ended_at' => now()->subHours(3)->addMinutes($minutes), 'minutes' => $minutes]);
+        }
 
         return $job;
     }

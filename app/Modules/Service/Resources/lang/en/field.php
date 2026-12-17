@@ -540,4 +540,5 @@ return [
     'collect_reference' => 'Reference (MFS/card)',
     'collect_hint' => 'Taking the full amount posts the bill and closes the job; for a discount or credit, bill at the counter.',
     'collect_submit' => 'Paid — close the job',
+    'my_visits_hidden' => 'You have :count more visit(s) in another branch: choose All branches at the top to see them.',
 ];

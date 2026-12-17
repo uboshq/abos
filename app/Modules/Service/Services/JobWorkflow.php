@@ -516,7 +516,12 @@ final class JobWorkflow
     private function stopClock(JobCard $job): void
     {
         if ($job->work_started_at !== null) {
-            $job->work_minutes = (int) $job->work_minutes + max(0, (int) $job->work_started_at->diffInMinutes(Carbon::now()));
+            $now = Carbon::now();
+            $minutes = max(0, (int) $job->work_started_at->diffInMinutes($now));
+            $job->work_minutes = (int) $job->work_minutes + $minutes;
+            // ⭐ ফাঁক ৭৬ (CRM রিভিউ) — এই চালু-থামা কার নামে আর কখন, তা আলাদা লেখা (হাতবদলের আগেই থামে)
+            \App\Modules\Service\Models\WorkSession::query()->create(['company_id' => $job->company_id, 'job_card_id' => $job->id,
+                'technician_id' => $job->technician_id, 'started_at' => $job->work_started_at, 'ended_at' => $now, 'minutes' => $minutes]);
             $job->work_started_at = null;
         }
     }
@@ -544,6 +549,10 @@ final class JobWorkflow
     /** ⭐ ফাঁক ১২ — `$forCustomer`: টীকাটা গ্রাহকের অবস্থা-পাতায় দেখানো যায় (কর্মী বাছলে) */
     private function record(JobCard $job, string $to, ?string $note, bool $forCustomer = false): void
     {
+        // ⭐ ফাঁক ৭৪ (CRM রিভিউ) — ফেরত আসা কাজ যে পথেই READY হোক (ধাপ বদল, ব্র্যান্ড থেকে ফেরত, গ্রাহকের "না"), কারণ ছাড়া নয়
+        if ($to === JobCard::READY && $job->rework_of_id !== null && ! in_array($job->comeback_reason, JobCard::COMEBACK_REASONS, true)) {
+            throw ValidationException::withMessages(['comeback_reason' => __('service::validation.comeback_reason_needed')]);
+        }
         $now = Carbon::now();
         JobEvent::query()->create([
             'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $to, 'note' => $note === null ? null : mb_substr($note, 0, 300),

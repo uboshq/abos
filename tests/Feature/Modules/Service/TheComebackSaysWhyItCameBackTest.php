@@ -59,6 +59,24 @@ final class TheComebackSaysWhyItCameBackTest extends TestCase
         $this->assertSame(JobCard::READY, $back->fresh()->status);
     }
 
+    /** ⭐ CRM রিভিউ — গ্রাহকের "না"-তেও (READY-তে যায়) কারণ ছাড়া নয় */
+    public function test_a_comeback_declined_by_the_customer_still_needs_its_reason(): void
+    {
+        $first = $this->job(['status' => JobCard::DELIVERED, 'outcome' => JobCard::REPAIRED, 'delivered_at' => now()->subDays(5)]);
+        $back = $this->job(['rework_of_id' => $first->id, 'status' => JobCard::AWAITING_CONSENT]);
+        try {
+            app(JobWorkflow::class)->consent($back, false, 'phone', null);
+            $this->fail('⛔ কারণ ছাড়াই "না"-তে ফেরত আসা কাজ প্রস্তুত হলো।');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('comeback_reason', $e->errors());
+        }
+        $this->assertSame(JobCard::AWAITING_CONSENT, $back->fresh()->status);
+
+        $back->forceFill(['comeback_reason' => 'new_fault'])->save();
+        app(JobWorkflow::class)->consent($back->fresh(), false, 'phone', null);
+        $this->assertSame(JobCard::READY, $back->fresh()->status);
+    }
+
     public function test_an_ordinary_job_needs_no_reason(): void
     {
         $job = $this->job([]);

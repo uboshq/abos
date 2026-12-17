@@ -11,6 +11,8 @@ use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Models\WorkSession;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -369,11 +371,37 @@ final class ServiceReports
      *
      * @return array{first_time_fix: ?float, promise_kept: ?float, stages_on_time: ?float, by_device: Collection<int, array{device_type: string, jobs: int, avg_hours: float}>, utilisation: Collection<int, array{technician: string, hours: float, rate: ?float}>}
      */
+    /**
+     * ⭐ ফাঁক ৭৬ (CRM রিভিউ) — সময়কালের ভেতরের ঘড়ির মিনিট, সেই সময়ের টেকনিশিয়ান ধরে ([[WorkSession]]);
+     *   ⓘ সময়কালের বাইরে পড়া অংশ কাটা, আর এখন চলা ঘড়ির মিনিটও (চলতি টেকনিশিয়ানের নামে) ধরা।
+     *
+     * @return Collection<int, int> technician_id => মিনিট
+     */
+    private function benchMinutes(Carbon $from, Carbon $to): Collection
+    {
+        $clip = fn ($start, $end): int => max(0, (int) $start->copy()->max($from)->diffInMinutes($end->copy()->min($to), false));
+        $minutes = [];
+        $sessions = WorkSession::query()->whereIn('job_card_id', $this->jobs()->select('id'))->whereNotNull('technician_id')
+            ->where('ended_at', '>=', $from)->where('started_at', '<=', $to)->get(['technician_id', 'started_at', 'ended_at']);
+        foreach ($sessions as $s) {
+            $minutes[(int) $s->technician_id] = ($minutes[(int) $s->technician_id] ?? 0) + $clip($s->started_at, $s->ended_at);
+        }
+        $running = $this->jobs()->whereNotNull('work_started_at')->whereNotNull('technician_id')->where('work_started_at', '<=', $to)->get(['technician_id', 'work_started_at']);
+        foreach ($running as $j) {
+            $minutes[(int) $j->technician_id] = ($minutes[(int) $j->technician_id] ?? 0) + $clip($j->work_started_at, Carbon::now());
+        }
+
+        return collect($minutes)->filter(fn (int $m) => $m > 0);
+    }
+
     public function benchKpis(Carbon $from, Carbon $to): array
     {
         $back = $this->comebackRate($from, $to);
-        $ready = JobEvent::query()->where('to_state', JobCard::READY)->whereBetween('happened_at', [$from, $to])
-            ->orderBy('happened_at')->get(['job_card_id', 'happened_at'])->unique('job_card_id')->keyBy('job_card_id');
+        // ⓘ কাজের জীবনের প্রথম READY — সেটা এই সময়কালে পড়লে তবেই গোনা (ফেরত আসা কাজ দুবার নয়; CRM রিভিউ)
+        $inRange = JobEvent::query()->where('to_state', JobCard::READY)->whereBetween('happened_at', [$from, $to])->select('job_card_id');
+        $ready = JobEvent::query()->where('to_state', JobCard::READY)->whereIn('job_card_id', $inRange)
+            ->orderBy('happened_at')->get(['job_card_id', 'happened_at'])->unique('job_card_id')
+            ->filter(fn (JobEvent $e) => $e->happened_at->between($from, $to))->keyBy('job_card_id');
         $jobs = $this->jobs()->whereIn('id', $ready->keys())->with('technician.user')
             ->get(['id', 'received_at', 'promised_on', 'device_type', 'technician_id', 'work_minutes']);
 
@@ -406,10 +434,9 @@ final class ServiceReports
                 ->map(fn (Collection $g, string $type): array => ['device_type' => $type, 'jobs' => $g->count(),
                     'avg_hours' => round($g->avg(fn (JobCard $j) => $j->received_at->diffInMinutes($ready[$j->id]->happened_at) / 60), 1)])
                 ->sortByDesc('avg_hours')->values(),
-            'utilisation' => $jobs->whereNotNull('technician_id')->groupBy('technician_id')
-                ->map(fn (Collection $g): array => ['technician' => (string) ($g->first()->technician?->name() ?? '—'),
-                    'hours' => round($g->sum(fn (JobCard $j) => (int) $j->work_minutes) / 60, 1),
-                    'rate' => round($g->sum(fn (JobCard $j) => (int) $j->work_minutes) * 100 / $available, 1)])
+            'utilisation' => $this->benchMinutes($from, $to)->map(fn (int $minutes, int $techId): array => [
+                'technician' => (string) (Technician::query()->with('user')->find($techId)?->name() ?? '—'),
+                'hours' => round($minutes / 60, 1), 'rate' => round($minutes * 100 / $available, 1)])
                 ->sortByDesc('hours')->values(),
         ];
     }

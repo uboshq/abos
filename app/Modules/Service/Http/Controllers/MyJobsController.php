@@ -65,6 +65,13 @@ class MyJobsController extends Controller implements HasMiddleware
                 ->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
                 ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())
                 ->orderBy('scheduled_at')->limit(20)->get(),
+            // ⓘ হেডারে অন্য শাখা বাছা থাকলে নিজের কয়টা ভিজিট লুকিয়ে আছে — দেয়াল ভাঙা নয়, কেবল জানানো (CRM রিভিউ)
+            'visitsHidden' => $tech === null ? 0 : max(0, \App\Modules\Service\Models\FieldVisit::acrossBranches()
+                ->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())
+                ->when(app(\App\Core\Services\DataScope::class)->idsFor($request->user(), \App\Models\UserDataScope::BRANCH), fn ($q, array $ids) => $q->where(fn ($w) => $w->whereIn('branch_id', $ids)->orWhereNull('branch_id')))
+                ->count() - \App\Modules\Service\Models\FieldVisit::query()->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())->count()),
         ]);
     }
 
@@ -79,10 +86,13 @@ class MyJobsController extends Controller implements HasMiddleware
             return collect();
         }
 
+        // ⓘ দক্ষতা মেলা কাজ আগে — সাজানো প্রশ্নেই, যাতে ৩০-এর বাইরের মেলা কাজ বাদ না পড়ে (CRM রিভিউ)
+        $skills = array_values(array_filter(array_map('strval', (array) ($tech->skills ?? []))));
+
         return JobCard::query()->whereNull('technician_id')->where('status', JobCard::RECEIVED)
             ->when($tech->branch_id !== null, fn ($q) => $q->where('branch_id', $tech->branch_id))
-            ->orderByDesc('express')->orderBy('received_at')->limit(30)->get()
-            ->sortBy(fn (JobCard $j): int => in_array($j->device_type, $tech->skills ?? [], true) ? 0 : 1)->values();
+            ->when($skills !== [], fn ($q) => $q->orderByRaw('CASE WHEN device_type IN ('.implode(',', array_fill(0, count($skills), '?')).') THEN 0 ELSE 1 END', $skills))
+            ->orderByDesc('express')->orderBy('received_at')->limit(30)->get();
     }
 
     /** @phpstan-assert-if-true Technician $tech */

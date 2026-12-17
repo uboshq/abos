@@ -24,6 +24,9 @@
         @endif
 
         {{-- ⭐ ফাঁক ৭৮ — আজকের বাড়ির ভিজিট: সময় ধরে, ফোন আর ম্যাপ এক ট্যাপে --}}
+        @if (($visitsHidden ?? 0) > 0)
+            <p data-my-visits-hidden class="{{ $card }} text-sm">{{ __('service::field.my_visits_hidden', ['count' => $visitsHidden]) }}</p>
+        @endif
         @if ($visits->isNotEmpty())
             <h2 class="font-semibold">{{ __('service::field.my_visits') }}</h2>
             @foreach ($visits as $visit)
