@@ -98,11 +98,19 @@ final class TheComplaintScreenKeepsToItsBranchAndKeysTest extends TestCase
         $this->assertSame(0, TicketMessage::query()->where('body', 'Sneaked')->count());
     }
 
-    public function test_assigning_needs_the_manage_key(): void
+    /** ⓘ CO, ১৯ ডিসেম্বর ২০২৬: উত্তর আর বদলও manage চাবির পেছনে — কেবল view চাবিতে পড়া যায়, লেখা নয় */
+    public function test_answering_changing_and_assigning_need_the_manage_key(): void
     {
         $this->signIn($this->person(['crm.ticket.view'], $this->here));
+        $status = $this->homeTicket->status;
 
+        $this->get(route('crm.ticket.show', $this->homeTicket->id))->assertOk();
+        $this->post(route('crm.ticket.reply', $this->homeTicket->id), ['body' => 'Viewer wrote'])->assertForbidden();
+        $this->post(route('crm.ticket.change', $this->homeTicket->id), ['status' => 'resolved'])->assertForbidden();
         $this->post(route('crm.ticket.assign', $this->homeTicket->id), ['assignee_user_id' => $this->owner->id])->assertForbidden();
+
+        $this->assertSame(0, TicketMessage::query()->where('body', 'Viewer wrote')->count());
+        $this->assertSame($status, $this->homeTicket->fresh()->status);
         $this->assertNull($this->homeTicket->fresh()->assignee_user_id);
     }
 
