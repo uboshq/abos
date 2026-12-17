@@ -21,6 +21,9 @@
     $steps = $canWork ? \App\Modules\Crm\Models\Activity::query()->where('lead_id', $lead->id)
         ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByDesc('due_at')->limit(8)->get() : collect();
     $dial = $lead->phone ? preg_replace('/[^0-9+]/', '', (string) $lead->phone) : null;
+    /* ⭐ জেতা/হারা লিড থেকে শেখা সম্ভাবনা — চলতি ওজনে এখনই গোনা, তাই নতুন লিডেও ([[LeadChance]]) */
+    $learned = $open ? \App\Modules\Crm\Models\LeadModel::query()->first() : null;
+    $likely = $learned ? \App\Modules\Crm\Services\LeadChance::chance($lead, $learned->weights) : null;
 @endphp
 
 <section data-boxed data-crm-lead class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -36,6 +39,22 @@
                 </span>
             @endif
         </dd>
+        @if ($open && $learned)
+            <dt class="text-(--color-ink-muted)">{{ __('crm::lead.chance') }}</dt>
+            <dd data-lead-chance>
+                @if ($likely)
+                    <strong>{{ $likely['chance'] }}%</strong>
+                    @if ($likely['reasons'] !== [])
+                        <span class="text-(--color-ink-muted)">
+                            ({{ collect($likely['reasons'])->map(fn ($r) => __('crm::lead.features.' . $r['feature']) . ': ' . __('crm::lead.feature_values.' . $r['value']) . ' ' . ($r['pull'] > 0 ? '▲' : '▼'))->join(', ') }})
+                        </span>
+                    @endif
+                    <span class="block text-xs text-(--color-ink-muted)">{{ __('crm::lead.chance_from', ['won' => $learned->won, 'lost' => $learned->lost]) }}</span>
+                @else
+                    <span class="text-(--color-ink-muted)">{{ __('crm::lead.chance_none', ['n' => \App\Modules\Crm\Services\LeadChance::MIN_EACH]) }}</span>
+                @endif
+            </dd>
+        @endif
     </dl>
 
     @if ($twins->isNotEmpty() || $sameCustomers->isNotEmpty())

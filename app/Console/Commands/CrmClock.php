@@ -10,6 +10,7 @@ use App\Modules\Crm\Models\Campaign;
 use App\Modules\Crm\Services\Campaigns;
 use App\Modules\Crm\Services\FollowUps;
 use App\Modules\Crm\Services\Forecasts;
+use App\Modules\Crm\Services\LeadChance;
 use App\Modules\Crm\Services\ServiceContracts;
 use App\Modules\Crm\Services\SlaWatch;
 use App\Modules\Crm\Services\SocialPosts;
@@ -74,6 +75,8 @@ final class CrmClock extends Command
                 'contract renewals' => fn () => (int) app(ServiceContracts::class)->dayWork($companyId, $now->startOfDay())['told'],
                 'nps' => fn () => app(Surveys::class)->askNps($companyId, $now),
                 'survey expiry' => fn () => app(Surveys::class)->expire($companyId, $now),
+                /* ⓘ জেতা/হারা থেকে শেখা, তারপর খোলা লিডের সম্ভাবনা ([[LeadChance]]) */
+                'lead chance' => fn () => app(LeadChance::class)->run($companyId, $now),
             ];
         }
 
