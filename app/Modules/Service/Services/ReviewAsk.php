@@ -9,6 +9,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Models\PartyMessageOptout;
 use App\Models\SmsOutbox;
 use App\Modules\Service\Models\JobCard;
 
@@ -30,14 +31,17 @@ final class ReviewAsk
             return null;
         }
 
-        return (int) $job->csat_score >= max(1, (int) $this->settings->get('service.review_min_score', 1)) ? $url : null;
+        // ⓘ abos-64 — ১–৫ এর বাইরে বসালে কাউকেই বলা হতো না
+        return (int) $job->csat_score >= min(5, max(1, (int) $this->settings->get('service.review_min_score', 1))) ? $url : null;
     }
 
     public function heard(JobCard $job): void
     {
         $url = $this->linkFor($job);
         $phone = PartyMessages::phone($job->customer_phone);
-        if ($url === null || $phone === null || ! $this->sms->hasPhone()) {
+        // ⛔ abos-64 — রিভিউ চাওয়া প্রচারের ধাঁচের বার্তা: খাতার গ্রাহক "বার্তা নয়" বললে SMS নয় (পাতায় লিংক থাকে)
+        $optedOut = $job->customer_id !== null && PartyMessageOptout::covers('customer', (int) $job->customer_id);
+        if ($url === null || $phone === null || $optedOut || ! $this->sms->hasPhone()) {
             return;
         }
         $company = (string) Company::query()->find(CompanyContext::id())?->name();

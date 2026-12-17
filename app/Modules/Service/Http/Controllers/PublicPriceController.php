@@ -27,9 +27,10 @@ final class PublicPriceController extends Controller
         abort_unless((bool) $settings->get('service.enabled', false) && (bool) $settings->get('service.price_list_public', false), 404);
 
         $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
+        $like = addcslashes($q, '%_\\'); // ⓘ ক্রেতার % বা _ অক্ষর হিসেবেই
         $items = PriceItem::query()->where('is_active', true)
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('brand', 'like', '%'.$q.'%')->orWhere('model', 'like', '%'.$q.'%')
-                ->orWhere('name', 'like', '%'.$q.'%')))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('brand', 'like', '%'.$like.'%')->orWhere('model', 'like', '%'.$like.'%')
+                ->orWhere('name', 'like', '%'.$like.'%')))
             ->orderBy('brand')->orderBy('model')->orderBy('name')->limit(300)
             ->get(['brand', 'model', 'name', 'device_type', 'labour_price', 'warranty_days']);
 

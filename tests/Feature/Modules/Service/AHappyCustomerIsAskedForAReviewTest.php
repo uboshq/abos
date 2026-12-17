@@ -72,6 +72,21 @@ final class AHappyCustomerIsAskedForAReviewTest extends TestCase
         $this->assertSame(0, SmsOutbox::query()->where('id', '>', $this->before)->where('body', 'like', '%g.page%')->count());
     }
 
+    /** ⛔ abos-64 — "বার্তা নয়" বলা খাতার গ্রাহককে SMS নয়, পাতায় লিংক থাকে */
+    public function test_a_customer_who_said_no_messages_gets_no_sms(): void
+    {
+        app(SettingsService::class)->set('service.review_url', 'https://g.page/r/test-shop/review');
+        $customer = \App\Modules\Customer\Models\Customer::query()->firstOrFail();
+        \App\Models\PartyMessageOptout::query()->create(['party_type' => 'customer', 'party_id' => $customer->id, 'party_name' => 'x', 'reason' => 'asked']);
+        $job = $this->delivered();
+        $job->forceFill(['customer_id' => $customer->id])->save();
+
+        $this->post(route('service.track.rate', ['code' => $job->public_id]), ['score' => 5])->assertRedirect();
+
+        $this->assertSame(0, SmsOutbox::query()->where('id', '>', $this->before)->where('body', 'like', '%g.page%')->count());
+        $this->get(route('service.track.show', ['code' => $job->public_id]))->assertOk()->assertSee('data-track-review', false);
+    }
+
     private function delivered(): JobCard
     {
         return JobCard::query()->create([

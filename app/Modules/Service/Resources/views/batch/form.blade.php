@@ -48,6 +48,19 @@
                 <input type="checkbox" name="terms_accepted" value="1" required @checked(old('terms_accepted')) class="size-4 rounded-(--radius-field) border-(--color-border)">
                 {{ __('service::field.terms_accepted') }}
             </label>
+            {{-- ⭐ ফাঁক ৪৩ — ডেটার কথা, দলের সব যন্ত্রে একই --}}
+            <fieldset class="mt-3">
+                <legend class="text-sm font-medium">{{ __('service::field.data_backup') }}</legend>
+                <div class="mt-1 flex flex-wrap gap-x-4">
+                    @foreach (JobCard::DATA_BACKUP as $d)
+                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                            <input type="radio" name="data_backup" value="{{ $d }}" @checked(old('data_backup') === $d) class="size-4 border-(--color-border)">
+                            {{ __('service::field.data_backup_is.'.$d) }}
+                        </label>
+                    @endforeach
+                </div>
+                @error('data_backup')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+            </fieldset>
         </section>
 
         <x-ui.form-actions :cancel="route('service.job.index')" :save="__('service::menu.new_job')" />
