@@ -214,7 +214,7 @@ class PosController extends Controller implements HasMiddleware
             'warehouse' => $warehouse,
             // ⭐ কাউন্টারের সুবিধার সুইচ — ওষুধেরগুলো কেবল ফার্মেসি-ধরনের কাউন্টারে ([[CounterFeatures]])
             'features' => app(\App\Modules\Sales\Services\CounterFeatures::class)->for(
-                $shift?->branch_id !== null ? (int) $shift->branch_id : \App\Core\Support\ViewedBranch::one(),
+                $shift?->branch_id !== null ? (int) $shift->branch_id : $this->featureBranch(),
                 $shift?->cash_till_id !== null ? (int) $shift->cash_till_id : null,
             ),
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
@@ -654,7 +654,7 @@ class PosController extends Controller implements HasMiddleware
             return $data;
         }
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('manual_bill', \App\Core\Support\ViewedBranch::one())) {
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('manual_bill', $this->featureBranch())) {
             throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_off')]);
         }
 
@@ -694,7 +694,7 @@ class PosController extends Controller implements HasMiddleware
         $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
         $customer = (int) ($data['customer_id'] ?? 0);
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('company_bill', \App\Core\Support\ViewedBranch::one())) {
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('company_bill', $this->featureBranch())) {
             throw \Illuminate\Validation\ValidationException::withMessages(['company_bill' => __('sales::counter.cb_off')]);
         }
 
@@ -805,7 +805,7 @@ class PosController extends Controller implements HasMiddleware
             $want[0] = (int) $data['refill']['days'];
         }
 
-        if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : \App\Core\Support\ViewedBranch::one())) {
+        if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : $this->featureBranch())) {
             return;
         }
 
@@ -1024,7 +1024,7 @@ class PosController extends Controller implements HasMiddleware
         ]);
 
         $toCounter = (bool) ($data['to_counter'] ?? false)
-            && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', \App\Core\Support\ViewedBranch::one());
+            && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', $this->featureBranch());
 
         $invoice = $this->pos->park($data, $data['lines']);
 
@@ -1561,7 +1561,7 @@ class PosController extends Controller implements HasMiddleware
     {
         $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']]);
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', \App\Core\Support\ViewedBranch::one())) {
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', $this->featureBranch())) {
             return response()->json([]);
         }
 
@@ -1949,6 +1949,16 @@ class PosController extends Controller implements HasMiddleware
             (string) $product->available_total,
             $warehouse?->id,
         );
+    }
+
+    /**
+     * কাউন্টারের সুবিধার সুইচ কোন শাখার ([[CounterFeatures]]) — দেখার একটা শাখা, নইলে কাজের শাখা।
+     * ⛔ আগে কেবল দেখার শাখা: সব শাখা দেখেন এমন মালিক বা ম্যানেজারের কাছে সেটা null, তাই শাখায় বন্ধ করা সুইচ
+     * (যেমন "স্টক নেই" খোঁজা) কোম্পানির ডিফল্টে চালু থেকে যেত (ম্যাক tg18b, ১৮ ডিসেম্বর ২০২৬)।
+     */
+    private function featureBranch(): ?int
+    {
+        return \App\Core\Support\ViewedBranch::one() ?? CompanyContext::branchId();
     }
 
     private function warehouse(Request $request): ?Warehouse

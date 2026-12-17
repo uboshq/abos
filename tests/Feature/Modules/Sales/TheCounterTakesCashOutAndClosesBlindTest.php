@@ -437,7 +437,13 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
             $this->assertStringContainsString("openTender('{$g}')", $html, "⛔ {$g} বোতাম চাপা যায় না।");
         }
         $this->assertStringContainsString(e(__('sales::counter.tender_mfs_sub')), $html, '⛔ MFS-এর নিচে "মোবাইল ব্যাংকিং" নেই।');
-        $this->assertMatchesRegularExpression('/aria-disabled="true"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*EMI/su', $html, '⛔ EMI চাপা যায় — হিসাব এখনো নেই।');
+        /*
+         * ⓘ EMI এখন নিজের পপআপে (মালিক, ১৭–১৮ ডিসেম্বর ২০২৬): কিস্তির প্ল্যান না থাকলে বোতাম নিভে থাকে, কারণসহ —
+         * নিভে থাকাটা Alpine-এর `hasEmi`-তে বাঁধা, তাই পাতার লেখায় দুইটাই দেখা হয়: বাঁধনটা আর কারণের লেখা।
+         */
+        $this->assertMatchesRegularExpression('/data-pos-emi[^>]*@click="openTender\(\'emi\'\)"[^>]*:aria-disabled="hasEmi \? \'false\' : \'true\'"/su', $html,
+            '⛔ EMI-র বোতাম প্ল্যান ছাড়াও চাপা যায়।');
+        $this->assertStringContainsString((string) \Illuminate\Support\Js::from(__('sales::counter.emi_none')), $html, '⛔ EMI নিভে থাকলে কারণ বলা হয় না।');
     }
 
     /**
