@@ -1160,3 +1160,14 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: var(--pos-teal); background: color-mix(in srgb, var(--pos-teal) 10%, var(--color-surface-card)); }
 [data-pos-sale] .pos-doclist small { color: var(--color-ink-muted); font-size: 12.5px; }
 [data-pos-sale] .pos-docnone { padding: 10px; color: var(--color-ink-muted); font-size: 13px; }
+
+/* ⭐ নতুন গ্রাহকের ফোন — পতাকা + দেশের কোড + নম্বর এক ঘরে (মালিক, ১৭ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-ccphone { display: flex; align-items: stretch; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-card); overflow: hidden; }
+[data-pos-sale] .pos-ccphone:focus-within { border-color: var(--color-brand-500); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-500) 25%, transparent); }
+[data-pos-sale] .pos-ccflag { display: grid; place-items: center; padding-inline-start: 10px; }
+[data-pos-sale] .pos-ccflag svg { width: 24px; height: 15px; border-radius: 2px; }
+[data-pos-sale] .pos-ccflag b { font-size: 11px; font-weight: 800; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-ccphone select { border: 0; background: transparent; color: var(--color-ink); font: inherit; font-weight: 700; padding: 0 4px 0 6px; max-width: 92px; border-inline-end: 1px solid var(--color-border); }
+[data-pos-sale] .pos-ccphone input { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: transparent; outline: none; }
+[data-pos-sale] .pos-ccflag svg .is-g { fill: #006a4e; }
+[data-pos-sale] .pos-ccflag svg .is-r { fill: #f42a41; }

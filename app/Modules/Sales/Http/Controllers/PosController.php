@@ -1315,6 +1315,14 @@ class PosController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * ⭐ কাউন্টারের "আছি" — সেশন জাগিয়ে রাখে আর এখনকার CSRF চাবি দেয় (পর্দা সারাদিন খোলা থাকে, সেশন ১২০ মিনিটে ফুরায়)।
+     */
+    public function alive(Request $request): JsonResponse
+    {
+        return response()->json(['csrf' => $request->session()->token()]);
+    }
+
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse
     {
         $raw = trim((string) $request->query('code'));

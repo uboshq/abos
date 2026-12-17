@@ -80,6 +80,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
+        // ⭐ কাউন্টার খোলা থাকলে সেশন জাগিয়ে রাখা আর নতুন CSRF চাবি — কিছু পড়ে না, কিছু লেখে না
+        Route::get('/alive', [PosController::class, 'alive'])->middleware('throttle:30,1')->name('alive');
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
