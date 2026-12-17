@@ -142,6 +142,7 @@ return [
     'declined_estimate' => '"না" বলা কাজ থেকে নতুন এস্টিমেট হলো।',
     'contact_saved' => 'যোগাযোগ লেখা হলো।',
     'reorder_made' => 'ক্রয়-চাহিদাপত্র :no খসড়া হলো।',
+    'import_done' => ':made নতুন, :changed বদলানো',
     'merged' => 'টিকিট :no এই জবে মেলানো হলো।',
     'merged_into' => 'বাড়তি — :no-এ মেলানো',
     'seal_saved' => 'ওয়ারেন্টি সিল রাখা হলো।',

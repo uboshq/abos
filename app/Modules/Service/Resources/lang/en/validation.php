@@ -164,6 +164,13 @@ return [
     'contact_next_needed' => 'Call back needs a date and time.',
     'reorder_one_branch' => 'Pick one branch in the header — the requisition needs a branch.',
     'reorder_nothing' => 'Nothing to order for the ticked parts.',
+    // ⭐ ফাঁক ১৩১
+    'import_empty' => 'The file has no rows',
+    'import_columns' => 'The first row must name these columns: :cols',
+    'import_too_many' => 'At most :max rows in one file',
+    'import_has_errors' => 'Some rows have mistakes — fix them in the file and upload again',
+    'import_twice' => 'Same job as row :line',
+    'import_unreadable' => 'This file could not be read',
     'merge_not_found' => 'No job with that number.',
     'merge_same' => 'A job cannot be merged into itself.',
     'merge_stage' => 'Only a ticket still at drop-off, diagnosis or awaiting consent can be merged.',
