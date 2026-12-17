@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Modules\Service\Services;
 
 use App\Core\Services\SettingsService;
+use App\Core\Support\Actor;
+use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Models\QuoteLine;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * ⭐ গ্রাহক "হ্যাঁ" বললে কোটেশনের যন্ত্রাংশ শাখার গুদামে ধরে রাখা (১৮ ডিসেম্বর ২০২৬, সার্ভিসের আন্তর্জাতিক ফাঁক ৩ —
@@ -128,6 +132,108 @@ final class JobParts
         }
 
         return $short;
+    }
+
+    /**
+     * ⭐ ফাঁক ৮৩ (১৯ ডিসেম্বর ২০২৬) — কাজ থেকেই বিশেষ অর্ডার: ঘাটতির যন্ত্রাংশে ক্রয়-চাহিদার খসড়া (Purchase-এর সাধারণ চাহিদা —
+     *   অনুমোদন, সই, অর্ডার, মাল আসা সব সেখানকার নিয়মে)। ⓘ ঘাটতি = দরকার − এই কাজে ধরা − গুদামে খালি।
+     *   ⛔ একটা খোলা চাহিদা থাকতে আরেকটা নয়; মেরামতের আগের ধাপগুলোতেই।
+     */
+    public function specialOrder(JobCard $job, ?string $note = null): \App\Modules\Purchase\Models\PurchaseRequisition
+    {
+        return DB::transaction(function () use ($job, $note) {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
+                throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_stage')]);
+            }
+            if ($locked->special_order_id !== null) {
+                $open = \App\Modules\Purchase\Models\PurchaseRequisition::query()->find($locked->special_order_id);
+                if ($open !== null && $open->status !== DocumentStatus::CANCELLED && $locked->special_order_arrived_at === null) {
+                    throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_open', ['no' => $open->document_no])]);
+                }
+            }
+            $lines = [];
+            foreach ($this->missing($locked) as $productId => $qty) {
+                $lines[] = ['product_id' => $productId, 'qty' => $qty, 'narration' => $locked->document_no];
+            }
+            if ($lines === []) {
+                throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_nothing')]);
+            }
+            $pr = app(\App\Modules\Purchase\Services\PurchaseRequisitionService::class)->create([
+                'needed_by' => now()->addDays(3)->toDateString(),
+                'purpose' => mb_substr(__('service::field.special_order_purpose', ['no' => $locked->document_no, 'device' => $locked->deviceName()]), 0, 250),
+                'narration' => $note === null || trim($note) === '' ? null : mb_substr(trim($note), 0, 300),
+            ], $lines);
+            $locked->forceFill(['special_order_id' => $pr->id, 'special_order_arrived_at' => null])->save();
+            JobEvent::query()->create([
+                'job_card_id' => $locked->id, 'from_state' => $locked->status, 'to_state' => $locked->status,
+                'note' => mb_substr(__('service::message.special_order_made', ['no' => $pr->document_no]), 0, 300),
+                'technician_id' => $locked->technician_id, 'user_id' => Actor::userId(), 'happened_at' => now(),
+            ]);
+
+            return $pr;
+        });
+    }
+
+    /**
+     * ⭐ ফাঁক ৮৩ — বিশেষ অর্ডারে যন্ত্রাংশের অপেক্ষায় থাকা কাজ: সব মাল এখন পাওয়া গেলে ধরে, মেরামতে নেয়, গ্রাহককে SMS।
+     *   ⓘ আগে কেবল গোনা (ধরা নয়) — না এলে কিছুই লেখা হয় না, ঘাটতির খবরও আবার যায় না। কনসোল থেকে ([[ServicePartsArrived]])।
+     */
+    public function arrived(): int
+    {
+        $n = 0;
+        $ids = JobCard::query()->withoutGlobalScope('user-branch')
+            ->where('status', JobCard::AWAITING_PARTS)->whereNotNull('special_order_id')->whereNull('special_order_arrived_at')
+            ->limit(200)->pluck('id');
+        foreach ($ids as $id) {
+            $job = JobCard::query()->find($id);
+            if ($job === null || $this->missing($job) !== []) {
+                continue;
+            }
+            $moved = DB::transaction(function () use ($id): bool {
+                /** @var JobCard $locked */
+                $locked = JobCard::query()->lockForUpdate()->findOrFail($id);
+                if ($locked->status !== JobCard::AWAITING_PARTS || $this->reserve($locked) !== []) {
+                    return false;
+                }
+                $locked->special_order_arrived_at = now();
+                app(JobWorkflow::class)->enter($locked, JobCard::IN_REPAIR, __('service::message.special_order_arrived'));
+
+                return true;
+            });
+            if ($moved) {
+                app(JobWorkflow::class)->text($job->fresh(), 'service::sms.parts_arrived');
+                $n++;
+            }
+        }
+
+        return $n;
+    }
+
+    /**
+     * ⓘ পণ্য → এখনো কত নেই (দরকার − এই কাজে ধরা − গুদামে খালি); সেবা-পণ্য বাদ।
+     *
+     * @return array<int, string>
+     */
+    private function missing(JobCard $job): array
+    {
+        $warehouse = $this->warehouseFor($job);
+        $held = $this->held($job);
+        $out = [];
+        foreach ($this->partsOf($job) as $productId => $qty) {
+            $product = Product::query()->find($productId);
+            if ($product === null || $product->isService()) {
+                continue;
+            }
+            $free = $warehouse === null ? '0' : $this->stock->availableQty($product, $warehouse);
+            $short = bcsub(bcsub($qty, $held[$productId] ?? '0', 4), $free, 4);
+            if (bccomp($short, '0', 4) > 0) {
+                $out[$productId] = $short;
+            }
+        }
+
+        return $out;
     }
 
     /** ⓘ এই কাজের নামে যতটা এখনো ধরা, ততটাই ফেরে; কিছু না থাকলে কিছুই লেখা হয় না */

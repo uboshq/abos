@@ -571,4 +571,10 @@ return [
     'rep_fault_revenue' => 'Paid revenue',
     'rep_fault_hours' => 'Avg hours, in to out',
     'my_visits_hidden' => 'You have :count more visit(s) in another branch: choose All branches at the top to see them.',
+    'special_order' => 'Special order (missing parts)',
+    'special_order_note' => 'Note for the supplier',
+    'special_order_is' => 'Special order',
+    'special_order_waiting' => 'waiting for the goods',
+    'special_order_arrived_on' => 'arrived :at',
+    'special_order_purpose' => 'Parts for service job :no (:device)',
 ];

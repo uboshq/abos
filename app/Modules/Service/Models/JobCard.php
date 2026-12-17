@@ -263,6 +263,7 @@ class JobCard extends Model implements Drillable
             'repair_warranty_to' => 'date',
             'hold_since' => 'datetime',
             'held_seconds' => 'integer',
+            'special_order_arrived_at' => 'datetime', // ⭐ ফাঁক ৮৩
             'storage_noticed_at' => 'datetime',
             'followup_sent_at' => 'datetime',
             'warranty_reminded_at' => 'datetime',

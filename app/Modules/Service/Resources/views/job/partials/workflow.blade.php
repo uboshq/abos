@@ -310,5 +310,23 @@
                 @endif
             </p>
         @endif
+        {{-- ⭐ ফাঁক ৮৩ — কাজ থেকেই বিশেষ অর্ডার; মাল এলে কাজ নিজে মেরামতে আর গ্রাহককে SMS --}}
+        @if ($job->special_order_id !== null)
+            <p class="mt-2 text-xs" data-special-order>{{ __('service::field.special_order_is') }}:
+                {{ \App\Modules\Purchase\Models\PurchaseRequisition::query()->whereKey($job->special_order_id)->value('document_no') ?? '—' }}
+                · {{ $job->special_order_arrived_at === null ? __('service::field.special_order_waiting') : __('service::field.special_order_arrived_on', ['at' => $job->special_order_arrived_at->format('d/m H:i')]) }}</p>
+        @endif
+        @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)
+            && $job->lines->contains(fn ($l) => $l->kind === 'part' && $l->product_id !== null))
+            @can('update', $job)
+                @can('purchase.requisition.create')
+                    <form method="POST" action="{{ route('service.job.special_order', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <div class="grow"><x-ui.field name="note" id="special_order_note" :label="__('service::field.special_order_note')" /></div>
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.special_order') }}</x-ui.button>
+                    </form>
+                @endcan
+            @endcan
+        @endif
     </section>
 </div>

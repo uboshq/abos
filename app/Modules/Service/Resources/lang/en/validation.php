@@ -118,4 +118,7 @@ return [
     'van_full' => 'Nothing to fill — the van holds every level.',
     'visit_before_ready' => 'The visit ended before the job was ready — the device came to the shop; hand it over at the counter.',
     'visit_cash_needs_own_till' => 'Cash at the house is taken only by the visit\'s technician into their own open till; otherwise pick MFS or card.',
+    'special_order_stage' => 'A special order is only for a job before or in repair.',
+    'special_order_open' => 'This job\'s special order :no is still open.',
+    'special_order_nothing' => 'Every part is in stock — nothing to order.',
 ];

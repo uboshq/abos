@@ -29,4 +29,5 @@ return [
     'preapproved_told' => 'You agreed we may repair without calling up to ৳:limit — reply or call us to change that.',
     'follow_up' => ':company: it has been :days days since we repaired your :device (job :no). Bring it by for a free check-up any time. :link',
     'preapproved_told_each' => 'You agreed we may repair each device without calling up to ৳:limit each — reply or call us to change that.',
+    'parts_arrived' => ':company: Job :no — the parts for your :device have arrived; repair has started.',
 ];
