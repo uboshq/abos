@@ -55,6 +55,8 @@ class OnlineOrder extends Model
         'hub_id', 'promised_at', 'pick_started_at', 'picked_at', 'picked_by',
         // ⭐ D6 Flow — নিয়মের বসানো ট্যাগ
         'tags',
+        // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রা/হারে দেখেছিলেন
+        'shown_currency', 'shown_rate',
     ];
 
     /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */

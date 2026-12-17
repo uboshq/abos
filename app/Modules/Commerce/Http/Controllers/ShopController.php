@@ -15,6 +15,7 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Services\Storefronts;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\Currency;
 use App\Modules\MasterData\Models\PriceList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -175,6 +176,9 @@ final class ShopController implements HasMiddleware
                 ->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
             // ⭐ D6গ — Meta/TikTok সংযোগ (চাবি কখনো পাতায় নয়)
             'socials' => $shop->exists ? \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->get()->keyBy('kind') : collect(),
+            // ⭐ D6 — দেখানোর মুদ্রার পছন্দ
+            'currencies' => (bool) app(\App\Core\Services\SettingsService::class)->get('master_data.multi_currency_enabled')
+                ? Currency::query()->where('is_active', true)->where('is_default', false)->orderBy('code')->pluck('code')->all() : [],
             'warehouseNames' => Warehouse::query()->whereIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
         ]);
@@ -207,7 +211,12 @@ final class ShopController implements HasMiddleware
             'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'referral_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
             'referral_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            // ⭐ D6 — দেখানোর মুদ্রা (মাস্টার ডেটার চালু, মূল নয় এমন)
+            'show_currencies' => ['nullable', 'array', 'max:10'],
+            'show_currencies.*' => ['string', Rule::in(Currency::query()->where('is_active', true)->where('is_default', false)->pluck('code')->all())],
         ]);
+
+        $data['show_currencies'] = array_values(array_unique($data['show_currencies'] ?? []));
 
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
 

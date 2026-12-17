@@ -25,6 +25,7 @@ return [
     'referrals' => 'রেফারাল',
     'marketplaces' => 'Daraz/Shopify/Woo',
     'experiments' => 'A/B পরীক্ষা',
+    'currencies' => 'মুদ্রা ও হার',
     'flows' => 'অটোমেশন',
     'quick' => 'কুইক ডেলিভারি',
     'quick_setup' => 'হাব ও রাইডার',

@@ -58,4 +58,7 @@ return [
     // ⭐ D4 — জোনের চার্জ
     'delivery_charge' => 'Delivery charge',
     'zone_hint' => 'Delivery charge by area — :list',
+    // ⭐ D6 মাল্টি-কারেন্সি
+    'currency_label' => 'Show prices in',
+    'currency_note' => 'Prices in :cur are approximate; you order and pay in :base.',
 ];

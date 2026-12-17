@@ -46,6 +46,9 @@ return [
                 'permission' => 'master_data.view', 'opens' => ['master_data.product_category.*']],
             ['from' => 'master_data', 'label' => 'commerce::menu.brands', 'icon' => 'star', 'route' => 'master_data.brand.index',
                 'permission' => 'master_data.view', 'opens' => ['master_data.brand.*']],
+            // ⭐ D6 মাল্টি-কারেন্সি — মুদ্রা আর হার মাস্টার ডেটার নিজের পর্দায়
+            ['from' => 'master_data', 'label' => 'commerce::menu.currencies', 'icon' => 'cash', 'route' => 'master_data.currency.index',
+                'permission' => 'master_data.view', 'setting' => 'master_data.multi_currency_enabled', 'opens' => ['master_data.currency.*']],
             ['from' => 'master_data', 'label' => 'commerce::menu.price_lists', 'icon' => 'receipt', 'route' => 'master_data.price_list.index',
                 'permission' => 'master_data.view', 'opens' => ['master_data.price_list.*']],
             ['from' => 'inventory', 'label' => 'commerce::menu.stock', 'icon' => 'inventory', 'route' => 'inventory.stock.index',

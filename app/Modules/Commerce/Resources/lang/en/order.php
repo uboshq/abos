@@ -39,6 +39,7 @@ return [
     ],
 
     'field' => [
+        'shown_currency' => 'Buyer saw prices in',
         'buyer_ref' => 'Buyer PO',
         'pay_mode' => 'How it is paid',
         'no' => 'Order',

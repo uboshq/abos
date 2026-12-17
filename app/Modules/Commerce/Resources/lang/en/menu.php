@@ -24,6 +24,7 @@ return [
     'referrals' => 'Referrals',
     'marketplaces' => 'Daraz/Shopify/Woo',
     'experiments' => 'A/B tests',
+    'currencies' => 'Currencies & rates',
     'flows' => 'Automation',
     'quick' => 'Quick delivery',
     'quick_setup' => 'Hubs & riders',

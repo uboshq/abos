@@ -63,6 +63,22 @@
                     @endforeach
                 </div>
 
+                {{-- ⭐ D6 — দেখানোর মুদ্রা: ক্রেতা দাম আন্দাজে নিজের মুদ্রায় দেখেন; বিল টাকায় --}}
+                @if (($currencies ?? []) !== [])
+                    <fieldset class="mt-3 space-y-1">
+                        <legend class="text-sm font-medium">{{ __('commerce::shop.field.show_currencies') }}</legend>
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::shop.hint.show_currencies') }}</p>
+                        <div class="flex flex-wrap gap-4">
+                            @foreach ($currencies as $code)
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" name="show_currencies[]" value="{{ $code }}" class="size-4" @checked(in_array($code, old('show_currencies', $shop->show_currencies ?? []) ?: [], true))>
+                                    {{ $code }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endif
+
                 {{-- ⭐ D5গ — B2B: প্রাতিষ্ঠানিক ক্রেতার (দলের ধরন B2B, লগইন করা) পাইকারি দাম আর সর্বনিম্ন অর্ডার --}}
                 <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <x-ui.select name="trade_price_list_id" :label="__('commerce::shop.field.trade_price_list')" :options="$priceLists"

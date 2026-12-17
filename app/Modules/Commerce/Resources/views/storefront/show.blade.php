@@ -2,6 +2,19 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    {{-- ⭐ D6 মাল্টি-কারেন্সি — মুদ্রা বাছা (লিংক, JS নয়); বিল টাকায় --}}
+    @if (($curOptions ?? collect())->isNotEmpty())
+        <nav aria-label="{{ __('commerce::checkout.currency_label') }}" class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+            <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.currency_label') }}:</span>
+            <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'cur' => $shop->currency]) }}" @if (! ($cur ?? null)) aria-current="true" class="font-semibold" @else class="underline" @endif>{{ $shop->currency }}</a>
+            @foreach ($curOptions as $option)
+                <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'cur' => $option->code]) }}" @if (($cur ?? null)?->code === $option->code) aria-current="true" class="font-semibold" @else class="underline" @endif>{{ $option->code }}</a>
+            @endforeach
+            @if ($cur ?? null)
+                <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.currency_note', ['cur' => $cur->code, 'base' => $shop->currency]) }}</span>
+            @endif
+        </nav>
+    @endif
     {{-- ⭐ D6 A/B — উপরের বার্তা (পরীক্ষার রূপ) --}}
     @if ($abBanner ?? null)
         <p class="mb-4 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)">{{ $abBanner }}</p>
@@ -58,6 +71,10 @@
                                 @endif
                                 <p class="text-sm tabular-nums text-(--color-ink-muted)">
                                     {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+                                    {{-- ⭐ D6 — ক্রেতার বাছা মুদ্রায় আন্দাজ --}}
+                                    @if ($cur ?? null)
+                                        <span class="text-xs">(≈ {{ $cur->code }} {{ app(\App\Modules\Commerce\Services\ShopCurrencies::class)->show((string) $line['price'], $cur) }})</span>
+                                    @endif
                                     {{-- ⭐ D5চ — ফ্ল্যাশ সেল: কখন শেষ, কতটা বাকি (দাম সার্ভারের তাকে) --}}
                                     @if ($line['flash'] ?? null)
                                         · <span class="font-medium text-(--color-badge-danger-ink)">{{ __('commerce::flash.badge', ['until' => $line['flash']->sale?->ends_at?->format('d M H:i')]) }}@if ($line['flash']->left() !== null) · {{ __('commerce::flash.left', ['n' => (float) $line['flash']->left()]) }}@endif</span>

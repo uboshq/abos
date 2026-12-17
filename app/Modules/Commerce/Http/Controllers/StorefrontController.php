@@ -25,6 +25,7 @@ use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\Experiments;
+use App\Modules\Commerce\Services\ShopCurrencies;
 use App\Modules\Commerce\Services\ShopReports;
 use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
@@ -75,11 +76,16 @@ final class StorefrontController extends Controller
         app(ShopReports::class)->seen($request, $shop);
         // ⭐ D6 A/B — চলা পরীক্ষা থাকলে এই ক্রেতার রূপ (উপরের বার্তা বা পণ্যের ক্রম)
         $ab = app(Experiments::class)->variantFor($request, $shop);
+        // ⭐ D6 মাল্টি-কারেন্সি — ?cur=USD; দাম আন্দাজে, বিল টাকায়
+        $currencies = app(ShopCurrencies::class);
+        $currencies->remember($request, $shop);
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
             'abBanner' => ($ab['value']['text'] ?? null) ?: null,
             'abSort' => $ab['value']['sort'] ?? 'picks',
+            'curOptions' => $currencies->options($shop),
+            'cur' => $currencies->chosen($request, $shop),
             'lines' => $lines = $this->onSale($shop, $trade),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
@@ -258,6 +264,8 @@ final class StorefrontController extends Controller
         app(SocialEvents::class)->purchase($order);
         // ⭐ D6 A/B — এই ক্রেতার রূপে অর্ডার গোনা
         app(Experiments::class)->converted($request, $shop, $order);
+        // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকাতেই)
+        app(ShopCurrencies::class)->stamp($request, $shop, $order);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
     }
