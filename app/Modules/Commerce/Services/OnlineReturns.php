@@ -8,12 +8,16 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlinePayment;
+use App\Modules\Commerce\Models\OnlineRefund;
 use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
+use App\Modules\Commerce\Support\PaymentStatus;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\SalesReturnService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -172,6 +176,49 @@ final class OnlineReturns
 
             return $fresh;
         });
+    }
+
+    /**
+     * ⭐ ফেরতের টাকা — একবারই (CO, 17 Dec 2026)। ⓘ মাল এসে বিক্রয় ফেরত খাতায় বসার পরে (নিশ্চিত), অঙ্ক = বিক্রয় ফেরতের মোট,
+     *    অর্ডারের অনলাইন টাকা থেকে, অনলাইন টাকার ফেরতের পথে ([[OnlinePayments::refund()]] — সই, গেটওয়ে, খাতা সব সেখানে)।
+     * ⛔ দুই ক্লিক একসাথে — তালা; জোড়া বসে গেলে আর নয়। ক্যাশ অন ডেলিভারির টাকা অনলাইনে ফেরে না (হিসাবের পরিশোধে)।
+     */
+    public function refund(OnlineReturn $row, ?string $manualRef): OnlineRefund
+    {
+        $lock = Cache::lock('commerce.rma.refund.'.$row->id, 60);
+
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['refund' => __('commerce::return.refuse.busy')]);
+        }
+
+        try {
+            $fresh = OnlineReturn::query()->with('salesReturn')->findOrFail($row->id);
+
+            if ($fresh->online_refund_id !== null) {
+                throw ValidationException::withMessages(['refund' => __('commerce::return.refuse.already_refunded')]);
+            }
+
+            $sr = $fresh->salesReturn;
+
+            if ($fresh->status !== OnlineReturn::RECEIVED || $sr === null || ! in_array($sr->status, DocumentStatus::POSTED, true)) {
+                throw ValidationException::withMessages(['refund' => __('commerce::return.refuse.not_in_books')]);
+            }
+
+            $amount = (string) $sr->total;
+            $payment = OnlinePayment::query()->where('online_order_id', $fresh->online_order_id)->where('status', PaymentStatus::PAID->value)
+                ->whereRaw('amount - refunded_amount >= ?', [$amount])->latest('id')->first();
+
+            if ($payment === null) {
+                throw ValidationException::withMessages(['refund' => __('commerce::return.refuse.no_online_payment')]);
+            }
+
+            $refund = app(OnlinePayments::class)->refund($payment, $amount, 'RMA-'.$fresh->id, $manualRef);
+            $fresh->update(['online_refund_id' => $refund->id]);
+
+            return $refund;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

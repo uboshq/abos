@@ -26,7 +26,11 @@ final class ReturnController extends Controller implements HasMiddleware
 
     public static function middleware(): array
     {
-        return [new Middleware('can:commerce.return.manage', except: ['index'])];
+        return [
+            new Middleware('can:commerce.return.manage', except: ['index', 'refund']),
+            // ⓘ টাকা বাইরে যায় — অনলাইন টাকা ফেরতের একই আলাদা চাবি
+            new Middleware('can:commerce.payment.refund', only: ['refund']),
+        ];
     }
 
     public function index(Request $request): View
@@ -93,6 +97,15 @@ final class ReturnController extends Controller implements HasMiddleware
         $row = $this->returns->receive($return, (int) $data['sales_invoice_id'], (int) $data['reason_code_id']);
 
         return back()->with('saved', __('commerce::return.received', ['no' => $row->salesReturn?->document_no]));
+    }
+
+    /** ⭐ ফেরতের টাকা, একবারই ([[OnlineReturns::refund()]]) */
+    public function refund(Request $request, OnlineReturn $return): RedirectResponse
+    {
+        $data = $request->validate(['refund_ref' => ['nullable', 'string', 'max:120']]);
+        $refund = $this->returns->refund($return, $data['refund_ref'] ?? null);
+
+        return back()->with('saved', __('commerce::return.refunded', ['amount' => number_format((float) $refund->amount, 2)]));
     }
 
     /**

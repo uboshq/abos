@@ -78,6 +78,7 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/returns', [ReturnController::class, 'store'])->name('return.store');
     Route::post('/returns/{return}/decide', [ReturnController::class, 'decide'])->name('return.decide');
     Route::post('/returns/{return}/receive', [ReturnController::class, 'receive'])->name('return.receive');
+    Route::post('/returns/{return}/refund', [ReturnController::class, 'refund'])->name('return.refund');
 });
 
 /*

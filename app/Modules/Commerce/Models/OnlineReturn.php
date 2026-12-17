@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $reason
  * @property string $asked_by
  * @property int|null $sales_return_id
+ * @property int|null $online_refund_id
  */
 class OnlineReturn extends Model
 {
@@ -37,7 +38,7 @@ class OnlineReturn extends Model
     protected $table = 'commerce_returns';
 
     protected $fillable = [
-        'company_id', 'online_order_id', 'status', 'lines', 'reason', 'asked_by', 'answer', 'sales_return_id',
+        'company_id', 'online_order_id', 'status', 'lines', 'reason', 'asked_by', 'answer', 'sales_return_id', 'online_refund_id',
         'decided_by', 'decided_at', 'received_at',
     ];
 
@@ -56,6 +57,12 @@ class OnlineReturn extends Model
     public function salesReturn(): BelongsTo
     {
         return $this->belongsTo(SalesReturn::class);
+    }
+
+    /** @return BelongsTo<OnlineRefund, $this> */
+    public function refund(): BelongsTo
+    {
+        return $this->belongsTo(OnlineRefund::class, 'online_refund_id');
     }
 
     /** ⓘ এখনো খোলা — অনুরোধ বা মানা হয়েছে, মাল আসেনি */

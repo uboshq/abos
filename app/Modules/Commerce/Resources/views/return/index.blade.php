@@ -48,8 +48,19 @@
                                 <td>{{ $r->reason }}@if ($r->answer)<br><span class="text-xs text-(--color-ink-muted)">{{ $r->answer }}</span>@endif</td>
                                 <td>{{ __('commerce::return.status.'.$r->status) }}</td>
                                 <td>
-                                    @if ($r->status === 'received' && $r->salesReturn && Route::has('sales.return.show'))
-                                        <a href="{{ route('sales.return.show', $r->salesReturn) }}" class="underline">{{ $r->salesReturn->document_no }}</a>
+                                    @if ($r->status === 'received' && $r->salesReturn)
+                                        @if (Route::has('sales.return.show'))
+                                            <a href="{{ route('sales.return.show', $r->salesReturn) }}" class="underline">{{ $r->salesReturn->document_no }}</a>
+                                        @endif
+                                        @if ($r->online_refund_id)
+                                            <span class="block text-xs">{{ __('commerce::return.money_back') }}</span>
+                                        @elseif (auth()->user()?->can('commerce.payment.refund'))
+                                            <form method="POST" action="{{ route('commerce.return.refund', $r) }}" class="space-y-2">
+                                                @csrf
+                                                <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" :hint="__('commerce::payment.refund_ref_hint')" maxlength="120" />
+                                                <x-ui.button type="submit" tone="danger">{{ __('commerce::return.refund') }}</x-ui.button>
+                                            </form>
+                                        @endif
                                     @elseif ($canManage && $r->status === 'requested')
                                         <form method="POST" action="{{ route('commerce.return.decide', $r) }}" class="space-y-2">
                                             @csrf

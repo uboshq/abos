@@ -39,11 +39,18 @@ return [
     'buyer_asked' => 'We have your return request — the shop will reply soon.',
     'received' => 'Draft sales return :no created — confirm it on the sales return screen, then refund.',
     'narration' => 'Online order :no — return :rma',
+    'refund' => 'Give the money back',
+    'refunded' => 'Refund of :amount sent through online refunds (waits for signing if that is on).',
+    'money_back' => 'Money on its way back',
     'refuse' => [
         'not_returnable' => 'A return cannot be asked for on this order now — not delivered yet, or past the day limit.',
         'too_many' => 'You cannot return more than was ordered.',
         'no_lines' => 'Enter which goods and how many.',
         'wrong_step' => 'This request is not at that step.',
+        'busy' => 'This refund is going through right now — try again shortly.',
+        'already_refunded' => 'This return has already been refunded.',
+        'not_in_books' => 'Confirm the sales return first — no money back until the goods are back in the books.',
+        'no_online_payment' => 'This order has no online payment that large — refund cash takings through an accounts payment.',
         'not_its_bill' => 'That bill is not this order\'s, or is not posted.',
     ],
 ];
