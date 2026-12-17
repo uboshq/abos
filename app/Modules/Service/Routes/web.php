@@ -80,6 +80,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ S5 — পড়ে থাকা যন্ত্র
     Route::get('/abandoned', [AbandonedController::class, 'index'])->name('abandoned.index');
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
+    // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র পুরনো মাল হিসেবে মজুদে
+    Route::get('/abandoned/{job}/stock', [AbandonedController::class, 'stockForm'])->whereNumber('job')->name('abandoned.stock_form');
+    Route::post('/abandoned/{job}/stock', [AbandonedController::class, 'stock'])->whereNumber('job')->name('abandoned.stock');
 
     Route::get('/board', BoardController::class)->name('board');
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])

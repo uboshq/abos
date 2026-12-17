@@ -74,4 +74,12 @@ return [
     'deposit_account_needed' => 'Choose where the deposit was received (cash, bank or mobile money).',
     'close_with_loaner_out' => 'The loaner is still with the customer — take it back and settle the deposit first.',
     'kept_over_deposit' => 'You cannot keep more than the deposit.',
+    // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
+    'abandoned_not_marked' => 'Only a ready device marked abandoned can go into stock.',
+    'abandoned_already_stocked' => 'This device is already in stock.',
+    'abandoned_billed' => 'This job already has a bill — cancel or settle the bill first.',
+    'abandoned_no_number' => 'The device needs an IMEI or serial number to go into stock.',
+    'abandoned_warehouse' => 'Pick an active warehouse of this branch.',
+    'abandoned_grade' => 'Pick an active grade.',
+    'abandoned_product' => 'Pick a model from the catalogue.',
 ];

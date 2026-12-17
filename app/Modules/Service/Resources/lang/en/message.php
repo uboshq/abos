@@ -85,4 +85,6 @@ return [
     'storage_notice' => 'If not collected within :free days of being ready, a storage charge of ৳ :rate per day applies after that.',
     'self_intake_thanks' => 'Got it. The counter will call your name; keep the device with you.',
     'sms_locale_saved' => 'SMS language saved',
+    // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
+    'abandoned_stocked' => 'Job :no — the device is in stock as used (cost :cost), waiting for QC.',
 ];

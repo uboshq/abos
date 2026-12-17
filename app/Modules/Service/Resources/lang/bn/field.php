@@ -471,4 +471,15 @@ return [
     'board_count' => ':countটা ভিজিট',
     'board_no_technicians' => 'এখানে দেখানোর মতো কোনো টেকনিশিয়ান নেই।',
     'board_leave' => 'ছুটি',
+    // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
+    'abandoned_to_stock' => 'পুরনো মাল হিসেবে মজুদে তুলুন',
+    'abandoned_to_stock_hint' => 'যন্ত্রটা বাছা মডেলের পুরনো পিস হয়ে মজুদে ঢোকে, QC-র অপেক্ষায়। খরচ = মেরামতে বসানো যন্ত্রাংশের খরচ — যন্ত্রটার জন্য কিছু দেওয়া হয়নি।',
+    'abandoned_parts_go_in' => 'মেরামতে বসানো :countটা যন্ত্রাংশের সারি যন্ত্রাংশের মজুদ থেকে বেরিয়ে এই যন্ত্রের খরচ হবে।',
+    'abandoned_model' => 'ক্যাটালগের মডেল',
+    'abandoned_grade' => 'গ্রেড',
+    'abandoned_warehouse' => 'গুদাম',
+    'abandoned_stocked_note' => 'পরিত্যক্ত — মজুদে উঠল :product হিসেবে',
+    'abandoned_parts_narration' => 'পরিত্যক্ত যন্ত্রে বসানো যন্ত্রাংশ, কাজ :no',
+    'abandoned_piece_note' => 'মেরামতের পর পরিত্যক্ত হয়ে ফিরল, কাজ :no',
+    'abandoned_in_stock' => 'মজুদে',
 ];
