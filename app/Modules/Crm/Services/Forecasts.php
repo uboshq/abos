@@ -68,10 +68,11 @@ final class Forecasts
         return array_map(fn (array $row) => array_map(fn (int $p) => $p / 100.0, $row), $paisa);
     }
 
-    public function call(int $companyId, CarbonImmutable $month, int $subjectUserId, float $amount, int $byUserId, ?string $reason = null, string $category = 'commit', ?CarbonImmutable $now = null): ForecastCall
+    public function call(int $companyId, CarbonImmutable $month, int $subjectUserId, int|string $amount, int $byUserId, ?string $reason = null, string $category = 'commit', ?CarbonImmutable $now = null): ForecastCall
     {
         $this->mustBe(in_array($category, ['commit', 'best_case'], true), 'A call is a commit or a best case.');
-        $this->mustBe($amount >= 0, 'A forecast is not below zero.');
+        $amount = \App\Core\Support\Money::of($amount);
+        $this->mustBe(bccomp($amount, '0', 4) >= 0, 'A forecast is not below zero.');
         $this->mustBe($subjectUserId === $byUserId || trim((string) $reason) !== '', 'Changing someone else\'s forecast needs a reason.');
         $month = $month->startOfMonth();
         $this->mustBe(! ForecastFinal::query()->where('company_id', $companyId)->whereDate('month', $month->toDateString())->exists(), 'This month is already locked.');
@@ -81,7 +82,7 @@ final class Forecasts
             'month' => $month->toDateString(),
             'subject_user_id' => $subjectUserId,
             'category' => $category,
-            'amount' => round($amount, 2),
+            'amount' => \App\Core\Support\Money::round($amount, 2),
             'reason' => trim((string) $reason) !== '' ? trim((string) $reason) : null,
             'made_by_user_id' => $byUserId,
             'made_at' => $now ?? CarbonImmutable::now(),

@@ -27,19 +27,19 @@
             @foreach ($quotation->lines as $line)
                 <tr>
                     <td>{{ $line->product?->name() ?? '-' }}</td>
-                    <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $line->qty, 4, '.', ''), '0'), '.') }}</td>
-                    <td class="text-right tabular-nums">{{ number_format((float) $line->rate, 2) }}</td>
-                    <td class="text-right tabular-nums">{{ number_format((float) $line->amount, 2) }}</td>
+                    <td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Core\Support\Money::round($line->qty, 4), '0'), '.') }}</td>
+                    <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($line->rate) }}</td>
+                    <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($line->amount) }}</td>
                 </tr>
             @endforeach
         </tbody>
         <tfoot>
-            @if ((float) $quotation->tax !== 0.0)
+            @if (bccomp(\App\Core\Support\Money::of($quotation->tax), '0', 4) !== 0)
                 <tr><th scope="row" colspan="3" class="text-right font-normal">{{ __('crm::quote.tax') }}</th>
-                    <td class="text-right tabular-nums">{{ number_format((float) $quotation->tax, 2) }}</td></tr>
+                    <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($quotation->tax) }}</td></tr>
             @endif
             <tr><th scope="row" colspan="3" class="text-right">{{ __('crm::quote.total') }}</th>
-                <td class="text-right font-semibold tabular-nums">{{ number_format((float) $quotation->total, 2) }}</td></tr>
+                <td class="text-right font-semibold tabular-nums">{{ \App\Core\Support\Money::format($quotation->total) }}</td></tr>
         </tfoot>
     </table>
 

@@ -53,14 +53,16 @@ class ReportBuilderController extends Controller implements HasMiddleware
 
             if ($settings['group'] !== null) {
                 $grouped = $this->builder->grouped($settings, $user);
-                $max = max(1, (float) ($settings['measure'] === 'sum' ? $grouped->max('total') : $grouped->max('count')));
+                /* ⓘ বারের মাপ bcmath-এ — যোগফল টাকা হতে পারে */
+                $top = \App\Core\Support\Money::of($settings['measure'] === 'sum' ? $grouped->max('total') : $grouped->max('count'));
+                $max = bccomp($top, '1', 4) < 0 ? '1' : $top;
                 $columns = [
                     ['key' => 'label', 'label' => __('crm::builder.field.'.$settings['object'].'.'.$settings['group']), 'render' => fn ($r) => $r->label],
                     ['key' => 'count', 'label' => __('crm::builder.count'), 'width' => '7rem', 'render' => fn ($r) => (string) $r->count],
                     ...($settings['sum'] !== null ? [['key' => 'total', 'label' => __('crm::builder.sum_of', ['field' => __('crm::builder.field.'.$settings['object'].'.'.$settings['sum'])]),
-                        'width' => '10rem', 'render' => fn ($r) => number_format((float) $r->total, 2)]] : []),
+                        'width' => '10rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r->total)]] : []),
                     ['key' => 'bar', 'label' => __('crm::builder.bar'), 'render' => fn ($r) => new HtmlString('<span class="block h-2 rounded-(--radius-field) bg-(--color-link)" style="width:'
-                        .max(1, (int) round(100 * (float) ($settings['measure'] === 'sum' ? $r->total : $r->count) / $max)).'%"></span>')],
+                        .max(1, (int) bcdiv(bcmul('100', \App\Core\Support\Money::of($settings['measure'] === 'sum' ? $r->total : $r->count), 4), $max, 0)).'%"></span>')],
                 ];
             } else {
                 $rows = $this->builder->rows($settings, $user);

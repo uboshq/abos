@@ -154,8 +154,9 @@ final class Workflows
                 'eq' => (string) $have === (string) $want,
                 'neq' => (string) $have !== (string) $want,
                 'in' => in_array((string) $have, array_map('strval', (array) $want), true),
-                'gte' => is_numeric($have) && (float) $have >= (float) $want,
-                'lte' => is_numeric($have) && (float) $have <= (float) $want,
+                /* ⓘ টাকার তুলনা bcmath-এ — দুই পাশই সাদা দশমিক সংখ্যা হলে তবেই */
+                'gte' => self::plainNumber($have) && self::plainNumber($want) && bccomp((string) $have, (string) $want, 4) >= 0,
+                'lte' => self::plainNumber($have) && self::plainNumber($want) && bccomp((string) $have, (string) $want, 4) <= 0,
                 'contains' => $want !== null && $want !== '' && mb_stripos((string) $have, (string) $want) !== false,
                 'empty' => $have === null || $have === '',
                 'not_empty' => $have !== null && $have !== '',
@@ -278,5 +279,10 @@ final class Workflows
         if (! $ok) {
             throw new InvalidArgumentException($message);
         }
+    }
+
+    private static function plainNumber(mixed $v): bool
+    {
+        return (is_int($v) || is_string($v)) && preg_match('/^-?\d+(\.\d+)?$/', (string) $v) === 1;
     }
 }

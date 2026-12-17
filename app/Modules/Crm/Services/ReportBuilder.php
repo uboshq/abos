@@ -166,7 +166,7 @@ final class ReportBuilder
         return $rows->map(fn ($r) => (object) [
             'label' => $r->grp === null || $r->grp === '' ? '—' : (string) ($names[$r->grp] ?? $r->grp),
             'count' => (int) $r->cnt,
-            'total' => number_format((float) $r->total, 2, '.', ''),
+            'total' => \App\Core\Support\Money::round($r->total, 2),
         ]);
     }
 
@@ -189,7 +189,7 @@ final class ReportBuilder
 
         return [
             'count' => (clone $query)->count(),
-            'total' => $money !== [] ? number_format((float) (clone $query)->sum($table.'.'.$money[0]), 2, '.', '') : null,
+            'total' => $money !== [] ? \App\Core\Support\Money::round((clone $query)->sum($table.'.'.$money[0]), 2) : null,
         ];
     }
 
@@ -204,7 +204,7 @@ final class ReportBuilder
         return match ($type) {
             'user', 'stage' => (string) ($names[$type][$value] ?? $value),
             'date' => CarbonImmutable::parse($value)->toDateString(),
-            'money' => number_format((float) $value, 2),
+            'money' => \App\Core\Support\Money::format($value),
             default => (string) $value,
         };
     }

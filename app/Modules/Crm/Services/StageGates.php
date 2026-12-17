@@ -162,7 +162,7 @@ final class StageGates implements DealStageGate
                 ->map(fn ($r) => [
                     'stage' => ($names[$r->from_stage_id] ?? null)?->name_bn ?: (($names[$r->from_stage_id] ?? null)?->name_en ?? '-'),
                     'moves' => (int) $r->moves,
-                    'days' => number_format((float) $r->days, 1, '.', ''),
+                    'days' => \App\Core\Support\Money::round($r->days, 1),
                 ])->values()->all(),
         ];
     }

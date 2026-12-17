@@ -59,7 +59,7 @@
         <div data-boxed data-builder-result class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :title="__('crm::builder.objects.' . $settings['object'])" :columns="$columns" :search="false" :filter="false" :share="false"
-                              :count="$totals ? __('crm::builder.total_rows', ['count' => $totals['count']]) . ($totals['total'] !== null ? ' · ' . number_format((float) $totals['total'], 2) : '') : null" />
+                              :count="$totals ? __('crm::builder.total_rows', ['count' => $totals['count']]) . ($totals['total'] !== null ? ' · ' . \App\Core\Support\Money::format($totals['total']) : '') : null" />
             </form>
             @if ($grouped !== null)
                 <x-ui.table :rows="$grouped" :columns="$columns" :empty="__('crm::builder.empty')" />

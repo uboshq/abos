@@ -39,7 +39,7 @@ class HealthController extends Controller implements HasMiddleware
             'rows' => (clone $base)->when($band !== null, fn ($q) => $q->where('band', $band))->with('customer')
                 ->orderBy('score')->orderBy('customer_id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'totals' => collect(CustomerHealth::BANDS)->mapWithKeys(fn ($b) => [$b => (clone $base)->where('band', $b)->count()])->all(),
-            'average' => (int) round((float) (clone $base)->avg('score')),
+            'average' => (int) (clone $base)->selectRaw('ROUND(AVG(score)) as a')->value('a'),
             'band' => $band,
             'fresh' => now()->subDays(7),
         ]);

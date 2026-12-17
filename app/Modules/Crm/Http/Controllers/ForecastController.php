@@ -140,7 +140,7 @@ class ForecastController extends Controller implements HasMiddleware
 
         try {
             $this->forecasts->call((int) CompanyContext::id(), CarbonImmutable::createFromFormat('Y-m-d', $data['month'].'-01'),
-                $subject, (float) $data['amount'], $me, $data['reason'] ?? null, $data['category']);
+                $subject, (string) $data['amount'], $me, $data['reason'] ?? null, $data['category']);
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages([$subject !== $me ? 'reason' : 'amount' => $e->getMessage()]);
         }

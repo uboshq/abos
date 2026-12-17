@@ -31,7 +31,8 @@ final class LeadChance
     {
         $tri = fn ($v) => $v === null ? 'unknown' : ((bool) $v ? 'yes' : 'no');
         $days = $lead->buying_within_days;
-        $value = $lead->expected_value !== null ? (float) $lead->expected_value : null;
+        /* ⓘ টাকা bcmath-এ — কেবল কোন থাকে পড়ে সেটা দেখা */
+        $value = $lead->expected_value !== null ? \App\Core\Support\Money::of($lead->expected_value) : null;
 
         return [
             'source' => (string) ($lead->source ?: 'other'),
@@ -41,7 +42,7 @@ final class LeadChance
             'decision' => $tri($lead->is_decision_maker),
             'need' => $tri($lead->has_need),
             'within' => $days === null ? 'unknown' : ($days <= 30 ? '0-30' : ($days <= 90 ? '31-90' : '90+')),
-            'value' => $value === null || $value <= 0 ? 'none' : ($value < 50000 ? 'small' : ($value < 500000 ? 'mid' : 'large')),
+            'value' => $value === null || bccomp($value, '0', 4) <= 0 ? 'none' : (bccomp($value, '50000', 4) < 0 ? 'small' : (bccomp($value, '500000', 4) < 0 ? 'mid' : 'large')),
         ];
     }
 
@@ -119,13 +120,13 @@ final class LeadChance
             return null;
         }
 
-        $logit = (float) $weights['prior'];
+        $logit = self::weight($weights['prior']);
         $pulls = [];
         foreach (self::features($lead) as $f => $v) {
             if ($v === 'unknown') {
                 continue;
             }
-            $w = (float) ($weights['features'][$f][$v] ?? 0.0);
+            $w = self::weight($weights['features'][$f][$v] ?? 0);
             $logit += $w;
             if (abs($w) >= 0.05) {
                 $pulls[] = ['feature' => $f, 'value' => $v, 'pull' => round($w, 2)];
@@ -135,6 +136,12 @@ final class LeadChance
         $chance = (int) round(100 / (1 + exp(-$logit)));
 
         return ['chance' => max(0, min(100, $chance)), 'reasons' => array_slice($pulls, 0, 3)];
+    }
+
+    /** ⓘ শেখা ওজন (log-odds) — JSON থেকে int বা float আসে, টাকা নয়; অন্য কিছু হলে শূন্য */
+    private static function weight(mixed $v): int|float
+    {
+        return is_int($v) || is_float($v) ? $v : 0;
     }
 
     /**

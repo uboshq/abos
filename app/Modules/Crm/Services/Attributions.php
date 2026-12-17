@@ -37,7 +37,7 @@ final class Attributions
         }
 
         $touches = $this->touches($deal);
-        $total = (float) $deal->total;
+        $total = \App\Core\Support\Money::round($deal->total, 2);
         if ($touches === []) {
             $chosen = [['type' => 'none', 'id' => 0, 'source' => 'direct', 'at' => CarbonImmutable::parse((string) $deal->won_on)]];
         } else {
@@ -54,14 +54,14 @@ final class Attributions
          * (৳1.00 ÷ ৪০ → −0.17)। এখন সবাই floor(পয়সা ÷ n), বাকি পয়সা প্রথম কয়েকজন এক করে — কেউ শূন্যের নিচে নয়, যোগ ঠিক চুক্তি।
          * অনুপাতও একইভাবে দশ-হাজার ভাগে।
          */
-        $amounts = self::splitEvenly((int) round($total * 100), $n);
+        $amounts = self::splitEvenly((int) bcmul($total, '100', 0), $n);
         $shares = self::splitEvenly(10000, $n);
         DB::transaction(function () use ($deal, $model, $chosen, $amounts, $shares) {
             foreach (array_values($chosen) as $i => $touch) {
                 Attribution::query()->create([
                     'company_id' => $deal->company_id, 'won_deal_id' => $deal->id, 'model' => $model,
                     'touch_type' => $touch['type'], 'touch_id' => $touch['id'], 'source_key' => $touch['source'],
-                    'touched_at' => $touch['at'], 'share' => $shares[$i] / 10000, 'amount' => $amounts[$i] / 100,
+                    'touched_at' => $touch['at'], 'share' => $shares[$i] / 10000, 'amount' => bcdiv((string) $amounts[$i], '100', 2),
                 ]);
             }
         });
@@ -69,7 +69,7 @@ final class Attributions
         return $n;
     }
 
-    /** @return array<string, float> উৎস => টাকা, বেশি থেকে কম */
+    /** @return array<string, string> উৎস => টাকা (bcmath), বেশি থেকে কম */
     public function report(int $companyId, string $model, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $this->mustBe(in_array($model, self::MODELS, true), "Unknown attribution model: {$model}");
@@ -77,7 +77,7 @@ final class Attributions
             ->join('crm_won_deals', 'crm_won_deals.id', '=', 'crm_attributions.won_deal_id')
             ->whereBetween('crm_won_deals.won_on', [$from->toDateString(), $to->toDateString()])
             ->groupBy('source_key')->selectRaw('source_key, SUM(amount) as total')->pluck('total', 'source_key')
-            ->map(fn ($v) => round((float) $v, 2))->sortDesc()->all();
+            ->map(fn ($v) => \App\Core\Support\Money::round($v, 2))->sort(fn ($a, $b) => bccomp((string) $b, (string) $a, 2))->all();
 
         return $rows;
     }

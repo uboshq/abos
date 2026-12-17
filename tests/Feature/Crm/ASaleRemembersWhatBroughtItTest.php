@@ -68,6 +68,6 @@ final class ASaleRemembersWhatBroughtItTest extends TestCase
         $this->assertSame((int) $send->id, (int) Attribution::query()->where('model', 'linear')->where('touch_type', 'campaign')->value('touch_id'), 'another customer\'s message is not this deal\'s touch');
 
         $report = $attributions->report($company->id, 'first', CarbonImmutable::now()->subMonth(), CarbonImmutable::now());
-        $this->assertSame([('campaign:'.$campaign->id) => $total], $report);
+        $this->assertSame([('campaign:'.$campaign->id) => \App\Core\Support\Money::round($deal->total, 2)], $report);
     }
 }
