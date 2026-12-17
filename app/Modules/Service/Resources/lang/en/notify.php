@@ -7,4 +7,5 @@ return [
     'sla_warned' => ':no (:device) — the ":stage" stage runs out of time at :due',
     'sla_breached' => ':no (:device) — the ":stage" stage is past its time (:due)',
     'sla_escalated' => 'Escalated: :no (:device) has been over time in ":stage" since :due',
+    'csat_low' => 'Unhappy customer: :score stars on :no — :name, :phone. Please call them.',
 ];

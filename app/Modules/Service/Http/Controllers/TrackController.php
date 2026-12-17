@@ -84,6 +84,8 @@ class TrackController extends Controller
         // ⛔ একবারই, আর কেবল হাতে পাওয়ার পর
         abort_unless($job->status === JobCard::DELIVERED && $job->csat_at === null, 409);
         $job->forceFill(['csat_score' => (int) $data['score'], 'csat_note' => $data['note'] ?? null, 'csat_at' => Carbon::now()])->save();
+        // ⭐ ফাঁক ১৩ — কম নম্বর হলে ম্যানেজারের কাছে তখনই খবর
+        app(\App\Modules\Service\Services\UnhappyCustomer::class)->heard($job);
 
         return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.track_thanks'));
     }
