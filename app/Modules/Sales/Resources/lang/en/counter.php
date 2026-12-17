@@ -701,6 +701,7 @@ return [
     'emi_on_card' => 'on card',
     'emi_picked' => 'EMI chosen',
     'emi_line_tag' => 'Bank instalments · :months months',
+    'approval_done' => 'Approved — bill :no is final',
     'piece_held_on' => 'Held on another bill (#:no)',
     'tenders_how' => 'How it is paid',
     'psplit_total' => 'Total',
