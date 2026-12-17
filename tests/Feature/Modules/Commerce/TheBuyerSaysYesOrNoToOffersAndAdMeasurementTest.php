@@ -9,6 +9,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\SmsOutbox;
 use App\Modules\Commerce\Jobs\SendSocialEvent;
 use App\Modules\Commerce\Models\SocialChannel;
 use App\Modules\Commerce\Models\Storefront;
@@ -21,6 +22,7 @@ use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -30,6 +32,7 @@ use Tests\TestCase;
  */
 final class TheBuyerSaysYesOrNoToOffersAndAdMeasurementTest extends TestCase
 {
+    use HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -64,17 +67,39 @@ final class TheBuyerSaysYesOrNoToOffersAndAdMeasurementTest extends TestCase
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertDontSee('name="offers_sms"', false);
     }
 
-    public function test_only_a_ticked_box_is_recorded_as_yes(): void
+    /** ⭐ abos-64 — অতিথি (ফোন পুরনো গ্রাহকের সাথে মিললেও) কারও নামে "হ্যাঁ" বসায় না; লগইন করা ক্রেতা নিজের নামে, প্রমাণে অর্ডার আর IP */
+    public function test_only_a_logged_in_buyers_own_tick_is_recorded_as_yes(): void
     {
         $book = $this->fakeLedger();
-        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('name="offers_sms"', false);
+        $known = $this->branchCustomers((int) CompanyContext::branchId(), 1)[0];
+        $known->forceFill(['phone' => '01719900031'])->save();
 
+        // ⓘ অতিথি — বাক্সই নেই, আর পাঠালেও লেখা হয় না
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertDontSee('name="offers_sms"', false);
         $this->checkout('01719900031', ['offers_sms' => '1']);
-        $this->checkout('01719900032', []);
+        $this->assertCount(0, $book->said, 'অতিথির টিক ফোন মিলিয়ে পুরনো গ্রাহকের নামে বসল');
+
+        $this->post(route('commerce.account.code', $this->shop->public_id), ['phone' => '01719900031'])->assertSessionHasNoErrors();
+        $body = (string) SmsOutbox::query()->where('source', 'commerce_login')->latest('id')->value('body');
+        $this->assertSame(1, preg_match('/\b(\d{6})\b/', $body, $m));
+        $this->post(route('commerce.account.enter', $this->shop->public_id), ['phone' => '01719900031', 'code' => $m[1]])->assertRedirect();
+
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('name="offers_sms"', false);
+        $this->checkout('01719900031', ['offers_sms' => '1']);
+        $this->checkout('01719900031', []);
 
         $this->assertCount(1, $book->said);
-        $this->assertSame(['sms', true], [$book->said[0][1], $book->said[0][2]]);
+        $this->assertSame([(int) $known->id, 'sms', true], [$book->said[0][0], $book->said[0][1], $book->said[0][2]]);
         $this->assertStringContainsString('WEBK', $book->said[0][3]);
+        $this->assertStringContainsString(' order ', $book->said[0][3]);
+        $this->assertStringContainsString(' ip ', $book->said[0][3]);
+    }
+
+    /** ⭐ abos-64 — নতুন দোকান ডিফল্টে জিজ্ঞেস করে */
+    public function test_a_new_shop_asks_before_measuring_ads(): void
+    {
+        $this->assertTrue((bool) $this->shop->fresh()->ads_consent);
+        $this->assertTrue((bool) (new Storefront)->ads_consent);
     }
 
     public function test_when_the_shop_asks_first_nothing_goes_to_ads_until_yes(): void

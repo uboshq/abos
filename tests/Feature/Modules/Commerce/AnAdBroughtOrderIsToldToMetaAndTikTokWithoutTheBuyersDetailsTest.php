@@ -59,7 +59,8 @@ final class AnAdBroughtOrderIsToldToMetaAndTikTokWithoutTheBuyersDetailsTest ext
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
         $list = PriceList::query()->create(['code' => 'TWEBS', 'name_en' => 'Web', 'is_active' => true]);
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
-        $this->shop = Storefront::query()->create(['code' => 'WEBS', 'name_en' => 'Web Social', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+        // ⓘ দোকান জিজ্ঞেস না করার পথ বেছেছে (ডিফল্ট জিজ্ঞেস করা — TheBuyerSaysYesOrNoToOffersAndAdMeasurementTest)
+        $this->shop = Storefront::query()->create(['code' => 'WEBS', 'name_en' => 'Web Social', 'ads_consent' => false, 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);

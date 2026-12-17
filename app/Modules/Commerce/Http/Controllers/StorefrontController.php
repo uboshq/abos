@@ -90,7 +90,8 @@ final class StorefrontController extends Controller
             'cur' => $currencies->chosen($request, $shop),
             // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপের প্রশ্ন (দোকান চাইলে, এখনো উত্তর না দিলে) আর অফারের টিক (খাতা থাকলে)
             'adsAsk' => (bool) $shop->ads_consent && ! $request->session()->has(SocialEvents::ADS_SESSION.$shop->id),
-            'offersAsk' => app(ConsentRecorder::class)->canRecord(),
+            // ⓘ অফারের হ্যাঁ কেবল লগইন করা ক্রেতার নিজের নামে (ফোন মিলিয়ে অন্যের নামে "হ্যাঁ" নয় — abos-64)
+            'offersAsk' => $buyer !== null && app(ConsentRecorder::class)->canRecord(),
             'lines' => $lines = $this->onSale($shop, $trade),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
@@ -316,7 +317,7 @@ final class StorefrontController extends Controller
             app(SocialEvents::class)->purchase($order);
         }
         // ⭐ D6 কনসেন্ট — ক্রেতার নিজের টিক (খালি থাকলে আগের কথাই থাকে; লেখা CRM-এর খাতায়)
-        $this->recordOffers($shop, $order, $data);
+        $this->recordOffers($request, $shop, $order, $data, $buyer);
         // ⭐ D6 A/B — এই ক্রেতার রূপে অর্ডার গোনা
         app(Experiments::class)->converted($request, $shop, $order);
         // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকাতেই)
@@ -326,17 +327,21 @@ final class StorefrontController extends Controller
     }
 
     /** @param array<string, mixed> $data */
-    private function recordOffers(Storefront $shop, OnlineOrder $order, array $data): void
+    private function recordOffers(Request $request, Storefront $shop, OnlineOrder $order, array $data, ?Customer $buyer): void
     {
         $recorder = app(ConsentRecorder::class);
 
-        if (! $recorder->canRecord() || $order->customer_id === null) {
+        // ⛔ অতিথির ফোন পুরনো গ্রাহকের সাথে মিললেও তার নামে "হ্যাঁ" নয় — কেবল লগইন করা ক্রেতা, নিজের অর্ডারে
+        if ($buyer === null || (int) $order->customer_id !== (int) $buyer->id || ! $recorder->canRecord()) {
             return;
         }
 
+        // ⓘ প্রমাণ: কোন দোকান, কোন অর্ডার, কোন IP থেকে
+        $proof = 'web checkout '.$shop->code.' order '.($order->salesOrder?->document_no ?? '#'.$order->id).' ip '.$request->ip();
+
         foreach (['sms' => 'offers_sms', 'email' => 'offers_email'] as $channel => $field) {
             if (! empty($data[$field])) {
-                $recorder->record((int) $order->customer_id, $channel, true, 'web checkout '.$shop->code);
+                $recorder->record((int) $buyer->id, $channel, true, $proof);
             }
         }
     }

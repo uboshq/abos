@@ -55,6 +55,9 @@ class Storefront extends Model
 
     protected $table = 'commerce_storefronts';
 
+    /** ⓘ নতুন দোকান বিজ্ঞাপনের মাপের আগে জিজ্ঞেস করে (abos-64; আন্তর্জাতিক নিয়ম) — দোকান বন্ধ করতে পারে */
+    protected $attributes = ['ads_consent' => true];
+
     protected $fillable = [
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
