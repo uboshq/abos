@@ -318,6 +318,10 @@ class JobCard extends Model implements Drillable
     public function slaDue(): ?Carbon
     {
         $hours = $this->slaHours();
+        // ⭐ ফাঁক ৫৩ — আটকে থাকলে (গ্রাহক/যন্ত্রাংশ/বাইরের কারণ) ঘড়ি থামে; ছাড়লে আটকে থাকার সময়টুকু বাদ যায় ([[JobWorkflow::hold]])
+        if ($this->hold_since !== null) {
+            return null;
+        }
 
         return $hours > 0 && $this->stage_since !== null ? $this->stage_since->copy()->addHours($hours) : null;
     }
@@ -578,8 +582,8 @@ class JobCard extends Model implements Drillable
         }
         $text = __('service::sms.whatsapp_status', [
             'company' => (string) $company, 'name' => (string) $this->customer_name, 'device' => $this->deviceName(), 'no' => (string) $this->document_no,
-            'state' => __('service::field.state_is.'.$this->status), 'link' => route('service.track.show', ['code' => $this->public_id]),
-        ]);
+            'state' => __('service::field.state_is.'.$this->status, [], $this->smsLocale()), 'link' => route('service.track.show', ['code' => $this->public_id]),
+        ], $this->smsLocale());
 
         return 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
     }

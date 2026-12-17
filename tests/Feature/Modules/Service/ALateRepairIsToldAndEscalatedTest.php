@@ -107,6 +107,56 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         return Notification::query()->where('type', $type)->where('user_id', $this->owner->id)->count();
     }
 
+    /** ⭐ ফাঁক ৫৩ — আটকে থাকলে ঘড়ি থামে: কোনো খবর যায় না, সময় বাকিও দেখায় না */
+    public function test_a_held_job_does_not_run_late(): void
+    {
+        $job = $this->job();
+        $start = $job->stage_since->copy();
+        $this->actingAs($this->owner);
+        Carbon::setTestNow($start->copy()->addHours(2));
+        app(JobWorkflow::class)->hold($job, 'গ্রাহকের পাসকোড আসেনি');
+        Carbon::setTestNow();
+
+        $this->assertNull($job->fresh()->slaDue(), '⛔ আটকে থাকা কাজেও SLA-র শেষ সময় দেখাচ্ছে।');
+        $this->assertSame(['warned' => 0, 'breached' => 0, 'escalated' => 0], app(SlaWatch::class)->run($start->copy()->addHours(40)),
+            '⛔ গ্রাহকের অপেক্ষায় আটকে থাকা কাজে দেরির খবর গেল।');
+    }
+
+    /** ⭐ ফাঁক ৫৩ — ছাড়া পেলে আটকে থাকার সময়টুকু বাদ: ঘড়ি যেখানে থেমেছিল সেখান থেকে চলে */
+    public function test_the_held_time_is_left_out_when_the_hold_ends(): void
+    {
+        $job = $this->job();
+        $start = $job->stage_since->copy();
+        $this->actingAs($this->owner);
+        Carbon::setTestNow($start->copy()->addHours(2));
+        app(JobWorkflow::class)->hold($job, 'যন্ত্রাংশ আসছে');
+        Carbon::setTestNow($start->copy()->addHours(32));
+        app(JobWorkflow::class)->hold($job->fresh(), null);
+        Carbon::setTestNow();
+
+        $fresh = $job->fresh();
+        $this->assertNull($fresh->hold_since);
+        $this->assertTrue($fresh->slaDue()->equalTo($start->copy()->addHours(30 + 24)),
+            '⛔ আটকে থাকার ৩০ ঘণ্টা SLA-র ঘড়িতে গোনা হলো: '.$fresh->slaDue());
+        $this->assertSame(0, app(SlaWatch::class)->run($start->copy()->addHours(40))['breached'], '⛔ ছাড়ার পরেই দেরি বলে দিল।');
+    }
+
+    /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */
+    public function test_changing_the_reason_keeps_the_clock_where_it_was(): void
+    {
+        $job = $this->job();
+        $start = $job->stage_since->copy();
+        $this->actingAs($this->owner);
+        Carbon::setTestNow($start->copy()->addHours(2));
+        app(JobWorkflow::class)->hold($job, 'ক');
+        Carbon::setTestNow($start->copy()->addHours(5));
+        app(JobWorkflow::class)->hold($job->fresh(), 'খ');
+        Carbon::setTestNow();
+
+        $this->assertTrue($job->fresh()->stage_since->equalTo($start), '⛔ কারণ বদলাতেই ধাপের শুরু সরে গেল।');
+        $this->assertTrue($job->fresh()->hold_since->equalTo($start->copy()->addHours(2)));
+    }
+
     private function job(): JobCard
     {
         $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => $this->owner->id, 'is_active' => true]);

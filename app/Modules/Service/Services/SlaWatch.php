@@ -49,6 +49,7 @@ final class SlaWatch
             ->whereIn('status', array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])))
             ->where('sla_alert', '<', self::ESCALATED)
             ->whereNotNull('stage_since')
+            ->whereNull('hold_since')
             ->with(['technician' => fn ($q) => $q->withoutGlobalScopes()])
             ->orderBy('id')->chunkById(200, function ($jobs) use ($now, $warn, $after, &$done): void {
                 foreach ($jobs as $job) {

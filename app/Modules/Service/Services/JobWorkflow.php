@@ -334,7 +334,12 @@ final class JobWorkflow
     /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
     public function hold(JobCard $job, ?string $reason): JobCard
     {
+        $wasHeld = $job->hold_since;
         $job->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
+        // ⭐ ফাঁক ৫৩ — ছাড়া পেলে আটকে থাকার সময়টা SLA-র ঘড়িতে যোগ হয় না: ধাপের শুরুকে ততটা পিছিয়ে দিই
+        if ($job->hold_reason === null && $wasHeld !== null && $job->stage_since !== null && $wasHeld->gte($job->stage_since)) {
+            $job->stage_since = $job->stage_since->copy()->addSeconds(max(0, (int) $wasHeld->diffInSeconds(Carbon::now())));
+        }
         // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
         $job->hold_since = $job->hold_reason === null ? null : ($job->hold_since ?? Carbon::now());
         $job->save();
