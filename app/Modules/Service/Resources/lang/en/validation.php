@@ -123,4 +123,5 @@ return [
     'special_order_nothing' => 'Every part is in stock — nothing to order.',
     'estimate_empty' => 'Pick a price-list job or write at least one line.',
     'estimate_line_half' => 'Write both the description and the amount.',
+    'deposit_short' => 'The deposit asked has not come yet — ৳:amount more; take it into the customer account first.',
 ];

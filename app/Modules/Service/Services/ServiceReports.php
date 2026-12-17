@@ -55,7 +55,8 @@ final class ServiceReports
      */
     public function turnaround(Carbon $from, Carbon $to): array
     {
-        $ready = JobEvent::query()->where('to_state', JobCard::READY)->whereBetween('happened_at', [$from, $to])
+        // ⓘ কেবল আসল ধাপ বদল — নোটের ঘটনা (একই ধাপে) প্রস্তুত ধরা হলে TAT ফুলত (abos-64, ফাঁক ৮৭)
+        $ready = JobEvent::query()->where('to_state', JobCard::READY)->whereColumn('from_state', '!=', 'to_state')->whereBetween('happened_at', [$from, $to])
             ->orderBy('happened_at')->get(['job_card_id', 'happened_at'])->unique('job_card_id');
         $jobs = $this->jobs()->whereIn('id', $ready->pluck('job_card_id'))->get(['id', 'received_at', 'promised_on'])->keyBy('id');
 

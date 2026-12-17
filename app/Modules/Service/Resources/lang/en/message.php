@@ -111,5 +111,5 @@ return [
     'no_estimates' => 'No estimates yet.',
     'note_saved' => 'Note saved',
     'deposit_wait' => 'Waiting for the deposit — ৳:amount more',
-    'deposit_refund' => 'Customer advance ৳:amount held — refund it',
+    'deposit_refund' => 'Customer advance ৳:amount on account (may include other orders) — check and refund',
 ];

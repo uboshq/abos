@@ -149,7 +149,8 @@ final class JobParts
             }
             if ($locked->special_order_id !== null) {
                 $open = \App\Modules\Purchase\Models\PurchaseRequisition::query()->find($locked->special_order_id);
-                if ($open !== null && $open->status !== DocumentStatus::CANCELLED && $locked->special_order_arrived_at === null) {
+                // ⓘ খোলা = বাতিল নয়, আর মাল এখনো আসেনি (কোন ধাপে দেওয়া হোক — abos-64)
+                if ($open !== null && $open->status !== DocumentStatus::CANCELLED && $locked->special_order_arrived_at === null && $this->missing($locked) !== []) {
                     throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_open', ['no' => $open->document_no])]);
                 }
             }
@@ -160,11 +161,13 @@ final class JobParts
             if ($lines === []) {
                 throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_nothing')]);
             }
-            $pr = app(\App\Modules\Purchase\Services\PurchaseRequisitionService::class)->create([
-                'needed_by' => now()->addDays(3)->toDateString(),
-                'purpose' => mb_substr(__('service::field.special_order_purpose', ['no' => $locked->document_no, 'device' => $locked->deviceName()]), 0, 250),
-                'narration' => $note === null || trim($note) === '' ? null : mb_substr(trim($note), 0, 300),
-            ], $lines);
+            // ⓘ চাহিদা কাজের শাখায় — হেডারে অন্য/সব শাখা বাছা থাকলেও (abos-64)
+            $pr = \App\Core\Support\CompanyContext::inBranch($locked->branch_id === null ? null : (int) $locked->branch_id,
+                fn () => app(\App\Modules\Purchase\Services\PurchaseRequisitionService::class)->create([
+                    'needed_by' => now()->addDays(3)->toDateString(),
+                    'purpose' => mb_substr(__('service::field.special_order_purpose', ['no' => $locked->document_no, 'device' => $locked->deviceName()]), 0, 250),
+                    'narration' => $note === null || trim($note) === '' ? null : mb_substr(trim($note), 0, 300),
+                ], $lines));
             $locked->forceFill(['special_order_id' => $pr->id, 'special_order_arrived_at' => null])->save();
             JobEvent::query()->create([
                 'job_card_id' => $locked->id, 'from_state' => $locked->status, 'to_state' => $locked->status,
@@ -184,17 +187,23 @@ final class JobParts
     {
         $n = 0;
         $ids = JobCard::query()->withoutGlobalScope('user-branch')
-            ->where('status', JobCard::AWAITING_PARTS)->whereNotNull('special_order_id')->whereNull('special_order_arrived_at')
-            ->limit(200)->pluck('id');
+            ->whereIn('status', JobCard::OPEN_STATES)->whereNotNull('special_order_id')->whereNull('special_order_arrived_at')
+            ->orderBy('id')->pluck('id');
         foreach ($ids as $id) {
             $job = JobCard::query()->find($id);
             if ($job === null || $this->missing($job) !== []) {
                 continue;
             }
+            // ⓘ মাল এসেছে — যে ধাপেই থাকুক চিহ্ন বসে; কেবল যন্ত্রাংশের অপেক্ষায়, আটকানো নয় এমন কাজ নিজে মেরামতে যায় (abos-64)
+            if ($job->status !== JobCard::AWAITING_PARTS || $job->hold_since !== null) {
+                $job->forceFill(['special_order_arrived_at' => now()])->save();
+
+                continue;
+            }
             $moved = DB::transaction(function () use ($id): bool {
                 /** @var JobCard $locked */
                 $locked = JobCard::query()->lockForUpdate()->findOrFail($id);
-                if ($locked->status !== JobCard::AWAITING_PARTS || $this->reserve($locked) !== []) {
+                if ($locked->status !== JobCard::AWAITING_PARTS || $locked->hold_since !== null || $this->reserve($locked) !== []) {
                     return false;
                 }
                 $locked->special_order_arrived_at = now();
