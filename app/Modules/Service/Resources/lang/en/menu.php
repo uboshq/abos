@@ -44,4 +44,5 @@ return [
     'pickups' => 'Pickups',
     'tools' => 'Tools',
     'shift_notes' => 'Shift handover',
+    'ewaste' => 'E-waste',
 ];

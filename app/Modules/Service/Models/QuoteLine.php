@@ -42,6 +42,12 @@ class QuoteLine extends Model
         return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4', 'used_qty' => 'decimal:4', 'option_no' => 'integer', 'customer_supplied' => 'boolean', 'part_warranty_to' => 'date', 'commission' => 'decimal:4', 'std_minutes' => 'integer'];
     }
 
+    /** ⭐ ফাঁক ১৫৬ */
+    public function jobCard(): BelongsTo
+    {
+        return $this->belongsTo(JobCard::class);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

@@ -199,4 +199,5 @@ return [
     'label_unknown' => 'This label is not on the shop list',
     'shift_note_self' => 'A handover note is for someone else.',
     'shift_note_not_yours' => 'This note is not for you, or it is already read.',
+    'ewaste_line_taken' => 'A chosen part is not waiting any more (already handed over, or not scrapped).',
 ];

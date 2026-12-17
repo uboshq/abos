@@ -992,4 +992,12 @@ return [
     'shift_read_by' => ':name পড়েছেন :at-এ',
     'shift_mark_read' => 'পড়েছি',
     'shift_unread' => 'এখনো পড়া হয়নি',
+    'ewaste_hint' => 'ফেলে দেওয়া পুরোনো যন্ত্রাংশ অনুমোদিত রিসাইক্লারকে — কে নিল, কবে, ওজন, সনদ',
+    'ewaste_pending' => 'অপেক্ষায় ফেলে দেওয়া যন্ত্রাংশ: :nটা',
+    'ewaste_recycler' => 'রিসাইক্লার',
+    'ewaste_certificate' => 'সনদ নং',
+    'ewaste_weight' => 'ওজন (কেজি)',
+    'ewaste_handed_on' => 'দেওয়ার দিন',
+    'ewaste_hand_over' => 'রিসাইক্লারকে দেওয়া',
+    'ewaste_lot_size' => ':nটা যন্ত্রাংশ · :kg কেজি',
 ];
