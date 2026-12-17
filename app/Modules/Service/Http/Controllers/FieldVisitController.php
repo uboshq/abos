@@ -134,6 +134,8 @@ class FieldVisitController extends Controller implements HasMiddleware
 
         return ['collect' => $open ? [
             'due' => $billing->total($job),
+            // ⭐ ৭৯-এর পরে: বাসায় বিল হলে আগে বাছা থাকে টেকনিশিয়ানের ভ্যান ([[JobParts::warehouseFor()]])
+            'warehouse' => app(\App\Modules\Service\Services\JobParts::class)->warehouseFor($job, $visit)?->id,
             'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
             'methods' => \App\Modules\MasterData\Models\PaymentMethod::query()->active()->orderBy('code')->get()->mapWithKeys(fn ($m) => [$m->id => (app()->getLocale() === 'bn' ? ($m->name_bn ?: $m->name_en) : $m->name_en) ?: $m->code])->all(),
         ] : null];
