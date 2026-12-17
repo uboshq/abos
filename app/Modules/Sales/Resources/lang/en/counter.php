@@ -625,4 +625,8 @@ return [
     'pop_foot_b' => '<b>↑ ↓</b> pick · <b>Enter</b> add to cart · <b>Esc</b> close · a scan goes straight to the cart',
     'pop_legend' => 'Violet = each piece needs its own number · teal = used goods the shop bought',
     'cust_new_btn' => 'New customer',
+    // ⓘ স্টকে নেই (অ্যাপোলোর OOS, ১৮ ডিসেম্বর ২০২৬)
+    'oos_tag' => 'Out of stock',
+    'oos_elsewhere' => 'Other branches:',
+    'oos_nowhere' => 'No stock in any branch',
 ];

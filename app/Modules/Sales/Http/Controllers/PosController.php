@@ -212,6 +212,11 @@ class PosController extends Controller implements HasMiddleware
             'customerFacts' => $this->customerFacts($customers),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
+            // ⭐ কাউন্টারের সুবিধার সুইচ — ওষুধেরগুলো কেবল ফার্মেসি-ধরনের কাউন্টারে ([[CounterFeatures]])
+            'features' => app(\App\Modules\Sales\Services\CounterFeatures::class)->for(
+                $shift?->branch_id !== null ? (int) $shift->branch_id : \App\Core\Support\ViewedBranch::one(),
+                $shift?->cash_till_id !== null ? (int) $shift->cash_till_id : null,
+            ),
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
             'todaysTotal' => $this->pos->todaysTotal(),
 
@@ -1270,6 +1275,76 @@ class PosController extends Controller implements HasMiddleware
             ->values();
 
         return response()->json($rows);
+    }
+
+    /**
+     * ⭐ খুঁজে না-পাওয়া পণ্য — এই শাখায় মজুদ শূন্য, তবু আমাদের তালিকায় আছে (অ্যাপোলোর "OOS", মালিক ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ কাউন্টারের তালিকায় শূন্য-মজুদ পণ্য আসে না (মালিক, ২১ সেপ্টেম্বর) — সেটা থাকে। এটা কেবল তখন, যখন
+     *   খোঁজায় কিছু মেলেনি: ক্যাশিয়ার জানেন পণ্যটা আছে কিন্তু "স্টকে নেই", আর কোন শাখায় পাওয়া যাবে।
+     * ⛔ বিলে যায় না — কেবল দেখায়। সুইচ বন্ধ থাকলে খালি উত্তর ([[CounterFeatures]] `oos`)।
+     */
+    public function outOfStock(Request $request): JsonResponse
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']]);
+
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', \App\Core\Support\ViewedBranch::one())) {
+            return response()->json([]);
+        }
+
+        $term = trim($data['q']);
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $warehouse = $this->warehouse($request);
+        $company = CompanyContext::id();
+
+        $products = Product::query()->soldInViewedBranch()->active()->notAColourModel()
+            ->where(fn ($q) => $q->where('code', $term)->orWhere('barcode', $term)
+                ->orWhere('name_en', 'like', $like)->orWhere('name_bn', 'like', $like))
+            ->select('inv_products.*')
+            ->selectSub(DB::table('inv_stock_movements')
+                ->selectRaw('COALESCE(SUM('.StockService::availableSql().'), 0)')
+                ->whereColumn('product_id', 'inv_products.id')
+                ->where('company_id', $company)
+                ->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse->id)), 'available_total')
+            ->orderBy('name_en')
+            ->limit(20)
+            ->get()
+            ->filter(fn (Product $p) => bccomp($this->sellable($p, $warehouse), '0', 4) <= 0)
+            ->take(6)
+            ->values();
+
+        if ($products->isEmpty()) {
+            return response()->json([]);
+        }
+
+        // ⓘ অন্য গুদামের মজুদ — শাখার দেয়াল তুলে, কোম্পানির দেয়াল থাকে ([[elsewhere()]] যেমন)
+        $stock = DB::table('inv_stock_movements')
+            ->join('inv_warehouses', 'inv_warehouses.id', '=', 'inv_stock_movements.warehouse_id')
+            ->where('inv_stock_movements.company_id', $company)
+            ->where('inv_warehouses.is_active', true)
+            ->whereIn('inv_stock_movements.product_id', $products->pluck('id'))
+            ->when($warehouse, fn ($q) => $q->where('inv_stock_movements.warehouse_id', '<>', $warehouse->id))
+            ->groupBy('inv_stock_movements.product_id', 'inv_warehouses.branch_id')
+            ->selectRaw('inv_stock_movements.product_id, inv_warehouses.branch_id, SUM('.StockService::availableSql('inv_stock_movements.').') as qty')
+            ->get()
+            ->filter(fn ($r) => bccomp((string) $r->qty, '0', 4) > 0)
+            ->groupBy('product_id');
+
+        $branches = \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $company)
+            ->get()->keyBy('id');
+
+        return response()->json($products->map(fn (Product $p) => [
+            'id' => $p->id,
+            'code' => $p->code,
+            'name' => $p->name(),
+            'elsewhere' => ($stock[$p->id] ?? collect())
+                ->sortByDesc(fn ($r) => (float) $r->qty)
+                ->take(3)
+                ->map(fn ($r) => [
+                    'branch' => $r->branch_id !== null ? ($branches[$r->branch_id]?->name() ?? '—') : '—',
+                    'qty' => rtrim(rtrim(number_format((float) $r->qty, 3, '.', ''), '0'), '.'),
+                ])->values(),
+        ]));
     }
 
     /**

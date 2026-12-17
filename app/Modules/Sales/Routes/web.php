@@ -83,6 +83,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
+        // ⓘ খুঁজে না-পাওয়া, মজুদ-শূন্য পণ্য + অন্য শাখার মজুদ ([[PosController::outOfStock()]], ১৮ ডিসেম্বর ২০২৬)
+        Route::get('/out-of-stock', [PosController::class, 'outOfStock'])->middleware('throttle:60,1')->name('out_of_stock');
         // ⓘ কেবল দাম জিজ্ঞেস — কিছু লেখে না, তাই GET (কার্টটা query-তে); বসে বিল পাকা হওয়ার সময়
         Route::get('/offers', [PosController::class, 'offers'])->name('offers');
         Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');

@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -1185,6 +1185,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         popOpen: false,
         filterOpen: false,
+
+        // ⭐ কাউন্টারের সুবিধার সুইচ (সার্ভার থেকে; ওষুধেরগুলো কেবল ফার্মেসি-ধরনে) — [[CounterFeatures]]
+        features: features || {},
+
+        // ⭐ স্টকে নেই (অ্যাপোলোর OOS, ১৮ ডিসেম্বর ২০২৬): খোঁজায় কিছু না মিললে সার্ভারে মজুদ-শূন্য মিল + অন্য শাখা
+        oos: [],
+        oosFor: '',
+        oosTimer: null,
         f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' },
 
         get brands() {
@@ -1293,6 +1301,40 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get visible() {
             return this.matching.slice(0, 60);
+        },
+
+        /** খোঁজা মিলল না → শূন্য-মজুদ মিল আনো (একটু থেমে, একই কথা দুবার নয়); ⛔ বিলে যায় না */
+        lookOos() {
+            const term = this.term.trim();
+
+            if (! this.features.oos || ! urls.oos || this.visible.length > 0 || term.length < 2) {
+                if (this.oos.length > 0) this.oos = [];
+                this.oosFor = '';
+
+                return;
+            }
+
+            if (term === this.oosFor) return;
+
+            clearTimeout(this.oosTimer);
+            this.oosTimer = setTimeout(async () => {
+                this.oosFor = term;
+
+                try {
+                    const response = await fetch(urls.oos + '?q=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } });
+                    const rows = response.ok ? await response.json() : [];
+
+                    if (this.term.trim() === term) this.oos = Array.isArray(rows) ? rows : [];
+                } catch (e) {
+                    this.oos = [];
+                }
+            }, 350);
+        },
+
+        oosWhere(o) {
+            const list = (o.elsewhere || []).map((r) => r.branch + ' ' + r.qty);
+
+            return list.length > 0 ? (texts.oosElsewhere || '') + ' ' + list.join(' · ') : (texts.oosNowhere || '');
         },
 
         /** ↑↓ দিয়ে সারি বাছা — বাছা সারি Enter-এ বিলে যায় */

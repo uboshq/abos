@@ -25,7 +25,7 @@
     @include('sales::pos.partials.display-hook')
     <div data-pos-sale :data-mode="mode"
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
-             urls: { giftCard: @js(route('sales.pos.gift_card')), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
+             urls: { giftCard: @js(route('sales.pos.gift_card')), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), oos: @js(route('sales.pos.out_of_stock', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()),
@@ -36,7 +36,7 @@
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
-             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js($features ?? []),
              custAddresses: @js($trade ? $customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all() : []),
              custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->nameWithPoint(), 'phone' => (string) $c->phone,
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
@@ -52,7 +52,7 @@
                      pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
-                     elsewhereFail: @js(__('sales::counter.elsewhere_fail')),
+                     elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
                      pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')),
                      swapLooking: @js(__('sales::counter.swap_looking')), kindSerialNo: @js(__('sales::counter.kind_serial_no')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
                      swapInStock: @js(__('sales::counter.swap_in_stock')), swapOurBill: @js(__('sales::counter.swap_our_bill')), swapKnown: @js(__('sales::counter.swap_known')),
@@ -234,7 +234,18 @@
                             </template>
                         </tbody>
                     </table>
-                    <p x-show="visible.length === 0" x-cloak class="pos-empty">{{ __('sales::counter.no_match') }}</p>
+                    <p x-show="visible.length === 0" x-cloak class="pos-empty" x-effect="lookOos()">{{ __('sales::counter.no_match') }}</p>
+                    {{-- ⭐ স্টকে নেই — খোঁজায় না মিললে মজুদ-শূন্য পণ্য আর কোন শাখায় আছে (অ্যাপোলোর OOS); বিলে যায় না --}}
+                    <ul class="pos-oos" x-show="oos.length > 0" x-cloak data-pos-oos aria-live="polite">
+                        <template x-for="o in oos" :key="o.id">
+                            <li>
+                                <span class="pos-tag is-oos">{{ __('sales::counter.oos_tag') }}</span>
+                                <b x-text="o.name"></b>
+                                <small x-text="o.code"></small>
+                                <span class="pos-ooswhere" x-text="oosWhere(o)"></span>
+                            </li>
+                        </template>
+                    </ul>
                 </div>
                 <p class="pos-plfoot tabular-nums">
                     <span>{!! __('sales::counter.pop_foot_b') !!}</span>

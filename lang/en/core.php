@@ -259,6 +259,7 @@ return [
         'print' => 'Printing',
         'report' => 'Reports',
         'limits' => 'Limits',
+        'counter_features' => 'Counter features (by shop kind)',
         'location' => 'Location',
         'general' => 'General',
         'screens' => 'Screens',

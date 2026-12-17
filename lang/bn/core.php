@@ -305,6 +305,7 @@ return [
         'print' => 'ছাপা',
         'report' => 'প্রতিবেদন',
         'limits' => 'সীমা',
+        'counter_features' => 'কাউন্টারের সুবিধা (দোকানের ধরন ধরে)',
         'location' => 'অবস্থান',
         'general' => 'সাধারণ',
         'screens' => 'পর্দা',
