@@ -28,6 +28,41 @@
         @endif
     </section>
 
+    {{-- ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট ([[ChatBot]]) --}}
+    <section data-boxed data-chat-bot class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 font-semibold">{{ __('crm::chat.bot_title') }}</h2>
+        <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('crm::chat.bot_note') }}</p>
+        <form method="POST" action="{{ route('crm.chat.bot', $widget->id) }}" class="grid gap-3 sm:grid-cols-2">
+            @csrf
+            @foreach (['bot_on', 'bot_kb', 'bot_asks_phone'] as $flag)
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="hidden" name="{{ $flag }}" value="0">
+                    <input type="checkbox" name="{{ $flag }}" value="1" class="size-4" @checked(old($flag, $widget->{$flag}))>
+                    {{ __('crm::chat.' . $flag) }}
+                </label>
+            @endforeach
+            <x-ui.field name="open_from" id="bot-open-from" type="time" :label="__('crm::chat.open_from')" :value="old('open_from', $widget->open_from ? substr((string) $widget->open_from, 0, 5) : null)" />
+            <x-ui.field name="open_to" id="bot-open-to" type="time" :label="__('crm::chat.open_to')" :value="old('open_to', $widget->open_to ? substr((string) $widget->open_to, 0, 5) : null)" />
+            <fieldset class="sm:col-span-2">
+                <legend class="mb-1 text-sm font-medium">{{ __('crm::chat.open_days') }}</legend>
+                <div class="flex flex-wrap gap-3">
+                    @foreach (range(1, 7) as $day)
+                        <label class="flex items-center gap-1 text-sm">
+                            <input type="checkbox" name="open_days[]" value="{{ $day }}" class="size-4" @checked(in_array($day, array_map('intval', $widget->open_days ?? []), true))>
+                            {{ __('crm::chat.days.' . $day) }}
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            <div class="sm:col-span-2">
+                <x-ui.field name="away_text" id="bot-away" :label="__('crm::chat.away_text')" maxlength="500" :value="old('away_text', $widget->away_text)" :hint="__('crm::chat.away_hint')" />
+            </div>
+            <div class="sm:col-span-2">
+                <x-ui.button type="submit" tone="primary">{{ __('crm::chat.bot_save') }}</x-ui.button>
+            </div>
+        </form>
+    </section>
+
     <div class="flex flex-wrap gap-2">
         <x-ui.button tone="secondary" :href="route('crm.chat.index')">{{ __('crm::chat.widgets') }}</x-ui.button>
         @if ($widget->is_active)

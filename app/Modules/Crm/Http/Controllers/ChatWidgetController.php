@@ -89,6 +89,33 @@ class ChatWidgetController extends Controller implements HasMiddleware
         ]);
     }
 
+    /** ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট: চালু/বন্ধ, অফিস-সময়, দূরে-থাকার কথা ([[ChatBot]]) */
+    public function bot(Request $request, int $widget): RedirectResponse
+    {
+        $record = ChatWidget::query()->where('company_id', CompanyContext::id())->findOrFail($widget);
+        $data = $request->validate([
+            'bot_on' => ['nullable', 'boolean'],
+            'bot_kb' => ['nullable', 'boolean'],
+            'bot_asks_phone' => ['nullable', 'boolean'],
+            'open_from' => ['nullable', 'date_format:H:i', 'required_with:open_to'],
+            'open_to' => ['nullable', 'date_format:H:i', 'required_with:open_from', 'after:open_from'],
+            'open_days' => ['nullable', 'array'],
+            'open_days.*' => ['integer', 'between:1,7'],
+            'away_text' => ['nullable', 'string', 'max:500'],
+        ]);
+        $record->fill([
+            'bot_on' => $request->boolean('bot_on'),
+            'bot_kb' => $request->boolean('bot_kb'),
+            'bot_asks_phone' => $request->boolean('bot_asks_phone'),
+            'open_from' => $data['open_from'] ?? null,
+            'open_to' => $data['open_to'] ?? null,
+            'open_days' => array_values(array_unique(array_map('intval', $data['open_days'] ?? []))),
+            'away_text' => filled($data['away_text'] ?? null) ? trim((string) $data['away_text']) : null,
+        ])->save();
+
+        return redirect()->route('crm.chat.show', $record->id)->with('saved', __('crm::chat.bot_saved'));
+    }
+
     public function close(Request $request, int $widget): RedirectResponse
     {
         $record = ChatWidget::query()->where('company_id', CompanyContext::id())->findOrFail($widget);

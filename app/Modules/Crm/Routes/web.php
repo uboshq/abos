@@ -119,6 +119,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/', [ChatWidgetController::class, 'store'])->name('store');
         Route::get('/{widget}', [ChatWidgetController::class, 'show'])->whereNumber('widget')->name('show');
         Route::post('/{widget}/close', [ChatWidgetController::class, 'close'])->whereNumber('widget')->name('close');
+        /* ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট */
+        Route::post('/{widget}/bot', [ChatWidgetController::class, 'bot'])->whereNumber('widget')->name('bot');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ১ — ধাপের শর্ত আর হার-জিত */

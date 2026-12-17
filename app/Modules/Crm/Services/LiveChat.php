@@ -126,13 +126,17 @@ final class LiveChat
                     throw new LogicException(__('crm::chat.busy'));
                 }
 
-                return $this->inbox->receive((int) $widget->company_id, [
+                $message = $this->inbox->receive((int) $widget->company_id, [
                     'channel' => 'chat',
                     'address' => $this->address($widget, $key),
                     'body' => $body,
                     'branch_id' => (int) $widget->branch_id,
                     'name' => filled($name) ? Str::limit(trim((string) $name), 120, '') : null,
                 ], $now);
+                /* ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট, চালু থাকলে আর মানুষ এখনো না বললে ([[ChatBot]]) */
+                app(ChatBot::class)->answer($widget, $message, $now);
+
+                return $message;
             });
         });
     }

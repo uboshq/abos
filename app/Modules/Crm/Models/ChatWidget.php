@@ -20,9 +20,11 @@ class ChatWidget extends Model
 
     protected $table = 'crm_chat_widgets';
 
-    protected $fillable = ['company_id', 'branch_id', 'name', 'token', 'origins', 'greeting', 'hourly_cap', 'is_active', 'created_by'];
+    protected $fillable = ['company_id', 'branch_id', 'name', 'token', 'origins', 'greeting', 'hourly_cap', 'is_active', 'created_by',
+        /* ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট ([[ChatBot]]) */
+        'bot_on', 'open_from', 'open_to', 'open_days', 'away_text', 'bot_kb', 'bot_asks_phone'];
 
-    protected $casts = ['is_active' => 'boolean', 'hourly_cap' => 'integer'];
+    protected $casts = ['is_active' => 'boolean', 'hourly_cap' => 'integer', 'bot_on' => 'boolean', 'bot_kb' => 'boolean', 'bot_asks_phone' => 'boolean', 'open_days' => 'array'];
 
     /** @return list<string> */
     public function originList(): array
