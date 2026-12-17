@@ -59,6 +59,41 @@ final class AGoodUnitGoesHomeWhileTheBadOneWaitsTest extends TestCase
         $this->assertNull($warranty->fresh()->exchange_at);
     }
 
+    /** ⓘ CO/abos-64 — আসল বের হওয়া: খরচসহ মজুদ (৩ × ১,২০০) আর ওয়ারেন্টির কারণ-কোড; খরচ কাজে, সিরিয়াল কাজের নামে */
+    public function test_the_unit_leaves_stock_at_its_cost_and_the_serial_goes_out_against_the_job(): void
+    {
+        $warehouse = Warehouse::query()->firstOrFail();
+        $product = Product::query()->create(['code' => 'EXU-'.mb_substr(md5(microtime()), 0, 6), 'name_en' => 'Exchange phone',
+            'name_bn' => 'বদলি ফোন', 'unit_id' => \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->firstOrFail()->id,
+            'is_active' => true, 'track_serial' => true]);
+        app(\App\Modules\Inventory\Services\StockService::class)->move(product: $product, warehouse: $warehouse, sourceType: 'test_receipt', sourceId: 1, floor: '3');
+        app(\App\Modules\Inventory\Services\CostLayerService::class)->receive(product: $product, qty: '3', unitCost: '1200', sourceType: 'test_receipt', sourceId: 1, date: now()->subDay());
+        app(\App\Modules\Inventory\Services\SerialNumberService::class)->receive($product, ['EXU-SN-1', 'EXU-SN-2'], ['warehouse_id' => $warehouse->id]);
+        \App\Modules\MasterData\Models\ReasonCode::query()->create(['code' => 'WRN-EX', 'name_en' => 'Warranty', 'name_bn' => 'ওয়ারেন্টি',
+            'context' => \App\Modules\MasterData\Models\ReasonCode::STOCK_ISSUE, 'returns_to_stock' => false, 'is_active' => true]);
+        app(SettingsService::class)->set('service.warranty_reason', 'WRN-EX');
+
+        $job = $this->job(JobCard::OWN_REPAIR);
+        $job->forceFill(['warranty_to' => now()->addMonths(5)->toDateString()])->save();
+        $this->post(route('service.job.exchange', ['job' => $job->id]), ['exchange_product' => $product->code, 'exchange_serial' => 'EXU-SN-2', 'warehouse_id' => $warehouse->id])
+            ->assertSessionHasNoErrors();
+
+        $job->refresh();
+        $this->assertNotNull($job->exchange_at);
+        $this->assertSame('EXU-SN-2', $job->exchange_serial);
+        $this->assertSame(0, bccomp((string) $job->parts_issue_cost, '1200', 2));
+        $this->assertSame(0, bccomp(app(\App\Modules\Inventory\Services\StockService::class)->floorQty($product, $warehouse), '2', 4));
+        $piece = \App\Modules\Inventory\Models\SerialNumber::query()->numbered('EXU-SN-2')->firstOrFail();
+        $this->assertSame(\App\Modules\Inventory\Models\SerialNumber::SOLD, $piece->status);
+        $this->assertSame((int) $job->id, (int) $piece->out_source_id);
+        $this->assertSame($job->warranty_to->toDateString(), $piece->warranty_to?->toDateString());
+
+        // ⓘ একবারই
+        $this->post(route('service.job.exchange', ['job' => $job->id]), ['exchange_product' => $product->code, 'exchange_serial' => 'EXU-SN-1', 'warehouse_id' => $warehouse->id])
+            ->assertSessionHasErrors('exchange_product');
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-exchanged', false);
+    }
+
     private function job(string $kind): JobCard
     {
         return JobCard::query()->create([

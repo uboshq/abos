@@ -284,6 +284,23 @@ class JobCardController extends Controller implements HasMiddleware
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-report.pdf"']);
     }
 
+    /** ⭐ ফাঁক ১১৬ — ডেটা মোছার সনদ (মোছা লেখা থাকলে) */
+    public function wipeCertificate(Request $request, JobCard $job, PrintEngine $print): Response
+    {
+        abort_if($job->wipe_at === null, 404);
+        $pdf = $print->render(
+            template: 'service::print.wipe',
+            data: [
+                'title' => __('service::field.wipe_certificate').' '.$job->document_no,
+                'job' => $job->load(['branch']),
+                'by' => $job->wipe_by === null ? null : \App\Models\User::query()->whereKey($job->wipe_by)->value('name'),
+            ],
+            paper: PaperSize::chosen(PaperSize::fromQuery($request), PaperSize::A4),
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-wipe.pdf"']);
+    }
+
     /**
      * ⭐ সার্ভিসের ফাঁক ৫৬ — গ্রাহকের জন্য কাজের ইতিহাসের ছাপা (গ্রাহক "কবে কী হলো" চাইলে, বা অভিযোগে)।
      *   ⓘ কেবল ধাপ বদল (একই ধাপের লেখা — যন্ত্রাংশ চাওয়া, শাখা বদল — বাদ), আর গ্রাহকের জন্য বাছা টীকা।

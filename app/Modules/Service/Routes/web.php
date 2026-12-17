@@ -101,6 +101,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/sublet', [JobActionController::class, 'sublet'])->whereNumber('job')->name('sublet'); // ⭐ ফাঁক ১১১
         Route::post('/{job}/sublet/{sublet}/back', [JobActionController::class, 'subletBack'])->whereNumber(['job', 'sublet'])->name('sublet.back');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
+        Route::post('/{job}/wipe', [JobActionController::class, 'wipe'])->whereNumber('job')->name('wipe'); // ⭐ ফাঁক ১১৬
+        Route::get('/{job}/wipe-certificate', [JobCardController::class, 'wipeCertificate'])->whereNumber('job')->name('wipe.print');
         Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 
         // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])

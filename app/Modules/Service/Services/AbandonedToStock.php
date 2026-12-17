@@ -51,6 +51,10 @@ final class AbandonedToStock
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             $this->assertCanTake($locked);
+            // ⭐ ফাঁক ১১৬ — সেটিং চালু থাকলে পরিত্যক্ত যন্ত্র মজুদে ওঠার আগে ডেটা মোছা লেখা থাকতে হবে (আরেকজনের হাতে যাবে)
+            if ($locked->wipe_at === null && (bool) app(\App\Core\Services\SettingsService::class)->get('service.wipe_before_stock', false)) {
+                throw ValidationException::withMessages(['job' => __('service::validation.wipe_first')]);
+            }
 
             $warehouse = Warehouse::query()->where('is_active', true)
                 ->where(fn ($q) => $q->where('branch_id', $locked->branch_id)->orWhereNull('branch_id'))->find($warehouseId);

@@ -134,4 +134,5 @@ return [
     'package_unused' => 'The package use is undone.',
     'sublet_sent' => 'Device sent to the outside repairer.',
     'sublet_back' => 'Device back; cost recorded.',
+    'wipe_saved' => 'Data wipe recorded; the certificate can be printed.',
 ];
