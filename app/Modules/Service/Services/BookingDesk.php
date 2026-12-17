@@ -164,7 +164,7 @@ class BookingDesk
             $this->assertSlotFree((int) $locked->branch_id, $on, $slot, (int) $locked->id);
             // ⓘ দোকানের QR-এর অনুরোধ অন্য দিনে সরালে আর "দোকানে আছেন" নয় — সাধারণ অনুরোধ (abos-64)
             $locked->fill(['preferred_on' => $on, 'preferred_slot' => $slot, 'walk_in' => false])->save();
-            $locked->auditAction('booking_moved_by_customer', $on.' '.$slot);
+            $locked->auditAction('booking_self_moved', $on.' '.$slot);
             $this->tellShop($locked, 'service::notify.booking_moved');
 
             return $locked;
@@ -180,7 +180,7 @@ class BookingDesk
                 throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
             }
             $locked->fill(['state' => Booking::CANCELLED, 'cancelled_at' => Carbon::now()])->save();
-            $locked->auditAction('booking_cancelled_by_customer', __('service::field.booking_state_is.cancelled'));
+            $locked->auditAction('booking_self_cancelled', __('service::field.booking_state_is.cancelled'));
             $this->tellShop($locked, 'service::notify.booking_cancelled');
 
             return $locked;

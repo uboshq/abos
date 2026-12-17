@@ -52,7 +52,7 @@ class JobLogisticsController extends Controller implements HasMiddleware
             // ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল
             'money_account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())
                 ->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)->where('is_group', false)->where('is_active', true)
-                ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $job->branch_id))],
+                ->where(\App\Modules\Service\Services\JobLogistics::tillWall((int) $job->branch_id))],
         ]);
         $this->logistics->lend($job, Loaner::query()->findOrFail($data['loaner_id']),
             isset($data['deposit_amount']) ? (string) $data['deposit_amount'] : null, isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
