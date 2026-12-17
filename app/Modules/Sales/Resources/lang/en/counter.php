@@ -673,8 +673,8 @@ return [
     'rx_patient' => 'Patient',
     'rx_photo' => 'Take a photo of the prescription',
     // ⓘ আবার কেনার SMS (১৮ ডিসেম্বর ২০২৬)
-    'refill_days' => 'Buy-again SMS — after how many days',
-    'refill_phone' => 'SMS number (empty = the customer number)',
+    'refill_days' => 'Buy-again SMS: days',
+    'refill_phone' => 'SMS number',
     'refill_sms' => ':shop: your medicine (bill :no) is running out — come in or call us to refill. Thank you.',
     // ⓘ হাতের বিল পরে তোলা (১৮ ডিসেম্বর ২০২৬)
     'mb_btn' => 'Enter a hand-written bill',

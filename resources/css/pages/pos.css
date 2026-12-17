@@ -1000,3 +1000,6 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-split-g { white-space: nowrap; }
 [data-pos-sale] .pos-split b { color: var(--color-ink); font-weight: 600; }
 [data-pos-sale] .pos-split-vat { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 4px; border-top: 1px solid var(--color-border); }
+
+/* ⭐ ওষুধের ঘর আর কোম্পানির বিল খুললে প্যানেল লম্বা হয় — পরিশোধের বোতাম নিচে আটকে থাকে, ঢেকে যায় না (১৮ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-pay > .pos-paybtn { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -8px 16px -8px rgb(15 23 42 / .25); }
