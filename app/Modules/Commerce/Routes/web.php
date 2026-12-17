@@ -18,6 +18,7 @@ use App\Modules\Commerce\Http\Controllers\ListingPhotoController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderEditController;
+use App\Modules\Commerce\Http\Controllers\OrderExportController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\PickListController;
@@ -87,6 +88,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ গ্যাপ ১৮ — একসাথে তোলার তালিকা আর প্যাকিং স্লিপ ({order}-এর আগে)
     Route::get('/orders/pick-list', [PickListController::class, 'index'])->name('order.pick_list');
     Route::get('/orders/pick-list/print', [PickListController::class, 'print'])->middleware('throttle:20,1')->name('order.pick_list.print');
+    // ⭐ গ্যাপ ১৯ — অনলাইন অর্ডার CSV-তে ({order}-এর আগে)
+    Route::get('/orders/export', [OrderExportController::class, 'form'])->name('order.export');
+    Route::get('/orders/export.csv', [OrderExportController::class, 'csv'])->middleware('throttle:10,1')->name('order.export.csv');
     Route::get('/orders/delivery', [OrderController::class, 'delivery'])->name('order.delivery');
     Route::get('/orders/create', [OrderController::class, 'create'])->name('order.create');
     Route::get('/orders/aisle', [OrderController::class, 'aisle'])->name('aisle.create');

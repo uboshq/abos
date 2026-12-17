@@ -37,6 +37,7 @@ return [
     'trade_catalogs' => 'Business catalogs',
     'search_words' => 'Search synonyms',
     'pick_list' => 'Pick list & packing slips',
+    'order_export' => 'Export orders (CSV)',
     'listing_import' => 'Bulk upload (CSV)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',
