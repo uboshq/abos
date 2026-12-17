@@ -261,7 +261,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
                 const x = ex(model.id)
                 line = {
                     key: this.nextKey++, modelId: String(model.id), name: model.name, code: model.code, track: !!x.track,
-                    kind: x.track ? 'imei' : '', rate: model.last_rate ? String(model.last_rate) : '', sales: model.sales_price ? String(model.sales_price) : '',
+                    kind: x.track ? (x.kind === 'serial' ? 'serial' : 'imei') : '', rate: model.last_rate ? String(model.last_rate) : '', sales: model.sales_price ? String(model.sales_price) : '',
                     oldSales: model.sales_price ? String(model.sales_price) : '', mrp: '', unitId: model.unit_id || '',
                     colours: [], pieces: [], active: '', cartons: {},
                 }
@@ -369,7 +369,8 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
                 this.miss = texts.pickColour
                 return
             }
-            const base = { no, no2: String(raw2 || '').trim().toUpperCase(), colourId: colour.id }
+            // ⓘ সিরিয়াল-পণ্যে দ্বিতীয় নম্বর (IMEI-২) নেওয়া হয় না — সার্ভারও ফেলে দেয় ([[PurchaseSerials::forLine()]])
+            const base = { no, no2: line.kind === 'serial' ? '' : String(raw2 || '').trim().toUpperCase(), colourId: colour.id }
             if (this.lines.some((l) => l.pieces.some((p) => p.no === no && p.state !== 'bad'))) {
                 line.pieces.push({ ...base, state: 'bad', msg: texts.dupInPaper })
                 return
@@ -629,6 +630,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         async excelIn(line, f) {
             const body = new FormData()
             body.append('file', f)
+            body.append('product_id', line.modelId)
             this.im.note = texts.fileReading
             try {
                 const r = await fetch(urls.piecesFile, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf }, body })

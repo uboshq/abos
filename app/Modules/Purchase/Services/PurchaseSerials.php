@@ -61,10 +61,15 @@ final class PurchaseSerials
             return null;
         }
 
-        $kind = filled($kind) ? (string) $kind : 'serial';
+        /*
+         * ⭐ নম্বরের ধরন পণ্যের নিজের ([[Product::SERIAL_KINDS]], মালিক ১৭ ডিসেম্বর ২০২৬) — পর্দা যা-ই পাঠাক, সার্ভার এটাই মানে।
+         * ⓘ সিরিয়াল-পণ্যে দ্বিতীয় নম্বর (IMEI-২) নেওয়া হয় না, শেষ অঙ্কও (Luhn) দেখা হয় না।
+         * ⓘ `$kind` ঘর পুরনো ডাকের জন্য রইল — মান আর মানা হয় না।
+         */
+        $kind = in_array($product->serial_kind, self::KINDS, true) ? (string) $product->serial_kind : 'imei';
 
-        if (! in_array($kind, self::KINDS, true)) {
-            throw ValidationException::withMessages(['serials' => __('purchase::validation.serial_kind_bad')]);
+        if ($kind === 'serial') {
+            $pieces = array_map(fn (array $p): array => ['no' => $p['no'], 'no2' => null], $pieces);
         }
 
         // ⓘ ফ্রি মালও পিস — বাক্সে আসা প্রতিটা ফোনের নম্বর লাগে, দাম থাকুক বা না থাকুক

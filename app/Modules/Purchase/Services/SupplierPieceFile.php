@@ -32,11 +32,12 @@ final class SupplierPieceFile
     public const HEADER_SCAN = 10;
 
     /**
+     * @param  bool  $serialOnly  সিরিয়াল-পণ্য — IMEI-২ কলাম থাকলেও উপেক্ষা ([[Product::usesSerialOnly()]])
      * @return array{pieces: list<array{no: string, no2: string, colour: string}>, skipped: int}
      *
      * @throws ValidationException
      */
-    public function read(string $path): array
+    public function read(string $path, bool $serialOnly = false): array
     {
         $this->refuseMacros($path);
 
@@ -47,7 +48,13 @@ final class SupplierPieceFile
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 // ⓘ কেবল প্রথম শিট — বাকিগুলো দেখা হয় না
-                return $this->readSheet($sheet->getRowIterator());
+                $read = $this->readSheet($sheet->getRowIterator());
+
+                if ($serialOnly) {
+                    $read['pieces'] = array_map(fn (array $p): array => array_merge($p, ['no2' => '']), $read['pieces']);
+                }
+
+                return $read;
             }
         } catch (OpenSpoutException) {
             throw $this->refuse('file_unreadable');
