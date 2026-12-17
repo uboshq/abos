@@ -156,7 +156,15 @@
         </template>
 
         <template x-if="bsDlg === 'chg'">
-            <p class="pos-hint">{{ __('sales::counter.bs_charge_soon') }}</p>
+            <div class="pos-tpgrid">
+                <label class="pos-tpf is-big"><span>{{ __('sales::counter.bs_money_or_pct') }}</span>
+                    <input type="text" inputmode="decimal" x-model="chargeDraft" autocomplete="off" placeholder="100 / 2%" @keydown.enter.prevent="bsChargeOk()" data-pos-bsd-chg></label>
+                <label class="pos-tpf"><span>{{ __('sales::counter.bs_charge_note') }}</span>
+                    <input type="text" x-model="chargeNoteDraft" maxlength="80" autocomplete="off" placeholder="{{ __('sales::counter.bs_charge_note_ph') }}" @keydown.enter.prevent="bsChargeOk()"></label>
+                <div class="pos-tpacts">
+                    <button type="button" class="pos-kb is-pay" @click="bsChargeOk()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
+                </div>
+            </div>
         </template>
 
         <template x-if="bsDlg === 'gift'">

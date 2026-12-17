@@ -122,10 +122,12 @@
                         <span class="pos-bs-l">{{ __('sales::counter.bs_discount') }}</span><span class="pos-bs-c"><small x-text="billDiscInput"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(discountOnly)"></span>
                     </button>
-                    <button type="button" class="pos-bs-row is-chg is-tap" @click="bsOpen('chg')" data-pos-bs-chg>
-                        <span class="pos-bs-l">{{ __('sales::counter.bs_charge') }}</span><span class="pos-bs-c"></span>
-                        <span class="pos-bs-v">—</span>
+                    <button type="button" class="pos-bs-row is-chg is-tap" @click="bsOpen('chg')" :disabled="lines.length === 0" data-pos-bs-chg>
+                        <span class="pos-bs-l">{{ __('sales::counter.bs_charge') }}</span><span class="pos-bs-c"><small x-text="chargeTaka > 0 ? chargeNote : ''"></small></span>
+                        <span class="pos-bs-v" x-text="bsSigned(chargeTaka)"></span>
                     </button>
+                    <input type="hidden" name="charge_amount" :value="chargeTaka > 0 ? chargeTaka.toFixed(2) : ''">
+                    <input type="hidden" name="charge_note" :value="chargeTaka > 0 ? chargeNote : ''">
                     {{-- ⭐ রাউন্ডিং নিজে থেকে — ৫০ পয়সা বা বেশি হলে ওপরে, কম হলে নিচে; হাতে +/− নেই (বাড়তি কমাতে চাইলে বিলের ছাড়) --}}
                     <div class="pos-bs-row is-rnd">
                         <span class="pos-bs-l">{{ __('sales::field.rounding') }}</span><span class="pos-bs-c"><small>{{ $roundingOn ? __('sales::counter.bs_round_auto') : '' }}</small></span>

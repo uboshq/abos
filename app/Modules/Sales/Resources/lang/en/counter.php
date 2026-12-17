@@ -846,4 +846,6 @@ return [
     'bw_ready' => 'The manager has signed — pay the seller.',
     'bw_pay' => 'Pay and finish the buy-back',
     'bw_close' => 'OK — buy-back cancelled',
+    'bs_charge_note' => 'Charge for',
+    'bs_charge_note_ph' => 'Delivery, service charge …',
 ];

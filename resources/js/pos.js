@@ -3809,6 +3809,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines = [];
                 this.paid = '';
                 this.billDiscInput = '';
+                this.chargeInput = '';
+                this.chargeNote = '';
                 this.useTender('cash');
                 this.cbReset();
                 this.rxReset();
@@ -4053,7 +4055,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ হাতের +/− নেই — বাড়তি কমাতে চাইলে বিলের ছাড়। হিসাব পয়সায়, float-এর ভুল এড়াতে।
          */
         get roundingValue() {
-            const base = this.lineSum - this.pointsTaka - this.bundleTaka - this.tradeCredit - this.giftCredit;
+            const base = this.lineSum - this.pointsTaka - this.bundleTaka - this.tradeCredit - this.giftCredit + this.chargeTaka;
             const paisa = Math.round(base * 100);
             const off = Math.round(paisa / 100) * 100 - paisa;
 
@@ -4065,7 +4067,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka - this.bundleTaka + this.rounding - this.tradeCredit - this.giftCredit;
+            return this.lineSum - this.pointsTaka - this.bundleTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
         },
 
         /*
@@ -4196,6 +4198,29 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         // ── নমুনা v3-এর হুবহু ঘর (মালিক, ১৭ ডিসেম্বর: "১০০% মিলাইবা") ──
         billDiscInput: '',
+        /* ⭐ খরচ — গ্রাহকের বিলে যোগ (ডেলিভারি, সার্ভিস চার্জ …): "টাকা বা %", কারণসহ; সার্ভারে `freight_charge` (মালিক, ১৯ ডিসেম্বর ২০২৬) */
+        chargeInput: '',
+        chargeNote: '',
+        chargeDraft: '',
+        chargeNoteDraft: '',
+
+        get chargeTaka() {
+            const raw = String(this.chargeInput || '').trim();
+            if (raw === '' || this.lines.length === 0) return 0;
+            const pct = raw.endsWith('%');
+            const n = Number(raw.replace('%', '').trim());
+            if (! Number.isFinite(n) || n <= 0) return 0;
+            const t = pct ? (this.lineSum * n) / 100 : n;
+
+            return Math.round(t * 100) / 100;
+        },
+
+        bsChargeOk() {
+            this.chargeInput = this.chargeDraft;
+            this.chargeNote = this.chargeNoteDraft;
+            this.bsClose();
+        },
+
 
         /** বিলের ছাড় — "500" টাকা বা "5%"; সারির ভাগে পয়সায় ছড়ায় (অফারের পরের টাকা ধরে), শেষ সারি বাকিটা নেয়। অনুমোদন সার্ভারে আগের মতো। */
         applyBillDiscount() {
@@ -4268,6 +4293,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         bsOpen(kind) {
             this.bsDlg = kind;
             if (kind === 'disc') this.bsDiscDraft = this.billDiscInput;
+            if (kind === 'chg') {
+                this.chargeDraft = this.chargeInput;
+                this.chargeNoteDraft = this.chargeNote;
+            }
             if (kind === 'pts') {
                 this.ptsMsg = '';
                 if (! this.ptsOk) {
