@@ -121,28 +121,39 @@
         {{-- ⭐ ফাঁক ৫৮ — ৯০ দিনে কোন যন্ত্রাংশ কত লাগল বনাম মজুদ (কম সপ্তাহ আগে) --}}
         <section data-boxed data-parts-demand class="{{ $box }} overflow-x-auto">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_parts_demand') }}</h2>
+            @php($canReorder = auth()->user()?->can('purchase.requisition.create') ?? false)
+            <form method="POST" action="{{ route('service.report.reorder') }}" data-reorder>
+            @csrf
             <table class="w-full text-sm">
                 <thead><tr>
+                    @if ($canReorder)<th class="{{ $th }}"></th>@endif
                     <th class="{{ $th }}">{{ __('service::field.rep_part') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_used_90') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_in_stock') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_weeks_left') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.reorder_suggest') }}</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($demand as $d)
                         <tr class="border-t border-(--color-border)">
+                            @if ($canReorder)<td class="{{ $td }}">@if (bccomp($d['suggest'], '0', 4) > 0)<input type="checkbox" name="product_ids[]" value="{{ $d['product_id'] }}" class="size-4" aria-label="{{ $d['part'] }}">@endif</td>@endif
                             <td class="{{ $td }}">{{ $d['part'] }}</td>
                             <td class="{{ $td }} text-end">{{ \App\Core\Support\Money::quantity($d['used']) }}</td>
                             <td class="{{ $td }} text-end">{{ \App\Core\Support\Money::quantity($d['available']) }}</td>
                             <td class="{{ $td }} text-end">
                                 @if ($d['weeks'] !== null && $d['weeks'] < 2)<x-ui.badge tone="danger">{{ $d['weeks'] }}</x-ui.badge>@else{{ $d['weeks'] ?? '—' }}@endif
                             </td>
+                            <td class="{{ $td }} text-end">{{ bccomp($d['suggest'], '0', 4) > 0 ? \App\Core\Support\Money::quantity($d['suggest']) : '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        <tr><td colspan="6" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
+            @if ($canReorder && $demand->contains(fn ($d) => bccomp($d['suggest'], '0', 4) > 0))
+                <div class="mt-2"><x-ui.button type="submit" tone="secondary">{{ __('service::field.reorder_make') }}</x-ui.button></div>
+            @endif
+            </form>
         </section>
 
         {{-- ⭐ ফাঁক ৫০ — কোটেশন বনাম সত্যিই লাগা যন্ত্রাংশ --}}

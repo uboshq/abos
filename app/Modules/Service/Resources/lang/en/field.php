@@ -858,4 +858,8 @@ return [
     'contact_add' => 'Log contact',
     'contact_channel_is' => ['call' => 'Call', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'in_person' => 'In person'],
     'contact_outcome_is' => ['no_answer' => 'No answer', 'agreed' => 'Agreed', 'declined' => 'Declined', 'call_back' => 'Call back', 'left_message' => 'Left a message', 'informed' => 'Informed'],
+    'reorder_suggest' => 'Suggested order',
+    'reorder_make' => 'Requisition for the ticked parts',
+    'reorder_purpose' => 'Service parts — reorder from demand',
+    'reorder_narration' => 'Service demand',
 ];

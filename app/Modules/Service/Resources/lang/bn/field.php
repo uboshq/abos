@@ -858,4 +858,8 @@ return [
     'contact_add' => 'যোগাযোগ লিখুন',
     'contact_channel_is' => ['call' => 'ফোন', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'in_person' => 'সামনাসামনি'],
     'contact_outcome_is' => ['no_answer' => 'ধরেননি', 'agreed' => 'রাজি', 'declined' => 'রাজি নন', 'call_back' => 'পরে ফোন', 'left_message' => 'বার্তা রাখা', 'informed' => 'জানানো হলো'],
+    'reorder_suggest' => 'আনার প্রস্তাব',
+    'reorder_make' => 'বাছাগুলোর ক্রয়-চাহিদাপত্র',
+    'reorder_purpose' => 'সার্ভিসের যন্ত্রাংশ — চাহিদা থেকে আনার প্রস্তাব',
+    'reorder_narration' => 'সার্ভিসের চাহিদা',
 ];
