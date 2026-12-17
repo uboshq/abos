@@ -29,6 +29,16 @@ return new class extends Migration
 
     public function down(): void
     {
-        // ⓘ বাঁধনটা আগের ফাইলেরও হতে পারে — সেটা ঐ ফাইলের down() খোলে
+        // ⓘ বাঁধন খোলা না হলে পরের (পুরনো) Inventory down() inv_rma_cases মুছতে পারে না — ফেরানো আটকে যায়।
+        // আগের ফাইলের down() নিজে আবার দেখে নেয় বাঁধন আছে কিনা, তাই এখানে খোলা নিরাপদ।
+        if (! Schema::hasTable('svc_job_cards')) {
+            return;
+        }
+
+        if (collect(Schema::getForeignKeys('svc_job_cards'))->contains(fn ($k) => $k['columns'] === ['rma_case_id'])) {
+            Schema::table('svc_job_cards', function (Blueprint $t) {
+                $t->dropForeign(['rma_case_id']);
+            });
+        }
     }
 };
