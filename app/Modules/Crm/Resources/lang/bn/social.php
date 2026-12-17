@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 return [
-    'title' => 'ফেসবুক পেজের পোস্ট',
+    'title' => 'সোশ্যাল পোস্ট',
     'note' => 'কোম্পানির পেজের পোস্ট — এখানে লেখা, সই চালু থাকলে সইয়ের পরে, ঠিক সময়ে পেজে',
     'paper_title' => 'পেজের পোস্ট',
-    'approval_action' => 'ফেসবুক পেজে পোস্ট',
+    'approval_action' => 'সোশ্যাল মিডিয়ায় পোস্ট',
     'saved' => 'রাখা হয়েছে',
     'sent' => 'সইয়ে পাঠানো হয়েছে (সই বন্ধ থাকলে সাথে সাথে অনুমোদিত)',
     'cancelled' => 'পোস্ট বাতিল',
@@ -50,4 +50,17 @@ return [
     'check_ok' => 'জোড়া আছে',
     'check_bad' => 'জোড়া নেই',
     'unchecked' => 'এখনো যাচাই হয়নি',
+    // ⭐ ১৯ ডিসেম্বর — LinkedIn, X, Google Business
+    'networks' => ['facebook' => 'ফেসবুক পেজ', 'linkedin' => 'LinkedIn পেজ', 'x' => 'X (টুইটার)', 'google_business' => 'Google Business'],
+    'network_limits' => 'লেখার সীমা: ফেসবুক ৫০০০, LinkedIn ৩০০০, Google ১৫০০, X ২৮০ (লিংক ২৩ ধরে)',
+    'not_joined' => 'জোড়া নেই',
+    'open_on' => ':network-এ খুলুন',
+    'conn_title_on' => ':network জোড়া',
+    'conn_help_on' => [
+        'facebook' => 'Meta থেকে পেজের আইডি আর পেজের টোকেন (pages_manage_posts অনুমতিসহ)। টোকেন এনক্রিপ্ট করে রাখা হয়, আর কখনো দেখানো হয় না।',
+        'linkedin' => 'LinkedIn কোম্পানি পেজের সংখ্যার আইডি আর w_organization_social অনুমতির টোকেন। টোকেন এনক্রিপ্ট করে রাখা হয়, দেখানো হয় না।',
+        'x' => '@ ছাড়া অ্যাকাউন্টের নাম আর tweet.write অনুমতির ব্যবহারকারী-টোকেন। টোকেন এনক্রিপ্ট করে রাখা হয়, দেখানো হয় না।',
+        'google_business' => 'দোকানের ঠিকানা accounts/…/locations/… আর business.manage অনুমতির টোকেন। টোকেন এনক্রিপ্ট করে রাখা হয়, দেখানো হয় না।',
+    ],
+    'page_id_on' => ['facebook' => 'পেজের আইডি', 'linkedin' => 'কোম্পানি পেজের আইডি', 'x' => 'অ্যাকাউন্টের নাম (@ ছাড়া)', 'google_business' => 'দোকান (location)'],
 ];

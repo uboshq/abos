@@ -24,6 +24,7 @@
             <thead>
                 <tr>
                     <th scope="col" class="text-left">{{ __('crm::social.no') }}</th>
+                    <th scope="col" class="text-left">{{ __('crm::social.network') }}</th>
                     <th scope="col" class="text-left">{{ __('crm::social.message') }}</th>
                     <th scope="col" class="text-left">{{ __('crm::social.when') }}</th>
                     <th scope="col" class="text-left">{{ __('crm::social.state') }}</th>
@@ -34,6 +35,7 @@
                 @forelse ($posts as $p)
                     <tr>
                         <td class="tabular-nums">{{ $p->drillDocumentNo() }}</td>
+                        <td data-post-network="{{ $p->network }}">{{ __('crm::social.networks.' . $p->network) }}</td>
                         <td>
                             <span class="block max-w-md truncate" title="{{ $p->message }}">{{ $p->message }}</span>
                             @if ($p->link)
@@ -47,7 +49,7 @@
                         <td>
                             <x-ui.badge :tone="match ($p->status) { 'published' => 'success', 'failed' => 'danger', 'cancelled' => 'neutral', default => 'info' }">{{ __('crm::social.states.' . $p->status) }}</x-ui.badge>
                             @if ($p->status === 'published' && \App\Modules\Crm\Services\SocialPosts::url($p))
-                                <a href="{{ \App\Modules\Crm\Services\SocialPosts::url($p) }}" target="_blank" rel="noopener noreferrer" class="text-xs underline">{{ __('crm::social.open') }}</a>
+                                <a href="{{ \App\Modules\Crm\Services\SocialPosts::url($p) }}" target="_blank" rel="noopener noreferrer" class="text-xs underline">{{ __('crm::social.open_on', ['network' => __('crm::social.networks.' . $p->network)]) }}</a>
                             @endif
                         </td>
                         <td>
@@ -76,7 +78,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('crm::social.none') }}</td></tr>
+                    <tr><td colspan="6" class="text-(--color-ink-muted)">{{ __('crm::social.none') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -87,6 +89,9 @@
               class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2">
             @csrf
             <h2 class="text-sm font-semibold sm:col-span-2">{{ __('crm::social.new') }}</h2>
+            <x-ui.select name="network" :label="__('crm::social.network')" :hint="__('crm::social.network_limits')" required
+                         :options="collect(\App\Modules\Crm\Services\SocialPosts::NETWORKS)->mapWithKeys(fn ($n, $k) => [$k => __('crm::social.networks.' . $k) . ($readyOn[$k] ? '' : ' — ' . __('crm::social.not_joined'))])->all()"
+                         :selected="old('network', 'facebook')" />
             <label class="block sm:col-span-2">
                 <span class="mb-1 block text-sm font-medium">{{ __('crm::social.message') }}</span>
                 <textarea name="message" rows="5" maxlength="5000" required
@@ -112,9 +117,15 @@
         <form method="POST" action="{{ route('crm.social.connect') }}" data-boxed data-social-connect
               class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2">
             @csrf
-            <h2 class="text-sm font-semibold sm:col-span-2">{{ __('crm::social.conn_title') }}</h2>
-            <p class="text-xs text-(--color-ink-muted) sm:col-span-2">{{ __('crm::social.conn_help') }}</p>
-            <x-ui.field name="page_id" :label="__('crm::social.page_id')" :value="old('page_id', $conn['page_id'])" inputmode="numeric" />
+            <h2 class="text-sm font-semibold sm:col-span-2">{{ __('crm::social.conn_title_on', ['network' => __('crm::social.networks.' . $network)]) }}</h2>
+            <nav class="flex flex-wrap gap-3 text-sm sm:col-span-2" data-social-networks aria-label="{{ __('crm::social.network') }}">
+                @foreach (array_keys(\App\Modules\Crm\Services\SocialPosts::NETWORKS) as $n)
+                    <a href="{{ route('crm.social.index', ['network' => $n]) }}" @class(['underline', 'font-semibold' => $n === $network]) @if ($n === $network) aria-current="page" @endif>{{ __('crm::social.networks.' . $n) }}</a>
+                @endforeach
+            </nav>
+            <input type="hidden" name="network" value="{{ $network }}">
+            <p class="text-xs text-(--color-ink-muted) sm:col-span-2">{{ __('crm::social.conn_help_on.' . $network) }}</p>
+            <x-ui.field name="page_id" :label="__('crm::social.page_id_on.' . $network)" :value="old('page_id', $conn['page_id'])" />
             <x-ui.field name="token" type="password" autocomplete="off" :label="__('crm::social.token')"
                         :hint="$conn['has_token'] ? __('crm::social.token_kept') : __('crm::social.token_none')" />
             <label class="flex items-center gap-2 text-sm sm:col-span-2">

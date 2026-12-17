@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 return [
-    'title' => 'Facebook page posts',
+    'title' => 'Social posts',
     'note' => 'Posts for the company page — written here, signed if signing is on, posted on time',
     'paper_title' => 'Page post',
-    'approval_action' => 'Facebook page post',
+    'approval_action' => 'Social media post',
     'saved' => 'Saved',
     'sent' => 'Sent for approval (approved at once if signing is off)',
     'cancelled' => 'Post cancelled',
@@ -50,4 +50,17 @@ return [
     'check_ok' => 'Connected',
     'check_bad' => 'Not connected',
     'unchecked' => 'Not checked yet',
+    // ⭐ 19 Dec — LinkedIn, X, Google Business
+    'networks' => ['facebook' => 'Facebook page', 'linkedin' => 'LinkedIn page', 'x' => 'X (Twitter)', 'google_business' => 'Google Business'],
+    'network_limits' => 'Length: Facebook 5000, LinkedIn 3000, Google 1500, X 280 (a link counts 23)',
+    'not_joined' => 'not joined',
+    'open_on' => 'Open on :network',
+    'conn_title_on' => 'Join :network',
+    'conn_help_on' => [
+        'facebook' => 'From Meta: the page id and a page token (with pages_manage_posts). The token is stored encrypted and never shown.',
+        'linkedin' => 'The LinkedIn company page number and a token with w_organization_social. The token is stored encrypted and never shown.',
+        'x' => 'The account handle without @ and a user token with tweet.write. The token is stored encrypted and never shown.',
+        'google_business' => 'The shop as accounts/…/locations/… and a token with business.manage. The token is stored encrypted and never shown.',
+    ],
+    'page_id_on' => ['facebook' => 'Page id', 'linkedin' => 'Company page id', 'x' => 'Account handle (no @)', 'google_business' => 'Location'],
 ];

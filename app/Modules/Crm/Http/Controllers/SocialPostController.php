@@ -44,7 +44,9 @@ final class SocialPostController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $companyId = (int) CompanyContext::id();
-        $c = $this->posts->settings($companyId);
+        // ⓘ জোড়ার ঘর এক মাধ্যমের — ?network= দিয়ে বাছা (১৯ ডিসেম্বর: LinkedIn, X, Google যোগ)
+        $network = array_key_exists((string) $request->query('network'), SocialPosts::NETWORKS) ? (string) $request->query('network') : 'facebook';
+        $c = $this->posts->settings($companyId, $network);
 
         return view('crm::social.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -53,7 +55,9 @@ final class SocialPostController extends Controller implements HasMiddleware
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],
             'canManage' => $request->user()->can('crm.social.manage'),
             'canConnect' => $request->user()->can('crm.social.connect'),
-            'ready' => $this->posts->ready($companyId),
+            'ready' => collect(array_keys(SocialPosts::NETWORKS))->contains(fn (string $n) => $this->posts->ready($companyId, $n)),
+            'readyOn' => collect(array_keys(SocialPosts::NETWORKS))->mapWithKeys(fn (string $n) => [$n => $this->posts->ready($companyId, $n)])->all(),
+            'network' => $network,
             'conn' => [
                 'enabled' => (bool) ($c?->enabled),
                 'page_id' => (string) ($c?->secret('page_id') ?? ''),
@@ -72,6 +76,7 @@ final class SocialPostController extends Controller implements HasMiddleware
         $data = $request->validate([
             'branch_id' => [CompanyContext::branchId() === null ? 'required' : 'nullable', 'integer',
                 Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'network' => ['nullable', Rule::in(array_keys(SocialPosts::NETWORKS))],
             'message' => ['required', 'string', 'max:5000'],
             'link' => ['nullable', 'url:http,https', 'max:500'],
             'publish_at' => ['nullable', 'date'],
@@ -109,19 +114,21 @@ final class SocialPostController extends Controller implements HasMiddleware
     public function connect(Request $request): RedirectResponse
     {
         $data = $request->validate([
+            'network' => ['nullable', Rule::in(array_keys(SocialPosts::NETWORKS))],
             'enabled' => ['nullable', 'boolean'],
-            'page_id' => ['nullable', 'string', 'max:30'],
-            'token' => ['nullable', 'string', 'max:1000'],
+            'page_id' => ['nullable', 'string', 'max:80'],
+            'token' => ['nullable', 'string', 'max:4000'],
         ]);
 
         return $this->step(fn () => $this->posts->saveSettings((int) CompanyContext::id(), $request->boolean('enabled'),
-            (string) ($data['page_id'] ?? ''), $data['token'] ?? null), 'crm::social.conn_saved', 'page_id');
+            (string) ($data['page_id'] ?? ''), $data['token'] ?? null, (string) ($data['network'] ?? 'facebook')), 'crm::social.conn_saved', 'page_id');
     }
 
-    public function check(): RedirectResponse
+    public function check(Request $request): RedirectResponse
     {
+        $network = array_key_exists((string) $request->input('network'), SocialPosts::NETWORKS) ? (string) $request->input('network') : 'facebook';
         try {
-            $ok = $this->posts->check((int) CompanyContext::id());
+            $ok = $this->posts->check((int) CompanyContext::id(), null, $network);
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['page_id' => __('crm::social.conn_first')]);
         }
