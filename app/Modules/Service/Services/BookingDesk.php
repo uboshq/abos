@@ -15,6 +15,7 @@ use App\Modules\Service\Models\Booking;
 use App\Modules\Service\Models\JobCard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -51,26 +52,16 @@ class BookingDesk
             // ⭐ সার্ভিসের ফাঁক ১০ (১৮ ডিসেম্বর ২০২৬) — এক দিনের এক বেলায় কতজন নেওয়া যায় (সেটিং `service.booking.per_slot`, ০ = সীমা নেই)।
             //   RepairDesk / Zoho FSM-এর "appointment capacity": ভরা বেলা গ্রাহককে তখনই বলা, পরে ফোনে না করার চেয়ে ভালো।
             //   ⓘ না-করা অনুরোধ গোনা হয় না; শাখা ধরে গোনা; lockForUpdate — একসাথে দুজন শেষ জায়গাটা পাবেন না।
-            $perSlot = (int) $this->settings->get('service.booking.per_slot', 0);
-            if ($perSlot > 0 && ! empty($data['preferred_on']) && ! empty($data['preferred_slot'])) {
-                $taken = Booking::query()
-                    ->where('branch_id', CompanyContext::branchId())
-                    ->whereDate('preferred_on', (string) $data['preferred_on'])
-                    ->where('preferred_slot', $data['preferred_slot'])
-                    ->where('state', '!=', Booking::DECLINED)
-                    ->lockForUpdate()->count();
-                if ($taken >= $perSlot) {
-                    throw ValidationException::withMessages(['preferred_slot' => __('service::validation.booking_slot_full')]);
-                }
-            }
+            $this->assertSlotFree((int) CompanyContext::branchId(), $data['preferred_on'] ?? null, $data['preferred_slot'] ?? null, null);
 
             $booking = Booking::query()->create([
                 'branch_id' => CompanyContext::branchId(), 'name' => $data['name'], 'phone' => $phone,
                 'device_type' => $data['device_type'] ?? null, 'brand' => $data['brand'] ?? null, 'model' => $data['model'] ?? null,
                 'problem' => $data['problem'], 'preferred_on' => $data['preferred_on'] ?? null, 'preferred_slot' => $data['preferred_slot'] ?? null,
                 'home_visit' => (bool) ($data['home_visit'] ?? false), 'address' => $data['address'] ?? null, 'state' => Booking::NEW, 'ip' => $ip,
+                'manage_token' => Str::random(40),
             ]);
-            $this->text($booking, 'service::sms.booking_received');
+            $this->text($booking, 'service::sms.booking_received', ['link' => $this->manageUrl($booking)]);
 
             return $booking;
         });
@@ -106,6 +97,67 @@ class BookingDesk
             $locked->fill(['state' => Booking::DECLINED, 'decline_reason' => $reason, 'handled_by' => Actor::userId(), 'handled_at' => Carbon::now()])->save();
             $locked->auditAction('booking_declined', $reason);
             $this->text($locked, 'service::sms.booking_declined', ['reason' => $reason]);
+        });
+    }
+
+    /**
+     * ⭐ ফাঁক ১০ — এক দিনের এক বেলায় কতজন (সেটিং `service.booking.per_slot`, ০ = সীমা নেই); না-করা আর বাতিল গোনা হয় না;
+     *   শাখা ধরে; lockForUpdate — একসাথে দুজন শেষ জায়গাটা পাবেন না। ⓘ ফাঁক ৩৯ — দিন বদলে নিজের সারি বাদ দিয়ে গোনা।
+     */
+    private function assertSlotFree(int $branchId, mixed $on, mixed $slot, ?int $exceptId): void
+    {
+        $perSlot = (int) $this->settings->get('service.booking.per_slot', 0);
+        if ($perSlot <= 0 || empty($on) || empty($slot)) {
+            return;
+        }
+        $taken = Booking::query()
+            ->where('branch_id', $branchId)
+            ->whereDate('preferred_on', (string) $on)
+            ->where('preferred_slot', $slot)
+            ->whereNotIn('state', [Booking::DECLINED, Booking::CANCELLED])
+            ->when($exceptId !== null, fn ($q) => $q->where('id', '!=', $exceptId))
+            ->lockForUpdate()->count();
+        if ($taken >= $perSlot) {
+            throw ValidationException::withMessages(['preferred_slot' => __('service::validation.booking_slot_full')]);
+        }
+    }
+
+    /** ⓘ ফাঁক ৩৯ — গ্রাহকের নিজের পাতার ঠিকানা (SMS-এ যায়) */
+    public function manageUrl(Booking $booking): string
+    {
+        $code = strtolower((string) Company::query()->find($booking->company_id)?->code);
+
+        return route('service.book.mine', ['company' => $code, 'token' => (string) $booking->manage_token]);
+    }
+
+    /** ⭐ ফাঁক ৩৯ — গ্রাহক নিজে দিন বা বেলা বদলান; কেবল দোকান হাত দেওয়ার আগে (নতুন অবস্থায়) */
+    public function change(Booking $booking, string $on, string $slot): Booking
+    {
+        return DB::transaction(function () use ($booking, $on, $slot): Booking {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            if (! $locked->isNew()) {
+                throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
+            }
+            $this->assertSlotFree((int) $locked->branch_id, $on, $slot, (int) $locked->id);
+            $locked->fill(['preferred_on' => $on, 'preferred_slot' => $slot])->save();
+            $locked->auditAction('booking_moved_by_customer', $on.' '.$slot);
+
+            return $locked;
+        });
+    }
+
+    /** ⭐ ফাঁক ৩৯ — গ্রাহক নিজে বাতিল; বেলাটা আবার খালি হয় */
+    public function cancel(Booking $booking): Booking
+    {
+        return DB::transaction(function () use ($booking): Booking {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            if (! $locked->isNew()) {
+                throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
+            }
+            $locked->fill(['state' => Booking::CANCELLED, 'cancelled_at' => Carbon::now()])->save();
+            $locked->auditAction('booking_cancelled_by_customer', __('service::field.booking_state_is.cancelled'));
+
+            return $locked;
         });
     }
 

@@ -62,6 +62,8 @@ return [
     'visit_failed' => 'Visit marked as not done.',
     'visit_cancelled' => 'Visit cancelled.',
     'no_field_visits' => 'No site visits.',
+    'booking_moved' => 'The day is changed.',
+    'booking_cancelled' => 'The request is cancelled.',
     'booking_thanks' => 'Thank you — we got your request and will call you soon.',
     'booking_accepted' => 'Online request taken in as job :no',
     'booking_declined' => 'Request declined; the customer gets an SMS.',

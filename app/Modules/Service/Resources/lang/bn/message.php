@@ -62,6 +62,8 @@ return [
     'visit_failed' => 'যাওয়াটা হয়নি — লেখা হলো।',
     'visit_cancelled' => 'যাওয়া বাতিল।',
     'no_field_visits' => 'কোনো সাইট-ভিজিট নেই।',
+    'booking_moved' => 'দিন বদলানো হয়েছে।',
+    'booking_cancelled' => 'অনুরোধ বাতিল হয়েছে।',
     'booking_thanks' => 'ধন্যবাদ — অনুরোধ পেয়েছি, শিগগির ফোন করব।',
     'booking_accepted' => 'অনলাইনের অনুরোধ জব :no হিসেবে নেওয়া হলো',
     'booking_declined' => 'অনুরোধ নেওয়া হলো না; গ্রাহক SMS পাবেন।',

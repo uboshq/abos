@@ -61,9 +61,46 @@ class BookingController extends Controller implements HasMiddleware
             'home_visit' => ['nullable', 'boolean'],
             'address' => ['nullable', 'required_if:home_visit,1', 'string', 'max:300'],
         ]);
-        $this->desk->submit($data, $request->ip());
+        $booking = $this->desk->submit($data, $request->ip());
 
-        return redirect()->route('service.book.form', ['company' => $company])->with('saved', __('service::message.booking_thanks'));
+        // ⭐ ফাঁক ৩৯ — জমার পরে সোজা নিজের পাতায়: এখান থেকেই পরে দিন বদল বা বাতিল (লিংক SMS-এও যায়)
+        return redirect()->route('service.book.mine', ['company' => $company, 'token' => (string) $booking->manage_token])
+            ->with('saved', __('service::message.booking_thanks'));
+    }
+
+    /** ⭐ ফাঁক ৩৯ — গ্রাহকের নিজের অনুরোধ, চাবি দিয়ে; ⛔ অন্য কোম্পানির বা ভুল চাবি = 404 */
+    public function mine(string $company, string $token): View
+    {
+        $this->company($company);
+
+        return view('service::booking.mine', ['code' => $company, 'company' => Company::query()->find(CompanyContext::id()), 'booking' => $this->mineOf($token)]);
+    }
+
+    public function change(Request $request, string $company, string $token): RedirectResponse
+    {
+        $this->company($company);
+        $data = $request->validate([
+            'preferred_on' => ['required', 'date', 'after_or_equal:today', 'before:+60 days'],
+            'preferred_slot' => ['required', Rule::in(Booking::SLOTS)],
+        ]);
+        $this->desk->change($this->mineOf($token), (string) $data['preferred_on'], (string) $data['preferred_slot']);
+
+        return redirect()->route('service.book.mine', ['company' => $company, 'token' => $token])->with('saved', __('service::message.booking_moved'));
+    }
+
+    public function cancel(string $company, string $token): RedirectResponse
+    {
+        $this->company($company);
+        $this->desk->cancel($this->mineOf($token));
+
+        return redirect()->route('service.book.mine', ['company' => $company, 'token' => $token])->with('saved', __('service::message.booking_cancelled'));
+    }
+
+    private function mineOf(string $token): Booking
+    {
+        abort_unless(preg_match('/^[A-Za-z0-9]{40}$/', $token) === 1, 404);
+
+        return Booking::query()->where('manage_token', $token)->firstOr(fn () => abort(404));
     }
 
     public function index(Request $request): View
