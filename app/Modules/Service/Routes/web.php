@@ -220,6 +220,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/reports/timesheet', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'index'])->name('report.timesheet');
     Route::get('/reports/timesheet/export', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'export'])->name('report.timesheet.export');
     Route::post('/reports/reorder', \App\Modules\Service\Http\Controllers\ReorderController::class)->name('report.reorder'); // ⭐ ফাঁক ১২৭
+    Route::get('/pickups', [\App\Modules\Service\Http\Controllers\PickupController::class, 'index'])->name('pickup.index'); // ⭐ ফাঁক ১৪৫
     Route::get('/declined', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'index'])->name('declined.index'); // ⭐ ফাঁক ১২১
     Route::post('/declined/{job}/estimate', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'estimate'])->whereNumber('job')->name('declined.estimate');
     // ⭐ ফাঁক ১৪১ — কোন যন্ত্রাংশ কোন মডেলে লাগে
@@ -311,5 +312,6 @@ Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:
     Route::get('/{code}', [TrackController::class, 'show'])->name('show');
     Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
     Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
+    Route::post('/{code}/pickup', [TrackController::class, 'pickup'])->name('pickup'); // ⭐ ফাঁক ১৪৫
     Route::get('/{code}/photo/{photo}', [TrackController::class, 'photo'])->whereNumber('photo')->name('photo'); // ⭐ ফাঁক ১১৮
 });

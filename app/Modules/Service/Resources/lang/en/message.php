@@ -158,4 +158,5 @@ return [
     'remote_saved' => 'Remote session logged.',
     'goodwill_asked' => 'Sent for signature',
     'goodwill_granted' => 'Free repair granted',
+    'pickup_booked' => 'Thank you — we will have it ready',
 ];

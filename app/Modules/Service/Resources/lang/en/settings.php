@@ -118,4 +118,7 @@ return [
     'canned_diagnosis' => 'Ready-made diagnosis lines (one per line)',
     'canned_note' => 'Ready-made notes for job notes, progress and contacts (one per line)',
     'qc_second_person' => 'QC by a second person — whoever worked on the repair cannot pass it',
+    'pickup_slots' => 'Customers pick a time to collect (track page)',
+    'pickup_slot_minutes' => 'Pickup slot length (minutes)',
+    'pickup_slot_capacity' => 'Customers per pickup slot',
 ];

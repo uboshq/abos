@@ -72,6 +72,7 @@ $menu = [
         ['label' => 'service::menu.field_board', 'icon' => 'calendar', 'route' => 'service.field.board', 'permission' => 'service.job.view'],
         // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.pickups', 'icon' => 'calendar', 'route' => 'service.pickup.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪৫
         // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
         ['label' => 'service::menu.estimates', 'icon' => 'receipt', 'route' => 'service.estimate.index', 'permission' => 'service.job.view'],
     ],
@@ -302,6 +303,9 @@ return [
         // ⭐ ফাঁক ১১৬ — পরিত্যক্ত যন্ত্র মজুদে তোলার আগে ডেটা মোছা বাধ্যতামূলক কি না
         ['key' => 'service.wipe_before_stock', 'label' => 'service::settings.wipe_before_stock', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.activation_lock_required', 'label' => 'service::settings.activation_lock_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        ['key' => 'service.pickup_slots', 'label' => 'service::settings.pickup_slots', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৪৫
+        ['key' => 'service.pickup_slot_minutes', 'label' => 'service::settings.pickup_slot_minutes', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
+        ['key' => 'service.pickup_slot_capacity', 'label' => 'service::settings.pickup_slot_capacity', 'type' => 'integer', 'default' => 3, 'group' => 'service'],
         ['key' => 'service.heard_from_required', 'label' => 'service::settings.heard_from_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৩৭
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],

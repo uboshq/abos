@@ -74,6 +74,16 @@ class TrackController extends Controller
         return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.track_thanks'));
     }
 
+    /** ⭐ ফাঁক ১৪৫ — প্রস্তুত যন্ত্র নিতে আসার সময় বাছা ([[\App\Modules\Service\Services\PickupSlots::book()]]) */
+    public function pickup(Request $request, string $code): RedirectResponse
+    {
+        $job = $this->job($code);
+        $data = $request->validate(['slot' => ['required', 'string', 'date_format:Y-m-d H:i']]);
+        app(\App\Modules\Service\Services\PickupSlots::class)->book($job, $data['slot']);
+
+        return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.pickup_booked'));
+    }
+
     public function rate(Request $request, string $code): RedirectResponse
     {
         $job = $this->job($code);

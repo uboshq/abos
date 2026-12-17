@@ -82,6 +82,23 @@ final class OpenHours
         return $sum;
     }
 
+    /**
+     * ⭐ ফাঁক ১৪৫ — একটা দিনের খোলা থেকে বন্ধ (নেওয়ার সময়-স্লটের জন্য); বন্ধের দিন বা ছুটিতে null।
+     *   ⓘ ঘণ্টা বসানো না থাকলে ১০:০০–২০:০০ (স্লট তো রাত তিনটায় দেওয়া যায় না)।
+     *
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    public static function window(Carbon $day): ?array
+    {
+        $setup = self::setup() ?? ['10:00', '20:00', [], []];
+        [$open, $close, $closedDays, $holidays] = $setup;
+        if (in_array(self::DAYS[$day->dayOfWeek], $closedDays, true) || in_array($day->toDateString(), $holidays, true)) {
+            return null;
+        }
+
+        return [$day->copy()->setTimeFromTimeString($open), $day->copy()->setTimeFromTimeString($close)];
+    }
+
     /** @return array{0: string, 1: string, 2: list<string>, 3: list<string>}|null */
     private static function setup(): ?array
     {
