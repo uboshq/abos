@@ -35,11 +35,11 @@ class Technician extends Model
     /** ⭐ ফাঁক ১২২ — গ্রেড; সাধারণের হার সবসময় ১০০% */
     public const GRADES = ['standard', 'senior', 'expert'];
 
-    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'skill_valid_until', 'bench', 'is_active', 'off_until', 'grade', 'created_by'];
+    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'skill_valid_until', 'bench', 'is_active', 'off_until', 'grade', 'daily_target', 'created_by'];
 
     protected function casts(): array
     {
-        return ['skill_valid_until' => 'array', 'skills' => 'array', 'is_active' => 'boolean', 'off_until' => 'date'];
+        return ['skill_valid_until' => 'array', 'skills' => 'array', 'is_active' => 'boolean', 'off_until' => 'date', 'daily_target' => 'integer'];
     }
 
     /**

@@ -971,4 +971,6 @@ return [
     'price_changed_by' => 'কে',
     // ⭐ ফাঁক ১৫৭
     'model_history' => 'গত এক বছরে এই মডেলে :jobs কাজ, গড় বিল :avg (:min থেকে :max, কর বাদে)',
+    'daily_target' => 'দিনের লক্ষ্য (কয়টা কাজ প্রস্তুত)',
+    'tech_targets' => 'আজ: লক্ষ্য আর অর্জন',
 ];

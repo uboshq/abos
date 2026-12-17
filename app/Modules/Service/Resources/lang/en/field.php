@@ -971,4 +971,6 @@ return [
     'price_changed_by' => 'Who',
     // ⭐ ফাঁক ১৫৭
     'model_history' => 'This model in the last year: :jobs jobs, average bill :avg (from :min to :max, before tax)',
+    'daily_target' => 'Daily target (jobs ready)',
+    'tech_targets' => 'Today: target and done',
 ];

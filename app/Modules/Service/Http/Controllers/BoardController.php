@@ -42,6 +42,7 @@ class BoardController extends Controller implements HasMiddleware
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()
                 ->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
             'technician' => $tech,
+            'targets' => app(\App\Modules\Service\Services\ServiceReports::class)->targets(now()), // ⭐ ফাঁক ১৫২
         ]);
     }
 }
