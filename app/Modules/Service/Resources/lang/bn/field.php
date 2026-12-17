@@ -398,4 +398,9 @@ return [
     'rep_incentive' => 'প্রণোদনা (৳)',
     'promise_reason' => 'তারিখ কেন বদলাচ্ছে',
     'promise_save' => 'তারিখ বদলান',
+    'transfer_to' => 'কোন শাখায় পাঠাবেন',
+    'transfer_reason' => 'কেন পাঠানো হচ্ছে',
+    'transfer' => 'পাঠান',
+    'batch_handover' => 'টিক দেওয়া যন্ত্রগুলো হাতে দিন',
+    'batch_handover_note' => 'টীকা (নেওয়ার কোড চালু থাকলে লাগবে)',
 ];

@@ -9,6 +9,7 @@ use App\Modules\Service\Models\JobCard;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * ⓘ জব কার্ডের ফর্ম। ⛔ ১৫ অঙ্কের IMEI Luhn মেলাতে হবে ([[Imei::valid()]]) — ভুল এক অঙ্কে অন্য যন্ত্রের ওয়ারেন্টি খুলে যেত।
@@ -76,7 +77,39 @@ class JobCardRequest extends FormRequest
             'intake_signer' => ['nullable', 'string', 'max:120'],
             'source' => ['nullable', Rule::in(JobCard::SOURCES)],
             'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
+            'duplicate_ok' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৩০ — একই IMEI/সিরিয়ালের কাজ এখনো খোলা থাকলে থামানো (ভুলে দুবার জমা, বা চুরির যন্ত্র)।
+     *   ⓘ কাউন্টার জেনে-বুঝে এগোতে চাইলে "তবুও নিন" টিক দেয় — তখন আগের মতোই।
+     *
+     * @return list<Closure>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty() || $this->boolean('duplicate_ok')) {
+                return;
+            }
+            $codes = array_values(array_unique(array_filter(
+                array_map(fn ($c) => is_string($c) ? trim($c) : '', [$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]),
+                fn (string $c) => $c !== '',
+            )));
+            if ($codes === []) {
+                return;
+            }
+            $open = JobCard::query()->whereIn('status', JobCard::OPEN_STATES)
+                ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
+                ->orderByDesc('id')->first(['id', 'document_no', 'status']);
+            if ($open !== null) {
+                $field = trim((string) $this->input('imei1')) !== '' ? 'imei1' : (trim((string) $this->input('imei2')) !== '' ? 'imei2' : 'serial_no');
+                $validator->errors()->add($field, __('service::validation.device_already_open',
+                    ['no' => $open->document_no, 'state' => __('service::field.state_is.'.$open->status)]));
+                $validator->errors()->add('duplicate_ok', __('service::validation.device_already_open_hint'));
+            }
+        }];
     }
 
     /** @return array<string, mixed> */

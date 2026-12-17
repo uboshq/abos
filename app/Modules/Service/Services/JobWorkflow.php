@@ -499,4 +499,57 @@ final class JobWorkflow
         $locked->forceFill(['pickup_code_hash' => JobCard::pickupHash((int) $locked->id, $code)])->save();
         $this->text($locked, 'service::sms.ready_code', ['code' => $code]);
     }
+
+    /** ⓘ অন্য শাখায় পাঠানো যায় কেবল দাম বলার আগে — তারপর কোটেশন, ধরা মাল আর গ্রাহকের খাতা এই শাখার */
+    public const TRANSFER_STATES = [JobCard::RECEIVED, JobCard::DIAGNOSING];
+
+    /**
+     * ⓘ যে শাখাগুলোয় পাঠানো যায়: এই কোম্পানির, চালু, এই কাজের শাখা নয়, আর এই মানুষের নাগালের ভেতরে।
+     *
+     * @return array<int, string>
+     */
+    public function transferTargets(JobCard $job): array
+    {
+        $user = auth()->user();
+        $scope = app(\App\Core\Services\DataScope::class);
+
+        return \App\Models\Branch::query()->where('company_id', CompanyContext::id())->where('is_active', true)
+            ->whereKeyNot((int) $job->branch_id)->orderBy('sort_order')->get()
+            ->filter(fn ($b): bool => $user === null || $scope->allows($user, \App\Models\UserDataScope::BRANCH, (int) $b->id))
+            ->mapWithKeys(fn ($b): array => [(int) $b->id => $b->name()])->all();
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৩৮ — কাজ অন্য শাখার ওয়ার্কশপে পাঠানো (ছোট শাখায় জমা, বড় শাখায় মেরামত)।
+     *   ⓘ টেকনিশিয়ান খোলা হয় (তিনি এই শাখার); ধরা মাল ছাড়ে; খাতার গ্রাহক খোলা হয় — বিলের সময় নতুন শাখায় আবার মেলে
+     *   ([[CustomerMatch::link()]]), কারণ একই গ্রাহক শাখা ধরে আলাদা (মালিকের ১২ ডিসেম্বরের নিয়ম)। ইতিহাসে আর অডিটে লেখা।
+     */
+    public function transfer(JobCard $job, int $branchId, string $reason): JobCard
+    {
+        if (! array_key_exists($branchId, $this->transferTargets($job))) {
+            throw ValidationException::withMessages(['branch_id' => __('service::validation.transfer_branch')]);
+        }
+
+        return DB::transaction(function () use ($job, $branchId, $reason): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, self::TRANSFER_STATES, true)) {
+                throw ValidationException::withMessages(['branch_id' => __('service::validation.transfer_stage')]);
+            }
+            $from = \App\Models\Branch::query()->find($locked->branch_id)?->name() ?? '—';
+            $to = \App\Models\Branch::query()->find($branchId)?->name() ?? '—';
+            $note = mb_substr(__('service::message.transferred', ['from' => $from, 'to' => $to]).' — '.trim($reason), 0, 300);
+
+            $this->stopClock($locked);
+            $this->parts->release($locked);
+            JobEvent::query()->create([
+                'job_card_id' => $locked->id, 'from_state' => $locked->status, 'to_state' => $locked->status, 'note' => $note,
+                'technician_id' => $locked->technician_id, 'user_id' => Actor::userId(), 'happened_at' => Carbon::now(),
+            ]);
+            $locked->forceFill(['branch_id' => $branchId, 'technician_id' => null, 'customer_id' => null])->save();
+            $locked->auditAction('branch_moved', $note);
+
+            return $locked;
+        });
+    }
 }

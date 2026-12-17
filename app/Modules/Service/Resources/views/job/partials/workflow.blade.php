@@ -41,6 +41,18 @@
                     <x-ui.button type="submit" tone="secondary">{{ __('service::field.assign') }}</x-ui.button>
                 </form>
             @endif
+            {{-- ⭐ ফাঁক ৩৮ — অন্য শাখার ওয়ার্কশপে পাঠানো (দাম বলার আগে) --}}
+            @if (in_array($job->status, \App\Modules\Service\Services\JobWorkflow::TRANSFER_STATES, true))
+                @php($targets = app(\App\Modules\Service\Services\JobWorkflow::class)->transferTargets($job))
+                @if ($targets !== [])
+                    <form method="POST" action="{{ route('service.job.transfer', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2" data-job-transfer>
+                        @csrf
+                        <div class="min-w-40"><x-ui.select name="branch_id" :label="__('service::field.transfer_to')" :options="$targets" placeholder="—" required /></div>
+                        <div class="min-w-48 flex-1"><x-ui.field name="transfer_reason" :label="__('service::field.transfer_reason')" required /></div>
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.transfer') }}</x-ui.button>
+                    </form>
+                @endif
+            @endif
         @endcan
 
         @can('update', $job)

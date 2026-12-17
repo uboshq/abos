@@ -50,6 +50,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
         Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
+        Route::post('/{job}/transfer', [JobActionController::class, 'transfer'])->whereNumber('job')->name('transfer');
         Route::post('/{job}/promise', [JobActionController::class, 'promise'])->whereNumber('job')->name('promise');
         Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
 
@@ -80,6 +81,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
     Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');
     Route::get('/batch/{ref}', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'show'])->name('batch.show');
+    Route::post('/batch/{ref}/handover', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'handover'])->name('batch.handover');
     // ⭐ টেকনিশিয়ানের হাতের পর্দা — ফোনে ([[MyJobsController]])
     Route::get('/my', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'index'])->name('my.index');
     Route::post('/my/{job}/photo', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'photo'])->whereNumber('job')->name('my.photo');

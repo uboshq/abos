@@ -398,4 +398,9 @@ return [
     'rep_incentive' => 'Incentive (৳)',
     'promise_reason' => 'Why the date moves',
     'promise_save' => 'Move the date',
+    'transfer_to' => 'Send to branch',
+    'transfer_reason' => 'Why it goes there',
+    'transfer' => 'Send',
+    'batch_handover' => 'Hand over the ticked devices',
+    'batch_handover_note' => 'Note (needed when pickup codes are on)',
 ];

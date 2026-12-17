@@ -73,6 +73,19 @@ class SmsOutbox extends Model
         return $this->belongsTo(SmsGatewayPhone::class, 'gateway_phone_id');
     }
 
+    /** ⛔ যে লেখায় গোপন কোড থাকে — পাতায় অঙ্কগুলো ঢাকা; ফোনে (গেটওয়ে) আসল লেখাই যায় */
+    public const SECRET_SOURCES = ['points_otp'];
+
+    /** ⭐ পাতায় দেখানোর লেখা — গোপন কোডের বার্তায় ৪+ অঙ্কের সারি "••••••" (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) */
+    public function shownBody(): string
+    {
+        $body = (string) $this->body;
+
+        return in_array((string) $this->source, self::SECRET_SOURCES, true)
+            ? (string) preg_replace('/[0-9০-৯]{4,}/u', '••••••', $body)
+            : $body;
+    }
+
     /** ⓘ লেখার কয়টা SMS ভাগ — বাংলা (ইউনিকোড) 70/67, ইংরেজি 160/153 অক্ষরে */
     public static function parts(string $text): int
     {
