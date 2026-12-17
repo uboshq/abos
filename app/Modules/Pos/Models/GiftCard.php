@@ -36,6 +36,9 @@ class GiftCard extends Model
 
     protected $fillable = ['company_id', 'branch_id', 'kind', 'code', 'customer_id', 'amount', 'balance', 'status', 'expires_on', 'note', 'created_by'];
 
+    /** ⛔ গোপন কোডের হ্যাশ কখনো JSON/অ্যারেতে নয় */
+    protected $hidden = ['pin_hash'];
+
     protected function casts(): array
     {
         return ['amount' => 'decimal:4', 'balance' => 'decimal:4', 'expires_on' => 'date'];

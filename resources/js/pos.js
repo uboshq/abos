@@ -760,7 +760,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.giftMsg = '';
             if (!urls.giftCard || String(this.giftCode).trim() === '') return;
             try {
-                const r = await fetch(urls.giftCard + '?code=' + encodeURIComponent(String(this.giftCode).trim()), { headers: { Accept: 'application/json' } });
+                const r = await fetch(urls.giftCard + '?code=' + encodeURIComponent(String(this.giftCode).trim()) + '&pin=' + encodeURIComponent(String(this.giftPin || '').trim()), { headers: { Accept: 'application/json' } });
                 const j = await r.json();
                 this.giftInfo = j;
                 this.giftMsg = j.message || '';
@@ -774,6 +774,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearGift() {
+            this.giftPin = '';
             this.giftCode = '';
             this.giftAmount = '';
             this.giftInfo = null;
@@ -3977,10 +3978,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         /* সার্ভারে চিহ্নসহ একটাই সংখ্যা যায় — দুইটা ঘর কেবল চোখের */
+        /*
+         * ⭐ রাউন্ডিং নিজে থেকে (মালিক, ১৯ ডিসেম্বর ২০২৬): ৫০ পয়সা বা বেশি হলে ওপরের টাকায়, কম হলে নিচে।
+         * ⓘ হাতের +/− নেই — বাড়তি কমাতে চাইলে বিলের ছাড়। হিসাব পয়সায়, float-এর ভুল এড়াতে।
+         */
         get roundingValue() {
-            const size = Math.abs(Number(this.roundingInput || 0));
+            const base = this.lineSum - this.pointsTaka - this.bundleTaka - this.tradeCredit - this.giftCredit;
+            const paisa = Math.round(base * 100);
+            const off = Math.round(paisa / 100) * 100 - paisa;
 
-            return this.roundingSign === '-' ? -size : size;
+            return off / 100;
         },
 
         get rounding() {
@@ -4164,6 +4171,103 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const used = Math.min(Number(this.pointsInput) || 0, have);
 
             return String(texts.bsPointsNote || '').replace(':p', String(have)).replace(':r', taka(this.pointsRate)).replace(':after', String(have - used));
+        },
+
+        /* ⭐ বিলের বাক্সের পপআপ (মালিক, ১৯ ডিসেম্বর ২০২৬) — সারিতে চাপলে খোলে, OK দিলে অঙ্ক বাক্সে বসে */
+        bsDlg: '',
+        bsDiscDraft: '',
+        giftPin: '',
+        ptsPhone: '',
+        ptsOtp: '',
+        ptsSent: false,
+        ptsFor: '',
+        ptsBusy: false,
+        ptsMsg: '',
+
+        get ptsOk() {
+            return this.ptsFor !== '' && this.ptsFor === String(this.custId || '');
+        },
+
+        get bsDlgTitle() {
+            return ({ disc: texts.bsDlgDisc, chg: texts.bsDlgChg, gift: texts.bsDlgGift, pts: texts.bsDlgPts })[this.bsDlg] || '';
+        },
+
+        bsOpen(kind) {
+            this.bsDlg = kind;
+            if (kind === 'disc') this.bsDiscDraft = this.billDiscInput;
+            if (kind === 'pts') {
+                this.ptsMsg = '';
+                if (! this.ptsOk) {
+                    this.ptsPhone = this.custPhone || '';
+                    this.ptsOtp = '';
+                    this.ptsSent = false;
+                }
+            }
+        },
+
+        bsClose() {
+            this.bsDlg = '';
+        },
+
+        bsDiscOk() {
+            this.billDiscInput = this.bsDiscDraft;
+            this.applyBillDiscount();
+            this.bsClose();
+        },
+
+        bsLineDisc() {
+            this.bsClose();
+            this.focusDiscount();
+        },
+
+        async bsGiftOk() {
+            await this.checkGift();
+            if (this.giftCredit > 0) this.bsClose();
+        },
+
+        bsGiftClear() {
+            this.clearGift();
+        },
+
+        async ptsPost(url, body) {
+            const r = await fetch(url, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(Object.assign({ _branch: branchStamp(), customer_id: String(this.custId || '') }, body)),
+            });
+
+            return r.json().catch(() => ({}));
+        },
+
+        async ptsSendOtp() {
+            if (! urls.pointsOtp || this.ptsBusy) return;
+            this.ptsBusy = true;
+            this.ptsMsg = '';
+            try {
+                const j = await this.ptsPost(urls.pointsOtp, { phone: String(this.ptsPhone || '').trim() });
+                this.ptsSent = !! j.ok;
+                this.ptsMsg = j.message || '';
+            } catch (e) {
+                this.ptsMsg = texts.giftFail || '';
+            }
+            this.ptsBusy = false;
+        },
+
+        async ptsCheckOtp() {
+            if (! urls.pointsVerify || this.ptsBusy) return;
+            this.ptsBusy = true;
+            this.ptsMsg = '';
+            try {
+                const j = await this.ptsPost(urls.pointsVerify, { code: String(this.ptsOtp || '').trim() });
+                if (j.ok) {
+                    this.ptsFor = String(this.custId || '');
+                    this.pointsAll();
+                }
+                this.ptsMsg = j.message || '';
+            } catch (e) {
+                this.ptsMsg = texts.giftFail || '';
+            }
+            this.ptsBusy = false;
         },
 
         pointsAll() {

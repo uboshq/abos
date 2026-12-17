@@ -294,7 +294,7 @@ final class PosService
 
         // ⛔ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর, মেয়াদ, ব্যালান্স, কার মালিকানা — খসড়া বসার আগেই (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
         if (filled($data['gift_card']['code'] ?? null)) {
-            app(\App\Modules\Pos\Services\GiftCardService::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer);
+            app(\App\Modules\Pos\Services\GiftCardService::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer, isset($data['gift_card']['pin']) ? (string) $data['gift_card']['pin'] : null);
         }
 
         /*
@@ -366,6 +366,8 @@ final class PosService
                 $billBeforePoints = bcadd($billBeforePoints, bcsub(bcmul(Money::of($l['qty'] ?? '0'), Money::of($l['rate'] ?? '0'), 4), Money::of($l['discount'] ?? '0'), 4), 4);
             }
             app(SalesOffers::class)->checkPointsSpend($points, $pointsWorth, $billBeforePoints);
+            // ⛔ গ্রাহকের সম্মতি — মোবাইল/ইমেইলের কোড মিলেছে কি না ([[PointsOtp]], মালিক, ১৯ ডিসেম্বর ২০২৬)
+            app(PointsOtp::class)->assertAgreed($customer, (int) auth()->id());
 
             $lines = app(CounterOffers::class)->spreadPoints($pointsWorth, $lines);
         }

@@ -2081,6 +2081,8 @@ return [
         ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
             'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
             'default' => 'off', 'group' => 'entry'],
+        // ⭐ পয়েন্ট ভাঙাতে গ্রাহকের মোবাইলের কোড (মালিক, ১৯ ডিসেম্বর ২০২৬)
+        ['key' => 'sales.points_otp', 'label' => 'sales::settings.points_otp', 'type' => 'boolean', 'default' => true, 'group' => 'entry'],
         [
             'key' => 'sales.pos_rounding',
             'label' => 'sales::settings.pos_rounding',

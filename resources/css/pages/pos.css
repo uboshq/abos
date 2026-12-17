@@ -1272,3 +1272,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-pay > .pos-opt { margin: 8px 0 0; }
 [data-pos-sale] .pos-pay > .pos-paybtn { margin: 10px 0 0; margin-top: auto; }
 [data-pos-sale] .pos-pay > :is(.pos-rxbox, .pos-psplit, .pos-prov, .pos-note, .pos-alert, .pos-hint) { margin-inline: 0; }
+
+/* ⭐ অনলাইন + অফার চালু — নিচের চিকন সারির ডানে, কোম্পানির বিলের ঠিক বাঁয়ে (অবস্থার চিপ ডানে রাখা POS-এর চল; মালিক, ১৯ ডিসেম্বর ২০২৬) */
+.pos-top-r2 .pos-top-chips.is-r2 { margin-inline-start: auto; align-items: center; gap: 8px; }
+.pos-top-r2 .pos-top-chips.is-r2 + .pos-top-cbwrap { margin-inline-start: 0; }
+[data-pos-sale] .pos-top-r2 .pos-net, .pos-top-r2 .pos-top-chip { padding: 1px 10px; font-size: 12.5px; line-height: 1.5; }
+.pos-top-r2 .pos-net .pos-wifi { width: 14px; height: 14px; }

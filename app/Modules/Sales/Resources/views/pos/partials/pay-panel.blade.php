@@ -117,20 +117,18 @@
                         <b x-text="'৳' + money(grossSum)"></b>
                     </div>
                     <div class="pos-bs-row is-offer"><span class="pos-bs-l">{{ __('sales::counter.bs_offers') }}</span><span class="pos-bs-c"><small x-text="bsOfferText"></small></span><span class="pos-bs-v" x-text="bsMinus(offersOff)"></span></div>
-                    <div class="pos-bs-row is-disc">
-                        <label class="pos-bs-l" for="pos-bs-disc">{{ __('sales::counter.bs_discount') }}</label>
-                        <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-bs-disc" type="text" inputmode="decimal" autocomplete="off" x-model="billDiscInput" @change="applyBillDiscount()" @keydown.enter.prevent="applyBillDiscount()" placeholder="{{ __('sales::counter.bs_money_or_pct') }}"></span><button type="button" class="pos-bs-ib" @click="focusDiscount()" aria-label="{{ __('sales::counter.bs_disc_edit') }}" title="{{ __('sales::counter.bs_disc_edit') }}"><x-ui.icon name="edit" :size="16" /></button></span>
+                    {{-- ⭐ মালিক, ১৯ ডিসেম্বর ২০২৬: বাক্সে কেবল অঙ্ক — সারিতে চাপলে পপআপ, সেখানে ঘর; OK দিলে অঙ্ক এখানে বসে --}}
+                    <button type="button" class="pos-bs-row is-disc is-tap" @click="bsOpen('disc')" :disabled="lines.length === 0" data-pos-bs-disc>
+                        <span class="pos-bs-l">{{ __('sales::counter.bs_discount') }}</span><span class="pos-bs-c"><small x-text="billDiscInput"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(discountOnly)"></span>
-                    </div>
-                    <div class="pos-bs-row is-chg">
-                        <label class="pos-bs-l" for="pos-bs-chg">{{ __('sales::counter.bs_charge') }}</label>
-                        <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-bs-chg" type="text" inputmode="decimal" autocomplete="off" disabled placeholder="{{ __('sales::counter.bs_money_or_pct') }}" title="{{ __('sales::counter.bs_charge_soon') }}"></span><span class="pos-bs-gap" aria-hidden="true"></span></span>
+                    </button>
+                    <button type="button" class="pos-bs-row is-chg is-tap" @click="bsOpen('chg')" data-pos-bs-chg>
+                        <span class="pos-bs-l">{{ __('sales::counter.bs_charge') }}</span><span class="pos-bs-c"></span>
                         <span class="pos-bs-v">—</span>
-                    </div>
-                    {{-- ⓘ নমুনার মতো ঘর সবসময় — রাউন্ডিং বন্ধ থাকলে ঘর নেভানো --}}
+                    </button>
+                    {{-- ⭐ রাউন্ডিং নিজে থেকে — ৫০ পয়সা বা বেশি হলে ওপরে, কম হলে নিচে; হাতে +/− নেই (বাড়তি কমাতে চাইলে বিলের ছাড়) --}}
                     <div class="pos-bs-row is-rnd">
-                        <label class="pos-bs-l" for="rounding">{{ __('sales::field.rounding') }}</label>
-                        <span class="pos-bs-c"><span class="pos-bs-in pos-bs-sel"><select x-model="roundingSign" aria-label="{{ __('sales::field.rounding') }}" @disabled(! $roundingOn)><option value="+">+</option><option value="-">−</option></select></span><span class="pos-bs-in"><input id="rounding" type="number" step="0.01" min="0" x-model="roundingInput" inputmode="decimal" autocomplete="off" placeholder="0" @disabled(! $roundingOn)></span></span>
+                        <span class="pos-bs-l">{{ __('sales::field.rounding') }}</span><span class="pos-bs-c"><small>{{ $roundingOn ? __('sales::counter.bs_round_auto') : '' }}</small></span>
                         <span class="pos-bs-v" x-text="bsSigned(rounding)"></span>
                         @if ($roundingOn)
                             <input type="hidden" name="rounding_amount" :value="roundingValue">
@@ -147,17 +145,16 @@
                         <span><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.bs_due'))">{{ __('sales::counter.bs_due') }}</span><small x-show="mode === 'sale'" x-text="bsVatSaveText" data-pos-tx></small></span>
                         <b x-text="'৳' + money(billDue)"></b>
                     </div>
-                    <div class="pos-bs-row is-gift">
-                        <label class="pos-bs-l" for="pos-bs-gift">{{ __('sales::counter.bs_gift') }}</label>
-                        <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-bs-gift" type="text" autocomplete="off" spellcheck="false" x-model="giftCode" @keydown.enter.prevent="checkGift()" placeholder="{{ __('sales::counter.bs_gift_ph') }}" class="is-left"></span><button type="button" class="pos-bs-ib" @click="checkGift()" aria-label="{{ __('sales::counter.bs_gift_check') }}" title="{{ __('sales::counter.bs_gift_check') }}"><x-ui.icon name="check" :size="16" /></button></span>
+                    <button type="button" class="pos-bs-row is-gift is-tap" @click="bsOpen('gift')" data-pos-bs-gift>
+                        <span class="pos-bs-l">{{ __('sales::counter.bs_gift') }}</span><span class="pos-bs-c"><small x-text="giftCredit > 0 ? giftCode : ''"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(giftCredit)"></span>
-                    </div>
+                    </button>
                     <div class="pos-bs-note is-gift" x-show="giftCredit > 0 || giftMsg !== ''" x-cloak><span x-text="bsGiftNote"></span><span x-show="giftCredit > 0">{{ __('sales::counter.bs_left') }} <b x-text="'৳' + money(billDue - giftCredit)"></b></span></div>
-                    <div class="pos-bs-row is-pts">
-                        <label class="pos-bs-l" for="pos-bs-pts">{{ __('sales::counter.bs_points') }}</label>
-                        <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-bs-pts" type="number" name="points" min="0" step="1" inputmode="numeric" autocomplete="off" x-model="pointsInput" :max="pointsInfo ? pointsInfo.points : 0" :disabled="! pointsCanSpend" placeholder="0"></span><button type="button" class="pos-bs-ib is-txt" @click="pointsAll()" :disabled="! pointsCanSpend">{{ __('sales::counter.bs_points_all') }}</button></span>
+                    <button type="button" class="pos-bs-row is-pts is-tap" @click="bsOpen('pts')" data-pos-bs-pts>
+                        <span class="pos-bs-l">{{ __('sales::counter.bs_points') }}</span><span class="pos-bs-c"><small x-text="pointsTaka > 0 ? pointsInput : ''"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(pointsTaka)"></span>
-                    </div>
+                    </button>
+                    <input type="hidden" name="points" :value="pointsInput" :disabled="! pointsCanSpend">
                     <div class="pos-bs-note is-pts" x-show="pointsInfo !== null" x-cloak><span x-text="bsPointsNote"></span><span x-show="pointsTaka > 0">{{ __('sales::counter.bs_left') }} <b x-text="'৳' + money(total)"></b></span></div>
                     {{-- ⛔ হাতের এক্সট্রা ছাড় সেটিংয়ের সীমা ছাড়িয়েছে — এই বিলে পয়েন্ট নেই (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
                     <div class="pos-bs-note is-bad" role="status" x-show="pointsBlocked" x-cloak data-points-blocked><span>{{ __('sales::counter.points_blocked') }}</span></div>

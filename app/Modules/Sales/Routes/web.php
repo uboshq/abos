@@ -137,6 +137,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⭐ বদলের পর্দা (s3) — গ্রাহকের ফোনের IMEI আমাদের খাতায়: মূল বিল, মডেল; কেবল পড়া
         Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1')->name('trade_lookup');
         Route::get('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
+        // ⭐ পয়েন্ট ভাঙানোর সম্মতি — গ্রাহকের মোবাইলে কোড, তারপর মেলানো ([[PointsOtp]]); ধীর, কোড আন্দাজ ঠেকাতে
+        Route::post('/points-otp', [PosController::class, 'pointsOtp'])->middleware('throttle:6,1,pos-points-otp')->name('points_otp');
+        Route::post('/points-verify', [PosController::class, 'pointsVerify'])->middleware('throttle:20,1,pos-points-verify')->name('points_verify');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
     });
 

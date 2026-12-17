@@ -476,6 +476,7 @@ class PosController extends Controller implements HasMiddleware
             // ⭐ গিফট কার্ড / স্টোর ক্রেডিট — বিলের একটা অংশ ([[GiftCardService::redeem()]])
             'gift_card' => ['nullable', 'array'],
             'gift_card.code' => ['nullable', 'string', 'max:24'],
+            'gift_card.pin' => ['nullable', 'string', 'max:12'],
             'gift_card.amount' => ['required_with:gift_card.code', 'nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
             'trade_in' => ['nullable', 'array'],
             'trade_in.product_id' => ['required_with:trade_in', 'integer'],
@@ -1348,6 +1349,11 @@ class PosController extends Controller implements HasMiddleware
             return response()->json(['ok' => false, 'message' => __('pos::gift.not_found')]);
         }
 
+        // ⛔ গোপন কোড থাকা কার্ডে কোড না মিললে ব্যালান্সও দেখানো নয়
+        if (! app(\App\Modules\Pos\Services\GiftCardService::class)->pinMatches($card, (string) $request->query('pin', ''))) {
+            return response()->json(['ok' => false, 'message' => __('pos::gift.pin_wrong')]);
+        }
+
         return response()->json([
             'ok' => $card->status === \App\Modules\Pos\Models\GiftCard::ACTIVE && ! $card->isExpired(),
             'balance' => (string) $card->balance,
@@ -1355,6 +1361,26 @@ class PosController extends Controller implements HasMiddleware
             'customer_id' => $card->customer_id,
             'message' => $card->isExpired() ? __('pos::gift.expired_cant') : ($card->status !== \App\Modules\Pos\Models\GiftCard::ACTIVE ? __('pos::gift.spent') : ''),
         ]);
+    }
+
+    /** ⭐ পয়েন্ট ভাঙানোর কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[PointsOtp]]) */
+    public function pointsOtp(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
+    {
+        $data = $request->validate(['customer_id' => ['required', 'integer'], 'phone' => ['required', 'string', 'max:20']]);
+        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        $otp->send($customer, (int) $request->user()->id, (string) $data['phone']);
+
+        return response()->json(['ok' => true, 'message' => __('sales::counter.pts_otp_sent')]);
+    }
+
+    /** ⭐ কোড মেলানো — মিললে ৩০ মিনিট এই ক্যাশিয়ার এই গ্রাহকের পয়েন্ট ভাঙাতে পারেন */
+    public function pointsVerify(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
+    {
+        $data = $request->validate(['customer_id' => ['required', 'integer'], 'code' => ['required', 'string', 'max:6']]);
+        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        $ok = $otp->verify($customer, (int) $request->user()->id, (string) $data['code']);
+
+        return response()->json(['ok' => $ok, 'message' => __($ok ? 'sales::counter.pts_otp_ok' : 'sales::counter.pts_otp_bad')]);
     }
 
     /**

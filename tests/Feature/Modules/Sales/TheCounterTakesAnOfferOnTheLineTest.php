@@ -197,6 +197,36 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     }
 
     /**
+     * ⭐ পয়েন্ট ভাঙাতে গ্রাহকের সম্মতি (মালিক, ১৯ ডিসেম্বর ২০২৬) — খাতার মোবাইলে কোড যায়; কোড না মিললে বিলে পয়েন্ট খাটে না।
+     * ⛔ অন্য নম্বরে কোড যায় না, ভুল কোডে সম্মতি হয় না।
+     */
+    public function test_points_need_the_code_sent_to_the_customers_own_mobile(): void
+    {
+        $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-OTP', BenefitKind::POINTS, '50');
+        $customer = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
+        $customer->forceFill(['phone' => '01711000111', 'email' => null])->save();
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'otp-earn'), 'customer_id' => $customer->id])->assertSessionHasNoErrors();
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '420', 'otp-none'), 'customer_id' => $customer->id, 'points' => '30'])
+            ->assertSessionHasErrors('points');
+        $this->assertFalse(SalesInvoice::query()->where('idempotency_key', 'otp-none')->exists(), '⛔ কোড ছাড়াই পয়েন্টের বিল হল');
+
+        $this->postJson(route('sales.pos.points_otp'), ['customer_id' => $customer->id, 'phone' => '01999000222'])->assertStatus(422);
+        $this->postJson(route('sales.pos.points_otp'), ['customer_id' => $customer->id, 'phone' => '+8801711000111'])->assertOk()->assertJson(['ok' => true]);
+        $sms = \App\Models\SmsOutbox::query()->where('source', 'points_otp')->latest('id')->firstOrFail();
+        $this->assertSame('01711000111', $sms->phone, '⛔ কোড খাতার নম্বরে যায়নি');
+        $this->assertSame(1, preg_match('/\d{6}/', (string) $sms->body, $m));
+
+        $wrong = $m[0] === '000000' ? '111111' : '000000';
+        $this->postJson(route('sales.pos.points_verify'), ['customer_id' => $customer->id, 'code' => $wrong])->assertOk()->assertJson(['ok' => false]);
+        $this->postJson(route('sales.pos.points_verify'), ['customer_id' => $customer->id, 'code' => $m[0]])->assertOk()->assertJson(['ok' => true]);
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '420', 'otp-ok'), 'customer_id' => $customer->id, 'points' => '30'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue(SalesInvoice::query()->where('idempotency_key', 'otp-ok')->exists(), '⛔ কোড মেলার পরেও বিল হল না');
+    }
+
+    /**
      * ⭐ পয়েন্ট — নামের ক্রেতা বিলে 50 পয়েন্ট পান; পরের বিলে 30 খরচ করলে (১ পয়েন্ট = ৳1) বিল 450 − 30 = 420, আর আবার 50 জমে:
      * ব্যালান্স 50 − 30 + 50 = 70। ব্যালান্সের বেশি খরচে বিল নেই; খুচরা বিলে পয়েন্ট নেই।
      */
@@ -216,6 +246,7 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $this->assertSame(0, bccomp((string) $screen['points'], '50', 4), '⛔ পর্দায় ব্যালান্স নেই');
         $this->assertSame(0, bccomp((string) $screen['earn'], '50', 4), '⛔ পর্দায় "এই বিলে জমবে" নেই');
 
+        \Illuminate\Support\Facades\Cache::put(\App\Modules\Sales\Services\PointsOtp::okKey((int) auth()->id(), (int) $customer->id), true, 600);
         $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '420', 'test-spend'), 'customer_id' => $customer->id, 'points' => '30'])
             ->assertSessionHasNoErrors();
         $bill = SalesInvoice::query()->where('idempotency_key', 'test-spend')->firstOrFail();
@@ -224,6 +255,7 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '70', 4), '⛔ ব্যালান্স 50 − 30 + 50 = 70 নয়');
 
         // ⛔ ব্যালান্সের বেশি — বিল নেই, ব্যালান্স অটুট
+        \Illuminate\Support\Facades\Cache::put(\App\Modules\Sales\Services\PointsOtp::okKey((int) auth()->id(), (int) $customer->id), true, 600);
         $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '370', 'test-over'), 'customer_id' => $customer->id, 'points' => '80'])
             ->assertSessionHasErrors();
         $this->assertNull(SalesInvoice::query()->where('idempotency_key', 'test-over')->first(), '⛔ ব্যালান্সের বেশি পয়েন্টে বিল বসল');
