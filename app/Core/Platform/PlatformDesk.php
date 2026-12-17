@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
 final class PlatformDesk
 {
     /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; প্রতিটার শুরুর মডিউল-সাজ [[ShapesANewCompany]] (প্রশাসন মডিউলে)-এ। */
-    public const BUSINESS_TYPES = ['gadget_shop', 'grocery', 'pharmacy', 'service_centre', 'restaurant', 'distributor', 'other'];
+    public const BUSINESS_TYPES = ['gadget_shop', 'grocery', 'pharmacy', 'service_centre', 'restaurant', 'distributor', 'crm', 'crm_commerce', 'other'];
 
     public const LIVE = ['trial', 'active', 'vendor'];
 

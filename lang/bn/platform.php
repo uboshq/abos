@@ -32,7 +32,7 @@ return [
     'origin' => ['platform' => 'প্ল্যাটফর্ম খুলেছে', 'request' => 'অনুরোধ', 'signup' => 'নিজে নিবন্ধন'],
     'types' => [
         'gadget_shop' => 'দোকান — গ্যাজেট', 'grocery' => 'দোকান — মুদি', 'pharmacy' => 'ফার্মেসি', 'service_centre' => 'সার্ভিস সেন্টার',
-        'restaurant' => 'রেস্টুরেন্ট', 'distributor' => 'ডিস্ট্রিবিউটর', 'other' => 'অন্য',
+        'restaurant' => 'রেস্টুরেন্ট', 'distributor' => 'ডিস্ট্রিবিউটর', 'crm' => 'শুধু CRM', 'crm_commerce' => 'CRM + ডিজিটাল কমার্স', 'other' => 'অন্য',
     ],
     'roles' => ['platform_admin' => 'প্ল্যাটফর্ম অ্যাডমিন', 'support' => 'সাপোর্ট', 'onboarding' => 'অনবোর্ডিং (নতুন গ্রাহক)', 'billing' => 'বিলিং', 'viewer' => 'অডিটর (শুধু দেখা)'],
     'new_role' => 'নতুন ভূমিকা', 'edit_role' => 'ভূমিকা বদল', 'role_name' => 'ভূমিকার নাম', 'role_saved' => 'ভূমিকা রাখা হয়েছে।',

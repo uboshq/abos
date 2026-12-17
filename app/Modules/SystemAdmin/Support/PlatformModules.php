@@ -35,6 +35,10 @@ final class PlatformModules implements ShapesANewCompany
         'restaurant' => ['restaurant', 'pos', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
         'distributor' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'finance', 'approval', 'hr',
             'sales_intel', 'documents', 'notification', 'messaging', 'mail', 'executive'],
+        /* ⭐ CRM আলাদা পণ্য (মালিক, ১৬ ডিসেম্বর ২০২৬: শুধু CRM, CRM+কমার্স, পুরো ABOS) — লাইসেন্সের সংস্করণের একই সারি ([[abos.php]] editions):
+           বিক্রি, মজুদ, কাউন্টার বন্ধ; জেতা চুক্তি CRM-এ অপেক্ষা করে, বিক্রি চালু হলে একবারই আদেশে ওঠে ([[WonDeals::handOver()]])। */
+        'crm' => ['crm', 'customer', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'crm_commerce' => ['crm', 'commerce', 'customer', 'approval', 'documents', 'notification', 'messaging', 'mail'],
     ];
 
     public function __construct(
