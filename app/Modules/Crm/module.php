@@ -73,6 +73,11 @@ return [
         \App\Modules\Crm\Panels\CrmFacts::class,
     ],
 
+    /* ⭐ লিডের পাতায় স্কোর আর একই লিড — বিক্রির পাতা CRM-এর নাম জানে না ([[CrmPanels]], [[PanelRegistry]]) */
+    'panels' => [
+        \App\Modules\Crm\Panels\CrmPanels::class,
+    ],
+
     'duplicates' => [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],

@@ -140,9 +140,7 @@
             </section>
         @endif
 
-        {{-- ⓘ CRM-এর অংশ (স্কোর, একই লিড) — CRM-এর নিজের ফাইলে; CRM বন্ধ থাকলে রুট নেই, কিছু আঁকা হয় না --}}
-        @if (\Illuminate\Support\Facades\Route::has('crm.lead.merge') && app(\App\Modules\Crm\Support\ModulesOn::class)->on('crm'))
-            @include('crm::lead.panel', ['lead' => $lead])
-        @endif
+        {{-- ⓘ অন্য মডিউলের অংশ এই লিডের পাতায় — কে কী দেয়, পাতা জানে না ([[PanelRegistry]]) --}}
+        <x-ui.record-panels entity="sales_lead" :record="$lead" />
     </div>
 </x-layouts.app>
