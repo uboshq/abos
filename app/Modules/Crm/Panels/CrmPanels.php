@@ -56,10 +56,19 @@ final class CrmPanels implements ContributesPanels
         }
         /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের পাতায় ধাপের ইতিহাস: কোথা থেকে কোথায়, কে, আগের ধাপে কত দিন ([[StageGates]]) */
         if ($entity === 'sales_opportunity' && $record instanceof Opportunity) {
-            return [view('crm::deal_stage.panel', [
+            $panels = [view('crm::deal_stage.panel', [
                 'moves' => app(\App\Modules\Crm\Services\StageGates::class)->historyOf((int) $record->id),
                 'stuck' => app(\App\Modules\Crm\Services\DealAlerts::class)->stateOf($record),
             ])];
+            /* ⭐ দ্বিতীয় ফাঁক ৫ — এই ধাপের প্লেবুক: পরামর্শ, প্রশ্ন, কতটা উত্তর হল ([[Playbooks]]) */
+            if (auth()->user()?->can('crm.playbook.use') ?? false) {
+                $books = app(\App\Modules\Crm\Services\Playbooks::class)->forDeal($record);
+                if ($books->isNotEmpty()) {
+                    $panels[] = view('crm::playbook.panel', ['deal' => $record, 'books' => $books]);
+                }
+            }
+
+            return $panels;
         }
         /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
         if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {

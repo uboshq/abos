@@ -15,6 +15,7 @@ use App\Modules\Crm\Http\Controllers\DealStageController;
 use App\Modules\Crm\Http\Controllers\ChatPublicController;
 use App\Modules\Crm\Http\Controllers\ChatWidgetController;
 use App\Modules\Crm\Http\Controllers\SalesEmailController;
+use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
@@ -69,6 +70,16 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক: বানানো, আর ডিলে উত্তর */
+    Route::prefix('playbooks')->name('playbook.')->group(function (): void {
+        Route::get('/', [PlaybookController::class, 'index'])->name('index');
+        Route::get('/create', [PlaybookController::class, 'create'])->name('create');
+        Route::post('/', [PlaybookController::class, 'store'])->name('store');
+        Route::post('/{playbook}/close', [PlaybookController::class, 'close'])->whereNumber('playbook')->name('close');
+        Route::get('/deal/{deal}/{playbook}', [PlaybookController::class, 'fill'])->whereNumber('deal')->whereNumber('playbook')->name('fill');
+        Route::post('/deal/{deal}/{playbook}', [PlaybookController::class, 'answer'])->whereNumber('deal')->whereNumber('playbook')->name('answer');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৪ — রেকর্ড থেকে ১:১ মেইল, খোলা/ক্লিকের খবর, তৈরি লেখা */

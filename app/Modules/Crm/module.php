@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক */
+            ['label' => 'crm::playbook.title', 'icon' => 'documents', 'route' => 'crm.playbook.index',
+                'permission' => 'crm.playbook.manage'],
             /* ⭐ দ্বিতীয় ফাঁক ৪ — রেকর্ড থেকে পাঠানো মেইল, খোলা/ক্লিক */
             ['label' => 'crm::email.title', 'icon' => 'mail', 'route' => 'crm.email.index',
                 'permission' => 'crm.email.send'],
@@ -181,6 +184,8 @@ return [
         'crm.chat.manage',
         'crm.email.send',
         'crm.email_template.manage',
+        'crm.playbook.manage',
+        'crm.playbook.use',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
