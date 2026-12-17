@@ -28,7 +28,7 @@ class JobActionController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise']),
-            new Middleware('can:assign,job', only: ['assign']),
+            new Middleware('can:assign,job', only: ['assign', 'transfer']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
         ];
@@ -133,6 +133,18 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->hold($job, $data['hold_reason'] ?? null);
 
         return $this->back($request, $job, __('service::message.hold_saved'));
+    }
+
+    /** ⭐ ফাঁক ৩৮ — অন্য শাখার ওয়ার্কশপে ([[JobWorkflow::transfer()]]); পাঠানোর পরে কাজ নতুন শাখায়, তাই তালিকায় ফেরা */
+    public function transfer(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'branch_id' => ['required', 'integer'],
+            'transfer_reason' => ['required', 'string', 'min:3', 'max:200'],
+        ]);
+        $this->workflow->transfer($job, (int) $data['branch_id'], $data['transfer_reason']);
+
+        return redirect()->route('service.job.index')->with('saved', __('service::message.transfer_done', ['no' => $job->document_no]));
     }
 
     /** ⭐ ফাঁক ২৬ — দেওয়ার তারিখ বদল ([[JobWorkflow::promise()]]) */

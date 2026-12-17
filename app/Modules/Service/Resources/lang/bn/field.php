@@ -388,4 +388,7 @@ return [
     'rep_comeback_rate' => 'আবার-ফেরতের হার',
     'promise_reason' => 'তারিখ কেন বদলাচ্ছে',
     'promise_save' => 'তারিখ বদলান',
+    'transfer_to' => 'কোন শাখায় পাঠাবেন',
+    'transfer_reason' => 'কেন পাঠানো হচ্ছে',
+    'transfer' => 'পাঠান',
 ];

@@ -388,4 +388,7 @@ return [
     'rep_comeback_rate' => 'Comeback rate',
     'promise_reason' => 'Why the date moves',
     'promise_save' => 'Move the date',
+    'transfer_to' => 'Send to branch',
+    'transfer_reason' => 'Why it goes there',
+    'transfer' => 'Send',
 ];
