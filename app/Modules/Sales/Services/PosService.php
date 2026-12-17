@@ -164,9 +164,10 @@ final class PosService
      * কোন পিস কোন রাখা বিলে — নম্বর → বিলের নম্বর। কেবল এখনো ঝুলে থাকা খসড়া; তোলা, পাকা বা বাতিল হলে পিস ছাড়া পায়।
      *
      * @param  list<string>  $numbers  পিসের খাতার নম্বর (serial_no)
+     * @param  int|null  $except  এই বিলটা বাদ — নিজের রাখা পিস নিজে বেচতে বাধা নেই
      * @return array<string, string>
      */
-    public function heldOn(array $numbers): array
+    public function heldOn(array $numbers, ?int $except = null): array
     {
         if ($numbers === []) {
             return [];
@@ -176,6 +177,7 @@ final class PosService
         $held = [];
 
         SalesInvoice::query()->whereNotNull('parked_at')->where('status', DocumentStatus::DRAFT)->whereNotNull('parked_serials')
+            ->when($except !== null && $except > 0, fn ($q) => $q->whereKeyNot($except))
             ->orderBy('parked_at')->get(['id', 'document_no', 'parked_serials'])
             ->each(function (SalesInvoice $bill) use ($want, &$held): void {
                 foreach ((array) $bill->parked_serials as $no) {
@@ -186,6 +188,39 @@ final class PosService
             });
 
         return $held;
+    }
+
+    /**
+     * বিলের সারিগুলোর পিসের নম্বর — বড় হাতের, একবার করে।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<string>
+     */
+    private function serialsOf(array $lines): array
+    {
+        $all = [];
+        foreach ($lines as $line) {
+            foreach ((array) ($line['serials'] ?? []) as $no) {
+                $no = mb_strtoupper(trim((string) $no));
+                if ($no !== '') {
+                    $all[$no] = true;
+                }
+            }
+        }
+
+        return array_keys($all);
+    }
+
+    /**
+     * ⛔ একই পিস দুই বিলে নয় — আরেকটা রাখা বিলে থাকলে থামে ([[heldOn()]])।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function assertNotHeldElsewhere(array $lines, int $except): void
+    {
+        foreach ($this->heldOn($this->serialsOf($lines), $except) as $no => $bill) {
+            throw ValidationException::withMessages(['serials' => __('sales::validation.piece_held_elsewhere', ['no' => $no, 'bill' => $bill])]);
+        }
     }
 
     public function resume(SalesInvoice $invoice): SalesInvoice
@@ -245,6 +280,9 @@ final class PosService
 
         // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
         $this->assertSerialsCover($lines);
+
+        // ⛔ আরেকটা রাখা বিলের পিস এই বিলে নয় — খসড়া বসার আগেই; তোলা নিজের রাখা বিল বাদ (নমুনা v2 অমিল ৩৬)
+        $this->assertNotHeldElsewhere($lines, (int) ($data['resume_invoice_id'] ?? 0));
 
         // ⛔ বদলের ঘর — পরিচয়, ঘোষণা, মোছা, NEIR, দাম, গ্রেড — খসড়া বসার আগেই (১২ ডিসেম্বর ২০২৬; [[TradeInService]])
         if (filled($data['trade_in'] ?? null)) {
@@ -450,7 +488,9 @@ final class PosService
                  * গেছে আর পুরো কার্ট আবার টাইপ করতেন। ঝুলানো তালিকায়
                  * উঠলে অনুমোদনের পর "তুলুন" চেপেই শেষ করা যায়।
                  */
-                $invoice->forceFill(['parked_at' => now()])->save();
+                // ⭐ পিসগুলোও বিলের সাথে রাখা — অনুমোদনের অপেক্ষায় অন্য কাউন্টার এগুলো বেচতে পারে না (নমুনা v2 অমিল ৩৬)
+                $held = $this->serialsOf($lines);
+                $invoice->forceFill(['parked_at' => now(), 'parked_serials' => $held === [] ? null : $held])->save();
 
                 throw $blocked;
             }
@@ -531,6 +571,9 @@ final class PosService
      */
     private function issueSerials(SalesInvoice $invoice, array $lines, ?Customer $customer): void
     {
+        // ⛔ শেষ পাহারা, একই লেনদেনে — পিস আরেকটা রাখা বিলে থাকলে এই বিল পাকা হয় না (নমুনা v2 অমিল ৩৬)
+        $this->assertNotHeldElsewhere($lines, (int) $invoice->id);
+
         $serials = app(SerialNumberService::class);
 
         foreach ($lines as $line) {

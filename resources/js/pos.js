@@ -109,6 +109,13 @@ export function takeCartBack(key, store = globalThis.sessionStorage, now = Date.
     return saved.cart;
 }
 
+/** ⓘ পাতার নিজের শাখার ছাপ — `@csrf` যে লুকানো `_branch` ঘর বসায়, সেটাই (বিলের ফর্মে থাকে) */
+function branchStamp() {
+    const el = typeof document !== 'undefined' ? document.querySelector('input[name="_branch"]') : null;
+
+    return el ? String(el.value || '') : '';
+}
+
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {} } = {}) {
     return {
         catalogue,
@@ -1054,6 +1061,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         setCustomer(id, label) {
+            this.custDue = 0;
             const input = document.querySelector('[data-pos-customer-input]');
             if (!input) return;
             input.value = String(id || '');
@@ -1063,6 +1071,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         pickCustomer(c) {
             this.setCustomer(c.id, c.name);
+            this.custDue = Number(c.due || 0) || 0;
             this.custQ = '';
         },
 
@@ -1110,7 +1119,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     method: 'POST',
                     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': urls.csrf || '' },
                     credentials: 'same-origin',
-                    body: JSON.stringify({ phone: this.custNewPhoneFull, name: this.custNewName, address: this.custNewAddress || null,
+                    // ⛔ শাখার ছাপ (`_branch`) — নইলে "এই ফর্মটা পুরনো পাতার" বলে থামে ([[KeepsAFormInItsOwnBranch]]; মালিক, ১৭ ডিসেম্বর)
+                    body: JSON.stringify({ _branch: branchStamp(), phone: this.custNewPhoneFull, name: this.custNewName, address: this.custNewAddress || null,
                         party_type_id: this.custNewType || null, birth_date: this.custNewBirth || null, email: this.custNewEmail || null }),
                 });
                 const body = await response.json().catch(() => ({}));
@@ -1176,7 +1186,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.offerChoices = choices;
                 this.pointsInfo = body.points || null;
                 // ⭐ বান্ডল/কম্বো — কার্ট বদলালে যে বান্ডল আর খাটে না, সেটা বাছাই থেকেও যায়
-                this.bundleChoices = body.bundles || [];
+                // ⓘ "ফোনে লাগিয়ে দেওয়া" জোড়া — সার্ভারের সারির ক্রম (asked) থেকে কার্টের সারির id-তে (নমুনা v2 অমিল ২৯)
+                this.bundleChoices = (body.bundles || []).map((b) => ({
+                    ...b,
+                    fit: (b.fitted || []).map(([a, h]) => [asked[a] ? asked[a].id : null, asked[h] ? asked[h].id : null]),
+                }));
                 this.bundlesChosen = this.bundlesChosen.filter((id) => this.bundleChoices.some((b) => b.id === id));
             } catch {
                 // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
@@ -3922,6 +3936,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         bundleChoices: [],
         bundlesChosen: [],
 
+        /** ⭐ "লাগিয়ে দেওয়া — সারি n-এর ফোনে" — বাছা কম্বোর আনুষাঙ্গিক যে ফোনে লাগে (নমুনা v2 অমিল ২৯); না হলে '' */
+        fittedTo(line) {
+            for (const b of this.bundleChoices) {
+                if (! this.bundlesChosen.includes(b.id)) {
+                    continue;
+                }
+                const pair = (b.fit || []).find(([a]) => a === line.id);
+                const at = pair ? this.lines.findIndex((l) => l.id === pair[1]) : -1;
+                if (at >= 0) {
+                    return (texts.fittedTo || '').replace(':n', String(at + 1));
+                }
+            }
+
+            return '';
+        },
+
         get bundleTaka() {
             return this.bundleChoices
                 .filter((b) => this.bundlesChosen.includes(b.id))
@@ -3977,6 +4007,56 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const asked = Math.min(Number(this.pointsInput) || 0, this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0);
 
             return Math.min(Math.round(asked * this.pointsRate * 100) / 100, this.lineSum);
+        },
+
+        /*
+         * ⭐ বিলের হিসাবের বাক্স (নমুনা v3, মালিক ১৭ ডিসেম্বর) — কেবল দেখানো; হিসাব আগের getter-গুলোই।
+         * গিফট কার্ড আর পয়েন্ট পরিশোধের মতো: "মোট দেয়" কমায় না, "বাকি দিতে হবে" (= total) কমায়।
+         */
+        pointsOpen: false,
+        bundlesOpen: false,
+        custDue: 0,
+
+        get discountOnly() {
+            return Math.max(0, this.discountSum - this.offersOff);
+        },
+
+        get billDue() {
+            return this.total + this.giftCredit + this.pointsTaka;
+        },
+
+        get collected() {
+            if (this.payments.length > 0) {
+                return this.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            }
+
+            return Math.min(Number(this.paid) || 0, Math.max(0, this.total));
+        },
+
+        get paidIn() {
+            return this.collected + this.giftCredit + this.pointsTaka;
+        },
+
+        get billLeft() {
+            return Math.max(0, Math.round((this.total - this.collected) * 100) / 100);
+        },
+
+        get totalOwed() {
+            return this.custDue + this.billLeft;
+        },
+
+        get bsLinesText() {
+            return String(texts.bsLines || '').replace(':n', String(this.lines.length));
+        },
+
+        get bsVatSaveText() {
+            const vat = this.split ? taka(this.split.vat) : '—';
+
+            return String(texts.bsVatSave || '').replace(':vat', vat).replace(':save', taka(this.saving));
+        },
+
+        get bsPointsHaveText() {
+            return String(texts.bsPointsHave || '').replace(':p', this.pointsInfo ? String(this.pointsInfo.points) : '0');
         },
 
         money(v) {
