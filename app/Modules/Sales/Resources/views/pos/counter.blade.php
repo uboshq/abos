@@ -162,6 +162,7 @@
 
         {{-- ── বাঁয়ে: বারকোডের ঘর · পণ্যের পপআপ · বিল (নমুনা s1/s1b: দুই ভাগ, বাঁয়ের পণ্যতালিকা নেই) ── --}}
         <div class="pos-main">
+            <div class="pos-scanrow">
             <label class="pos-search" :class="popOpen ? 'is-on' : ''">
                 <x-ui.icon name="scan" :size="22" />
                 <span class="sr-only">{{ __('sales::counter.scan_box') }}</span>
@@ -177,6 +178,17 @@
                 <span class="pos-tip2" x-show="popOpen" x-cloak>{{ __('sales::counter.scan_tip_open') }}</span>
                 <kbd>F2</kbd>
             </label>
+                {{-- ⭐ প্রেসক্রিপশনের ছবি — বারকোডের লাইনের পাশেই "P" (মালিক, ১৮ ডিসেম্বর ২০২৬: "বারবার বলছি") --}}
+                <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''" x-show="features.doctor" x-cloak :title="rxPhotoLabel" data-pos-rx-photo>
+                    <input type="file" name="rx_photo" accept="image/*,application/pdf" capture="environment" class="sr-only" @change="rxPicked($event)">
+                    <b aria-hidden="true">P</b><span x-text="rxPhotoLabel"></span>
+                </label>
+                {{-- ⭐ বারকোডের ডানে, নমুনার মতো (অ্যাপোলো): জেনেরিক (Alt+G) · ABV — আজ এই কাউন্টারে গড় বিল · সব মুছুন (Esc-এর একই কাজ) --}}
+                <button type="button" class="pos-scanbtn" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
+                @php($abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null)
+                <span class="pos-scanbtn is-abv tabular-nums" title="{{ __('sales::counter.abv_tip') }}" data-pos-abv>ABV <b>{{ $abv !== null ? '৳'.\App\Core\Support\Money::format($abv) : '—' }}</b></span>
+                <button type="button" class="pos-scanbtn is-clear" @click="clearAll()" :disabled="lines.length === 0" data-pos-clear-all>{{ __('sales::counter.clear_all') }}</button>
+            </div>
 
             <p x-show="notFound" x-cloak class="pos-miss" role="status">
                 {{ __('sales::counter.not_found') }} <span class="tabular-nums" x-text="notFound"></span>

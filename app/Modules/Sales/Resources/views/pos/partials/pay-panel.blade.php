@@ -268,56 +268,13 @@
                     <button type="button" class="pos-btn" @click="toggleManual()">{{ __('sales::counter.cb_clear') }}</button>
                 </div>
 
-                {{-- ⭐ ওষুধের বিল — ডাক্তার, রোগী, প্রেসক্রিপশনের ছবি (অ্যাপোলোর হলুদ ঘর; কেবল ফার্মেসি-ধরনে) --}}
-                <div class="pos-rxbox" x-show="features.doctor" x-cloak data-pos-rx>
-                    <div class="pos-cbrow">
-                        <input type="text" name="rx[doctor]" maxlength="120" autocomplete="off" x-model="rxDoctor" placeholder="{{ __('sales::counter.rx_doctor') }}" aria-label="{{ __('sales::counter.rx_doctor') }}">
-                        <input type="text" name="rx[patient]" maxlength="120" autocomplete="off" placeholder="{{ __('sales::counter.rx_patient') }}" aria-label="{{ __('sales::counter.rx_patient') }}">
-                    </div>
-                    <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''">
-                        <input type="file" name="rx_photo" accept="image/*,application/pdf" capture="environment" class="sr-only" @change="rxPicked($event)">
-                        <b>ⓟ</b> <span x-text="rxPhotoLabel"></span>
-                    </label>
-                    {{-- ⭐ আবার কেনার SMS — কত দিন পরে (ফাঁকা = পাঠাবে না); নম্বর ফাঁকা হলে গ্রাহকের নিজের --}}
+                {{-- ⭐ ওষুধের বিল — ডাক্তার হলুদ ঘরে, রোগী টপ বারে গ্রাহকের পাশে, প্রেসক্রিপশনের ছবি বারকোডের পাশে (মালিক, ১৮ ডিসেম্বর ২০২৬); এখানে কেবল আবার কেনার SMS --}}
+                <div class="pos-rxbox" x-show="features.doctor && features.refill" x-cloak data-pos-rx>
+                {{-- ⭐ আবার কেনার SMS — কত দিন পরে (ফাঁকা = পাঠাবে না); নম্বর ফাঁকা হলে গ্রাহকের নিজের --}}
                     <div class="pos-cbrow" x-show="features.refill" x-cloak data-pos-refill>
                         <input type="number" name="refill[days]" min="1" max="180" step="1" inputmode="numeric" placeholder="{{ __('sales::counter.refill_days') }}" aria-label="{{ __('sales::counter.refill_days') }}">
                         <input type="tel" name="refill[phone]" maxlength="20" autocomplete="off" placeholder="{{ __('sales::counter.refill_phone') }}" aria-label="{{ __('sales::counter.refill_phone') }}">
                     </div>
-                </div>
-
-                {{-- ⭐ কোম্পানির বিল — বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-cbill" x-show="features.company_bill" x-cloak data-pos-cbill>
-                    <button type="button" class="pos-cbtn" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">
-                        <span>{{ __('sales::counter.cb_btn') }}</span><small x-text="cbSummary"></small>
-                    </button>
-                    <div class="pos-cbbox" x-show="cb.open" x-cloak>
-                        <select x-model="cb.id" aria-label="{{ __('sales::counter.cb_company') }}">
-                            <option value="">{{ __('sales::counter.cb_company') }}</option>
-                            <template x-for="c in corpList" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
-                        </select>
-                        <input type="text" x-model="cb.name" maxlength="120" autocomplete="off" placeholder="{{ __('sales::counter.cb_name') }}" aria-label="{{ __('sales::counter.cb_name') }}">
-                        <div class="pos-cbrow">
-                            <input type="tel" x-model="cb.phone" maxlength="20" autocomplete="off" placeholder="{{ __('sales::counter.cb_phone') }}" aria-label="{{ __('sales::counter.cb_phone') }}">
-                            <input type="text" x-model="cb.ref" maxlength="60" autocomplete="off" placeholder="{{ __('sales::counter.cb_ref') }}" aria-label="{{ __('sales::counter.cb_ref') }}">
-                        </div>
-                        <div class="pos-cbrow">
-                            <button type="button" @click="cbFull()" :aria-pressed="cbIsFull ? 'true' : 'false'">{{ __('sales::counter.cb_full') }}</button>
-                            <button type="button" @click="cbPart()" :aria-pressed="cbIsPart ? 'true' : 'false'">{{ __('sales::counter.cb_part') }}</button>
-                            <input type="number" step="0.01" min="0" inputmode="decimal" x-show="cbIsPart" x-model="cb.share" placeholder="{{ __('sales::counter.cb_share') }}" aria-label="{{ __('sales::counter.cb_share') }}">
-                        </div>
-                        <p class="pos-hint is-r" role="alert" x-show="cb.error !== ''" x-text="cb.error"></p>
-                        <div class="pos-cbrow">
-                            <button type="button" class="pos-btn is-pri" @click="applyCompanyBill()">{{ __('sales::counter.cb_apply') }}</button>
-                            <button type="button" class="pos-btn" x-show="cb.on" @click="clearCompanyBill()">{{ __('sales::counter.cb_clear') }}</button>
-                        </div>
-                    </div>
-                    <template x-if="cb.on">
-                        <div>
-                            <input type="hidden" name="company_bill[name]" :value="cb.name">
-                            <input type="hidden" name="company_bill[phone]" :value="cb.phone">
-                            <input type="hidden" name="company_bill[ref]" :value="cb.ref">
-                        </div>
-                    </template>
                 </div>
 
                 <div class="pos-paid">

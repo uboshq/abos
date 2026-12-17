@@ -496,7 +496,7 @@ return [
     'cust_new_save' => 'Save',
     'cust_today' => 'Today',
     'cust_days_ago' => ':n days ago',
-    'sum_title' => 'Order summary',
+    'sum_title' => 'Bill summary',
     'subtotal' => 'Subtotal',
     'subtotal_hint' => 'before discounts',
     // ⭐ টপ বারের ডান দিক + বদল/পুরনো কেনা (মালিক, ১৭ ডিসেম্বর ২০২৬)
@@ -712,4 +712,6 @@ return [
     's10_how_transfer' => 'Bank transfer',
     's10_by_hand_em' => 'only when the machine is down',
     's10_qr_ref_em' => 'not needed once the bank API is on',
+    'abv_tip' => 'ABV — your average bill at this counter today (sales ÷ bills)',
+    'clear_all' => 'Clear all',
 ];
