@@ -34,7 +34,7 @@
                                 <td>{{ $r->storefront?->code }}</td>
                                 <td>{{ $r->customer?->nameWithPoint() }}</td>
                                 <td>{{ $r->note }}</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) ($r->quotation?->total ?? 0), 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format(($r->quotation?->total ?? 0), 2) }}</td>
                                 <td>{{ $r->quotation ? __('sales::quotation.status.'.$r->quotation->effectiveStatus()) : '' }}</td>
                                 <td class="whitespace-nowrap">{{ $r->created_at?->format('d M Y H:i') }}</td>
                             </tr>

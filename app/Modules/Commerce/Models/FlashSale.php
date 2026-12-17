@@ -96,8 +96,8 @@ class FlashSale extends Model implements ShowsItselfForSigning
             'rows' => $this->lines->map(fn (FlashSaleLine $l) => [
                 'product' => (string) ($l->product?->name_en ?? '#'.$l->product_id),
                 'price' => Money::format((string) $l->price),
-                'cap' => $l->units_cap === null ? '—' : (string) (float) $l->units_cap,
-                'per_buyer' => $l->per_buyer === null ? '—' : (string) (float) $l->per_buyer,
+                'cap' => $l->units_cap === null ? '—' : Money::quantity($l->units_cap, 4),
+                'per_buyer' => $l->per_buyer === null ? '—' : Money::quantity($l->per_buyer, 4),
             ])->values()->all(),
         ];
     }

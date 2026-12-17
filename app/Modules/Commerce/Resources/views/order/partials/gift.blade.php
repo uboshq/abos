@@ -6,7 +6,7 @@
         @foreach ($giftRows as $g)
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <p>
-                    {{ $g->card?->code }} · {{ __('pos::gift.kind.'.($g->card?->kind ?? 'gift')) }} · <span class="tabular-nums">{{ number_format((float) $g->amount, 2) }}</span>
+                    {{ $g->card?->code }} · {{ __('pos::gift.kind.'.($g->card?->kind ?? 'gift')) }} · <span class="tabular-nums">{{ \App\Core\Support\Money::format($g->amount, 2) }}</span>
                     @if ($g->restore_move_id) · {{ __('commerce::payment.gift_restored') }}@endif
                 </p>
                 @if ($g->restore_move_id === null && $order->status->value === 'cancelled' && (auth()->user()?->can('commerce.payment.refund') ?? false))

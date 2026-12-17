@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Payments;
 
 use App\Modules\Commerce\Models\OnlinePayment;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\PaymentGateway;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -32,7 +33,7 @@ final class Bkash implements Gateway
             'mode' => '0011',
             'payerReference' => mb_substr((string) ($buyer['phone'] ?? $payment->tran_id), 0, 255),
             'callbackURL' => $urls['success'],
-            'amount' => number_format((float) $payment->amount, 2, '.', ''),
+            'amount' => Money::round($payment->amount, 2),
             'currency' => 'BDT',
             'intent' => 'sale',
             'merchantInvoiceNumber' => $payment->tran_id,
@@ -82,7 +83,7 @@ final class Bkash implements Gateway
         $answer = $this->call($account, '/tokenized/checkout/payment/refund', [
             'paymentID' => (string) $payment->session_ref,
             'trxID' => (string) $payment->gateway_ref,
-            'amount' => number_format((float) $amount, 2, '.', ''),
+            'amount' => Money::round($amount, 2),
             'sku' => 'order',
             'reason' => mb_substr($reason, 0, 255),
         ], false);

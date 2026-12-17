@@ -18,7 +18,7 @@
                 @endforeach
                 @foreach ($returnRoom as $productId => $max)
                     <x-ui.field name="qty[{{ $productId }}]" error-key="qty.{{ $productId }}" type="number" min="0" :max="$max" step="1"
-                                :label="($so?->lines->firstWhere('product_id', $productId)?->product?->name_en ?? '#'.$productId).' · '.__('commerce::return.up_to', ['qty' => (float) $max])" />
+                                :label="($so?->lines->firstWhere('product_id', $productId)?->product?->name_en ?? '#'.$productId).' · '.__('commerce::return.up_to', ['qty' => \App\Core\Support\Money::quantity($max, 4)])" />
                 @endforeach
                 <x-ui.field name="reason" :label="__('commerce::return.reason')" required maxlength="500" />
                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::return.ask') }}</x-ui.button>

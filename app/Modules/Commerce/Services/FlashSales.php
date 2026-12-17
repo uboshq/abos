@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Support\Money;
 use App\Core\Support\CompanyContext;
 use App\Models\Approval;
 use App\Modules\Commerce\Models\FlashSale;
@@ -98,7 +99,7 @@ final class FlashSales
             if ($base === null || bccomp((string) $l['price'], '0', 4) <= 0 || bccomp((string) $l['price'], $base, 4) >= 0) {
                 throw ValidationException::withMessages(['lines' => __('commerce::flash.refuse.price', [
                     'product' => $products->firstWhere('id', $l['product_id'])?->name_en ?? '#'.$l['product_id'],
-                    'base' => $base === null ? '—' : number_format((float) $base, 2),
+                    'base' => $base === null ? '—' : Money::format($base, 2),
                 ])]);
             }
         }
@@ -206,7 +207,7 @@ final class FlashSales
                 ->selectRaw('COALESCE(SUM(qty), 0) as s')->value('s');
 
             if (bccomp(bcadd($had, $qty, 4), (string) $line->per_buyer, 4) > 0) {
-                throw ValidationException::withMessages(['lines' => __('commerce::flash.refuse.per_buyer', ['max' => (float) $line->per_buyer])]);
+                throw ValidationException::withMessages(['lines' => __('commerce::flash.refuse.per_buyer', ['max' => Money::quantity($line->per_buyer, 4)])]);
             }
         }
 

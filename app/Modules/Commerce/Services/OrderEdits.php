@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SmsOutboxService;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OrderGiftCard;
@@ -60,7 +61,7 @@ final class OrderEdits
                 $shop = Storefront::query()->withTrashed()->find($order->storefront_id);
                 $no = (string) SalesOrder::query()->whereKey($order->sales_order_id)->value('document_no');
                 DB::afterCommit(fn () => $this->sms->queue((string) $order->ship_phone,
-                    __('commerce::order_edit.sms', ['shop' => $shop?->name() ?? '', 'no' => $no, 'due' => number_format((float) app(OnlinePayments::class)->due($order->fresh()), 2)]),
+                    __('commerce::order_edit.sms', ['shop' => $shop?->name() ?? '', 'no' => $no, 'due' => Money::format(app(OnlinePayments::class)->due($order->fresh()), 2)]),
                     'commerce_order_edited', $order->id));
             }
 

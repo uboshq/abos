@@ -57,7 +57,7 @@
                     </tbody>
                     <tfoot>
                         {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ; বিলে প্রথম বিলের "ভাড়া" ঘরে বসে --}}
-                        @if ((float) $order->delivery_charge > 0)
+                        @if (bccomp(\App\Core\Support\Money::of($order->delivery_charge), '0', 4) > 0)
                             <tr>
                                 <th scope="row" colspan="3" class="py-2 text-end font-normal">{{ __('commerce::checkout.delivery_charge') }}</th>
                                 <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $order->delivery_charge) }}</td>
@@ -129,7 +129,7 @@
                     @if ($order->shown_currency)
                         {{-- ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকায়) --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.shown_currency') }}</dt>
-                        <dd class="col-span-2">{{ $order->shown_currency }} · 1 = {{ rtrim(rtrim(number_format((float) $order->shown_rate, 6, '.', ''), '0'), '.') }} {{ $order->storefront?->currency }}</dd>
+                        <dd class="col-span-2">{{ $order->shown_currency }} · 1 = {{ rtrim(rtrim(\App\Core\Support\Money::round($order->shown_rate, 6), '0'), '.') }} {{ $order->storefront?->currency }}</dd>
                     @endif
                     @include('commerce::order.partials.gift-note')
                     @if (! empty($order->tags))
@@ -170,7 +170,7 @@
                         <ul class="divide-y divide-(--color-border)">
                             @foreach ($payments as $p)
                                 <li class="py-1">
-                                    {{ __('commerce::payment.gateway.'.$p->gateway) }} · <span class="tabular-nums">{{ number_format((float) $p->amount, 2) }}</span>
+                                    {{ __('commerce::payment.gateway.'.$p->gateway) }} · <span class="tabular-nums">{{ \App\Core\Support\Money::format($p->amount, 2) }}</span>
                                     · {{ __('commerce::payment.status.'.$p->status->value) }}
                                     @if ($p->gateway_ref) · <span class="font-mono text-xs">{{ $p->gateway_ref }}</span>@endif
                                     @if ($p->receipt_voucher_id)
@@ -184,12 +184,12 @@
                                     @if ($p->failed_reason)
                                         <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>
                                     @endif
-                                    @if ((float) $p->refunded_amount > 0)
-                                        <span class="block text-xs">{{ __('commerce::payment.refunded_so_far', ['amount' => number_format((float) $p->refunded_amount, 2), 'ref' => $p->refund_ref]) }}</span>
+                                    @if (bccomp(\App\Core\Support\Money::of($p->refunded_amount), '0', 4) > 0)
+                                        <span class="block text-xs">{{ __('commerce::payment.refunded_so_far', ['amount' => \App\Core\Support\Money::format($p->refunded_amount, 2), 'ref' => $p->refund_ref]) }}</span>
                                     @endif
                                     @foreach ($p->refunds->whereIn('status', ['pending', 'awaiting_ref']) as $r)
                                         <span class="block text-xs text-(--color-badge-warning-ink)">
-                                            {{ $r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => number_format((float) $r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => number_format((float) $r->amount, 2)]) }}
+                                            {{ $r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) }}
                                         </span>
                                         @if ($r->status === 'awaiting_ref' && $canRefund)
                                             <form method="POST" action="{{ route('commerce.refund.ref', $r) }}" class="mt-1 flex flex-wrap items-end gap-2">
@@ -203,7 +203,7 @@
                                         <form method="POST" action="{{ route('commerce.payment.refund', $p) }}" class="mt-2 grid gap-2 sm:grid-cols-2">
                                             @csrf
                                             <x-ui.field name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" :label="__('commerce::payment.refund_amount')"
-                                                        :value="number_format((float) $p->amount - (float) $p->refunded_amount, 2, '.', '')" required />
+                                                        :value="\App\Core\Support\Money::round(bcsub(\App\Core\Support\Money::of($p->amount), \App\Core\Support\Money::of($p->refunded_amount), 4), 2)" required />
                                             <x-ui.field name="reason" :label="__('commerce::payment.refund_reason')" required maxlength="255" />
                                             <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" :hint="__('commerce::payment.refund_ref_hint')" maxlength="120" />
                                             <div class="flex items-end">

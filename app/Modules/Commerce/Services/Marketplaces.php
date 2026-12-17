@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\MarketplaceLink;
 use App\Modules\Commerce\Models\MarketplaceOrder;
 use App\Modules\Commerce\Models\OnlineOrder;
@@ -241,7 +242,7 @@ final class Marketplaces
         foreach ($products as $p) {
             $line = $shelf[$p->id] ?? null;
             $open = $line !== null && $line->price !== null && in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW, ShelfState::SOLD_OUT, ShelfState::SOLD_OUT_HIDDEN], true);
-            $rows[] = ['sku' => (string) $p->code, 'qty' => $open ? max(0, (int) floor((float) $line->sellable)) : 0, 'price' => $open ? number_format((float) $line->shownPrice(), 2, '.', '') : null];
+            $rows[] = ['sku' => (string) $p->code, 'qty' => $open ? max(0, (int) bcadd(Money::of($line->sellable), '0', 0)) : 0, 'price' => $open ? Money::round($line->shownPrice(), 2) : null];
         }
 
         $sent = match ($link->kind) {

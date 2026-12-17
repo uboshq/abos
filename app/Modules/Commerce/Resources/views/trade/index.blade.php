@@ -34,7 +34,7 @@
                                 <td>{{ $m->name }}</td>
                                 <td class="tabular-nums">{{ $m->phone }}</td>
                                 <td>{{ __('commerce::trade.role.'.$m->role) }}</td>
-                                <td class="text-right tabular-nums">{{ $m->order_limit === null ? __('commerce::trade.no_limit') : number_format((float) $m->order_limit, 2) }}</td>
+                                <td class="text-right tabular-nums">{{ $m->order_limit === null ? __('commerce::trade.no_limit') : \App\Core\Support\Money::format($m->order_limit, 2) }}</td>
                                 <td>{{ $m->is_active ? __('commerce::trade.active') : __('commerce::trade.stopped_state') }}</td>
                                 @if ($canManage)
                                     <td><a href="{{ route('commerce.trade.index', ['edit' => $m->id]) }}" class="underline">{{ __('commerce::trade.edit') }}</a></td>

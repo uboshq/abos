@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlineReturn;
@@ -57,7 +58,7 @@ final class ReturnController extends Controller implements HasMiddleware
             // ⓘ কেবল মানা অনুরোধে লাগে — মাল নেওয়ার সময় কোন বিলে বাঁধা
             'bills' => $rows->getCollection()->filter(fn (OnlineReturn $r) => $r->status === OnlineReturn::APPROVED && $r->order !== null)
                 ->mapWithKeys(fn (OnlineReturn $r) => [$r->id => $this->returns->billsOf($r->order)
-                    ->mapWithKeys(fn ($b) => [$b->id => $b->document_no.' · '.number_format((float) $b->total, 2)])->all()])->all(),
+                    ->mapWithKeys(fn ($b) => [$b->id => $b->document_no.' · '.Money::format($b->total, 2)])->all()])->all(),
         ]);
     }
 
@@ -108,7 +109,7 @@ final class ReturnController extends Controller implements HasMiddleware
         $data = $request->validate(['refund_ref' => ['nullable', 'string', 'max:120']]);
         $refund = $this->returns->refund($return, $data['refund_ref'] ?? null);
 
-        return back()->with('saved', __('commerce::return.refunded', ['amount' => number_format((float) $refund->amount, 2)]));
+        return back()->with('saved', __('commerce::return.refunded', ['amount' => Money::format($refund->amount, 2)]));
     }
 
     /**

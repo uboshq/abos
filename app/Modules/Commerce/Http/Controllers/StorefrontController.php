@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Contracts\ConsentRecorder;
+use App\Core\Support\PlainNumber;
+use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\BuyerAddress;
@@ -713,7 +715,7 @@ final class StorefrontController extends Controller
         $row = app(OrderGiftCards::class)->apply($order, (string) $data['gift_card']['code'], $data['gift_card']['amount'] ?? null);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)
-            ->with('saved', __('commerce::payment.gift_paid', ['amount' => number_format((float) $row->amount, 2)]));
+            ->with('saved', __('commerce::payment.gift_paid', ['amount' => Money::format($row->amount, 2)]));
     }
 
     /**
@@ -832,7 +834,7 @@ final class StorefrontController extends Controller
     private function finding(Request $request): array
     {
         $text = fn (string $key) => is_string($v = $request->query($key)) && trim($v) !== '' ? mb_substr(trim($v), 0, 80) : null;
-        $money = fn (string $key) => is_string($v = $request->query($key)) && is_numeric($v) && (float) $v >= 0 ? (string) $v : null;
+        $money = fn (string $key) => is_string($v = $request->query($key)) && ($n = PlainNumber::from($v)) !== null && ! str_starts_with($n, '-') ? $n : null;
         $sort = $request->query('sort');
 
         return [
@@ -883,7 +885,7 @@ final class StorefrontController extends Controller
         });
 
         if ($find['sort'] === 'price_high') {
-            return collect($out)->sortByDesc(fn (array $l) => (float) $l['price'])->values()->all();
+            return collect($out)->sort(fn (array $a, array $b) => bccomp(Money::of($b['price']), Money::of($a['price']), 4))->values()->all();
         }
 
         return array_values($out);

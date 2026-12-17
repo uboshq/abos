@@ -48,7 +48,7 @@
                                 <td class="text-right tabular-nums">{{ $r[$v]['visitors'] }}</td>
                                 <td class="text-right tabular-nums">{{ $r[$v]['orders'] }}</td>
                                 <td class="text-right tabular-nums">{{ $r[$v]['rate'] }}%</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) $r[$v]['revenue'], 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($r[$v]['revenue'], 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

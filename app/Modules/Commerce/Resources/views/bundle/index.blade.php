@@ -29,7 +29,7 @@
                             <tr>
                                 <td>{{ $b->name_en }}@if ($b->name_bn)<br><span class="text-xs text-(--color-ink-muted)">{{ $b->name_bn }}</span>@endif</td>
                                 <td>{{ $b->storefront?->code }}</td>
-                                <td>{{ $b->items->map(fn ($i) => ($i->product?->code ?? '#'.$i->product_id).' × '.rtrim(rtrim(number_format((float) $i->qty, 4, '.', ''), '0'), '.'))->implode(' + ') }}</td>
+                                <td>{{ $b->items->map(fn ($i) => ($i->product?->code ?? '#'.$i->product_id).' × '.rtrim(rtrim(\App\Core\Support\Money::round($i->qty, 4), '0'), '.'))->implode(' + ') }}</td>
                                 <td>{{ $b->is_active ? __('commerce::bundle.on') : __('commerce::bundle.off') }}</td>
                                 @if ($canManage)
                                     <td><a href="{{ route('commerce.bundle.index', ['edit' => $b->id]) }}" class="underline">{{ __('commerce::bundle.edit') }}</a></td>
@@ -56,7 +56,7 @@
                     <label class="block space-y-1 text-sm">
                         <span class="font-medium">{{ __('commerce::bundle.col.items') }}</span>
                         <textarea name="items" rows="5" maxlength="2000" spellcheck="false" aria-describedby="items-hint" required
-                                  class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('items', $editing?->items->map(fn ($i) => $i->product?->code.' '.rtrim(rtrim(number_format((float) $i->qty, 4, '.', ''), '0'), '.'))->implode("\n")) }}</textarea>
+                                  class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('items', $editing?->items->map(fn ($i) => $i->product?->code.' '.rtrim(rtrim(\App\Core\Support\Money::round($i->qty, 4), '0'), '.'))->implode("\n")) }}</textarea>
                         <span id="items-hint" class="block text-xs text-(--color-ink-muted)">{{ __('commerce::bundle.field.items_hint', ['max' => \App\Modules\Commerce\Models\Bundle::MAX_ITEMS]) }}</span>
                         @error('items')<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror
                     </label>

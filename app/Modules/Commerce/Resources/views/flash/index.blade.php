@@ -37,7 +37,7 @@
                                 <td class="whitespace-nowrap tabular-nums">{{ $s->starts_at->format('d M H:i') }} – {{ $s->ends_at->format('d M H:i') }}</td>
                                 <td class="text-xs">
                                     @foreach ($s->lines as $l)
-                                        <span class="block">{{ $l->product?->name_en ?? '#'.$l->product_id }} · {{ number_format((float) $l->price, 2) }} · {{ __('commerce::flash.sold', ['sold' => (float) $l->units_sold, 'cap' => $l->units_cap === null ? '∞' : (float) $l->units_cap]) }}</span>
+                                        <span class="block">{{ $l->product?->name_en ?? '#'.$l->product_id }} · {{ \App\Core\Support\Money::format($l->price, 2) }} · {{ __('commerce::flash.sold', ['sold' => \App\Core\Support\Money::quantity($l->units_sold, 4), 'cap' => $l->units_cap === null ? '∞' : \App\Core\Support\Money::quantity($l->units_cap, 4)]) }}</span>
                                     @endforeach
                                 </td>
                                 <td>{{ __('commerce::flash.phase.'.$s->phase()) }}</td>

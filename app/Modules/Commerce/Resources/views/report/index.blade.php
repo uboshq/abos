@@ -30,7 +30,7 @@
                 </div>
                 <div>
                     <dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.today_gross') }}</dt>
-                    <dd class="text-2xl font-semibold tabular-nums">{{ number_format((float) $live['today_gross'], 2) }}</dd>
+                    <dd class="text-2xl font-semibold tabular-nums">{{ \App\Core\Support\Money::format($live['today_gross'], 2) }}</dd>
                 </div>
             </dl>
             @if ($live['latest'] === [])
@@ -56,7 +56,7 @@
                                 <td>{{ $o->shop }}</td>
                                 <td>{{ __('commerce::report.source_name.'.($o->source ?? $o->channel)) }}</td>
                                 <td>{{ __('commerce::report.pay_name.'.$o->pay_mode) }}</td>
-                                <td class="text-right tabular-nums">{{ number_format((float) $o->total, 2) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($o->total, 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -68,8 +68,8 @@
         <section data-boxed aria-label="{{ __('commerce::report.title') }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <dl class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
                 <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.orders') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ $sum['orders'] }}</dd></div>
-                <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.gross') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ number_format((float) $sum['gross'], 2) }}</dd></div>
-                <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.aov') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ number_format((float) $sum['aov'], 2) }}</dd></div>
+                <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.gross') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ \App\Core\Support\Money::format($sum['gross'], 2) }}</dd></div>
+                <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.aov') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ \App\Core\Support\Money::format($sum['aov'], 2) }}</dd></div>
                 <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.cancelled') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ $sum['cancelled'] }} ({{ $sum['cancel_rate'] }}%)</dd></div>
                 <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.visitors') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ $sum['visitors'] }}</dd></div>
                 <div><dt class="text-sm text-(--color-ink-muted)">{{ __('commerce::report.conversion') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ $sum['conversion'] === null ? '—' : $sum['conversion'].'%' }}</dd></div>
@@ -89,7 +89,7 @@
                                     <tr>
                                         <th scope="row" class="text-left font-normal">{{ $names ? __('commerce::report.'.$names.'.'.$row->k) : $row->k }}</th>
                                         <td class="text-right tabular-nums">{{ $row->n }}</td>
-                                        <td class="text-right tabular-nums">{{ number_format((float) $row->v, 2) }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row->v, 2) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -117,8 +117,8 @@
                             @foreach ($sum['top'] as $p)
                                 <tr>
                                     <td>{{ $p->name }} <span class="text-xs text-(--color-ink-muted)">{{ $p->code }}</span></td>
-                                    <td class="text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $p->qty, 4, '.', ''), '0'), '.') }}</td>
-                                    <td class="text-right tabular-nums">{{ number_format((float) $p->v, 2) }}</td>
+                                    <td class="text-right tabular-nums">{{ rtrim(rtrim(\App\Core\Support\Money::round($p->qty, 4), '0'), '.') }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($p->v, 2) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -133,7 +133,7 @@
                     @endforeach
                 </dl>
                 <h2 class="mt-4 text-base font-semibold">{{ __('commerce::report.reviews') }}</h2>
-                <p class="mt-1 text-sm">{{ (int) ($sum['reviews']->n ?? 0) > 0 ? __('commerce::report.reviews_avg', ['a' => number_format((float) $sum['reviews']->a, 1), 'n' => (int) $sum['reviews']->n]) : '—' }}</p>
+                <p class="mt-1 text-sm">{{ (int) ($sum['reviews']->n ?? 0) > 0 ? __('commerce::report.reviews_avg', ['a' => \App\Core\Support\Money::format($sum['reviews']->a, 1), 'n' => (int) $sum['reviews']->n]) : '—' }}</p>
             </section>
         </div>
     </div>

@@ -34,7 +34,7 @@
                                     @endif
                                 </td>
                                 <td>{{ __('commerce::referral.status.'.$r->status) }}@if ($r->reason) · {{ __('commerce::referral.reason.'.$r->reason) }}@endif</td>
-                                <td class="text-end tabular-nums">{{ $r->amount !== null ? number_format((float) $r->amount, 2) : '—' }}</td>
+                                <td class="text-end tabular-nums">{{ $r->amount !== null ? \App\Core\Support\Money::format($r->amount, 2) : '—' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

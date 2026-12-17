@@ -15,9 +15,9 @@
                     · <span class="font-medium">{{ __('commerce::shipment.status.'.$s->status->value) }}</span>
                 </p>
                 <p class="text-xs text-(--color-ink-muted) tabular-nums">
-                    {{ __('commerce::shipment.cod') }}: {{ number_format((float) $s->cod_amount, 2) }}
-                    @if ((float) $s->collected > 0) · {{ __('commerce::shipment.collected') }}: {{ number_format((float) $s->collected, 2) }}@endif
-                    @if ($s->courier_fee !== null) · {{ __('commerce::shipment.fee') }}: {{ number_format((float) $s->courier_fee, 2) }}@endif
+                    {{ __('commerce::shipment.cod') }}: {{ \App\Core\Support\Money::format($s->cod_amount, 2) }}
+                    @if (bccomp(\App\Core\Support\Money::of($s->collected), '0', 4) > 0) · {{ __('commerce::shipment.collected') }}: {{ \App\Core\Support\Money::format($s->collected, 2) }}@endif
+                    @if ($s->courier_fee !== null) · {{ __('commerce::shipment.fee') }}: {{ \App\Core\Support\Money::format($s->courier_fee, 2) }}@endif
                     @if ($s->checked_at) · {{ __('commerce::shipment.checked_at', ['at' => $s->checked_at->format('d M H:i')]) }}@endif
                 </p>
                 @if ($s->books_note)
@@ -32,14 +32,14 @@
                                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::shipment.check') }}</x-ui.button>
                             </form>
                         @endunless
-                        @if ($s->cod_voucher_id === null && (float) $s->collected > 0)
+                        @if ($s->cod_voucher_id === null && bccomp(\App\Core\Support\Money::of($s->collected), '0', 4) > 0)
                             <form method="POST" action="{{ route('commerce.shipment.book_cod', $s) }}">
                                 @csrf
                                 <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.book') }}</x-ui.button>
                             </form>
                         @endif
                     </div>
-                    @if ($s->status->value === 'partial' && (float) $s->collected <= 0)
+                    @if ($s->status->value === 'partial' && bccomp(\App\Core\Support\Money::of($s->collected), '0', 4) <= 0)
                         <form method="POST" action="{{ route('commerce.shipment.collected', $s) }}" class="space-y-2">
                             @csrf
                             <x-ui.field name="collected" type="number" step="0.01" min="0.01" :max="$s->cod_amount" inputmode="decimal"
@@ -69,7 +69,7 @@
                                  :options="$couriers->mapWithKeys(fn ($c) => [$c->id => __('commerce::shipment.courier.'.$c->courier).($c->sandbox ? ' · '.__('commerce::payment.sandbox') : '')])->all()"
                                  :selected="$guessedZone?->courier ? $couriers->firstWhere('courier', $guessedZone->courier)?->id : null" />
                     <x-ui.select name="zone_id" :label="__('commerce::shipment.zone_label')" placeholder="—"
-                                 :options="$zones->mapWithKeys(fn ($z) => [$z->id => $z->name.' · '.number_format((float) $z->charge, 2)])->all()" :selected="$guessedZone?->id" />
+                                 :options="$zones->mapWithKeys(fn ($z) => [$z->id => $z->name.' · '.\App\Core\Support\Money::format($z->charge, 2)])->all()" :selected="$guessedZone?->id" />
                     <x-ui.field name="weight_grams" type="number" min="1" max="100000" :label="__('commerce::shipment.weight')" value="500" required />
                     <x-ui.field name="note" :label="__('commerce::shipment.note')" maxlength="200" />
                     <p class="text-xs text-(--color-ink-muted)">{{ $order->pay_mode === 'cod' ? __('commerce::shipment.cod_from_due') : __('commerce::shipment.prepaid_no_cod') }}</p>

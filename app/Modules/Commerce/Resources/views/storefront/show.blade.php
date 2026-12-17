@@ -112,7 +112,7 @@
             {{-- ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতা: পাইকারি দাম আর সর্বনিম্ন অর্ডার --}}
             @if ($trade)
                 <p class="mb-3 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-sm text-(--color-badge-info-ink)">
-                    {{ __('commerce::checkout.trade_badge') }}@if ((float) $shop->trade_min_order > 0) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.number_format((float) $shop->trade_min_order, 2)]) }}@endif
+                    {{ __('commerce::checkout.trade_badge') }}@if (bccomp(\App\Core\Support\Money::of($shop->trade_min_order), '0', 4) === 1) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->trade_min_order, 2)]) }}@endif
                 </p>
             @endif
             @if ($lines === [])
@@ -123,7 +123,7 @@
                 @php($wished = $wished ?? [])
                 {{-- ⭐ D6 A/B — পরীক্ষার রূপে ক্রম; না থাকলে আগের মতো সুপারিশ আগে --}}
                 @php($lines = match ($abSort ?? 'picks') {
-                    'price_low' => collect($lines)->sortBy(fn ($l) => (float) $l['price'])->values()->all(),
+                    'price_low' => collect($lines)->sort(fn ($a, $b) => bccomp(\App\Core\Support\Money::of($a['price']), \App\Core\Support\Money::of($b['price']), 4))->values()->all(),
                     'price_high' => $lines,
                     'name' => collect($lines)->sortBy(fn ($l) => mb_strtolower((string) $l['product']->name_en))->values()->all(),
                     'newest' => collect($lines)->sortByDesc(fn ($l) => (int) $l['product']->id)->values()->all(),
@@ -141,14 +141,14 @@
                                     <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-xs underline">{{ __('commerce::review.line', ['avg' => number_format($ratings[$product->id]['avg'], 1), 'n' => $ratings[$product->id]['count']]) }}</a>
                                 @endif
                                 <p class="text-sm tabular-nums text-(--color-ink-muted)">
-                                    {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
+                                    {{ $shop->currency }} {{ \App\Core\Support\Money::format($line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
                                     {{-- ⭐ D6 — ক্রেতার বাছা মুদ্রায় আন্দাজ --}}
                                     @if ($cur ?? null)
                                         <span class="text-xs">(≈ {{ $cur->code }} {{ app(\App\Modules\Commerce\Services\ShopCurrencies::class)->show((string) $line['price'], $cur) }})</span>
                                     @endif
                                     {{-- ⭐ D5চ — ফ্ল্যাশ সেল: কখন শেষ, কতটা বাকি (দাম সার্ভারের তাকে) --}}
                                     @if ($line['flash'] ?? null)
-                                        · <span class="font-medium text-(--color-badge-danger-ink)">{{ __('commerce::flash.badge', ['until' => $line['flash']->sale?->ends_at?->format('d M H:i')]) }}@if ($line['flash']->left() !== null) · {{ __('commerce::flash.left', ['n' => (float) $line['flash']->left()]) }}@endif</span>
+                                        · <span class="font-medium text-(--color-badge-danger-ink)">{{ __('commerce::flash.badge', ['until' => $line['flash']->sale?->ends_at?->format('d M H:i')]) }}@if ($line['flash']->left() !== null) · {{ __('commerce::flash.left', ['n' => \App\Core\Support\Money::quantity($line['flash']->left(), 4)]) }}@endif</span>
                                     @endif
                                     @if ($line['state']->value === 'low')
                                         · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
@@ -206,8 +206,8 @@
                         <li class="flex items-center justify-between gap-3 py-2">
                             <div class="min-w-0">
                                 <p class="font-medium">{{ $kit['bundle']->name() }}</p>
-                                <p class="text-xs text-(--color-ink-muted)">{{ $kit['bundle']->items->map(fn ($i) => (app()->getLocale() === 'bn' && filled($i->product?->name_bn) ? $i->product->name_bn : $i->product?->name_en).' × '.rtrim(rtrim(number_format((float) $i->qty, 4, '.', ''), '0'), '.'))->implode(' + ') }}</p>
-                                <p class="text-sm tabular-nums text-(--color-ink-muted)">{{ $shop->currency }} {{ number_format((float) $kit['price'], 2) }}
+                                <p class="text-xs text-(--color-ink-muted)">{{ $kit['bundle']->items->map(fn ($i) => (app()->getLocale() === 'bn' && filled($i->product?->name_bn) ? $i->product->name_bn : $i->product?->name_en).' × '.rtrim(rtrim(\App\Core\Support\Money::round($i->qty, 4), '0'), '.'))->implode(' + ') }}</p>
+                                <p class="text-sm tabular-nums text-(--color-ink-muted)">{{ $shop->currency }} {{ \App\Core\Support\Money::format($kit['price'], 2) }}
                                     @unless ($kit['buyable']) · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>@endunless</p>
                             </div>
                             @if ($kit['buyable'])
@@ -257,7 +257,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" :value="$savedAddress?->address" maxlength="500" autocomplete="street-address" />
                     <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
-                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.number_format((float) $z->charge, 2))->implode(' · ')])" />
+                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.\App\Core\Support\Money::format($z->charge, 2))->implode(' · ')])" />
                 </div>
                 @if ($trade)
                     <div class="grid gap-3 sm:grid-cols-2">

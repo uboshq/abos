@@ -75,7 +75,7 @@ final class OnlineOrdersComeOutAsACsvTest extends TestCase
         $this->assertSame('WEBEX', $row['shop']);
         $this->assertStringStartsWith("'=", $row['ship_area'], 'সূত্র নয়');
         $this->assertSame('1', $row['lines']);
-        $this->assertSame(number_format((float) $now->salesOrder?->total, 2, '.', ''), $row['total']);
+        $this->assertSame(\App\Core\Support\Money::round($now->salesOrder?->total, 2), $row['total']);
 
         // ⛔ চাবি ছাড়া নয়
         $this->actingAs(User::factory()->create())->get(route('commerce.order.export.csv'))->assertForbidden();

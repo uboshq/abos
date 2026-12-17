@@ -17,7 +17,7 @@
         @forelse ($items as $item)
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-2">
                 <p class="min-w-0 flex-1 truncate font-medium">{{ app()->getLocale() === 'bn' && filled($item['product']->name_bn) ? $item['product']->name_bn : $item['product']->name_en }}</p>
-                <p class="tabular-nums">@if ($item['price'] !== null){{ $shop->currency }} {{ number_format((float) $item['price'], 2) }}@else — @endif</p>
+                <p class="tabular-nums">@if ($item['price'] !== null){{ $shop->currency }} {{ \App\Core\Support\Money::format($item['price'], 2) }}@else — @endif</p>
                 <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::saved.state.'.$item['state']->value) }}</p>
                 {{-- ⭐ গ্যাপ ১৪ — কতটা উপহার এসেছে (কে দিলেন নয়) --}}
                 @if (isset($given[(int) $item['product']->id]))

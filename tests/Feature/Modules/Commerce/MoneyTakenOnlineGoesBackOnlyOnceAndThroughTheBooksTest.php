@@ -155,7 +155,7 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
     public function test_the_gateway_report_is_matched_and_raised_as_one_settlement_paper(): void
     {
         [, $payment] = $this->paid('bkash');
-        $amount = number_format((float) $payment->amount, 2, '.', '');
+        $amount = \App\Core\Support\Money::round($payment->amount, 2);
 
         $this->get(route('commerce.payment.index'))->assertOk()->assertSee('G-bkash');
 

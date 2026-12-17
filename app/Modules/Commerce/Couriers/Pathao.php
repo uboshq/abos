@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Couriers;
 
 use App\Modules\Commerce\Models\CourierAccount;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Support\ShipmentStatus;
@@ -59,7 +60,7 @@ final class Pathao implements Courier
             'item_type' => 2,
             'item_quantity' => max(1, $parcel['items']),
             'item_weight' => max(0.5, round($parcel['weight_grams'] / 1000, 1)),
-            'amount_to_collect' => (int) round((float) $parcel['cod']),
+            'amount_to_collect' => (int) Money::round($parcel['cod'], 0),
             'special_instruction' => mb_substr((string) ($parcel['note'] ?? ''), 0, 200),
         ];
 

@@ -38,9 +38,9 @@
                             <tr>
                                 <td class="py-1">{{ __('commerce::payment.gateway.'.$t->gateway) }}</td>
                                 <td class="py-1 text-end">{{ $t->n }}</td>
-                                <td class="py-1 text-end">{{ number_format((float) $t->taken, 2) }}</td>
-                                <td class="py-1 text-end">{{ number_format((float) $t->back, 2) }}</td>
-                                <td class="py-1 text-end font-medium">{{ number_format((float) $t->taken - (float) $t->back, 2) }}</td>
+                                <td class="py-1 text-end">{{ \App\Core\Support\Money::format($t->taken, 2) }}</td>
+                                <td class="py-1 text-end">{{ \App\Core\Support\Money::format($t->back, 2) }}</td>
+                                <td class="py-1 text-end font-medium">{{ \App\Core\Support\Money::format(bcsub(\App\Core\Support\Money::of($t->taken), \App\Core\Support\Money::of($t->back), 4), 2) }}</td>
                                 <td class="py-1 text-end">{{ $t->not_booked }}</td>
                             </tr>
                         @endforeach
@@ -77,8 +77,8 @@
                                 </td>
                                 <td class="py-1">{{ __('commerce::payment.gateway.'.$p->gateway) }}</td>
                                 <td class="py-1 font-mono text-xs">{{ $p->gateway_ref ?? $p->tran_id }}</td>
-                                <td class="py-1 text-end tabular-nums">{{ number_format((float) $p->amount, 2) }}</td>
-                                <td class="py-1 text-end tabular-nums">{{ (float) $p->refunded_amount > 0 ? number_format((float) $p->refunded_amount, 2) : '' }}</td>
+                                <td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($p->amount, 2) }}</td>
+                                <td class="py-1 text-end tabular-nums">{{ bccomp(\App\Core\Support\Money::of($p->refunded_amount), '0', 4) > 0 ? \App\Core\Support\Money::format($p->refunded_amount, 2) : '' }}</td>
                                 <td class="py-1">{{ __('commerce::payment.status.'.$p->status->value) }}</td>
                                 <td class="py-1">{{ $p->receipt_voucher_id ? __('commerce::payment.in_books') : ($p->failed_reason ?? '') }}</td>
                             </tr>
