@@ -72,7 +72,7 @@ final class TheTaxFreePageKeepsToItsDatesAndCompanyTest extends TestCase
     {
         $other = Company::query()->whereKeyNot($this->company->id)->firstOrFail();
         $bill = $this->bill('tourist', 'TRS-1');
-        DB::table('sales_invoices')->where('id', $bill->id)->update(['company_id' => $other->id]);
+        DB::table('sal_invoices')->where('id', $bill->id)->update(['company_id' => $other->id]);
 
         $this->assertNotListed($this->rows(), $bill);
     }
