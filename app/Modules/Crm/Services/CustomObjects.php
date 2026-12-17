@@ -127,8 +127,9 @@ final class CustomObjects
         $ownerId = ! empty($data['owner_user_id']) ? (int) $data['owner_user_id'] : null;
         $this->mustBe($ownerId === null || \App\Models\User::query()->whereKey($ownerId)->where('is_active', true)
             ->whereHas('companies', fn ($q) => $q->whereKey($object->company_id))->exists(), 'Give it to an active person of this company.');
+        /* ⛔ লিডও সারির শাখারই (১৯ ডিসেম্বর ২০২৬) — অন্য শাখার লিডে জোড়া নয় */
         $this->mustBe($leadId === null || Lead::query()->withoutGlobalScopes()->where('company_id', $object->company_id)
-            ->whereKey($leadId)->exists(), 'Pick a lead of this company.');
+            ->where('branch_id', $branchId)->whereKey($leadId)->exists(), 'Pick a lead of this branch.');
 
         return DB::transaction(function () use ($object, $branchId, $title, $customerId, $leadId, $data, $custom, $by, $record) {
             $record ??= new CustomRecord(['company_id' => $object->company_id, 'object_id' => $object->id, 'branch_id' => $branchId, 'created_by' => $by]);

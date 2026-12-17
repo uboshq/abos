@@ -35,6 +35,8 @@ return [
     'new_lead' => 'নতুন লিড',
     'all_statuses' => 'সব অবস্থা',
     'no_leads' => 'এখনো কোনো লিড নেই',
+    'lead_branch_wrong' => 'এই লিডের শাখা আপনার লেখার নাগালে নেই।',
+    'lead_place_other_branch' => 'জায়গাটা এই লিডের শাখার নয়, অন্য শাখার।',
     'lead_saved' => 'লিড সংরক্ষিত হয়েছে',
 
     'lead_status' => [

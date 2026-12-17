@@ -103,7 +103,8 @@ final class Events
 
             return CompanyContext::inBranch((int) $event->branch_id, function () use ($event, $name, $phone, $email) {
                 $owner = User::query()->findOrFail($event->owner_user_id);
-                $lead = $this->forms->openLeadFor((int) $event->company_id, $phone, $email) ?? $this->leads->create([
+                $lead = $this->forms->openLeadFor((int) $event->company_id, $phone, $email, null, (int) $event->branch_id) ?? $this->leads->create([
+                    'branch_id' => (int) $event->branch_id,
                     'name' => $name, 'contact_person' => $name, 'phone' => $phone, 'email' => $email,
                     'source' => 'web_form', 'owner_user_id' => (int) $owner->id,
                     'notes' => Str::limit($event->title, 1000, ''),

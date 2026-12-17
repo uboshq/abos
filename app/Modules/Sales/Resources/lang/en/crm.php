@@ -35,6 +35,8 @@ return [
     'new_lead' => 'New lead',
     'all_statuses' => 'All statuses',
     'no_leads' => 'No leads yet',
+    'lead_branch_wrong' => 'The branch for this lead is not one you can write in.',
+    'lead_place_other_branch' => 'The place belongs to another branch than this lead.',
     'lead_saved' => 'Lead saved',
 
     'lead_status' => [

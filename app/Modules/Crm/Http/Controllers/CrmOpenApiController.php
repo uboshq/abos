@@ -29,7 +29,7 @@ final class CrmOpenApiController extends Controller
     public function leads(Request $request): JsonResponse
     {
         return $this->list($request, Lead::query()->withoutGlobalScopes(),
-            ['id', 'public_id', 'document_no', 'name', 'contact_person', 'phone', 'email', 'source', 'status', 'owner_user_id', 'customer_id', 'created_at', 'updated_at']);
+            ['id', 'public_id', 'document_no', 'branch_id', 'name', 'contact_person', 'phone', 'email', 'source', 'status', 'owner_user_id', 'customer_id', 'created_at', 'updated_at']);
     }
 
     public function tickets(Request $request): JsonResponse

@@ -155,7 +155,8 @@ final class Bookings
             return CompanyContext::inBranch((int) $page->branch_id, function () use ($page, $slot, $name, $phone, $email, $data, $ipHash) {
                 $owner = User::query()->findOrFail($page->owner_user_id);
                 $note = trim((string) ($data['note'] ?? ''));
-                $lead = app(WebForms::class)->openLeadFor((int) $page->company_id, $phone, $email) ?? $this->leads->create([
+                $lead = app(WebForms::class)->openLeadFor((int) $page->company_id, $phone, $email, null, (int) $page->branch_id) ?? $this->leads->create([
+                    'branch_id' => (int) $page->branch_id,
                     'name' => $name,
                     'contact_person' => $name,
                     'phone' => $phone,

@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Services;
 
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
+use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
+use App\Models\Branch;
+use App\Models\Company;
 use App\Models\User;
+use App\Models\UserDataScope;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerService;
+use App\Modules\MasterData\Models\Location;
 use App\Modules\Sales\Events\LeadWritten;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Models\Opportunity;
@@ -81,9 +86,12 @@ final class LeadService
         /* ⓘ CRM-এর বণ্টনের নিয়ম চলে কেবল যখন ফর্মে কারো নাম দেওয়া হয়নি (NEXUS CrmLeadService) */
         $ownerNamed = filled($data['owner_user_id_given'] ?? null);
 
-        return DB::transaction(function () use ($data, $actor, $ownerNamed) {
+        $branchId = $this->branchFor($data, $actor);
+
+        return DB::transaction(function () use ($data, $actor, $ownerNamed, $branchId) {
             $lead = Lead::create([
                 ...$this->only($data),
+                'branch_id' => $branchId,
                 'document_no' => $this->numbers->next('LD'),
                 'status' => $data['status'] ?? Lead::NEW,
                 'created_by' => $actor->id,
@@ -151,6 +159,8 @@ final class LeadService
                 'phone' => $locked->phone,
                 ...$this->addressFields($locked->address),
                 'location_id' => $customerData['location_id'] ?? $locked->location_id,
+                /* ⛔ গ্রাহক লিডের শাখারই — শাখাপিছু আলাদা খাতা */
+                'branch_id' => $locked->branch_id,
                 'party_type_id' => $customerData['party_type_id'] ?? null,
                 'allow_duplicate' => (bool) ($customerData['allow_duplicate'] ?? false),
 
@@ -266,6 +276,37 @@ final class LeadService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    /**
+     * ⭐ নতুন লিডের শাখা (১৯ ডিসেম্বর ২০২৬): ডাকার সময় বলা শাখা (ওয়েব-ফর্ম, বুকিং, ইভেন্টের নিজের শাখা) → হেডারের শাখা →
+     * জায়গার শাখা → কোম্পানির মূল শাখা।
+     * ⛔ শাখাটা এই কোম্পানির আর লেখকের নাগালের হতে হবে; জায়গা অন্য শাখার হলে ফেরত (গ্রাহকের একই নিয়ম)।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function branchFor(array $data, User $actor): int
+    {
+        $companyId = (int) CompanyContext::id();
+        $placeBranch = ! empty($data['location_id'])
+            ? Location::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey((int) $data['location_id'])->value('branch_id') : null;
+        $branchId = (int) ($data['branch_id'] ?? CompanyContext::branchId() ?? $placeBranch
+            ?? Company::query()->find($companyId)?->defaultBranch()?->id ?? 0);
+
+        if (! Branch::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey($branchId)->exists()) {
+            throw ValidationException::withMessages(['branch_id' => __('sales::crm.lead_branch_wrong')]);
+        }
+        if (! array_key_exists('branch_id', $data)) {
+            $reach = app(DataScope::class)->idsFor($actor, UserDataScope::BRANCH);
+            if ($reach !== null && ! in_array($branchId, array_map('intval', $reach), true)) {
+                throw ValidationException::withMessages(['branch_id' => __('sales::crm.lead_branch_wrong')]);
+            }
+        }
+        if ($placeBranch !== null && (int) $placeBranch !== $branchId) {
+            throw ValidationException::withMessages(['location_id' => __('sales::crm.lead_place_other_branch')]);
+        }
+
+        return $branchId;
+    }
+
     private function only(array $data): array
     {
         return array_intersect_key($data, array_flip([

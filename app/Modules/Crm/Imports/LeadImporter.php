@@ -114,7 +114,11 @@ final class LeadImporter implements Importer, ImportNeedsKeys
 
     private function openLead(?string $phone, ?string $email): bool
     {
+        /* ⛔ নতুন লিড বসবে হেডারের শাখায় — মিলও সেই শাখার ভেতরেই */
+        $branchId = \App\Core\Support\CompanyContext::branchId();
+
         return Lead::query()->withoutGlobalScopes()->where('company_id', \App\Core\Support\CompanyContext::id())
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
             ->where(function ($q) use ($phone, $email) {
                 if ($phone !== null) {

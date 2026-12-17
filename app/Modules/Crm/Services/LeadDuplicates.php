@@ -54,7 +54,8 @@ final class LeadDuplicates
         $dismissed = DuplicateDismissal::query()->where(fn ($q) => $q->where('first_lead_id', $lead->id)->orWhere('second_lead_id', $lead->id))
             ->get()->flatMap(fn ($d) => [(int) $d->first_lead_id, (int) $d->second_lead_id])->all();
 
-        $leads = Lead::query()->withoutGlobalScopes()->where('company_id', $lead->company_id)->whereKeyNot($lead->id)
+        /* ⛔ মিল খোঁজা একই শাখার ভেতরে — একই মানুষ প্রতি শাখায় আলাদা খাতা */
+        $leads = Lead::query()->withoutGlobalScopes()->where('company_id', $lead->company_id)->where('branch_id', $lead->branch_id)->whereKeyNot($lead->id)
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
             ->whereNotIn('id', $dismissed)->tap(fn ($q) => $match($q, 'phone'))
             ->orderBy('id')->limit(self::MOST)->get(['id', 'phone', 'email'])
@@ -82,6 +83,7 @@ final class LeadDuplicates
     {
         $this->mustBe((int) $keep->id !== (int) $drop->id, 'A lead is not merged into itself.');
         $this->mustBe((int) $keep->company_id === (int) $drop->company_id, 'Two leads of one company.');
+        $this->mustBe((int) $keep->branch_id === (int) $drop->branch_id, 'Two leads of one branch.');
         $open = [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED];
         $this->mustBe(in_array($keep->status, $open, true) && in_array($drop->status, $open, true), 'Only open leads are merged.');
 

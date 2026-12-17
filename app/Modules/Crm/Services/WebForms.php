@@ -136,7 +136,7 @@ final class WebForms
         return DB::transaction(function () use ($form, $keep, $phone, $email, $now, $entry, $owner, $name, $company, $utm): WebFormEntry {
             $this->recordConsent($form, $keep, $phone, $email, $now);
 
-            $existing = $this->openLeadFor((int) $form->company_id, $phone, $email, $now);
+            $existing = $this->openLeadFor((int) $form->company_id, $phone, $email, $now, $form->branch_id === null ? null : (int) $form->branch_id);
             if ($existing !== null) {
                 return $entry('duplicate', (int) $existing->id);
             }
@@ -148,6 +148,8 @@ final class WebForms
                 'phone' => $phone,
                 'email' => $email,
                 'source' => 'web_form',
+                /* ⛔ লিড বসে ফর্মের শাখায় (ফর্মে শাখা না থাকলে কোম্পানির মূল শাখা) */
+                'branch_id' => $form->branch_id,
                 'notes' => Str::limit(trim($form->name.($message !== '' ? ': '.$message : '')
                     .($utm !== [] ? ' ['.implode(', ', array_map(fn ($k, $v) => $k.'='.$v, array_keys($utm), $utm)).']' : '')), 1000, ''),
             ], $owner);
@@ -187,10 +189,14 @@ final class WebForms
         $form->save();
     }
 
-    /** একই মোবাইল বা ইমেইলের খোলা লিড, গত ৩০ দিনে — ওয়েব-ফর্ম, বুকিং, ইভেন্ট সবাই এটাই ডাকে (এক নিয়ম) */
-    public function openLeadFor(int $companyId, ?string $phone, ?string $email, ?CarbonImmutable $now = null): ?Lead
+    /**
+     * একই মোবাইল বা ইমেইলের খোলা লিড, গত ৩০ দিনে — ওয়েব-ফর্ম, বুকিং, ইভেন্ট সবাই এটাই ডাকে (এক নিয়ম)।
+     * ⛔ শাখা দিলে সেই শাখারই লিড — একই মানুষ প্রতি শাখায় আলাদা খাতা, অন্য শাখার লিডে জোড়া হয় না।
+     */
+    public function openLeadFor(int $companyId, ?string $phone, ?string $email, ?CarbonImmutable $now = null, ?int $branchId = null): ?Lead
     {
         return Lead::query()->withoutGlobalScopes()->where('company_id', $companyId)
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
             ->where('created_at', '>=', ($now ?? CarbonImmutable::now())->subDays(self::DUPLICATE_DAYS))
             ->where(function ($q) use ($phone, $email) {
