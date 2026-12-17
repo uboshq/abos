@@ -1263,6 +1263,27 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ পুরনো কেনার দর — গাইড − যাচাইয়ের বাদ, সার্ভারে কষা ([[TradeInDeductions::quote()]]; অমিল ৭৭)। ⛔ কেবল পড়া।
+     */
+    public function buyQuote(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'grade_id' => ['required', 'integer'],
+            'checks' => ['nullable', 'array'],
+            'checks.*' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        $quote = app(\App\Modules\Sales\Services\TradeInDeductions::class)->quote((int) $data['product_id'], (int) $data['grade_id'], (array) ($data['checks'] ?? []));
+
+        return response()->json([
+            'guide' => $quote['guide'],
+            'offer' => $quote['offer'],
+            'lines' => array_map(fn (array $l) => ['label' => $l['label'], 'amount' => $l['amount']], $quote['lines']),
+        ]);
+    }
+
+    /**
      * ⭐ সই এল — কাউন্টার শেষ করে: পিস QC-তে, খাতা, বিক্রেতাকে টাকা ([[TradeInService::finishWaiting()]]); ফেরানো হলে বাতিল।
      */
     public function buyFinish(int $trade): RedirectResponse

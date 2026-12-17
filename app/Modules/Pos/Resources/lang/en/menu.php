@@ -94,6 +94,7 @@ return [
     'section_control' => 'Controls',
     'open_counter' => 'Open POS register',
     'emi_plans' => 'EMI plans',
+    'buy_deductions' => 'Buy-back deductions',
     'section_settings' => 'Settings',
     'doctors' => 'Doctors',
 ];

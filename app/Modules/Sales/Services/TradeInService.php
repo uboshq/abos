@@ -113,9 +113,9 @@ final class TradeInService
      * @param  array<string, mixed>  $in
      * @param  string|null  $cashLimit  কেবল পুরনো কেনায়; বদলে নগদ যায় না
      */
-    public function approverFor(array $in, ?string $cashLimit = null): ?int
+    public function approverFor(array $in, ?string $cashLimit = null, bool $withDeductions = false): ?int
     {
-        $reason = $this->approvalReason($in, $cashLimit);
+        $reason = $this->approvalReason($in, $cashLimit, $withDeductions);
 
         if ($reason === null) {
             return null;
@@ -141,13 +141,21 @@ final class TradeInService
      *
      * @param  array<string, mixed>  $in
      */
-    public function approvalReason(array $in, ?string $cashLimit = null): ?string
+    public function approvalReason(array $in, ?string $cashLimit = null, bool $withDeductions = false): ?string
     {
         $price = bcadd((string) $in['price'], '0', 4);
         $guide = TradeInGuide::priceFor((int) $in['product_id'], (int) $in['grade_id']);
 
+        // ⭐ পুরনো কেনায় দর = গাইড − যাচাইয়ের বাদ ([[TradeInDeductions::quote()]]); দরের বেশি দিলে অনুমোদন (অমিল ৭৭)
+        $offer = null;
+        if ($withDeductions && $guide !== null) {
+            $quote = app(TradeInDeductions::class)->quote((int) $in['product_id'], (int) $in['grade_id'], (array) ($in['checks'] ?? []));
+            $offer = $quote['lines'] === [] ? null : $quote['offer'];
+        }
+
         return match (true) {
             $guide === null => __('sales::trade_in.needs_approver_no_guide'),
+            $offer !== null && bccomp($price, $offer, 4) > 0 => __('sales::trade_in.needs_approver_over_offer', ['offer' => Money::format($offer)]),
             bccomp($price, $guide, 4) > 0 => __('sales::trade_in.needs_approver_over_guide', ['guide' => Money::format($guide)]),
             $cashLimit !== null && bccomp($price, $cashLimit, 4) > 0 => __('sales::trade_in.needs_approver', ['limit' => $cashLimit]),
             default => null,
@@ -180,6 +188,13 @@ final class TradeInService
                 'approved_by' => $in['approved_by'] ?? null,
             ], (string) $invoice->document_no);
 
+        // ⭐ সেদিনের দর আর বাদ — বদলেও একই ছক (CO, ১৯ ডিসেম্বর ২০২৬)
+        $quote = app(TradeInDeductions::class)->quote((int) $in['product_id'], (int) $in['grade_id'], (array) ($in['checks'] ?? []));
+        $trade->forceFill([
+            'offer_price' => $quote['offer'],
+            'deductions' => $quote['lines'] === [] ? null : $quote['lines'],
+        ])->save();
+
         $trade->auditAction('trade_in_taken', __('sales::trade_in.audit', [
             'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $trade->price, 'bill' => $invoice->document_no,
         ]));
@@ -206,12 +221,12 @@ final class TradeInService
         $limit = (string) (app(\App\Core\Services\SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
 
         // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে (নমুনা s4 "অনুমোদন চান") — কাগজ বসে অপেক্ষায়, কিছুই নড়ে না; সই এলে শেষ
-        $reason = $this->approvalReason($in, $limit);
+        $reason = $this->approvalReason($in, $limit, $photos !== null);
         if ($reason !== null && $photos !== null && filter_var($in['ask_phone'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             return $this->waitForThePhone($in, $seller, $warehouseId, $tillAccountId, $photos, $price, $reason);
         }
 
-        $approver = $this->approverFor($in, $limit);
+        $approver = $this->approverFor($in, $limit, $photos !== null);
 
         // ⭐ কাউন্টার থেকে (নমুনা s4) — ১২টা যাচাই, NID-র ছবি, টাকার পথ; পুরনো ডাকে ($photos === null) আগের মতো ড্রয়ার থেকে
         $pay = $photos === null ? ['by' => 'cash', 'method' => null, 'ref' => null] : $this->assertBuyBackEvidence($in, $photos);
@@ -373,7 +388,14 @@ final class TradeInService
      */
     private function fillEvidence(TradeIn $trade, array $in, array $pay, bool $fromCounter): void
     {
+        // ⭐ সেদিনের দর আর বাদের সারি — পরে ছক বদলালেও কাগজ বদলায় না (অমিল ৭৭)
+        $quote = $fromCounter
+            ? app(TradeInDeductions::class)->quote((int) $in['product_id'], (int) $in['grade_id'], (array) ($in['checks'] ?? []))
+            : null;
+
         $trade->forceFill([
+            'offer_price' => $quote['offer'] ?? null,
+            'deductions' => $quote === null || $quote['lines'] === [] ? null : $quote['lines'],
             'asked_price' => is_numeric($in['asked_price'] ?? null) ? bcadd((string) $in['asked_price'], '0', 4) : null,
             'checks' => $fromCounter ? BuyBackChecks::clean((array) ($in['checks'] ?? [])) : null,
             'pay_by' => $pay['by'],

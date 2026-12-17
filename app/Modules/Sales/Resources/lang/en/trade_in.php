@@ -63,6 +63,14 @@ return [
     'refused' => 'The manager refused :no — buy-back cancelled, no money paid.',
     'sheet' => [
         'doc' => 'Document', 'seller' => 'Seller', 'model' => 'Model · grade', 'price' => 'Price offered', 'asked' => 'Seller asked',
-        'guide' => 'Price guide', 'no_guide' => 'No guide', 'pay' => 'Paid by', 'col_check' => 'Check', 'col_answer' => 'Answer',
+        'guide' => 'Price guide', 'offer' => 'Offer after checks', 'no_guide' => 'No guide', 'pay' => 'Paid by', 'col_check' => 'Check', 'col_answer' => 'Answer',
     ],
+    // ⭐ Deduction rules (item 77)
+    'needs_approver_over_offer' => 'Price is above the offer after checks (৳:offer) — a manager must approve.',
+    'ded_battery' => ':check below :pct%',
+    'ded_bad_check' => 'Pick the check.',
+    'ded_bad_answer' => 'Pick the answer that takes money off — the good answer takes nothing off.',
+    'ded_bad_pct' => 'Battery step must be 1–100%.',
+    'ded_bad_amount' => 'Amount must be above zero.',
+    'ded_twice' => 'A rule for this answer already exists — change that one.',
 ];

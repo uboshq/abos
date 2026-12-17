@@ -864,4 +864,6 @@ return [
     'sale_nth_more' => ':nth',
     'id_verified' => 'ID checked',
     'id_pending' => 'ID pending',
+    // ⭐ Offer after check deductions (item 77)
+    'buy_offer' => 'Shop pays',
 ];
