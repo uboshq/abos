@@ -107,6 +107,8 @@ return [
     'special_order_arrived' => 'বিশেষ অর্ডারের যন্ত্রাংশ এসেছে',
     'bulk_done' => ':doneটা হলো, :skippedটা বাদ',
     'bulk_not_allowed' => 'আপনার অনুমতি নেই',
+    'estimate_saved' => 'এস্টিমেট রাখা হলো।',
+    'no_estimates' => 'এখনো কোনো এস্টিমেট নেই।',
     'note_saved' => 'নোট রাখা হলো',
     'deposit_wait' => 'অগ্রিমের অপেক্ষা — আরও ৳:amount',
     'deposit_refund' => 'গ্রাহকের জমা আগাম ৳:amount — ফেরত দিন',

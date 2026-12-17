@@ -32,6 +32,16 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{booking}/accept', [BookingController::class, 'accept'])->whereNumber('booking')->name('accept');
         Route::post('/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('decline');
     });
+    // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
+    Route::prefix('estimates')->name('estimate.')->group(function () {
+        $c = \App\Modules\Service\Http\Controllers\EstimateController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::get('/create', [$c, 'create'])->name('create');
+        Route::post('/', [$c, 'store'])->name('store');
+        Route::get('/{estimate}', [$c, 'show'])->whereNumber('estimate')->name('show');
+        Route::get('/{estimate}/print', [$c, 'print'])->whereNumber('estimate')->name('print');
+        Route::post('/{estimate}/convert', [$c, 'convert'])->whereNumber('estimate')->name('convert');
+    });
     Route::prefix('jobs')->name('job.')->group(function () {
         Route::get('/', [JobCardController::class, 'index'])->name('index');
         // ⭐ ফাঁক ৮২ — বাছা কাজগুলোয় একসাথে (প্রতিটার অনুমতি ভেতরে আলাদা দেখা হয়)

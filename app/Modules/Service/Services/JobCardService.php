@@ -123,6 +123,10 @@ final class JobCardService
         if ($job->source === JobCard::FROM_BOOKING && $job->source_ref !== null) {
             app(BookingDesk::class)->attach((string) $job->source_ref, $job);
         }
+        // ⭐ ফাঁক ৮৬ — এস্টিমেট থেকে খোলা হলে এস্টিমেটটা এই কাজে বাঁধা (একবারই)
+        if ($job->source === JobCard::FROM_ESTIMATE && $job->source_ref !== null) {
+            \App\Modules\Service\Models\Estimate::query()->where('public_id', $job->source_ref)->whereNull('job_card_id')->update(['job_card_id' => $job->id]);
+        }
 
         $this->tellTheCustomer($job);
         // ⓘ বাইরের লেনদেন (দলের জমা) শেষ হওয়ার পরে — deadlock-এ পুরো লেনদেন ফিরলে চুপচাপ এগোনো নয় (CRM-এর রিভিউ)
