@@ -503,6 +503,7 @@ return [
     'bs_money_or_pct' => 'Tk or %',
     'bs_disc_edit' => 'Line discount and reason',
     'bs_charge' => 'Charges',
+    'bs_vat' => 'VAT',
     'bs_charge_soon' => 'Adding charges is coming soon',
     'bs_gift_ph' => 'Card number',
     'bs_gift_check' => 'Check and apply',

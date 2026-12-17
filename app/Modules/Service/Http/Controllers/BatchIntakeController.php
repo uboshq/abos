@@ -79,6 +79,8 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'customer_phone' => ['required', 'string', 'max:30', 'regex:/^[+0-9০-৯ \-]{6,30}$/u'],
             'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
             'terms_accepted' => ['accepted'],
+            // ⭐ ফাঁক ৪৩ (abos-64) — দলের জমাতেও ডেটার কথা, সব যন্ত্রে একই উত্তর
+            'data_backup' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.data_consent', true) ? 'required' : 'nullable', Rule::in(JobCard::DATA_BACKUP)],
             'devices' => ['required', 'array', 'min:1', 'max:'.self::MAX_ROWS],
             'devices.*.device_type' => ['required', Rule::in(JobCard::DEVICE_TYPES)],
             'devices.*.brand' => ['nullable', 'string', 'max:80'],
@@ -110,7 +112,7 @@ class BatchIntakeController extends Controller implements HasMiddleware
             foreach ($data['devices'] as $d) {
                 $made[] = $service->receive([
                     'customer_name' => $data['customer_name'], 'customer_phone' => $data['customer_phone'],
-                    'promised_on' => $data['promised_on'] ?? null, 'terms_accepted' => true,
+                    'promised_on' => $data['promised_on'] ?? null, 'terms_accepted' => true, 'data_backup' => $data['data_backup'] ?? null,
                     'device_type' => $d['device_type'], 'brand' => $d['brand'] ?? null, 'model' => $d['model'] ?? null,
                     'imei1' => $d['imei1'] ?? null, 'serial_no' => $d['serial_no'] ?? null, 'problem' => $d['problem'],
                     'accessories' => [], 'conditions' => [], 'pre_checks' => [],

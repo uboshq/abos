@@ -128,6 +128,8 @@
                     </button>
                     <input type="hidden" name="charge_amount" :value="chargeTaka > 0 ? chargeTaka.toFixed(2) : ''">
                     <input type="hidden" name="charge_note" :value="chargeTaka > 0 ? chargeNote : ''">
+                    {{-- ⭐ দামের বাইরের ভ্যাট — কেবল থাকলে, কেবল অঙ্ক; চাপার কিছু নেই (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) --}}
+                    <div class="pos-bs-row is-vat" x-show="vatTaka > 0" x-cloak data-pos-bs-vat><span class="pos-bs-l">{{ __('sales::counter.bs_vat') }}</span><span class="pos-bs-c"></span><span class="pos-bs-v" x-text="bsSigned(vatTaka)"></span></div>
                     {{-- ⭐ রাউন্ডিং নিজে থেকে — ৫০ পয়সা বা বেশি হলে ওপরে, কম হলে নিচে; হাতে +/− নেই (বাড়তি কমাতে চাইলে বিলের ছাড়) --}}
                     <div class="pos-bs-row is-rnd">
                         <span class="pos-bs-l">{{ __('sales::field.rounding') }}</span><span class="pos-bs-c"><small>{{ $roundingOn ? __('sales::counter.bs_round_auto') : '' }}</small></span>
