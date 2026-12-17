@@ -118,6 +118,9 @@ final class StorefrontController extends Controller
             'abSort' => $find['sort'] ?? ($ab['value']['sort'] ?? 'picks'),
             'find' => $find,
             'brands' => collect($all)->map(fn (array $l) => $this->brandOf($l['product']))->filter()->unique()->sort()->values()->all(),
+            // ⭐ গ্যাপ ১৬ — তাকে থাকা পণ্যের বিভাগগুলো (কোড → নাম)
+            'categories' => collect($all)->map(fn (array $l) => $l['product']->categoryRow)->filter()->unique('id')
+                ->sortBy('name_en')->mapWithKeys(fn ($c) => [(string) $c->code => app()->getLocale() === 'bn' && filled($c->name_bn) ? $c->name_bn : $c->name_en])->all(),
             'shelfCount' => count($all),
             'curOptions' => $currencies->options($shop),
             'cur' => $currencies->chosen($request, $shop),
@@ -810,7 +813,7 @@ final class StorefrontController extends Controller
     /**
      * ⭐ গ্যাপ ৮ — ঠিকানা থেকে খোঁজার কথা, নরমভাবে (ভুল মান চুপচাপ বাদ — অতিথির পাতা ফেরানো হয় না)
      *
-     * @return array{q: ?string, brand: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
+     * @return array{q: ?string, brand: ?string, category: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
      */
     private function finding(Request $request): array
     {
@@ -821,6 +824,8 @@ final class StorefrontController extends Controller
         return [
             'q' => $text('q'),
             'brand' => $text('brand'),
+            // ⭐ গ্যাপ ১৬ — বিভাগ (মাস্টারের পণ্যের বিভাগের কোড)
+            'category' => $text('category'),
             'min' => $money('min'),
             'max' => $money('max'),
             'in_stock' => $request->boolean('in_stock'),
@@ -830,7 +835,7 @@ final class StorefrontController extends Controller
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @param  array{q: ?string, brand: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
+     * @param  array{q: ?string, brand: ?string, category: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
      * @param  list<string>  $terms
      * @return list<array<string, mixed>>
      */
@@ -848,6 +853,10 @@ final class StorefrontController extends Controller
             }
 
             if ($find['brand'] !== null && $this->brandOf($p) !== $find['brand']) {
+                return false;
+            }
+
+            if ($find['category'] !== null && $p->categoryRow?->code !== $find['category']) {
                 return false;
             }
 
@@ -876,7 +885,7 @@ final class StorefrontController extends Controller
     private function onSale(Storefront $shop, bool $trade = false, ?int $customerId = null): array
     {
         $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
-        $products = Product::query()->with('brandRow')->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
+        $products = Product::query()->with(['brandRow', 'categoryRow'])->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
         // ⭐ গ্যাপ ১৩ — প্রতিষ্ঠানের নিজের ক্যাটালগ (দাম আর পণ্য) তাকেই ([[TradeCatalogs]])
         $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade, $trade ? $customerId : null);
         $out = [];

@@ -20,6 +20,7 @@ return [
         'label' => 'Find products',
         'q' => 'Search',
         'brand' => 'Brand',
+        'category' => 'Category',
         'any' => 'Any',
         'min' => 'Price from',
         'max' => 'Price to',

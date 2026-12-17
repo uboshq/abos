@@ -63,6 +63,9 @@
             @if ($brands !== [])
                 <x-ui.select name="brand" :label="__('commerce::checkout.find.brand')" :options="['' => __('commerce::checkout.find.any')] + array_combine($brands, $brands)" :selected="$find['brand'] ?? ''" />
             @endif
+            @if (($categories ?? []) !== [])
+                <x-ui.select name="category" :label="__('commerce::checkout.find.category')" :options="['' => __('commerce::checkout.find.any')] + $categories" :selected="$find['category'] ?? ''" />
+            @endif
             <x-ui.field name="min" type="number" step="0.01" min="0" :label="__('commerce::checkout.find.min')" :value="$find['min']" />
             <x-ui.field name="max" type="number" step="0.01" min="0" :label="__('commerce::checkout.find.max')" :value="$find['max']" />
             <x-ui.select name="sort" :label="__('commerce::checkout.find.sort')" :selected="$find['sort'] ?? 'picks'"
@@ -72,7 +75,7 @@
                 {{ __('commerce::checkout.find.in_stock') }}
             </label>
             <x-ui.button type="submit" tone="secondary">{{ __('commerce::checkout.find.go') }}</x-ui.button>
-            @if ($find['q'] !== null || $find['brand'] !== null || $find['min'] !== null || $find['max'] !== null || $find['in_stock'] || $find['sort'] !== null)
+            @if ($find['q'] !== null || $find['brand'] !== null || $find['category'] !== null || $find['min'] !== null || $find['max'] !== null || $find['in_stock'] || $find['sort'] !== null)
                 <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="underline">{{ __('commerce::checkout.find.clear') }}</a>
                 <p role="status" class="w-full text-(--color-ink-muted)">{{ __('commerce::checkout.find.count', ['n' => count($lines), 'of' => $shelfCount]) }}</p>
             @endif
