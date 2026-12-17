@@ -673,6 +673,8 @@ return [
     'rx_doctor' => 'Doctor',
     'rx_patient' => 'Patient',
     'rx_photo' => 'Take a photo of the prescription',
+    'rx_patient' => 'Patient name',
+    'rx_patient_ph' => 'Patient name — if no photo',
     // ⓘ আবার কেনার SMS (১৮ ডিসেম্বর ২০২৬)
     'refill_days' => 'Buy-again SMS: days',
     'refill_phone' => 'SMS number',
@@ -698,6 +700,7 @@ return [
     'emi_strip' => 'Bank instalments (EMI)',
     'emi_on_card' => 'on card',
     'emi_picked' => 'EMI chosen',
+    'emi_line_tag' => 'Bank instalments · :months months',
     'tenders_how' => 'How it is paid',
     'psplit_total' => 'Total',
     'mfs_note' => '<b>Choose MFS</b> and the customer screen shows a QR with the amount — the bill posts itself when the money arrives.',
