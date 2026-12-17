@@ -31,6 +31,8 @@
                             @foreach ($fields as $field => $label)
                                 <th scope="col" class="text-center">{{ __($label) }}</th>
                             @endforeach
+                            <th scope="col" class="text-center">{{ __('crm::alert.stale_days') }}</th>
+                            <th scope="col" class="text-center">{{ __('crm::alert.needs_next_step') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -49,6 +51,23 @@
                                                @checked(in_array($field, old('rule.' . $stage->id, ($rules[$stage->id] ?? collect())->all()), true))>
                                     </td>
                                 @endforeach
+                                @if ($stage->is_won || $stage->is_lost)
+                                    <td class="text-center text-(--color-ink-muted)">—</td>
+                                    <td class="text-center text-(--color-ink-muted)">—</td>
+                                @else
+                                    <td class="text-center">
+                                        <input type="number" min="0" max="999" step="1" name="limit[{{ $stage->id }}][days]"
+                                               class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm"
+                                               aria-label="{{ ($stage->name_bn ?: $stage->name_en) . ' · ' . __('crm::alert.stale_days') }}"
+                                               value="{{ old('limit.' . $stage->id . '.days', $limits[$stage->id]->stale_days ?? 0) }}">
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="hidden" name="limit[{{ $stage->id }}][next]" value="0">
+                                        <input type="checkbox" name="limit[{{ $stage->id }}][next]" value="1"
+                                               aria-label="{{ ($stage->name_bn ?: $stage->name_en) . ' · ' . __('crm::alert.needs_next_step') }}"
+                                               @checked((bool) old('limit.' . $stage->id . '.next', $limits[$stage->id]->needs_next_step ?? false))>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>

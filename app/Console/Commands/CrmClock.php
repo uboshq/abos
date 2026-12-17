@@ -79,6 +79,8 @@ final class CrmClock extends Command
                 'lead chance' => fn () => app(LeadChance::class)->run($companyId, $now),
                 /* ⛔ সময় পেরোনো কলের রেকর্ড সত্যিই মোছা ([[CallRecordings::expire()]]) */
                 'call recordings' => fn () => app(\App\Modules\Crm\Services\CallRecordings::class)->expire($companyId, $now),
+                /* ⭐ পড়ে থাকা বা পরের কাজহীন ডিলের খবর বিক্রয়কর্মীকে ([[DealAlerts]]) */
+                'stale deals' => fn () => app(\App\Modules\Crm\Services\DealAlerts::class)->alert($companyId, $now),
             ];
         }
 

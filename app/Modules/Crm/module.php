@@ -80,6 +80,9 @@ return [
             /* ⭐ দ্বিতীয় ফাঁক ১ — হার-জিত (সেখান থেকে ধাপের শর্ত) */
             ['label' => 'crm::stage.win_loss', 'icon' => 'reports', 'route' => 'crm.deal_stage.win_loss',
                 'permission' => 'crm.win_loss.view'],
+            /* ⭐ দ্বিতীয় ফাঁক ২ — আটকে থাকা ডিল */
+            ['label' => 'crm::alert.stuck', 'icon' => 'reports', 'route' => 'crm.deal_stage.stuck',
+                'permission' => 'crm.win_loss.view'],
             /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ */
             ['label' => 'crm::credit.title', 'icon' => 'reports', 'route' => 'crm.credit.index',
                 'permission' => 'crm.credit.view'],

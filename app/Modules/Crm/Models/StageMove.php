@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Modules\MasterData\Models\OpportunityStage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class StageMove extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
 
     protected $table = 'crm_stage_moves';
 

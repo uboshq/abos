@@ -1,6 +1,16 @@
 {{-- সুযোগের পাতায় ধাপের ইতিহাস ([[CrmPanels]], [[StageGates]]) — নতুন আগে --}}
 <section data-stage-history class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="mb-2 font-semibold">{{ __('crm::stage.history') }}</h2>
+    @if ($stuck ?? null)
+        <p data-deal-stuck class="mb-2 flex flex-wrap gap-2 text-sm">
+            @if ($stuck['stale'])
+                <x-ui.badge tone="danger">{{ __('crm::alert.stale_for', ['days' => $stuck['days']]) }}</x-ui.badge>
+            @endif
+            @if ($stuck['no_next_step'])
+                <x-ui.badge tone="pending">{{ __('crm::alert.no_next_step') }}</x-ui.badge>
+            @endif
+        </p>
+    @endif
     @if ($moves->isEmpty())
         <x-ui.empty-state :message="__('crm::stage.history_none')" />
     @else

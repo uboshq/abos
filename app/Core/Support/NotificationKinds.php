@@ -146,6 +146,9 @@ final class NotificationKinds
             'documents.renewal_required' => 'core.notify.kind.documents_renewal_required',
             'documents.updated' => 'core.notify.kind.documents_updated',
             'documents.permission_changed' => 'core.notify.kind.documents_permission_changed',
+
+            // ⭐ CRM — ধাপে পড়ে থাকা বা পরের কাজহীন ডিল, বিক্রয়কর্মীকে ([[DealAlerts]], দ্বিতীয় ফাঁক ২)
+            'crm.deal_stale' => 'core.notify.kind.deal_stale',
         ];
     }
 

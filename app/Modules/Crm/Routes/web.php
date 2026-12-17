@@ -73,6 +73,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::get('/', [DealStageController::class, 'rules'])->name('rules');
         Route::post('/', [DealStageController::class, 'save'])->name('save');
         Route::get('/win-loss', [DealStageController::class, 'winLoss'])->name('win_loss');
+        Route::get('/stuck', [DealStageController::class, 'stuck'])->name('stuck');
     });
 
     /* ⭐ C6 — বিক্রির পূর্বাভাস: মাস, অনুমান, তালা, ধাপের শ্রেণি */
