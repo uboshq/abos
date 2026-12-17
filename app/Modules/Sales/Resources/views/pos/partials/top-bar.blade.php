@@ -77,11 +77,58 @@
                     <span class="pos-top-ph" aria-hidden="true">{{ mb_substr((string) $u?->name, 0, 2) }}</span>
                 @endif
             </button>
+            {{-- ⭐ নিজের ঘর — নমুনা v2 s6 (মালিকের ok, ১১ ডিসেম্বর ২০২৬): পরিচয়, আজকের হিসাব, রং, ভাষা, পিন, প্রোফাইল / লক / বের হোন --}}
+            @php
+                $meRole = ($me['role'] ?? '') !== '' ? $me['role'] : (string) ($u?->getRoleNames()->first() ?? '');
+                $meSub = implode(' · ', array_filter([$meRole, $me['code'] ?? '', $u?->currentBranch?->name()]));
+                $meTheme = $u?->theme ?? 'light';
+            @endphp
             <span class="pos-top-mebox" role="dialog" aria-label="{{ __('sales::counter.top_me') }}" x-show="meOpen" x-cloak>
-                <b>{{ $u?->name }}</b>
-                <small>{{ $u?->email }}</small>
-                <button type="button" data-counter-close class="pos-top-mebtn">✕ {{ __('core.counter.close') }}</button>
-                <button type="submit" form="pos-logout" class="pos-top-mebtn is-out">{{ __('sales::counter.top_logout') }}</button>
+                <span class="pos-me-hd">
+                    @if ($u?->avatarUrl())
+                        <img src="{{ $u->avatarUrl() }}" alt="" class="pos-me-ph">
+                    @else
+                        <span class="pos-me-ph" aria-hidden="true">{{ mb_substr((string) $u?->name, 0, 2) }}</span>
+                    @endif
+                    <span><b>{{ $u?->name }}</b><small>{{ $meSub }}</small></span>
+                </span>
+                <dl class="pos-me-dl tabular-nums">
+                    <dt>{{ __('sales::counter.me_mobile') }}</dt><dd>{{ ($me['mobile'] ?? '') !== '' ? $me['mobile'] : '—' }}</dd>
+                    <dt>{{ __('sales::counter.me_email') }}</dt><dd>{{ $u?->email }}</dd>
+                    <dt>{{ __('sales::counter.me_login') }}</dt><dd>{{ ($me['login'] ?? '') !== '' ? $me['login'] : '—' }}</dd>
+                    <dt>{{ __('sales::counter.me_shift') }}</dt><dd>{{ __('sales::counter.top_shift_from', ['time' => $shift->opened_at?->format('H:i')]) }}</dd>
+                    <dt>{{ __('sales::counter.me_today') }}</dt><dd>{{ __('sales::counter.me_today_value', ['n' => $me['bills'] ?? 0, 'total' => \App\Core\Support\Money::format($me['total'] ?? '0')]) }}</dd>
+                </dl>
+                <form method="POST" action="{{ route('theme.switch') }}" class="pos-me-row">
+                    @csrf
+                    <span>{{ __('sales::counter.me_theme') }}</span>
+                    <span class="pos-me-seg" role="group" aria-label="{{ __('sales::counter.me_theme') }}">
+                        @foreach (['light', 'dark'] as $mode)
+                            <button type="submit" name="theme" value="{{ $mode }}" aria-pressed="{{ $meTheme === $mode ? 'true' : 'false' }}">{{ __('core.appearance.'.$mode) }}</button>
+                        @endforeach
+                    </span>
+                </form>
+                <form method="POST" action="{{ route('locale.switch') }}" class="pos-me-row">
+                    @csrf
+                    <span>{{ __('sales::counter.me_language') }}</span>
+                    <span class="pos-me-seg" role="group" aria-label="{{ __('sales::counter.me_language') }}">
+                        @foreach (['bn' => 'বাংলা', 'en' => 'English'] as $code => $name)
+                            <button type="submit" name="locale" value="{{ $code }}" aria-pressed="{{ app()->getLocale() === $code ? 'true' : 'false' }}">{{ $name }}</button>
+                        @endforeach
+                    </span>
+                </form>
+                <span class="pos-me-row">
+                    <span>{{ __('sales::counter.me_pin') }}</span>
+                    <a href="{{ route('profile') }}#counter-pin" class="pos-me-btn" target="_blank" rel="noopener">{{ __('sales::counter.me_pin_change') }}</a>
+                </span>
+                <span class="pos-me-acts">
+                    <a href="{{ route('profile') }}" class="pos-me-btn" target="_blank" rel="noopener">{{ __('sales::counter.me_profile') }}</a>
+                    {{-- ⓘ পর্দা-লকের ব্যবস্থা কোডে নেই — নেভানো, "শীঘ্রই" (জাল লক নয়) --}}
+                    <button type="button" class="pos-me-btn" aria-disabled="true" title="{{ __('sales::counter.k_soon') }}">{{ __('sales::counter.me_lock') }} · Ctrl+L</button>
+                    <button type="submit" form="pos-logout" class="pos-me-btn is-out">{{ __('sales::counter.top_logout') }}</button>
+                </span>
+                <small class="pos-me-note">{{ __('sales::counter.me_note') }}
+                    <button type="button" data-counter-close class="pos-me-link">{{ __('core.counter.close') }}</button></small>
             </span>
         </span>
     </div>

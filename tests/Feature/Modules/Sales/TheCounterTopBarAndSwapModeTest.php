@@ -127,7 +127,14 @@ final class TheCounterTopBarAndSwapModeTest extends TestCase
         // ⓘ ডানের পুরনো বোতামের সারি গেছে (e737fea30) — বন্ধ এখন কেবল নিজের ঘরের ভিতরে
         $this->assertStringNotContainsString('pos-top-close', $html, '⛔ টপ বারে পুরনো বন্ধ/ক্যান্সেল বোতাম ফিরে এল।');
         $this->assertStringNotContainsString('pos-top-tools', $html, '⛔ টপ বারে পুরনো টুলের সারি ফিরে এল।');
-        $this->assertMatchesRegularExpression('#class="pos-top-mebox"[^>]*>.*?data-counter-close.*?form="pos-logout"#s', $html, '⛔ নিজের ঘরে কাউন্টার বন্ধ আর বেরোনো নেই।');
+        // ⓘ নমুনা s6: বের হোন তিন বোতামের সারিতে, কাউন্টার বন্ধ নিচের নোটে — দুটোই নিজের ঘরের ভিতরে
+        $this->assertMatchesRegularExpression('#class="pos-top-mebox"[^>]*>(?:(?!</header>).)*?form="pos-logout"#s', $html, '⛔ নিজের ঘরে বেরোনো নেই।');
+        $this->assertMatchesRegularExpression('#class="pos-top-mebox"[^>]*>(?:(?!</header>).)*?data-counter-close#s', $html, '⛔ নিজের ঘরে কাউন্টার বন্ধ নেই।');
+        // ⭐ s6-এর বাকি: রং আর ভাষার জোড়া বোতাম, পিন বদলের পথ, আজকের বিল
+        $this->assertStringContainsString('action="'.route('theme.switch').'"', $html, '⛔ নিজের ঘরে পর্দার রং বদলানো যায় না।');
+        $this->assertStringContainsString('action="'.route('locale.switch').'"', $html, '⛔ নিজের ঘরে ভাষা বদলানো যায় না।');
+        $this->assertStringContainsString(route('profile').'#counter-pin', $html, '⛔ পিন বদলের পথ নেই।');
+        $this->assertStringContainsString(__('sales::counter.me_today_value', ['n' => 0, 'total' => \App\Core\Support\Money::format('0')]), $html, '⛔ আজকের বিলের গোনা নেই।');
     }
 
     public function test_the_customer_button_carries_the_customers_name_as_its_title(): void

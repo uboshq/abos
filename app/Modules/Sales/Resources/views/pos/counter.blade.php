@@ -38,7 +38,7 @@
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -239,11 +239,11 @@
                 </p>
 
                 {{-- s7 · ছাঁকনি — যা বাছবেন, তালিকায় শুধু সেগুলো --}}
-                <div class="pos-fpop" role="dialog" aria-labelledby="pos-filter-h" x-show="filterOpen" x-cloak>
+                <div class="pos-fpop" role="dialog" aria-labelledby="pos-filter-h" x-show="filterOpen" x-cloak @keydown.enter.prevent="filterOpen = false">
                     <div class="pos-fhd">
                         <x-ui.icon name="search" :size="18" />
-                        <h3 id="pos-filter-h">{{ __('sales::counter.filter_title') }}</h3>
-                        <span class="pos-hint">{{ __('sales::counter.filter_hint') }}</span>
+                        <h3 id="pos-filter-h" x-text="filterTitle">{{ __('sales::counter.filter_title') }}</h3>
+                        <span class="pos-hint" x-text="filterPicked">{{ __('sales::counter.filter_hint') }}</span>
                         <button type="button" class="pos-fbtn" @click="filterOpen = false">{{ __('sales::counter.close') }} · Esc</button>
                     </div>
                     <div class="pos-fbd tabular-nums">
@@ -264,8 +264,25 @@
                                 <span>{{ __('sales::counter.filter_to') }}</span>
                             </div>
                         </div>
+                        {{-- ⓘ নমুনা s7 "অবস্থা" — নতুন / পুরনো (পুরনো-জোড়া পণ্য); গ্রেড ধরে ভাগ পণ্যে নেই, পিসে --}}
                         <div class="pos-grp">
-                            <span>{{ __('sales::counter.col_kind') }}</span>
+                            <span>{{ __('sales::counter.filter_cond') }}</span>
+                            <div class="pos-opts">
+                                @foreach (['new', 'used'] as $cond)
+                                    <button type="button" @click="f.cond = f.cond === @js($cond) ? '' : @js($cond)" :aria-pressed="f.cond === @js($cond) ? 'true' : 'false'">{{ __('sales::counter.cond_'.$cond) }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="pos-grp" x-show="colours.length > 0">
+                            <span>{{ __('sales::counter.filter_colour') }}</span>
+                            <div class="pos-opts">
+                                <template x-for="c in colours" :key="c.name">
+                                    <button type="button" @click="toggleColour(c.name)" :aria-pressed="isColour(c.name) ? 'true' : 'false'"><span x-text="c.name"></span><small x-text="c.count"></small></button>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="pos-grp">
+                            <span>{{ __('sales::counter.filter_other') }}</span>
                             <div class="pos-opts">
                                 <button type="button" @click="f.kind = ''" :aria-pressed="f.kind === '' ? 'true' : 'false'">{{ __('sales::counter.cat_all') }}</button>
                                 <button type="button" @click="f.kind = 'serial'" :aria-pressed="f.kind === 'serial' ? 'true' : 'false'">{{ __('sales::counter.kind_serial') }}</button>
@@ -275,7 +292,7 @@
                         <div class="pos-grp">
                             <span>{{ __('sales::counter.filter_sort') }}</span>
                             <div class="pos-opts">
-                                @foreach (['best', 'low', 'high', 'stock'] as $sort)
+                                @foreach (['best', 'low', 'high', 'new', 'stock'] as $sort)
                                     <button type="button" @click="f.sort = @js($sort)" :aria-pressed="f.sort === @js($sort) ? 'true' : 'false'">{{ __('sales::counter.sort_'.$sort) }}</button>
                                 @endforeach
                             </div>
@@ -285,7 +302,7 @@
                         <button type="button" class="pos-btn" @click="clearFilters()">{{ __('sales::counter.filter_clear') }}</button>
                         <span class="pos-hint">{{ __('sales::counter.filter_note') }}</span>
                         <button type="button" class="pos-btn is-pri" @click="filterOpen = false"
-                                x-text="@js(__('sales::counter.filter_show', ['n' => '__N__'])).replace('__N__', matching.length)"></button>
+                                ><span x-text="@js(__('sales::counter.filter_show', ['n' => '__N__'])).replace('__N__', matching.length)"></span><kbd>Enter</kbd></button>
                     </div>
                 </div>
                 </div>

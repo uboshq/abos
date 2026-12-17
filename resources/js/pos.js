@@ -1151,7 +1151,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         popOpen: false,
         filterOpen: false,
-        f: { brands: [], min: '', max: '', kind: '', sort: 'best' },
+        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' },
 
         get brands() {
             const counts = new Map();
@@ -1164,7 +1164,47 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get filterCount() {
-            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.cond !== '' ? 1 : 0)
+                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+        },
+
+        /** নমুনা s7 "রং" — তালিকার রং-পণ্যের রঙের নাম, বেশি থেকে কম */
+        get colours() {
+            const counts = new Map();
+            for (const p of this.catalogue) {
+                const name = p.colour && p.colour.name;
+                if (name) counts.set(name, (counts.get(name) || 0) + 1);
+            }
+
+            return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+        },
+
+        isColour(name) {
+            return this.f.colours.includes(name);
+        },
+
+        toggleColour(name) {
+            this.f.colours = this.isColour(name) ? this.f.colours.filter((c) => c !== name) : [...this.f.colours, name];
+            this.cursor = 0;
+        },
+
+        /** নমুনা s7-এর মাথা "ছাঁকনি — মোবাইল" — বাছা ভাগের নাম, নইলে কেবল "ছাঁকনি" */
+        get filterTitle() {
+            const cat = this.cat === '' || this.cat === FAV ? '' : this.cat;
+
+            return (texts.filterTitle || '') + (cat ? ' — ' + cat : '');
+        },
+
+        /** নমুনা s7 "বাছা 4টা: Samsung, ৳20,000–50,000, নতুন" — কিছু না বাছলে সাধারণ ইঙ্গিত */
+        get filterPicked() {
+            const parts = [...this.f.brands];
+            if (this.f.min !== '' || this.f.max !== '') parts.push('৳' + (this.f.min || '0') + '–' + (this.f.max || '…'));
+            if (this.f.cond !== '') parts.push((texts.filterCond || {})[this.f.cond] || this.f.cond);
+            parts.push(...this.f.colours);
+            if (this.f.kind !== '') parts.push((texts.filterKind || {})[this.f.kind] || this.f.kind);
+            if (parts.length === 0) return texts.filterHint || '';
+
+            return (texts.filterPicked || '').replace(':n', String(parts.length)).replace(':list', parts.join(', '));
         },
 
         filtered(rows) {
@@ -1174,6 +1214,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return rows.filter((p) => (this.f.brands.length === 0 || this.f.brands.includes(p.brand))
                 && (min === null || Number(p.rate) >= min)
                 && (max === null || Number(p.rate) <= max)
+                && (this.f.cond === '' || (this.f.cond === 'used') === !! p.used)
+                && (this.f.colours.length === 0 || (p.colour && this.f.colours.includes(p.colour.name)))
                 && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial));
         },
 
@@ -1182,6 +1224,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 low: (a, b) => Number(a.rate) - Number(b.rate),
                 high: (a, b) => Number(b.rate) - Number(a.rate),
                 stock: (a, b) => Number(b.available) - Number(a.available),
+                // ⓘ নমুনা s7 "নতুন এসেছে" — পরে খোলা পণ্য আগে (id বড় = নতুন)
+                new: (a, b) => Number(b.id) - Number(a.id),
             }[this.f.sort];
 
             // ⓘ "বেশি বিক্রি" — প্রিয় (গত ৩০ দিনে বেশি বিক্রি) আগে, তারপর আগের ক্রম
@@ -1198,7 +1242,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearFilters() {
-            this.f = { brands: [], min: '', max: '', kind: '', sort: 'best' };
+            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' };
             this.cursor = 0;
         },
 

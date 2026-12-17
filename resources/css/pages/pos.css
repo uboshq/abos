@@ -882,3 +882,26 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy > span:last-child { flex: none; }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy b { font-size: 26px; }
+
+/* ══ s6 নিজের ঘর — নমুনা v2: নেভি মাথা, তথ্যের তালিকা, রং/ভাষার জোড়া বোতাম, তিন বোতাম ══ */
+.pos-top-mebox { width: 400px; padding: 0; gap: 0; overflow: hidden; }
+.pos-top-mebox .pos-me-hd { display: flex; align-items: center; gap: 14px; padding: 18px; background: #1e3a5f; color: #fff; }
+.pos-top-mebox .pos-me-hd b { font-size: 18px; display: block; }
+.pos-top-mebox .pos-me-hd small { color: rgb(255 255 255 / .8); margin: 0; font-size: 12.5px; }
+.pos-top-mebox .pos-me-ph { width: 64px; height: 64px; border-radius: 999px; flex: none; display: grid; place-items: center; background: #1d4ed8;
+    color: #fff; font-size: 22px; font-weight: 800; border: 3px solid #fff; object-fit: cover; }
+.pos-top-mebox .pos-me-dl { display: grid; grid-template-columns: 110px 1fr; row-gap: 8px; margin: 0; padding: 14px 18px; font-size: 13.5px; border-bottom: 1px solid #e5e7eb; }
+.pos-top-mebox .pos-me-dl dt { color: #6b7280; }
+.pos-top-mebox .pos-me-dl dd { margin: 0; font-weight: 600; }
+.pos-top-mebox .pos-me-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+.pos-top-mebox .pos-me-seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+.pos-top-mebox .pos-me-seg button { border: 0; background: #fff; padding: 6px 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; color: #1f2937; }
+.pos-top-mebox .pos-me-seg button[aria-pressed='true'] { background: #14532d; color: #fff; }
+.pos-top-mebox .pos-me-btn { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 7px 14px; font-weight: 600; font-size: 14px;
+    cursor: pointer; color: #1f2937; text-align: center; text-decoration: none; }
+.pos-top-mebox .pos-me-btn:hover { background: #f3f4f6; }
+.pos-top-mebox .pos-me-btn[aria-disabled='true'] { color: #9ca3af; cursor: not-allowed; }
+.pos-top-mebox .pos-me-btn.is-out { color: #b91c1c; }
+.pos-top-mebox .pos-me-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 14px 18px 8px; }
+.pos-top-mebox .pos-me-note { display: block; padding: 0 18px 14px; margin: 0; font-size: 12.5px; color: #6b7280; }
+.pos-top-mebox .pos-me-link { border: 0; background: none; padding: 0; color: #b91c1c; font-weight: 600; text-decoration: underline; cursor: pointer; font-size: inherit; }

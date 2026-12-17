@@ -158,6 +158,8 @@ class PosController extends Controller implements HasMiddleware
              */
             'bankTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
             'witnesses' => $shift === null ? collect() : app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
+            // ⭐ নিজের ঘর (নমুনা s6) — পদ · কর্মী নম্বর, মোবাইল, শেষ প্রবেশ, আজকের বিল
+            'me' => $shift === null ? null : $this->meFacts($request->user()),
             /*
              * ⭐ বদল ও পুরনো কেনার পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬: "বাই এবং এক্সচেঞ্জের নমুনা অনুযায়ী কাউন্টারগুলো করে ফেলো") —
              *   নম্বর-রাখা নতুন মডেল, গ্রেড, মডেল×গ্রেডের দামের গাইড আর পুরনো কেনার নগদ সীমা।
@@ -1403,6 +1405,32 @@ class PosController extends Controller implements HasMiddleware
      *
      * @return array<int, string>
      */
+    /**
+     * ⭐ কাউন্টারের "নিজের ঘর" (নমুনা s6): পদ ও কর্মী নম্বর (HR থাকলে), মোবাইল, শেষ প্রবেশ, আর আজ এই ক্যাশিয়ারের কয়টা বিল কত টাকার।
+     * ⓘ কেবল দেখানো — নিজের বিলই গোনে (তৈরি করেছেন যিনি), খসড়া আর রাখা বিল বাদ।
+     *
+     * @return array{role: string, code: string, mobile: string, login: string, bills: int, total: string}
+     */
+    private function meFacts(User $user): array
+    {
+        $employee = class_exists(\App\Modules\Hr\Models\Employee::class)
+            ? \App\Modules\Hr\Models\Employee::query()->with('designation')->where('user_id', $user->id)->first()
+            : null;
+        $today = SalesInvoice::query()->where('created_by', $user->id)
+            ->where('status', '!=', DocumentStatus::DRAFT)->whereNull('parked_at')
+            ->whereDate('trx_date', now()->toDateString())
+            ->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as t')->first();
+
+        return [
+            'role' => (string) ($employee?->designation?->name() ?? ''),
+            'code' => (string) ($employee?->code ?? ''),
+            'mobile' => (string) ($user->mobile ?? ''),
+            'login' => $user->last_login_at?->format('H:i') ?? '',
+            'bills' => (int) ($today->n ?? 0),
+            'total' => (string) ($today->t ?? '0'),
+        ];
+    }
+
     private function serialKinds(Collection $rows): array
     {
         $ids = $rows->filter(fn ($p) => (bool) $p->track_serial)->pluck('id')->map(fn ($id) => (int) $id)->all();
