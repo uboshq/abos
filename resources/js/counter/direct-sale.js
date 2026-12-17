@@ -1137,12 +1137,6 @@ export default function directSale({
             return this.carrierText || this.driverName || '';
         },
 
-        get fareText() {
-            const fare = Number(this.transportCost) || 0;
-
-            return fare > 0 ? '৳' + this.money(fare) : '—';
-        },
-
         get farePayText() {
             if (this.farePaidBy === 'us') return String((texts.fareWhen ?? {})[this.fareWhen === 'later' ? 'later' : 'now'] ?? '');
 
