@@ -226,10 +226,11 @@ final class Surveys
         return ['satisfied_pct' => $n === 0 ? null : (int) round(100 * $scores->filter(fn ($s) => $s >= 4)->count() / $n), 'answers' => $n];
     }
 
+    /** ⛔ নিয়ম না রাখা কোম্পানিতে CSAT আর NPS দুটোই বন্ধ — মালিক নিজে চালু করেন (১৮ ডিসেম্বর ২০২৬) */
     public function settings(int $companyId): SurveySetting
     {
         return SurveySetting::query()->withoutGlobalScopes()->where('company_id', $companyId)->first()
-            ?? new SurveySetting(['company_id' => $companyId, 'csat_enabled' => true, 'csat_delay_hours' => 2, 'csat_low_score' => 2,
+            ?? new SurveySetting(['company_id' => $companyId, 'csat_enabled' => false, 'csat_delay_hours' => 2, 'csat_low_score' => 2,
                 'nps_enabled' => false, 'nps_active_days' => 90, 'nps_per_year' => 2, 'nps_low_score' => 6, 'fatigue_days' => 30, 'expires_days' => 7]);
     }
 

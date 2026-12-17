@@ -47,6 +47,8 @@ final class ACustomerScoresUsAfterAComplaintTest extends TestCase
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
+        /* ⓘ CSAT ডিফল্ট বন্ধ — এই পরীক্ষায় কোম্পানি নিজে চালু করেছে */
+        \App\Modules\Crm\Models\SurveySetting::query()->create(['company_id' => $this->company->id, 'csat_enabled' => true, 'csat_delay_hours' => 2]);
         SmsGatewayPhone::query()->create(['company_id' => $this->company->id, 'name' => 'Desk phone', 'token_hash' => hash('sha256', 'csat-test'), 'daily_limit' => 500, 'is_active' => true]);
     }
 
@@ -89,6 +91,20 @@ final class ACustomerScoresUsAfterAComplaintTest extends TestCase
         $this->assertSame(1, (int) $survey->score);
         $this->assertNotNull($survey->followup_activity_id, 'a low score made no to-do');
         $this->assertSame(1, (int) \App\Modules\Crm\Models\Ticket::query()->withoutGlobalScopes()->whereKey($ticket)->value('csat_score'));
+    }
+
+    public function test_with_no_rules_saved_no_survey_goes_by_itself(): void
+    {
+        \App\Modules\Crm\Models\SurveySetting::query()->where('company_id', $this->company->id)->delete();
+        $this->assertFalse((bool) app(Surveys::class)->settings($this->company->id)->csat_enabled);
+        $this->assertFalse((bool) app(Surveys::class)->settings($this->company->id)->nps_enabled);
+        $customer = Customer::acrossDealers()->where('company_id', $this->company->id)->orderBy('id')->firstOrFail();
+        $customer->forceFill(['phone' => '01711000003', 'branch_id' => $customer->branch_id ?? $this->company->defaultBranch()?->id])->saveQuietly();
+        $this->resolvedTicket($customer->fresh());
+
+        $this->travel(3)->hours();
+        $this->assertSame(0, app(Surveys::class)->askCsat($this->company->id));
+        $this->assertSame(0, Survey::query()->withoutGlobalScopes()->count());
     }
 
     public function test_the_results_page_needs_its_key_and_rules_need_manage(): void

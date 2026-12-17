@@ -174,7 +174,7 @@ final class AContractASurveyAndAnAnswerKeptTest extends TestCase
 
     public function test_a_survey_link_closes_after_its_days_and_a_tired_customer_is_skipped_with_the_reason(): void
     {
-        SurveySetting::query()->create(['company_id' => $this->company->id, 'fatigue_days' => 30, 'expires_days' => 7, 'csat_delay_hours' => 0]);
+        SurveySetting::query()->create(['company_id' => $this->company->id, 'csat_enabled' => true, 'fatigue_days' => 30, 'expires_days' => 7, 'csat_delay_hours' => 0]);
         $desk = app(TicketDesk::class);
         foreach (['One', 'Two'] as $s) {
             $desk->change($desk->open($this->company->id, ['customer_id' => $this->customer->id, 'subject' => $s]), ['status' => 'resolved']);
