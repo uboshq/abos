@@ -263,6 +263,7 @@ final class ScheduledReportRunner
      */
     public static function filtersOf(ReportSchedule $schedule): array
     {
+        /** @var array<string, mixed> $filters ⓘ filters JSON-cast array; (array) কাস্টে গড়ন হারায় */
         $filters = (array) ($schedule->filters ?? []);
         $period = $filters[\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD] ?? null;
         unset($filters[\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD]);

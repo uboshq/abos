@@ -139,7 +139,7 @@ final class MapEngine
 
     /**
      * @param  array<int|string, mixed>  $node
-     * @return array{label: string, url: ?string, note: ?string, done: bool, route: ?string, vouched: bool}
+     * @return array{label: string, url: ?string, note: ?string, done: bool, route: ?string, vouched: bool, address: ?string}
      */
     private function line(array $node): array
     {

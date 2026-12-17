@@ -59,7 +59,7 @@ final class FreeRatio
      * লটের ঘরেই "২৪:১")। ⓘ নিয়মটা [[arrivedIn()]]-এর হুবহু, কেবল লট ধরে ভাগ করা।
      *
      * @param  list<int|string>  $batchIds
-     * @return array<string, array{paid: string, free: string}>
+     * @return array<int|string, array{paid: string, free: string}> ⓘ PHP সংখ্যার মতো চাবি int বানায়
      */
     public function arrivedInMany(array $batchIds): array
     {
