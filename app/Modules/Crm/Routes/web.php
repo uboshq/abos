@@ -24,6 +24,7 @@ use App\Modules\Crm\Http\Controllers\SegmentController;
 use App\Modules\Crm\Http\Controllers\SurveyAnswerController;
 use App\Modules\Crm\Http\Controllers\SurveyController;
 use App\Modules\Crm\Http\Controllers\TicketController;
+use App\Modules\Crm\Http\Controllers\TicketReturnController;
 use App\Modules\Crm\Http\Controllers\WebFormController;
 use App\Http\Middleware\EnsurePortalStillOpen;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
@@ -42,6 +43,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{ticket}/reply', [TicketController::class, 'reply'])->whereNumber('ticket')->name('reply');
         Route::post('/{ticket}/change', [TicketController::class, 'change'])->whereNumber('ticket')->name('change');
         Route::post('/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('assign');
+        /* ⭐ অভিযোগের বিল আর পণ্য-ফেরত (RMA) — ফেরত Sales-এর কাগজেই ([[TicketReturnController]]) */
+        Route::post('/{ticket}/bill', [TicketReturnController::class, 'bill'])->whereNumber('ticket')->name('bill');
+        Route::post('/{ticket}/returns', [TicketReturnController::class, 'attach'])->whereNumber('ticket')->name('return.attach');
     });
 
     /* ⭐ C4 — এক ইনবক্স; `{conversation}` সংখ্যা, কন্ট্রোলার মডেলের শাখার দেয়াল দিয়ে খোঁজে */

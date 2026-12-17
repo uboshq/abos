@@ -110,6 +110,8 @@
                 </dl>
             </section>
 
+            @include('crm::ticket.returns', ['ticket' => $ticket, 'canManage' => $canManage])
+
             @if ($open && $canManage)
                 <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                     <form method="POST" action="{{ route('crm.ticket.change', $ticket->id) }}" class="space-y-3">
