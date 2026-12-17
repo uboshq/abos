@@ -350,6 +350,7 @@ return [
     'me_pin' => 'Change PIN',
     'me_pin_change' => 'Change',
     'me_profile' => 'Profile',
+    'me_logout' => 'Sign out',
     'me_lock' => 'Lock',
     'me_note' => 'Before signing out you will be asked to close or hand over the shift (Ctrl+H) — nobody leaves the drawer money in no one\'s name.',
     's10_title' => 'Take payment — bill :bill · due now :amount',

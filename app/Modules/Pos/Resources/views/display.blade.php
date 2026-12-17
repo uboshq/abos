@@ -70,10 +70,36 @@
         .cd-tile b { font-size: 1.5rem; }
         .cd-tile span { font-size: 1.0625rem; color: #5f6f8a; line-height: 1.45; }
         .cd-tile.is-v { background: #f1eafe; } .cd-tile.is-a { background: #fff3df; } .cd-tile.is-g { background: #e7f6ec; }
-        /* ⓘ s14 — বাংলা QR চলাকালীন: ডানের ঘর অর্ধেক, হালকা ধূসর, QR মাঝখানে বড় */
-        .cd-body.is-qr { grid-template-columns: 1.4fr 1fr; }
-        .cd-body.is-qr .cd-side { background: #f4f6fa; }
-        .cd-body.is-qr .cd-qr { flex-direction: column; text-align: center; background: transparent; padding: .5rem 0; gap: .75rem; }
+        /* ⭐ s14 (নমুনা v2) — বিক্রির অবস্থা: সাদা বিল বাঁয়ে, হালকা ঘর ডানে; নেভি মাথা/পট্টি নেই */
+        .cd-wrap.is-sale .cd-top, .cd-wrap.is-sale .cd-foot { display: none; }
+        .cd-wrap.is-sale .cd-body { grid-template-columns: 1.45fr 1fr; background: #fff; }
+        .cd-bill { display: flex; flex-direction: column; min-height: 0; padding: 1.25rem 1.75rem 1.5rem; }
+        .cd-bhd { display: flex; align-items: center; gap: .875rem; padding-bottom: .75rem; }
+        .cd-bhd .cd-shop { color: #152238; font-size: 1.5rem; font-weight: 800; }
+        .cd-bhd .cd-shop small { color: #5f6f8a; }
+        .cd-logo.is-g { background: #166050; color: #fff; }
+        .cd-bno { margin-left: auto; text-align: right; font-size: .875rem; color: #33415c; display: grid; gap: .25rem; }
+        .cd-bno b { display: block; font-size: 1rem; color: #152238; }
+        .cd-wrap.is-sale .cd-list { flex: 1; justify-content: flex-start; padding: 0; gap: 0; }
+        .cd-wrap.is-sale .cd-row { background: transparent; border: 0; border-bottom: 1px solid #e1e7f1; border-radius: 0; padding: .875rem .25rem; }
+        .cd-wrap.is-sale .cd-row.is-fresh { box-shadow: none; background: #f6f9ff; }
+        .cd-amt s { font-size: .9375rem; font-weight: 400; color: #5f6f8a; margin-right: .5rem; }
+        .cd-tot { display: grid; gap: .5rem; padding-top: 1rem; }
+        .cd-wrap.is-sale .cd-pay { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid #e1e7f1; padding-top: .75rem; }
+        .cd-wrap.is-sale .cd-pay span { font-size: 1.75rem; font-weight: 800; color: #152238; }
+        .cd-wrap.is-sale .cd-pay b { font-size: 2.25rem; color: #166050; }
+        .cd-wrap.is-sale .cd-side { background: #f4f6fa; border-left: 1px solid #e1e7f1; justify-content: center; align-items: center; padding: 2rem; }
+        .cd-brand { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; text-align: center; }
+        .cd-logo.is-big { width: 4.5rem; height: 4.5rem; border-radius: 1rem; font-size: 2.25rem; }
+        .cd-brand h2 { font-size: 2.25rem; font-weight: 800; }
+        .cd-offer { width: 100%; background: #166050; color: #fff; border-radius: 1rem; padding: 1.5rem 1.75rem; text-align: left; display: grid; gap: .5rem; }
+        .cd-offer small { color: #cfe7df; font-size: .875rem; }
+        .cd-offer b { font-size: 1.625rem; }
+        .cd-offer span { color: #e3f1ec; font-size: 1rem; }
+        .cd-dots { display: flex; gap: .375rem; }
+        .cd-dots i { width: .5rem; height: .5rem; border-radius: 50%; background: #cbd5e1; }
+        .cd-dots i.is-on { background: #166050; }
+        .cd-body.is-qr .cd-qr { flex-direction: column; text-align: center; background: transparent; padding: 0; gap: .75rem; }
         .cd-body.is-qr .cd-qr img { width: min(22rem, 100%); height: auto; aspect-ratio: 1; border: 1px solid #e1e7f1; border-radius: 1rem; padding: 1rem; }
         .cd-qr-lead { font-size: 1.125rem; color: #33415c; }
         .cd-qr-amt { font-size: 3rem; font-weight: 800; color: #152238; font-variant-numeric: tabular-nums; }
@@ -82,7 +108,7 @@
     </style>
 </head>
 <body class="cd">
-    <div class="cd-wrap" x-data="customerDisplay(@js(['stateUrl' => $stateUrl, 'paidSeconds' => $paidSeconds, 'slides' => count($offers)]))" data-customer-display-root>
+    <div class="cd-wrap" :class="isSale() ? 'is-sale' : ''" x-data="customerDisplay(@js(['stateUrl' => $stateUrl, 'paidSeconds' => $paidSeconds, 'slides' => count($offers)]))" data-customer-display-root>
         <header class="cd-top">
             <div class="cd-logo" aria-hidden="true">{{ mb_strtoupper(mb_substr($shop, 0, 1)) }}</div>
             <div class="cd-shop">{{ $shop }}@if ($place !== '')<small>{{ $place }}</small>@endif</div>
@@ -92,36 +118,66 @@
             @endif
         </header>
 
-        {{-- ১. বিক্রি চলছে --}}
-        {{-- ⓘ নমুনা v2 s14 "খ বাংলা QR" — QR এলে ডানের ঘর চওড়া হয়, QR বড়, অঙ্ক আর বিল নম্বর নিচে --}}
+        {{--
+            ১. বিক্রি চলছে — নমুনা v2 s14 (মালিকের ok, ১১ ডিসেম্বর ২০২৬): বাঁয়ে সাদা বিল (দোকান, বিল নম্বর, গ্রাহক, সারি, নিচে হিসাব),
+            ডানে হালকা ঘর — অফার ঘোরে, বাংলা QR এলে বড় QR (অঙ্কসহ)। ⓘ এই অবস্থায় নেভি মাথা আর নিচের পট্টি নেই (.cd-wrap.is-sale)।
+        --}}
         <main class="cd-body" :class="hasQr() ? 'is-qr' : ''" x-show="isSale()" x-cloak data-display-phase="sale">
-            <section class="cd-list" aria-live="polite">
-                <template x-for="(line, i) in s.lines" :key="i">
-                    <div class="cd-row" :class="line.fresh ? 'is-fresh' : ''">
-                        <div class="cd-nm">
-                            <span x-text="line.name"></span>
-                            <small x-show="line.detail !== ''" x-text="line.detail"></small>
-                            <span class="cd-chip" x-show="hasColour(line)"><span class="cd-dot" :style="swatchStyle(line)"></span><span x-text="colourName(line)"></span></span>
-                        </div>
-                        <div class="cd-amt">
-                            <span x-text="taka(line.amount)"></span>
-                            <small><span x-text="lineSub(line)"></span> <span class="cd-off" x-show="hasLineDiscount(line)" x-text="minus(line.discount)"></span></small>
-                        </div>
+            <section class="cd-bill">
+                <header class="cd-bhd">
+                    <div class="cd-logo is-g" aria-hidden="true">{{ mb_strtoupper(mb_substr($shop, 0, 1)) }}</div>
+                    <div class="cd-shop">{{ $shop }}@if ($place !== '')<small>{{ $place }}</small>@endif</div>
+                    <div class="cd-bno">
+                        <span x-show="s.bill_no !== ''">{{ __('pos::display.bill') }}<b x-text="s.bill_no"></b></span>
+                        <small x-show="hasCustomer()"><span x-text="customerName()"></span><span x-show="customerTier() !== ''"> · <span x-text="customerTier()"></span></span></small>
                     </div>
-                </template>
+                </header>
+                <div class="cd-list" aria-live="polite">
+                    <template x-for="(line, i) in s.lines" :key="i">
+                        <div class="cd-row" :class="line.fresh ? 'is-fresh' : ''">
+                            <div class="cd-nm">
+                                <span x-text="line.name"></span>
+                                <small><span x-show="line.detail !== ''" x-text="line.detail"></span><span x-show="line.detail !== ''"> · </span><span x-text="lineSub(line)"></span></small>
+                                <span class="cd-chip" x-show="hasColour(line)"><span class="cd-dot" :style="swatchStyle(line)"></span><span x-text="colourName(line)"></span></span>
+                            </div>
+                            <div class="cd-amt">
+                                <s x-show="hasLineDiscount(line)" x-text="taka(lineWas(line))"></s>
+                                <span x-text="taka(line.amount)"></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <div class="cd-tot tabular-nums">
+                    <div class="cd-sum"><span>{{ __('pos::display.goods') }} · <span x-text="pieces()"></span> {{ __('pos::display.pieces') }}</span><span x-text="taka(s.totals.gross)"></span></div>
+                    <div class="cd-sum is-good" x-show="hasDiscount()"><span>{{ __('pos::display.saved') }}</span><span x-text="minus(s.totals.discount)"></span></div>
+                    <div class="cd-sum" x-show="hasPointsSpent()"><span>{{ __('pos::display.points_spent') }}</span><span x-text="minus(s.totals.points)"></span></div>
+                    <div class="cd-pay"><span>{{ __('pos::display.payable') }}</span><b data-display-payable x-text="taka(s.totals.payable)"></b></div>
+                    <div class="cd-pts" x-show="hasPoints()">★ {{ __('pos::display.points_earn') }} <b>+<span x-text="pointsEarn()"></span></b> · {{ __('pos::display.points_now') }} <span x-text="pointsBalance()"></span></div>
+                </div>
             </section>
             <aside class="cd-side">
-                <div class="cd-sum"><span><span x-text="pieces()"></span> {{ __('pos::display.pieces') }} · <span x-text="lineCount()"></span> {{ __('pos::display.items') }}</span><span x-text="taka(s.totals.gross)"></span></div>
-                <div class="cd-sum is-good" x-show="hasDiscount()"><span>{{ __('pos::display.discount') }}</span><span x-text="minus(s.totals.discount)"></span></div>
-                <div class="cd-sum" x-show="hasPointsSpent()"><span>{{ __('pos::display.points_spent') }}</span><span x-text="minus(s.totals.points)"></span></div>
-                <div class="cd-pay"><span>{{ __('pos::display.payable') }}</span><b data-display-payable x-text="taka(s.totals.payable)"></b></div>
                 <div class="cd-qr" x-show="hasQr()">
                     <p class="cd-qr-lead">{{ __('pos::display.qr_scan') }}</p>
                     <img :src="qrSrc()" alt="{{ __('pos::display.qr_title') }}">
                     <b class="cd-qr-amt" x-text="taka(s.totals.payable)"></b>
                     <p><span x-show="s.bill_no !== ''">{{ __('pos::display.qr_bill') }} <span x-text="s.bill_no"></span> · </span>{{ __('pos::display.qr_set') }}</p>
                 </div>
-                <div class="cd-pts" x-show="hasPoints()">★ {{ __('pos::display.points_earn') }} <b>+<span x-text="pointsEarn()"></span></b> · {{ __('pos::display.points_now') }} <span x-text="pointsBalance()"></span></div>
+                <div class="cd-brand" x-show="! hasQr()">
+                    <div class="cd-logo is-g is-big" aria-hidden="true">{{ mb_strtoupper(mb_substr($shop, 0, 1)) }}</div>
+                    <h2>{{ $shop }}</h2>
+                    @foreach ($offers as $at => $offer)
+                        <div class="cd-offer" x-show="isSlide({{ $at }})" @if ($at > 0) x-cloak @endif>
+                            <small>{{ __('pos::display.offer_tag') }}</small>
+                            <b>{{ $offer['name'] }}</b>
+                            @if ($offer['summary'] !== null)<span>{{ $offer['summary'] }}</span>@endif
+                        </div>
+                    @endforeach
+                    @if (count($offers) > 1)
+                        <div class="cd-dots" aria-hidden="true">
+                            @foreach ($offers as $at => $offer)<i :class="isSlide({{ $at }}) ? 'is-on' : ''"></i>@endforeach
+                        </div>
+                    @endif
+                </div>
             </aside>
         </main>
 
