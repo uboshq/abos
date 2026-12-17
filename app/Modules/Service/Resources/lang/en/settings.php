@@ -54,4 +54,8 @@ return [
     'qc_checks_laptop' => 'Laptop: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
     'qc_checks_watch' => 'Watch: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
     'qc_checks_other' => 'Other device: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
+    'storage_fee_per_day' => 'Storage charge for an uncollected device, per day (0 = off)',
+    'storage_free_days' => 'Free days after the device is ready',
+    'storage_fee_cap' => 'Storage charge cap (0 = no cap)',
+    'storage_code' => 'Storage charge service product code',
 ];

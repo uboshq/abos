@@ -82,4 +82,5 @@ return [
     'batch_delivered' => ':countটি যন্ত্র হাতে দেওয়া হলো',
     'express_saved' => 'জরুরি-চিহ্ন রাখা হলো',
     'sms_templates_saved' => 'SMS-এর লেখা রাখা হলো',
+    'storage_notice' => 'প্রস্তুত হওয়ার :free দিনের মধ্যে না নিলে তারপর থেকে দিনে ৳ :rate রাখার খরচ লাগবে।',
 ];

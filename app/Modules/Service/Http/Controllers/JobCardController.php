@@ -238,6 +238,10 @@ class JobCardController extends Controller implements HasMiddleware
     {
         $own = trim((string) $settings->get('service.terms', ''));
 
-        return $own !== '' ? $own : (string) __('service::message.default_terms');
+        $terms = $own !== '' ? $own : (string) __('service::message.default_terms');
+        // ⭐ ফাঁক ৫৫ — রাখার খরচ চালু থাকলে জমার সময়েই স্লিপে লেখা থাকে
+        $storage = app(\App\Modules\Service\Services\StorageFee::class)->notice();
+
+        return $storage === null ? $terms : $terms."\n".$storage;
     }
 }

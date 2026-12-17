@@ -82,4 +82,5 @@ return [
     'batch_delivered' => ':count devices handed over',
     'express_saved' => 'Urgency saved',
     'sms_templates_saved' => 'SMS wording saved',
+    'storage_notice' => 'If not collected within :free days of being ready, a storage charge of ৳ :rate per day applies after that.',
 ];

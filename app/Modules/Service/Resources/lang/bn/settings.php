@@ -55,4 +55,8 @@ return [
     'qc_checks_laptop' => 'ল্যাপটপ: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
     'qc_checks_watch' => 'ঘড়ি: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
     'qc_checks_other' => 'অন্য যন্ত্র: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
+    'storage_fee_per_day' => 'নিতে না আসা যন্ত্র রাখার খরচ, প্রতি দিনে (০ = বন্ধ)',
+    'storage_free_days' => 'প্রস্তুত হওয়ার পর কত দিন বিনা খরচে',
+    'storage_fee_cap' => 'রাখার খরচ সর্বোচ্চ (০ = সীমা নেই)',
+    'storage_code' => 'রাখার খরচের সেবা পণ্যের কোড',
 ];

@@ -79,6 +79,17 @@ final class JobBilling
             ];
         }
 
+        // ⭐ ফাঁক ৫৫ — প্রস্তুত হয়ে বিনা খরচের দিন পেরোলে রাখার খরচ (বিলের দিনের হিসাবে)
+        $storage = app(StorageFee::class)->forJob($job);
+        if (bccomp($storage['amount'], '0', 4) > 0) {
+            $lines[] = [
+                'product_id' => $this->serviceProduct('service.storage_code')->id,
+                'qty' => '1',
+                'rate' => $storage['amount'],
+                'narration' => __('service::field.storage_fee_line', ['days' => (string) $storage['days']]),
+            ];
+        }
+
         // ⭐ S6 — আনা-নেওয়ার খরচ (পরিকল্পিত বা হয়ে যাওয়া যাত্রা) সেবা পণ্য হয়ে
         foreach ($job->trips()->get() as $trip) {
             if ($trip->billable()) {
@@ -119,6 +130,7 @@ final class JobBilling
         if (bccomp($fee, '0', 4) > 0 && ! $cover['labour'] && ! ($job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true))) {
             $sum = bcadd($sum, $fee, 4);
         }
+        $sum = bcadd($sum, app(StorageFee::class)->forJob($job)['amount'], 4);
         foreach ($job->trips()->get() as $trip) {
             if ($trip->billable()) {
                 $sum = bcadd($sum, (string) $trip->fee, 4);

@@ -43,7 +43,7 @@
                 ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],
                 ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
                 // ⭐ ফাঁক ৫১ — কোটেশন (থাকলে)
-                ...((int) $job->quote_version > 0 ? [['label' => __('service::field.print_quote'), 'url' => route('service.job.quote', ['job' => $job->id])]] : []),
+                ...((int) $job->quote_version > 0 ? [['label' => __('service::field.print_quote'), 'url' => route('service.job.quote.print', ['job' => $job->id])]] : []),
                 // ⭐ ফাঁক ৫৬ — কাজের ইতিহাস
                 ['label' => __('service::field.print_history'), 'url' => route('service.job.history', ['job' => $job->id])],
                 // ⭐ ফাঁক ৯ — হাতে দেওয়ার সময় মেরামতের প্রতিবেদন
