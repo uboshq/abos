@@ -81,6 +81,9 @@ final class BuyerAccountController extends Controller
             'orders' => OnlineOrder::query()->with('salesOrder')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
                 ->latest('id')->limit(50)->get(),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
+            // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন, এই দোকানের
+            'subscriptions' => \App\Modules\Commerce\Models\Subscription::query()->with('lines.product')->where('storefront_id', $shop->id)
+                ->where('customer_id', $customer->id)->where('status', '!=', \App\Modules\Commerce\Models\Subscription::CANCELLED)->orderBy('id')->get(),
         ]);
     }
 
@@ -135,6 +138,26 @@ final class BuyerAccountController extends Controller
         $this->address($customer, $address)->delete();
 
         return back()->with('saved', __('commerce::account.address_deleted'));
+    }
+
+    /** ⭐ D5ঙ — নিজের সাবস্ক্রিপশন; ⛔ অন্যের id → 404 */
+    public function subscription(Request $request, string $shop, int $subscription, string $action): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $row = \App\Modules\Commerce\Models\Subscription::query()->whereKey($subscription)->where('storefront_id', $store->id)
+            ->where('customer_id', $customer->id)->first();
+        abort_if($row === null, 404);
+
+        $service = app(\App\Modules\Commerce\Services\Subscriptions::class);
+        match ($action) {
+            'pause' => $service->pause($row),
+            'resume' => $service->resume($row),
+            'skip' => $service->skip($row),
+            default => $service->cancel($row),
+        };
+
+        return back()->with('saved', __('commerce::subscription.done.'.$action));
     }
 
     public function logOut(Request $request): RedirectResponse

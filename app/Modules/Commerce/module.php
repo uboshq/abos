@@ -62,6 +62,8 @@ return [
             ['label' => 'commerce::menu.shipments', 'icon' => 'truck', 'route' => 'commerce.shipment.index', 'permission' => 'commerce.view'],
             // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA)
             ['label' => 'commerce::menu.returns', 'icon' => 'receipt', 'route' => 'commerce.return.index', 'permission' => 'commerce.view'],
+            // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন (নিয়মিত অর্ডার)
+            ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],

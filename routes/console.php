@@ -547,3 +547,9 @@ Schedule::command('promotion:member-tiers')->dailyAt('02:40')->withoutOverlappin
  * ⭐ EFD/SDC — যে বিল যন্ত্রে যেতে ব্যর্থ, তাকে আবার পাঠায় ([[EfdLink]]; মালিক, ১৭ ডিসেম্বর ২০২৬)।
  */
 Schedule::command('pos:efd-retry')->everyTenMinutes()->withoutOverlapping();
+
+/*
+ * ⭐ D5ঙ — অনলাইন দোকানের সাবস্ক্রিপশন: আজকের অর্ডার বসানো, ক্রেতাকে পেমেন্ট লিংকসহ SMS ([[Subscriptions]]; 24 Dec 2026)।
+ * ⓘ সকালে — মজুদ আর কর্মী দুটোই তখন থাকে; না বসলে পরদিন আবার, টানা তিনবারে থামে।
+ */
+Schedule::command('commerce:subscriptions')->dailyAt('07:10')->withoutOverlapping();

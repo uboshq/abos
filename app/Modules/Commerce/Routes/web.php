@@ -9,6 +9,7 @@ use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
@@ -78,6 +79,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
 
     // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA); বদলের চাবি `commerce.return.manage` কন্ট্রোলারে
     Route::get('/returns', [ReturnController::class, 'index'])->name('return.index');
+    // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন; চাবি কন্ট্রোলারে
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
+    Route::post('/subscriptions/{subscription}/{action}', [SubscriptionController::class, 'act'])->whereIn('action', ['pause', 'resume', 'cancel'])
+        ->name('subscription.act');
     Route::post('/orders/{order}/returns', [ReturnController::class, 'store'])->name('return.store');
     Route::post('/returns/{return}/decide', [ReturnController::class, 'decide'])->name('return.decide');
     Route::post('/returns/{return}/receive', [ReturnController::class, 'receive'])->name('return.receive');
@@ -102,6 +107,9 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     Route::delete('/store/{shop}/account/addresses/{address}', [BuyerAccountController::class, 'deleteAddress'])->whereNumber('address')
         ->middleware('throttle:20,1')->name('account.address.destroy');
     Route::post('/store/{shop}/logout', [BuyerAccountController::class, 'logOut'])->name('account.logout');
+    // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন থামানো, চালু, একবার বাদ, বন্ধ
+    Route::post('/store/{shop}/account/subscriptions/{subscription}/{action}', [BuyerAccountController::class, 'subscription'])
+        ->whereNumber('subscription')->whereIn('action', ['pause', 'resume', 'skip', 'cancel'])->middleware('throttle:20,1')->name('account.subscription');
     // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
     Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', OnlinePayments::DRIVERS)
         ->middleware('throttle:10,1')->name('pay.start');

@@ -92,6 +92,12 @@
                         </label>
                     </div>
                 @endif
+                {{-- ⭐ D5ঙ — লগইন করা ক্রেতা: এই অর্ডার নিয়মিত --}}
+                @if ($buyer)
+                    <x-ui.select name="repeat_every" :label="__('commerce::subscription.repeat')" placeholder="—" :selected="old('repeat_every')"
+                                 :options="collect(\App\Modules\Commerce\Models\Subscription::EVERY)->mapWithKeys(fn ($d) => [$d => __('commerce::subscription.every', ['days' => $d])])->all()"
+                                 :hint="__('commerce::subscription.repeat_hint')" />
+                @endif
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
             </section>

@@ -12,12 +12,14 @@ use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Models\Subscription;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
 use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Support\Fulfilment;
@@ -129,7 +131,13 @@ final class StorefrontController extends Controller
             // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")
             'buyer_ref' => ['nullable', 'string', 'max:60'],
             'quick' => ['nullable', 'string', 'max:3000'],
+            // ⭐ D5ঙ — লগইন করা ক্রেতা: এই অর্ডার নিয়মিত (দিন)
+            'repeat_every' => ['nullable', 'integer', Rule::in(Subscription::EVERY)],
         ]);
+
+        if (filled($data['repeat_every'] ?? null) && $buyer === null) {
+            throw ValidationException::withMessages(['repeat_every' => __('commerce::subscription.refuse.login')]);
+        }
 
         $lines = [];
 
@@ -151,6 +159,11 @@ final class StorefrontController extends Controller
             }
 
             throw $e;
+        }
+
+        // ⭐ D5ঙ — পরের অর্ডার রাতের কাজে ([[Subscriptions::runDue()]]); প্রথমটা এইমাত্র বসল
+        if ($buyer !== null && filled($data['repeat_every'] ?? null)) {
+            app(Subscriptions::class)->start($shop, $buyer, $order, (int) $data['repeat_every'], $lines);
         }
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);

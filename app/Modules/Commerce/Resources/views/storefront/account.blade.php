@@ -51,6 +51,29 @@
             @endif
         </section>
 
+        {{-- ⭐ D5ঙ — নিজের সাবস্ক্রিপশন: থামানো, চালু, একবার বাদ, বন্ধ --}}
+        @if ($subscriptions->isNotEmpty())
+            <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="font-semibold">{{ __('commerce::subscription.mine') }}</h2>
+                @foreach ($subscriptions as $s)
+                    <div class="flex flex-wrap items-start justify-between gap-2 border-t border-(--color-border) pt-2">
+                        <p>
+                            {{ $s->lines->map(fn ($l) => ($l->product?->name_en ?? '#'.$l->product_id).' × '.(float) $l->qty)->implode(', ') }}<br>
+                            <span class="text-(--color-ink-muted)">{{ __('commerce::subscription.every', ['days' => $s->every_days]) }} · {{ __('commerce::subscription.status.'.$s->status) }}@if ($s->status === 'active') · {{ __('commerce::subscription.next') }}: {{ $s->next_on->format('d M Y') }}@endif</span>
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($s->status === 'active' ? ['skip', 'pause', 'cancel'] : ['resume', 'cancel'] as $act)
+                                <form method="POST" action="{{ route('commerce.account.subscription', [$shop->public_id, $s->id, $act]) }}">
+                                    @csrf
+                                    <x-ui.button type="submit" :tone="$act === 'cancel' ? 'danger' : 'secondary'">{{ __('commerce::subscription.act.'.$act) }}</x-ui.button>
+                                </form>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
         <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="font-semibold">{{ __('commerce::account.addresses') }}</h2>
             @foreach ($addresses as $a)

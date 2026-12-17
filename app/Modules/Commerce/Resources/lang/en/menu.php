@@ -20,4 +20,5 @@ return [
     'payments' => 'Online payments',
     'shipments' => 'Courier parcels',
     'returns' => 'Online returns',
+    'subscriptions' => 'Subscriptions',
 ];
