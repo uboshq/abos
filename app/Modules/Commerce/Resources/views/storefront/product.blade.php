@@ -86,6 +86,16 @@
         @if ($line['state']->value !== 'sold_out')
             <p><x-ui.button tone="primary" :href="route('commerce.storefront.show', $shop->public_id).'#p-'.$product->id">{{ __('commerce::checkout.page_buy') }}</x-ui.button></p>
         @endif
+        {{-- ⭐ গ্যাপ ৯ — তুলনায় যোগ/বাদ, আর তালিকা দেখা --}}
+        @php($isCompared = in_array((int) $product->id, $compared ?? [], true))
+        <form method="POST" action="{{ route('commerce.storefront.compare.toggle', [$shop->public_id, $product->id]) }}" class="flex flex-wrap items-center gap-3 text-sm">
+            @csrf
+            <button type="submit" aria-pressed="{{ $isCompared ? 'true' : 'false' }}" class="underline">{{ __($isCompared ? 'commerce::checkout.compare.remove' : 'commerce::checkout.compare.add') }}</button>
+            @if (($compared ?? []) !== [])
+                <a href="{{ route('commerce.storefront.compare', $shop->public_id) }}" class="underline">{{ __('commerce::checkout.compare.see', ['n' => count($compared)]) }}</a>
+            @endif
+            @error('compare')<span role="alert" class="text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror
+        </form>
         <p><a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::review.back') }}</a></p>
     </article>
 

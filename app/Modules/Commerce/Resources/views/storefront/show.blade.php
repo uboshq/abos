@@ -12,6 +12,11 @@
             @endforeach
         </nav>
     @endif
+    {{-- ⭐ গ্যাপ ৯ — তুলনার তালিকা (ক্রেতার সেশনে) --}}
+    @if (($compared ?? []) !== [])
+        <p class="mb-3 text-sm"><a href="{{ route('commerce.storefront.compare', $shop->public_id) }}" class="font-semibold underline">{{ __('commerce::checkout.compare.see', ['n' => count($compared)]) }}</a></p>
+    @endif
+    @error('compare')<p role="alert" class="mb-3 text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
     {{-- ⭐ D6 কনসেন্ট — দোকান চাইলে: বিজ্ঞাপনের মাপে আগে জিজ্ঞেস (দুটো সমান বোতাম, "না"-ও সমান সহজ) --}}
     @if ($adsAsk ?? false)
         <form method="POST" action="{{ route('commerce.storefront.ads_consent', $shop->public_id) }}" aria-labelledby="ads-q"
@@ -146,6 +151,10 @@
                                 </p>
                             </div>
                             <div class="flex items-center gap-2">
+                            {{-- ⭐ গ্যাপ ৯ — তুলনায় যোগ/বাদ; বোতাম চেকআউটের বাইরের নিজের ফর্মের (form=…) --}}
+                            @php($isCompared = in_array((int) $product->id, $compared ?? [], true))
+                            <button type="submit" form="compare-{{ $product->id }}" aria-pressed="{{ $isCompared ? 'true' : 'false' }}"
+                                    class="text-xs underline">{{ __($isCompared ? 'commerce::checkout.compare.remove' : 'commerce::checkout.compare.add') }}</button>
                             {{-- ⭐ D5ঝ — পছন্দের তালিকা: লগইন করা ক্রেতা; বোতাম চেকআউটের বাইরের নিজের ফর্মের (form=…) — Enter চাপলে অর্ডারই যায় --}}
                             @if ($buyer)
                                 @php($isWished = in_array($product->id, $wished, true))
@@ -293,6 +302,10 @@
         @endif
         @include('commerce::storefront.partials.saved-cart-save') {{-- ⭐ E5 --}}
     </form>
+    {{-- ⭐ গ্যাপ ৯ — তুলনার ছোট ফর্মগুলো (চেকআউটের ফর্মের বাইরে) --}}
+    @foreach ($lines as $line)
+        <form id="compare-{{ $line['product']->id }}" method="POST" action="{{ route('commerce.storefront.compare.toggle', [$shop->public_id, $line['product']->id]) }}" class="hidden">@csrf</form>
+    @endforeach
     {{-- ⭐ D5ঝ — পছন্দের তালিকার ছোট ফর্মগুলো (চেকআউটের ফর্মের বাইরে; ভেতরে ফর্ম চলে না) --}}
     @if ($buyer)
         @foreach ($lines as $line)

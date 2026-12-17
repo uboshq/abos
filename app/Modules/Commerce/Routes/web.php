@@ -206,6 +206,10 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::get('/store/{shop}/page/{slug}', [StorefrontController::class, 'page'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.page');
     // ⭐ E10 — পিকআপের জায়গা আর কোম্পানির অন্য দোকান
     Route::get('/store/{shop}/pickup-points', [StorefrontController::class, 'pickups'])->name('storefront.pickups');
+    // ⭐ গ্যাপ ৯ — পণ্য তুলনা (ক্রেতার সেশনে কেবল)
+    Route::get('/store/{shop}/compare', [StorefrontController::class, 'compare'])->name('storefront.compare');
+    Route::post('/store/{shop}/compare/{product}', [StorefrontController::class, 'compareToggle'])->whereNumber('product')
+        ->middleware('throttle:30,1')->name('storefront.compare.toggle');
     Route::get('/store/{shop}/sitemap.xml', [ProductFeedController::class, 'sitemap'])->middleware('throttle:30,1')->name('storefront.sitemap');
     // ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ; নিজের কেনা পণ্যের রিভিউ লেখা
     Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');

@@ -68,6 +68,11 @@ final class StorefrontController extends Controller
 
     private const VIEWED_KEEP = 8;
 
+    /** ⭐ গ্যাপ ৯ — তুলনার সেশন-চাবি আর কয়টা পর্যন্ত */
+    private const COMPARE = 'commerce.compare.';
+
+    public const COMPARE_MAX = 4;
+
     /** ⭐ গ্যাপ ৮ — ক্রেতার বাছা ক্রম (picks = সুপারিশ আগে, আগের মতো) */
     public const SORTS = ['picks', 'price_low', 'price_high', 'name', 'newest'];
 
@@ -120,6 +125,8 @@ final class StorefrontController extends Controller
             'lines' => $lines = $this->filtered($all, $find),
             // ⭐ সাম্প্রতিক দেখা — ক্রেতার নিজের সেশনে কেবল (কোনো খাতায় নয়)
             'viewedIds' => array_map('intval', (array) $request->session()->get(self::VIEWED.$shop->id, [])),
+            // ⭐ গ্যাপ ৯ — তুলনার তালিকায় কী আছে
+            'compared' => array_map('intval', (array) $request->session()->get(self::COMPARE.$shop->id, [])),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
                 array_filter($all, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
@@ -252,6 +259,7 @@ final class StorefrontController extends Controller
             'page' => $page,
             'line' => $line,
             'options' => $options,
+            'compared' => array_map('intval', (array) $request->session()->get(self::COMPARE.$store->id, [])),
             'optionSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
                 ->pluck('slug', 'product_id')->all(),
             'summary' => app(Reviews::class)->summary($store, [(int) $page->product_id])[(int) $page->product_id] ?? null,
@@ -263,6 +271,52 @@ final class StorefrontController extends Controller
             'viewed' => $viewed,
             'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed]))
                 ->pluck('slug', 'product_id')->all(),
+        ]);
+    }
+
+    /** ⭐ গ্যাপ ৯ — তুলনায় যোগ বা বাদ (ক্রেতার নিজের সেশনে, দোকানপ্রতি সর্বোচ্চ [[COMPARE_MAX]]টা; কেবল তাকে দেখানো পণ্য) */
+    public function compareToggle(Request $request, string $shop, int $product): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
+        $onShelf = collect($this->onSale($store, $trade))->contains(fn (array $l) => (int) $l['product']->id === $product);
+        abort_unless($onShelf, 404);
+
+        $key = self::COMPARE.$store->id;
+        $ids = array_values(array_map('intval', (array) $request->session()->get($key, [])));
+
+        if (in_array($product, $ids, true)) {
+            $request->session()->put($key, array_values(array_diff($ids, [$product])));
+
+            return back()->with('saved', __('commerce::checkout.compare.removed'));
+        }
+
+        if (count($ids) >= self::COMPARE_MAX) {
+            return back()->withErrors(['compare' => __('commerce::checkout.compare.full', ['max' => self::COMPARE_MAX])]);
+        }
+
+        $request->session()->put($key, [...$ids, $product]);
+
+        return back()->with('saved', __('commerce::checkout.compare.added'));
+    }
+
+    /** ⭐ গ্যাপ ৯ — পাশাপাশি তুলনা: দাম (দেখানো), অবস্থা, ব্র্যান্ড, শ্রেণি, রূপ, ওষুধের তথ্য থাকলে, রিভিউর গড় */
+    public function compare(Request $request): View
+    {
+        $store = $this->shop($request);
+        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
+        $shelf = collect($this->onSale($store, $trade))->keyBy(fn (array $l) => (int) $l['product']->id);
+        // ⓘ তাক থেকে নামানো পণ্য চুপচাপ বাদ
+        $lines = collect((array) $request->session()->get(self::COMPARE.$store->id, []))->map(fn ($id) => $shelf->get((int) $id))->filter()->values();
+        $ids = $lines->map(fn (array $l) => (int) $l['product']->id)->all();
+        $lines->each(fn (array $l) => $l['product']->loadMissing('categoryRow'));
+
+        return view('commerce::storefront.compare', [
+            'shop' => $store,
+            'lines' => $lines->all(),
+            'brands' => $lines->mapWithKeys(fn (array $l) => [(int) $l['product']->id => $this->brandOf($l['product'])])->all(),
+            'ratings' => app(Reviews::class)->summary($store, $ids),
+            'pages' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', $ids)->pluck('slug', 'product_id')->all(),
         ]);
     }
 
