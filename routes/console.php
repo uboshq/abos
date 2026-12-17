@@ -564,3 +564,8 @@ Schedule::command('commerce:referral-rewards')->dailyAt('07:20')->withoutOverlap
  * ⓘ সকাল দশটা — রাতের SMS নয়।
  */
 Schedule::command('commerce:cart-reminders')->dailyAt('10:00')->withoutOverlapping();
+
+/*
+ * ⭐ D5ঝ — পছন্দের তালিকার পণ্য তাকে ফিরলে ক্রেতাকে একবার SMS ([[Wishlists]]; 26 Dec 2026)। ⓘ দুবার দেখা — সকালে আর বিকেলে মাল এলে।
+ */
+Schedule::command('commerce:back-in-stock')->twiceDaily(9, 16)->withoutOverlapping();

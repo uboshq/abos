@@ -64,6 +64,23 @@
             </section>
         @endif
 
+        {{-- ⭐ D5ঝ — পছন্দের তালিকা: সরানো; মজুদ ফিরলে একবার SMS --}}
+        @if ($wishes->isNotEmpty())
+            <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="font-semibold">{{ __('commerce::wishlist.mine') }}</h2>
+                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::wishlist.notify_note') }}</p>
+                @foreach ($wishes as $w)
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-2">
+                        <p>{{ $w->product?->name_en ?? '#'.$w->product_id }}</p>
+                        <form method="POST" action="{{ route('commerce.account.wish', [$shop->public_id, $w->product_id]) }}">
+                            @csrf
+                            <x-ui.button type="submit" tone="secondary">{{ __('commerce::wishlist.remove') }}</x-ui.button>
+                        </form>
+                    </div>
+                @endforeach
+            </section>
+        @endif
+
         {{-- ⭐ D5ঙ — নিজের সাবস্ক্রিপশন: থামানো, চালু, একবার বাদ, বন্ধ --}}
         @if ($subscriptions->isNotEmpty())
             <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

@@ -31,13 +31,17 @@
             @if ($lines === [])
                 <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.empty') }}</p>
             @else
+                {{-- ⭐ D5ঝ — সুপারিশের পণ্য আগে (নিজের অর্ডার থেকে; [[Recommendations]]) --}}
+                @php($picks = $picks ?? [])
+                @php($wished = $wished ?? [])
+                @php($lines = collect($lines)->sortBy(fn ($l) => isset($picks[$l['product']->id]) ? 0 : 1)->values()->all())
                 <ul class="divide-y divide-(--color-border)">
                     @foreach ($lines as $line)
                         @php($product = $line['product'])
                         @php($buyable = $line['state']->value !== 'sold_out')
                         <li class="flex items-center justify-between gap-3 py-2">
                             <div class="min-w-0">
-                                <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}</p>
+                                <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}@if (isset($picks[$product->id])) <span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1.5 text-xs font-normal text-(--color-badge-info-ink)">{{ __('commerce::wishlist.pick.'.$picks[$product->id]) }}</span>@endif</p>
                                 <p class="text-sm tabular-nums text-(--color-ink-muted)">
                                     {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
                                     {{-- ⭐ D5চ — ফ্ল্যাশ সেল: কখন শেষ, কতটা বাকি (দাম সার্ভারের তাকে) --}}
@@ -51,6 +55,15 @@
                                     @endif
                                 </p>
                             </div>
+                            <div class="flex items-center gap-2">
+                            {{-- ⭐ D5ঝ — পছন্দের তালিকা: লগইন করা ক্রেতা; বোতাম চেকআউটের বাইরের নিজের ফর্মের (form=…) — Enter চাপলে অর্ডারই যায় --}}
+                            @if ($buyer)
+                                @php($isWished = in_array($product->id, $wished, true))
+                                <button type="submit" form="wish-{{ $product->id }}"
+                                        aria-pressed="{{ $isWished ? 'true' : 'false' }}" aria-label="{{ __($isWished ? 'commerce::wishlist.remove' : 'commerce::wishlist.add') }}"
+                                        title="{{ __($isWished ? 'commerce::wishlist.remove' : 'commerce::wishlist.add') }}"
+                                        class="rounded-(--radius-field) px-1 text-lg leading-none {{ $isWished ? 'text-(--color-badge-danger-ink)' : 'text-(--color-ink-muted)' }}">{{ $isWished ? '♥' : '♡' }}</button>
+                            @endif
                             @if ($buyable)
                                 <label class="flex items-center gap-2 text-sm">
                                     <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
@@ -58,6 +71,7 @@
                                            class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
                                 </label>
                             @endif
+                            </div>
                         </li>
                     @endforeach
                 </ul>
@@ -123,4 +137,10 @@
             </section>
         @endif
     </form>
+    {{-- ⭐ D5ঝ — পছন্দের তালিকার ছোট ফর্মগুলো (চেকআউটের ফর্মের বাইরে; ভেতরে ফর্ম চলে না) --}}
+    @if ($buyer)
+        @foreach ($lines as $line)
+            <form id="wish-{{ $line['product']->id }}" method="POST" action="{{ route('commerce.account.wish', [$shop->public_id, $line['product']->id]) }}" class="hidden">@csrf</form>
+        @endforeach
+    @endif
 @endsection

@@ -122,6 +122,9 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন থামানো, চালু, একবার বাদ, বন্ধ
     Route::post('/store/{shop}/account/subscriptions/{subscription}/{action}', [BuyerAccountController::class, 'subscription'])
         ->whereNumber('subscription')->whereIn('action', ['pause', 'resume', 'skip', 'cancel'])->middleware('throttle:20,1')->name('account.subscription');
+    // ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো
+    Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
+        ->middleware('throttle:30,1')->name('account.wish');
     // ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো (লিংকের টোকেনে)
     Route::post('/store/{shop}/cart/{token}/stop', [StorefrontController::class, 'stopCart'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:10,1')->name('cart.stop');

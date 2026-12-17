@@ -20,11 +20,13 @@ use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
+use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
 use App\Modules\Commerce\Services\WebBuyers;
+use App\Modules\Commerce\Services\Wishlists;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\ShelfState;
 use App\Modules\Customer\Models\Customer;
@@ -66,7 +68,11 @@ final class StorefrontController extends Controller
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
-            'lines' => $this->onSale($shop, $trade),
+            'lines' => $lines = $this->onSale($shop, $trade),
+            // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
+            'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
+                array_filter($lines, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
+            'wished' => app(Wishlists::class)->idsFor($shop, $buyer),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
             // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
             'payModes' => $this->payModes($trade),

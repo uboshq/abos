@@ -85,6 +85,9 @@ final class BuyerAccountController extends Controller
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
             'referrals' => \App\Modules\Commerce\Models\Referral::query()->where('referrer_id', $customer->id)->where('storefront_id', $shop->id)->get(['status', 'amount']),
             // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন, এই দোকানের
+            // ⭐ D5ঝ — পছন্দের তালিকা
+            'wishes' => \App\Modules\Commerce\Models\WishlistItem::query()->with('product')->where('storefront_id', $shop->id)
+                ->where('customer_id', $customer->id)->latest('id')->get(),
             'subscriptions' => \App\Modules\Commerce\Models\Subscription::query()->with('lines.product')->where('storefront_id', $shop->id)
                 ->where('customer_id', $customer->id)->where('status', '!=', \App\Modules\Commerce\Models\Subscription::CANCELLED)->orderBy('id')->get(),
         ]);
@@ -161,6 +164,16 @@ final class BuyerAccountController extends Controller
         };
 
         return back()->with('saved', __('commerce::subscription.done.'.$action));
+    }
+
+    /** ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো (নিজের, এই দোকানের প্রকাশিত পণ্য) */
+    public function wish(Request $request, string $shop, int $product): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $now = app(\App\Modules\Commerce\Services\Wishlists::class)->toggle($store, $customer, $product);
+
+        return back()->with('saved', __($now ? 'commerce::wishlist.added' : 'commerce::wishlist.removed'));
     }
 
     public function logOut(Request $request): RedirectResponse
