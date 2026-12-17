@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Service;
 
 use App\Core\Services\SettingsService;
-use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\Notification;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\Technician;
@@ -18,7 +16,6 @@ use App\Modules\Service\Services\SlaWatch;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -48,10 +45,6 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $settings->set('service.sla.warn_minutes', 60);
         $settings->set('service.sla.escalate_after', 4);
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
-        });
     }
 
     public function test_warn_then_breach_then_escalate_each_once(): void

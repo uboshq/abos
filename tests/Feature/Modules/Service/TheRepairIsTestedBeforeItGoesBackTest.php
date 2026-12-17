@@ -5,17 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Service;
 
 use App\Core\Services\SettingsService;
-use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Services\JobWorkflow;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -40,10 +37,6 @@ final class TheRepairIsTestedBeforeItGoesBackTest extends TestCase
         $settings->set('service.enabled', true);
         $settings->set('service.sms.stages', '');
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
-        });
     }
 
     public function test_no_test_no_ready(): void

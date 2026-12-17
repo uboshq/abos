@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Service;
 
 use App\Core\Services\SettingsService;
-use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Models\SmsGatewayPhone;
 use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Service\Models\JobCard;
@@ -16,7 +16,6 @@ use App\Modules\Service\Services\JobWorkflow;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -29,8 +28,8 @@ final class TheCustomerHearsAndSignsTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @var list<string> */
-    private array $sent = [];
+    /** ⓘ বীজের পরে outbox-এর শেষ সারি — এর পরেরগুলোই এই পরীক্ষার SMS */
+    private int $before = 0;
 
     protected function setUp(): void
     {
@@ -46,14 +45,11 @@ final class TheCustomerHearsAndSignsTest extends TestCase
         $settings->set('service.sms.stages', 'in_repair,qc');
         $settings->set('service.quote_signature', true);
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturnUsing(function (string $phone, string $body) {
-                $this->sent[] = $body;
+        // ⓘ অফিসের ফোন — SMS-এর পথ খোলা; পাঠানো SMS আসল outbox সারি থেকে পড়া হয় ([[sent()]])
+        SmsGatewayPhone::query()->create(['company_id' => $company->id, 'name' => 'Office phone', 'token_hash' => hash('sha256', 'svc-hears-test'),
+            'daily_limit' => 500, 'is_active' => true]);
+        $this->before = (int) SmsOutbox::query()->max('id');
 
-                return new SmsOutbox;
-            });
-        });
     }
 
     public function test_the_customer_hears_only_the_chosen_stages(): void
@@ -62,12 +58,12 @@ final class TheCustomerHearsAndSignsTest extends TestCase
         $flow = app(JobWorkflow::class);
 
         $flow->enter(JobCard::query()->findOrFail($job->id), JobCard::AWAITING_PARTS);
-        $this->assertSame([], $this->sent, 'সেটিংয়ে নেই এমন ধাপে SMS নয়।');
+        $this->assertSame([], $this->sent(), 'সেটিংয়ে নেই এমন ধাপে SMS নয়।');
 
         $flow->enter(JobCard::query()->findOrFail($job->id), JobCard::IN_REPAIR);
-        $this->assertCount(1, $this->sent);
-        $this->assertStringContainsString($job->document_no, $this->sent[0]);
-        $this->assertStringContainsString(__('service::field.state_is.in_repair'), $this->sent[0]);
+        $this->assertCount(1, $this->sent());
+        $this->assertStringContainsString($job->document_no, $this->sent()[0]);
+        $this->assertStringContainsString(__('service::field.state_is.in_repair'), $this->sent()[0]);
     }
 
     public function test_in_store_approval_needs_a_signature_and_a_name(): void
@@ -133,6 +129,12 @@ final class TheCustomerHearsAndSignsTest extends TestCase
             'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
             ...$extra,
         ])->fresh();
+    }
+
+    /** @return list<string> এই পরীক্ষায় outbox-এ জমা SMS-এর লেখা, আগেরটা আগে */
+    private function sent(): array
+    {
+        return SmsOutbox::query()->where('id', '>', $this->before)->orderBy('id')->pluck('body')->all();
     }
 
     private function png(): string

@@ -18,6 +18,7 @@ use App\Modules\Service\Http\Controllers\SettingsController;
 use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
 use App\Modules\Service\Http\Controllers\TrackController;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -137,12 +138,13 @@ Route::middleware('auth')->prefix('service')->group(function () {
  * ⭐ S5 — গ্রাহকের অবস্থা পাতা, লগইন ছাড়া ([[TrackController]])। ⛔ ধীর করা (throttle) — জব নম্বর আর ফোন আন্দাজে খোঁজা ঠেকাতে।
  */
 /* ⭐ ১৮ ডিসেম্বর — অনলাইনে মেরামতের অনুরোধ, লগইন ছাড়া; ⛔ জমা মিনিটে ৫টা (ফোনে দিনে ৩টা খোলা — [[BookingDesk]]) */
-Route::prefix('repair/book')->name('book.')->group(function () {
+// ⓘ `picks_its_company` — অতিথির কোম্পানি ঠিকানা থেকে; সার্ভিস আর অনুরোধের সুইচ নিয়ন্ত্রক দেখে ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]])
+Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}', [BookingController::class, 'form'])->middleware('throttle:30,1,service-book-view')->name('form');
     Route::post('/{company}', [BookingController::class, 'store'])->middleware('throttle:5,1,service-book')->name('store');
 });
 
-Route::prefix('repair')->name('track.')->middleware('throttle:20,1,service-track')->group(function () {
+Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');
     Route::get('/{code}', [TrackController::class, 'show'])->name('show');
