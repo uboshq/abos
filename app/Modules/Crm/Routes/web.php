@@ -10,6 +10,7 @@ use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\KnowledgeController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
+use App\Modules\Crm\Http\Controllers\PersonalDataController;
 use App\Modules\Crm\Http\Controllers\PortalSupportController;
 use App\Modules\Crm\Http\Controllers\QuoteAnswerController;
 use App\Modules\Crm\Http\Controllers\QuoteLinkController;
@@ -111,6 +112,16 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     /* ⭐ CSAT আর NPS — মাসের ফল আর নিয়ম */
     Route::get('/satisfaction', [SurveyController::class, 'index'])->name('survey.index');
     Route::post('/satisfaction/rules', [SurveyController::class, 'saveSettings'])->name('survey.settings');
+
+    /* ⭐ গ্রাহকের ব্যক্তিগত তথ্যের অনুরোধ — দেখানো আর মোছা (সইয়ে) */
+    Route::prefix('personal-data')->name('privacy.')->group(function (): void {
+        Route::get('/', [PersonalDataController::class, 'index'])->name('index');
+        Route::post('/', [PersonalDataController::class, 'store'])->name('store');
+        Route::get('/{id}', [PersonalDataController::class, 'show'])->whereNumber('id')->name('show');
+        Route::get('/{id}/file', [PersonalDataController::class, 'download'])->whereNumber('id')->middleware('throttle:10,1')->name('download');
+        Route::post('/{id}/erase', [PersonalDataController::class, 'erase'])->whereNumber('id')->name('erase');
+        Route::post('/{id}/cancel', [PersonalDataController::class, 'cancel'])->whereNumber('id')->name('cancel');
+    });
 
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */
     Route::prefix('saved-replies')->name('canned.')->group(function (): void {

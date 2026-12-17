@@ -48,6 +48,9 @@ return [
             /* ⭐ CSAT আর NPS */
             ['label' => 'crm::survey.title', 'icon' => 'reports', 'route' => 'crm.survey.index',
                 'permission' => 'crm.survey.view'],
+            /* ⭐ গ্রাহকের ব্যক্তিগত তথ্যের অনুরোধ */
+            ['label' => 'crm::privacy.title', 'icon' => 'documents', 'route' => 'crm.privacy.index',
+                'permission' => 'crm.privacy.manage'],
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
@@ -78,12 +81,13 @@ return [
         /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
         \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class, \App\Modules\Crm\Listeners\RunLeadWorkflows::class],
         /* ⭐ প্রচারণার শেষ সই পড়লে অনুমোদিত, "না" হলে খসড়ায় ([[ApproveTheSignedCampaign]]) */
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Crm\Listeners\ApproveTheSignedCampaign::class],
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Crm\Listeners\ApproveTheSignedCampaign::class, \App\Modules\Crm\Listeners\EraseTheSignedPersonalData::class],
     ],
 
     /* ⭐ অনুমোদনের ছক — Approval Centre-এর পর্দায় কাজটা দেখায়; কোম্পানি ছক না বসালে জমা দেওয়াই অনুমোদন ([[Campaigns::submit()]]) */
     'approvals' => [
         'campaign' => 'crm::campaign.approval_action',
+        'data_erase' => 'crm::privacy.approval_action',
     ],
 
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
@@ -113,6 +117,8 @@ return [
         /* সন্তুষ্টি: ফল দেখা; জরিপের নিয়ম আলাদা চাবিতে */
         'crm.survey.view',
         'crm.survey.manage',
+        /* গ্রাহকের ব্যক্তিগত তথ্য: রপ্তানি আর মোছার অনুরোধ (মোছা সইয়ে) */
+        'crm.privacy.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */
