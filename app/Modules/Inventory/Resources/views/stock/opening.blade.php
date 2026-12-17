@@ -130,6 +130,8 @@
                 'pricing_pct' => $p->pricing_pct !== null ? (string) $p->pricing_pct : null,
                 // ⭐ নম্বর-ধরা পণ্য — সারির "IMEI / সিরিয়াল" বোতাম কেবল এতে পিস নেয়
                 'serial' => (bool) $p->track_serial,
+                // ⭐ নম্বরের ধরন — স্ক্যানের টিক এ থেকে আগে বাছা (IMEI-১/২ বা কেবল সিরিয়াল)
+                'kind' => $p->usesSerialOnly() ? 'serial' : 'imei',
             ])->values()->all();
             $cartTexts = [
                 'not_tracked' => __('inventory::message.opening_pieces_not_tracked'),
