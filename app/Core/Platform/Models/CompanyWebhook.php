@@ -32,7 +32,10 @@ class CompanyWebhook extends Model
 
     public const EVENTS = ['customer.created', 'sales_invoice.created', 'product.created',
         // ⭐ ডিজিটাল কমার্স D2-২ (18 Dec 2026) — অনলাইন অর্ডারের ধাপ ([[\App\Modules\Commerce\Services\OnlineOrders]])
-        'online_order.placed', 'online_order.paid', 'online_order.ready', 'online_order.handed_over', 'online_order.cancelled'];
+        'online_order.placed', 'online_order.paid', 'online_order.ready', 'online_order.handed_over', 'online_order.cancelled',
+        // ⭐ D4 (20 Dec 2026) — কুরিয়ারের পার্সেলের ধাপ ([[\App\Modules\Commerce\Services\Shipments::apply()]])
+        'online_shipment.picked', 'online_shipment.in_transit', 'online_shipment.hold', 'online_shipment.delivered',
+        'online_shipment.partial', 'online_shipment.returned', 'online_shipment.cancelled'];
 
     public const GIVE_UP_AFTER = 10;
 

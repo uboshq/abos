@@ -58,6 +58,8 @@ return [
             ['label' => 'commerce::menu.delivery', 'icon' => 'truck', 'route' => 'commerce.order.delivery', 'permission' => 'commerce.view'],
             // ⭐ D3-২ — অনলাইনে নেওয়া টাকা, ফেরত, settlement মিলানো
             ['label' => 'commerce::menu.payments', 'icon' => 'wallet', 'route' => 'commerce.payment.index', 'permission' => 'commerce.view'],
+            // ⭐ D4 (20 Dec 2026) — কুরিয়ারের পার্সেল, ধাপ আর কুরিয়ারের কাছে পড়ে থাকা COD
+            ['label' => 'commerce::menu.shipments', 'icon' => 'truck', 'route' => 'commerce.shipment.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
@@ -124,6 +126,8 @@ return [
         'commerce.payment.refund',
         // ⓘ গেটওয়ের settlement মিলিয়ে কাগজ তোলা (D3-২) — টাকা clearing থেকে ব্যাংকে যাওয়ার শুরু
         'commerce.payment.reconcile',
+        // ⓘ কুরিয়ারে পার্সেল বুক, ধাপ জিজ্ঞেস, আংশিক পৌঁছানোয় তোলা টাকা লেখা (D4)
+        'commerce.shipment.manage',
     ],
 
     /*
@@ -131,8 +135,8 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile'],
-        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage'],
+        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 
     // ⓘ এই দুই ভূমিকা কমার্সের নিজের — কেবল যে কোম্পানিতে কমার্স লাইসেন্সে আর চালু, সেখানেই বসে ([[PermissionSyncer]])

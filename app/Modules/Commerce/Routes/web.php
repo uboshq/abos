@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
+use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
+use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Services\OnlinePayments;
 use Illuminate\Support\Facades\Route;
 
@@ -57,6 +60,17 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/payments/settle', [PaymentController::class, 'settle'])->name('payment.settle');
     Route::post('/payments/settle/compare', [PaymentController::class, 'compare'])->name('payment.compare');
     Route::post('/payments/settle', [PaymentController::class, 'submit'])->name('payment.submit');
+
+    // ⭐ D4 (20 Dec 2026) — কুরিয়ার আর জোন (চাবি `commerce.shop.manage`), পার্সেল (চাবি `commerce.shipment.manage`) কন্ট্রোলারে
+    Route::get('/couriers', [CourierController::class, 'index'])->name('courier.index');
+    Route::put('/couriers/{courier}', [CourierController::class, 'save'])->whereIn('courier', CourierAccount::COURIERS)->name('courier.save');
+    Route::post('/zones', [CourierController::class, 'saveZone'])->name('zone.store');
+    Route::put('/zones/{zone}', [CourierController::class, 'saveZone'])->name('zone.update');
+    Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipment.index');
+    Route::post('/orders/{order}/ship', [ShipmentController::class, 'book'])->name('shipment.book');
+    Route::post('/shipments/{shipment}/check', [ShipmentController::class, 'refresh'])->name('shipment.check');
+    Route::post('/shipments/{shipment}/collected', [ShipmentController::class, 'collected'])->name('shipment.collected');
+    Route::post('/shipments/{shipment}/book', [ShipmentController::class, 'bookCod'])->name('shipment.book_cod');
 });
 
 /*

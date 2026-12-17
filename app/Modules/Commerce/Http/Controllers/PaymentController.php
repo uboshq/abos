@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Services\OnlinePayments;
@@ -153,10 +154,11 @@ final class PaymentController extends Controller implements HasMiddleware
         return $out;
     }
 
-    /** ⓘ কেবল গেটওয়েতে বাঁধা পদ্ধতি — কাউন্টারের কার্ড মেশিন এখানে নয় @return Collection<int, PaymentMethod> */
+    /** ⓘ কেবল গেটওয়ে আর কুরিয়ারে (D4, COD) বাঁধা পদ্ধতি — কাউন্টারের কার্ড মেশিন এখানে নয় @return Collection<int, PaymentMethod> */
     private function methods(): Collection
     {
-        $ids = PaymentGateway::query()->pluck('payment_method_id')->unique()->all();
+        $ids = PaymentGateway::query()->pluck('payment_method_id')
+            ->merge(CourierAccount::query()->pluck('payment_method_id'))->unique()->values()->all();
 
         return PaymentMethod::query()->whereKey($ids)->orderBy('code')->get();
     }

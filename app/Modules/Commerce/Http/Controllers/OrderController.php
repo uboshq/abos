@@ -11,13 +11,16 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Models\Branch;
+use App\Modules\Commerce\Models\CourierAccount;
+use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
-use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -112,6 +115,11 @@ final class OrderController implements HasMiddleware
             'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
             // ⭐ D3 — এই অর্ডারের অনলাইন টাকার চেষ্টা (মিলানোর জন্য গেটওয়ের নম্বর আর খাতার রসিদসহ)
             'payments' => OnlinePayment::query()->with('refunds')->where('online_order_id', $order->id)->latest('id')->get(),
+            // ⭐ D4 — কুরিয়ারের পার্সেল, বুক করার কুরিয়ার আর জোন (অর্ডারের এলাকা থেকে আন্দাজ করা জোন আগে বাছা)
+            'shipments' => Shipment::query()->with('events')->where('online_order_id', $order->id)->latest('id')->get(),
+            'couriers' => CourierAccount::query()->where('is_active', true)->orderBy('courier')->get(),
+            'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(),
+            'guessedZone' => DeliveryZone::forArea($order->ship_area),
         ]);
     }
 

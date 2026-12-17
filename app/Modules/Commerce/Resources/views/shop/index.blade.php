@@ -52,6 +52,10 @@
                         <x-ui.button tone="secondary" icon="credit-card" :href="route('commerce.gateway.index')">
                             {{ __('commerce::payment.gateways') }}
                         </x-ui.button>
+                        {{-- ⭐ D4 — কুরিয়ার (Pathao, Steadfast, RedX) আর ডেলিভারির জোন --}}
+                        <x-ui.button tone="secondary" icon="truck" :href="route('commerce.courier.index')">
+                            {{ __('commerce::shipment.couriers') }}
+                        </x-ui.button>
                         <x-ui.button tone="primary" icon="plus" :href="route('commerce.shop.create')">
                             {{ __('commerce::shop.new') }}
                         </x-ui.button>

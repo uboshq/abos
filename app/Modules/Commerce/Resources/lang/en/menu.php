@@ -18,4 +18,5 @@ return [
     'delivery' => 'Home delivery',
     'aisle' => 'Endless aisle',
     'payments' => 'Online payments',
+    'shipments' => 'Courier parcels',
 ];

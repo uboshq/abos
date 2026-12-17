@@ -1,0 +1,10 @@
+{{-- ⓘ একটা জোনের ঘরগুলো — নতুন আর বদল দুই ফর্মেই ([[CourierController::saveZone()]]) --}}
+<x-ui.field name="name" :label="__('commerce::shipment.zone_name')" :value="$zone?->name" required maxlength="80" />
+<x-ui.field name="areas" :label="__('commerce::shipment.zone_areas')" :value="$zone?->areas" :hint="__('commerce::shipment.zone_areas_hint')" required maxlength="4000" />
+<x-ui.select name="courier" :label="__('commerce::shipment.courier_label')" placeholder="—" :options="$courierOptions" :selected="$zone?->courier" />
+<x-ui.field name="city_ref" type="number" min="1" :label="__('commerce::shipment.city_ref')" :value="$zone?->city_ref" />
+<x-ui.field name="zone_ref" type="number" min="1" :label="__('commerce::shipment.zone_ref')" :value="$zone?->zone_ref" />
+<x-ui.field name="area_ref" type="number" min="1" :label="__('commerce::shipment.area_ref')" :value="$zone?->area_ref" />
+<x-ui.field name="charge" type="number" step="0.01" min="0" inputmode="decimal" :label="__('commerce::shipment.charge')" :value="$zone?->charge ?? '0'" required />
+<x-ui.field name="days" type="number" min="0" max="60" :label="__('commerce::shipment.days')" :value="$zone?->days ?? 3" required />
+<label class="flex items-end gap-2 text-sm"><input type="checkbox" name="is_active" value="1" class="size-4" @checked($zone?->is_active ?? true)> {{ __('commerce::payment.on') }}</label>

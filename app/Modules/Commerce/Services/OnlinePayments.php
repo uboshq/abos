@@ -17,6 +17,7 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
 use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Payments\Bkash;
 use App\Modules\Commerce\Payments\Gateway;
 use App\Modules\Commerce\Payments\Nagad;
@@ -79,8 +80,10 @@ final class OnlinePayments
         $total = (string) (SalesOrder::query()->whereKey($order->sales_order_id)->value('total') ?? '0');
         $paid = (string) OnlinePayment::query()->where('online_order_id', $order->id)->where('status', PaymentStatus::PAID->value)
             ->selectRaw('COALESCE(SUM(amount - refunded_amount), 0) as s')->value('s');
+        // ⓘ D4: কুরিয়ার ক্যাশ অন ডেলিভারিতে যা তুলেছে ([[Shipments]])
+        $collected = (string) Shipment::query()->where('online_order_id', $order->id)->selectRaw('COALESCE(SUM(collected), 0) as s')->value('s');
 
-        $due = bcsub($total, $paid, 4);
+        $due = bcsub(bcsub($total, $paid, 4), $collected, 4);
 
         return bccomp($due, '0', 4) > 0 ? $due : '0';
     }

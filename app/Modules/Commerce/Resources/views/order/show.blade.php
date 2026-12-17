@@ -204,6 +204,8 @@
                         <x-ui.button type="submit" tone="danger">{{ __('commerce::order.action.cancel') }}</x-ui.button>
                     </form>
                 @endif
+
+                @include('commerce::order.partials.shipment')
             </section>
         </div>
     </div>
