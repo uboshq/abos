@@ -26,7 +26,7 @@ final class MushakController
     public function index(Request $request): View
     {
         $q = trim((string) $request->input('q', ''));
-        $bills = SalesInvoice::query()->with('customer')->where('status', DocumentStatus::POSTED)
+        $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
             ->latest('id')->limit(300)->get();
 

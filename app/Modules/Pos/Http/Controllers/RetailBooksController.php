@@ -36,7 +36,7 @@ final class RetailBooksController
     public function receipts(Request $request): View
     {
         [$from, $to] = $this->range($request);
-        $rows = SalesInvoice::query()->with('customer')->where('status', DocumentStatus::POSTED)
+        $rows = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
             ->map(fn (SalesInvoice $i) => [
                 ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
@@ -56,7 +56,7 @@ final class RetailBooksController
     public function eReceipts(Request $request): View
     {
         [$from, $to] = $this->range($request);
-        $bills = SalesInvoice::query()->with('customer')->where('status', DocumentStatus::POSTED)
+        $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
         $sent = PartyMessage::query()->where('document_type', 'sales_invoice')->whereIn('document_id', $bills->pluck('id'))
             ->orderBy('id')->get(['document_id', 'channel', 'status', 'phone', 'created_at'])->groupBy('document_id');
