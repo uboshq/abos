@@ -67,7 +67,7 @@
             <label class="pos-ck">{{ __('sales::counter.swap_ck_battery') }}
                 <span class="pos-ans"><input type="number" min="0" max="100" step="1" inputmode="numeric" x-model="tradeChecks.battery" class="tabular-nums" aria-label="{{ __('sales::counter.swap_ck_battery') }}"><i>%</i></span>
             </label>
-            <div class="pos-ck">{{ __('sales::counter.swap_ck_box') }}
+            <div class="pos-ck is-wide">{{ __('sales::counter.swap_ck_box') }}
                 <span class="pos-ans">
                     <button type="button" class="is-y" @click="setCheck('box', 'full')" :aria-pressed="checkPressed('box', 'full')">{{ __('sales::counter.swap_box_full') }}</button>
                     <button type="button" class="is-n" @click="setCheck('box', 'box')" :aria-pressed="checkPressed('box', 'box')">{{ __('sales::counter.swap_box_box') }}</button>
