@@ -76,7 +76,9 @@ final class Goodwill
     private function decide(GoodwillRequest $request, ?JobCard $job, bool $yes, ?int $by): void
     {
         // ⓘ সইয়ের মধ্যে বিল হয়ে গেলে "হ্যাঁ"-তেও কিছু বদলায় না — টাকা ফেরত আলাদা পথে (বিক্রয় ফেরত)
-        $yes = $yes && $job !== null && $job->sales_invoice_id === null;
+        $yes = $yes && $job !== null && $job->sales_invoice_id === null
+            // ⓘ রিভিউ (abos-64): চাওয়ার পরে মোট বাড়লে (রাখার ভাড়া, সারচার্জ) ছোট অঙ্কের স্বাক্ষরে বড় মাফ নয় — নতুন করে চাইতে হবে
+            && bccomp($this->billing->total($job), (string) $request->amount, 4) <= 0;
         $request->forceFill(['status' => $yes ? GoodwillRequest::APPROVED : GoodwillRequest::REJECTED, 'decided_by' => $by, 'decided_at' => Carbon::now()])->save();
         if ($yes) {
             $job->forceFill(['goodwill_at' => Carbon::now()])->save();

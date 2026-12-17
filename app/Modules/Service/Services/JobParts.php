@@ -114,7 +114,7 @@ final class JobParts
     public function reserve(JobCard $job): array
     {
         $this->release($job);
-        if (! $this->on() || ! $job->isChargeable()) {
+        if (! $this->on() || $job->isWarrantyLike()) {
             return [];
         }
 

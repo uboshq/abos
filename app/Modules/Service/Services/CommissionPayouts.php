@@ -24,8 +24,8 @@ final class CommissionPayouts
     public function pay(Technician $technician, Carbon $from, Carbon $to, ?string $note): CommissionPayout
     {
         return DB::transaction(function () use ($technician, $from, $to, $note): CommissionPayout {
-            $ids = $this->reports->commissionJobs((int) $technician->id, $from, $to)->pluck('id')->all();
-            JobCard::query()->whereKey($ids)->lockForUpdate()->get(['id']);
+            // ⓘ রিভিউ (abos-64): প্রথম পড়াটাই তালা-পড়া — সাধারণ SELECT আগে হলে MySQL-এর snapshot পুরনো থেকে যায়, দ্বিতীয়জন পুরনো ছবি দেখে
+            JobCard::query()->where('technician_id', $technician->id)->whereNull('commission_payout_id')->lockForUpdate()->get(['id']);
             $rows = $this->reports->commissionJobs((int) $technician->id, $from, $to);
             $amount = (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['incentive'], 4), '0');
             if ($rows->isEmpty() || bccomp($amount, '0', 4) <= 0) {
@@ -33,7 +33,11 @@ final class CommissionPayouts
             }
             $payout = CommissionPayout::query()->create(['technician_id' => $technician->id, 'period_from' => $from->toDateString(), 'period_to' => $to->toDateString(),
                 'jobs' => $rows->count(), 'amount' => $amount, 'note' => $note, 'paid_by' => Actor::userId(), 'paid_at' => Carbon::now()]);
-            foreach (JobCard::query()->whereKey($rows->pluck('id')->all())->whereNull('commission_payout_id')->get() as $job) {
+            $jobs = JobCard::query()->whereKey($rows->pluck('id')->all())->whereNull('commission_payout_id')->lockForUpdate()->get();
+            if ($jobs->count() !== $rows->count()) {
+                throw ValidationException::withMessages(['technician_id' => __('service::validation.commission_nothing')]);
+            }
+            foreach ($jobs as $job) {
                 $job->forceFill(['commission_payout_id' => $payout->id])->save();
             }
 

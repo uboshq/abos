@@ -30,6 +30,7 @@ final class PriceImportController extends Controller implements HasMiddleware
         return [
             new Middleware('can:viewAny,'.PriceItem::class, only: ['export']),
             new Middleware('can:create,'.PriceItem::class, only: ['show', 'preview', 'run']),
+            new Middleware('can:service.price.manage', only: ['preview', 'run']), // ⓘ রিভিউ: মিলে যাওয়া পুরনো দামও বদলায়
         ];
     }
 

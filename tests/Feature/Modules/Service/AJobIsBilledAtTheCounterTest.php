@@ -229,18 +229,21 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
 
         $approval = \App\Models\Approval::query()->where('approvable_type', \App\Modules\Service\Models\GoodwillRequest::class)->where('approvable_id', $asked->id)->firstOrFail();
         $this->get(route('approval.inbox.show', $approval->id))->assertOk();
-        $approval->forceFill(['status' => \App\Models\Approval::REJECTED])->save();
-        app(\App\Modules\Service\Services\Goodwill::class)->applySigned($approval->fresh());
+        // ⓘ রিভিউ (abos-64): আসল পথ — ইনবক্সের সিদ্ধান্ত → ApprovalDecided → GrantTheSignedGoodwill
+        $signer = User::query()->where('email', 'accounts@abos.test')->firstOrFail();
+        app(\App\Core\Engines\Approval\ApprovalEngine::class)->reject($approval->fresh(), $signer, 'Not this time');
         $this->assertSame('rejected', $asked->fresh()->status);
         $this->assertTrue($billing->needsBill($job->fresh()));
 
         $again = app(\App\Modules\Service\Services\Goodwill::class)->ask($job->fresh(), 'Second try, manager agreed');
         $yes = \App\Models\Approval::query()->where('approvable_type', \App\Modules\Service\Models\GoodwillRequest::class)->where('approvable_id', $again->id)->firstOrFail();
-        $yes->forceFill(['status' => \App\Models\Approval::APPROVED])->save();
-        app(\App\Modules\Service\Services\Goodwill::class)->applySigned($yes->fresh(), (int) auth()->id());
+        app(\App\Core\Engines\Approval\ApprovalEngine::class)->approve($yes->fresh(), $signer);
         $this->assertSame('approved', $again->fresh()->status);
         $this->assertNotNull($job->fresh()->goodwill_at);
         $this->assertFalse($billing->needsBill($job->fresh()), '⛔ signed goodwill still billed');
+        // ⓘ রিভিউ (abos-64): গুডউইল ওয়ারেন্টি নয় — বদলি যন্ত্র দেওয়া যায় না
+        $this->assertFalse($job->fresh()->isWarrantyLike());
+        $this->assertFalse(auth()->user()->can('exchange', $job->fresh()), '⛔ goodwill opened a replacement device');
     }
 
     /** ⭐ ফাঁক ৮৪ — দামের তালিকার কাজে নির্দিষ্ট প্রণোদনা থাকলে সেই সারিতে % নয়, সেই টাকা */

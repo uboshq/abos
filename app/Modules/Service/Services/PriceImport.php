@@ -63,9 +63,9 @@ final class PriceImport
                 'device_type' => ['nullable', Rule::in(JobCard::DEVICE_TYPES)],
                 'brand' => ['nullable', 'string', 'max:60'], 'model' => ['nullable', 'string', 'max:120'],
                 'name' => ['required', 'string', 'max:160'], 'fault' => ['nullable', 'string', 'max:160'],
-                'labour_price' => ['required', 'numeric', 'min:0', 'max:9999999'], 'part_code' => ['nullable', 'string', 'max:60'],
+                'labour_price' => ['required', 'regex:/^\d{1,7}(\.\d{1,4})?$/'], 'part_code' => ['nullable', 'string', 'max:60'],
                 'minutes' => ['nullable', 'integer', 'min:1', 'max:6000'], 'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-                'commission' => ['nullable', 'numeric', 'min:0', 'lte:labour_price'],
+                'commission' => ['nullable', 'regex:/^\d{1,7}(\.\d{1,4})?$/', 'lte:labour_price'],
             ]);
             $errors = $v->errors()->all();
             if ($data['part_code'] !== null) {

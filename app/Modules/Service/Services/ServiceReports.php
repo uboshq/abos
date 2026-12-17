@@ -140,8 +140,9 @@ final class ServiceReports
             ->where('delivered_at', '>=', Carbon::now()->subYear())
             ->whereRaw('LOWER(brand) = ?', [$brand])->whereRaw('LOWER(model) = ?', [$model])->whereNotNull('sales_invoice_id')
             ->latest('delivered_at')->limit(200)->get()
-            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))
-            ->map(fn (JobCard $j) => bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4))->values();
+            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true) && $j->invoice->cancelled_at === null)
+            // ⓘ রিভিউ (abos-64): ফেরত বাদ দিয়ে — যা আসলে থাকল
+            ->map(fn (JobCard $j) => bcsub(bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4), $j->invoice->returnedAmount(), 4))->values();
         if ($bills->isEmpty()) {
             return null;
         }
@@ -323,7 +324,7 @@ final class ServiceReports
             'paid_jobs' => $paid->count(),
             'paid_revenue' => $revenue,
             'parts_cost' => $cost,
-            'warranty_jobs' => $jobs->filter(fn (JobCard $j) => ! $j->isChargeable())->count(),
+            'warranty_jobs' => $jobs->filter(fn (JobCard $j) => $j->isWarrantyLike())->count(),
             'claims_open' => (string) $claims->where('claim_state', 'open')->sum('claim_amount'),
             'claims_settled' => (string) $claims->where('claim_state', 'settled')->sum('claim_amount'),
             'csat' => $rated->isEmpty() ? null : round($rated->avg('csat_score'), 1),

@@ -29,7 +29,7 @@ class JobActionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
             new Middleware('can:service.job.bill', only: ['goodwill']), // ⭐ ফাঁক ১৪৩
-            new Middleware('can:update,job', only: ['ber']), // ⭐ ফাঁক ১৫১
+            new Middleware('can:update,job', only: ['ber', 'labels']), // ⭐ ফাঁক ১৫১, ১৫৩
             new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote']),

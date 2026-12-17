@@ -74,7 +74,7 @@ class JobCardPolicy
     /** ⭐ ফাঁক ১১৪ (sv22) — বদলি যন্ত্র: বিলের চাবি, কিন্তু যেকোনো খোলা ধাপে, আর কেবল বিনা টাকার (ওয়ারেন্টির) কাজে */
     public function exchange(User $user, JobCard $job): bool
     {
-        return $user->can('service.job.bill') && $job->isOpen() && ! $job->isChargeable();
+        return $user->can('service.job.bill') && $job->isOpen() && $job->isWarrantyLike();
     }
 
     /** ⭐ S6 — লোনার দেওয়া-ফেরা আর আনা-নেওয়া, খোলা কাজে */

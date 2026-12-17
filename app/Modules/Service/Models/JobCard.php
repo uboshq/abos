@@ -481,6 +481,15 @@ class JobCard extends Model implements Drillable
         return in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true) && $this->goodwill_at === null;
     }
 
+    /**
+     * ⭐ রিভিউ (abos-64) — ওয়ারেন্টির কাজ কি না, কেবল জমার ধরন ধরে। গুডউইল (ফাঁক ১৪৩) "টাকা নেই" মানে, ওয়ারেন্টি নয়:
+     *   বদলি যন্ত্র, যন্ত্রাংশ ধরে রাখা আর ওয়ারেন্টির গোনা এটা দেখে, [[isChargeable()]] নয়।
+     */
+    public function isWarrantyLike(): bool
+    {
+        return ! in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true);
+    }
+
     /** ⓘ এখনকার প্রস্তাবে গ্রাহকের "হ্যাঁ" আছে কি না — খরচ বাড়লে সংস্করণ বাড়ে, পুরনো সম্মতি আর চলে না */
     public function consented(): bool
     {

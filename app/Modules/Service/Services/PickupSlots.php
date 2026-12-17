@@ -59,6 +59,8 @@ final class PickupSlots
     public function book(JobCard $job, string $slot): JobCard
     {
         return DB::transaction(function () use ($job, $slot): JobCard {
+            // ⓘ রিভিউ (abos-64): শাখার সারিতে তালা — শাখায় তখনো কারও সময় না থাকলেও একসাথে দুজন বসাতে পারেন না
+            \App\Models\Branch::query()->whereKey((int) $job->branch_id)->lockForUpdate()->first(['id']);
             /** @var JobCard $locked */
             $locked = JobCard::query()->withoutGlobalScopes()->lockForUpdate()->findOrFail($job->id);
             // ⓘ শাখার যে কাজগুলোয় এই সময় বাছা — তালা দিয়ে, তারপর গোনা

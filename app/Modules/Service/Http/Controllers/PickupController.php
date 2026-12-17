@@ -29,7 +29,7 @@ final class PickupController extends Controller implements HasMiddleware
     {
         $data = $request->validate(['day' => ['nullable', 'date']]);
         $day = isset($data['day']) ? Carbon::parse($data['day'])->startOfDay() : Carbon::today();
-        $jobs = JobCard::query()->where('status', JobCard::READY)->whereBetween('pickup_slot_at', [$day, $day->copy()->endOfDay()])
+        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::READY)->whereBetween('pickup_slot_at', [$day, $day->copy()->endOfDay()])
             ->orderBy('pickup_slot_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('service::job.pickups', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'day' => $day]);

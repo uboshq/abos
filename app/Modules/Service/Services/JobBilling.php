@@ -496,7 +496,7 @@ final class JobBilling
         return DB::transaction(function () use ($job, $productId, $warehouseId, $serial): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
-            if ($locked->isChargeable() || ! $locked->isOpen() || $locked->exchange_at !== null) {
+            if (! $locked->isWarrantyLike() || ! $locked->isOpen() || $locked->exchange_at !== null) {
                 throw ValidationException::withMessages(['exchange_product' => __('service::validation.exchange_not_here')]);
             }
             $product = \App\Modules\Inventory\Models\Product::query()->findOrFail($productId);
