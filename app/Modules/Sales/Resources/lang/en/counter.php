@@ -712,6 +712,6 @@ return [
     's10_how_transfer' => 'Bank transfer',
     's10_by_hand_em' => 'only when the machine is down',
     's10_qr_ref_em' => 'not needed once the bank API is on',
-    'abv_tip' => 'ABV — your average bill at this counter today (sales ÷ bills)',
+    'abv_tip' => 'ABV — your average final bill today (sales ÷ bills; cancelled left out)',
     'clear_all' => 'Clear all',
 ];

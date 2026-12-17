@@ -1720,7 +1720,8 @@ class PosController extends Controller implements HasMiddleware
             ? \App\Modules\Hr\Models\Employee::query()->with('designation')->where('user_id', $user->id)->first()
             : null;
         $today = SalesInvoice::query()->where('created_by', $user->id)
-            ->where('status', '!=', DocumentStatus::DRAFT)->whereNull('parked_at')
+            // ⓘ বাতিল বিল আজকের হিসাব আর ABV-র গড়ে ঢোকে না (abos-64-এর পর্যালোচনা, ১৮ ডিসেম্বর ২০২৬)
+            ->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')->whereNull('parked_at')
             ->whereDate('trx_date', now()->toDateString())
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as t')->first();
 
