@@ -19,7 +19,7 @@ use Tests\TestCase;
  * ⭐ ১৯ ডিসেম্বর ২০২৬ — সার্ভিসের ফাঁক ২৯: কোটেশনের মেয়াদ ([[JobWorkflow::quoteValidUntil()]])।
  *
  * ⓘ যা ধরে: কোটেশন পাঠালে দিন লেখা হয়; মেয়াদের ভেতরে "হ্যাঁ" চলে; পেরোলে "হ্যাঁ" ফেরত, "না" চলে; নতুন কোটেশনে মেয়াদ আবার শুরু;
- *   সেটিং ০ = মেয়াদ নেই।
+ *   সেটিং ০ = মেয়াদ নেই; গ্রাহকের ট্র্যাক লিংক থেকেও একই নিয়ম।
  */
 final class AnOldQuoteCannotBeSaidYesToTest extends TestCase
 {
@@ -66,6 +66,37 @@ final class AnOldQuoteCannotBeSaidYesToTest extends TestCase
 
         $no = app(JobWorkflow::class)->consent($job->fresh(), false, 'phone', 'no thanks');
         $this->assertSame('declined', $no->consent_state);
+    }
+
+    public function test_a_late_yes_from_the_track_page_is_sent_back(): void
+    {
+        $job = $this->quoted();
+        $this->assertNotNull($job->public_id);
+        $this->travel(9)->days();
+        auth()->logout();
+
+        // ⛔ গ্রাহকের লিংক থেকেও একই পাহারা — মেয়াদ পেরোলে "হ্যাঁ" ফেরত, কার্ড যেমন ছিল তেমনই
+        $this->post(route('service.track.consent', ['code' => $job->public_id]), ['answer' => 'yes'])
+            ->assertRedirect()->assertSessionHasErrors('via');
+        $late = $job->fresh();
+        $this->assertSame(JobCard::AWAITING_CONSENT, $late->status);
+        $this->assertNull($late->consent_at);
+
+        // ⓘ "না" লিংক থেকেও নেওয়া যায়
+        $this->post(route('service.track.consent', ['code' => $job->public_id]), ['answer' => 'no'])
+            ->assertRedirect(route('service.track.show', ['code' => $job->public_id]))->assertSessionHasNoErrors();
+        $this->assertSame('declined', $job->fresh()->consent_state);
+    }
+
+    public function test_a_yes_from_the_track_page_inside_the_days_goes_through(): void
+    {
+        $job = $this->quoted();
+        $this->travel(6)->days();
+        auth()->logout();
+
+        $this->post(route('service.track.consent', ['code' => $job->public_id]), ['answer' => 'yes'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('approved', $job->fresh()->consent_state);
     }
 
     public function test_a_new_quote_starts_the_days_again(): void
