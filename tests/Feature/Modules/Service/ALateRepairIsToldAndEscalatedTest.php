@@ -141,6 +141,19 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $this->assertSame(0, app(SlaWatch::class)->run($start->copy()->addHours(40))['breached'], '⛔ ছাড়ার পরেই দেরি বলে দিল।');
     }
 
+    /** ⭐ ফাঁক ৫৩ (abos-64) — আটকে থাকা কাজের ধাপ বদলালে আটকে থাকা শেষ, নতুন ধাপের ঘড়ি চলে */
+    public function test_moving_a_held_job_on_starts_the_clock_again(): void
+    {
+        $job = $this->job();
+        $this->actingAs($this->owner);
+        app(JobWorkflow::class)->hold($job, 'যন্ত্রাংশ আসছে');
+        app(JobWorkflow::class)->move($job->fresh(), JobCard::QC);
+
+        $fresh = $job->fresh();
+        $this->assertNull($fresh->hold_since, '⛔ ধাপ বদলের পরেও "আটকে আছে" থেকে গেল — SLA চিরকাল থেমে থাকত।');
+        $this->assertNull($fresh->hold_reason);
+    }
+
     /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */
     public function test_changing_the_reason_keeps_the_clock_where_it_was(): void
     {

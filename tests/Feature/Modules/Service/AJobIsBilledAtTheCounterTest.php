@@ -181,6 +181,11 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
 
         $settings->set('service.storage_fee_per_day', '20');
         $settings->set('service.storage_free_days', 30);
+        $this->assertCount(2, $billing->linesFor($job->fresh()), '⛔ গ্রাহককে না জানিয়েই চালুর দিন পুরনো যন্ত্রে খরচ বসল।');
+
+        // ⓘ জানানো হলো ৪০ দিন আগে, তখনকার দর ২০; পরে দর বাড়লেও এই কাজে ২০
+        $job->forceFill(['storage_noticed_at' => now()->subDays(40), 'storage_rate' => '20'])->save();
+        $settings->set('service.storage_fee_per_day', '50');
         $lines = $billing->linesFor($job->fresh());
         $this->assertCount(3, $lines);
         $this->assertSame('200.0000', $lines[2]['rate'], '⛔ ৪০ দিনে ৩০ দিন বিনা খরচে, বাকি ১০ দিন × ২০ = ২০০ হওয়ার কথা।');

@@ -111,6 +111,7 @@ final class JobWorkflow
             $this->stopClock($locked);
             $this->record($locked, $to, $note, $forCustomer);
             $locked->hold_reason = null;
+            $locked->hold_since = null; // ⭐ ৫৩ — ধাপ বদলালে আটকে থাকা শেষ (নতুন ধাপের ঘড়ি record()-এ নতুন করে)
             if ($to === JobCard::CANCELLED) {
                 $locked->closed_at = Carbon::now();
             }
@@ -338,17 +339,22 @@ final class JobWorkflow
     /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
     public function hold(JobCard $job, ?string $reason): JobCard
     {
-        $wasHeld = $job->hold_since;
-        $job->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
-        // ⭐ ফাঁক ৫৩ — ছাড়া পেলে আটকে থাকার সময়টা SLA-র ঘড়িতে যোগ হয় না: ধাপের শুরুকে ততটা পিছিয়ে দিই
-        if ($job->hold_reason === null && $wasHeld !== null && $job->stage_since !== null && $wasHeld->gte($job->stage_since)) {
-            $job->stage_since = $job->stage_since->copy()->addSeconds(max(0, (int) $wasHeld->diffInSeconds(Carbon::now())));
-        }
-        // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
-        $job->hold_since = $job->hold_reason === null ? null : ($job->hold_since ?? Carbon::now());
-        $job->save();
+        // ⓘ তালার ভেতরে — দুজন একসাথে ছাড়লে ঘড়ি দুইবার সরত (abos-64)
+        return DB::transaction(function () use ($job, $reason): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $wasHeld = $locked->hold_since;
+            $locked->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
+            // ⭐ ফাঁক ৫৩ — ছাড়া পেলে আটকে থাকার সময়টা SLA-র ঘড়িতে যোগ হয় না: ধাপের শুরুকে ততটা পিছিয়ে দিই
+            if ($locked->hold_reason === null && $wasHeld !== null && $locked->stage_since !== null && $wasHeld->gte($locked->stage_since)) {
+                $locked->stage_since = $locked->stage_since->copy()->addSeconds(max(0, (int) $wasHeld->diffInSeconds(Carbon::now())));
+            }
+            // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
+            $locked->hold_since = $locked->hold_reason === null ? null : ($locked->hold_since ?? Carbon::now());
+            $locked->save();
 
-        return $job;
+            return $locked;
+        });
     }
 
     /**
@@ -429,6 +435,7 @@ final class JobWorkflow
         $this->stopClock($locked);
         $this->record($locked, $to, $note);
         $locked->hold_reason = null;
+        $locked->hold_since = null; // ⭐ ৫৩
         if ($outcome !== null) {
             $locked->outcome = $outcome;
         }
@@ -506,6 +513,7 @@ final class JobWorkflow
     {
         $notice = app(StorageFee::class)->notice($locked->smsLocale());
         if ($notice !== null) {
+            app(StorageFee::class)->noted($locked);
             $this->text($locked, 'service::sms.storage_notice', ['notice' => $notice]);
         }
     }

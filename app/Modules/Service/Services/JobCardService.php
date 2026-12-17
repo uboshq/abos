@@ -89,6 +89,8 @@ final class JobCardService
                 'pre_checks' => $data['pre_checks'] ?? [],
                 'condition_note' => $data['condition_note'] ?? null,
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
+                // ⭐ ফাঁক ৫৫ — রাখার খরচের কথা স্লিপের শর্তে আছে, তাই জমার দিনই "জানানো হলো"
+                ...(app(StorageFee::class)->on() ? ['storage_noticed_at' => Carbon::now(), 'storage_rate' => app(StorageFee::class)->perDay()] : []),
                 'sms_locale' => $data['sms_locale'] ?? null, // ⭐ ফাঁক ৫৪
                 'problem' => $data['problem'],
                 'passcode' => ($data['passcode'] ?? '') === '' ? null : $data['passcode'],
