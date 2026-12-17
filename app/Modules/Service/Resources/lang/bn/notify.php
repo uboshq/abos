@@ -14,4 +14,5 @@ return [
     'booking_moved' => 'গ্রাহক নিজে অনুরোধের দিন বদলেছেন: :name → :date :slot',
     'booking_cancelled' => 'গ্রাহক নিজে অনুরোধ বাতিল করেছেন: :name (:date :slot)',
     'booking_walk_in' => 'দোকানে দাঁড়িয়ে QR থেকে জমার ফর্ম ভরেছেন: :name',
+    'technician_leave' => ':name :date পর্যন্ত ছুটিতে, অথচ হাতে :jobsটি খোলা কাজ আর :visitsটি ভিজিট — আবার ভাগ করুন',
 ];

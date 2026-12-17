@@ -27,7 +27,7 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale']),
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
@@ -169,6 +169,16 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->transfer($job, (int) $data['branch_id'], $data['transfer_reason']);
 
         return redirect()->route('service.job.index')->with('saved', __('service::message.transfer_done', ['no' => $job->document_no]));
+    }
+
+    /** ⭐ ফাঁক ৫৪ (abos-64) — জমার পরে গ্রাহকের SMS-এর ভাষা বদল; খালি = পর্দার ভাষা */
+    public function smsLocale(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)]]);
+        abort_unless($job->isOpen(), 422);
+        $job->forceFill(['sms_locale' => $data['sms_locale'] ?? null])->save();
+
+        return $this->back($request, $job, __('service::message.sms_locale_saved'));
     }
 
     /** ⭐ ফাঁক ২৬ — দেওয়ার তারিখ বদল ([[JobWorkflow::promise()]]) */

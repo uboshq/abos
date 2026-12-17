@@ -14,4 +14,5 @@ return [
     'booking_moved' => 'Customer moved their request: :name → :date :slot',
     'booking_cancelled' => 'Customer cancelled their request: :name (:date :slot)',
     'booking_walk_in' => 'Filled the drop-off form by the counter QR: :name',
+    'technician_leave' => ':name is on leave until :date but holds :jobs open jobs and :visits visits — please hand them on',
 ];

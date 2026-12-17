@@ -53,6 +53,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
         Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
+        Route::post('/{job}/sms-locale', [JobActionController::class, 'smsLocale'])->whereNumber('job')->name('sms_locale');
         Route::post('/{job}/express', [JobActionController::class, 'express'])->whereNumber('job')->name('express');
         Route::post('/{job}/transfer', [JobActionController::class, 'transfer'])->whereNumber('job')->name('transfer');
         Route::post('/{job}/promise', [JobActionController::class, 'promise'])->whereNumber('job')->name('promise');

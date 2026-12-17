@@ -91,7 +91,9 @@ final class JobCardService
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
                 // ⭐ ফাঁক ৫৫ — রাখার খরচের কথা স্লিপের শর্তে আছে, তাই জমার দিনই "জানানো হলো"
                 ...(app(StorageFee::class)->on() ? ['storage_noticed_at' => Carbon::now(), 'storage_rate' => app(StorageFee::class)->perDay()] : []),
-                'sms_locale' => $data['sms_locale'] ?? null, // ⭐ ফাঁক ৫৪
+                // ⭐ ফাঁক ৫৪ — বাছা ভাষা; না থাকলে বুকিং থেকে এলে বুকিংয়ের ভাষা (abos-64)
+                'sms_locale' => $data['sms_locale'] ?? (($data['source'] ?? null) === JobCard::FROM_BOOKING && ($data['source_ref'] ?? null) !== null
+                    ? \App\Modules\Service\Models\Booking::query()->where('public_id', $data['source_ref'])->value('sms_locale') : null),
                 'problem' => $data['problem'],
                 'passcode' => ($data['passcode'] ?? '') === '' ? null : $data['passcode'],
                 'passcode_kind' => ($data['passcode'] ?? '') === '' ? null : ($data['passcode_kind'] ?? 'pin'),
@@ -146,7 +148,7 @@ final class JobCardService
     }
 
     /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */
-    public function tellTheBatch(string $customerPhone, int $count, string $firstNo, string $lastNo): void
+    public function tellTheBatch(string $customerPhone, int $count, string $firstNo, string $lastNo, ?string $locale = null): void
     {
         $phone = PartyMessages::phone($customerPhone);
         if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
@@ -156,6 +158,6 @@ final class JobCardService
         $this->sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('batch_received', [
             'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
             'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
-        ]), SmsOutbox::PARTY);
+        ], $locale), SmsOutbox::PARTY); // ⓘ দলের বাছা ভাষায় (abos-64)
     }
 }

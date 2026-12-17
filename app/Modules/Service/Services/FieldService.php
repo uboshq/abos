@@ -35,6 +35,10 @@ final class FieldService
             throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_inactive')]);
         }
         $start = Carbon::parse($data['scheduled_at']);
+        // ⛔ abos-64 (ফাঁক ৬০) — ছুটির দিনের ভেতরে ভিজিট নয়
+        if ($technician->off_until !== null && $technician->onLeave() && $start->copy()->startOfDay()->lte($technician->off_until)) {
+            throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_on_leave', ['date' => $technician->off_until->format('d/m/Y')])]);
+        }
         $minutes = max(15, min(720, (int) ($data['duration_minutes'] ?? 60)));
         $this->assertFree($technician->id, $start, $minutes, null);
 

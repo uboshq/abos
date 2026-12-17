@@ -211,11 +211,20 @@ class JobCardController extends Controller implements HasMiddleware
         $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80));
         $events = $job->events()->whereColumn('to_state', '!=', 'from_state')->orderBy('happened_at')->orderBy('id')->get();
 
-        $pdf = $print->render(
-            template: 'service::print.history',
-            data: ['title' => __('service::field.job_history').' '.$job->document_no, 'job' => $job->load('branch'), 'events' => $events],
-            paper: $paper,
-        );
+        // ⭐ abos-64 — `?for=customer`: গ্রাহকের SMS-এর ভাষায় ছাপা (কর্মীর পর্দার ভাষা পরে ফেরে)
+        $was = app()->getLocale();
+        if ($request->query('for') === 'customer' && $job->smsLocale() !== null) {
+            app()->setLocale($job->smsLocale());
+        }
+        try {
+            $pdf = $print->render(
+                template: 'service::print.history',
+                data: ['title' => __('service::field.job_history').' '.$job->document_no, 'job' => $job->load('branch'), 'events' => $events],
+                paper: $paper,
+            );
+        } finally {
+            app()->setLocale($was);
+        }
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-history.pdf"']);
     }

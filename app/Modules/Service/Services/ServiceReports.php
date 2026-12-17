@@ -195,22 +195,27 @@ final class ServiceReports
             return collect();
         }
         $stock = app(\App\Modules\Inventory\Services\StockService::class);
+        // ⛔ abos-64 — মজুদ পড়া দেখা-শাখার গুদাম থেকেই ("সব শাখা"-তে সব), নইলে শাখার লাগা আর কোম্পানির মজুদ মিলত না
+        $warehouses = ViewedBranch::narrow(\App\Modules\Inventory\Models\Warehouse::query(), 'branch_id')->get();
+        // ⛔ abos-64 — গোনা কোয়েরিতে, পণ্য একবারে (আগে প্রতি পণ্যে আলাদা খোঁজ)
+        $used = QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('product_id')
+            ->groupBy('product_id')->selectRaw('product_id, SUM(COALESCE(used_qty, qty)) as used')->pluck('used', 'product_id');
+        $products = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $used->keys())->get()->keyBy('id');
 
-        return QuoteLine::query()->whereIn('job_card_id', $jobIds)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
-            ->groupBy('product_id')
-            ->map(function (Collection $rows, $productId) use ($stock, $days): ?array {
-                $product = \App\Modules\Inventory\Models\Product::query()->find((int) $productId);
-                if ($product === null || $product->isService()) {
+        return $used
+            ->map(function ($sum, $productId) use ($stock, $days, $warehouses, $products): ?array {
+                $product = $products->get((int) $productId);
+                if ($product === null || $product->isService() || bccomp((string) $sum, '0', 4) <= 0) {
                     return null;
                 }
-                $used = $rows->reduce(fn (string $sum, QuoteLine $l): string => bcadd($sum, $l->billedQty(), 4), '0');
-                if (bccomp($used, '0', 4) <= 0) {
-                    return null;
+                $usedQty = bcadd((string) $sum, '0', 4);
+                $available = '0';
+                foreach ($warehouses as $w) {
+                    $available = bcadd($available, (string) $stock->availableQty($product, $w), 4);
                 }
-                $available = (string) $stock->availableQty($product);
-                $perWeek = (float) $used / $days * 7;
+                $perWeek = (float) $usedQty / $days * 7;
 
-                return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $used, 'available' => $available,
+                return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $usedQty, 'available' => $available,
                     'weeks' => $perWeek > 0 ? round(max(0.0, (float) $available) / $perWeek, 1) : null];
             })
             ->filter()

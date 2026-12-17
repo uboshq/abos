@@ -89,6 +89,7 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'devices.*.serial_no' => ['nullable', 'string', 'max:80', 'distinct'],
             'devices.*.problem' => ['required', 'string', 'max:2000'],
             'duplicate_ok' => ['nullable', 'boolean'],
+            'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪ (abos-64)
         ], [], ['devices' => __('service::field.batch_devices')]);
 
         // ⭐ ফাঁক ৩০ (abos-64) — দলের জমাতেও একই পাহারা: কোনো যন্ত্রের খোলা কাজ থাকলে থামা, "তবুও নিন" টিকে এগোনো
@@ -116,13 +117,13 @@ class BatchIntakeController extends Controller implements HasMiddleware
                     'device_type' => $d['device_type'], 'brand' => $d['brand'] ?? null, 'model' => $d['model'] ?? null,
                     'imei1' => $d['imei1'] ?? null, 'serial_no' => $d['serial_no'] ?? null, 'problem' => $d['problem'],
                     'accessories' => [], 'conditions' => [], 'pre_checks' => [],
-                    'source' => JobCard::FROM_BATCH, 'source_ref' => $ref,
+                    'source' => JobCard::FROM_BATCH, 'source_ref' => $ref, 'sms_locale' => $data['sms_locale'] ?? null,
                 ]);
             }
 
             return $made;
         });
-        $service->tellTheBatch($data['customer_phone'], count($jobs), $jobs[0]->document_no, $jobs[count($jobs) - 1]->document_no);
+        $service->tellTheBatch($data['customer_phone'], count($jobs), $jobs[0]->document_no, $jobs[count($jobs) - 1]->document_no, $data['sms_locale'] ?? null);
 
         return redirect()->route('service.batch.show', ['ref' => $ref])
             ->with('saved', __('service::message.batch_received', ['count' => count($data['devices'])]));

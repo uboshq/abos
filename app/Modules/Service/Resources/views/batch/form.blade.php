@@ -21,6 +21,9 @@
             <x-ui.field name="customer_name" :label="__('service::field.customer_name')" :value="old('customer_name')" required />
             <x-ui.field name="customer_phone" type="tel" :label="__('service::field.customer_phone')" :value="old('customer_phone')" required />
             <x-ui.field name="promised_on" type="date" :label="__('service::field.promised_on')" :value="old('promised_on')" />
+            {{-- ⭐ ফাঁক ৫৪ (abos-64) — দলের গ্রাহকের SMS-এর ভাষা --}}
+            <x-ui.select name="sms_locale" :label="__('service::field.sms_locale')" placeholder="{{ __('service::field.sms_locale_default') }}"
+                         :options="['bn' => 'বাংলা', 'en' => 'English']" :selected="old('sms_locale')" />
         </section>
 
         <section data-boxed class="{{ $box }}">

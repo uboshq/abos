@@ -84,4 +84,5 @@ return [
     'sms_templates_saved' => 'SMS wording saved',
     'storage_notice' => 'If not collected within :free days of being ready, a storage charge of ৳ :rate per day applies after that.',
     'self_intake_thanks' => 'Got it. The counter will call your name; keep the device with you.',
+    'sms_locale_saved' => 'SMS language saved',
 ];

@@ -46,7 +46,7 @@ final class ServiceBookingRemind extends Command
                                 'company' => $company, 'name' => $b->name,
                                 'slot' => $b->preferred_slot ? __('service::field.slot_is.'.$b->preferred_slot) : '',
                                 'link' => $b->manage_token ? $desk->manageUrl($b) : '',
-                            ]), SmsOutbox::PARTY);
+                            ], $b->sms_locale), SmsOutbox::PARTY); // ⓘ বুকিংয়ের ভাষায় (abos-64)
                             $b->forceFill(['reminded_at' => Carbon::now()])->save();
                             $sent++;
                         }

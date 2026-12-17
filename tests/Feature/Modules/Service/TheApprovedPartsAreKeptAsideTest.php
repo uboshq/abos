@@ -154,6 +154,31 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->get(route('service.report.index'))->assertOk()->assertSee('data-parts-demand', false);
     }
 
+    /** ⛔ abos-64 — মজুদ পড়া দেখা-শাখার গুদাম থেকে; "সব শাখা"-তে সব */
+    public function test_the_stock_follows_the_viewed_branch(): void
+    {
+        $here = (int) ($this->warehouse->branch_id ?? CompanyContext::branchId());
+        $away = \App\Models\Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'SV-STK', 'name_en' => 'Stock away', 'is_active' => true]);
+        $far = Warehouse::query()->create(['company_id' => CompanyContext::id(), 'branch_id' => $away->id, 'code' => 'W-AWAY', 'name_en' => 'Away store', 'is_active' => true]);
+        app(StockService::class)->move(product: $this->product, warehouse: $far, sourceType: StockService::ADJUSTMENT, sourceId: (int) $this->product->id, floor: '100');
+        $job = $this->quoted('1');
+        $job->forceFill(['status' => JobCard::DELIVERED, 'delivered_at' => now()->subDay()])->save();
+
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $owner->forceFill(['view_all_branches' => false, 'current_branch_id' => $here])->save();
+        $this->actingAs($owner->fresh());
+        app(\App\Core\Services\DataScope::class)->forget();
+        $one = app(\App\Modules\Service\Services\ServiceReports::class)->partsDemand()->firstWhere('product_id', (int) $this->product->id);
+
+        $owner->forceFill(['view_all_branches' => true])->save();
+        $this->actingAs($owner->fresh());
+        app(\App\Core\Services\DataScope::class)->forget();
+        $all = app(\App\Modules\Service\Services\ServiceReports::class)->partsDemand()->firstWhere('product_id', (int) $this->product->id);
+
+        $this->assertNotNull($one);
+        $this->assertSame(0, bccomp(bcadd($one['available'], '100', 4), $all['available'], 4), '⛔ শাখার রিপোর্টে অন্য শাখার মজুদ ঢুকেছে।');
+    }
+
     public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
     {
         app(SettingsService::class)->set('service.parts.reserve', false);

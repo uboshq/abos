@@ -41,6 +41,15 @@
                     <x-ui.button type="submit" tone="secondary">{{ __('service::field.assign') }}</x-ui.button>
                 </form>
             @endif
+            {{-- ⭐ ফাঁক ৫৪ (abos-64) — গ্রাহকের SMS-এর ভাষা পরে বদলানো --}}
+            @if ($job->isOpen())
+                <form method="POST" action="{{ route('service.job.sms_locale', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2" data-job-sms-locale>
+                    @csrf
+                    <div class="min-w-40"><x-ui.select name="sms_locale" :label="__('service::field.sms_locale')" placeholder="{{ __('service::field.sms_locale_default') }}"
+                        :options="['bn' => 'বাংলা', 'en' => 'English']" :selected="$job->sms_locale" /></div>
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.save_sms_locale') }}</x-ui.button>
+                </form>
+            @endif
             {{-- ⭐ ফাঁক ৪৮ — জরুরি করা / সাধারণে ফেরানো --}}
             @if ($job->isOpen())
                 <form method="POST" action="{{ route('service.job.express', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2" data-job-express>

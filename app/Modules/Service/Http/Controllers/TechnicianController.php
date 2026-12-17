@@ -66,9 +66,36 @@ class TechnicianController extends Controller implements HasMiddleware
 
     public function update(Request $request, Technician $technician): RedirectResponse
     {
+        $before = $technician->off_until?->toDateString();
         $technician->update($this->validated($request, $technician));
+        if ($technician->onLeave() && $technician->off_until?->toDateString() !== $before) {
+            $this->tellAboutLeave($technician);
+        }
 
         return redirect()->route('service.technician.index')->with('saved', __('service::message.technician_saved'));
+    }
+
+    /**
+     * ⭐ abos-64 (ফাঁক ৬০) — ছুটি বসল, অথচ হাতে খোলা কাজ বা ছুটির মধ্যে ভিজিট আছে: যিনি কাজ ভাগ করেন তিনি জানুন (আবার ভাগ করতে)।
+     */
+    private function tellAboutLeave(Technician $technician): void
+    {
+        $busy = array_values(array_diff(\App\Modules\Service\Models\JobCard::OPEN_STATES, [\App\Modules\Service\Models\JobCard::READY]));
+        $jobs = \App\Modules\Service\Models\JobCard::query()->where('technician_id', $technician->id)->whereIn('status', $busy)->count();
+        $visits = \App\Modules\Service\Models\FieldVisit::query()->where('technician_id', $technician->id)
+            ->where('state', \App\Modules\Service\Models\FieldVisit::PLANNED)
+            ->whereDate('scheduled_at', '<=', $technician->off_until)->count();
+        if ($jobs === 0 && $visits === 0) {
+            return;
+        }
+        $title = __('service::notify.technician_leave', ['name' => $technician->name(), 'date' => $technician->off_until->format('d/m/Y'),
+            'jobs' => $jobs, 'visits' => $visits]);
+        $notify = app(\App\Core\Services\NotificationService::class);
+        \App\Models\User::query()->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))
+            ->get()->filter(fn (\App\Models\User $u): bool => $u->can('service.job.assign') && (int) $u->id !== (int) $technician->user_id)
+            ->each(fn (\App\Models\User $u) => $notify->send($u, 'service.technician_leave', $title, null, route('service.board'),
+                priority: 'high', key: 'svc-leave:'.$technician->id.':'.$technician->off_until->toDateString()));
     }
 
     private function form(Request $request, Technician $technician): View

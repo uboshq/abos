@@ -67,6 +67,60 @@ final class TheCustomerReadsTheirOwnLanguageTest extends TestCase
         $this->post(route('service.job.store'), $this->form(['sms_locale' => 'fr']))->assertSessionHasErrors('sms_locale');
     }
 
+    /** ⭐ abos-64 ৫৪ক — জমার পরে কাজের পাতা থেকে ভাষা বদলায়; বন্ধ কাজে নয় */
+    public function test_the_language_changes_from_the_job_page(): void
+    {
+        $this->post(route('service.job.store'), $this->form())->assertSessionHasNoErrors();
+        $job = JobCard::query()->latest('id')->firstOrFail();
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-job-sms-locale', false);
+        $this->post(route('service.job.sms_locale', ['job' => $job->id]), ['sms_locale' => 'en'])->assertSessionHasNoErrors();
+        $this->assertSame('en', $job->fresh()->sms_locale);
+        $this->post(route('service.job.sms_locale', ['job' => $job->id]), ['sms_locale' => 'fr'])->assertSessionHasErrors('sms_locale');
+        $this->assertSame('en', $job->fresh()->sms_locale);
+    }
+
+    /** ⭐ abos-64 ৫৬ — ইতিহাস গ্রাহকের ভাষায় ছাপা যায়, কর্মীর পর্দার ভাষা পরে ফেরে */
+    public function test_the_history_prints_in_the_customer_s_language(): void
+    {
+        app()->setLocale('bn');
+        $this->post(route('service.job.store'), $this->form(['sms_locale' => 'en']))->assertSessionHasNoErrors();
+        $job = JobCard::query()->latest('id')->firstOrFail();
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee(__('service::field.print_history_customer'));
+        $this->get(route('service.job.history', ['job' => $job->id, 'for' => 'customer']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame('bn', app()->getLocale(), '⛔ ছাপার পরে কর্মীর ভাষা ফেরেনি।');
+    }
+
+    /** ⭐ abos-64 ৫৪খ — একসাথে জমার SMS আর প্রতিটি কাজ বাছা ভাষা পায় */
+    public function test_the_batch_speaks_the_chosen_language(): void
+    {
+        app()->setLocale('bn');
+        $this->post(route('service.batch.store'), ['customer_name' => 'Acme Office', 'customer_phone' => '01711000000', 'terms_accepted' => '1',
+            'data_backup' => 'no_data', 'sms_locale' => 'en', 'devices' => [
+                ['device_type' => 'phone', 'brand' => 'Samsung', 'model' => 'A15', 'problem' => 'No charging'],
+                ['device_type' => 'phone', 'brand' => 'Nokia', 'model' => 'G21', 'problem' => 'Speaker'],
+            ]])->assertSessionHasNoErrors();
+        $this->assertSame(['en'], JobCard::query()->where('source', JobCard::FROM_BATCH)->pluck('sms_locale')->unique()->values()->all());
+        $this->assertTrue(SmsOutbox::query()->where('id', '>', $this->before)->where('body', 'like', '%devices received%')->exists(),
+            '⛔ একসাথে জমার SMS বাছা ভাষায় যায়নি।');
+    }
+
+    /** ⭐ abos-64 ৫৪খ — বুকিং থেকে আসা কাজ বুকিংয়ের ভাষা নেয় */
+    public function test_a_job_from_a_booking_keeps_the_booking_s_language(): void
+    {
+        $booking = \App\Modules\Service\Models\Booking::query()->latest('id')->first();
+        if ($booking === null) {
+            app()->setLocale('en');
+            $booking = app(\App\Modules\Service\Services\BookingDesk::class)->submit(['name' => 'Guest', 'phone' => '01711004321', 'brand' => 'Samsung',
+                'model' => 'A15', 'problem' => 'No charging', 'preferred_on' => now()->addDays(2)->toDateString(), 'preferred_slot' => 'morning'], null);
+        }
+        $booking->forceFill(['sms_locale' => 'en'])->save();
+        app()->setLocale('bn');
+        $job = app(\App\Modules\Service\Services\JobCardService::class)->receive($this->form([
+            'source' => JobCard::FROM_BOOKING, 'source_ref' => (string) $booking->public_id,
+        ]));
+        $this->assertSame('en', $job->sms_locale);
+    }
+
     /** @param array<string, string> $with */
     private function form(array $with = []): array
     {

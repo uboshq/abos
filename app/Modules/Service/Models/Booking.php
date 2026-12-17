@@ -40,7 +40,7 @@ class Booking extends Model
     protected $table = 'svc_bookings';
 
     protected $fillable = ['company_id', 'branch_id', 'name', 'phone', 'device_type', 'brand', 'model', 'problem', 'preferred_on',
-        'preferred_slot', 'home_visit', 'address', 'state', 'decline_reason', 'job_card_id', 'handled_by', 'handled_at', 'ip', 'manage_token', 'cancelled_at', 'reminded_at', 'walk_in'];
+        'preferred_slot', 'home_visit', 'address', 'state', 'decline_reason', 'job_card_id', 'handled_by', 'handled_at', 'ip', 'manage_token', 'cancelled_at', 'reminded_at', 'walk_in', 'sms_locale'];
 
     /** ⛔ লিংকের চাবি — পর্দায়, JSON-এ বা অডিটে নয় */
     protected $hidden = ['manage_token'];

@@ -68,6 +68,8 @@ class BookingDesk
                 'problem' => $data['problem'], 'preferred_on' => $data['preferred_on'] ?? null, 'preferred_slot' => $data['preferred_slot'] ?? null,
                 'home_visit' => (bool) ($data['home_visit'] ?? false), 'address' => $data['address'] ?? null, 'state' => Booking::NEW, 'ip' => $ip,
                 'manage_token' => Str::random(40), 'walk_in' => $walkIn,
+                // ⭐ abos-64 (ফাঁক ৫৪) — গ্রাহক যে ভাষায় পাতা খুলে বুকিং করলেন, SMS সেই ভাষায়
+                'sms_locale' => in_array(app()->getLocale(), JobCard::SMS_LOCALES, true) ? app()->getLocale() : null,
             ]);
             $this->text($booking, 'service::sms.booking_received', ['link' => $this->manageUrl($booking)]);
             // ⭐ ফাঁক ৫৭ — গ্রাহক কাউন্টারের সামনেই আছেন: দোকানকে তখনই জানানো
@@ -200,7 +202,7 @@ class BookingDesk
         $replace = ['company' => $company, 'name' => $booking->name, ...$extra];
         // ⭐ ফাঁক ৫৯ — কোম্পানির নিজের লেখা থাকলে সেটা
         $this->sms->queue($booking->phone, str_starts_with($key, 'service::sms.')
-            ? app(SmsTemplates::class)->render(substr($key, strlen('service::sms.')), $replace)
-            : (string) __($key, $replace), SmsOutbox::PARTY);
+            ? app(SmsTemplates::class)->render(substr($key, strlen('service::sms.')), $replace, $booking->sms_locale)
+            : (string) __($key, $replace, $booking->sms_locale), SmsOutbox::PARTY);
     }
 }
