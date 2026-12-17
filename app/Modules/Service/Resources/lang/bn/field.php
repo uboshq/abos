@@ -427,4 +427,6 @@ return [
     'rep_part' => 'যন্ত্রাংশ',
     'rep_lines' => 'সারি',
     'rep_less_value' => 'বিলে কম',
+    'rep_held' => 'আটকে থাকা কাজ (পুরনোটা আগে)',
+    'rep_days_held' => 'কত দিন আটকে',
 ];

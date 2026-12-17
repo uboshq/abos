@@ -335,6 +335,8 @@ final class JobWorkflow
     public function hold(JobCard $job, ?string $reason): JobCard
     {
         $job->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
+        // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
+        $job->hold_since = $job->hold_reason === null ? null : ($job->hold_since ?? Carbon::now());
         $job->save();
 
         return $job;

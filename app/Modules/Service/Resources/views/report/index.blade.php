@@ -92,6 +92,31 @@
             </table>
         </section>
 
+        {{-- ⭐ ফাঁক ৫২ — আটকে থাকা কাজ, পুরনোটা আগে --}}
+        <section data-boxed data-held-jobs class="{{ $box }} overflow-x-auto">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_held') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr>
+                    <th class="{{ $th }}">{{ __('service::field.document_no') }}</th>
+                    <th class="{{ $th }}">{{ __('service::field.hold_reason') }}</th>
+                    <th class="{{ $th }}">{{ __('service::field.status') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_days_held') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($held as $h)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="{{ $td }}"><a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $h['id']]) }}">{{ $h['no'] }}</a> · {{ $h['device'] }}</td>
+                            <td class="{{ $td }}">{{ $h['reason'] }}</td>
+                            <td class="{{ $td }}">{{ __('service::field.state_is.'.$h['stage']) }}</td>
+                            <td class="{{ $td }} text-end">{{ $h['days'] ?? '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+
         {{-- ⭐ ফাঁক ৫০ — কোটেশন বনাম সত্যিই লাগা যন্ত্রাংশ --}}
         <section data-boxed data-parts-variance class="{{ $box }} overflow-x-auto">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_parts_variance') }}</h2>

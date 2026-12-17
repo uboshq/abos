@@ -427,4 +427,6 @@ return [
     'rep_part' => 'Part',
     'rep_lines' => 'Lines',
     'rep_less_value' => 'Billed less by',
+    'rep_held' => 'Jobs held up (oldest first)',
+    'rep_days_held' => 'Days held',
 ];
