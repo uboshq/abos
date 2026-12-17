@@ -35,10 +35,11 @@ final class AGuestPageThatPicksItsCompanySaysSoTest extends TestCase
             .'কোম্পানি আসে লগইন করা মানুষের সারি থেকে, আর বন্ধ কোম্পানি লগইনের নিয়মে ধরা ([[ResolveCompanyContext]] কেবল চালু কোম্পানি নেয়)',
         \App\Modules\Notification\Http\Controllers\WhatsAppWebhookController::class => 'Meta-র যন্ত্র ডাকে, মানুষ নয় — সই না মিললে 403; '
             .'ঢোকা বার্তা হারানো চলে না, তাই ৪০৪ নয় (স্থগিত কোম্পানির বার্তাও খাতায় থাকে)',
-        \App\Modules\Sales\Http\Controllers\PortalController::class => 'গ্রাহক পোর্টালের লগইন (guest:portal) — নিজের গার্ড আর নিজের দরজা '
-            .'([[EnsurePortalStillOpen]]); কোম্পানি বন্ধ হলে পোর্টাল বন্ধ হবে কি না সেটা আলাদা সিদ্ধান্ত, এই চাবির কাজ নয়',
+        \App\Modules\Sales\Http\Controllers\PortalController::class => 'গ্রাহক পোর্টালের লগইন (guest:portal) — নিজের গার্ড আর নিজের দরজা: স্থগিত/বন্ধ কোম্পানি '
+            .'লগইনে আর খোলা সেশনে ([[EnsurePortalStillOpen]]) companyIsOpen() দিয়েই আটকায়, এই চাবি দিয়ে নয় (চাবি দিলে মডিউল-সুইচের দেখা বাদ পড়ত)',
         \App\Modules\SalesIntel\Http\Controllers\Connect\ConsentController::class => 'ডিপোর মালিকের সম্মতি — চাবি ৪৮ অক্ষরের টোকেন; '
-            .'"না" বলা আর সম্মতি তুলে নেওয়া বন্ধ কোম্পানিতেও চলতে হবে (তথ্য দেওয়া থামানোর পথ বন্ধ করা চলে না)',
+            .'"বন্ধ করুন" (সম্মতি তুলে নেওয়া) বন্ধ কোম্পানিতেও চলতে হবে — আন্তর্জাতিক নিয়ম; নতুন "হ্যাঁ" কন্ট্রোলার নিজেই '
+            .'companyIsOpen() দেখে ফেরায় (CO, ১৯ ডিসেম্বর)',
     ];
 
     public function test_every_guest_page_that_picks_its_company_says_so(): void
