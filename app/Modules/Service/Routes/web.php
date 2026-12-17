@@ -220,6 +220,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/reports/reorder', \App\Modules\Service\Http\Controllers\ReorderController::class)->name('report.reorder'); // ⭐ ফাঁক ১২৭
     Route::get('/declined', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'index'])->name('declined.index'); // ⭐ ফাঁক ১২১
     Route::post('/declined/{job}/estimate', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'estimate'])->whereNumber('job')->name('declined.estimate');
+    // ⭐ ফাঁক ১৪১ — কোন যন্ত্রাংশ কোন মডেলে লাগে
+    Route::get('/part-fits', [\App\Modules\Service\Http\Controllers\PartFitController::class, 'index'])->name('fit.index');
+    Route::post('/part-fits', [\App\Modules\Service\Http\Controllers\PartFitController::class, 'store'])->name('fit.store');
+    Route::delete('/part-fits/{fit}', [\App\Modules\Service\Http\Controllers\PartFitController::class, 'destroy'])->whereNumber('fit')->name('fit.destroy');
     Route::get('/reports/commission', [\App\Modules\Service\Http\Controllers\CommissionController::class, 'index'])->name('report.commission'); // ⭐ ফাঁক ১৩৩
     Route::post('/reports/commission/pay', [\App\Modules\Service\Http\Controllers\CommissionController::class, 'pay'])->name('report.commission.pay');
     Route::get('/reports/paysheet/export', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'paysheet'])->name('report.paysheet.export'); // ⭐ ফাঁক ১১৭
