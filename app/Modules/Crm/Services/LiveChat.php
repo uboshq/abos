@@ -93,9 +93,13 @@ final class LiveChat
     {
         $widget = ChatWidget::query()->withoutGlobalScopes()->where('token', $token)->first();
 
-        // ⛔ কোম্পানির CRM বন্ধ থাকলেও দরজা বন্ধ
+        // ⛔ কোম্পানি স্থগিত বা বন্ধ, শাখা বন্ধ, বা CRM বন্ধ থাকলেও দরজা বন্ধ ([[ModulesOn::guestDoorOpen()]])
         if ($widget === null || ! $widget->is_active
-            || ! CompanyContext::forCompany((int) $widget->company_id, fn () => app(\App\Modules\Crm\Support\ModulesOn::class)->on('crm'))) {
+            || ! CompanyContext::forCompany((int) $widget->company_id, function () use ($widget): bool {
+                CompanyContext::set((int) $widget->company_id, (int) $widget->branch_id);
+
+                return app(\App\Modules\Crm\Support\ModulesOn::class)->guestDoorOpen();
+            })) {
             throw new LogicException('This chat is closed.');
         }
 

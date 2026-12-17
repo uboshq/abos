@@ -150,7 +150,7 @@ final class PortalSupportController extends Controller
         $customer = Auth::guard('portal')->user();
         abort_if($customer === null, 403);
         CompanyContext::set((int) $customer->company_id, $customer->branch_id === null ? null : (int) $customer->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $customer;
     }

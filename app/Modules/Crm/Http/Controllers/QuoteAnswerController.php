@@ -89,7 +89,7 @@ final class QuoteAnswerController extends Controller
         $link = $this->links->find($token);
         abort_if($link === null, 404);
         CompanyContext::set((int) $link->company_id, $link->branch_id === null ? null : (int) $link->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $link;
     }

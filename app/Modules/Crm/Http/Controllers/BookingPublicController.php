@@ -100,7 +100,7 @@ final class BookingPublicController extends Controller
         $page = BookingPage::query()->withoutGlobalScopes()->where('token', $token)->first();
         abort_if($page === null || ! $page->is_active, 404);
         CompanyContext::set((int) $page->company_id, (int) $page->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $page;
     }
@@ -110,7 +110,7 @@ final class BookingPublicController extends Controller
         $booking = $this->bookings->findByCancelToken($cancel);
         abort_if($booking === null, 404);
         CompanyContext::set((int) $booking->company_id, (int) $booking->branch_id);
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
 
         return $booking;
     }

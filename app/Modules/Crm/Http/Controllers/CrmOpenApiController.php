@@ -63,7 +63,7 @@ final class CrmOpenApiController extends Controller
      */
     private function list(Request $request, Builder $query, array $fields): JsonResponse
     {
-        abort_unless($this->modules->on('crm'), 404);
+        abort_unless($this->modules->guestDoorOpen(), 404);
         $request->validate([
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'updated_since' => ['nullable', 'date'],
