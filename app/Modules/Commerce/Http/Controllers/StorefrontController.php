@@ -229,10 +229,20 @@ final class StorefrontController extends Controller
         $together = collect(app(\App\Modules\Commerce\Services\BoughtTogether::class)->with($store, (int) $page->product_id))
             ->map(fn (int $id) => $shelf->get($id))->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(4)->values()->all();
 
+        // ⭐ গ্যাপ ৭ — একই মডেলের অন্য রূপ (Inventory-র রঙ/রূপ, প্রতিটা আলাদা পণ্য, নিজের মজুদ আর দাম): এই দোকানের তাকে যা আছে
+        $item = $line['product'];
+        $model = $item->variant_of_id !== null ? (int) $item->variant_of_id
+            : (\App\Modules\Inventory\Models\Product::query()->where('variant_of_id', $item->id)->exists() ? (int) $item->id : null);
+        $options = $model === null ? [] : $shelf->filter(fn (array $l) => (int) $l['product']->variant_of_id === $model)
+            ->sortBy(fn (array $l) => (string) ($l['product']->variant_label ?? $l['product']->name_en))->values()->all();
+
         return view('commerce::storefront.product', [
             'shop' => $store,
             'page' => $page,
             'line' => $line,
+            'options' => $options,
+            'optionSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
+                ->pluck('slug', 'product_id')->all(),
             'summary' => app(Reviews::class)->summary($store, [(int) $page->product_id])[(int) $page->product_id] ?? null,
             // ⭐ E8 — উত্তর পাওয়া প্রশ্ন সবার; নিজের অপেক্ষার প্রশ্ন কেবল নিজের
             'questions' => app(Questions::class)->shown($store, (int) $page->product_id),

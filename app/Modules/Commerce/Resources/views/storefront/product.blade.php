@@ -50,6 +50,26 @@
                 @endif
             @endif
         </p>
+        {{-- ⭐ গ্যাপ ৭ — একই মডেলের রূপগুলো (রঙ/মাপ): প্রতিটা নিজের দাম আর অবস্থায়, নিজের পাতায় --}}
+        @if (count($options) > 1 || ($options !== [] && (int) $options[0]['product']->id !== (int) $product->id))
+            <nav aria-labelledby="options-title" class="text-sm">
+                <h2 id="options-title" class="mb-1 font-semibold">{{ __('commerce::checkout.options') }}</h2>
+                <ul class="flex flex-wrap gap-2">
+                    @foreach ($options as $o)
+                        @php($oName = filled($o['product']->variant_label) ? $o['product']->variant_label : (app()->getLocale() === 'bn' && filled($o['product']->name_bn) ? $o['product']->name_bn : $o['product']->name_en))
+                        @php($oNote = $shop->currency.' '.number_format((float) $o['price'], 2).($o['state']->value === 'sold_out' ? ' · '.__('commerce::checkout.sold_out') : ''))
+                        <li>
+                            @if ((int) $o['product']->id === (int) $product->id)
+                                <span aria-current="true" class="inline-block rounded-(--radius-field) border-2 border-(--color-border) px-2 py-1 font-semibold">{{ $oName }} <span class="text-xs tabular-nums">{{ $oNote }}</span></span>
+                            @else
+                                <a href="{{ isset($optionSlugs[$o['product']->id]) ? route('commerce.storefront.product', [$shop->public_id, $optionSlugs[$o['product']->id]]) : route('commerce.storefront.show', $shop->public_id).'#p-'.$o['product']->id }}"
+                                   class="inline-block rounded-(--radius-field) border border-(--color-border) px-2 py-1">{{ $oName }} <span class="text-xs tabular-nums text-(--color-ink-muted)">{{ $oNote }}</span></a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </nav>
+        @endif
         {{-- ⓘ ভ্যাট চালু: দোকান ভ্যাটসহ দেখালে তা-ই বলা; পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হবে" --}}
         @if ($shop->showsVatInside())
             <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_inside') }}</p>

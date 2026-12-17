@@ -16,6 +16,7 @@ return [
     'sold_out' => 'Sold out',
     'low' => 'Few left',
     'viewed' => 'Recently viewed',
+    'options' => 'Other options',
     'together' => 'Often bought together',
     'vat_inside' => 'Prices include VAT.',
     'vat_tag' => 'incl. VAT',
