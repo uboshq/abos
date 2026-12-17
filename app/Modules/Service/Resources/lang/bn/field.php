@@ -924,4 +924,12 @@ return [
     'fit_model_hint' => 'ফাঁকা = ব্র্যান্ডের সব মডেলে',
     'fit_add' => 'যোগ',
     'fit_remove' => 'সরান',
+    // ⭐ ফাঁক ১৪৩
+    'goodwill' => 'বিনা টাকার মেরামত (গুডউইল)',
+    'goodwill_paper' => 'গুডউইলের অনুরোধ',
+    'goodwill_approval_action' => 'বিনা টাকার মেরামত (গুডউইল)',
+    'goodwill_reason' => 'কেন বিনা টাকায়',
+    'goodwill_amount' => 'ছাড়া টাকা',
+    'goodwill_ask' => 'সইয়ে পাঠান',
+    'goodwill_is' => ['waiting' => 'সইয়ের অপেক্ষায়', 'approved' => 'সই হয়েছে — টাকা লাগবে না', 'rejected' => 'নাকচ'],
 ];

@@ -28,6 +28,8 @@ class JobActionController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
+            new Middleware('can:service.job.bill', only: ['goodwill']), // ⭐ ফাঁক ১৪৩
+            new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
@@ -292,6 +294,15 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->helperClock($job, $helper, $data['run'] === 'start');
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
+    }
+
+    /** ⭐ ফাঁক ১৪৩ — বিনা টাকার গুডউইল মেরামত চাওয়া, সইয়ে যায় ([[\App\Modules\Service\Services\Goodwill::ask()]]) */
+    public function goodwill(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['goodwill_reason' => ['required', 'string', 'min:5', 'max:255']]);
+        $asked = app(\App\Modules\Service\Services\Goodwill::class)->ask($job, $data['goodwill_reason']);
+
+        return $this->back($request, $job, __($asked->status === \App\Modules\Service\Models\GoodwillRequest::APPROVED ? 'service::message.goodwill_granted' : 'service::message.goodwill_asked'));
     }
 
     /** ⭐ ফাঁক ১১১ — যন্ত্র বাইরের মেরামতকারীর কাছে ([[JobSublets::send()]]) */

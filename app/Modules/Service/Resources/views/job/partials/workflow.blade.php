@@ -306,6 +306,27 @@
     </section>
 
     {{-- ⭐ ফাঁক ১১১ — বাইরের মেরামতকারীর কাছে পাঠানো; খরচ কাজের লাভে --}}
+    {{-- ⭐ ফাঁক ১৪৩ — বিনা টাকার গুডউইল মেরামত: কারণ লিখে চাওয়া → সই → কাজ বিনা টাকার --}}
+    @php($goodwill = \App\Modules\Service\Models\GoodwillRequest::query()->where('job_card_id', $job->id)->latest('id')->first())
+    @if ($goodwill !== null || ($job->isChargeable() && $job->sales_invoice_id === null && $job->isOpen() && auth()->user()?->can('service.job.bill')))
+        <section data-boxed data-goodwill class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.goodwill') }}</h2>
+            @if ($goodwill !== null)
+                <p class="text-sm" data-goodwill-state="{{ $goodwill->status }}">
+                    <x-ui.badge :tone="$goodwill->status === 'approved' ? 'success' : ($goodwill->status === 'rejected' ? 'danger' : 'pending')">{{ __('service::field.goodwill_is.'.$goodwill->status) }}</x-ui.badge>
+                    {{ \App\Core\Support\Money::format((string) $goodwill->amount) }} · {{ $goodwill->reason }}
+                </p>
+            @endif
+            @if (($goodwill === null || $goodwill->status === 'rejected') && $job->isChargeable() && $job->sales_invoice_id === null && $job->isOpen() && auth()->user()?->can('service.job.bill'))
+                <form method="POST" action="{{ route('service.job.goodwill', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-3">
+                    @csrf
+                    <div class="w-96"><x-ui.field name="goodwill_reason" :label="__('service::field.goodwill_reason')" required maxlength="255" /></div>
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.goodwill_ask') }}</x-ui.button>
+                </form>
+            @endif
+        </section>
+    @endif
+
     @php($sublets = $job->sublets()->latest('sent_at')->get())
     @php($subletOut = $sublets->first(fn ($s) => ! $s->isBack()))
     @if ($sublets->isNotEmpty() || ($job->isOpen() && auth()->user()?->can('assign', $job)))

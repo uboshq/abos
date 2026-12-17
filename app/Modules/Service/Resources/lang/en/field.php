@@ -924,4 +924,12 @@ return [
     'fit_model_hint' => 'Empty = every model of the brand',
     'fit_add' => 'Add',
     'fit_remove' => 'Remove',
+    // ⭐ ফাঁক ১৪৩
+    'goodwill' => 'Free repair (goodwill)',
+    'goodwill_paper' => 'Goodwill request',
+    'goodwill_approval_action' => 'Free repair (goodwill)',
+    'goodwill_reason' => 'Why free',
+    'goodwill_amount' => 'Amount let go',
+    'goodwill_ask' => 'Ask for signature',
+    'goodwill_is' => ['waiting' => 'Waiting for signature', 'approved' => 'Signed — no charge', 'rejected' => 'Refused'],
 ];

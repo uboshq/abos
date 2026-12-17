@@ -159,10 +159,11 @@ return [
     /* ⭐ ফাঁক ১০৯ — ছাড়সহ প্যাকেজ বিক্রি সইয়ে ([[PackageDesk::sell()]]) */
     'approvals' => [
         'package_discount' => 'service::field.package_approval_action',
+        'goodwill' => 'service::field.goodwill_approval_action', // ⭐ ফাঁক ১৪৩
     ],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Service\Listeners\ActivateTheSignedPackage::class],
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Service\Listeners\ActivateTheSignedPackage::class, \App\Modules\Service\Listeners\GrantTheSignedGoodwill::class],
     ],
 
     /* ⭐ গ্রাহকের পাতায় চালু প্যাকেজ আর কয়বার বাকি ([[ServiceFacts]]) */

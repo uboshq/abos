@@ -152,4 +152,6 @@ return [
     'fit_removed' => 'Removed',
     'part_quote_saved' => 'Supplier quote saved.',
     'part_quote_chosen' => 'Quote chosen — the special order will carry it.',
+    'goodwill_asked' => 'Sent for signature',
+    'goodwill_granted' => 'Free repair granted',
 ];

@@ -210,6 +210,39 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $this->assertSame(1, \App\Modules\Service\Models\CommissionPayout::query()->count());
     }
 
+    /** ⭐ ফাঁক ১৪৩ — গুডউইল: সইয়ের আগে বিল লাগে, কোটেশন আটকানো; "হ্যাঁ"-তে বিল নেই; "না"-তে আবার চাওয়া যায় */
+    public function test_a_free_repair_waits_for_the_signature(): void
+    {
+        app(\App\Modules\Approval\Services\ApprovalFlowService::class)->create(['module' => \App\Modules\Service\Services\Goodwill::MODULE, 'action' => \App\Modules\Service\Services\Goodwill::ACTION, 'is_active' => true],
+            [['level' => 1, 'approver_type' => \App\Models\ApprovalFlowStep::BY_USER, 'approver_id' => User::query()->where('email', 'accounts@abos.test')->value('id'), 'requires_all' => false]]);
+        $this->app->forgetInstance(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $billing = app(JobBilling::class);
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-goodwill', false);
+
+        $this->post(route('service.job.goodwill', ['job' => $job->id]), ['goodwill_reason' => 'Loyal customer, our delay'])->assertSessionHasNoErrors();
+        $asked = \App\Modules\Service\Models\GoodwillRequest::query()->where('job_card_id', $job->id)->sole();
+        $this->assertSame('waiting', $asked->status);
+        $this->assertTrue($billing->needsBill($job->fresh()), 'still billed before the signature');
+        $this->assertTrue(\App\Modules\Service\Services\Goodwill::locksQuote($job->fresh()));
+        $this->post(route('service.job.goodwill', ['job' => $job->id]), ['goodwill_reason' => 'again please'])->assertSessionHasErrors('goodwill_reason');
+
+        $approval = \App\Models\Approval::query()->where('approvable_type', \App\Modules\Service\Models\GoodwillRequest::class)->where('approvable_id', $asked->id)->firstOrFail();
+        $this->get(route('approval.inbox.show', $approval->id))->assertOk();
+        $approval->forceFill(['status' => \App\Models\Approval::REJECTED])->save();
+        app(\App\Modules\Service\Services\Goodwill::class)->applySigned($approval->fresh());
+        $this->assertSame('rejected', $asked->fresh()->status);
+        $this->assertTrue($billing->needsBill($job->fresh()));
+
+        $again = app(\App\Modules\Service\Services\Goodwill::class)->ask($job->fresh(), 'Second try, manager agreed');
+        $yes = \App\Models\Approval::query()->where('approvable_type', \App\Modules\Service\Models\GoodwillRequest::class)->where('approvable_id', $again->id)->firstOrFail();
+        $yes->forceFill(['status' => \App\Models\Approval::APPROVED])->save();
+        app(\App\Modules\Service\Services\Goodwill::class)->applySigned($yes->fresh(), (int) auth()->id());
+        $this->assertSame('approved', $again->fresh()->status);
+        $this->assertNotNull($job->fresh()->goodwill_at);
+        $this->assertFalse($billing->needsBill($job->fresh()), '⛔ signed goodwill still billed');
+    }
+
     /** ⭐ ফাঁক ৮৪ — দামের তালিকার কাজে নির্দিষ্ট প্রণোদনা থাকলে সেই সারিতে % নয়, সেই টাকা */
     public function test_a_fixed_incentive_on_the_price_list_replaces_the_percent_for_that_line(): void
     {

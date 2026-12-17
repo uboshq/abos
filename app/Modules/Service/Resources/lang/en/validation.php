@@ -184,4 +184,9 @@ return [
     'fit_exists' => 'This part is already listed for this model',
     'part_quote_not_on_job' => 'That part is not on this job\'s quote.',
     'part_quote_no_supplier' => 'No supplier with that code.',
+    'goodwill_not_chargeable' => 'This job is not charged anyway',
+    'goodwill_too_late' => 'The job is already billed or closed',
+    'goodwill_already' => 'A free-repair request is already waiting or signed',
+    'goodwill_nothing' => 'Nothing to let go — the quote is empty',
+    'goodwill_locks_quote' => 'A free-repair request froze this quote',
 ];
