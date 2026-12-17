@@ -1235,8 +1235,39 @@ class PosController extends Controller implements HasMiddleware
             'grade' => $piece->item_condition === SerialNumber::USED ? $piece->grade?->name() : null,
             'price' => $piece->item_condition === SerialNumber::USED && $piece->sale_price !== null ? (string) $piece->sale_price : null,
             'warranty_days' => $piece->item_condition === SerialNumber::USED ? $piece->shop_warranty_days : null,
+            // ⭐ নমুনা v2 s2 — রং আর পিসের উৎস (কেনা কবে, সরবরাহকারী, GRN/বিল নং) সবুজ নোটে (মালিক, ১৮ ডিসেম্বর ২০২৬)
+            'color' => filled($piece->color) ? (string) $piece->color : null,
+            'from' => $this->pieceSource($piece),
         ];
     }
+
+    /**
+     * পিসটা কোন কেনার কাগজে এসেছিল — সরবরাহকারী আর কাগজের নম্বর; অন্য পথে এলে null।
+     *
+     * @return array{supplier: string, doc: string}|null
+     */
+    private function pieceSource(SerialNumber $piece): ?array
+    {
+        $model = match ($piece->in_source_type) {
+            \App\Modules\Purchase\Models\PurchaseReceipt::STOCK_SOURCE => \App\Modules\Purchase\Models\PurchaseReceipt::class,
+            \App\Modules\Purchase\Models\PurchaseBill::STOCK_SOURCE => \App\Modules\Purchase\Models\PurchaseBill::class,
+            default => null,
+        };
+        if ($model === null || ! class_exists($model) || $piece->in_source_id === null) {
+            return null;
+        }
+        // ⓘ এক কাগজে অনেক পিস — একবারই খোঁজা
+        $key = $piece->in_source_type.':'.$piece->in_source_id;
+        if (! array_key_exists($key, $this->pieceSources)) {
+            $doc = $model::query()->with('supplier')->find((int) $piece->in_source_id);
+            $this->pieceSources[$key] = $doc === null ? null : ['supplier' => (string) ($doc->supplier?->name() ?? ''), 'doc' => (string) $doc->document_no];
+        }
+
+        return $this->pieceSources[$key];
+    }
+
+    /** @var array<string, array{supplier: string, doc: string}|null> */
+    private array $pieceSources = [];
 
     /**
      * ⭐ মডেলের রংগুলো — কাউন্টারের "কোন রং?" বাছাইয়ের জন্য ([[Product::scopeNotAColourModel()]])।

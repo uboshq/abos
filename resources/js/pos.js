@@ -1857,6 +1857,80 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (this.pieceLineNow?.serials || []).some(s => s.number === piece.number);
         },
 
+        /*
+         * ⭐ নমুনা v2 s2-র ঘরগুলো (মালিক, ১৮ ডিসেম্বর ২০২৬) — শেষ বাছা পিস (IMEI-2 নিজে আসে, সবুজ নোটে উৎস),
+         * IMEI-1-এর অঙ্ক আর লুন-যাচাই, *#06# মেলানো (ঐচ্ছিক), FIFO-র দিন, অবস্থার রং।
+         */
+        piece06: false,
+
+        get piecePicked() {
+            const list = this.pieceLineNow?.serials || [];
+            return list.length ? list[list.length - 1] : null;
+        },
+
+        get pieceImei1() {
+            const p = this.piecePicked;
+            return p ? String(p.imei1 || p.number || '') : '';
+        },
+
+        get pieceImei2() {
+            const p = this.piecePicked;
+            return p && p.imei2 ? String(p.imei2) : '';
+        },
+
+        get pieceLuhn() {
+            const d = this.pieceImei1.replace(/\D/g, '');
+            if (d.length !== 15) return '';
+            let sum = 0;
+            for (let i = 0; i < 15; i++) {
+                let n = Number(d[i]);
+                if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+                sum += n;
+            }
+            return sum % 10 === 0 ? (texts.pieceLuhnOk || '') : (texts.pieceLuhnBad || '');
+        },
+
+        get pieceFromText() {
+            const p = this.piecePicked;
+            if (!p) return '';
+            const from = p.from || null;
+            return (texts.pieceFrom || '')
+                .replace(':date', p.received || '—')
+                .replace(':supplier', from && from.supplier ? from.supplier : '—')
+                .replace(':doc', from && from.doc ? from.doc : '—');
+        },
+
+        get pieceFifoText() {
+            const first = this.pieceList.find((x) => x.number === this.firstSellable);
+            const days = first && first.days != null ? String(first.days) : '—';
+            return (texts.pieceFifo || '').replace(':days', days);
+        },
+
+        get pieceHistoryUrl() {
+            const p = this.piecePicked;
+            return (urls.serials || '') + (p ? '?serial=' + encodeURIComponent(p.imei1 || p.number) : '');
+        },
+
+        openPieceHistory() {
+            if (this.pieceHistoryUrl) window.open(this.pieceHistoryUrl, '_blank', 'noopener');
+        },
+
+        pieceTagClass(piece) {
+            return piece.sellable ? 'is-ok' : (piece.status === 'in_qc' ? 'is-warn' : 'is-bad');
+        },
+
+        pieceRowClass(piece) {
+            return (this.isPicked(piece) ? 'is-cur ' : '') + (piece.sellable ? 'is-pickable' : 'is-locked');
+        },
+
+        pieceColour(piece) {
+            return piece.color || '—';
+        },
+
+        piece06Is(v) {
+            return this.piece06 === v ? 'true' : 'false';
+        },
+
         /** গুদামে কত দিন — 0 দিনও দেখায়; নেই হলে — (CSP বাঁধনে ?? চলে না, তাই এখানে) */
         pieceDays(piece) {
             return piece.days === null || piece.days === undefined ? '—' : piece.days;
