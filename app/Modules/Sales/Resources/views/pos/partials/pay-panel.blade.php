@@ -61,7 +61,8 @@
                     <div class="pos-cr" id="pos-cust-new" x-show="custNewOpen" x-cloak data-pos-cust-new>
                         <h3>{{ __('sales::counter.cust_new_title') }} <small>{{ __('sales::counter.cust_new_sub') }}</small>
                             <button type="button" class="pos-cnewx" @click="toggleCustNew()" aria-label="{{ __('sales::counter.cust_modal_close') }}">✕</button></h3>
-                        <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span></span>
+                        <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span>
+                            <em class="pos-cphone" :class="custPhoneNote.bad ? 'is-bad' : ''" x-show="custPhoneNote.text !== ''" x-text="custPhoneNote.text" data-pos-cust-phone-note></em></span>
                             <input type="tel" x-ref="custNewPhone" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span></span>
                             <input type="text" x-model="custNewName" maxlength="191" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
@@ -121,6 +122,14 @@
                     <div class="is-trade" x-show="giftCredit > 0" x-cloak><dt>{{ __('pos::gift.row') }}</dt><dd x-text="'−৳' + money(giftCredit)"></dd></div>
                     {{-- ⭐ বদল — পুরনো ফোনের দাম বিল থেকে বাদ --}}
                     <div class="is-trade is-tin" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.swap_old_price') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
+                    {{-- ⭐ করযোগ্য মূল্য · ভ্যাট (অন্তর্ভুক্ত) · পয়েন্টে বাদ · বাকি থাকবে — নমুনা v2 s1-এর চার জোড়ার ঘর।
+                         ⓘ ভ্যাটের অঙ্ক পর্দা গোনে না, সার্ভার বিল বসানোর একই হিসাবে বলে ([[BillSplit::taxes()]]) --}}
+                    <div class="pos-tx" x-show="mode === 'sale'" data-pos-tx>
+                        <dt>{{ __('sales::counter.split_taxable') }}</dt><dd x-text="split ? '৳' + money(split.taxable) : '—'"></dd>
+                        <dt>{{ __('sales::counter.tx_vat_in') }}</dt><dd x-text="split ? '৳' + money(split.vat) : '—'"></dd>
+                        <dt>{{ __('sales::counter.tx_points') }}</dt><dd x-text="'৳' + money(pointsTaka)"></dd>
+                        <dt>{{ __('sales::counter.tx_due_later') }}</dt><dd x-text="'৳' + money(dueLater)"></dd>
+                    </div>
                 </dl>
 
                 {{-- ⭐ পয়েন্ট খরচ — নামের ক্রেতার ব্যালান্স থেকে, আর এই বিলে কত জমবে --}}
@@ -174,19 +183,21 @@
                 <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
                     <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
                 </div>
+                {{-- ⭐ EMI বাছা থাকলে পট্টি — "ব্যাংক কিস্তি (EMI) · প্ল্যান · কার্ডে" আর হলুদ "EMI বাছা" (নমুনা v2 s1) --}}
+                <div class="pos-opt" x-show="emiChosen !== null" x-cloak data-pos-emi-strip>
+                    <x-ui.icon name="card" :size="18" />
+                    <span><b>{{ __('sales::counter.emi_strip') }}</b> · <span x-text="emiChosen ? emiChosen.label : ''"></span> · {{ __('sales::counter.emi_on_card') }}</span>
+                    <span class="pos-tag is-warn">{{ __('sales::counter.emi_picked') }}</span>
+                </div>
                 {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, তার নিচে করযোগ্য মূল্য আর ভ্যাট (মালিকের অ্যাপোলো তালিকার ১১; [[BillSplit]]) --}}
                 <div class="pos-split tabular-nums" x-show="splitGroups.length > 0" x-cloak data-pos-split>
                     <template x-for="g in splitGroups" :key="g.name">
                         <span class="pos-split-g"><span x-text="g.name"></span> <b x-text="'৳' + money(g.amount)"></b></span>
                     </template>
-                    <div class="pos-split-vat" x-show="splitVat">
-                        <span>{{ __('sales::counter.split_taxable') }} <b x-text="'৳' + money(split ? split.taxable : 0)"></b></span>
-                        <span>{{ __('sales::counter.split_vat') }} <b x-text="'৳' + money(split ? split.vat : 0)"></b></span>
-                        <span x-show="splitExempt > 0">{{ __('sales::counter.split_exempt') }} <b x-text="'৳' + money(split ? split.exempt : 0)"></b></span>
-                    </div>
+                    {{-- ⓘ করযোগ্য মূল্য আর ভ্যাট এখন ওপরের মোটের ঘরে (নমুনা v2 s1) — এখানে দুবার নয় --}}
                 </div>
 
-                <div class="pos-tenders is-six" role="group" aria-label="{{ __('sales::counter.tenders') }}">
+                <div class="pos-tenders is-six" role="group" aria-label="{{ __('sales::counter.tenders_how') }}">
                     <button type="button" @click="chooseGroup('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">
                         <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
                     </button>
@@ -227,6 +238,11 @@
                     <template x-for="m in providers" :key="m.id">
                         <button type="button" @click="useTender(m.id)" :aria-pressed="isTender(m.id) ? 'true' : 'false'" x-text="m.label"></button>
                     </template>
+                </div>
+                {{-- ⭐ টাকার ভাগ — EMI-তে কোন পথে কত, শেষে মোট (নমুনা v2 s1-এর split) --}}
+                <div class="pos-psplit tabular-nums" x-show="emiChosen !== null" x-cloak data-pos-pay-split>
+                    <span x-text="emiChosen ? 'EMI · ' + emiChosen.label : ''"></span><b x-text="'৳' + money(total)"></b>
+                    <span>{{ __('sales::counter.psplit_total') }}</span><b x-text="'৳' + money(total)"></b>
                 </div>
 
                 {{-- একটা উপায় বাছলে পুরো টাকা ঐ ভাগে; লেনদেন-নম্বর লাগলে ঘরটা আসে --}}
@@ -325,6 +341,8 @@
 
                 {{-- ⭐ রসিদের কথা — প্রতিটা IMEI/সিরিয়াল আর ওয়ারেন্টির শেষ তারিখ ছাপা হয় (কেবল নম্বর-রাখা পণ্য থাকলে) --}}
                 <p class="pos-note" x-show="hasTracked && mode !== 'swap'" x-cloak><x-ui.icon name="verified" :size="18" /><span>{{ __('sales::counter.receipt_note') }}</span></p>
+                {{-- ⭐ MFS-এর সবুজ নোট — কেবল যখন কোনো পদ্ধতিতে ব্যাংকের বাংলা QR রাখা (s10/s14 সেই পথেই চলে) --}}
+                <p class="pos-note is-g" x-show="hasQr && mode === 'sale'" x-cloak data-pos-mfs-note><x-ui.icon name="scan" :size="18" /><span>{!! __('sales::counter.mfs_note') !!}</span></p>
 
                 {{-- ⭐ বদল — ক্যাশিয়ারের সীমা (হলুদ) আর কী ছাপা হবে (নীল), নমুনা s3 --}}
                 <p class="pos-note is-a pos-swapn" x-show="mode === 'swap'" x-cloak>

@@ -1734,6 +1734,38 @@ class PosController extends Controller implements HasMiddleware
         ];
     }
 
+    /**
+     * ⭐ পুরনো-জোড়া পণ্যের মজুদে থাকা পিসগুলোর গ্রেড-কোড (A, B …), ক্রম ধরে — পপআপের "পুরনো · গ্রেড B" (নমুনা v2 s1b)।
+     * ⓘ গ্রেড পিসের, পণ্যের নয় ([[SerialNumber::grade()]]); একাধিক হলে "A/B"।
+     *
+     * @param  Collection<int, Product>  $rows
+     * @return array<int, list<string>>
+     */
+    private function usedGrades(Collection $rows, ?Warehouse $warehouse): array
+    {
+        $ids = $rows->filter(fn ($p) => $p->used_twin_of !== null)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        $grades = [];
+        DB::table('inv_serial_numbers as s')
+            ->join('inv_used_grades as g', 'g.id', '=', 's.grade_id')
+            ->where('s.company_id', CompanyContext::id())
+            ->whereIn('s.product_id', $ids)
+            ->where('s.status', SerialNumber::IN_STOCK)
+            ->where('s.item_condition', SerialNumber::USED)
+            ->when($warehouse, fn ($q) => $q->where(fn ($w) => $w->whereNull('s.warehouse_id')->orWhere('s.warehouse_id', $warehouse->id)))
+            ->select('s.product_id', 'g.code', 'g.sort')->distinct()
+            ->orderBy('g.sort')
+            ->get()
+            ->each(function ($r) use (&$grades): void {
+                $grades[(int) $r->product_id][] = (string) $r->code;
+            });
+
+        return $grades;
+    }
+
     private function serialKinds(Collection $rows): array
     {
         $ids = $rows->filter(fn ($p) => (bool) $p->track_serial)->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -1776,8 +1808,9 @@ class PosController extends Controller implements HasMiddleware
             ->limit(self::INLINE_CATALOGUE_LIMIT)
             ->get()
             // ⭐ হাঁটা খদ্দেরের দর তালিকার দাম, নাহলে পণ্যের ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — বিলের পাহারা একই গ্রাহক ধরে মাপে
-            ->tap(function ($rows) use (&$prices, &$snKinds) {
+            ->tap(function ($rows) use (&$prices, &$snKinds, &$usedGrades, $warehouse) {
                 $snKinds = $this->serialKinds($rows);
+                $usedGrades = $this->usedGrades($rows, $warehouse);
                 $prices = app(SalesPrice::class)->forMany(
                     Customer::query()->inViewedBranch()->find((int) $this->settings->get('sales.walkin_customer_id', 0)),
                     $rows,
@@ -1801,6 +1834,8 @@ class PosController extends Controller implements HasMiddleware
                 // ⭐ পপআপের ধরন-ট্যাগ (নমুনা s1b): IMEI ×2 · IMEI ×1 · সিরিয়াল — পিসের নম্বরের ধরন থেকে; পুরনো-জোড়া পণ্য = "পুরনো"
                 'snkind' => $p->track_serial ? ($snKinds[(int) $p->id] ?? 'serial') : null,
                 'used' => $p->used_twin_of !== null,
+                // ⭐ পুরনো মালের মজুদে থাকা পিসের গ্রেড — পপআপের ট্যাগ "পুরনো · গ্রেড B" (নমুনা v2 s1b/s7)
+                'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
                 // ⭐ ওষুধের তথ্য (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — জেনেরিক (১৩), MRP আর ৯০ দিনের মধ্যে বদলালে পুরনোটা (১৫), নিয়ন্ত্রিত (১৪), পাতার মাপ (১৬)
