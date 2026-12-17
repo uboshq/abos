@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Contracts\CustomerQuotations;
 use App\Modules\Crm\Models\WonDeal;
 use App\Modules\Crm\Support\ModulesOn;
-use App\Modules\Sales\Models\SalesQuotation;
-use App\Modules\Sales\Services\SalesQuotationService;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,18 +31,20 @@ final class WonDeals
 {
     public function __construct(
         private readonly ModulesOn $modules,
-        private readonly SalesQuotationService $quotations,
+        private readonly CustomerQuotations $quotations,
     ) {}
 
-    public function win(SalesQuotation $quotation, ?int $opportunityId = null, ?int $byUserId = null): WonDeal
+    /** @param  Model  $quotation  বিক্রির কোটেশন — CRM তার মডেলের নাম জানে না ([[CustomerQuotations]], রিভিউ ৫) */
+    public function win(Model $quotation, ?int $opportunityId = null, ?int $byUserId = null): WonDeal
     {
         $deal = DB::transaction(function () use ($quotation, $opportunityId, $byUserId) {
-            $locked = SalesQuotation::acrossBranches()->whereKey($quotation->getKey())->lockForUpdate()->firstOrFail();
+            $locked = $this->quotations->findAcrossBranches((int) $quotation->getKey(), true)
+                ?? throw (new ModelNotFoundException)->setModel($quotation::class, [$quotation->getKey()]);
             $have = WonDeal::acrossDealers()->where('quotation_id', $locked->id)->first();
             if ($have !== null) {
                 return $have;
             }
-            if ($locked->status !== SalesQuotation::ACCEPTED && $locked->sales_order_id === null) {
+            if (! $this->quotations->isAccepted($locked) && $locked->sales_order_id === null) {
                 throw new InvalidArgumentException("Quotation {$locked->document_no} is not accepted — only an accepted quotation is a won deal.");
             }
 
@@ -97,16 +100,14 @@ final class WonDeals
             if ($locked->status !== 'waiting') {
                 return false;
             }
-            $quotation = SalesQuotation::acrossBranches()->whereKey($locked->quotation_id)->firstOrFail();
-            $orderId = $quotation->sales_order_id;
-            if ($orderId === null) {
-                try {
-                    $orderId = $this->quotations->convert($quotation)->getKey();
-                } catch (ValidationException $refused) {
-                    $locked->forceFill(['last_refusal' => mb_substr(collect($refused->errors())->flatten()->implode(' '), 0, 500)])->save();
+            $quotation = $this->quotations->findAcrossBranches((int) $locked->quotation_id)
+                ?? throw (new ModelNotFoundException)->setModel(WonDeal::class, [$locked->getKey()]);
+            try {
+                $orderId = $this->quotations->orderOf($quotation);
+            } catch (ValidationException $refused) {
+                $locked->forceFill(['last_refusal' => mb_substr(collect($refused->errors())->flatten()->implode(' '), 0, 500)])->save();
 
-                    return false;
-                }
+                return false;
             }
             $locked->forceFill([
                 'status' => 'ordered',

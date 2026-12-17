@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
-use App\Core\Support\DocumentStatus;
 use App\Modules\Crm\Models\DeskSetting;
 use App\Modules\Crm\Models\Survey;
 use App\Modules\Crm\Models\SurveySetting;
 use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Support\ModulesOn;
-use App\Modules\Sales\Models\SalesInvoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -66,13 +64,11 @@ final class Surveys
         if (! $set->nps_enabled || ! $this->modules->on('sales')) {
             return 0;
         }
-        $buyers = SalesInvoice::query()->withoutGlobalScopes()->where('company_id', $companyId)
-            ->whereIn('status', DocumentStatus::POSTED)
-            ->where('trx_date', '>=', $now->subDays((int) $set->nps_active_days)->toDateString())
-            ->select('customer_id', DB::raw('max(branch_id) as branch_id'))->groupBy('customer_id')->get();
+        /* ⓘ বিক্রির কাগজ বিক্রয়ের চুক্তি দিয়ে — CRM বিক্রির মডেল চেনে না ([[CustomerSalesPapers]], রিভিউ ৫) */
+        $buyers = app(\App\Core\Contracts\CustomerSalesPapers::class)
+            ->buyerBranchesSince($companyId, $now->subDays((int) $set->nps_active_days)->toDateString());
         $made = 0;
-        foreach ($buyers as $buyer) {
-            $customerId = (int) $buyer->customer_id;
+        foreach ($buyers as $customerId => $buyerBranch) {
             /* ⓘ ক্লান্তির জানালায় এই গ্রাহকের কোনো NPS সারি (বাদ দেওয়াটাও) থাকলে আজ আর কিছু নয় — রোজ নতুন "বাদ" সারি নয় */
             if (Survey::acrossDealers()->where('customer_id', $customerId)->where('kind', 'nps')
                 ->where('created_at', '>=', $now->subDays((int) $set->fatigue_days))->exists()) {
@@ -85,7 +81,7 @@ final class Surveys
                 $this->tired($companyId, $customerId, null, (int) $set->fatigue_days, $now) => 'fatigue',
                 default => null,
             };
-            $this->write($companyId, 'nps', $buyer->branch_id, $customerId, null, null, null, $skip, (int) $set->expires_days, $now);
+            $this->write($companyId, 'nps', $buyerBranch, $customerId, null, null, null, $skip, (int) $set->expires_days, $now);
             $made += $skip === null ? 1 : 0;
         }
 
