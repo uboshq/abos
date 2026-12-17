@@ -183,4 +183,9 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
         Route::post('/{booking}/seat', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'seat'])->whereNumber('booking')->name('seat');
         Route::post('/{booking}/close', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'close'])->whereNumber('booking')->name('close');
     });
+
+    // ⭐ পেমেন্ট (কেবল পড়া) আর অপচয় (মালিক, ১৭ ডিসেম্বর ২০২৬)
+    Route::get('/payments', [\App\Modules\Restaurant\Http\Controllers\PaymentController::class, 'index'])->name('payment.index');
+    Route::get('/wastage', [\App\Modules\Restaurant\Http\Controllers\WastageController::class, 'index'])->name('wastage.index');
+    Route::post('/wastage', [\App\Modules\Restaurant\Http\Controllers\WastageController::class, 'store'])->name('wastage.store');
 });
