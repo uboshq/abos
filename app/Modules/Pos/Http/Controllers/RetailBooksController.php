@@ -85,7 +85,7 @@ final class RetailBooksController
     {
         [$from, $to] = $this->range($request);
         $rows = \App\Modules\Sales\Models\CounterEmi::query()->with(['invoice.customer', 'plan'])
-            ->whereHas('invoice', fn ($q) => $q->whereBetween('trx_date', [$from, $to]))
+            ->whereHas('invoice', fn ($q) => $q->whereBetween('trx_date', [$from, $to])->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at'))
             ->latest('id')->limit(self::LIMIT)->get()
             ->map(fn ($e) => [
                 ['text' => $e->invoice?->document_no ?? '—', 'href' => $e->invoice ? route('sales.invoice.show', $e->invoice) : null],
