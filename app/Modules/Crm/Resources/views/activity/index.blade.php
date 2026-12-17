@@ -1,0 +1,49 @@
+{{-- ⭐ "আমার দিন" — আজকের আর পড়ে থাকা কাজ, সামনের সাত দিন, আজ শেষ হওয়া; নতুন কাজ বা কলের খাতা ([[ActivityController]]) --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('crm::activity.title') }}</x-slot:title>
+
+    <x-slot:header>
+        <x-ui.page-header :title="__('crm::activity.title')" :subtitle="__('crm::activity.note')" />
+    </x-slot:header>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
+
+    <x-ui.errors />
+
+    @if ($all)
+        <form method="GET" action="{{ route('crm.activity.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
+            <x-ui.select name="who" :label="__('crm::activity.whose')" :options="$team" :selected="$who" />
+            <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.show') }}</x-ui.button>
+        </form>
+    @endif
+
+    @include('crm::activity.table', ['heading' => __('crm::activity.due'), 'list' => $due])
+    @include('crm::activity.table', ['heading' => __('crm::activity.coming'), 'list' => $coming])
+    @include('crm::activity.table', ['heading' => __('crm::activity.done_today'), 'list' => $done])
+
+    <form method="POST" action="{{ route('crm.activity.store') }}" data-boxed
+          class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2 xl:grid-cols-3">
+        @csrf
+        <h2 class="text-sm font-semibold sm:col-span-2 xl:col-span-3">{{ __('crm::activity.new') }}</h2>
+        <x-ui.select name="kind" :label="__('crm::activity.what')" :options="collect($kinds)->mapWithKeys(fn ($k) => [$k => __('crm::activity.kind.' . $k)])->all()" :selected="old('kind', 'call')" required />
+        <x-ui.field name="subject" :label="__('crm::activity.subject')" :value="old('subject')" required />
+        <x-ui.select name="lead_id" :label="__('crm::activity.lead')" :options="$myLeads" :placeholder="__('crm::activity.pick_lead')" :selected="old('lead_id')" required />
+        <x-ui.field name="due_at" type="datetime-local" :label="__('crm::activity.when')" :value="old('due_at', now()->format('Y-m-d\TH:i'))" required />
+        <x-ui.field name="duration_minutes" type="number" min="1" max="1440" :label="__('crm::activity.minutes')" :value="old('duration_minutes')" />
+        <x-ui.select name="call_direction" :label="__('crm::activity.direction')" :options="['out' => __('crm::activity.out'), 'in' => __('crm::activity.in')]" :selected="old('call_direction', 'out')" />
+        @if (count($team) > 1)
+            <x-ui.select name="owner_user_id" :label="__('crm::activity.whose')" :options="$team" :selected="old('owner_user_id', auth()->id())" />
+        @endif
+        <label class="flex items-center gap-2 text-sm">
+            <input type="hidden" name="happened" value="0">
+            <input type="checkbox" name="happened" value="1" @checked(old('happened'))>
+            {{ __('crm::activity.happened') }}
+        </label>
+        <x-ui.field name="outcome" :label="__('crm::activity.outcome')" :value="old('outcome')" />
+        <div class="sm:col-span-2 xl:col-span-3">
+            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+        </div>
+    </form>
+</x-layouts.app>

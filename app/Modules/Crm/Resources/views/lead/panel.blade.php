@@ -16,6 +16,11 @@
     $sameCustomers = $found['customers'] === [] || ! $user?->can('customer.view') ? collect()
         : \App\Modules\Customer\Models\Customer::query()->inViewedBranch()->whereIn('id', $found['customers'])->orderBy('id')->get();
     $canMerge = (bool) $user?->can('sales.lead.manage');
+    /* ⭐ পরের কাজ আর কলের খাতা — "আমার দিন"-এর একই কাজ ([[ActivityController]]) */
+    $canWork = (bool) $user?->can('crm.activity.view');
+    $steps = $canWork ? \App\Modules\Crm\Models\Activity::query()->where('lead_id', $lead->id)
+        ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByDesc('due_at')->limit(8)->get() : collect();
+    $dial = $lead->phone ? preg_replace('/[^0-9+]/', '', (string) $lead->phone) : null;
 @endphp
 
 <section data-boxed data-crm-lead class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -59,5 +64,40 @@
                 </li>
             @endforeach
         </ul>
+    @endif
+    @if ($canWork)
+        <h3 class="mt-4 mb-2 text-sm font-semibold">{{ __('crm::activity.on_lead') }}
+            @if ($dial)
+                <a class="ml-2 font-normal text-(--color-link) hover:underline" href="tel:{{ $dial }}" data-call>{{ __('crm::activity.call') }} {{ $lead->phone }}</a>
+            @endif
+        </h3>
+        <ul class="space-y-1 text-sm" data-lead-steps>
+            @forelse ($steps as $step)
+                <li>
+                    <span class="tabular-nums">{{ $step->due_at->format('d M, H:i') }}</span>
+                    · {{ __('crm::activity.kind.' . $step->kind) }} · {{ $step->subject }}
+                    <span class="text-(--color-ink-muted)">· {{ __('crm::activity.status.' . $step->status) }}@if ($step->outcome) — {{ $step->outcome }}@endif</span>
+                </li>
+            @empty
+                <li class="text-(--color-ink-muted)">{{ __('crm::activity.nothing') }}</li>
+            @endforelse
+        </ul>
+        <form method="POST" action="{{ route('crm.activity.store') }}" class="mt-3 grid gap-2 sm:grid-cols-2">
+            @csrf
+            <input type="hidden" name="lead_id" value="{{ $lead->id }}">
+            <x-ui.select name="kind" id="lead-step-kind" :label="__('crm::activity.what')"
+                         :options="collect(\App\Modules\Crm\Services\Activities::KINDS)->mapWithKeys(fn ($k) => [$k => __('crm::activity.kind.' . $k)])->all()" :selected="'call'" required />
+            <x-ui.field name="subject" id="lead-step-subject" :label="__('crm::activity.subject')" required />
+            <x-ui.field name="due_at" id="lead-step-due" type="datetime-local" :label="__('crm::activity.when')" :value="now()->format('Y-m-d\TH:i')" required />
+            <x-ui.field name="outcome" id="lead-step-outcome" :label="__('crm::activity.outcome')" />
+            <label class="flex items-center gap-2 text-sm">
+                <input type="hidden" name="happened" value="0">
+                <input type="checkbox" name="happened" value="1">
+                {{ __('crm::activity.happened') }}
+            </label>
+            <div>
+                <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.add') }}</x-ui.button>
+            </div>
+        </form>
     @endif
 </section>

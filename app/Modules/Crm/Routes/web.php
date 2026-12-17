@@ -6,6 +6,7 @@ use App\Modules\Crm\Http\Controllers\CampaignController;
 use App\Modules\Crm\Http\Controllers\CampaignTrackController;
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
+use App\Modules\Crm\Http\Controllers\ActivityController;
 use App\Modules\Crm\Http\Controllers\BookingPageController;
 use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
@@ -121,6 +122,12 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/desk/rules', [DeskSetupController::class, 'saveSettings'])->name('desk.settings');
     Route::post('/desk/hours', [DeskSetupController::class, 'saveHours'])->name('desk.hours');
     Route::post('/desk/member', [DeskSetupController::class, 'saveMember'])->name('desk.member');
+
+    /* ⭐ "আমার দিন" আর কলের খাতা ([[ActivityController]]) */
+    Route::get('/my-day', [ActivityController::class, 'index'])->name('activity.index');
+    Route::post('/activities', [ActivityController::class, 'store'])->middleware('throttle:60,1')->name('activity.store');
+    Route::post('/activities/{activity}/done', [ActivityController::class, 'done'])->whereNumber('activity')->name('activity.done');
+    Route::post('/activities/{activity}/cancel', [ActivityController::class, 'cancel'])->whereNumber('activity')->name('activity.cancel');
 
     /* ⭐ বুকিং লিংক — কর্মীর দিক ([[BookingPageController]]) */
     Route::get('/booking-links', [BookingPageController::class, 'index'])->name('booking.index');
