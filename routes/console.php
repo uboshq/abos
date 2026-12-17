@@ -118,6 +118,11 @@ Schedule::command('service:packages-expire')
     ->dailyAt('00:20')
     ->withoutOverlapping();
 
+// ⭐ সার্ভিসের ফাঁক ১১৯ — চুক্তি ছাড়া রক্ষণাবেক্ষণের মনে করানো
+Schedule::command('service:maintenance-due')
+    ->dailyAt('10:20')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১০৩ — চুক্তি শেষের আগে নবায়নের SMS
 Schedule::command('service:contracts-ending')
     ->dailyAt('10:10')

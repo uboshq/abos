@@ -92,4 +92,9 @@ return [
     'diag_required' => 'Every diagnosis checklist line needs a result before the quote',
     'activation_lock_required' => 'Activation lock state needed at drop-off (phones, tablets, watches)',
     'wipe_before_stock' => 'Data wipe needed before an abandoned device goes to stock',
+    'maintenance_months_phone' => 'Checkup SMS — months after delivery, phone (0 = off)',
+    'maintenance_months_tablet' => 'Checkup SMS — months after delivery, tablet (0 = off)',
+    'maintenance_months_laptop' => 'Checkup SMS — months after delivery, laptop (0 = off)',
+    'maintenance_months_watch' => 'Checkup SMS — months after delivery, watch (0 = off)',
+    'maintenance_months_other' => 'Checkup SMS — months after delivery, other device (0 = off)',
 ];

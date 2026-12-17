@@ -32,4 +32,5 @@ return [
     'parts_arrived' => ':company: জব :no — আপনার :device-এর যন্ত্রাংশ এসেছে, মেরামত শুরু হলো।',
     'portal_code' => ':company: আপনার কোড :code — ১০ মিনিট চলবে। কাউকে বলবেন না।',
     'contract_ending' => ':company: আপনার সেবা চুক্তি :no :date-এ শেষ হচ্ছে। নবায়ন করতে আমাদের জানান।',
+    'maintenance_due' => ':company: আপনার :device-এর পরিষ্কার আর চেকআপের সময় হয়েছে। সুবিধামতো দোকানে আসুন।',
 ];

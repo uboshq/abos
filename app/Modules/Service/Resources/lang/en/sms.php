@@ -32,4 +32,5 @@ return [
     'parts_arrived' => ':company: Job :no — the parts for your :device have arrived; repair has started.',
     'portal_code' => ':company: your code is :code — valid 10 minutes. Do not share it.',
     'contract_ending' => ':company: your service contract :no ends on :date. Tell us to renew it.',
+    'maintenance_due' => ':company: your :device is due a cleaning and checkup. Drop by when it suits you.',
 ];

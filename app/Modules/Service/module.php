@@ -247,6 +247,12 @@ return [
         // ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (প্রতি লাইনে "কোড নাম"); খালি = কোড ছাড়া
         // ⭐ ফাঁক ১০০ — জমায় যন্ত্রের ছবি বাধ্যতামূলক কি না
         // ⭐ ফাঁক ১০৪ — কাজের লাভে মজুরির খরচ: ঘড়ির প্রতি ঘণ্টায় কত টাকা (০ = মজুরি ধরা হয় না)
+        // ⭐ ফাঁক ১১৯ — হাতে দেওয়ার কত মাস পরে রক্ষণাবেক্ষণের SMS, যন্ত্রের ধরন ধরে (০ = বন্ধ)
+        ['key' => 'service.maintenance_months.phone', 'label' => 'service::settings.maintenance_months_phone', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.maintenance_months.tablet', 'label' => 'service::settings.maintenance_months_tablet', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.maintenance_months.laptop', 'label' => 'service::settings.maintenance_months_laptop', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.maintenance_months.watch', 'label' => 'service::settings.maintenance_months_watch', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.maintenance_months.other', 'label' => 'service::settings.maintenance_months_other', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ১১৫ — যন্ত্রাংশের দামের ধাপ (কেনা দাম ধরে হার; প্রতি লাইনে "সীমা:হার", শেষে "*:হার"; খালি = বিক্রয়মূল্য)
         ['key' => 'service.parts_markup', 'label' => 'service::settings.parts_markup', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.parts_markup_round', 'label' => 'service::settings.parts_markup_round', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
