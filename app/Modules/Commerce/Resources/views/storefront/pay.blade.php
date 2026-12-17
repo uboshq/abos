@@ -32,7 +32,11 @@
             <tfoot class="border-t border-(--color-border)">
                 <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->subtotal, 2) }}</td></tr>
                 <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->tax, 2) }}</td></tr>
-                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ number_format((float) $so?->total, 2) }}</td></tr>
+                {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের --}}
+                @if ((float) $order->delivery_charge > 0)
+                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $order->delivery_charge, 2) }}</td></tr>
+                @endif
+                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ number_format((float) $so?->total + (float) $order->delivery_charge, 2) }}</td></tr>
             </tfoot>
         </table>
 

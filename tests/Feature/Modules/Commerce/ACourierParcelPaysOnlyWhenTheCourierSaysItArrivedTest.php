@@ -116,6 +116,21 @@ final class ACourierParcelPaysOnlyWhenTheCourierSaysItArrivedTest extends TestCa
         $this->assertSame(1, Shipment::query()->count());
     }
 
+    /** ⭐ জোনের চার্জ: অর্ডারে বসে, বাকিতে যোগ হয়, আর বিলের জন্য Sales-কে চুক্তি দিয়ে বলা হয় */
+    public function test_the_zone_charge_rides_on_the_order_its_due_and_its_bill(): void
+    {
+        $order = $this->readyCodOrder();
+        $total = (string) $order->salesOrder()->value('total');
+
+        $this->assertSame(0, bccomp('60', (string) $order->delivery_charge, 4), 'জোনের চার্জ অর্ডারে বসেনি');
+        $this->assertSame(0, bccomp(bcadd($total, '60', 4), app(OnlinePayments::class)->due($order), 4), 'বাকিতে চার্জ যোগ হয়নি');
+        $this->assertSame(0, bccomp('60', app(\App\Core\Contracts\SalesOrderFreight::class)->chargeFor((int) $order->sales_order_id), 4));
+
+        // ⓘ জোনের চার্জ পরে বদলালেও নেওয়া অর্ডারের চার্জ বদলায় না
+        DeliveryZone::query()->update(['charge' => '90']);
+        $this->assertSame(0, bccomp('60', (string) $order->fresh()?->delivery_charge, 4));
+    }
+
     public function test_a_hook_with_the_wrong_token_or_bearer_changes_nothing(): void
     {
         $shipment = $this->booked();

@@ -71,7 +71,8 @@
                 </fieldset>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" maxlength="500" autocomplete="street-address" />
-                    <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" maxlength="120" />
+                    <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" maxlength="120"
+                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.number_format((float) $z->charge, 2))->implode(' · ')])" />
                 </div>
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>

@@ -43,4 +43,7 @@ return [
         'prepaid' => 'Pay online now',
         'cod' => 'Pay on delivery (cash on delivery)',
     ],
+    // ⭐ D4 — জোনের চার্জ
+    'delivery_charge' => 'Delivery charge',
+    'zone_hint' => 'Delivery charge by area — :list',
 ];

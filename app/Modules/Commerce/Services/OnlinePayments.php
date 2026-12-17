@@ -74,10 +74,10 @@ final class OnlinePayments
         };
     }
 
-    /** ⓘ এই অর্ডারে এখনো কত বাকি — বিক্রয় আদেশের মোট − পাওয়া (ফেরত বাদে) */
+    /** ⓘ এই অর্ডারে এখনো কত বাকি — বিক্রয় আদেশের মোট + ডেলিভারি চার্জ (D4) − পাওয়া (ফেরত বাদে) − কুরিয়ারের তোলা */
     public function due(OnlineOrder $order): string
     {
-        $total = (string) (SalesOrder::query()->whereKey($order->sales_order_id)->value('total') ?? '0');
+        $total = bcadd((string) (SalesOrder::query()->whereKey($order->sales_order_id)->value('total') ?? '0'), (string) ($order->delivery_charge ?? '0'), 4);
         $paid = (string) OnlinePayment::query()->where('online_order_id', $order->id)->where('status', PaymentStatus::PAID->value)
             ->selectRaw('COALESCE(SUM(amount - refunded_amount), 0) as s')->value('s');
         // ⓘ D4: কুরিয়ার ক্যাশ অন ডেলিভারিতে যা তুলেছে ([[Shipments]])

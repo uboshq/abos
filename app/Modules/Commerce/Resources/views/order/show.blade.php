@@ -56,9 +56,16 @@
                         @endforeach
                     </tbody>
                     <tfoot>
+                        {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ; বিলে প্রথম বিলের "ভাড়া" ঘরে বসে --}}
+                        @if ((float) $order->delivery_charge > 0)
+                            <tr>
+                                <th scope="row" colspan="3" class="py-2 text-end font-normal">{{ __('commerce::checkout.delivery_charge') }}</th>
+                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $order->delivery_charge) }}</td>
+                            </tr>
+                        @endif
                         <tr>
                             <th scope="row" colspan="3" class="py-2 text-end">{{ __('commerce::order.field.total') }}</th>
-                            <td class="py-2 text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format((string) ($so?->total ?? '0')) }}</td>
+                            <td class="py-2 text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format(bcadd((string) ($so?->total ?? '0'), (string) $order->delivery_charge, 4)) }}</td>
                         </tr>
                     </tfoot>
                 </table>

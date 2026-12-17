@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\Fulfilment;
@@ -89,7 +90,10 @@ final class OnlineOrders
 
         $payMode = ($data['pay_mode'] ?? OnlineOrder::COD) === OnlineOrder::PREPAID ? OnlineOrder::PREPAID : OnlineOrder::COD;
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode) {
+        // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
+        $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
+
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
@@ -119,6 +123,8 @@ final class OnlineOrders
                 'ship_phone' => isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : null,
                 'ship_address' => $data['ship_address'] ?? null,
                 'ship_area' => $data['ship_area'] ?? null,
+                'zone_id' => $zone?->id,
+                'delivery_charge' => $zone !== null ? (string) $zone->charge : '0',
                 'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,

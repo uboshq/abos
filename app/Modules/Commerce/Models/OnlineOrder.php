@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $pay_token
  * @property string $payment_state
  * @property string $pay_mode prepaid|cod
+ * @property int|null $zone_id
+ * @property string $delivery_charge D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের
  */
 class OnlineOrder extends Model
 {
@@ -41,7 +43,7 @@ class OnlineOrder extends Model
 
     protected $fillable = [
         'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'status',
-        'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
+        'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'zone_id', 'delivery_charge', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
         'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'pay_mode', 'created_by',
     ];
 

@@ -49,6 +49,8 @@ final class StorefrontController extends Controller
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
             // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
             'payModes' => $this->payModes(),
+            // ⭐ D4 — জোন আর চার্জ, এলাকার ঘরের নিচে দেখানোর জন্য (চার্জ অর্ডারে বসে সার্ভারের হিসাবে)
+            'zones' => \App\Modules\Commerce\Models\DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
         ]);
     }
 

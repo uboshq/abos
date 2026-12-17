@@ -110,6 +110,14 @@ return [
 
     'moves_money' => ['refund'],
 
+    /*
+     * ⭐ D4 (20 Dec 2026) — অনলাইন অর্ডারের জোনের ডেলিভারি চার্জ, বিক্রয় আদেশ থেকে বিল হলে Sales জিজ্ঞেস করে
+     *    ([[OnlineOrderFreight]]); মডিউল না থাকলে কোরের খালি বাস্তবায়ন।
+     */
+    'bindings' => [
+        \App\Core\Contracts\SalesOrderFreight::class => \App\Modules\Commerce\Services\OnlineOrderFreight::class,
+    ],
+
     'listeners' => [
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\Commerce\Listeners\ApplyTheSignedRefund::class],
     ],
