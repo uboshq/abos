@@ -18,6 +18,31 @@ final class CrmPanels implements ContributesPanels
 {
     public static function panelsFor(string $entity, Model $record): array
     {
+        /* ⭐ দ্বিতীয় ফাঁক ৪ — লিড, গ্রাহক আর সুযোগের পাতায় "মেইল লিখুন" আর পাঠানো মেইলের খোলা/ক্লিক */
+        $mail = self::mailPanel($entity, $record);
+
+        return array_merge(self::own($entity, $record), $mail === null ? [] : [$mail]);
+    }
+
+    private static function mailPanel(string $entity, Model $record): ?\Illuminate\Contracts\View\View
+    {
+        $type = ['sales_lead' => 'lead', 'customer' => 'customer', 'sales_opportunity' => 'opportunity'][$entity] ?? null;
+        if ($type === null || ! (auth()->user()?->can('crm.email.send') ?? false)) {
+            return null;
+        }
+        $column = ['lead' => 'lead_id', 'customer' => 'customer_id', 'opportunity' => 'opportunity_id'][$type];
+
+        return view('crm::email.panel', [
+            'type' => $type,
+            'id' => (int) $record->getKey(),
+            'emails' => \App\Modules\Crm\Models\TrackedEmail::query()->where('company_id', \App\Core\Support\CompanyContext::id())
+                ->where($column, $record->getKey())->with('sender')->latest('sent_at')->limit(10)->get(),
+        ]);
+    }
+
+    /** @return list<\Illuminate\Contracts\View\View> */
+    private static function own(string $entity, Model $record): array
+    {
         if ($entity === 'sales_lead' && $record instanceof Lead) {
             return [view('crm::lead.panel', ['lead' => $record])];
         }

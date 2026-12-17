@@ -18,7 +18,7 @@ final class NoCustomerMailbox implements CustomerMailbox
         return false;
     }
 
-    public function send(User $user, string $to, string $subject, string $text): string
+    public function send(User $user, string $to, string $subject, string $text, array $tracking = []): string
     {
         throw new LogicException('Mail is not on in this company — the reply cannot go by email.');
     }

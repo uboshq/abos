@@ -149,6 +149,8 @@ final class NotificationKinds
 
             // ⭐ CRM — ধাপে পড়ে থাকা বা পরের কাজহীন ডিল, বিক্রয়কর্মীকে ([[DealAlerts]], দ্বিতীয় ফাঁক ২)
             'crm.deal_stale' => 'core.notify.kind.deal_stale',
+            // ⭐ রেকর্ড থেকে পাঠানো মেইল প্রথমবার খোলা হল — পাঠানো কর্মীকে ([[SalesEmails]], দ্বিতীয় ফাঁক ৪)
+            'crm.email_opened' => 'core.notify.kind.email_opened',
         ];
     }
 

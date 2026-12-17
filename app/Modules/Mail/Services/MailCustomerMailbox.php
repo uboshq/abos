@@ -36,7 +36,7 @@ final class MailCustomerMailbox implements CustomerMailbox
         return $this->box($user) !== null;
     }
 
-    public function send(User $user, string $to, string $subject, string $text): string
+    public function send(User $user, string $to, string $subject, string $text, array $tracking = []): string
     {
         $box = $this->box($user);
 
@@ -47,7 +47,10 @@ final class MailCustomerMailbox implements CustomerMailbox
         return $this->sender->send($user, $box, [
             'to' => [$to],
             'subject' => $subject,
-            'html' => nl2br(e($text)),
+            // ⭐ CRM-এর ১:১ মেইলে খোলা-ক্লিক মাপা — প্রচারণার একই পথ ([[linked()]]); খালি হলে আগের মতোই সাদা লেখা
+            'html' => $tracking === [] ? nl2br(e($text))
+                : MailController::safe(self::linked(nl2br(e($text)), $tracking['links'] ?? []), true)
+                    .(isset($tracking['open']) ? '<img src="'.e($tracking['open']).'" width="1" height="1" alt="">' : ''),
             'signature' => 'reply',
         ]);
     }

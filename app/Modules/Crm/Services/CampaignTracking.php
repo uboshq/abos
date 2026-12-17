@@ -43,10 +43,17 @@ final class CampaignTracking
     {
         $now ??= CarbonImmutable::now();
         $row = fn () => CampaignSend::query()->withoutGlobalScopes()->where('track_token', $token);
-        DB::transaction(function () use ($row, $now) {
-            $row()->increment('open_count');
+        $hit = DB::transaction(function () use ($row, $now) {
+            $hit = $row()->increment('open_count');
             $row()->whereNull('opened_at')->update(['opened_at' => $now]);
+
+            return $hit;
         });
+
+        // ⭐ প্রচারণার চাবি নয় — রেকর্ড থেকে পাঠানো ১:১ মেইলের হতে পারে (একই দুই ঠিকানা; দ্বিতীয় ফাঁক ৪, [[SalesEmails]])
+        if ($hit === 0) {
+            app(SalesEmails::class)->opened($token, $now);
+        }
     }
 
     /** @return string|null আসল ঠিকানা; চাবি বা নম্বর না মিললে null */
@@ -55,7 +62,7 @@ final class CampaignTracking
         $now ??= CarbonImmutable::now();
         $send = CampaignSend::query()->withoutGlobalScopes()->where('track_token', $token)->first();
         if ($send === null) {
-            return null;
+            return app(SalesEmails::class)->clicked($token, $linkNo, $now);
         }
         $campaign = Campaign::query()->withoutGlobalScopes()->find($send->campaign_id);
         if ($campaign === null) {

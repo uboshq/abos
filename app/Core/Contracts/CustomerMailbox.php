@@ -21,9 +21,13 @@ interface CustomerMailbox
     /**
      * একজনকে সাদা লেখায় মেইল — পাঠানো মেইলের Message-ID ফেরে।
      *
+     * ⭐ $tracking (CRM দ্বিতীয় ফাঁক ৪ — রেকর্ড থেকে ১:১ মেইল): sendPromotion-এর একই আকার — খোলার ছবি আর লিংকের ঘুরপথ; খালি = কিছু নয়।
+     *
+     * @param  array{open?: string, links?: array<string, string>}  $tracking
+     *
      * @throws \LogicException পাঠানো না গেলে, কারণসহ
      */
-    public function send(User $user, string $to, string $subject, string $text): string;
+    public function send(User $user, string $to, string $subject, string $text, array $tracking = []): string;
 
     /** কোম্পানির নিজে-পাঠানোর মেইলবক্স ঠিক করা আর চালু কি না — প্রচারণার মেইল সেখান থেকেই যায় */
     public function canSendPromotions(): bool;

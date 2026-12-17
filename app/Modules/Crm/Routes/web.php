@@ -14,6 +14,7 @@ use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\DealStageController;
 use App\Modules\Crm\Http\Controllers\ChatPublicController;
 use App\Modules\Crm\Http\Controllers\ChatWidgetController;
+use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
@@ -68,6 +69,16 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⭐ দ্বিতীয় ফাঁক ৪ — রেকর্ড থেকে ১:১ মেইল, খোলা/ক্লিকের খবর, তৈরি লেখা */
+    Route::prefix('emails')->name('email.')->group(function (): void {
+        Route::get('/', [SalesEmailController::class, 'index'])->name('index');
+        Route::get('/write', [SalesEmailController::class, 'compose'])->name('compose');
+        Route::post('/', [SalesEmailController::class, 'send'])->middleware('throttle:30,1')->name('send');
+        Route::get('/templates', [SalesEmailController::class, 'templates'])->name('templates');
+        Route::post('/templates', [SalesEmailController::class, 'storeTemplate'])->name('templates.store');
+        Route::post('/templates/{template}/close', [SalesEmailController::class, 'closeTemplate'])->whereNumber('template')->name('templates.close');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাট-উইজেট (বার্তা ইনবক্সে) */

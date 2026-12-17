@@ -1941,6 +1941,7 @@ return [
             'documents_renewal_required_note' => 'মেয়াদ শেষের 30, 15, 7 আর 1 দিন আগে',
             'documents_updated' => 'ডকুমেন্টের নতুন ভার্সন',
             'documents_updated_note' => 'আপনার কাগজে নতুন ভার্সন উঠলে',
+            'email_opened' => 'রেকর্ড থেকে পাঠানো আপনার মেইল গ্রাহক খুললে',
             'deal_stale' => 'ডিল ধাপে বেশি দিন পড়ে থাকলে বা পরের কাজ না থাকলে',
             'documents_permission_changed' => 'ডকুমেন্টের অধিকার বদল',
             'documents_permission_changed_note' => 'কোনো কাগজে আপনার অধিকার দেওয়া বা সরানো হলে',
