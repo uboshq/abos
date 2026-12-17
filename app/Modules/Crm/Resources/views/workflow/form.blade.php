@@ -67,9 +67,7 @@
                         @endif
                         <x-ui.field name="actions[{{ $i }}][text]" id="act-{{ $i }}-text" :label="__('crm::workflow.sms_words')"
                                     :value="old('actions.' . $i . '.text', $a['text'] ?? '')" />
-                        <x-ui.select name="actions[{{ $i }}][purpose]" id="act-{{ $i }}-purpose" :label="__('crm::workflow.purpose')"
-                                     :options="['service' => __('crm::workflow.purposes.service'), 'promotion' => __('crm::workflow.purposes.promotion')]"
-                                     :selected="old('actions.' . $i . '.purpose', $a['purpose'] ?? 'service')" />
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('crm::workflow.purpose') }}: {{ __('crm::workflow.purposes.' . $smsPurpose) }}</p>
                     </fieldset>
                 @endforeach
             </section>

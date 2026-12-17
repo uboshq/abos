@@ -3,13 +3,16 @@
     $peopleColumns = [
         ['key' => 'name', 'label' => __('crm::event.name'), 'render' => fn ($p) => $p->name],
         ['key' => 'contact', 'label' => __('crm::event.contact'), 'render' => fn ($p) => $p->phone ?? $p->email ?? '-'],
-        ['key' => 'code', 'label' => __('crm::event.code'), 'width' => '7rem', 'render' => fn ($p) => (string) $p->code],
         ['key' => 'status', 'label' => __('crm::event.state'), 'width' => '9rem', 'render' => fn ($p) => __('crm::event.status.' . $p->status)],
         ['key' => 'lead', 'label' => __('crm::event.lead'), 'width' => '7rem',
          'render' => fn ($p) => $p->lead_id && auth()->user()?->can('sales.lead.view')
              ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="' . e(route('sales.lead.show', $p->lead_id)) . '">#' . e((string) $p->lead_id) . '</a>')
              : '-'],
     ];
+    /* ⛔ দরজার কোড পর্দায় থাকে, নামানো ফাইলে নয় — ফাইল ঘুরে বেড়ায়, কোড দিয়ে অন্য কেউ ঢুকতে পারত (abos-64) */
+    if (! app(\App\Core\Services\ListExport::class)->wanted()) {
+        array_splice($peopleColumns, 2, 0, [['key' => 'code', 'label' => __('crm::event.code'), 'width' => '7rem', 'render' => fn ($p) => (string) $p->code]]);
+    }
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -70,6 +73,9 @@
                 <x-ui.button tone="secondary" :href="request()->fullUrlWithQuery(['export' => 'csv'])">{{ __('crm::event.export') }}</x-ui.button>
             </div>
         @endcan
+        @if ($peopleCut)
+            <p role="status" data-people-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::event.people_cut', ['n' => \App\Modules\Crm\Http\Controllers\EventController::PEOPLE_MAX]) }}</p>
+        @endif
         <div data-event-people>
             <x-ui.table :rows="$people" :columns="$peopleColumns" :empty="__('crm::event.nobody')" />
         </div>

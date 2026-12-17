@@ -29,6 +29,8 @@ use LogicException;
  */
 final class EventController extends Controller implements HasMiddleware
 {
+    public const PEOPLE_MAX = 2000;
+
     public function __construct(
         private readonly Events $events,
         private readonly MenuBuilder $menu,
@@ -88,7 +90,9 @@ final class EventController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'event' => $record,
             'link' => route('crm.event.public', $record->token),
-            'people' => EventRegistration::query()->where('event_id', $record->id)->orderBy('name')->limit(2000)->get(),
+            /* ⓘ ২০০০-এর বেশি হলে তালিকা কাটা — পর্দায় বলা হয় (abos-64) */
+            'people' => ($people = EventRegistration::query()->where('event_id', $record->id)->orderBy('name')->limit(self::PEOPLE_MAX + 1)->get())->take(self::PEOPLE_MAX),
+            'peopleCut' => $people->count() > self::PEOPLE_MAX,
             'counts' => $this->events->counts($record),
             'left' => $this->events->seatsLeft($record),
             'canManage' => $request->user()->can('crm.event.manage'),

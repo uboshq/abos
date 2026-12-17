@@ -8,6 +8,7 @@ use App\Modules\Crm\Models\LeadChanceRow;
 use App\Modules\Crm\Models\LeadModel;
 use App\Modules\Sales\Models\Lead;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ⭐ লিড কেনার কতটা কাছাকাছি — কোম্পানির নিজের জেতা (converted) আর হারা (lost) লিড থেকে শেখা
@@ -56,10 +57,19 @@ final class LeadChance
     /** @return array{won: int, lost: int, weights: ?array<string, mixed>} */
     public function train(int $companyId, CarbonImmutable $now): array
     {
+        $since = $now->subDays(self::DAYS);
         $closed = Lead::query()->withoutGlobalScopes()->where('company_id', $companyId)
             ->whereIn('status', [Lead::CONVERTED, Lead::LOST])
-            ->where('updated_at', '>=', $now->subDays(self::DAYS))
-            ->get(['id', 'status', 'source', 'email', 'phone', 'has_budget', 'is_decision_maker', 'has_need', 'buying_within_days', 'expected_value']);
+            ->get(['id', 'status', 'source', 'email', 'phone', 'has_budget', 'is_decision_maker', 'has_need', 'buying_within_days', 'expected_value', 'converted_at', 'updated_at']);
+
+        /* ⛔ বন্ধ হওয়ার দিন ধরে বাছা, updated_at নয় (abos-64): জেতা = converted_at; হারা = অডিটে "lost" হওয়ার শেষ দিন,
+           অডিট না থাকলে updated_at */
+        $lostOn = $this->lostDates($companyId, $closed->where('status', Lead::LOST)->pluck('id')->all());
+        $closed = $closed->filter(function (Lead $lead) use ($since, $lostOn) {
+            $on = $lead->status === Lead::CONVERTED ? ($lead->converted_at ?? $lead->updated_at) : ($lostOn[$lead->id] ?? $lead->updated_at);
+
+            return $on !== null && CarbonImmutable::parse((string) $on)->greaterThanOrEqualTo($since);
+        })->values();
 
         $won = $closed->where('status', Lead::CONVERTED)->count();
         $lost = $closed->count() - $won;
@@ -70,6 +80,10 @@ final class LeadChance
             foreach ($closed as $lead) {
                 $side = $lead->status === Lead::CONVERTED ? 'w' : 'l';
                 foreach (self::features($lead) as $f => $v) {
+                    /* ⛔ "জানা নেই"-তে ভার নয় — জেতা লিডে ঘর পরে ভরা হয়, তাই ফাঁকা ঘর নিজেই "হারা"-র চিহ্ন হয়ে যেত (abos-64) */
+                    if ($v === 'unknown') {
+                        continue;
+                    }
                     $counts[$f][$v][$side] = ($counts[$f][$v][$side] ?? 0) + 1;
                 }
             }
@@ -108,6 +122,9 @@ final class LeadChance
         $logit = (float) $weights['prior'];
         $pulls = [];
         foreach (self::features($lead) as $f => $v) {
+            if ($v === 'unknown') {
+                continue;
+            }
             $w = (float) ($weights['features'][$f][$v] ?? 0.0);
             $logit += $w;
             if (abs($w) >= 0.05) {
@@ -118,6 +135,23 @@ final class LeadChance
         $chance = (int) round(100 / (1 + exp(-$logit)));
 
         return ['chance' => max(0, min(100, $chance)), 'reasons' => array_slice($pulls, 0, 3)];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string> লিড => অডিটে status "lost" হওয়ার শেষ সময়
+     */
+    private function lostDates(int $companyId, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('audit_field_changes as f')->join('audit_trails as t', 't.id', '=', 'f.audit_trail_id')
+            ->where('t.company_id', $companyId)->where('t.auditable_type', (new Lead)->getMorphClass())
+            ->whereIn('t.auditable_id', $ids)->where('f.field', 'status')->where('f.new_value', Lead::LOST)
+            ->groupBy('t.auditable_id')->selectRaw('t.auditable_id as id, MAX(t.created_at) as at')
+            ->pluck('at', 'id')->map(fn ($v) => (string) $v)->all();
     }
 
     /** @param array{won: int, lost: int, weights: ?array<string, mixed>} $model */

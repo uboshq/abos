@@ -50,6 +50,18 @@ final class Workflows
     public const ACTIONS = ['assign_user', 'create_todo', 'add_mark', 'set_priority', 'send_sms'];
 
     /**
+     * ⛔ SMS কেন — ঘটনাই ঠিক করে, কর্মী নয় (abos-64): নিজের অভিযোগ/কথা/জরিপের উত্তর = সেবা; নতুন লিড বা জেতা চুক্তিতে লেখা = প্রচার,
+     *   তাই "না" বলা মানুষ পায় না। আগে কর্মী "service" বেছে opt-out পার হতে পারতেন।
+     */
+    public const SMS_PURPOSE = [
+        'lead.created' => 'promotion',
+        'ticket.created' => 'service',
+        'deal.won' => 'promotion',
+        'conversation.started' => 'service',
+        'survey.answered' => 'service',
+    ];
+
+    /**
      * @param  list<array{field:string, op:string, value?:mixed}>  $conditions
      * @param  list<array<string, mixed>>  $actions
      */
@@ -71,7 +83,7 @@ final class Workflows
                 'create_todo' => $this->mustBe(trim((string) ($a['subject'] ?? '')) !== '' && (int) ($a['days'] ?? 0) >= 0 && (int) ($a['days'] ?? 0) <= 60, 'A to-do needs words and 0–60 days.'),
                 'add_mark' => $this->mustBe(Mark::query()->whereKey((int) ($a['mark_id'] ?? 0))->where('company_id', $companyId)->exists(), 'Pick a mark of this company.'),
                 'set_priority' => $this->mustBe($trigger === 'ticket.created' && in_array($a['priority'] ?? null, TicketDesk::PRIORITIES, true), 'Priority is set only on a complaint, to a known priority.'),
-                'send_sms' => $this->mustBe(trim((string) ($a['text'] ?? '')) !== '' && in_array($a['purpose'] ?? null, ['service', 'promotion'], true), 'An SMS needs words and a purpose: service or promotion.'),
+                'send_sms' => $this->mustBe(trim((string) ($a['text'] ?? '')) !== '' && ($a['purpose'] ?? null) === self::SMS_PURPOSE[$trigger], 'An SMS needs words, and its purpose is set by the event: '.self::SMS_PURPOSE[$trigger].'.'),
             };
         }
 
@@ -114,7 +126,7 @@ final class Workflows
                 $detail = CompanyContext::forCompany($companyId, fn () => DB::transaction(function () use ($workflow, $subject, $now) {
                     $out = [];
                     foreach ((array) $workflow->actions as $action) {
-                        $out[] = [$action['type'] => $this->act($action, $subject, $now)];
+                        $out[] = [$action['type'] => $this->act($action, $subject, $now, (string) $workflow->trigger)];
                     }
 
                     return $out;
@@ -158,7 +170,7 @@ final class Workflows
     }
 
     /** @param array<string, mixed> $action */
-    private function act(array $action, Model $subject, CarbonImmutable $now): string
+    private function act(array $action, Model $subject, CarbonImmutable $now, string $trigger = ''): string
     {
         $customerId = $subject->getAttribute('customer_id') !== null ? (int) $subject->getAttribute('customer_id') : null;
 
@@ -215,10 +227,12 @@ final class Workflows
                 if ($phone === null) {
                     return 'skipped: no phone';
                 }
-                if ($customer !== null && ! app(ConsentRegister::class)->mayTell($customer, ConsentChannel::SMS, (string) $action['purpose'])) {
+                /* ⛔ ঘটনার উদ্দেশ্য — সারিতে যা লেখা আছে তা নয় (পুরনো সারিতে "service" থাকলেও) */
+                $purpose = self::SMS_PURPOSE[$trigger] ?? 'promotion';
+                if ($customer !== null && ! app(ConsentRegister::class)->mayTell($customer, ConsentChannel::SMS, $purpose)) {
                     return 'skipped: no consent';
                 }
-                if ($customer === null && $action['purpose'] === 'promotion') {
+                if ($customer === null && $purpose === 'promotion') {
                     return 'skipped: no consent';
                 }
                 $text = strtr((string) $action['text'], [

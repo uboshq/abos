@@ -125,6 +125,10 @@ return [
         /* নিয়ম: দেখা আর চলার খাতা; বানানো, বদল, চালু/বন্ধ আলাদা চাবিতে */
         'crm.workflow.view',
         'crm.workflow.manage',
+        /* নিয়মে SMS-এর কাজ রাখা — আলাদা চাবিতে, কারণ নিয়ম নিজে নিজে গ্রাহককে লেখে */
+        'crm.workflow.sms',
+        /* পুরনো ব্যবস্থার সম্মতি ফাইল থেকে আনা */
+        'crm.consent.import',
         'crm.social.view',
         'crm.social.manage',
         'crm.social.connect',

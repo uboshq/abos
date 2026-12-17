@@ -40,6 +40,8 @@ final class ConsentRegister
         ?string $reason = null,
         ?int $recordedBy = null,
         ?CarbonImmutable $saidAt = null,
+        /* ⓘ মানুষটা নিজে বললেন (দোকান, ফর্ম) — কোনো কর্মী লেখক নন, লগইন থাকলেও */
+        bool $saidByTheCustomer = false,
     ): ContactConsent {
         $branchId = $customer?->branch_id !== null ? (int) $customer->branch_id : $branchId;
         if ($branchId === null) {
@@ -63,7 +65,7 @@ final class ConsentRegister
             'proof' => $proof,
             'reason' => $reason,
             'said_at' => $saidAt ?? CarbonImmutable::now(),
-            'recorded_by' => $recordedBy ?? auth()->id(),
+            'recorded_by' => $saidByTheCustomer ? null : ($recordedBy ?? auth()->id()),
         ]);
     }
 

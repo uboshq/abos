@@ -14,7 +14,6 @@ use App\Modules\Crm\Support\ConsentSource;
 use App\Modules\Crm\Support\ConsentState;
 use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
-use Throwable;
 
 /**
  * ⭐ সম্মতি একসাথে CSV থেকে — পুরনো ব্যবস্থার "হ্যাঁ/না" ABOS-এ আনা (CRM ইমপোর্ট, ১৮ ডিসেম্বর ২০২৬)।
@@ -30,7 +29,7 @@ final class ConsentImporter implements Importer, ImportNeedsKeys
 
     public static function requiredPermissions(): array
     {
-        return ['crm.campaign.manage'];
+        return ['crm.consent.import'];
     }
 
     public static function label(): string
@@ -87,7 +86,7 @@ final class ConsentImporter implements Importer, ImportNeedsKeys
             $errors[] = 'state: opt_in or opt_out';
         }
         if (trim((string) ($row['said_at'] ?? '')) !== '' && $this->when((string) $row['said_at']) === null) {
-            $errors[] = 'said_at: a date like 2026-12-01';
+            $errors[] = 'said_at: a date like 2026-12-01 or 01/12/2026';
         }
         if (mb_strlen(trim((string) ($row['proof'] ?? ''))) > 500) {
             $errors[] = 'proof: at most 500 letters';
@@ -115,10 +114,12 @@ final class ConsentImporter implements Importer, ImportNeedsKeys
         );
     }
 
-    /** ⓘ খোলা শাখার ভেতরেই — Customer-এর শাখার দেয়াল নিজেই খাটে */
+    /** ⛔ এই কোম্পানির, আর শাখা খোলা থাকলে সেই শাখারই — Customer-এর নিজের দেয়ালে ভরসা নয় (abos-64) */
     private function customer(string $code): ?Customer
     {
-        return Customer::query()->where('code', $code)->first();
+        return Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
+            ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
+            ->where('code', $code)->first();
     }
 
     /** @param array<string, string> $row */
@@ -140,14 +141,25 @@ final class ConsentImporter implements Importer, ImportNeedsKeys
         return (int) $id;
     }
 
+    /** ⛔ কেবল 2026-12-01 বা 01/12/2026 — আন্দাজে পড়া নয় ("next friday", 12/01 মাস-দিন উল্টো) */
     private function when(string $raw): ?CarbonImmutable
     {
-        try {
-            $at = CarbonImmutable::parse(trim($raw));
-        } catch (Throwable) {
-            return null;
+        $raw = trim($raw);
+
+        foreach (['!Y-m-d' => '/^\d{4}-\d{2}-\d{2}$/', '!d/m/Y' => '/^\d{2}\/\d{2}\/\d{4}$/'] as $format => $shape) {
+            if (preg_match($shape, $raw) !== 1) {
+                continue;
+            }
+            $at = CarbonImmutable::createFromFormat($format, $raw);
+            $errors = CarbonImmutable::getLastErrors();
+
+            if ($at === null || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+                return null;
+            }
+
+            return $at->isFuture() ? null : $at;
         }
 
-        return $at->isFuture() ? null : $at;
+        return null;
     }
 }

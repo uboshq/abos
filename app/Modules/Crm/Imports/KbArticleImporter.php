@@ -21,6 +21,10 @@ final class KbArticleImporter implements Importer, ImportNeedsKeys
 {
     private const YES = ['1', 'yes', 'y', 'true', 'হ্যাঁ'];
 
+    /** ⓘ এই ফাইলে আগে দেখা শিরোনাম — ইঞ্জিন প্রতিটা পাসে নতুন ইমপোর্টার বানায়, প্রতিটা সারি একবার দেখে ([[ImportRunner]]) */
+    /** @var array<string, true> */
+    private array $seen = [];
+
     public function __construct(private readonly Knowledge $knowledge) {}
 
     public static function requiredPermissions(): array
@@ -61,6 +65,12 @@ final class KbArticleImporter implements Importer, ImportNeedsKeys
         }
         if (mb_strlen(trim((string) ($row['category'] ?? ''))) > 80) {
             $errors[] = 'category: at most 80 letters';
+        }
+        if ($title !== '' && isset($this->seen[mb_strtolower($title)])) {
+            $errors[] = 'title: the same title is twice in this file';
+        }
+        if ($title !== '') {
+            $this->seen[mb_strtolower($title)] = true;
         }
         if ($title !== '' && KbArticle::query()->where('company_id', CompanyContext::id())->where('title', $title)->exists()) {
             $errors[] = 'title: an article with this title is already there';

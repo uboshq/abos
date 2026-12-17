@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Core\Contracts\ConsentRecorder;
+use App\Core\Support\CompanyContext;
 use App\Modules\Crm\Support\ConsentChannel;
 use App\Modules\Crm\Support\ConsentSource;
 use App\Modules\Crm\Support\ConsentState;
@@ -42,7 +43,8 @@ final class CrmConsentRecorder implements ConsentRecorder
             return;
         }
 
-        $customer = Customer::query()->withoutGlobalScopes()->find($customerId);
+        /* ⛔ চলতি কোম্পানির গ্রাহক — অন্য কোম্পানির id দিলে কিছুই লেখা হয় না (abos-64) */
+        $customer = Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->find($customerId);
         if ($customer === null) {
             return;
         }
@@ -53,7 +55,7 @@ final class CrmConsentRecorder implements ConsentRecorder
             source: ConsentSource::FORM,
             customer: $customer,
             proof: mb_substr(trim($proof), 0, 1000) ?: null,
-            recordedBy: null,
+            saidByTheCustomer: true,
         );
     }
 }

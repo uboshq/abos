@@ -91,9 +91,14 @@ final class WorkflowController extends Controller implements HasMiddleware
         return redirect()->route('crm.workflow.index')->with('saved', __('crm::workflow.saved', ['name' => $rule->name]));
     }
 
-    public function toggle(int $workflow): RedirectResponse
+    public function toggle(Request $request, int $workflow): RedirectResponse
     {
         $rule = Workflow::query()->findOrFail($workflow);
+
+        /* ⛔ SMS-এর নিয়ম চালু করা — আলাদা চাবি */
+        if (! $rule->is_active && collect((array) $rule->actions)->contains('type', 'send_sms') && ! $request->user()->can('crm.workflow.sms')) {
+            throw ValidationException::withMessages(['actions' => __('crm::workflow.sms_key')]);
+        }
         $rule->is_active = ! $rule->is_active;
         $rule->save();
 
@@ -112,11 +117,12 @@ final class WorkflowController extends Controller implements HasMiddleware
                 ? collect(Workflows::TRIGGERS[$trigger][1])->mapWithKeys(fn ($f) => [$f => __('crm::workflow.fields.'.$f)])->all() : [],
             'ops' => collect(Workflows::OPS)->mapWithKeys(fn ($o) => [$o => __('crm::workflow.ops.'.$o)])->all(),
             'actionTypes' => collect(Workflows::ACTIONS)
-                ->reject(fn ($a) => $a === 'set_priority' && $trigger !== 'ticket.created')
+                ->reject(fn ($a) => ($a === 'set_priority' && $trigger !== 'ticket.created') || ($a === 'send_sms' && ! $request->user()->can('crm.workflow.sms')))
                 ->mapWithKeys(fn ($a) => [$a => __('crm::workflow.actions.'.$a)])->all(),
             'users' => User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
                 ->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'marks' => Mark::query()->where('is_active', true)->orderBy('name_en')->get()->mapWithKeys(fn (Mark $m) => [$m->id => $m->name()])->all(),
+            'smsPurpose' => $trigger !== null ? Workflows::SMS_PURPOSE[$trigger] : null,
             'priorities' => collect(TicketDesk::PRIORITIES)->mapWithKeys(fn ($p) => [$p => $p])->all(),
             'conditions' => array_pad(array_values((array) ($rule->conditions ?? [])), self::CONDITION_ROWS, []),
             'actions' => array_pad(array_values((array) ($rule->actions ?? [])), self::ACTION_ROWS, []),
@@ -141,7 +147,6 @@ final class WorkflowController extends Controller implements HasMiddleware
             'actions.*.mark_id' => ['nullable', 'integer'],
             'actions.*.priority' => ['nullable', 'string', 'max:10'],
             'actions.*.text' => ['nullable', 'string', 'max:480'],
-            'actions.*.purpose' => ['nullable', 'string', 'max:10'],
         ]);
 
         /* ⓘ ফাঁকা সারি বাদ; "এর যেকোনো একটা"-র মান কমা দিয়ে আলাদা */
@@ -158,9 +163,14 @@ final class WorkflowController extends Controller implements HasMiddleware
                 'create_todo' => ['type' => 'create_todo', 'subject' => trim((string) ($a['subject'] ?? '')), 'days' => (int) ($a['days'] ?? 0)],
                 'add_mark' => ['type' => 'add_mark', 'mark_id' => (int) ($a['mark_id'] ?? 0)],
                 'set_priority' => ['type' => 'set_priority', 'priority' => (string) ($a['priority'] ?? '')],
-                'send_sms' => ['type' => 'send_sms', 'text' => trim((string) ($a['text'] ?? '')), 'purpose' => (string) ($a['purpose'] ?? 'service')],
+                'send_sms' => ['type' => 'send_sms', 'text' => trim((string) ($a['text'] ?? '')), 'purpose' => Workflows::SMS_PURPOSE[$data['trigger']]],
                 default => ['type' => (string) $a['type']],
             })->values()->all();
+
+        /* ⛔ নিয়মে SMS — আলাদা চাবি (crm.workflow.sms) */
+        if (collect($actions)->contains('type', 'send_sms') && ! $request->user()->can('crm.workflow.sms')) {
+            throw ValidationException::withMessages(['actions' => __('crm::workflow.sms_key')]);
+        }
 
         /* ⛔ বাছা কর্মী এই কোম্পানির কেউ হতে হবে — অন্য কোম্পানির মানুষের হাতে লিড নয় */
         foreach ($actions as $a) {

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'sms_key' => 'Only someone with the rule-SMS key can keep or switch on a rule that sends SMS.',
     'title' => 'Rules (when → if → then)',
     'note' => 'Work that runs by itself when something happens — each rule runs once on each record',
     'form_note' => 'Pick what happens, the checks that must all match, and what to do',
