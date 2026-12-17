@@ -81,6 +81,8 @@ final class CrmClock extends Command
                 'call recordings' => fn () => app(\App\Modules\Crm\Services\CallRecordings::class)->expire($companyId, $now),
                 /* ⭐ পড়ে থাকা বা পরের কাজহীন ডিলের খবর বিক্রয়কর্মীকে ([[DealAlerts]]) */
                 'stale deals' => fn () => app(\App\Modules\Crm\Services\DealAlerts::class)->alert($companyId, $now),
+                /* ⭐ গ্রাহকের স্বাস্থ্যের রাতের ছবি ([[CustomerHealth::run()]]) */
+                'customer health' => fn () => app(\App\Modules\Crm\Services\CustomerHealth::class)->run($companyId, $now),
             ];
         }
 

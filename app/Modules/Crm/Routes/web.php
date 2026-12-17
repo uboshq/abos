@@ -21,6 +21,7 @@ use App\Modules\Crm\Http\Controllers\DocShareController;
 use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\TeamController;
 use App\Modules\Crm\Http\Controllers\ContactController;
+use App\Modules\Crm\Http\Controllers\HealthController;
 use App\Modules\Crm\Http\Controllers\DocPublicController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
@@ -283,6 +284,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১২ — গ্রাহকের স্বাস্থ্য */
+    Route::get('/health', [HealthController::class, 'index'])->name('health.index');
+
     /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা, সুযোগে ভূমিকা */
     Route::get('/contacts', [ContactController::class, 'index'])->name('contact.index');
     Route::post('/contacts', [ContactController::class, 'store'])->name('contact.store');

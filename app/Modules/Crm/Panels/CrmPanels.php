@@ -23,8 +23,11 @@ final class CrmPanels implements ContributesPanels
         $docs = self::docPanel($entity, $record);
         $team = self::teamPanel($entity, $record);
         $people = self::contactPanel($entity, $record);
+        /* ⭐ তৃতীয় ফাঁক ১২ — গ্রাহকের এখনকার স্বাস্থ্য ([[CustomerHealth]]) */
+        $health = $entity === 'customer' && $record instanceof Customer && (auth()->user()?->can('crm.health.view') ?? false)
+            ? view('crm::health.panel', ['health' => app(\App\Modules\Crm\Services\CustomerHealth::class)->now($record)]) : null;
 
-        return array_merge(self::own($entity, $record), array_values(array_filter([$people, $mail, $docs, $team])));
+        return array_merge(self::own($entity, $record), array_values(array_filter([$health, $people, $mail, $docs, $team])));
     }
 
     /** ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক বা লিডের মানুষেরা; সুযোগে তাঁদের ভূমিকা ([[Contacts]]) */

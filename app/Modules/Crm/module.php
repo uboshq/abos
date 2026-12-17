@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ তৃতীয় ফাঁক ১২ — গ্রাহকের স্বাস্থ্য */
+            ['label' => 'crm::health.title', 'icon' => 'alert-triangle', 'route' => 'crm.health.index',
+                'permission' => 'crm.health.view'],
             /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা */
             ['label' => 'crm::contact.title', 'icon' => 'people', 'route' => 'crm.contact.index',
                 'permission' => 'crm.contact.view'],
@@ -203,6 +206,7 @@ return [
         'crm.team.manage',
         'crm.contact.view',
         'crm.contact.manage',
+        'crm.health.view',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
