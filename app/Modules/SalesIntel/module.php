@@ -98,9 +98,10 @@ return [
             ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
             // ⭐ নমুনা v6-এর পর্দা ২৩ — সংযোগের ঘর, সব পথ এক তালিকায় (১০ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.hub', 'icon' => 'list', 'route' => 'sales_intel.connect.hub', 'permission' => 'sales_intel.settings.manage'],
-            $soon('api', 'api'),
-            $soon('abos-link', 'abos_link'),
-            $soon('import', 'import'),
+            // ⭐ "শীঘ্রই" থেকে আসল পর্দা — API চাবি, ABOS সংযোগ, Excel আমদানি (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই আসছে" মেনুগুলো শেষ করো)
+            ['label' => 'sales_intel::menu.api', 'icon' => 'list', 'route' => 'sales_intel.connect.keys', 'permission' => 'sales_intel.settings.manage'],
+            ['label' => 'sales_intel::menu.abos_link', 'icon' => 'list', 'route' => 'sales_intel.connect.link', 'permission' => 'sales_intel.settings.manage'],
+            ['label' => 'sales_intel::menu.import', 'icon' => 'list', 'route' => 'sales_intel.connect.import', 'permission' => 'sales_intel.master.manage'],
             // ⭐ নমুনা v6-এর পর্দা ২৫ — বাইরের সফটওয়্যারের কোড মেলানো, অপেক্ষার এন্ট্রি (৭ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.codes', 'icon' => 'list', 'route' => 'sales_intel.connect.codes', 'permission' => 'sales_intel.settings.manage'],
         ],

@@ -227,7 +227,8 @@ final class PromotionSalesOffers implements SalesOffers
             $points = '0';
         }
 
-        return ['points' => $points, 'worth' => $ledger->worthOf($points)];
+        // ⓘ সদস্যপদের স্তর — কাউন্টারের "সদস্য:" ঘর ([[MemberTiers]])
+        return ['points' => $points, 'worth' => $ledger->worthOf($points), 'tier' => app(MemberTiers::class)->nameOf($customerId)];
     }
 
     public function pointsWorth(string $points): string
@@ -277,19 +278,19 @@ final class PromotionSalesOffers implements SalesOffers
         return $earned;
     }
 
-    public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array
+    public function billPointsToEarn(string $net, string $gross, string $extraDiscount, ?int $customerId = null): array
     {
         $rule = app(BillPointRule::class);
 
         return [
-            'points' => $rule->pointsFor($net, $gross, $extraDiscount),
+            'points' => $rule->pointsFor($net, $gross, $extraDiscount, $customerId),
             'over_cap' => $rule->on() && $rule->overDiscountCap($gross, $extraDiscount),
         ];
     }
 
     public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string
     {
-        $points = app(BillPointRule::class)->pointsFor($net, $gross, $extraDiscount);
+        $points = app(BillPointRule::class)->pointsFor($net, $gross, $extraDiscount, $customerId);
 
         if (bccomp($points, '0', 4) <= 0) {
             return '0';

@@ -132,7 +132,9 @@ interface SalesOffers
     /**
      * ⭐ ক্রেতার পয়েন্ট — নমুনার "1,240 পয়েন্ট = ৳124"।
      *
-     * @return array{points: string, worth: string}
+     * ⓘ `tier` — সদস্যপদের স্তরের নাম (না থাকলে ফাঁকা), কাউন্টারের "সদস্য:" ঘরে ([[MemberTiers]], ১৯ ডিসেম্বর ২০২৬)।
+     *
+     * @return array{points: string, worth: string, tier?: string}
      */
     public function pointsOf(int $customerId): array;
 
@@ -165,9 +167,11 @@ interface SalesOffers
     /**
      * ⭐ বিলের নিজের পয়েন্ট — অফার ছাড়াই, সেটিংয়ের হারে; এক্সট্রা ছাড় সীমা ছাড়ালে শূন্য (মালিক, ১৫ ডিসেম্বর ২০২৬)।
      *
+     * ⓘ `$customerId` দিলে সদস্যপদের স্তরের গুণ খাটে (সিলভার ১.৫x …; [[MemberTiers::multiplierFor()]])।
+     *
      * @return array{points: string, over_cap: bool}
      */
-    public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array;
+    public function billPointsToEarn(string $net, string $gross, string $extraDiscount, ?int $customerId = null): array;
 
     /** ⭐ ঐ পয়েন্ট খাতায় — বিলে একবারই; বিল বাতিলে [[reverseAll()]] ফেরায়। @return string জমা পয়েন্ট */
     public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string;

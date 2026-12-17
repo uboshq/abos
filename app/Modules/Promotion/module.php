@@ -264,7 +264,16 @@ return [
      * ⭐ অনুমোদনের ছক — Approval Centre-এর পর্দায় কাজটা দেখায় (স্পেক §১৪)।
      * ⓘ স্তরগুলো প্রতিটা কোম্পানি নিজে বসায়; ছক না থাকলে এক সইয়েই চলে।
      */
-    'approvals' => ['approve' => 'promotion::approval.action'],
+    'approvals' => [
+        'approve' => 'promotion::approval.action',
+        // ⭐ সদস্যপদের স্তর হাতে বদল — মালিক: "হাতে বদলালে স্বাক্ষর লাগবে" ([[MemberTiers::requestChange()]])
+        'tier_change' => 'promotion::tiers.approval_action',
+    ],
+
+    /* ⭐ স্তর বদলের শেষ সই পড়লে নতুন স্তর বসে ([[ApplyTheSignedTierChange]]) */
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Promotion\Listeners\ApplyTheSignedTierChange::class],
+    ],
 
     /* ⓘ প্রতিবেদনের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে */
     'reports' => [
