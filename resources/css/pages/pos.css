@@ -210,9 +210,10 @@
 [data-pos-sale] .pos-approve .pos-apwait { margin: 6px 0; font-weight: 700; }
 [data-pos-sale] .pos-approve .pos-apwait.is-ready, [data-pos-sale] .pos-approve .pos-apwait.is-done { color: var(--color-success); }
 [data-pos-sale] .pos-approve .pos-apwait.is-rejected { color: var(--color-danger); }
-[data-pos-sale] .pos-paybtn { margin: 10px 12px 0; margin-top: auto; min-height: 72px; flex: none; border: 0; border-radius: var(--pos-r); background: var(--color-success); color: var(--color-ink-inverse);
+[data-pos-sale] .pos-paybtn { margin: 10px 12px 0; margin-top: auto; min-height: 72px; flex: none; border: 0; border-radius: var(--pos-r); background: var(--color-brand-600); color: var(--color-ink-inverse);
     display: flex; align-items: center; justify-content: space-between; padding: 0 22px; font-size: 20px; font-weight: 700; cursor: pointer; }
-[data-pos-sale] .pos-paybtn:hover { background: var(--color-success-hover); }
+/* ⭐ পরিশোধ brand রঙে — নমুনা v2-এর শেষ নিয়ম `.pay,.kb.payk{background:var(--brand)}` (মালিক: নমুনার সাথে হুবহু, ১৯ ডিসেম্বর) */
+[data-pos-sale] .pos-paybtn:hover { background: var(--color-brand-700); }
 [data-pos-sale] .pos-paybtn:disabled { opacity: .55; cursor: not-allowed; }
 [data-pos-sale] .pos-paybtn b { font-size: 30px; }
 [data-pos-sale] .pos-paybtn kbd, [data-pos-sale] .pos-kb.is-pay kbd { background: rgb(0 0 0 / .22); color: var(--color-ink-inverse); margin-inline-start: 10px; }
@@ -225,7 +226,7 @@
 [data-pos-sale] .pos-kb:hover { background: var(--color-surface-hover); }
 [data-pos-sale] .pos-kb:disabled { opacity: .55; cursor: not-allowed; }
 [data-pos-sale] .pos-kb.is-esc { color: var(--color-danger); }
-[data-pos-sale] .pos-kb.is-pay { background: var(--color-success); border-color: var(--color-success); color: var(--color-ink-inverse); min-width: 140px; }
+[data-pos-sale] .pos-kb.is-pay { background: var(--color-brand-600); border-color: var(--color-brand-600); color: var(--color-ink-inverse); min-width: 140px; }
 [data-pos-sale] .pos-sp { flex: 1; }
 /* ⭐ নমুনার মতো চাবির সারি এক লাইনে (১৪৪০ ও বড় পর্দায়) — ২১টা চাবি সমান ভাগে; ছোট পর্দায় আগের মতো ভাঙে (গেট ১০ ডিসেম্বর ২০২৬: ১৯২০-এ দুই লাইন) */
 @media (min-width: 1440px) {
@@ -878,7 +879,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-buy .pos-buyin > em { font-style: normal; font-size: 13px; color: var(--color-ink-muted); white-space: nowrap; }
 [data-pos-sale] .pos-buy .pos-buyin:focus-within { border-color: var(--color-brand-500); box-shadow: 0 0 0 3px var(--color-brand-100, #e3f2ec); }
 [data-pos-sale] .pos-buy .pos-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
-[data-pos-sale] .pos-buypay .pos-paybtn.is-buy { background: var(--color-success); }
+[data-pos-sale] .pos-buypay .pos-paybtn.is-buy { background: var(--color-brand-600); }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy.is-wait { background: #475569; }
 
 /* ⓘ s4c — ডানের কলাম ১০৮০-তে ধরে: ঘর একটু নিচু, ফাঁক কম; "বিক্রেতাকে দিন" আর বোতাম নিচে আটকানো (sticky), মাঝখান সরে */

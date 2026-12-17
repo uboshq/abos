@@ -29,7 +29,9 @@
         </button>
         {{-- ⭐ উপরে শুধু "গ্রাহক" — রোগীর নাম প্রেসক্রিপশনের ছবির পাশে (মালিক, ১৭ ডিসেম্বর: ছবি দিলে ছবি, নয়তো রোগীর নাম) --}}
         <span class="pos-top-f"><small>{{ __('sales::counter.top_phone') }}</small><b class="tabular-nums" x-text="custPhone || '—'"></b></span>
-        <span class="pos-top-f"><small>{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="pointsInfo ? qty(pointsInfo.points) : '0'"></b></span>
+        <span class="pos-top-f" x-show="mode !== 'buy'"><small>{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="pointsInfo ? qty(pointsInfo.points) : '0'"></b></span>
+        {{-- ⭐ নমুনা s4 — পুরনো কেনায় পয়েন্টের জায়গায় "বিক্রি · ৩য় বার" (এই বিক্রেতার আগের পুরনো কেনা + ১) --}}
+        <span class="pos-top-f" x-show="mode === 'buy'" x-cloak data-pos-top-sold><small>{{ __('sales::counter.top_sold') }}</small><b class="tabular-nums" x-text="buySoldNth"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.cnt_items') }}</small><b class="tabular-nums" x-text="cartItems"></b></span>
         <span class="pos-top-yb">
             {{-- ⭐ ডাক্তারের নাম হলুদ ঘরে, বিক্রয়কর্মীর আগে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
@@ -138,7 +140,8 @@
     <div class="pos-top-r2 tabular-nums">
         <span><b>{{ __('sales::counter.top_when') }}:</b> <span x-text="clock"></span></span>
         <span><b>{{ __('sales::counter.top_shift') }}:</b> {{ __('sales::counter.top_shift_from', ['time' => $shift->opened_at?->format('H:i')]) }} · <span x-text="shiftFor"></span></span>
-        <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="memberTier"></span><span class="pos-top-days" x-show="tierDaysText !== ''" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
+        {{-- ⭐ নমুনা s4 — পুরনো কেনায় "সদস্য: যাচাই করা আইডি", তবে কেবল NID আর তার ছবি পাওয়ার পরে (আগে "—", মিথ্যা নয়) --}}
+        <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="mode === 'buy' ? buyIdShown : memberTier" data-pos-top-member></span><span class="pos-top-days" x-show="tierDaysText !== '' && mode !== 'buy'" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
         <span><b>{{ __('sales::counter.top_online') }}:</b> <span x-text="billSource === 'online' ? @js(__('sales::counter.top_yes')) : @js(__('sales::counter.top_no'))"></span></span>
         <span><b>{{ __('sales::counter.top_credit') }}:</b> <span x-text="'৳' + money(custLimit)"></span></span>
         {{-- ⭐ ছোট চিপ — অনলাইন অর্ডার · হাতের বিল (MB) · ছাড় চালু · ডেলিভারি (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) --}}
