@@ -33,6 +33,12 @@ class FieldVisitPolicy
         return $visit->isOpen() && ($user->can('service.field.manage') || $visit->technician?->user_id === $user->id);
     }
 
+    /** ⭐ ফাঁক ৭৭ — বাসাতেই টাকা: কেবল শেষ হওয়া ভিজিট; ভিজিটের টেকনিশিয়ান বা মাঠের ব্যবস্থাপক (বিলের চাবি আলাদা লাগে) */
+    public function collect(User $user, FieldVisit $visit): bool
+    {
+        return $visit->state === FieldVisit::DONE && ($user->can('service.field.manage') || $visit->technician?->user_id === $user->id);
+    }
+
     public function cancel(User $user, FieldVisit $visit): bool
     {
         return $visit->isOpen() && $user->can('service.field.manage');

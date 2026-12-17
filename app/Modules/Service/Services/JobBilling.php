@@ -293,7 +293,21 @@ final class JobBilling
             if ($v->state !== FieldVisit::DONE) {
                 throw ValidationException::withMessages(['paid' => __('service::validation.visit_not_done')]);
             }
-            $job = JobCard::query()->findOrFail($v->job_card_id);
+            // ⓘ কাজেও তালা — কাউন্টার আর মাঠ একসাথে চাপলে পুরনো হিসাবে চেকআউট নয় (CRM)
+            $job = JobCard::query()->lockForUpdate()->findOrFail($v->job_card_id);
+            // ⛔ যন্ত্র তখন বাসায় ছিল: ভিজিট শেষ হয়েছে কাজ প্রস্তুত হওয়ার পরে (আগের "দেখে আসা" ভিজিটের সই চলে না — CRM)
+            if ($job->status !== JobCard::READY || $job->stage_since === null || $v->finished_at === null || $v->finished_at->lt($job->stage_since->copy()->subMinutes(5))) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.visit_before_ready')]);
+            }
+            // ⛔ নগদ — কেবল ভিজিটের টেকনিশিয়ান নিজে, আর তাঁর নিজের চালু বাক্সে (নইলে দোকানের টিলে লেখা হত, টাকা তাঁর পকেটে — CRM)
+            $own = null;
+            if ($methodId === null) {
+                $techUser = $v->technician?->user_id;
+                $own = $techUser === null ? null : \App\Modules\Accounts\Models\CashTill::query()->withoutGlobalScope('viewed-branch')->active()->heldBy((int) $techUser)->value('account_id');
+                if ($techUser === null || (int) $techUser !== (int) Actor::userId() || $own === null) {
+                    throw ValidationException::withMessages(['payment_method_id' => __('service::validation.visit_cash_needs_own_till')]);
+                }
+            }
             if (! $this->needsBill($job)) {
                 throw ValidationException::withMessages(['paid' => __('service::validation.nothing_to_bill')]);
             }
@@ -312,8 +326,13 @@ final class JobBilling
             $done = $this->pos->checkout([
                 'resumed_invoice_id' => $invoice->id, 'customer_id' => $invoice->customer_id, 'warehouse_id' => (int) $invoice->warehouse_id,
                 'paid' => $paid, 'payment_method_id' => $methodId, 'reference' => $reference,
+                ...($methodId === null ? ['account_id' => $own] : []),
                 'narration' => $invoice->narration,
             ], $lines)['invoice'];
+            // ⛔ কাউন্টারের ভ্যাট/গোলকরণে বিলের মোট বদলালে বাকি পড়ত, অথচ যন্ত্র হাতছাড়া — পুরো টাকা না মিললে সব ফেরে (CRM)
+            if (bccomp((string) $done->fresh()->total, bcadd($paid, '0', 4), 4) !== 0) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.visit_pay_in_full', ['amount' => Money::format((string) $done->fresh()->total)])]);
+            }
             if (! in_array($done->fresh()->status, DocumentStatus::POSTED, true)) {
                 throw ValidationException::withMessages(['paid' => __('service::validation.pay_first')]);
             }

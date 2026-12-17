@@ -139,8 +139,21 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         }
         $this->assertNull($job->fresh()->sales_invoice_id, '⛔ ফেরত দেওয়া চেষ্টায় বিল রয়ে গেল।');
 
+        // ⛔ নগদ — নিজের চালু বাক্স ছাড়া নয় (ভিজিটে টেকনিশিয়ানই নেই)
         $this->post(route('service.field.collect', ['visit' => $visit->id]), ['warehouse_id' => $this->warehouse->id, 'paid' => '1500'])
-            ->assertSessionHasNoErrors()->assertRedirect();
+            ->assertSessionHasErrors('payment_method_id');
+        $this->assertSame(JobCard::READY, $job->fresh()->status);
+
+        $bkash = \App\Modules\Accounts\Models\Account::query()->create([
+            'code' => '1105-BKT', 'name_en' => 'bKash Merchant', 'name_bn' => 'বিকাশ মার্চেন্ট',
+            'parent_id' => \App\Modules\Accounts\Services\StandardChart::find(\App\Modules\Accounts\Services\StandardChart::MOBILE_MONEY)->id,
+            'type' => \App\Modules\Accounts\Models\Account::ASSET, 'nature' => \App\Modules\Accounts\Models\Account::DEBIT,
+            'money_kind' => \App\Modules\Accounts\Models\Account::MFS, 'is_active' => true, 'status' => DocumentStatus::CONFIRMED,
+        ]);
+        $method = \App\Modules\MasterData\Models\PaymentMethod::query()->create(['code' => 'BKT', 'name_en' => 'bKash', 'name_bn' => 'বিকাশ',
+            'kind' => 'mfs', 'account_id' => $bkash->id, 'needs_reference' => true, 'is_active' => true]);
+        $this->post(route('service.field.collect', ['visit' => $visit->id]), ['warehouse_id' => $this->warehouse->id, 'paid' => '1500',
+            'payment_method_id' => $method->id, 'reference' => 'TRX9K21'])->assertSessionHasNoErrors()->assertRedirect();
 
         $done = $job->fresh();
         $this->assertSame(JobCard::DELIVERED, $done->status);

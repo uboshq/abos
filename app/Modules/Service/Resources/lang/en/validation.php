@@ -116,4 +116,6 @@ return [
     'van_par' => 'The level cannot be below zero.',
     'van_missing' => 'Open the van warehouse first.',
     'van_full' => 'Nothing to fill — the van holds every level.',
+    'visit_before_ready' => 'The visit ended before the job was ready — the device came to the shop; hand it over at the counter.',
+    'visit_cash_needs_own_till' => 'Cash at the house is taken only by the visit\'s technician into their own open till; otherwise pick MFS or card.',
 ];
