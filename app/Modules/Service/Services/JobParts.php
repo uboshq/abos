@@ -38,6 +38,12 @@ final class JobParts
      */
     public function warehouseFor(JobCard $job): ?Warehouse
     {
+        // ⭐ ফাঁক ৭৯ — মাঠের কাজ: ভ্যানওয়ালা টেকনিশিয়ানের খোলা বা শেষ সাইট-ভিজিট থাকলে যন্ত্রাংশ তাঁর ভ্যান থেকে
+        $van = $this->vanFor($job);
+        if ($van !== null) {
+            return $van;
+        }
+
         // ⓘ শাখার নিজের গুদাম না থাকলে কোম্পানির শাখাহীন গুদাম
         foreach (array_unique([$job->branch_id, null]) as $branch) {
             $rows = Warehouse::query()->withoutGlobalScopes()
@@ -56,6 +62,20 @@ final class JobParts
         }
 
         return ($first->is_default || $rows->count() === 1) ? $first : null;
+    }
+
+    /** ⭐ ফাঁক ৭৯ — কাজের সবচেয়ে নতুন খোলা/শেষ সাইট-ভিজিটের টেকনিশিয়ানের চালু ভ্যান; নেই তো null */
+    public function vanFor(JobCard $job): ?Warehouse
+    {
+        $visit = \App\Modules\Service\Models\FieldVisit::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
+            ->where('job_card_id', $job->id)
+            ->whereIn('state', [...\App\Modules\Service\Models\FieldVisit::OPEN, \App\Modules\Service\Models\FieldVisit::DONE])
+            ->orderByDesc('scheduled_at')->orderByDesc('id')->first();
+        $vanId = $visit === null ? null : \App\Modules\Service\Models\Technician::query()->withoutGlobalScopes()
+            ->whereKey((int) $visit->technician_id)->value('van_warehouse_id');
+
+        return $vanId === null ? null : Warehouse::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
+            ->where('is_active', true)->find((int) $vanId);
     }
 
     /**

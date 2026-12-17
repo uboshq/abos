@@ -97,4 +97,10 @@ return [
     'comeback_reason_saved' => 'Reason saved.',
     'paid_at_visit' => 'Paid at the house visit',
     'paid_at_visit_done' => 'Paid — bill :no posted, job closed.',
+    // ⭐ ফাঁক ৭১ — নষ্ট যন্ত্রাংশ সরবরাহকারীর কাছে
+    'part_return_opened' => 'Draft purchase return :no made — the faulty part is set aside.',
+    // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+    'van_opened' => 'Van warehouse :code opened.',
+    'van_level_saved' => 'Van level saved.',
+    'van_refill_made' => 'Draft transfer :no made for the van.',
 ];

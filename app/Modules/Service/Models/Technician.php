@@ -32,7 +32,7 @@ class Technician extends Model
     /** ⓘ দক্ষতা — যন্ত্রের ধরন আর কাজের ধরন (RepairDesk-এর "skills" তালিকার মতো) */
     public const SKILLS = ['phone', 'tablet', 'laptop', 'watch', 'board_level', 'screen', 'battery', 'water_damage', 'software'];
 
-    protected $fillable = ['company_id', 'branch_id', 'user_id', 'skills', 'bench', 'is_active', 'off_until', 'created_by'];
+    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'bench', 'is_active', 'off_until', 'created_by'];
 
     protected function casts(): array
     {
@@ -101,6 +101,12 @@ class Technician extends Model
         }
 
         return ($fit->isNotEmpty() ? $fit : $people)->sortBy([['open_jobs', 'asc'], ['id', 'asc']])->first();
+    }
+
+    /** ⭐ ফাঁক ৭৯ — ভ্যানের গুদাম (চালু থাকলে) */
+    public function van(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Inventory\Models\Warehouse::class, 'van_warehouse_id');
     }
 
     /** ⭐ ফাঁক ৬০ — আজ ছুটিতে কি না (শেষ দিন পর্যন্ত ছুটি) */

@@ -52,7 +52,7 @@
         @if ($charge && ! $live)
             <form method="POST" action="{{ route('service.job.bill', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-3">
                 @csrf
-                <x-ui.select name="warehouse_id" id="bill_warehouse" :label="__('service::field.warehouse')" :options="$warehouses" placeholder="—" required />
+                <x-ui.select name="warehouse_id" id="bill_warehouse" :label="__('service::field.warehouse')" :options="$warehouses" placeholder="—" required :selected="app(\App\Modules\Service\Services\JobParts::class)->warehouseFor($job)?->id" />
                 <div class="self-end"><x-ui.button type="submit" tone="primary">{{ __('service::field.make_bill') }}</x-ui.button></div>
                 <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('service::field.make_bill_hint') }}</p>
             </form>
