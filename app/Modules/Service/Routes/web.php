@@ -136,6 +136,11 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ ফাঁক ৫৯ — গ্রাহক-SMS-এর লেখা
     Route::get('/sms-templates', [\App\Modules\Service\Http\Controllers\SmsTemplateController::class, 'edit'])->name('sms.templates');
     Route::put('/sms-templates', [\App\Modules\Service\Http\Controllers\SmsTemplateController::class, 'update'])->name('sms.templates.update');
+    // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরন ধরে জমার ফর্মের নিজস্ব ঘর
+    Route::get('/fields', [\App\Modules\Service\Http\Controllers\JobFieldController::class, 'index'])->name('fields');
+    Route::post('/fields', [\App\Modules\Service\Http\Controllers\JobFieldController::class, 'store'])->name('fields.store');
+    Route::post('/fields/{type}/{field}/toggle', [\App\Modules\Service\Http\Controllers\JobFieldController::class, 'toggle'])
+        ->whereIn('type', \App\Modules\Service\Models\JobCard::DEVICE_TYPES)->whereNumber('field')->name('fields.toggle');
 
     // ⭐ S5 — রিপোর্ট
     Route::get('/reports', ReportController::class)->name('report.index');

@@ -11,6 +11,8 @@
         $row(__('service::field.imei1'), $job->imei1),
         $row(__('service::field.imei2'), $job->imei2),
         $row(__('service::field.serial_no'), $job->serial_no),
+        // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরনের নিজস্ব ঘর (লেখা থাকলে)
+        ...array_map(fn (array $cf) => $row($cf['label'], $cf['value']), app(\App\Modules\Service\Services\JobFields::class)->shown($job)),
     ];
     $warranty = [
         $row(__('service::field.intake_kind'), __('service::field.kind_is.'.$job->intake_kind)),

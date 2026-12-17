@@ -67,7 +67,7 @@
         @endif
     </form>
 
-    <form method="POST" action="{{ route('service.job.store') }}" class="mt-4 space-y-4">
+    <form method="POST" action="{{ route('service.job.store') }}" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', 'phone')) }">
         @csrf
 
         {{-- ২ · গ্রাহক --}}
@@ -85,7 +85,7 @@
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <x-ui.select name="device_type" :label="__('service::field.device_type')"
                              :options="collect(JobCard::DEVICE_TYPES)->mapWithKeys(fn ($t) => [$t => __('service::field.device_type_is.'.$t)])->all()"
-                             :selected="old('device_type', 'phone')" required />
+                             :selected="old('device_type', 'phone')" required x-model="dtype" />
                 <x-ui.field name="brand" :label="__('service::field.brand')" :value="old('brand', $v['brand'] ?? null)" />
                 <x-ui.field name="model" :label="__('service::field.model')" :value="old('model', $v['model'] ?? null)" />
                 <x-ui.field name="color" :label="__('service::field.color')" :value="old('color', $v['color'] ?? null)" />
@@ -101,6 +101,8 @@
                              :selected="old('intake_kind', $v['kind'] ?? JobCard::OUTSIDE)" required />
             </div>
         </section>
+
+        @include('service::job.partials.custom-fields')
 
         {{-- ৪ · সাথে যা দিলেন, বাইরের অবস্থা --}}
         <section data-boxed class="{{ $box }}">

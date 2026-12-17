@@ -170,7 +170,10 @@ final class JobBilling
             $invoice = $this->pos->park([
                 'customer_id' => $locked->customer_id,
                 'warehouse_id' => $warehouseId,
-                'narration' => __('service::field.bill_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+                // ⭐ ফাঁক ৬৫ (abos-64) — গ্রাহকের আনা যন্ত্রাংশ বিলে সারি নয়, তবে কাগজে প্রমাণ থাকে (পরে ওয়ারেন্টির দাবিতে)
+                'narration' => __('service::field.bill_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()])
+                    .(($own = $locked->lines()->where('customer_supplied', true)->pluck('description')->implode(', ')) !== ''
+                        ? ' · '.__('service::field.own_parts_on_bill', ['parts' => $own]) : ''),
             ], $lines);
 
             $locked->forceFill(['sales_invoice_id' => $invoice->id, 'billed_at' => Carbon::now()])->save();
