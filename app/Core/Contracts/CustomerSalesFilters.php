@@ -52,4 +52,14 @@ interface CustomerSalesFilters
      * @return list<array{customer_id: int, bills: int, amount: string}>|null
      */
     public function overdueByCustomer(string $today): ?array;
+
+    /**
+     * ⭐ CRM তৃতীয় ফাঁক ১৫ — কে কোন পণ্য-শ্রেণিতে কত কিনেছেন (ক্রস-সেলের ফাঁকা ঘর): পাকা বিলের সারি, দুই তারিখের মধ্যে,
+     * হেডারে বাছা শাখায়; শ্রেণিহীন পণ্য বাদ। টাকা সারির `amount` (bcmath স্ট্রিং)।
+     * ⓘ `$customerIds` খালি হলে সবার; `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @param  list<int>  $customerIds
+     * @return list<array{customer_id: int, category_id: int, name_en: string, name_bn: ?string, amount: string}>|null
+     */
+    public function categoriesBought(string $from, string $to, array $customerIds = []): ?array;
 }

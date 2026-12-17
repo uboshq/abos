@@ -21,6 +21,7 @@ use App\Modules\Crm\Http\Controllers\DocShareController;
 use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\TeamController;
 use App\Modules\Crm\Http\Controllers\ContactController;
+use App\Modules\Crm\Http\Controllers\CrossSellController;
 use App\Modules\Crm\Http\Controllers\HealthController;
 use App\Modules\Crm\Http\Controllers\GoalController;
 use App\Modules\Crm\Http\Controllers\DocPublicController;
@@ -287,6 +288,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১৫ — ক্রস-সেলের ফাঁকা ঘর */
+    Route::get('/cross-sell', [CrossSellController::class, 'index'])->name('crosssell.index');
+    Route::post('/cross-sell/task', [CrossSellController::class, 'task'])->name('crosssell.task');
+
     /* ⭐ তৃতীয় ফাঁক ১৩ — কাজের লক্ষ্য আর লিডারবোর্ড */
     Route::get('/goals', [GoalController::class, 'index'])->name('goal.index');
     Route::post('/goals', [GoalController::class, 'set'])->name('goal.set');
