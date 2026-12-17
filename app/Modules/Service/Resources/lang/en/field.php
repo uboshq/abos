@@ -933,4 +933,11 @@ return [
     'goodwill_amount' => 'Amount let go',
     'goodwill_ask' => 'Ask for signature',
     'goodwill_is' => ['waiting' => 'Waiting for signature', 'approved' => 'Signed — no charge', 'rejected' => 'Refused'],
+    // ⭐ ফাঁক ১৪৫
+    'pickup_time' => 'Time',
+    'pickups_title' => 'Pickups',
+    'pickups_day' => 'Day',
+    'pickup_chosen' => 'You will come at :at',
+    'pickup_pick' => 'When will you come?',
+    'pickup_save' => 'Save time',
 ];

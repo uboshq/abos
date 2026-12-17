@@ -933,4 +933,11 @@ return [
     'goodwill_amount' => 'ছাড়া টাকা',
     'goodwill_ask' => 'সইয়ে পাঠান',
     'goodwill_is' => ['waiting' => 'সইয়ের অপেক্ষায়', 'approved' => 'সই হয়েছে — টাকা লাগবে না', 'rejected' => 'নাকচ'],
+    // ⭐ ফাঁক ১৪৫
+    'pickup_time' => 'সময়',
+    'pickups_title' => 'নিতে আসছেন',
+    'pickups_day' => 'দিন',
+    'pickup_chosen' => 'আপনি আসবেন :at-এ',
+    'pickup_pick' => 'কখন নিতে আসবেন?',
+    'pickup_save' => 'সময় রাখুন',
 ];

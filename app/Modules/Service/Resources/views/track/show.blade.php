@@ -142,6 +142,24 @@
         <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ number_format((float) $billTotal, 2) }}</b></p>
     @endif
 
+    {{-- ⭐ ফাঁক ১৪৫ — প্রস্তুত: কখন নিতে আসবেন --}}
+    @if ($job->status === JobCard::READY && app(\App\Modules\Service\Services\PickupSlots::class)->enabled())
+        <section data-pickup class="mt-4">
+            @if ($job->pickup_slot_at)
+                <p class="text-sm" data-pickup-chosen>{{ __('service::field.pickup_chosen', ['at' => $job->pickup_slot_at->format('d/m/Y H:i')]) }}</p>
+            @endif
+            @php($slots = app(\App\Modules\Service\Services\PickupSlots::class)->offered($job))
+            @if ($slots->isNotEmpty())
+                <form method="POST" action="{{ route('service.track.pickup', ['code' => $job->public_id]) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                    @csrf
+                    <x-ui.select name="slot" :label="__('service::field.pickup_pick')" required
+                                 :options="$slots->mapWithKeys(fn ($s) => [$s->format('Y-m-d H:i') => $s->format('d/m H:i')])->all()" />
+                    <x-ui.button type="submit" tone="primary">{{ __('service::field.pickup_save') }}</x-ui.button>
+                </form>
+            @endif
+        </section>
+    @endif
+
     @if ($job->status === JobCard::DELIVERED)
         @if ($job->csat_at === null)
             <form method="POST" action="{{ route('service.track.rate', ['code' => $job->public_id]) }}" class="mt-4 grid gap-2">
