@@ -113,6 +113,12 @@ class JobActionController extends Controller implements HasMiddleware
 
     public function quote(Request $request, JobCard $job): RedirectResponse
     {
+        // ⭐ ফাঁক ১৪৪ — তৈরি লেখা বাছলে রোগনির্ণয়ের শুরুতে বসে (তালিকার বাইরের লেখা নয়)
+        $request->validate(['diagnosis_pick' => ['nullable', 'string', Rule::in(JobCard::canned('diagnosis'))]]);
+        if (($pick = (string) $request->input('diagnosis_pick', '')) !== '') {
+            $own = trim((string) $request->input('diagnosis', ''));
+            $request->merge(['diagnosis' => $own === '' || str_contains($own, $pick) ? ($own === '' ? $pick : $own) : $pick."\n".$own]);
+        }
         $data = $request->validate([
             'diagnosis' => ['required', 'string', 'max:2000'],
             // ⭐ ফাঁক ৮০ — তালিকা থাকলে কোড বাছা বাধ্যতামূলক; তালিকার বাইরের কোড নয়

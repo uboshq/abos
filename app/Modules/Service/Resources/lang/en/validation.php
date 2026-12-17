@@ -189,4 +189,5 @@ return [
     'goodwill_already' => 'A free-repair request is already waiting or signed',
     'goodwill_nothing' => 'Nothing to let go — the quote is empty',
     'goodwill_locks_quote' => 'A free-repair request froze this quote',
+    'qc_same_hands' => 'You worked on this repair — someone else must pass the QC.',
 ];

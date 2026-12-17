@@ -916,6 +916,7 @@ return [
     'rep_heard_jobs' => 'Jobs',
     'rep_heard_delivered' => 'Handed over',
     'rep_heard_revenue' => 'Billed (before tax)',
+    'canned_pick' => 'Ready-made diagnosis',
     // ⭐ ফাঁক ১৪১
     'fit_title' => 'Which part fits which model',
     'fit_hint' => 'When quoting, the parts that fit the device come up first in the code box.',

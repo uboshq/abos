@@ -146,6 +146,12 @@
         </section>
     </div>
 
+    {{-- ⭐ ফাঁক ১৪৪ — টীকার তৈরি লেখা, ঘরে লিখতে শুরু করলে প্রস্তাব (জাভাস্ক্রিপ্ট ছাড়া) --}}
+    <datalist id="svc-canned-note" data-canned-note>
+        @foreach (\App\Modules\Service\Models\JobCard::canned('note') as $t)
+            <option value="{{ $t }}"></option>
+        @endforeach
+    </datalist>
     @include('service::job.partials.workflow')
     @include('service::job.partials.flags')
     @include('service::job.partials.contacts')
