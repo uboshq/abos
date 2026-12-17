@@ -350,6 +350,7 @@ return [
     'me_pin' => 'Change PIN',
     'me_pin_change' => 'Change',
     'me_profile' => 'Profile',
+    'cart_back' => 'The bill was not saved — the cart is back as it was. Fix the error above and press F9 again (retake any trade-in photos).',
     'me_logout' => 'Sign out',
     'me_lock' => 'Lock',
     'me_note' => 'Before signing out you will be asked to close or hand over the shift (Ctrl+H) — nobody leaves the drawer money in no one\'s name.',

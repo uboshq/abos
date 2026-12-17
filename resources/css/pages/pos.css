@@ -967,3 +967,5 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 /* ⭐ কাউন্টারে পাঠানো বিল — রাখা বিলের তালিকায় আগে, সবুজ চিহ্নে (১৮ ডিসেম্বর ২০২৬) */
 .pos-held.is-tc { border-color: #0f6b4f; background: #ecfdf5; }
 .pos-tag.is-tc { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+/* ⭐ ফেরত আসা বিল — ভুলের নিচে এক লাইন, কার্ট ফিরেছে */
+[data-pos-sale] .pos-backnote { margin: 6px 0 0; font-weight: 600; }
