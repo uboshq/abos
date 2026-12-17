@@ -183,6 +183,10 @@ final class JobWorkflow
             $total = '0';
             foreach (array_values($lines) as $i => $line) {
                 $productId = null;
+                $own = $line['kind'] === QuoteLine::PART && (bool) ($line['customer_supplied'] ?? false);
+                if ($own) {
+                    $line = [...$line, 'unit_price' => '0', 'product_code' => null];
+                }
                 $code = trim((string) ($line['product_code'] ?? ''));
                 if ($line['kind'] === QuoteLine::PART && $code !== '') {
                     $productId = Product::query()->where('code', $code)->orWhere('barcode', $code)->value('id');
@@ -196,7 +200,7 @@ final class JobWorkflow
                     'job_card_id' => $locked->id, 'kind' => $line['kind'], 'product_id' => $productId,
                     'price_item_id' => isset($line['price_item_id']) ? (int) $line['price_item_id'] : null,
                     'description' => $line['description'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
-                    'amount' => $amount, 'line_no' => $i + 1,
+                    'amount' => $amount, 'line_no' => $i + 1, 'customer_supplied' => $own,
                 ]);
             }
             $total = bcadd($total, (string) ($fee ?? '0'), 4);

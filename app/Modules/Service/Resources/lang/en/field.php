@@ -130,7 +130,7 @@ return [
     'quote_valid_until' => 'This price holds until :date',
     'quote_version' => 'Version',
     'line_kind' => 'Kind',
-    'line_kind_is' => ['part' => 'Part', 'labour' => 'Labour'],
+    'line_kind_is' => ['part' => 'Part', 'labour' => 'Labour', 'own_part' => 'Customer part'],
     'product_code' => 'Product code/barcode',
     'description' => 'Description',
     'qty' => 'Qty',
@@ -462,4 +462,5 @@ return [
     'deposit_kept_amount_hint' => 'How much to keep if damaged; blank = all, the rest is refunded',
     'preapproved_limit' => 'Repair without calling up to',
     'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
+    'own_part_note' => 'customer-supplied part — no charge, no shop warranty on the part (labour is covered)',
 ];

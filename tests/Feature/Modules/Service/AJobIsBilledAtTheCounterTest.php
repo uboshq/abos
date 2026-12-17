@@ -166,6 +166,18 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         app(JobBilling::class)->deliver($job, null, null);
     }
 
+    /** ⭐ ফাঁক ৬৫ — গ্রাহকের আনা যন্ত্রাংশ: দাম নেই, বিলে ওঠে না, মজুদের পণ্য নয় */
+    public function test_a_part_the_customer_brought_is_not_billed(): void
+    {
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        \App\Modules\Service\Models\QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => \App\Modules\Service\Models\QuoteLine::PART,
+            'product_id' => null, 'customer_supplied' => true, 'description' => 'Own screen', 'qty' => '1', 'unit_price' => '0', 'amount' => '0', 'line_no' => 3]);
+
+        $lines = app(JobBilling::class)->linesFor($job->fresh());
+        $this->assertCount(2, $lines, '⛔ গ্রাহকের আনা যন্ত্রাংশ বিলে উঠল (বা পণ্য নেই বলে বিল ভাঙল)।');
+        $this->assertSame('1500.0000', app(JobBilling::class)->total($job->fresh()));
+    }
+
     /** ⭐ ফাঁক ৫৫ — বিনা খরচের দিন পেরোলে দিনে ঠিক টাকা; সীমা থাকলে তার বেশি নয়; বন্ধে কিছুই নয় */
     public function test_an_uncollected_device_is_charged_for_storage_after_the_free_days(): void
     {

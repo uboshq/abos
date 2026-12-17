@@ -56,7 +56,7 @@
             @if ($job->diagnosis)<p class="mt-1 text-sm">{{ $job->diagnosis }}</p>@endif
             <ul class="mt-2 text-sm">
                 @foreach ($job->lines as $l)
-                    <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif</span>
+                    <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->customer_supplied) ({{ __('service::field.own_part_note') }})@elseif ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif</span>
                         <span class="tabular-nums">{{ number_format((float) $l->amount, 2) }}</span></li>
                 @endforeach
             </ul>

@@ -83,7 +83,7 @@ class JobActionController extends Controller implements HasMiddleware
             'diagnosis' => ['required', 'string', 'max:2000'],
             'diagnosis_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lines' => ['nullable', 'array', 'max:30'],
-            'lines.*.kind' => ['nullable', Rule::in(QuoteLine::KINDS)],
+            'lines.*.kind' => ['nullable', Rule::in([...QuoteLine::KINDS, QuoteLine::OWN_PART])],
             'lines.*.product_code' => ['nullable', 'string', 'max:60'],
             'lines.*.description' => ['nullable', 'string', 'max:200'],
             'lines.*.qty' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
@@ -99,6 +99,11 @@ class JobActionController extends Controller implements HasMiddleware
         foreach ($data['lines'] ?? [] as $i => $line) {
             if (trim((string) ($line['description'] ?? '')) === '' && ($line['unit_price'] ?? null) === null) {
                 continue;
+            }
+            // ⭐ ফাঁক ৬৫ — গ্রাহকের আনা যন্ত্রাংশ: দাম শূন্য, মজুদের পণ্য নয়
+            if (($line['kind'] ?? null) === QuoteLine::OWN_PART) {
+                $line = [...$line, 'kind' => QuoteLine::PART, 'customer_supplied' => true, 'unit_price' => '0', 'product_code' => null];
+                $request->merge(['lines' => array_replace($request->input('lines', []), [$i => $line])]);
             }
             $request->validate([
                 "lines.$i.kind" => ['required'], "lines.$i.description" => ['required'],
