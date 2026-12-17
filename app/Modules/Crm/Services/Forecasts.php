@@ -35,6 +35,17 @@ final class Forecasts
         ForecastCategory::query()->updateOrCreate(['company_id' => $companyId, 'stage_id' => $stageId], ['category' => $category]);
     }
 
+    /** ধাপের শ্রেণি মুছে দেওয়া — আবার সম্ভাবনা ধরে নিজে থেকে */
+    public function clearCategory(int $companyId, int $stageId): void
+    {
+        ForecastCategory::query()->where('company_id', $companyId)->where('stage_id', $stageId)->delete();
+    }
+
+    public function isLocked(int $companyId, CarbonImmutable $month): bool
+    {
+        return ForecastFinal::query()->where('company_id', $companyId)->whereDate('month', $month->startOfMonth()->toDateString())->exists();
+    }
+
     /**
      * ⭐ এক মাসের পূর্বাভাস, জন প্রতি।
      *
@@ -42,18 +53,19 @@ final class Forecasts
      */
     public function month(int $companyId, CarbonImmutable $month): array
     {
-        $out = [];
+        /* ⓘ পয়সায় যোগ (পূর্ণসংখ্যা) — টাকায় ফেরে কেবল শেষে; float-এ যোগ করলে পয়সা হারাত */
+        $paisa = [];
         foreach ($this->lines($companyId, $month->startOfMonth()) as $line) {
-            $row = $out[$line['user_id']] ??= ['won' => 0.0, 'commit' => 0.0, 'best_case' => 0.0, 'pipeline' => 0.0, 'weighted' => 0.0];
+            $row = $paisa[$line['user_id']] ??= ['won' => 0, 'commit' => 0, 'best_case' => 0, 'pipeline' => 0, 'weighted' => 0];
             if ($line['category'] !== 'omitted') {
                 $row[$line['category']] += $line['amount'];
                 $row['weighted'] += $line['category'] === 'won' ? $line['amount'] : $line['weighted'];
             }
-            $out[$line['user_id']] = array_map(fn (float $v) => round($v, 2), $row);
+            $paisa[$line['user_id']] = $row;
         }
-        ksort($out);
+        ksort($paisa);
 
-        return $out;
+        return array_map(fn (array $row) => array_map(fn (int $p) => $p / 100.0, $row), $paisa);
     }
 
     public function call(int $companyId, CarbonImmutable $month, int $subjectUserId, float $amount, int $byUserId, ?string $reason = null, string $category = 'commit', ?CarbonImmutable $now = null): ForecastCall
@@ -90,7 +102,7 @@ final class Forecasts
                     ForecastSnapshotLine::query()->create([
                         'company_id' => $companyId, 'taken_on' => $taken, 'opportunity_id' => $line['opportunity_id'],
                         'user_id' => $line['user_id'], 'close_month' => $month->toDateString(), 'category' => $line['category'],
-                        'amount' => $line['amount'], 'weighted' => $line['weighted'],
+                        'amount' => self::taka($line['amount']), 'weighted' => self::taka($line['weighted']),
                     ]);
                     $n++;
                 }
@@ -115,11 +127,11 @@ final class Forecasts
 
         DB::transaction(function () use ($companyId, $month, $figures, $calls, $users, $now) {
             foreach ($users as $userId) {
-                $f = $figures[$userId] ?? ['won' => 0.0, 'commit' => 0.0];
+                $f = $figures[$userId] ?? ['won' => 0, 'commit' => 0];
                 $mine = $calls->where('subject_user_id', $userId);
                 $own = $mine->filter(fn ($c) => (int) $c->made_by_user_id === $userId)->last();
                 $adjusted = $mine->filter(fn ($c) => (int) $c->made_by_user_id !== $userId)->last();
-                $pipelineCommit = round($f['won'] + $f['commit'], 2);
+                $pipelineCommit = self::taka((int) round($f['won'] * 100) + (int) round($f['commit'] * 100));
 
                 ForecastFinal::query()->create([
                     'company_id' => $companyId, 'month' => $month->toDateString(), 'user_id' => $userId,
@@ -135,7 +147,10 @@ final class Forecasts
     }
 
     /**
-     * @return list<array{opportunity_id:int, user_id:int, category:string, amount:float, weighted:float}>
+     * ⓘ amount আর weighted পয়সায় (পূর্ণসংখ্যা)। ভাগ মেঝে ধরে, বাকি পয়সা প্রথম ভাগগুলোয় এক এক করে — ভাগের যোগফল সবসময়
+     *   (মূল্য × মোট ভাগ%)-এর সমান, এক পয়সাও বেশি-কম নয় (আগে float-এ round করায় ভাগের যোগ মূল্য ছাড়াত বা কম হত)।
+     *
+     * @return list<array{opportunity_id:int, user_id:int, category:string, amount:int, weighted:int}>
      */
     private function lines(int $companyId, CarbonImmutable $month): array
     {
@@ -163,24 +178,40 @@ final class Forecasts
                 (int) $opportunity->probability >= 50 => 'best_case',
                 default => 'pipeline',
             };
-            $value = (float) $opportunity->estimated_value;
+            $value = (int) bcadd(bcmul((string) ($opportunity->estimated_value ?? '0'), '100', 4), '0.5', 0);
+            /* ⓘ ভাগ বেসিস-পয়েন্টে (১০০% = ১০০০০) */
             $shares = isset($splits[$opportunity->id]) && $splits[$opportunity->id]->isNotEmpty()
-                ? $splits[$opportunity->id]->mapWithKeys(fn ($s) => [(int) $s->user_id => (float) $s->share_pct])->all()
-                : ($opportunity->salesperson_user_id !== null ? [(int) $opportunity->salesperson_user_id => 100.0] : []);
+                ? $splits[$opportunity->id]->mapWithKeys(fn ($s) => [(int) $s->user_id => (int) bcmul((string) $s->share_pct, '100', 0)])->all()
+                : ($opportunity->salesperson_user_id !== null ? [(int) $opportunity->salesperson_user_id => 10000] : []);
 
-            foreach ($shares as $userId => $pct) {
-                $amount = round($value * $pct / 100, 2);
+            $parts = array_map(fn (int $bp) => intdiv($value * $bp, 10000), $shares);
+            $left = intdiv($value * array_sum($shares), 10000) - array_sum($parts);
+            foreach (array_keys($parts) as $userId) {
+                if ($left <= 0) {
+                    break;
+                }
+                $parts[$userId]++;
+                $left--;
+            }
+
+            foreach ($parts as $userId => $amount) {
                 $lines[] = [
                     'opportunity_id' => (int) $opportunity->id,
                     'user_id' => $userId,
                     'category' => $category,
                     'amount' => $amount,
-                    'weighted' => round($amount * (int) $opportunity->probability / 100, 2),
+                    'weighted' => intdiv($amount * (int) $opportunity->probability + 50, 100),
                 ];
             }
         }
 
         return $lines;
+    }
+
+    /** পয়সা → টাকার লেখা, দুই ঘর */
+    private static function taka(int $paisa): string
+    {
+        return bcdiv((string) $paisa, '100', 2);
     }
 
     private function mustBe(bool $ok, string $message): void

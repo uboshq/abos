@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
+use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
 use App\Modules\Crm\Http\Controllers\TicketController;
@@ -34,6 +35,15 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⭐ C6 — বিক্রির পূর্বাভাস: মাস, অনুমান, তালা, ধাপের শ্রেণি */
+    Route::prefix('forecast')->name('forecast.')->group(function (): void {
+        Route::get('/', [ForecastController::class, 'index'])->name('index');
+        Route::post('/call', [ForecastController::class, 'call'])->name('call');
+        Route::post('/lock', [ForecastController::class, 'lock'])->name('lock');
+        Route::get('/categories', [ForecastController::class, 'categories'])->name('categories');
+        Route::post('/categories', [ForecastController::class, 'saveCategories'])->name('categories.save');
     });
 
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */

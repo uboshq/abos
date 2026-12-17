@@ -42,6 +42,9 @@ return [
                 'permission' => 'crm.inbox.view'],
             ['label' => 'crm::desk.tickets', 'icon' => 'messaging', 'route' => 'crm.ticket.index',
                 'permission' => 'crm.ticket.view'],
+            /* ⭐ C6 — বিক্রির পূর্বাভাস */
+            ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
+                'permission' => 'crm.forecast.view'],
         ],
     ],
 
@@ -65,6 +68,9 @@ return [
         /* ইনবক্স: দেখা; উত্তর-নোট-দায়িত্ব-অবস্থা-অভিযোগ খোলা আর তৈরি উত্তর আলাদা চাবিতে */
         'crm.inbox.view',
         'crm.inbox.manage',
+        /* পূর্বাভাস: নিজের সারি ও অনুমান; সবার সারি, অন্যের বদল, তালা, ধাপের শ্রেণি আলাদা চাবিতে */
+        'crm.forecast.view',
+        'crm.forecast.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */
