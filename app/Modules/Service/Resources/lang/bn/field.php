@@ -599,4 +599,8 @@ return [
     'estimate_print' => 'এস্টিমেট ছাপুন',
     'deposit_need' => 'চাওয়া অগ্রিম',
     'deposit_short' => 'আরও ৳:amount বাকি',
+    'part_serial' => 'যন্ত্রাংশের সিরিয়াল',
+    'part_warranty_to' => 'সরবরাহকারীর ওয়ারেন্টি পর্যন্ত',
+    'part_warranty_on' => 'সরবরাহকারীর ওয়ারেন্টি :date পর্যন্ত',
+    'part_warranty_over' => 'সরবরাহকারীর ওয়ারেন্টি শেষ :date',
 ];

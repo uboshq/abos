@@ -27,6 +27,17 @@
                             @endforeach
                         </select>
                     </label>
+                    {{-- ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল আর সরবরাহকারীর ওয়ারেন্টির শেষ দিন --}}
+                    @unless ($line->customer_supplied)
+                        <label class="flex items-center gap-1" data-part-serial="{{ $line->id }}">{{ __('service::field.part_serial') }}
+                            <input type="text" maxlength="60" name="part_serial[{{ $line->id }}]" value="{{ old('part_serial.'.$line->id, $line->part_serial) }}"
+                                class="w-40 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
+                        </label>
+                        <label class="flex items-center gap-1">{{ __('service::field.part_warranty_to') }}
+                            <input type="date" name="part_warranty_to[{{ $line->id }}]" value="{{ old('part_warranty_to.'.$line->id, $line->part_warranty_to?->format('Y-m-d')) }}"
+                                class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
+                        </label>
+                    @endunless
                 </li>
             @endforeach
         </ul>

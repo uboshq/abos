@@ -65,6 +65,9 @@ class JobActionController extends Controller implements HasMiddleware
             'used' => ['nullable', 'array'], 'used.*' => ['nullable', 'numeric', 'min:0'],
             // ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো (বিলের পরেও লেখা যায়, হাতে দেওয়ার আগ পর্যন্ত)
             'old_part' => ['nullable', 'array'], 'old_part.*' => ['nullable', Rule::in(QuoteLine::OLD_PART)],
+            // ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল আর সরবরাহকারীর ওয়ারেন্টি
+            'part_serial' => ['nullable', 'array'], 'part_serial.*' => ['nullable', 'string', 'max:60'],
+            'part_warranty_to' => ['nullable', 'array'], 'part_warranty_to.*' => ['nullable', 'date_format:Y-m-d'],
         ]);
         // ⓘ used ঘরগুলো পাঠানো হলে (বিলের পরে সেগুলো বন্ধ থাকে) — সব খালি = কোটেশনের পুরোটায় ফেরা (abos-64); বিলের পরে recordUse নিজেই থামায়
         if (array_key_exists('used', $data) && is_array($data['used'])) {
@@ -72,6 +75,9 @@ class JobActionController extends Controller implements HasMiddleware
         }
         if (($data['old_part'] ?? []) !== []) {
             $billing->recordOldParts($job, $data['old_part']);
+        }
+        if (($data['part_serial'] ?? []) !== [] || ($data['part_warranty_to'] ?? []) !== []) {
+            $billing->recordSerials($job, $data['part_serial'] ?? [], $data['part_warranty_to'] ?? []);
         }
 
         return $this->back($request, $job, __('service::message.used_saved'));

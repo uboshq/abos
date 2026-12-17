@@ -162,6 +162,10 @@
                         · {{ __('service::field.state_is.'.$old->status) }}@if ($old->outcome) · {{ __('service::field.outcome_is.'.$old->outcome) }}@endif
                         @if ($old->technician) · {{ $old->technician->name() }}@endif
                         @if ($old->problem)<span class="block text-(--color-ink-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
+                        {{-- ⭐ ফাঁক ৮৮ — আগের কাজে বসানো যন্ত্রাংশ: সিরিয়াল আর সরবরাহকারীর ওয়ারেন্টি এখনো আছে কি না --}}
+                        @foreach ($old->lines->whereNotNull('part_serial') as $p)
+                            <span class="block" data-installed-part="{{ $p->id }}">{{ $p->description }} · {{ $p->part_serial }}@if ($p->part_warranty_to) · <x-ui.badge :tone="$p->part_warranty_to->endOfDay()->isPast() ? 'draft' : 'success'">{{ __($p->part_warranty_to->endOfDay()->isPast() ? 'service::field.part_warranty_over' : 'service::field.part_warranty_on', ['date' => $p->part_warranty_to->format('d/m/Y')]) }}</x-ui.badge>@endif</span>
+                        @endforeach
                     </li>
                 @endforeach
             </ul>

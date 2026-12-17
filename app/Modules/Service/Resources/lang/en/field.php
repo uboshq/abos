@@ -599,4 +599,8 @@ return [
     'estimate_print' => 'Print the estimate',
     'deposit_need' => 'Deposit asked',
     'deposit_short' => '৳:amount still to come',
+    'part_serial' => 'Part serial',
+    'part_warranty_to' => 'Supplier warranty to',
+    'part_warranty_on' => 'Supplier warranty to :date',
+    'part_warranty_over' => 'Supplier warranty ended :date',
 ];

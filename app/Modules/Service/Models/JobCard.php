@@ -505,7 +505,7 @@ class JobCard extends Model implements Drillable
         return self::query()
             ->whereKeyNot($this->getKey())
             ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
-            ->with('technician.user')
+            ->with(['technician.user', 'lines'])
             ->orderByDesc('received_at')->orderByDesc('id')
             ->limit($limit)
             ->get();

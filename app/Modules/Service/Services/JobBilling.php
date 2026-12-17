@@ -491,6 +491,32 @@ final class JobBilling
      *
      * @param  array<int|string, string|null>  $choices  কোটেশনের সারি → returned / kept_claim / scrapped
      */
+    /**
+     * ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল আর সরবরাহকারীর ওয়ারেন্টির শেষ দিন। ⓘ মেরামত থেকে প্রস্তুত পর্যন্ত লেখা যায়;
+     *   খালি = মুছে দেওয়া। ⛔ হাতে দেওয়ার পরে নয় (তখন যা লেখা তা-ই থাকে)।
+     *
+     * @param  array<int|string, ?string>  $serials  সারি => সিরিয়াল
+     * @param  array<int|string, ?string>  $warranties  সারি => তারিখ (Y-m-d)
+     */
+    public function recordSerials(JobCard $job, array $serials, array $warranties): void
+    {
+        DB::transaction(function () use ($job, $serials, $warranties): void {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+                throw ValidationException::withMessages(['part_serial' => __('service::validation.used_locked')]);
+            }
+            foreach ($locked->lines()->where('kind', QuoteLine::PART)->get() as $line) {
+                if (! array_key_exists($line->id, $serials) && ! array_key_exists($line->id, $warranties)) {
+                    continue;
+                }
+                $serial = trim((string) ($serials[$line->id] ?? ''));
+                $until = trim((string) ($warranties[$line->id] ?? ''));
+                $line->forceFill(['part_serial' => $serial === '' ? null : mb_substr($serial, 0, 60), 'part_warranty_to' => $until === '' ? null : $until])->save();
+            }
+        });
+    }
+
     public function recordOldParts(JobCard $job, array $choices): void
     {
         DB::transaction(function () use ($job, $choices): void {
