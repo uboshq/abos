@@ -151,7 +151,8 @@ class BookingDesk
                 throw ValidationException::withMessages(['preferred_on' => __('service::validation.booking_handled')]);
             }
             $this->assertSlotFree((int) $locked->branch_id, $on, $slot, (int) $locked->id);
-            $locked->fill(['preferred_on' => $on, 'preferred_slot' => $slot])->save();
+            // ⓘ দোকানের QR-এর অনুরোধ অন্য দিনে সরালে আর "দোকানে আছেন" নয় — সাধারণ অনুরোধ (abos-64)
+            $locked->fill(['preferred_on' => $on, 'preferred_slot' => $slot, 'walk_in' => false])->save();
             $locked->auditAction('booking_moved_by_customer', $on.' '.$slot);
             $this->tellShop($locked, 'service::notify.booking_moved');
 

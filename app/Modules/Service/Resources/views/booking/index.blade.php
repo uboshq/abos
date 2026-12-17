@@ -8,7 +8,7 @@
         ['key' => 'name', 'label' => __('service::field.customer_name'), 'width' => '10rem', 'render' => fn ($b) => $b->name.' · '.$b->phone],
         ['key' => 'device', 'label' => __('service::field.model'), 'width' => '9rem', 'render' => fn ($b) => trim($b->brand.' '.$b->model)],
         ['key' => 'problem', 'label' => __('service::field.problem'), 'width' => '16rem'],
-        ['key' => 'preferred_on', 'label' => __('service::field.preferred_on'), 'width' => '8rem', 'render' => fn ($b) => $b->walk_in ? __('service::field.walk_in') : trim(($b->preferred_on?->format('d/m') ?? '')
+        ['key' => 'preferred_on', 'label' => __('service::field.preferred_on'), 'width' => '8rem', 'render' => fn ($b) => $b->walk_in && $b->preferred_on?->isToday() ? __('service::field.walk_in') : trim(($b->preferred_on?->format('d/m') ?? '')
             .($b->preferred_slot ? ' · '.__('service::field.slot_is.'.$b->preferred_slot) : '').($b->home_visit ? ' · '.__('service::field.home_visit') : ''))],
         ['key' => 'state', 'label' => __('service::field.status'), 'width' => '8rem', 'render' => fn ($b) => $b->job !== null
             ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $b->job->id])).'">'.e((string) $b->job->document_no).'</a>')
