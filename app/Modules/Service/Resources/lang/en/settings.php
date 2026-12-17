@@ -117,4 +117,5 @@ return [
     'heard_from_required' => 'Ask every customer how they found us (required at intake)',
     'canned_diagnosis' => 'Ready-made diagnosis lines (one per line)',
     'canned_note' => 'Ready-made notes for job notes, progress and contacts (one per line)',
+    'qc_second_person' => 'QC by a second person — whoever worked on the repair cannot pass it',
 ];

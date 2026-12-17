@@ -243,6 +243,8 @@ return [
         // ⭐ ফাঁক ১২৮ — আটকে থাকা / যন্ত্রাংশের অপেক্ষার কাজের ধরা মাল কত দিন পর তাকে ফেরে (০ = কখনো নয়)
         // ⭐ ফাঁক ১৩০ — দৈনিক সারাংশ কোন নম্বরে (কমা দিয়ে; খালি = বন্ধ), রাত ৯:৩০-এ
         // ⭐ ফাঁক ১৪৪ — তৈরি লেখা (প্রতি লাইনে একটা)
+        // ⭐ ফাঁক ১৪৬ — চার-চোখের QC: মেরামতকারী নিজে পাস দেন না
+        ['key' => 'service.qc.second_person', 'label' => 'service::settings.qc_second_person', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.canned.diagnosis', 'label' => 'service::settings.canned_diagnosis', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.canned.note', 'label' => 'service::settings.canned_note', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.digest.phones', 'label' => 'service::settings.digest_phones', 'type' => 'string', 'default' => '', 'group' => 'service'],

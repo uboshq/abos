@@ -431,6 +431,23 @@ final class JobWorkflow
     }
 
     /**
+     * ⭐ ফাঁক ১৪৬ — এই কাজে যাঁদের হাত লেগেছে, তাঁদের ব্যবহারকারী-আইডি: কাজের টেকনিশিয়ান, সহকারীরা, আর যাঁরা ঘড়ি চালিয়েছেন।
+     *
+     * @return list<int>
+     */
+    public static function repairers(JobCard $job): array
+    {
+        $techIds = array_merge(
+            $job->technician_id === null ? [] : [(int) $job->technician_id],
+            \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->pluck('technician_id')->map(fn ($v) => (int) $v)->all(),
+            \App\Modules\Service\Models\WorkSession::query()->where('job_card_id', $job->id)->pluck('technician_id')->map(fn ($v) => (int) $v)->all(),
+        );
+
+        return \App\Modules\Service\Models\Technician::query()->withoutGlobalScopes()->whereKey(array_values(array_unique($techIds)))
+            ->pluck('user_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
+    }
+
+    /**
      * ⭐ মেরামতের পরের পরীক্ষা (ফাঁক ৪, ১৮ ডিসেম্বর ২০২৬; ServiceTitan/Zoho FSM-এর checklist) — জমার সময়ের একই তালিকা।
      * ⛔ সেটিং চালু থাকলে প্রতিটা ঘর লাগে; কোনোটা "সমস্যা" হলে যন্ত্র "মেরামত হয়েছে" বলে ফেরত যায় না — আবার মেরামতে,
      *   বা "মেরামত সম্ভব নয়"। ⓘ বন্ধ থাকলে দেওয়া পরীক্ষাটা কেবল লেখা থাকে।
@@ -439,6 +456,11 @@ final class JobWorkflow
      */
     private function afterRepairTest(JobCard $locked, ?array $checks): void
     {
+        // ⭐ সার্ভিসের ফাঁক ১৪৬ — চার-চোখের QC (Zoho FSM / ServiceTitan-এর "independent QC"): সেটিং চালু থাকলে যিনি মেরামত করেছেন
+        //   (কাজের টেকনিশিয়ান, সহকারী, বা ঘড়ি চালিয়েছেন এমন কেউ) তিনি নিজে পাস দেন না
+        if ((bool) $this->settings->get('service.qc.second_person', false) && in_array(Actor::userId(), self::repairers($locked), true)) {
+            throw ValidationException::withMessages(['qc_checks' => __('service::validation.qc_same_hands')]);
+        }
         $wanted = $locked->checksFor(); // ⭐ ফাঁক ৪৪ — যন্ত্রের ধরন ধরে
         $checks = array_intersect_key((array) $checks, array_flip($wanted));
         $on = (bool) $this->settings->get('service.qc.checklist', true);
