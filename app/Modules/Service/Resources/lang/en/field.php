@@ -635,4 +635,5 @@ return [
     'flat_actual_hours' => 'Clock hours',
     'flat_efficiency' => 'Efficiency',
     'flat_note' => 'Only jobs whose every labour line has a price-list time and whose clock ran. Over 100% = faster than the list.',
+    'day_route' => 'Day route (nearest first) ↗',
 ];

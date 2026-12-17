@@ -100,6 +100,8 @@ class FieldVisitController extends Controller implements HasMiddleware
         return view('service::field.board', [
             'menu' => $this->menu->forUser($user), 'week' => $week, 'day' => $day, 'from' => $from, 'to' => $to,
             'technicians' => $technicians, 'slots' => $slots, 'cells' => $cells, 'count' => $visits->count(),
+            // ⭐ ফাঁক ৯৫ — দিনের পাতায় টেকনিশিয়ান ধরে কাছের-আগে পথের লিংক
+            'routes' => $week ? [] : $visits->groupBy('technician_id')->map(fn ($vs) => FieldService::route($vs)['url'])->filter()->all(),
         ]);
     }
 

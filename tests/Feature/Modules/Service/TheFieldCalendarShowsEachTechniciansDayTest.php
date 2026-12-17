@@ -126,4 +126,25 @@ final class TheFieldCalendarShowsEachTechniciansDayTest extends TestCase
         $nobody = $this->person('Nobody', [], $this->main);
         $this->actingAs($nobody)->get(route('service.field.board'))->assertForbidden();
     }
+
+    /** ⭐ ফাঁক ৯৫ — দিনের পথ: প্রথম নির্ধারিত থেকে শুরু, তারপর কাছেরটা; স্থানাঙ্কহীন আর শেষ হওয়া বাদ */
+    public function test_the_day_route_goes_to_the_nearest_next(): void
+    {
+        $v = function (string $at, ?float $lat, ?float $lng, string $state = \App\Modules\Service\Models\FieldVisit::PLANNED): \App\Modules\Service\Models\FieldVisit {
+            $m = new \App\Modules\Service\Models\FieldVisit(['scheduled_at' => $at, 'latitude' => $lat, 'longitude' => $lng]);
+            $m->state = $state;
+
+            return $m;
+        };
+        $route = \App\Modules\Service\Services\FieldService::route([
+            $v('2027-01-10 10:00', 23.80, 90.40),             // ⓘ শুরু
+            $v('2027-01-10 11:00', 23.90, 90.50),             // ⓘ দূরে
+            $v('2027-01-10 12:00', 23.81, 90.41),             // ⓘ কাছে — আগে
+            $v('2027-01-10 13:00', null, null),                // ⓘ স্থানাঙ্ক নেই
+            $v('2027-01-10 09:00', 23.0, 90.0, \App\Modules\Service\Models\FieldVisit::DONE), // ⓘ শেষ
+        ]);
+
+        $this->assertCount(3, $route['order']);
+        $this->assertSame('https://www.google.com/maps/dir/23.8,90.4/23.81,90.41/23.9,90.5', $route['url']);
+    }
 }

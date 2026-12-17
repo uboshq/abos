@@ -113,6 +113,48 @@ final class FieldService
         ]);
     }
 
+    /**
+     * ⭐ ফাঁক ৯৫ (১৯ ডিসেম্বর ২০২৬) — টেকনিশিয়ানের দিনের পথ: স্থানাঙ্কওয়ালা খোলা ভিজিট, প্রথম নির্ধারিতটা থেকে শুরু করে
+     *   প্রতিবার সবচেয়ে কাছেরটা (nearest neighbour — ছোট তালিকায় যথেষ্ট ভালো), সর্বোচ্চ ১০টা; ম্যাপে পুরো পথের লিংক।
+     *   ⓘ বাইরের কোনো সেবা ডাকা হয় না — কেবল লিংক, খোলেন যিনি চাপেন।
+     *
+     * @param  iterable<FieldVisit>  $visits
+     * @return array{order: list<FieldVisit>, url: ?string}
+     */
+    public static function route(iterable $visits): array
+    {
+        $left = [];
+        foreach ($visits as $v) {
+            if (in_array($v->state, FieldVisit::OPEN, true) && $v->latitude !== null && $v->longitude !== null) {
+                $left[] = $v;
+            }
+        }
+        usort($left, fn (FieldVisit $a, FieldVisit $b): int => $a->scheduled_at <=> $b->scheduled_at);
+        $left = array_slice($left, 0, 10);
+        if ($left === []) {
+            return ['order' => [], 'url' => null];
+        }
+        $order = [array_shift($left)];
+        while ($left !== []) {
+            $last = $order[count($order) - 1];
+            usort($left, fn (FieldVisit $a, FieldVisit $b): int => self::km($last, $a) <=> self::km($last, $b));
+            $order[] = array_shift($left);
+        }
+        $url = count($order) < 2 ? null : 'https://www.google.com/maps/dir/'
+            .implode('/', array_map(fn (FieldVisit $v): string => round((float) $v->latitude, 6).','.round((float) $v->longitude, 6), $order));
+
+        return ['order' => $order, 'url' => $url];
+    }
+
+    /** ⓘ দুই ভিজিটের সরল দূরত্ব, কিমি (haversine) */
+    private static function km(FieldVisit $a, FieldVisit $b): float
+    {
+        [$la1, $lo1, $la2, $lo2] = array_map('deg2rad', [(float) $a->latitude, (float) $a->longitude, (float) $b->latitude, (float) $b->longitude]);
+        $h = sin(($la2 - $la1) / 2) ** 2 + cos($la1) * cos($la2) * sin(($lo2 - $lo1) / 2) ** 2;
+
+        return 12742 * asin(min(1.0, sqrt($h)));
+    }
+
     /** ⓘ কেবল পর্দার আঁকা PNG — অন্য কিছু (SVG, লিংক) নয়, যাতে দেখানোর সময় কিছু চলে না */
     /**
      * ⭐ ফাঁক ৬৮ — কোম্পানির ভিজিট-চেকলিস্ট (সেটিং `service.field.checklist`, কমা বা নতুন লাইনে আলাদা; খালি = চেকলিস্ট নেই)
