@@ -9,7 +9,6 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -33,6 +32,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -42,6 +42,7 @@ use Tests\TestCase;
  */
 final class ACourierParcelPaysOnlyWhenTheCourierSaysItArrivedTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -76,8 +77,7 @@ final class ACourierParcelPaysOnlyWhenTheCourierSaysItArrivedTest extends TestCa
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $bank = $this->aBankLeaf();
         $this->method = PaymentMethod::query()->create(['code' => 'SFCOD', 'name_en' => 'Steadfast COD', 'kind' => 'mfs', 'account_id' => $bank->id, 'is_active' => true]);
 
         // ⓘ Steadfast-এর পরীক্ষার সার্ভার নেই — sandbox বন্ধ; আসল ঠিকানায় কিছুই যায় না (Http::fake)

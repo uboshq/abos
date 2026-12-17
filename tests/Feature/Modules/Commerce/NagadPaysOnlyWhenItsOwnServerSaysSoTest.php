@@ -8,8 +8,6 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\PaymentGateway;
@@ -27,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Sent;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -35,6 +34,7 @@ use Tests\TestCase;
  */
 final class NagadPaysOnlyWhenItsOwnServerSaysSoTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -64,8 +64,7 @@ final class NagadPaysOnlyWhenItsOwnServerSaysSoTest extends TestCase
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $bank = $this->aBankLeaf();
         $method = PaymentMethod::query()->create(['code' => 'NAGADW', 'name_en' => 'Nagad web', 'kind' => 'mfs', 'account_id' => $bank->id, 'is_active' => true]);
 
         $merchant = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);

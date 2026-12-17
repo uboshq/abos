@@ -36,6 +36,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -46,6 +47,7 @@ use Tests\TestCase;
  */
 final class ARefundWaitsForItsSignatureAndTheSettlementNetsItTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -78,8 +80,7 @@ final class ARefundWaitsForItsSignatureAndTheSettlementNetsItTest extends TestCa
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $this->bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $this->bank = $this->aBankLeaf();
         $this->method = PaymentMethod::query()->create(['code' => 'WEBSG', 'name_en' => 'Web wallet', 'kind' => 'mfs', 'account_id' => $this->bank->id, 'is_active' => true]);
 
         PaymentGateway::query()->create(['gateway' => 'bkash', 'payment_method_id' => $this->method->id, 'sandbox' => true, 'is_active' => true,

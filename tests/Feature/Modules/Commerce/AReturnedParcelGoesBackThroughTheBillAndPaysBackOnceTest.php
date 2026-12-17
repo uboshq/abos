@@ -10,8 +10,6 @@ use App\Core\Support\DocumentStatus;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
@@ -40,6 +38,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -48,6 +47,7 @@ use Tests\TestCase;
  */
 final class AReturnedParcelGoesBackThroughTheBillAndPaysBackOnceTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -77,8 +77,7 @@ final class AReturnedParcelGoesBackThroughTheBillAndPaysBackOnceTest extends Tes
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $this->warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $bank = $this->aBankLeaf();
         $method = PaymentMethod::query()->create(['code' => 'WEBPB', 'name_en' => 'Web bKash', 'kind' => 'mfs', 'account_id' => $bank->id, 'is_active' => true]);
         PaymentGateway::query()->create(['gateway' => 'bkash', 'payment_method_id' => $method->id, 'sandbox' => true, 'is_active' => true,
             'credentials' => ['username' => 'u', 'password' => 'p', 'app_key' => 'k', 'app_secret' => 's']]);

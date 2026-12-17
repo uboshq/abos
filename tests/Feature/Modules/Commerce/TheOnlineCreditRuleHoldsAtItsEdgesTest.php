@@ -9,8 +9,6 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
@@ -25,6 +23,7 @@ use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -37,6 +36,7 @@ use Tests\TestCase;
  */
 final class TheOnlineCreditRuleHoldsAtItsEdgesTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private Company $company;
@@ -68,8 +68,7 @@ final class TheOnlineCreditRuleHoldsAtItsEdgesTest extends TestCase
         $this->shop->warehouses()->create(['company_id' => $this->company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $bank = $this->aBankLeaf();
         $method = PaymentMethod::query()->create(['code' => 'WEBP4', 'name_en' => 'Web card', 'kind' => 'card', 'account_id' => $bank->id, 'is_active' => true]);
         PaymentGateway::query()->create(['gateway' => 'sslcommerz', 'payment_method_id' => $method->id,
             'credentials' => ['store_id' => 's', 'store_password' => 'p'], 'sandbox' => true, 'is_active' => true]);

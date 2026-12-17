@@ -9,8 +9,6 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\Storefront;
@@ -30,6 +28,8 @@ use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasABankLeaf;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -39,6 +39,8 @@ use Tests\TestCase;
  */
 final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCase
 {
+    use HasABankLeaf;
+    use HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -72,9 +74,8 @@ final class AGiftCardPaysAnOnlineOrderThroughTheCounterBooksTest extends TestCas
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $this->cashId = (int) Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail()->id;
-        $this->buyer = Customer::query()->where('branch_id', $branch->id)->where('is_active', true)->orderBy('id')->firstOrFail();
+        $this->cashId = (int) $this->aBankLeaf()->id;
+        $this->buyer = $this->branchCustomers((int) $branch->id, 1)[0];
 
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
     }

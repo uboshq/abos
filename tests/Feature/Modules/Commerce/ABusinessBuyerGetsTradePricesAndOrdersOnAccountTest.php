@@ -23,6 +23,7 @@ use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use Tests\TestCase;
  */
 final class ABusinessBuyerGetsTradePricesAndOrdersOnAccountTest extends TestCase
 {
+    use HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -73,7 +75,7 @@ final class ABusinessBuyerGetsTradePricesAndOrdersOnAccountTest extends TestCase
         $b2c = PartyType::query()->create(['code' => 'TRT', 'name_en' => 'Test Retail', 'name_bn' => 'পরীক্ষার সাধারণ', 'applies_to' => 'customer',
             'segment' => PartyKinds::B2C, 'is_active' => true]);
 
-        [$this->trader, $this->retail] = Customer::query()->where('branch_id', $branch->id)->where('is_active', true)->orderBy('id')->limit(2)->get()->all();
+        [$this->trader, $this->retail] = $this->branchCustomers((int) $branch->id, 2);
         $this->trader->forceFill(['phone' => '01719100001', 'party_type_id' => $b2b->id, 'credit_limit' => '1000000000'])->save();
         $this->retail->forceFill(['phone' => '01719100002', 'party_type_id' => $b2c->id, 'credit_limit' => '1000000000'])->save();
     }

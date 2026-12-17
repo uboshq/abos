@@ -9,8 +9,6 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
@@ -30,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -42,6 +41,7 @@ use Tests\TestCase;
  */
 final class MoneyGoesBackOnlyWithItsKeyAndInItsCompanyTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -70,8 +70,7 @@ final class MoneyGoesBackOnlyWithItsKeyAndInItsCompanyTest extends TestCase
         $this->shop->warehouses()->create(['company_id' => $this->company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $bank = $this->aBankLeaf();
         $method = PaymentMethod::query()->create(['code' => 'WEBKY', 'name_en' => 'Web wallet', 'kind' => 'mfs', 'account_id' => $bank->id, 'is_active' => true]);
 
         // ⓘ নগদের ফেরত গেটওয়ে করে না — পোর্টালের নম্বর লাগে; তাই এখানে কোনো HTTP নেই

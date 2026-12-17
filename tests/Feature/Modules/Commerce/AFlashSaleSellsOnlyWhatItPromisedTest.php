@@ -31,6 +31,7 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\Models\Role;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -40,6 +41,7 @@ use Tests\TestCase;
  */
 final class AFlashSaleSellsOnlyWhatItPromisedTest extends TestCase
 {
+    use HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -73,7 +75,7 @@ final class AFlashSaleSellsOnlyWhatItPromisedTest extends TestCase
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $this->buyers = Customer::query()->where('branch_id', $branch->id)->where('is_active', true)->orderBy('id')->limit(2)->get()->all();
+        $this->buyers = $this->branchCustomers((int) $branch->id, 2);
 
         $this->signer = User::create(['name' => 'Flash Signer', 'email' => 'flash-signer@abos.test', 'password' => 'x']);
         $this->signer->companies()->attach($company->id, ['is_active' => true]);

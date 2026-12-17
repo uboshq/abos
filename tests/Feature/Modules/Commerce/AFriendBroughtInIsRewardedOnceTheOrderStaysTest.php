@@ -28,6 +28,7 @@ use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,7 @@ use Tests\TestCase;
  */
 final class AFriendBroughtInIsRewardedOnceTheOrderStaysTest extends TestCase
 {
+    use HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -72,7 +74,7 @@ final class AFriendBroughtInIsRewardedOnceTheOrderStaysTest extends TestCase
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
-        $this->friend = Customer::query()->where('branch_id', $branch->id)->where('is_active', true)->orderBy('id')->firstOrFail();
+        $this->friend = $this->branchCustomers((int) $branch->id, 1)[0];
         $this->friend->forceFill(['phone' => '01719300001'])->save();
         $this->code = app(Referrals::class)->codeFor($this->friend);
     }

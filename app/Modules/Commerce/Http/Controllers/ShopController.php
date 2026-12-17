@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -176,6 +177,15 @@ final class ShopController implements HasMiddleware
 
         foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on'] as $flag) {
             $data[$flag] = $request->boolean($flag);
+        }
+
+        // ⛔ দোকান কোনো এক শাখার (ঘরটা খাতায় বাধ্যতামূলক) — না দিলে এখনকার শাখা, তাও না থাকলে ফেরানো (আগে খাতা 500 দিত)
+        if (! $shop?->exists || array_key_exists('branch_id', $data)) {
+            $data['branch_id'] = $data['branch_id'] ?? $shop?->branch_id ?? CompanyContext::branchId();
+
+            if ($data['branch_id'] === null) {
+                throw ValidationException::withMessages(['branch_id' => __('validation.required', ['attribute' => 'branch'])]);
+            }
         }
 
         // ⛔ চালু দোকানের শাখা বদলানো যায় না — গুদামগুলো সেই শাখার ধরে যোগ হয়েছিল

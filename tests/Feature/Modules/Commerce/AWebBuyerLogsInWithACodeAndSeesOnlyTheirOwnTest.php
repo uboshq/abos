@@ -18,6 +18,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\PriceList;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\HasBranchCustomers;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
  */
 final class AWebBuyerLogsInWithACodeAndSeesOnlyTheirOwnTest extends TestCase
 {
+    use HasBranchCustomers;
     use RefreshDatabase;
 
     private Storefront $shop;
@@ -49,7 +51,7 @@ final class AWebBuyerLogsInWithACodeAndSeesOnlyTheirOwnTest extends TestCase
         $this->shop = Storefront::query()->create(['code' => 'WEBL', 'name_en' => 'Web Login', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
 
-        [$this->buyer, $this->other] = Customer::query()->where('branch_id', $branch->id)->where('is_active', true)->orderBy('id')->limit(2)->get()->all();
+        [$this->buyer, $this->other] = $this->branchCustomers((int) $branch->id, 2);
         $this->buyer->forceFill(['phone' => '01719000001'])->save();
         $this->other->forceFill(['phone' => '01719000002'])->save();
     }

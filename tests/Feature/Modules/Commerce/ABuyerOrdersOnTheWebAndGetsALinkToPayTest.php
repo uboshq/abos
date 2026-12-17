@@ -11,8 +11,6 @@ use App\Jobs\SendCompanyWebhook;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Models\Account;
-use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
@@ -29,6 +27,7 @@ use App\Modules\Sales\Support\SalesOrderStatus;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\HasABankLeaf;
 use Tests\TestCase;
 
 /**
@@ -39,6 +38,7 @@ use Tests\TestCase;
  */
 final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
 {
+    use HasABankLeaf;
     use RefreshDatabase;
 
     private const PHONE = '01999-123457';
@@ -76,8 +76,7 @@ final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
 
         // ⓘ নতুন ওয়েব ক্রেতার বাকির সীমা 0 — আগাম টাকার পথ লাগে, তাই একটা চালু গেটওয়ে (মালিকের ক, 17 Dec 2026)
-        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $bank = $this->aBankLeaf();
         $method = PaymentMethod::query()->create(['code' => 'WEBP2', 'name_en' => 'Web card', 'kind' => 'card', 'account_id' => $bank->id, 'is_active' => true]);
         PaymentGateway::query()->create(['gateway' => 'sslcommerz', 'payment_method_id' => $method->id,
             'credentials' => ['store_id' => 's', 'store_password' => 'p'], 'sandbox' => true, 'is_active' => true]);
