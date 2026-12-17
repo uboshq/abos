@@ -570,11 +570,4 @@ return [
     'rep_fault_codes' => 'Jobs by fault code (delivered)',
     'rep_fault_revenue' => 'Paid revenue',
     'rep_fault_hours' => 'Avg hours, in to out',
-    'collect_at_visit' => 'Bill and collect at the visit',
-    'collect_paid' => 'Amount taken (in full)',
-    'collect_method' => 'Paid by',
-    'collect_cash' => 'Cash (own till)',
-    'collect_reference' => 'Reference (MFS/card)',
-    'collect_hint' => 'Taking the full amount posts the bill and closes the job; for a discount or credit, bill at the counter.',
-    'collect_submit' => 'Paid — close the job',
 ];
