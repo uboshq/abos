@@ -26,11 +26,18 @@
                 <legend class="mb-1 font-semibold">{{ __('service::field.skills') }}</legend>
                 <div class="flex flex-wrap gap-x-4">
                     @foreach (Technician::SKILLS as $skill)
-                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
-                            <input type="checkbox" name="skills[]" value="{{ $skill }}" @checked(in_array($skill, $skills, true))
-                                   class="size-4 rounded-(--radius-field) border-(--color-border)">
-                            {{ __('service::field.skill_is.'.$skill) }}
-                        </label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                                <input type="checkbox" name="skills[]" value="{{ $skill }}" @checked(in_array($skill, $skills, true))
+                                       class="size-4 rounded-(--radius-field) border-(--color-border)">
+                                {{ __('service::field.skill_is.'.$skill) }}
+                            </label>
+                            {{-- ⭐ ফাঁক ৯৮ — সনদের শেষ দিন (খালি = মেয়াদ নেই) --}}
+                            <label class="flex items-center gap-1 text-xs text-(--color-ink-muted)" data-skill-until="{{ $skill }}">{{ __('service::field.skill_valid_until') }}
+                                <input type="date" name="skill_valid_until[{{ $skill }}]" value="{{ old('skill_valid_until.'.$skill, $technician->skillUntil($skill)?->format('Y-m-d')) }}"
+                                       class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                            </label>
+                        </div>
                     @endforeach
                 </div>
             </fieldset>

@@ -129,4 +129,6 @@ return [
     // ⭐ ৭১/৭৯ abos-64 রিভিউ
     'part_return_serial' => 'A numbered (serial) part goes back from the purchase return screen, where the piece is picked.',
     'part_return_draft_open' => 'A return for this part is still waiting to go — send or cancel it first.',
+    'claim_received_over' => 'What came in cannot be more than the claim.',
+    'claim_settled_needs_money' => 'Write how much came in before marking it received.',
 ];

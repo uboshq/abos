@@ -46,6 +46,24 @@ final class TheJobFindsItsTechnicianOnItsOwnTest extends TestCase
         $this->assertNull($this->drop()->technician_id);
     }
 
+    /** ⭐ ফাঁক ৯৮ — সনদের মেয়াদ গেলে সেই দক্ষতায় কাজ নিজে যায় না; মেয়াদ চললে যায়; ফর্মে মেয়াদ রাখা যায় */
+    public function test_an_expired_skill_certificate_does_not_count(): void
+    {
+        app(SettingsService::class)->set('service.auto_assign', true);
+        $expired = $this->tech(['phone']);
+        $expired->forceFill(['skill_valid_until' => ['phone' => now()->subDay()->toDateString()]])->save();
+        $this->assertFalse($expired->fresh()->skilledIn('phone'));
+        $this->assertNull($this->drop()->technician_id, '⛔ মেয়াদ যাওয়া সনদে কাজ নিজে গেল।');
+
+        $valid = $this->tech(['phone']);
+        $valid->forceFill(['skill_valid_until' => ['phone' => now()->addMonth()->toDateString()]])->save();
+        $this->assertSame($valid->id, (int) $this->drop()->technician_id);
+
+        $this->put(route('service.technician.update', ['technician' => $valid->id]), ['user_id' => $valid->user_id, 'skills' => ['phone', 'laptop'],
+            'skill_valid_until' => ['phone' => '2030-01-31', 'laptop' => ''], 'is_active' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(['phone' => '2030-01-31'], $valid->fresh()->skill_valid_until);
+    }
+
     public function test_the_skilled_one_with_less_work_gets_it(): void
     {
         app(SettingsService::class)->set('service.auto_assign', true);

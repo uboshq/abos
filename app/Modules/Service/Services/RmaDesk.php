@@ -51,6 +51,7 @@ final class RmaDesk
                 'courier' => $data['courier'] ?? null, 'tracking_no' => $data['tracking_no'] ?? null,
                 'expected_back_on' => $data['expected_back_on'] ?? null,
                 'claim_state' => $locked->claim_state ?? 'open',
+                'claim_opened_on' => $locked->claim_opened_on ?? Carbon::today(), // ⭐ ফাঁক ৯৬
             ]);
             $this->workflow->enter($locked, JobCard::SENT_TO_BRAND, __('service::message.rma_sent', ['case' => $case->case_no, 'to' => $case->sent_to_name]));
 
@@ -88,8 +89,15 @@ final class RmaDesk
     }
 
     /** ⓘ ব্র্যান্ডের কাছে দাবির টাকা আর নিষ্পত্তি — খাতায় বসে না (আজ), কেবল লেখা আর তালিকা */
-    public function claim(JobCard $job, ?string $amount, string $state, ?string $note): JobCard
+    public function claim(JobCard $job, ?string $amount, string $state, ?string $note, ?string $received = null): JobCard
     {
+        // ⭐ ফাঁক ৯৬ — যা এল তা দাবির বেশি নয়; "পাওয়া গেছে" মানে কিছু এসেছে
+        if ($received !== null && ($amount === null || bccomp($received, $amount, 4) > 0)) {
+            throw ValidationException::withMessages(['claim_received' => __('service::validation.claim_received_over')]);
+        }
+        if ($state === 'settled' && ($received === null || bccomp($received, '0', 4) <= 0)) {
+            throw ValidationException::withMessages(['claim_received' => __('service::validation.claim_settled_needs_money')]);
+        }
         if (! in_array($state, JobCard::CLAIM_STATES, true)) {
             throw ValidationException::withMessages(['claim_state' => __('service::validation.claim_state')]);
         }
@@ -98,7 +106,8 @@ final class RmaDesk
         }
 
         $job->fill([
-            'claim_amount' => $amount, 'claim_state' => $state, 'claim_note' => $note,
+            'claim_amount' => $amount, 'claim_state' => $state, 'claim_note' => $note, 'claim_received' => $received,
+            'claim_opened_on' => $job->claim_opened_on ?? Carbon::today(),
             'claim_settled_on' => $state === 'open' ? null : ($job->claim_settled_on ?? Carbon::today()),
         ])->save();
 
