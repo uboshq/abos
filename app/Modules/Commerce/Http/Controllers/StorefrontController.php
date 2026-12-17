@@ -362,16 +362,17 @@ final class StorefrontController extends Controller
         return redirect()->route('commerce.storefront.show', $shop->public_id);
     }
 
-    public function stopCart(Request $request, string $token): RedirectResponse
+    /** ⓘ ঠিকানার মান জায়গা ধরে আসে — {shop} আগে, তাই এখানেও (আগে $token-এ দোকানের id আসত, কার্ট কখনো মিলত না) */
+    public function stopCart(Request $request, string $shop, string $token): RedirectResponse
     {
-        $shop = $this->shop($request);
-        $cart = Cart::query()->where('token', $token)->where('storefront_id', $shop->id)->first();
+        $store = $this->shop($request);
+        $cart = Cart::query()->where('token', $token)->where('storefront_id', $store->id)->first();
 
         if ($cart !== null) {
             app(CartReminders::class)->stop($cart);
         }
 
-        return redirect()->route('commerce.storefront.show', $shop->public_id)->with('saved', __('commerce::cart.stopped'));
+        return redirect()->route('commerce.storefront.show', $store->public_id)->with('saved', __('commerce::cart.stopped'));
     }
 
     public function checkout(Request $request): RedirectResponse

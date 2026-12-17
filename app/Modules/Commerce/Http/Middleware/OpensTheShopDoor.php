@@ -38,7 +38,9 @@ final class OpensTheShopDoor
         $order = null;
         $token = $request->route('token');
 
-        if (is_string($token)) {
+        // ⛔ {token} মানে পেমেন্ট লিংক কেবল /pay/… ঠিকানায় (দোকান নেই); দোকানের ঠিকানার {token} — ফিড, শেয়ার করা পছন্দের তালিকা,
+        //    কার্ট-মনে-করানো বন্ধ — নিজের নিজের গোপন অংশ, যা নিয়ন্ত্রক নিজে মেলায় (আগে এগুলো অর্ডারে খুঁজে 404 দিত)
+        if (is_string($token) && $request->route('shop') === null) {
             abort_unless(preg_match('/^[A-Za-z0-9]{40}$/', $token) === 1, 404);
             $order = OnlineOrder::acrossAllCompanies()->where('pay_token', $token)->first();
             abort_if($order === null, 404);
