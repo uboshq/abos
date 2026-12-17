@@ -127,16 +127,15 @@
                         <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-bs-chg" type="text" inputmode="decimal" autocomplete="off" disabled placeholder="{{ __('sales::counter.bs_money_or_pct') }}" title="{{ __('sales::counter.bs_charge_soon') }}"></span><span class="pos-bs-gap" aria-hidden="true"></span></span>
                         <span class="pos-bs-v">—</span>
                     </div>
-                    @if ($roundingOn)
-                        <div class="pos-bs-row is-rnd">
-                            <label class="pos-bs-l" for="rounding">{{ __('sales::field.rounding') }}</label>
-                            <span class="pos-bs-c"><span class="pos-bs-in pos-bs-sel"><select x-model="roundingSign" aria-label="{{ __('sales::field.rounding') }}"><option value="+">+</option><option value="-">−</option></select></span><span class="pos-bs-in"><input id="rounding" type="number" step="0.01" min="0" x-model="roundingInput" inputmode="decimal" autocomplete="off" placeholder="0"></span></span>
-                            <span class="pos-bs-v" x-text="bsSigned(rounding)"></span>
+                    {{-- ⓘ নমুনার মতো ঘর সবসময় — রাউন্ডিং বন্ধ থাকলে ঘর নেভানো --}}
+                    <div class="pos-bs-row is-rnd">
+                        <label class="pos-bs-l" for="rounding">{{ __('sales::field.rounding') }}</label>
+                        <span class="pos-bs-c"><span class="pos-bs-in pos-bs-sel"><select x-model="roundingSign" aria-label="{{ __('sales::field.rounding') }}" @disabled(! $roundingOn)><option value="+">+</option><option value="-">−</option></select></span><span class="pos-bs-in"><input id="rounding" type="number" step="0.01" min="0" x-model="roundingInput" inputmode="decimal" autocomplete="off" placeholder="0" @disabled(! $roundingOn)></span></span>
+                        <span class="pos-bs-v" x-text="bsSigned(rounding)"></span>
+                        @if ($roundingOn)
                             <input type="hidden" name="rounding_amount" :value="roundingValue">
-                        </div>
-                    @else
-                        <div class="pos-bs-row is-rnd"><span class="pos-bs-l">{{ __('sales::field.rounding') }}</span><span class="pos-bs-c"></span><span class="pos-bs-v">—</span></div>
-                    @endif
+                        @endif
+                    </div>
                     <div class="pos-bs-row is-bundle" x-show="hasBundles" x-cloak>
                         <span class="pos-bs-l">{{ __('sales::counter.bs_bundle') }}</span>
                         <span class="pos-bs-c"><template x-for="b in bundleChoices" :key="b.id"><button type="button" class="pos-offer" :aria-pressed="isBundleOn(b) ? 'true' : 'false'" @click="toggleBundle(b)" x-text="bundleLabel(b)"></button></template></span>
@@ -170,7 +169,13 @@
 
                 {{-- ⓘ বদলের পুরনো ফোনের কার্ড এখানে আর নেই — বাঁয়ের নিজের কলামে (নমুনা s3, ১৮ ডিসেম্বর ২০২৬) --}}
                 {{-- ⓘ গিফট কার্ডের লাইন নেই — এখন টাকার ৭ম বোতাম "গিফট কার্ড", নিজের পপআপে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-tenders is-seven" role="group" aria-label="{{ __('sales::counter.tenders_how') }}">
+                {{-- ⭐ EMI বাছা থাকলে পট্টি — "ব্যাংক কিস্তি (EMI) · প্ল্যান · কার্ডে" আর হলুদ "EMI বাছা" (নমুনা v2 s1) --}}
+                <div class="pos-opt" x-show="emiChosen !== null" x-cloak data-pos-emi-strip>
+                    <x-ui.icon name="card" :size="18" />
+                    <span><b>{{ __('sales::counter.emi_strip') }}</b> · <span x-text="emiChosen ? emiChosen.label : ''"></span> · {{ __('sales::counter.emi_on_card') }}</span>
+                    <span class="pos-tag is-warn">{{ __('sales::counter.emi_picked') }}</span>
+                </div>
+                <div class="pos-tenders is-six is-v3" role="group" aria-label="{{ __('sales::counter.tenders_how') }}">
                     <button type="button" @click="openTender('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">
                         <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
                     </button>
@@ -197,10 +202,7 @@
                             :aria-disabled="hasEmi ? 'false' : 'true'" :title="hasEmi ? '' : @js(__('sales::counter.emi_none'))">
                         <x-ui.icon name="emi" :size="18" /> EMI
                     </button>
-                    {{-- ⭐ ৭ম বোতাম — গিফট কার্ড: কোড, ব্যালান্স, কত (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-                    <button type="button" data-pos-gift @click="openTender('gift')" :aria-pressed="giftCredit > 0 ? 'true' : 'false'">
-                        <x-ui.icon name="promotion" :size="18" /> <span class="pos-t2"><b>{{ __('sales::counter.tender_gift') }}</b><small x-show="giftCredit > 0" x-cloak x-text="'−৳' + money(giftCredit)"></small></span>
-                    </button>
+                    {{-- ⓘ গিফট কার্ড এখন বিলের হিসাবের বাক্সে (নমুনা v3) — টাকার বোতাম ছয়টা, তিন কলামে --}}
                 </div>
                 {{-- ⭐ EMI-র প্ল্যান — ব্যাংক × মেয়াদ; বিলের অঙ্ক প্ল্যানের ন্যূনতমের নিচে হলে প্ল্যানটা নিভে থাকে --}}
                 <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}" x-show="isGroup('emi')" x-cloak data-pos-emi-plans>
@@ -244,7 +246,8 @@
 
                 <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
                 {{-- ⓘ "দিতে হবে" আর সাশ্রয় এখন বিলের হিসাবের বাক্সে (নমুনা v3) --}}
-                <div class="pos-paid">
+                {{-- ⓘ নমুনা v3-এ "গ্রাহক দিলেন" ঘর নেই — নগদের পপআপ টাকা বসায়; ঘরটা লুকানো, তবু জমা যায় --}}
+                <div class="pos-paid" hidden>
                     <label for="paid">{{ __('sales::counter.paid') }}</label>
                     <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"
                            @keydown.enter.prevent="pay()" class="tabular-nums">
@@ -253,12 +256,6 @@
                     </p>
                 </div>
 
-                {{-- ⭐ EMI বাছা থাকলে পট্টি — "ব্যাংক কিস্তি (EMI) · প্ল্যান · কার্ডে" আর হলুদ "EMI বাছা" (নমুনা v2 s1) --}}
-                <div class="pos-opt" x-show="emiChosen !== null" x-cloak data-pos-emi-strip>
-                    <x-ui.icon name="card" :size="18" />
-                    <span><b>{{ __('sales::counter.emi_strip') }}</b> · <span x-text="emiChosen ? emiChosen.label : ''"></span> · {{ __('sales::counter.emi_on_card') }}</span>
-                    <span class="pos-tag is-warn">{{ __('sales::counter.emi_picked') }}</span>
-                </div>
                 {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, তার নিচে করযোগ্য মূল্য আর ভ্যাট (মালিকের অ্যাপোলো তালিকার ১১; [[BillSplit]]) --}}
                 <div class="pos-split tabular-nums" x-show="splitGroups.length > 0" x-cloak data-pos-split>
                     <template x-for="g in splitGroups" :key="g.name">
@@ -299,7 +296,6 @@
                 {{-- ⭐ রসিদের কথা — প্রতিটা IMEI/সিরিয়াল আর ওয়ারেন্টির শেষ তারিখ ছাপা হয় (কেবল নম্বর-রাখা পণ্য থাকলে) --}}
                 <p class="pos-note" x-show="hasTracked && mode !== 'swap'" x-cloak><x-ui.icon name="verified" :size="18" /><span>{{ __('sales::counter.receipt_note') }}</span></p>
                 {{-- ⭐ MFS-এর সবুজ নোট — কেবল যখন কোনো পদ্ধতিতে ব্যাংকের বাংলা QR রাখা (s10/s14 সেই পথেই চলে) --}}
-                <p class="pos-note is-g" x-show="hasQr && mode === 'sale'" x-cloak data-pos-mfs-note><x-ui.icon name="scan" :size="18" /><span>{!! __('sales::counter.mfs_note') !!}</span></p>
 
                 {{-- ⭐ বদল — ক্যাশিয়ারের সীমা (হলুদ) আর কী ছাপা হবে (নীল), নমুনা s3 --}}
                 <p class="pos-note is-a pos-swapn" x-show="mode === 'swap'" x-cloak>
@@ -387,5 +383,4 @@
                     </div>
                 @endif
                 @include('sales::pos.partials.counter-pops')
-                <p class="pos-today tabular-nums">{{ __('sales::counter.today') }}: ৳{{ Money::format($todaysTotal) }}</p>
             </section>

@@ -662,7 +662,6 @@
                 <button type="button" class="pos-kb" @click="focusDiscount()" :disabled="lines.length === 0">{{ __('sales::counter.k_discount') }}<kbd>F4</kbd></button>
             @endif
             <button type="button" class="pos-kb" @click="$press($refs.hold)" :disabled="lines.length === 0">{{ __('sales::counter.k_hold') }}<kbd>F5</kbd></button>
-            <button type="button" class="pos-kb" x-show="features.to_counter" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
             <button type="button" class="pos-kb" @click="toggleHeld()">
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
@@ -723,6 +722,8 @@
                 <button type="button" class="pos-kb" @click="toggleMore()" aria-haspopup="menu" :aria-expanded="moreOpen ? 'true' : 'false'"
                         title="{{ __('sales::counter.k_more_hint') }}">{{ __('sales::counter.k_more') }} ▾<kbd>…</kbd></button>
                 <span class="pos-moremenu" role="menu" aria-label="{{ __('sales::counter.k_more') }}" x-show="moreOpen" x-cloak @click="moreOpen = false">
+                    {{-- ⓘ "কাউন্টারে পাঠান" নমুনার চাবির সারিতে নেই — এখানে, Alt+Q আগের মতো --}}
+                    <button type="button" role="menuitem" x-show="features.to_counter && mode === 'sale'" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
                     <button type="button" role="menuitem" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
                     <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
                     <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
