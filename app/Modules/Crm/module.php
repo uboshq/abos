@@ -46,6 +46,8 @@ return [
                 'permission' => 'crm.desk.manage'],
             ['label' => 'crm::landing.title', 'icon' => 'documents', 'route' => 'crm.landing.index',
                 'permission' => 'crm.campaign.view'],
+            ['label' => 'crm::object.title', 'icon' => 'documents', 'route' => 'crm.object.index',
+                'permission' => 'crm.object.view'],
             ['label' => 'crm::workflow.title', 'icon' => 'reports', 'route' => 'crm.workflow.index',
                 'permission' => 'crm.workflow.view'],
             ['label' => 'crm::social.title', 'icon' => 'messaging', 'route' => 'crm.social.index',
@@ -123,6 +125,11 @@ return [
         /* ইভেন্ট: দেখা আর দরজায় কোড; বানানো, বন্ধ, না-আসা লেখা আলাদা চাবিতে */
         /* ফেসবুক পেজের পোস্ট: দেখা; লেখা-জমা-বাতিল আলাদা চাবিতে; পেজের টোকেন জোড়া আরেক চাবিতে (পোস্টের অনুমোদন সইয়ে) */
         /* নিয়ম: দেখা আর চলার খাতা; বানানো, বদল, চালু/বন্ধ আলাদা চাবিতে */
+        /* নিজের ধরনের রেকর্ড: নিজের দায়িত্বেরটা দেখা; সবারটা, লেখা-বদল, আর ধরন-ঘর বানানো আলাদা চাবিতে */
+        'crm.object.view',
+        'crm.object.all',
+        'crm.object.write',
+        'crm.object.design',
         'crm.workflow.view',
         'crm.workflow.manage',
         /* নিয়মে SMS-এর কাজ রাখা — আলাদা চাবিতে, কারণ নিয়ম নিজে নিজে গ্রাহককে লেখে */

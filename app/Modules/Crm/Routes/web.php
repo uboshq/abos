@@ -14,6 +14,7 @@ use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
+use App\Modules\Crm\Http\Controllers\CustomObjectController;
 use App\Modules\Crm\Http\Controllers\SocialPostController;
 use App\Modules\Crm\Http\Controllers\WorkflowController;
 use App\Modules\Crm\Http\Controllers\LandingPublicController;
@@ -146,6 +147,16 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/landing-pages', [LandingPageController::class, 'index'])->name('landing.index');
     Route::post('/landing-pages', [LandingPageController::class, 'store'])->name('landing.store');
     Route::post('/landing-pages/{page}/close', [LandingPageController::class, 'close'])->whereNumber('page')->name('landing.close');
+
+    /* ⭐ নিজের ধরনের রেকর্ড ([[CustomObjectController]]) */
+    Route::get('/objects', [CustomObjectController::class, 'index'])->name('object.index');
+    Route::post('/objects', [CustomObjectController::class, 'define'])->name('object.define');
+    Route::get('/objects/{object}', [CustomObjectController::class, 'show'])->whereNumber('object')->name('object.show');
+    Route::post('/objects/{object}/fields', [CustomObjectController::class, 'addField'])->whereNumber('object')->name('object.field.add');
+    Route::post('/objects/{object}/fields/{field}/retire', [CustomObjectController::class, 'retireField'])->whereNumber(['object', 'field'])->name('object.field.retire');
+    Route::post('/objects/{object}/records', [CustomObjectController::class, 'store'])->whereNumber('object')->name('object.store');
+    Route::get('/objects/{object}/records/{record}', [CustomObjectController::class, 'edit'])->whereNumber(['object', 'record'])->name('object.edit');
+    Route::post('/objects/{object}/records/{record}', [CustomObjectController::class, 'update'])->whereNumber(['object', 'record'])->name('object.update');
 
     /* ⭐ নিয়মের ছক — যখন → যদি → তাহলে ([[WorkflowController]]) */
     Route::get('/rules', [WorkflowController::class, 'index'])->name('workflow.index');
