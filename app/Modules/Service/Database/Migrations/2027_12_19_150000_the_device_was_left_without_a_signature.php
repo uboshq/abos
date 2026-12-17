@@ -15,6 +15,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('svc_job_cards', 'intake_signature')) {
+            return; // ⓘ আবার চালালে ভাঙে না
+        }
         Schema::table('svc_job_cards', function (Blueprint $table) {
             $table->longText('intake_signature')->nullable();
             $table->string('intake_signer', 120)->nullable();
@@ -23,6 +26,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('svc_job_cards', 'intake_signature')) {
+            return;
+        }
         Schema::table('svc_job_cards', function (Blueprint $table) {
             $table->dropColumn(['intake_signature', 'intake_signer']);
         });

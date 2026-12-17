@@ -15,6 +15,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('svc_job_cards', 'consent_reminded_at')) {
+            return; // ⓘ আবার চালালে ভাঙে না
+        }
         Schema::table('svc_job_cards', function (Blueprint $table) {
             $table->timestamp('consent_reminded_at')->nullable();
         });
@@ -22,6 +25,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('svc_job_cards', 'consent_reminded_at')) {
+            return;
+        }
         Schema::table('svc_job_cards', function (Blueprint $table) {
             $table->dropColumn('consent_reminded_at');
         });
