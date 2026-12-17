@@ -359,7 +359,7 @@ final class StorefrontController extends Controller
             $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
 
             if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
-                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state];
+                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state, 'flash' => $line->flash];
             }
         }
 

@@ -21,5 +21,6 @@ return [
     'payments' => 'অনলাইন টাকা',
     'shipments' => 'কুরিয়ারের পার্সেল',
     'returns' => 'অনলাইন ফেরত',
+    'flash_sales' => 'ফ্ল্যাশ সেল',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

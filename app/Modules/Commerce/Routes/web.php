@@ -8,6 +8,7 @@ use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
+use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
@@ -79,6 +80,14 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
 
     // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA); বদলের চাবি `commerce.return.manage` কন্ট্রোলারে
     Route::get('/returns', [ReturnController::class, 'index'])->name('return.index');
+    // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল; চাবি কন্ট্রোলারে
+    Route::get('/flash-sales', [FlashSaleController::class, 'index'])->name('flash.index');
+    Route::get('/flash-sales/create', [FlashSaleController::class, 'create'])->name('flash.create');
+    Route::post('/flash-sales', [FlashSaleController::class, 'store'])->name('flash.store');
+    Route::get('/flash-sales/{flashSale}/edit', [FlashSaleController::class, 'edit'])->name('flash.edit');
+    Route::put('/flash-sales/{flashSale}', [FlashSaleController::class, 'update'])->name('flash.update');
+    Route::post('/flash-sales/{flashSale}/submit', [FlashSaleController::class, 'submit'])->name('flash.submit');
+    Route::post('/flash-sales/{flashSale}/stop', [FlashSaleController::class, 'stop'])->name('flash.stop');
     // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন; চাবি কন্ট্রোলারে
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
     Route::post('/subscriptions/{subscription}/{action}', [SubscriptionController::class, 'act'])->whereIn('action', ['pause', 'resume', 'cancel'])

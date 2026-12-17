@@ -85,6 +85,8 @@ final class OnlineOrders
         $products = Product::query()->whereIn('id', array_keys($lines))->get()->keyBy('id');
         $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
         $soLines = [];
+        // ⭐ D5চ — ফ্ল্যাশ সেলের দামে যাওয়া সারি: অর্ডার বসার লেনদেনে একক গোনা ([[FlashSales::claim()]])
+        $flashClaims = [];
 
         foreach ($lines as $productId => $qty) {
             $product = $products->get($productId);
@@ -99,6 +101,10 @@ final class OnlineOrders
             }
 
             $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price];
+
+            if ($line->flash !== null) {
+                $flashClaims[] = [(int) $line->flash->id, $qty];
+            }
         }
 
         // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
@@ -119,7 +125,7 @@ final class OnlineOrders
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
         $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone) {
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
@@ -136,7 +142,7 @@ final class OnlineOrders
 
             [$score, $reasons] = $this->risk($data, (string) $order->total, (int) $data['customer_id']);
 
-            return OnlineOrder::query()->create([
+            $online = OnlineOrder::query()->create([
                 'company_id' => CompanyContext::id(),
                 'storefront_id' => $shop->id,
                 'sales_order_id' => $order->id,
@@ -162,6 +168,13 @@ final class OnlineOrders
                 'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
                 'created_by' => auth()->id(),
             ]);
+
+            // ⛔ সেল শেষ বা একক ফুরোলে পুরো অর্ডার ফেরে — ক্রেতা পাতা আবার খুলে নতুন দাম দেখেন
+            foreach ($flashClaims as [$flashLineId, $flashQty]) {
+                app(FlashSales::class)->claim($flashLineId, (int) $data['customer_id'], (string) $flashQty, (int) $online->id);
+            }
+
+            return $online;
         });
 
         // ⓘ webhook-এ খবর — চিঠি পাঠানো লেনদেন শেষ হলে, সারি ফিরলে চিঠিও যায় না ([[Webhooks::tell()]])
@@ -197,6 +210,9 @@ final class OnlineOrders
             $this->orders->cancel($fresh->salesOrder()->firstOrFail(), $reason);
 
             $fresh->update(['status' => OnlineOrderStatus::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
+
+            // ⭐ D5চ — ফ্ল্যাশ সেলের একক ফেরত
+            app(FlashSales::class)->release((int) $fresh->id);
 
             $this->hooks->tell($fresh, 'order.cancelled');
 

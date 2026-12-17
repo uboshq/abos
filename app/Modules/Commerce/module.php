@@ -63,6 +63,8 @@ return [
             // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA)
             ['label' => 'commerce::menu.returns', 'icon' => 'receipt', 'route' => 'commerce.return.index', 'permission' => 'commerce.view'],
             // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন (নিয়মিত অর্ডার)
+            // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল
+            ['label' => 'commerce::menu.flash_sales', 'icon' => 'star', 'route' => 'commerce.flash.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
@@ -118,6 +120,8 @@ return [
      */
     'approvals' => [
         'refund' => 'commerce::payment.refund_approval',
+        // ⭐ D5চ — ফ্ল্যাশ সেল একটা ছাড়: মালিকের নিয়মে সই (ছক বন্ধ থাকলে সরাসরি চালু)
+        'flash_sale' => 'commerce::flash.approval',
     ],
 
     'moves_money' => ['refund'],
@@ -131,7 +135,10 @@ return [
     ],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Commerce\Listeners\ApplyTheSignedRefund::class],
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\Commerce\Listeners\ApplyTheSignedRefund::class,
+            \App\Modules\Commerce\Listeners\ApplyTheSignedFlashSale::class,
+        ],
     ],
 
     'permissions' => [
@@ -150,6 +157,8 @@ return [
         'commerce.shipment.manage',
         // ⓘ অনলাইন ফেরত চাওয়া (ক্রেতার হয়ে), মানা/ফেরানো, মাল নেওয়া (D5ক)
         'commerce.return.manage',
+        // ⓘ ফ্ল্যাশ সেল বানানো, সইয়ে পাঠানো, থামানো (D5চ) — ছাড়, তাই আলাদা
+        'commerce.flash.manage',
     ],
 
     /*
@@ -157,7 +166,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 

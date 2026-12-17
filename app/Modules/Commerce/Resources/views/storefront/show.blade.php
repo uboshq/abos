@@ -29,6 +29,10 @@
                                 <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}</p>
                                 <p class="text-sm tabular-nums text-(--color-ink-muted)">
                                     {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+                                    {{-- ⭐ D5চ — ফ্ল্যাশ সেল: কখন শেষ, কতটা বাকি (দাম সার্ভারের তাকে) --}}
+                                    @if ($line['flash'] ?? null)
+                                        · <span class="font-medium text-(--color-badge-danger-ink)">{{ __('commerce::flash.badge', ['until' => $line['flash']->sale?->ends_at?->format('d M H:i')]) }}@if ($line['flash']->left() !== null) · {{ __('commerce::flash.left', ['n' => (float) $line['flash']->left()]) }}@endif</span>
+                                    @endif
                                     @if ($line['state']->value === 'low')
                                         · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
                                     @elseif (! $buyable)
