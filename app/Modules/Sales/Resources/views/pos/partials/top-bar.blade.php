@@ -34,7 +34,7 @@
         <span class="pos-top-yb">
             {{-- ⭐ ডাক্তারের নাম হলুদ ঘরে, বিক্রয়কর্মীর আগে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
             {{-- ⭐ ডাক্তার — চাপলে গ্রাহকের মতো পপআপ: খোঁজা, বাছা, নতুন যোগ; বিলে নাম + পদবি (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-            <label x-show="features.doctor" x-cloak data-pos-rx-doctor><small>{{ __('sales::counter.rx_doctor') }}</small>
+            <label x-show="rxShown" x-cloak data-pos-rx-doctor><small>{{ __('sales::counter.rx_doctor') }}</small>
                 <button type="button" class="pos-top-ybbtn" @click="openDoctor()" :title="rxDoctor" x-text="doctorShown" data-pos-doctor-open></button>
                 <input type="hidden" name="rx[doctor]" form="pos-billform" :value="rxDoctor">
                 <input type="hidden" name="rx[doctor_id]" form="pos-billform" :value="rxDoctorId">

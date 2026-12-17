@@ -184,18 +184,18 @@
             </label>
                 {{-- ⭐ প্রেসক্রিপশনের ছবি — বারকোডের লাইনের পাশেই "P" (মালিক, ১৮ ডিসেম্বর ২০২৬: "বারবার বলছি") --}}
                 {{-- ⓘ কেবল চিহ্ন — মাউস রাখলে "প্রেসক্রিপশনের ছবি তুলুন" (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-                <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''" x-show="features.doctor" x-cloak :title="rxPhotoLabel" data-pos-rx-photo>
+                <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''" x-show="rxShown" x-cloak :title="rxPhotoLabel" data-pos-rx-photo>
                     <input type="file" name="rx_photo" accept="image/*,application/pdf" capture="environment" class="sr-only" @change="rxPicked($event)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr-only" x-text="rxPhotoLabel"></span>
                 </label>
                 {{-- ⭐ রোগীর নাম — প্রেসক্রিপশনের ছবি না থাকলে এখানে লিখবেন (মালিক, ১৭ ডিসেম্বর); গ্রাহক আর রোগী আলাদা হতে পারেন --}}
-                <label class="pos-rxname" x-show="features.doctor" x-cloak data-pos-rx-patient>
+                <label class="pos-rxname" x-show="rxShown" x-cloak data-pos-rx-patient>
                     <span class="sr-only">{{ __('sales::counter.rx_patient') }}</span>
                     <input type="text" name="rx[patient]" form="pos-billform" x-model="rxPatient" maxlength="120" autocomplete="off"
                            placeholder="{{ __('sales::counter.rx_patient_ph') }}">
                 </label>
                 {{-- ⭐ বারকোডের ডানে, নমুনার মতো (অ্যাপোলো): জেনেরিক (Alt+G) · ABV — আজ এই কাউন্টারে গড় বিল · সব মুছুন (Esc-এর একই কাজ) --}}
-                <button type="button" class="pos-scanbtn is-gen" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
+                <button type="button" class="pos-scanbtn is-gen" x-show="genericShown" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
                 {{-- ⚠️ এক লাইনের @php(…) নয় — পরের @php…@endphp ব্লকের সাথে মিশে $pieceBook গিলে ফেলেছিল (ডেমোতে ৫০০, ১৮ ডিসেম্বর ২০২৬) --}}
                 @php
                     $abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null;
@@ -235,7 +235,7 @@
                     </button>
                     <span class="pos-tools">
                         {{-- ⭐ জেনেরিক — একই জেনেরিকের কম দামের ব্র্যান্ড আগে (ফার্মেসি; Alt+G) --}}
-                        <button type="button" class="pos-fbtn" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-generic>
+                        <button type="button" class="pos-fbtn" x-show="genericShown" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-generic>
                             {{ __('sales::counter.generic_btn') }} <span x-show="genericOn" x-text="genericOf"></span><kbd>Alt+G</kbd>
                         </button>
                         <button type="button" class="pos-fbtn" aria-haspopup="dialog" :aria-expanded="filterOpen ? 'true' : 'false'" @click="filterOpen = ! filterOpen">

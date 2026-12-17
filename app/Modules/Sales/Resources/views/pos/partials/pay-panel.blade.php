@@ -275,7 +275,7 @@
                 </div>
 
                 {{-- ⭐ ওষুধের বিল — ডাক্তার হলুদ ঘরে, রোগী টপ বারে গ্রাহকের পাশে, প্রেসক্রিপশনের ছবি বারকোডের পাশে (মালিক, ১৮ ডিসেম্বর ২০২৬); এখানে কেবল আবার কেনার SMS --}}
-                <div class="pos-rxbox" x-show="features.doctor && features.refill" x-cloak data-pos-rx>
+                <div class="pos-rxbox" x-show="refillShown" x-cloak data-pos-rx>
                 {{-- ⭐ আবার কেনার SMS — কত দিন পরে (ফাঁকা = পাঠাবে না); নম্বর ফাঁকা হলে গ্রাহকের নিজের --}}
                     <div class="pos-cbrow" x-show="features.refill" x-cloak data-pos-refill>
                         <input type="number" name="refill[days]" min="1" max="180" step="1" inputmode="numeric" placeholder="{{ __('sales::counter.refill_days') }}" aria-label="{{ __('sales::counter.refill_days') }}">

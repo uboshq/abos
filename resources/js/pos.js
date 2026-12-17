@@ -2491,6 +2491,17 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return String(rx.doctor || '').trim() !== '' || !! rx.photo || String(this.rxPatient || '').trim() !== '';
         },
 
+        // ⭐ ডাক্তার/প্রেসক্রিপশন/রোগী কেবল বিক্রিতে — বদল আর পুরনো কেনায় ওষুধের ঘর লাগে না (মালিক, ১৯ ডিসেম্বর ২০২৬)
+        get rxShown() {
+            return !! this.features.doctor && this.mode === 'sale';
+        },
+        get genericShown() {
+            return !! this.features.generic && this.mode === 'sale';
+        },
+        // ⭐ আবার কেনার SMS — বিলে পণ্য উঠলে তবেই; খালি কাউন্টার নমুনা v3-এর মতো
+        get refillShown() {
+            return !! this.features.doctor && !! this.features.refill && this.mode === 'sale' && this.lines.length > 0;
+        },
         get rxNeeded() {
             return !! this.features.batch_guard && this.lines.some((l) => l.rx) && ! this.rxGiven;
         },
