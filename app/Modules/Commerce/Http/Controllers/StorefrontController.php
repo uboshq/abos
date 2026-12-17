@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Contracts\ConsentRecorder;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\Cart;
 use App\Modules\Commerce\Models\DeliveryZone;
@@ -42,6 +43,7 @@ use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Services\Wishlists;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -218,6 +220,25 @@ final class StorefrontController extends Controller
             'questions' => app(Questions::class)->shown($store, (int) $page->product_id),
             'waiting' => app(Questions::class)->waiting($store, $buyer, (int) $page->product_id),
             'buyer' => $buyer,
+        ]);
+    }
+
+    /**
+     * ⭐ E10 — পিকআপের পাতা: এই দোকানের শাখা (ঠিকানা, ফোন শাখার নিজের ঘর থেকে), খোলার সময়, ম্যাপের লিংক;
+     * নিচে একই কোম্পানির অন্য চালু দোকান (প্রতিটার পিকআপ তার নিজের শাখায় — এক শাখার ক্রেতা অন্য শাখায় আলাদা)।
+     */
+    public function pickups(Request $request): View
+    {
+        $store = $this->shop($request);
+        $branch = fn (?int $id) => $id === null ? null : Branch::query()->withoutGlobalScopes()->where('company_id', $store->company_id)->find($id);
+
+        $others = Storefront::query()->where('status', StorefrontStatus::LIVE)->whereKeyNot($store->id)->orderBy('code')->limit(50)->get()
+            ->map(fn (Storefront $s) => ['shop' => $s, 'branch' => $branch($s->branch_id)]);
+
+        return view('commerce::storefront.pickups', [
+            'shop' => $store,
+            'branch' => $branch($store->branch_id),
+            'others' => $others,
         ]);
     }
 

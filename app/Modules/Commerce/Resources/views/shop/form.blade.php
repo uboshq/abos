@@ -123,6 +123,16 @@
                                  :selected="old('cart_coupon', $shop->cart_coupon)" placeholder="—" :hint="__('commerce::shop.hint.cart_coupon')" />
                 </div>
                 @include('commerce::shop.partials.gift')
+
+                {{-- ⭐ E10 — পিকআপের পাতা: খোলার সময়, কথা, ম্যাপের স্থানাঙ্ক (ঠিকানা আর ফোন শাখার নিজের ঘর থেকে) --}}
+                <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <x-ui.field name="pickup_hours" :label="__('commerce::shop.field.pickup_hours')" maxlength="120" :value="old('pickup_hours', $shop->pickup_hours)"
+                                :hint="__('commerce::shop.hint.pickup_hours')" />
+                    <x-ui.field name="pickup_note" :label="__('commerce::shop.field.pickup_note')" maxlength="300" :value="old('pickup_note', $shop->pickup_note)" />
+                    <x-ui.field name="pickup_lat" type="number" step="0.0000001" :label="__('commerce::shop.field.pickup_lat')" :value="old('pickup_lat', $shop->pickup_lat)" />
+                    <x-ui.field name="pickup_lng" type="number" step="0.0000001" :label="__('commerce::shop.field.pickup_lng')" :value="old('pickup_lng', $shop->pickup_lng)"
+                                :hint="__('commerce::shop.hint.pickup_map')" />
+                </div>
             </section>
 
             @if ($canManage)

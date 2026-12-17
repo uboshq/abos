@@ -189,6 +189,8 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
         ->middleware('throttle:300,1')->name('storefront.image');
     // ⭐ E1 — পণ্যের নিজের পাতা (পুরনো ঠিকানা হলে 301) আর sitemap.xml
     Route::get('/store/{shop}/p/{slug}', [StorefrontController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.product');
+    // ⭐ E10 — পিকআপের জায়গা আর কোম্পানির অন্য দোকান
+    Route::get('/store/{shop}/pickup-points', [StorefrontController::class, 'pickups'])->name('storefront.pickups');
     Route::get('/store/{shop}/sitemap.xml', [ProductFeedController::class, 'sitemap'])->middleware('throttle:30,1')->name('storefront.sitemap');
     // ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ; নিজের কেনা পণ্যের রিভিউ লেখা
     Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');

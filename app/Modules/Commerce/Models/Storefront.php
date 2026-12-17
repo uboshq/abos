@@ -63,6 +63,7 @@ class Storefront extends Model
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
         'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order',
         'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes', 'cart_steps', 'cart_coupon', 'gift_wrap_product_id',
+        'pickup_hours', 'pickup_note', 'pickup_lat', 'pickup_lng',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
     ];
 
@@ -108,6 +109,8 @@ class Storefront extends Model
             'slot_capacity' => 'integer',
             'slot_lead_minutes' => 'integer',
             'cart_steps' => 'array',
+            'pickup_lat' => 'decimal:7',
+            'pickup_lng' => 'decimal:7',
             'referral_on' => 'boolean',
             'referral_reward' => 'decimal:4',
             'referral_percent' => 'decimal:2',
@@ -143,6 +146,16 @@ class Storefront extends Model
     public function cartSteps(): array
     {
         return array_values(array_filter(array_map('intval', (array) ($this->cart_steps ?? [])), fn (int $h) => $h >= 1));
+    }
+
+    /** ⭐ E10 — পিকআপের জায়গার ম্যাপ-লিংক (দুই স্থানাঙ্কই থাকলে); কেবল লিংক — পাতায় বাইরের কিছু চলে না (CSP) */
+    public function mapLink(): ?string
+    {
+        if ($this->pickup_lat === null || $this->pickup_lng === null) {
+            return null;
+        }
+
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(((float) $this->pickup_lat).','.((float) $this->pickup_lng));
     }
 
     /** ⓘ পর্দার ভাষায় নাম; বাংলা না থাকলে ইংরেজি। */

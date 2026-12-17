@@ -290,6 +290,11 @@ final class ShopController implements HasMiddleware
             'cart_steps' => ['nullable', 'string', 'max:60'],
             'cart_coupon' => ['nullable', 'string', 'max:40'],
             // ⭐ E7 — মোড়কের পণ্য: এই দোকানে প্রকাশিত পণ্যই ([[GiftOptions]]); নতুন দোকানে এখনো কিছু নয়
+            // ⭐ E10 — পিকআপের বাড়তি কথা (ঠিকানা আর ফোন শাখার নিজের ঘরে)
+            'pickup_hours' => ['nullable', 'string', 'max:120'],
+            'pickup_note' => ['nullable', 'string', 'max:300'],
+            'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
+            'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
         ]);
 

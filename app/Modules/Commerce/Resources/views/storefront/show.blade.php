@@ -167,6 +167,10 @@
                             {{ __('commerce::checkout.fulfilment.'.$way) }}
                         </label>
                     @endforeach
+                    {{-- ⭐ E10 — কোথায় তুলবেন --}}
+                    @if (in_array('pickup', $fulfilments, true))
+                        <a href="{{ route('commerce.storefront.pickups', $shop->public_id) }}" class="text-xs underline">{{ __('commerce::pickup.where') }}</a>
+                    @endif
                 </fieldset>
                 <fieldset class="space-y-1">
                     <legend class="text-sm font-medium">{{ __('commerce::checkout.pay_how') }}</legend>
