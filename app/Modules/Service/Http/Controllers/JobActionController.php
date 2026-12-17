@@ -29,6 +29,7 @@ class JobActionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
             new Middleware('can:service.job.bill', only: ['goodwill']), // ⭐ ফাঁক ১৪৩
+            new Middleware('can:update,job', only: ['ber']), // ⭐ ফাঁক ১৫১
             new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote']),
@@ -300,6 +301,25 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->helperClock($job, $helper, $data['run'] === 'start');
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
+    }
+
+    /** ⭐ ফাঁক ১৫১ — মেরামত হয় না এমন যন্ত্রের কারণ আর আনুমানিক দাম (চিঠির জন্য); কেবল "সারানো গেল না" কাজে */
+    public function ber(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'ber_reason' => ['required', \Illuminate\Validation\Rule::in(JobCard::BER_REASONS)],
+            'ber_value' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'ber_note' => ['nullable', 'string', 'max:255'],
+        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data): void {
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->outcome !== JobCard::UNREPAIRABLE) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['ber_reason' => __('service::validation.ber_not_unrepairable')]);
+            }
+            $locked->forceFill(['ber_reason' => $data['ber_reason'], 'ber_value' => $data['ber_value'] ?? null, 'ber_note' => $data['ber_note'] ?? null])->save();
+        });
+
+        return $this->back($request, $job, __('service::message.ber_saved'));
     }
 
     /** ⭐ ফাঁক ১৪৩ — বিনা টাকার গুডউইল মেরামত চাওয়া, সইয়ে যায় ([[\App\Modules\Service\Services\Goodwill::ask()]]) */

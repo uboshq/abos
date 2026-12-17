@@ -306,6 +306,21 @@
     </section>
 
     {{-- ⭐ ফাঁক ১১১ — বাইরের মেরামতকারীর কাছে পাঠানো; খরচ কাজের লাভে --}}
+    {{-- ⭐ ফাঁক ১৫১ — মেরামত হয় না এমন যন্ত্র: কারণ আর আনুমানিক দাম, চিঠির জন্য --}}
+    @if ($job->outcome === \App\Modules\Service\Models\JobCard::UNREPAIRABLE && auth()->user()?->can('update', $job))
+        <section data-boxed data-ber class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.ber_letter') }}</h2>
+            <form method="POST" action="{{ route('service.job.ber', ['job' => $job->id]) }}" class="grid gap-3 sm:grid-cols-4">
+                @csrf
+                <x-ui.select name="ber_reason" :label="__('service::field.ber_reason')" required placeholder="—" :selected="old('ber_reason', $job->ber_reason)"
+                             :options="collect(\App\Modules\Service\Models\JobCard::BER_REASONS)->mapWithKeys(fn ($r) => [$r => __('service::field.ber_reason_is.'.$r)])->all()" />
+                <x-ui.field name="ber_value" type="number" numeric :label="__('service::field.ber_value')" :value="old('ber_value', $job->ber_value)" />
+                <x-ui.field name="ber_note" :label="__('service::field.note')" :value="old('ber_note', $job->ber_note)" maxlength="255" />
+                <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.ber_save') }}</x-ui.button></div>
+            </form>
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ১৪৩ — বিনা টাকার গুডউইল মেরামত: কারণ লিখে চাওয়া → সই → কাজ বিনা টাকার --}}
     @php($goodwill = \App\Modules\Service\Models\GoodwillRequest::query()->where('job_card_id', $job->id)->latest('id')->first())
     @if ($goodwill !== null || ($job->isChargeable() && $job->sales_invoice_id === null && $job->isOpen() && auth()->user()?->can('service.job.bill')))
