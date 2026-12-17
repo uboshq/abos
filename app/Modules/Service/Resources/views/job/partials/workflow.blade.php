@@ -63,6 +63,8 @@
                         </fieldset>
                     @endif
                     <div class="sm:col-span-2"><x-ui.field name="note" :label="__('service::field.note')" /></div>
+                    {{-- ⭐ ফাঁক ১২ — টীকা গ্রাহকের অবস্থা-পাতায় (ডিফল্ট না) --}}
+                    <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="for_customer" value="1" class="size-4" data-note-for-customer> {{ __('service::field.note_for_customer') }}</label>
                     <div><x-ui.button type="submit" tone="primary">{{ __('service::field.move_to') }}</x-ui.button></div>
                 </form>
             @elseif ($job->status === JobCard::READY)
@@ -140,7 +142,7 @@
             @foreach ($job->events as $event)
                 <li>{{ $event->happened_at->format('d/m H:i') }} — {{ __('service::field.state_is.'.$event->to_state) }}
                     @if ($event->minutes_in_stage !== null) <span class="text-(--color-text-muted)">({{ __('service::field.minutes', ['m' => $event->minutes_in_stage]) }})</span> @endif
-                    · {{ $event->user?->name ?? '—' }} @if ($event->note) — {{ $event->note }} @endif</li>
+                    · {{ $event->user?->name ?? '—' }} @if ($event->note) — {{ $event->note }} @endif @if ($event->for_customer)<x-ui.badge tone="info">{{ __('service::field.shown_to_customer') }}</x-ui.badge>@endif</li>
             @endforeach
         </ol>
     </section>

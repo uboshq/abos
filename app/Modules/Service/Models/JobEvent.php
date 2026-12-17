@@ -20,11 +20,11 @@ class JobEvent extends Model
 
     protected $table = 'svc_job_events';
 
-    protected $fillable = ['company_id', 'job_card_id', 'from_state', 'to_state', 'note', 'minutes_in_stage', 'technician_id', 'user_id', 'happened_at'];
+    protected $fillable = ['company_id', 'job_card_id', 'from_state', 'to_state', 'note', 'minutes_in_stage', 'technician_id', 'user_id', 'happened_at', 'for_customer'];
 
     protected function casts(): array
     {
-        return ['happened_at' => 'datetime'];
+        return ['happened_at' => 'datetime', 'for_customer' => 'boolean'];
     }
 
     public function user(): BelongsTo
