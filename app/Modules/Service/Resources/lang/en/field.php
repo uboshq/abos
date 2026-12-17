@@ -969,4 +969,6 @@ return [
     'price_old' => 'Before',
     'price_new' => 'After',
     'price_changed_by' => 'Who',
+    'daily_target' => 'Daily target (jobs ready)',
+    'tech_targets' => 'Today: target and done',
 ];

@@ -969,4 +969,6 @@ return [
     'price_old' => 'আগে',
     'price_new' => 'পরে',
     'price_changed_by' => 'কে',
+    'daily_target' => 'দিনের লক্ষ্য (কয়টা কাজ প্রস্তুত)',
+    'tech_targets' => 'আজ: লক্ষ্য আর অর্জন',
 ];

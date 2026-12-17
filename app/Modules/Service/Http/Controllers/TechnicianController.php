@@ -123,6 +123,7 @@ class TechnicianController extends Controller implements HasMiddleware
             'is_active' => ['nullable', 'boolean'],
             'off_until' => ['nullable', 'date'], // ⭐ ফাঁক ৬০
             'grade' => ['nullable', Rule::in(Technician::GRADES)], // ⭐ ফাঁক ১২২
+            'daily_target' => ['nullable', 'integer', 'min:1', 'max:200'], // ⭐ ফাঁক ১৫২
             // ⭐ ফাঁক ৯৮ — দক্ষতার সনদের শেষ দিন
             'skill_valid_until' => ['nullable', 'array'],
             'skill_valid_until.*' => ['nullable', 'date_format:Y-m-d'],

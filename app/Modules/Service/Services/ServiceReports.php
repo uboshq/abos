@@ -607,6 +607,27 @@ final class ServiceReports
         ];
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৫২ — দিনের লক্ষ্য আর অর্জন: সেদিন কোন টেকনিশিয়ানের হাতে কয়টা কাজ "প্রস্তুত" ধাপে গেল
+     *   ([[JobEvent]]-এর ধাপ বদল; এক কাজ দুবার প্রস্তুত হলে একবারই)। ⓘ লক্ষ্য দেওয়া সক্রিয় টেকনিশিয়ান, দেখা শাখার।
+     *
+     * @return Collection<int, array{technician: string, target: int, done: int, percent: int}>
+     */
+    public function targets(Carbon $day): Collection
+    {
+        $done = JobEvent::query()->where('to_state', JobCard::READY)->whereNotNull('technician_id')
+            ->whereBetween('happened_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
+            ->whereIn('job_card_id', $this->jobs()->select('svc_job_cards.id'))
+            ->get(['job_card_id', 'technician_id'])->unique('job_card_id')->countBy('technician_id');
+
+        return ViewedBranch::narrow(Technician::query(), 'svc_technicians.branch_id')->with('user')
+            ->where('is_active', true)->whereNotNull('daily_target')->where('daily_target', '>', 0)->get()
+            ->map(fn (Technician $t) => [
+                'technician' => $t->name(), 'target' => (int) $t->daily_target, 'done' => $n = (int) ($done[$t->id] ?? 0),
+                'percent' => (int) min(999, round($n * 100 / max(1, (int) $t->daily_target))),
+            ])->sortBy('percent')->values();
+    }
+
     private function jobs(): Builder
     {
         return ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id');
