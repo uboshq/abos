@@ -60,6 +60,15 @@
                         </label>
                     @endforeach
                 </fieldset>
+                <fieldset class="space-y-1">
+                    <legend class="text-sm font-medium">{{ __('commerce::checkout.pay_how') }}</legend>
+                    @foreach ($payModes as $mode)
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="radio" name="pay_mode" value="{{ $mode }}" class="size-4" @checked(old('pay_mode', $payModes[0]) === $mode)>
+                            {{ __('commerce::checkout.pay_mode.'.$mode) }}
+                        </label>
+                    @endforeach
+                </fieldset>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" maxlength="500" autocomplete="street-address" />
                     <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" maxlength="120" />

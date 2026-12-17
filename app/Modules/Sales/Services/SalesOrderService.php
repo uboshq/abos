@@ -643,7 +643,7 @@ final class SalesOrderService
         // ⓘ আদেশটা নিজেকে গোনে না — "জমা" আদেশ এখন সীমা আটকায় ([[CreditExposure::forOrderUnderCheck()]])
         // ⓘ জমায় সিদ্ধান্তটা সাক্ষ্যে বসে ([[CreditDecision]], ধাপ `sales_order`) — DO-র যাচাইয়ের একই নিয়মে
         $paper = $refuse ? CreditPaper::of('sales_order', $order) : null;
-        $result = $this->credit->isOn()
+        $result = $this->limitIsChecked()
             ? CreditExposure::forOrderUnderCheck((int) $order->id, fn () => $this->credit->check($customer, (string) $order->total, null, $paper))
             : ['fits' => true, 'short' => '0.0000'];
 
@@ -702,12 +702,44 @@ final class SalesOrderService
         return $this->markApproved($order);
     }
 
+    /** ⓘ [[paidAhead()]]-এর ভিতরে আছি কি না */
+    private static bool $paidAhead = false;
+
+    /**
+     * ⭐ আগাম টাকার অনলাইন অর্ডার — আদেশে বাকির সীমা দেখা হয় না (মালিক চূড়ান্ত ক, 17 Dec 2026, CO মারফত; কমার্সের সেটিং
+     * `commerce.online_credit_rule` = prepaid_free, ডিফল্ট)। ⓘ কারণ: টাকা মাল ছাড়ার আগেই আসে, তাই বাকি তৈরি হয় না;
+     * কমার্স টাকা না এলে অর্ডার তৈরি বা হাতে দেওয়া আটকায় ([[OnlineOrders::move()]])। ⛔ চালান/বিলের দেয়াল
+     * ([[CreditExposure::assertRoom()]]) বদলায়নি — টাকা না এলে সেখানে আগের মতোই থামে। ডাকে কেবল [[OnlineOrders::place()]]।
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function paidAhead(callable $work): mixed
+    {
+        $before = self::$paidAhead;
+        self::$paidAhead = true;
+
+        try {
+            return $work();
+        } finally {
+            self::$paidAhead = $before;
+        }
+    }
+
+    /** ⓘ আদেশে সীমা দেখা হবে কি না — কোম্পানির সুইচ চালু, আর আগাম টাকার অনলাইন অর্ডার নয় ([[paidAhead()]]) */
+    private function limitIsChecked(): bool
+    {
+        return $this->credit->isOn() && ! self::$paidAhead;
+    }
+
     /**
      * ⛔ পুরনো পথের দেয়াল (ফাঁক ২৮) — জমার হুবহু: সুইচ বন্ধে কিছু নয়, চলতি অস্থায়ী সীমা গোনা ([[CreditExposure::check()]]), আর একই কথা।
      */
     private function refuseOverTheLimit(SalesOrder $order, Customer $customer, ?CreditPaper $paper, bool $early = false): void
     {
-        if (! $this->credit->isOn()) {
+        if (! $this->limitIsChecked()) {
             return;
         }
 
@@ -1233,7 +1265,7 @@ final class SalesOrderService
         $short = null;
 
         // ⓘ দুই পথেই — পুরনো নিশ্চিতও সীমা পার হলে থামে (ফাঁক ২৮)
-        if ($order->customer !== null && $this->credit->isOn()) {
+        if ($order->customer !== null && $this->limitIsChecked()) {
             $result = CreditExposure::forOrderUnderCheck((int) $order->id, fn () => $this->credit->check($order->customer, (string) $order->total));
             // ⛔ ফাঁক ২৮ — জমা ফিরবে, তাই সারাংশেও "থামবে", জমার হুবহু কথায় ([[overTheLimit()]])
             if (! $result['fits']) {

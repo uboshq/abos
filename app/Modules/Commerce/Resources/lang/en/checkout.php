@@ -34,7 +34,13 @@ return [
     'pay_at_shop' => 'Pay when you pick it up.',
     'keep_link' => 'Keep this page link — the order status shows here.',
     'refuse' => [
+        'cod_not_allowed' => 'Cash on delivery is not available for this order — please pay online now, or contact the shop.',
         'phone' => 'Enter a valid mobile number.',
         'inactive' => 'Orders cannot be taken on this number — please contact the shop.',
+    ],
+    'pay_how' => 'How will you pay',
+    'pay_mode' => [
+        'prepaid' => 'Pay online now',
+        'cod' => 'Pay on delivery (cash on delivery)',
     ],
 ];

@@ -39,6 +39,7 @@ return [
     ],
 
     'field' => [
+        'pay_mode' => 'How it is paid',
         'no' => 'Order',
         'date' => 'Date',
         'shop' => 'Shop',
@@ -94,6 +95,7 @@ return [
     ],
 
     'refuse' => [
+        'not_paid_yet' => 'Not paid yet — a paid-ahead order cannot be readied or handed over before the money arrives',
         'no_lines' => 'Give at least one product and quantity.',
         'no_address' => 'Home delivery needs an address and phone.',
         'no_pickup_branch' => 'Choose the branch that hands it over.',
@@ -102,5 +104,9 @@ return [
         'no_single_warehouse' => 'No single shop warehouse has all the goods. Split the order.',
         'not_open' => 'This order is no longer open.',
         'wrong_step' => 'The order is not at this step — reopen the page.',
+    ],
+    'pay_mode' => [
+        'prepaid' => 'Paid ahead (online)',
+        'cod' => 'Cash on delivery',
     ],
 ];

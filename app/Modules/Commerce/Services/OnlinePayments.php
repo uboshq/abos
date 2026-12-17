@@ -42,6 +42,9 @@ final class OnlinePayments
     /** ⓘ ঠিকানায় চেষ্টার নম্বরের জায়গা — রুটের আকারে মেলে, তাই route() দিয়ে বানানো যায়; [[start()]] আসল নম্বর বসায় */
     public const TRAN_SLOT = 'C000000ZZZZZZZZZZZZZZ';
 
+    /** ⓘ যে গেটওয়েগুলোর চালক আছে ([[driver()]]) */
+    public const DRIVERS = ['sslcommerz', 'bkash'];
+
     public function __construct(
         private readonly VoucherService $vouchers,
         private readonly ModuleRegistry $modules,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
@@ -40,11 +41,12 @@ final class OnlineOrders
         private readonly StockService $stock,
         private readonly SalesOrderService $orders,
         private readonly Webhooks $hooks,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
      * @param  array{customer_id: int, fulfilment: string, channel?: string, ship_name?: ?string, ship_phone?: ?string,
-     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string}  $data
+     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string, pay_mode?: string}  $data
      * @param  list<array{product_id: int, qty: string}>  $lines
      */
     public function place(Storefront $shop, array $data, array $lines): OnlineOrder
@@ -85,7 +87,9 @@ final class OnlineOrders
 
         $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse) {
+        $payMode = ($data['pay_mode'] ?? OnlineOrder::COD) === OnlineOrder::PREPAID ? OnlineOrder::PREPAID : OnlineOrder::COD;
+
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
@@ -95,7 +99,10 @@ final class OnlineOrders
             ], $soLines);
 
             // ⓘ মাল ধরা পড়ে; কোম্পানিতে সইয়ের নিয়ম চালু থাকলে এটা সইয়ের জন্য জমা হয় — দুটোই বিক্রয়ের নিজের নিয়ম
-            $order = $this->orders->confirm($order);
+            // ⓘ বাকির সীমা কোম্পানির বেছে নেওয়া নিয়মে ([[limitSkipped()]]) — আগাম টাকায় ডিফল্টে দেখা হয় না
+            $order = $this->limitSkipped($payMode)
+                ? SalesOrderService::paidAhead(fn () => $this->orders->confirm($order))
+                : $this->orders->confirm($order);
 
             [$score, $reasons] = $this->risk($data, (string) $order->total, (int) $data['customer_id']);
 
@@ -119,6 +126,7 @@ final class OnlineOrders
                 // ⓘ পেমেন্ট লিংকের গোপন অংশ — ক্রেতা এই ঠিকানায় অর্ডার আর বাকি অঙ্ক দেখেন ([[PayLinkController]])
                 'pay_token' => Str::random(40),
                 'payment_state' => 'unpaid',
+                'pay_mode' => $payMode,
                 'created_by' => auth()->id(),
             ]);
         });
@@ -203,6 +211,25 @@ final class OnlineOrders
         return route('commerce.pay.show', $order->pay_token);
     }
 
+    /** ⓘ কোম্পানির বেছে নেওয়া নিয়ম */
+    public const CREDIT_RULES = ['prepaid_free', 'always', 'never'];
+
+    /**
+     * ⭐ অনলাইন অর্ডারে বাকির সীমা (মালিক চূড়ান্ত করেছেন ক, 17 Dec 2026, CO মারফত):
+     *    ক prepaid_free (ডিফল্ট) — আগাম টাকায় দেখা হয় না, ক্যাশ অন ডেলিভারিতে হয়; খ always — দুটোতেই হয়;
+     *    গ never — কোনোটাতেই হয় না। ⓘ কোম্পানির নিজের সীমার সুইচ বন্ধ থাকলে এমনিতেই দেখা হয় না।
+     */
+    private function limitSkipped(string $payMode): bool
+    {
+        $rule = (string) $this->settings->get('commerce.online_credit_rule', 'prepaid_free');
+
+        return match ($rule) {
+            'always' => false,
+            'never' => true,
+            default => $payMode === OnlineOrder::PREPAID,
+        };
+    }
+
     /** @param array<string, mixed> $extra */
     private function move(OnlineOrder $order, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
     {
@@ -211,6 +238,11 @@ final class OnlineOrders
 
             if ($fresh->status !== $from) {
                 throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
+            }
+
+            // ⛔ আগাম টাকার অর্ডার টাকা না এলে তৈরি বা হাতে দেওয়া হয় না — সীমা না দেখার শর্ত এটাই ([[SalesOrderService::paidAhead()]])
+            if ($fresh->pay_mode === OnlineOrder::PREPAID && $fresh->payment_state !== 'paid') {
+                throw ValidationException::withMessages(['status' => __('commerce::order.refuse.not_paid_yet')]);
             }
 
             $fresh->update(['status' => $to] + $extra);

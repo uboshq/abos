@@ -27,6 +27,7 @@ final class Webhooks
             'fulfilment' => $order->fulfilment->value,
             'channel' => $order->channel,
             'payment_state' => $order->payment_state,
+            'pay_mode' => $order->pay_mode,
             'sales_order' => $order->salesOrder?->document_no,
             'total' => $order->salesOrder === null ? null : (string) $order->salesOrder->total,
             'customer' => $order->customer?->code,

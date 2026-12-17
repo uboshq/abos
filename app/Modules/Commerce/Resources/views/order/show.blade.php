@@ -116,7 +116,7 @@
                 {{-- ⓘ পেমেন্ট লিংক — ক্রেতাকে SMS বা চ্যাটে পাঠানোর ঠিকানা; টাকা নেওয়ার পথ D3-এ এখানেই বসবে --}}
                 @if ($order->status->isOpen())
                     <div class="space-y-1 border-t border-(--color-border) pt-3">
-                        <p class="text-(--color-ink-muted)">{{ __('commerce::order.pay_link') }} · {{ __('commerce::order.payment_state.'.$order->payment_state) }}</p>
+                        <p class="text-(--color-ink-muted)">{{ __('commerce::order.pay_link') }} · {{ __('commerce::order.payment_state.'.$order->payment_state) }} · {{ __('commerce::order.pay_mode.'.($order->pay_mode ?? 'cod')) }}</p>
                         @if ($payLink)
                             <input type="text" readonly value="{{ $payLink }}" aria-label="{{ __('commerce::order.pay_link') }}"
                                    class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2 py-1 font-mono text-xs">

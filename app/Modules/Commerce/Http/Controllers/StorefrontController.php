@@ -20,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -46,7 +47,17 @@ final class StorefrontController extends Controller
             'shop' => $shop,
             'lines' => $this->onSale($shop),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
+            // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
+            'payModes' => $this->payModes(),
         ]);
+    }
+
+    /** @return list<string> */
+    private function payModes(): array
+    {
+        $online = PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->exists();
+
+        return $online ? [OnlineOrder::PREPAID, OnlineOrder::COD] : [OnlineOrder::COD];
     }
 
     public function checkout(Request $request): RedirectResponse
@@ -65,6 +76,7 @@ final class StorefrontController extends Controller
             'ship_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
             'ship_area' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
+            'pay_mode' => ['nullable', Rule::in($this->payModes())],
             'qty' => ['required', 'array', 'max:50'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
@@ -76,7 +88,27 @@ final class StorefrontController extends Controller
         }
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
-        $order = DB::transaction(function () use ($shop, $data, $lines) {
+        try {
+            $order = $this->placeFor($shop, $data, $lines);
+        } catch (ValidationException $e) {
+            // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
+            if (array_key_exists('customer_id', $e->errors())) {
+                throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_not_allowed')]);
+            }
+
+            throw $e;
+        }
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<array{product_id: int, qty: string}>  $lines
+     */
+    private function placeFor(Storefront $shop, array $data, array $lines): OnlineOrder
+    {
+        return DB::transaction(function () use ($shop, $data, $lines) {
             $buyer = $this->buyers->forPhone($shop, $data['name'], $data['phone']);
 
             return $this->orders->place($shop, [
@@ -90,10 +122,9 @@ final class StorefrontController extends Controller
                 // ⓘ ওয়েবে দোকান থেকে নেওয়া মানে দোকানের নিজের শাখায়
                 'pickup_branch_id' => $data['fulfilment'] === Fulfilment::PICKUP->value ? (int) $shop->branch_id : null,
                 'note' => $data['note'] ?? null,
+                'pay_mode' => $data['pay_mode'] ?? OnlineOrder::COD,
             ], $lines);
         });
-
-        return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
     }
 
     public function pay(Request $request): View

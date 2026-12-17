@@ -11,7 +11,10 @@ use App\Jobs\SendCompanyWebhook;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -19,6 +22,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use App\Modules\Sales\Support\SalesOrderStatus;
@@ -70,6 +74,13 @@ final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'bn', 'currency' => 'BDT', 'show_sold_out' => true]);
         $this->shop->warehouses()->create(['company_id' => $this->company->id, 'warehouse_id' => $this->warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
+
+        // ⓘ নতুন ওয়েব ক্রেতার বাকির সীমা 0 — আগাম টাকার পথ লাগে, তাই একটা চালু গেটওয়ে (মালিকের ক, 17 Dec 2026)
+        $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
+        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        $method = PaymentMethod::query()->create(['code' => 'WEBP2', 'name_en' => 'Web card', 'kind' => 'card', 'account_id' => $bank->id, 'is_active' => true]);
+        PaymentGateway::query()->create(['gateway' => 'sslcommerz', 'payment_method_id' => $method->id,
+            'credentials' => ['store_id' => 's', 'store_password' => 'p'], 'sandbox' => true, 'is_active' => true]);
     }
 
     public function test_a_guest_checks_out_on_one_page_and_lands_on_the_link_to_pay(): void
@@ -86,7 +97,7 @@ final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('Premium Tea 250gm')->assertSee('170.00');
 
         $response = $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
-            'name' => 'Karim Web', 'phone' => self::PHONE, 'fulfilment' => 'delivery',
+            'name' => 'Karim Web', 'phone' => self::PHONE, 'fulfilment' => 'delivery', 'pay_mode' => 'prepaid',
             'ship_address' => 'House 9, Road 4', 'ship_area' => 'Mymensingh', 'qty' => [$this->tea->id => '2'],
         ])->assertSessionHasNoErrors();
 
@@ -109,7 +120,7 @@ final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
 
         // ⓘ একই ফোন (অন্যভাবে লেখা) আবার — একই গ্রাহক, নতুন নয়
         $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
-            'name' => 'Karim', 'phone' => '+8801999123457', 'fulfilment' => 'pickup', 'qty' => [$this->tea->id => '1'],
+            'name' => 'Karim', 'phone' => '+8801999123457', 'fulfilment' => 'pickup', 'pay_mode' => 'prepaid', 'qty' => [$this->tea->id => '1'],
         ])->assertSessionHasNoErrors();
         $this->assertSame($customers + 1, Customer::query()->count(), 'একই ফোনে দ্বিতীয় গ্রাহক তৈরি হলো');
         $this->assertSame($this->branch->id, (int) OnlineOrder::query()->latest('id')->value('pickup_branch_id'));
@@ -151,7 +162,7 @@ final class ABuyerOrdersOnTheWebAndGetsALinkToPayTest extends TestCase
     public function test_staff_see_the_link_on_the_order_and_can_make_one_for_an_old_order(): void
     {
         $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
-            'name' => 'Old', 'phone' => self::PHONE, 'fulfilment' => 'pickup', 'qty' => [$this->tea->id => '1'],
+            'name' => 'Old', 'phone' => self::PHONE, 'fulfilment' => 'pickup', 'pay_mode' => 'prepaid', 'qty' => [$this->tea->id => '1'],
         ])->assertSessionHasNoErrors();
         $order = OnlineOrder::query()->latest('id')->firstOrFail();
         $order->forceFill(['pay_token' => null])->save();

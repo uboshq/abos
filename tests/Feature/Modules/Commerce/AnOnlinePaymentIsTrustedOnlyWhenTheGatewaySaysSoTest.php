@@ -216,7 +216,7 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
     private function order(): OnlineOrder
     {
         $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
-            'name' => 'Payer', 'phone' => '01999-555777', 'fulfilment' => 'pickup', 'qty' => [$this->tea->id => '2'],
+            'name' => 'Payer', 'phone' => '01999-555777', 'fulfilment' => 'pickup', 'pay_mode' => 'prepaid', 'qty' => [$this->tea->id => '2'],
         ])->assertSessionHasNoErrors();
 
         return OnlineOrder::query()->with('salesOrder')->latest('id')->firstOrFail();

@@ -87,6 +87,7 @@ final class OrderController implements HasMiddleware
             'ship_area' => ['nullable', 'string', 'max:120'],
             'pickup_branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'note' => ['nullable', 'string', 'max:500'],
+            'pay_mode' => ['nullable', Rule::in([OnlineOrder::PREPAID, OnlineOrder::COD])],
             'lines' => ['required', 'array', 'max:50'],
             'lines.*.product_id' => ['nullable', 'integer'],
             'lines.*.qty' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -198,6 +199,7 @@ final class OrderController implements HasMiddleware
                 ->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
             'customers' => Customer::query()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
             'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
+            'payModes' => [OnlineOrder::COD => __('commerce::order.pay_mode.cod'), OnlineOrder::PREPAID => __('commerce::order.pay_mode.prepaid')],
             'fulfilments' => collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all(),
         ]);
     }

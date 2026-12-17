@@ -80,6 +80,20 @@ return [
             'default' => config('abos.edition') !== 'managio',
             'group' => 'screens',
         ],
+        /*
+         * ⭐ অনলাইন অর্ডারে বাকির সীমা — মালিক চূড়ান্ত করেছেন ক (17 Dec 2026, CO মারফত): আগাম টাকায় দেখা হয় না,
+         *    ক্যাশ অন ডেলিভারিতে হয়। খ = সবসময়, গ = কখনো না ([[OnlineOrders::limitSkipped()]])। ⛔ সীমা ঢিলা করে, তাই কেবল সুপার অ্যাডমিন।
+         */
+        [
+            'key' => 'commerce.online_credit_rule',
+            'super_admin_only' => true,
+            'label' => 'commerce::settings.online_credit_rule',
+            'type' => 'select',
+            'options' => ['prepaid_free', 'always', 'never'],
+            'option_label' => 'commerce::settings.credit_rule.',
+            'default' => 'prepaid_free',
+            'group' => 'limits',
+        ],
     ],
 
     'permissions' => [
