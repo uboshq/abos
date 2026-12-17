@@ -112,4 +112,20 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
         Route::delete('/items/{item}', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'removeItem'])->whereNumber('item')->name('item.remove');
         Route::post('/items/{item}/availability', [\App\Modules\Restaurant\Http\Controllers\MenuCardController::class, 'availability'])->whereNumber('item')->name('item.availability');
     });
+
+    // ⭐ অর্ডার আর সার্ভিস (মালিক, ১৭ ডিসেম্বর ২০২৬; [[RestaurantOrders]])
+    Route::prefix('orders')->name('order.')->group(function () {
+        Route::get('/', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'store'])->name('store');
+        Route::get('/{order}', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'show'])->whereNumber('order')->name('show');
+        Route::post('/{order}/lines', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'addLine'])->whereNumber('order')->name('line.add');
+        Route::post('/lines/{line}/void', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'voidLine'])->whereNumber('line')->name('line.void');
+        Route::post('/{order}/fire', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'fire'])->whereNumber('order')->name('fire');
+        Route::post('/{order}/move', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'move'])->whereNumber('order')->name('move');
+        Route::post('/{order}/bill', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'bill'])->whereNumber('order')->name('bill');
+        Route::post('/{order}/cancel', [\App\Modules\Restaurant\Http\Controllers\OrderController::class, 'cancel'])->whereNumber('order')->name('cancel');
+    });
+
+    Route::get('/service', [\App\Modules\Restaurant\Http\Controllers\ServiceController::class, 'index'])->name('service.index');
+    Route::post('/service/tickets/{ticket}/served', [\App\Modules\Restaurant\Http\Controllers\ServiceController::class, 'served'])->whereNumber('ticket')->name('service.served');
 });
