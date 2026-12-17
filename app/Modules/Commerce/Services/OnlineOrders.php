@@ -150,6 +150,10 @@ final class OnlineOrders
                 'warehouse_id' => $warehouse->id,
                 'fulfilment' => $fulfilment,
                 'channel' => ($data['channel'] ?? 'manual') === 'web' ? 'web' : 'manual',
+                // ⭐ D6গ — কোথা থেকে এল (কেবল চেনা নাম) আর বিজ্ঞাপনের ক্লিকের চিহ্ন
+                'source' => in_array($data['source'] ?? null, ['facebook', 'instagram', 'tiktok', 'google', 'other'], true) ? $data['source'] : null,
+                'click_ids' => is_array($data['click_ids'] ?? null) && $data['click_ids'] !== []
+                    ? array_map(fn ($v) => mb_substr((string) $v, 0, 250), array_intersect_key($data['click_ids'], ['fbc' => 1, 'ttclid' => 1])) : null,
                 'status' => OnlineOrderStatus::PLACED,
                 'ship_name' => $data['ship_name'] ?? null,
                 'ship_phone' => isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : null,

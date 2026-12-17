@@ -157,6 +157,37 @@
                 @endif
             </section>
 
+            {{-- ⭐ D6গ — Facebook/Instagram আর TikTok: অর্ডারের খবর সার্ভার থেকে (চাবি কখনো ফেরত দেখানো নয়) --}}
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::social.title') }}</h2>
+                <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::social.note') }}</p>
+                <div class="grid gap-4 md:grid-cols-2">
+                    @foreach (['meta', 'tiktok'] as $kind)
+                        @php($row = $socials->get($kind))
+                        <form method="POST" action="{{ route('commerce.shop.social', [$shop, $kind]) }}" class="space-y-2 rounded-(--radius-field) border border-(--color-border) p-3">
+                            @csrf
+                            <h3 class="text-sm font-semibold">{{ __('commerce::social.kind.'.$kind) }}</h3>
+                            <x-ui.field name="pixel_id" :label="__('commerce::social.pixel_id')" :value="$row?->pixel_id" maxlength="40" :disabled="! $canManage" />
+                            <x-ui.field name="access_token" type="password" :label="__('commerce::social.token')" :hint="$row ? __('commerce::social.token_kept') : null" maxlength="1000" autocomplete="off" :disabled="! $canManage" />
+                            <x-ui.field name="test_code" :label="__('commerce::social.test_code')" :value="$row?->test_code" maxlength="40" :disabled="! $canManage" />
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="is_active" value="1" @checked($row?->is_active ?? true) @disabled(! $canManage)>
+                                <span>{{ __('commerce::social.active') }}</span>
+                            </label>
+                            @if ($row)
+                                <p class="text-xs text-(--color-ink-muted)">
+                                    {{ __('commerce::social.last_sent') }}: {{ $row->last_sent_at?->format('d M Y H:i') ?? '—' }}
+                                    @if ($row->last_error) · <span class="text-(--color-badge-danger-ink)">{{ $row->last_error }}</span>@endif
+                                </p>
+                            @endif
+                            @if ($canManage)
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::social.save') }}</x-ui.button>
+                            @endif
+                        </form>
+                    @endforeach
+                </div>
+            </section>
+
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.section.status') }} · {{ __('commerce::shop.status.'.$status) }}</h2>
                 @if ($status !== 'live' && $missing !== [])

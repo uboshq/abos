@@ -90,7 +90,7 @@
                     <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.customer') }}</dt>
                     <dd class="col-span-2">{{ $order->customer?->code }} · {{ $order->customer?->name_en }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.channel') }}</dt>
-                    <dd class="col-span-2">{{ __('commerce::order.channel.'.$order->channel) }}</dd>
+                    <dd class="col-span-2">{{ __('commerce::order.channel.'.$order->channel) }}@if ($order->source) · {{ __('commerce::social.source.'.$order->source) }}@endif</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.warehouse') }}</dt>
                     <dd class="col-span-2">{{ $order->warehouse?->code }} · {{ $order->warehouse?->name_en }}</dd>
                     @if ($order->fulfilment->needsAddress())

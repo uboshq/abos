@@ -46,7 +46,7 @@ class OnlineOrder extends Model
     public const ON_ACCOUNT = 'account';
 
     protected $fillable = [
-        'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'status',
+        'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'source', 'click_ids', 'status',
         'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'zone_id', 'delivery_charge', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
         'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'pay_mode', 'buyer_ref', 'created_by',
     ];
@@ -61,6 +61,8 @@ class OnlineOrder extends Model
             'status' => OnlineOrderStatus::class,
             'risk_score' => 'integer',
             'risk_reasons' => 'array',
+            // ⭐ D6গ — বিজ্ঞাপনের ক্লিকের চিহ্ন
+            'click_ids' => 'array',
             'ready_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'cancelled_at' => 'datetime',

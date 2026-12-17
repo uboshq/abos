@@ -121,6 +121,36 @@ final class ShopController implements HasMiddleware
         return back()->with('saved', __('commerce::shop.now_closed', ['name' => $shop->name()]));
     }
 
+    /**
+     * ⭐ D6গ — Meta (Facebook + Instagram) বা TikTok সংযোগ: পিক্সেল আইডি, সার্ভারের চাবি (ফাঁকা রাখলে আগেরটাই), পরীক্ষার কোড, চালু/বন্ধ।
+     * ⛔ চাবি কেবল encrypted ঘরে; পাতায় ফেরত দেখানো হয় না।
+     */
+    public function saveSocial(Request $request, Storefront $shop, string $kind): RedirectResponse
+    {
+        abort_unless(in_array($kind, \App\Modules\Commerce\Models\SocialChannel::KINDS, true), 404);
+        $row = \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->where('kind', $kind)->first();
+
+        $data = $request->validate([
+            'pixel_id' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'access_token' => [$row === null ? 'required' : 'nullable', 'string', 'max:1000'],
+            'test_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+        ]);
+
+        $fill = ['pixel_id' => $data['pixel_id'], 'test_code' => $data['test_code'] ?? null, 'is_active' => $request->boolean('is_active')];
+
+        if (filled($data['access_token'] ?? null)) {
+            $fill['access_token'] = trim((string) $data['access_token']);
+        }
+
+        if ($row === null) {
+            \App\Modules\Commerce\Models\SocialChannel::query()->create([...$fill, 'company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'kind' => $kind]);
+        } else {
+            $row->fill($fill)->save();
+        }
+
+        return back()->with('saved', __('commerce::social.saved'));
+    }
+
     /** ⭐ D6খ — ফিডের নতুন চাবি; আগের ঠিকানা সঙ্গে সঙ্গে বন্ধ */
     public function feedToken(Storefront $shop): RedirectResponse
     {
@@ -143,6 +173,8 @@ final class ShopController implements HasMiddleware
                 ->when($shop->branch_id, fn ($q, $branch) => $q->where(fn ($w) => $w->whereNull('branch_id')->orWhere('branch_id', $branch)))
                 ->whereNotIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
+            // ⭐ D6গ — Meta/TikTok সংযোগ (চাবি কখনো পাতায় নয়)
+            'socials' => $shop->exists ? \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->get()->keyBy('kind') : collect(),
             'warehouseNames' => Warehouse::query()->whereIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
         ]);

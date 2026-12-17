@@ -24,6 +24,7 @@ use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
 use App\Modules\Commerce\Services\WebBuyers;
@@ -66,6 +67,8 @@ final class StorefrontController extends Controller
         $trade = $this->tradeBuyers->isTrade($shop, $buyer);
         // ⭐ D5ছ — ?ref=… সেশনে মনে রাখা ([[Referrals::remember()]])
         app(Referrals::class)->remember($request, $shop);
+        // ⭐ D6গ — utm_source / fbclid / ttclid
+        app(SocialEvents::class)->remember($request, $shop);
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
@@ -225,6 +228,8 @@ final class StorefrontController extends Controller
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
         try {
+            // ⭐ D6গ — কোথা থেকে এল (পাতা খোলার সময় মনে রাখা)
+            $data['_source'] = app(SocialEvents::class)->remembered($request, $shop);
             $order = $this->placeFor($shop, $data, $lines, $buyer, $trade, app(Referrals::class)->rememberedFor($request, $shop));
         } catch (ValidationException $e) {
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
@@ -241,6 +246,8 @@ final class StorefrontController extends Controller
         }
 
         $carts->converted($shop, (string) $data['phone']);
+        // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
+        app(SocialEvents::class)->purchase($order);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
     }
@@ -268,6 +275,8 @@ final class StorefrontController extends Controller
                 'note' => $data['note'] ?? null,
                 'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
                 'buyer_ref' => $data['buyer_ref'] ?? null,
+                'source' => $data['_source']['source'] ?? null,
+                'click_ids' => $data['_source']['clicks'] ?? [],
             ], $lines);
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
