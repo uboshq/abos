@@ -637,7 +637,8 @@ class PosController extends Controller implements HasMiddleware
             throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_off')]);
         }
 
-        if (SalesInvoice::query()->where('manual_no', $no)->exists()) {
+        // ⓘ মোছা বিলও গোনা — ইউনিক ইনডেক্স মোছা সারিও ধরে; না গুনলে ভুলের বার্তার বদলে ৫০০ (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
+        if (SalesInvoice::query()->withTrashed()->where('manual_no', $no)->exists()) {
             throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $no])]);
         }
 

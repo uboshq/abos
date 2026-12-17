@@ -432,7 +432,8 @@ final class PosService
             if ($fresh) {
                 // ⛔ বসানো অফার, কুপন আর পয়েন্ট আগে ফেরে — নাহলে মোছা বিলের নামে বাজেট, কুপনের ব্যবহার আর পয়েন্ট আটকে থাকত
                 app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
-                $invoice->forceFill(['idempotency_key' => null])->save();
+                // ⓘ হাতের নম্বরও — নাহলে ক্যাশিয়ার একই হাতের বিল আবার তুলতে গেলে "আগেই তোলা" বলত (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
+                $invoice->forceFill(['idempotency_key' => null, 'manual_no' => null])->save();
                 $invoice->delete();
             }
 
