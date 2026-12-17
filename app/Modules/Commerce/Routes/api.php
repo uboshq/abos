@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Commerce\Http\Controllers\Api\CourierHookController;
 use App\Modules\Commerce\Http\Controllers\Api\MarketplaceHookController;
 use App\Modules\Commerce\Http\Controllers\Api\PaymentReturnController;
@@ -28,7 +29,9 @@ Route::post('commerce/marketplace/{token}', MarketplaceHookController::class)->w
 
 // ⭐ গ্যাপ ৬ — হেডলেস দোকান: শুধু-পড়ার JSON (অ্যাপ বা অন্য ফ্রন্টএন্ড); দোকান আর কোম্পানি ঠিকানা থেকে ([[OpensTheShopDoor]]),
 //    চাবি দোকানের নিজের ([[StorefrontApiController::open()]]); কেবল GET
-Route::middleware([OpensTheShopDoor::class, 'throttle:60,1'])->prefix('commerce/store/{shop}')->name('storefront.')->group(function () {
+// ⓘ `picks_its_company` — অতিথির কোম্পানি ঠিকানা থেকে, দরজাই বাছে ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]])
+Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:60,1'], 'prefix' => 'commerce/store/{shop}', 'as' => 'storefront.',
+    RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [StorefrontApiController::class, 'shop'])->name('shop');
     Route::get('/products', [StorefrontApiController::class, 'products'])->name('products');
     Route::get('/products/{slug}', [StorefrontApiController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('product');
