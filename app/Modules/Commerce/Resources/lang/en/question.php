@@ -13,6 +13,7 @@ return [
     'send' => 'Send question',
     'login' => 'Sign in to ask a question',
     'waiting' => 'Your question, waiting for an answer',
+    'sms' => ':shop answered your product question: :link',
     'thanks' => 'Thanks — your question will show here once it is answered.',
     'asked_by' => 'Asked by :name',
     'answer' => 'Answer',

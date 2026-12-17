@@ -103,6 +103,13 @@ final class ABuyerAsksAboutAProductAndOnlyAnsweredQuestionsShowTest extends Test
         $this->actingAs($this->owner)->get(route('commerce.question.index'))->assertOk()->assertSee('Is this tea from the new harvest?');
         $this->post(route('commerce.question.decide', $question), ['act' => 'answer', 'answer' => ''])->assertSessionHasErrors('answer');
         $this->post(route('commerce.question.decide', $question), ['act' => 'answer', 'answer' => 'Yes, picked this spring.'])->assertSessionHasNoErrors();
+        // ⓘ প্রথম উত্তরে প্রশ্নকারীকে একটা SMS, পণ্যের পাতার লিংক সহ; উত্তর বদলালে আবার নয়
+        $sms = SmsOutbox::query()->where('source', 'commerce_question');
+        $this->assertSame(1, (clone $sms)->count());
+        $this->assertSame('01719800001', (string) (clone $sms)->value('phone'));
+        $this->assertStringContainsString('/p/premium-tea', (string) (clone $sms)->value('body'));
+        $this->post(route('commerce.question.decide', $question), ['act' => 'answer', 'answer' => 'Yes, picked this spring.'])->assertSessionHasNoErrors();
+        $this->assertSame(1, (clone $sms)->count());
         auth()->logout();
 
         $this->get($page)->assertOk()->assertSee('Is this tea from the new harvest?')->assertSee('Yes, picked this spring.')

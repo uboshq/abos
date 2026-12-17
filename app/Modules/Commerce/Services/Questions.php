@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Contracts\CustomerConsent;
+use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Models\Question;
 use App\Modules\Commerce\Models\Storefront;
@@ -22,9 +24,15 @@ use Illuminate\Validation\ValidationException;
  * ── ⛔ কী দেখা যায় ─────────────────────────────────────────────
  * - কর্মী ([[commerce.question.answer]]) উত্তর দেন বা লুকান; দোকানে কেবল উত্তর পাওয়া প্রশ্ন। নাম প্রথম নাম + আদ্যক্ষর; ফোন কখনো নয়।
  * - উত্তর বদলানো যায় (ভুল শোধরাতে); লুকানো প্রশ্ন আবার উত্তর দিলে ফেরে।
+ * - প্রথম উত্তরে প্রশ্নকারীকে একটা SMS (কোম্পানির সারিতে) — সম্মতির খাতা "না" বললে নয়; উত্তর বদলালে আবার নয়।
  */
 final class Questions
 {
+    public function __construct(
+        private readonly SmsOutboxService $sms,
+        private readonly CustomerConsent $consent,
+    ) {}
+
     public const MAX_BODY = 500;
 
     public const MAX_ANSWER = 1000;
@@ -70,7 +78,17 @@ final class Questions
             throw ValidationException::withMessages(['answer' => __('commerce::question.refuse.no_answer')]);
         }
 
+        $first = $question->answer === null;
         $question->forceFill(['status' => Question::ANSWERED, 'answer' => $answer, 'answered_by' => $userId, 'answered_at' => now()])->save();
+
+        $buyer = $question->customer;
+        $shop = $question->storefront;
+        $page = $shop !== null ? \App\Modules\Commerce\Models\ProductPage::query()->where('product_id', $question->product_id)->value('slug') : null;
+
+        if ($first && $buyer !== null && $shop !== null && filled($buyer->phone) && $this->consent->allows((int) $buyer->id, 'sms') !== false) {
+            $link = $page !== null ? route('commerce.storefront.product', [$shop->public_id, $page]) : route('commerce.storefront.show', $shop->public_id);
+            $this->sms->queue((string) $buyer->phone, __('commerce::question.sms', ['shop' => $shop->name(), 'link' => $link]), 'commerce_question', $question->id);
+        }
 
         return $question;
     }
