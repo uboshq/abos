@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Models\Branch;
@@ -20,6 +21,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Technician extends Model
 {
     use BelongsToCompany;
+
+    // ⭐ হেডারের শাখা তালিকাও ছাঁকে ([[ListedInViewedBranch]]; Service পাতার ফাঁক, ১৮ ডিসেম্বর ২০২৬)
+    use ListedInViewedBranch;
     use HasPublicId;
     use IsAudited;
 

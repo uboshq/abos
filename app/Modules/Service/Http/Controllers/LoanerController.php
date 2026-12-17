@@ -30,7 +30,7 @@ class LoanerController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $loaners = Loaner::query()->with(['branch', 'issues' => fn ($q) => $q->whereNull('returned_at')->with('job')])
+        $loaners = Loaner::query()->inViewedBranch()->with(['branch', 'issues' => fn ($q) => $q->whereNull('returned_at')->with('job')])
             ->orderByRaw("case status when 'out' then 0 when 'available' then 1 else 2 end")->orderBy('name')->get();
 
         return view('service::loaner.index', ['menu' => $this->menu->forUser($request->user()), 'loaners' => $loaners]);
