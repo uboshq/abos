@@ -10,8 +10,10 @@ use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\QuoteRequest;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,6 +98,9 @@ final class BuyerAccountController extends Controller
             'wishes' => \App\Modules\Commerce\Models\WishlistItem::query()->with('product')->where('storefront_id', $shop->id)
                 ->where('customer_id', $customer->id)->latest('id')->get(),
             // ⭐ D6 কনসেন্ট — অফারের হ্যাঁ/না (খাতা থাকলে); true/false/null
+            // ⭐ E2 — নিজের চাওয়া দর (বিক্রয়ের উদ্ধৃতি; দর দেখা যায় পাঠানো হলে)
+            'quotes' => QuoteRequest::query()->with('quotation.lines.product')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
+                ->latest('id')->limit(20)->get(),
             'offers' => app(ConsentRecorder::class)->canRecord()
                 ? ['sms' => app(CustomerConsent::class)->allows((int) $customer->id, 'sms'), 'email' => app(CustomerConsent::class)->allows((int) $customer->id, 'email')]
                 : null,
@@ -200,6 +205,19 @@ final class BuyerAccountController extends Controller
         $now = app(\App\Modules\Commerce\Services\Wishlists::class)->toggle($store, $customer, $product);
 
         return back()->with('saved', __($now ? 'commerce::wishlist.added' : 'commerce::wishlist.removed'));
+    }
+
+    /** ⭐ E2 — পাঠানো দরে রাজি / রাজি নন (নিজের চাওয়া দরেই কেবল) */
+    public function quoteAnswer(Request $request, string $shop, int $quote, string $answer): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $ask = QuoteRequest::query()->whereKey($quote)->where('storefront_id', $store->id)->where('customer_id', $customer->id)->firstOrFail();
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
+        app(QuoteRequests::class)->answer($ask, $answer === 'accept', $data['note'] ?? null);
+
+        return back()->with('saved', __($answer === 'accept' ? 'commerce::quote.accepted' : 'commerce::quote.rejected'));
     }
 
     public function logOut(Request $request): RedirectResponse

@@ -30,6 +30,7 @@ return [
     'quick_setup' => 'Hubs & riders',
     'quick_pay' => 'Rider pay',
     'reports' => 'Reports & live',
+    'quotes' => 'Quote requests',
     'reviews' => 'Reviews',
     'subscriptions' => 'Subscriptions',
 ];

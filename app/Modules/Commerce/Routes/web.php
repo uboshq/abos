@@ -15,6 +15,7 @@ use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
+use App\Modules\Commerce\Http\Controllers\QuoteController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReportController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
@@ -127,6 +128,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/quick/riders/{rider?}', [QuickController::class, 'saveRider'])->name('quick.rider.save');
     Route::get('/quick/pay', [QuickController::class, 'pay'])->name('quick.pay');
     Route::post('/quick/riders/{rider}/settle', [QuickController::class, 'settle'])->name('quick.settle');
+    // ⭐ E2 — দোকান থেকে চাওয়া দর (উদ্ধৃতি বিক্রয়ের পর্দায়)
+    Route::get('/quotes', [QuoteController::class, 'index'])->name('quote.index');
     // ⭐ D6ঙ — রিপোর্ট আর লাইভ ভিউ
     Route::get('/reports', [ReportController::class, 'index'])->name('report.index');
     // ⭐ D6ক — রিভিউয়ের সারি
@@ -175,6 +178,10 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');
     Route::post('/store/{shop}/account/reviews/{product}', [BuyerAccountController::class, 'review'])->whereNumber('product')
         ->middleware('throttle:10,1')->name('account.review');
+    // ⭐ E2 — প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া আর পাঠানো দরে উত্তর
+    Route::post('/store/{shop}/quote', [StorefrontController::class, 'quote'])->middleware('throttle:10,1')->name('storefront.quote');
+    Route::post('/store/{shop}/account/quotes/{quote}/{answer}', [BuyerAccountController::class, 'quoteAnswer'])->whereNumber('quote')
+        ->whereIn('answer', ['accept', 'reject'])->middleware('throttle:10,1')->name('account.quote');
     // ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো
     Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
         ->middleware('throttle:30,1')->name('account.wish');

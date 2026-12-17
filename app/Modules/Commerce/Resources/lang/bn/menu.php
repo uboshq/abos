@@ -31,6 +31,7 @@ return [
     'quick_setup' => 'হাব ও রাইডার',
     'quick_pay' => 'রাইডারের পাওনা',
     'reports' => 'রিপোর্ট ও লাইভ',
+    'quotes' => 'চাওয়া দর',
     'reviews' => 'রিভিউ',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

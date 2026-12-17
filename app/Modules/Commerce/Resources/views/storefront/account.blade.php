@@ -16,6 +16,38 @@
         </div>
 
         {{-- ⭐ D6 কনসেন্ট — অফারের খবরে নিজের হ্যাঁ/না (খাতা CRM-এর; থাকলে কেবল) --}}
+        {{-- ⭐ E2 — নিজের চাওয়া দর: দর দেখা যায় দোকান পাঠালে; পাঠানো দরে রাজি / রাজি নই --}}
+        @if ($quotes->isNotEmpty())
+            <section data-boxed aria-labelledby="quotes-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="quotes-h" class="font-semibold">{{ __('commerce::quote.mine') }}</h2>
+                @foreach ($quotes as $q)
+                    @php($state = $q->quotation?->effectiveStatus())
+                    <article class="border-t border-(--color-border) pt-2 text-sm">
+                        <p class="font-medium">{{ $q->quotation?->document_no }} · {{ $q->created_at?->format('d M Y') }}</p>
+                        @if (in_array($state, \App\Modules\Commerce\Services\QuoteRequests::SHOWN, true))
+                            <ul class="text-(--color-ink-muted)">
+                                @foreach ($q->quotation->lines as $l)
+                                    <li>{{ $l->product?->name_en }} × {{ rtrim(rtrim(number_format((float) $l->qty, 4, '.', ''), '0'), '.') }} @ {{ number_format((float) $l->rate, 2) }}</li>
+                                @endforeach
+                            </ul>
+                            <p class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $q->quotation->total, 2) }}
+                                · {{ __('sales::quotation.status.'.$state) }}
+                                @if ($q->quotation->valid_until) · {{ __('commerce::quote.valid_until', ['date' => $q->quotation->valid_until->format('d M Y')]) }}@endif</p>
+                            @if ($state === 'sent')
+                                <form method="POST" action="{{ route('commerce.account.quote', [$shop->public_id, $q->id, 'reject']) }}" class="flex flex-wrap items-end gap-2">
+                                    @csrf
+                                    <x-ui.field name="note" :label="__('commerce::quote.reason')" maxlength="500" />
+                                    <x-ui.button type="submit" tone="primary" formaction="{{ route('commerce.account.quote', [$shop->public_id, $q->id, 'accept']) }}">{{ __('commerce::quote.accept') }}</x-ui.button>
+                                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::quote.reject') }}</x-ui.button>
+                                </form>
+                            @endif
+                        @else
+                            <p class="text-(--color-ink-muted)">{{ __('commerce::quote.waiting') }}</p>
+                        @endif
+                    </article>
+                @endforeach
+            </section>
+        @endif
         @if ($offers !== null)
             <section data-boxed aria-labelledby="offers-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 id="offers-h" class="font-semibold">{{ __('commerce::account.offers') }}</h2>

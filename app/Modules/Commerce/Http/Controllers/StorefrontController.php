@@ -23,6 +23,7 @@ use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
 use App\Modules\Commerce\Services\ProductPages;
+use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
@@ -202,6 +203,56 @@ final class StorefrontController extends Controller
             'line' => $line,
             'summary' => app(Reviews::class)->summary($store, [(int) $page->product_id])[(int) $page->product_id] ?? null,
         ]);
+    }
+
+    /**
+     * ⭐ E2 — প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া: চেকআউটের একই ফর্ম (পরিমাণ + দ্রুত অর্ডার), আলাদা বোতাম (formaction)।
+     * ⓘ শুরুর দর দোকানের পাইকারি দাম; উদ্ধৃতি খসড়া হয়ে বিক্রয়ে যায় ([[QuoteRequests::ask()]])।
+     */
+    public function quote(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $buyer = $this->logins->current($request, $shop);
+
+        if ($buyer === null || ! $this->tradeBuyers->isTrade($shop, $buyer)) {
+            throw ValidationException::withMessages(['qty' => __('commerce::quote.refuse.trade_only')]);
+        }
+
+        $data = $request->validate([
+            'qty' => ['nullable', 'array', 'max:50'],
+            'qty.*' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'quick' => ['nullable', 'string', 'max:3000'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $wanted = [];
+
+        foreach ($data['qty'] ?? [] as $productId => $qty) {
+            $wanted[] = ['product_id' => (int) $productId, 'qty' => (string) $qty];
+        }
+
+        if (filled($data['quick'] ?? null)) {
+            $wanted = [...$wanted, ...$this->quickLines($shop, (string) $data['quick'])];
+        }
+
+        // ⓘ কেবল এই দোকানে বিক্রিতে থাকা পণ্য, শুরুর দর পাইকারি তাকের দাম
+        $prices = [];
+
+        foreach ($this->onSale($shop, true) as $line) {
+            $prices[(int) $line['product']->id] = (string) $line['price'];
+        }
+
+        $lines = [];
+
+        foreach ($wanted as $w) {
+            if (isset($prices[$w['product_id']])) {
+                $lines[] = ['product_id' => $w['product_id'], 'qty' => $w['qty'], 'rate' => $prices[$w['product_id']]];
+            }
+        }
+
+        app(QuoteRequests::class)->ask($shop, $buyer, $lines, $data['note'] ?? null, $request->ip());
+
+        return redirect()->route('commerce.account.show', $shop->public_id)->with('saved', __('commerce::quote.asked'));
     }
 
     /** ⭐ D5জ — লিংকের খোলা কার্ট (এই দোকানের); নইলে null */

@@ -28,6 +28,7 @@ final class EveryCommerceListFollowsTheHeaderBranchTest extends TestCase
         'FlowController' => 'OnlineOrder::viewedIds()',
         'ExperimentController' => 'inViewedBranch()',
         'QuickController' => 'inViewedBranch()',
+        'QuoteController' => 'inViewedBranch()',
         'ReportController' => 'shopIds(',
     ];
 

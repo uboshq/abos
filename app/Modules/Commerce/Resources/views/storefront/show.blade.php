@@ -185,7 +185,15 @@
                         <span>{{ __('commerce::checkout.offers_email') }}</span>
                     </label>
                 @endif
-                <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
+                    {{-- ⭐ E2 — প্রাতিষ্ঠানিক ক্রেতা: একই পরিমাণে দর চাওয়া (অর্ডার নয়) --}}
+                    @if ($trade)
+                        <x-ui.button type="submit" tone="secondary" formaction="{{ route('commerce.storefront.quote', $shop->public_id) }}" formnovalidate
+                                     aria-describedby="quote-hint">{{ __('commerce::quote.ask') }}</x-ui.button>
+                        <span id="quote-hint" class="text-xs text-(--color-ink-muted)">{{ __('commerce::quote.ask_hint') }}</span>
+                    @endif
+                </div>
             </section>
         @endif
     </form>
