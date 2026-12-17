@@ -438,6 +438,7 @@ return [
     'quote_customer_agrees' => 'Customer agrees',
     'print_quote' => 'Quote',
     'job_history' => 'Job history',
+    'work_done' => 'Work done',
     'cust_title' => 'All jobs of this customer',
     'cust_jobs' => 'Jobs',
     'cust_delivered' => 'Delivered',

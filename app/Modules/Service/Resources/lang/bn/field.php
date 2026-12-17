@@ -438,6 +438,7 @@ return [
     'quote_customer_agrees' => 'গ্রাহকের সম্মতি',
     'print_quote' => 'কোটেশন',
     'job_history' => 'কাজের ইতিহাস',
+    'work_done' => 'যা কাজ হলো',
     'cust_title' => 'এই গ্রাহকের সব কাজ',
     'cust_jobs' => 'কাজ',
     'cust_delivered' => 'হাতে গেছে',
