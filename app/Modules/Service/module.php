@@ -190,6 +190,8 @@ return [
         ['key' => 'service.followup_days', 'label' => 'service::settings.followup_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.followup_types', 'label' => 'service::settings.followup_types', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.warranty_remind_days', 'label' => 'service::settings.warranty_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        // ⭐ ফাঁক ১০৩ — চুক্তি শেষের কত দিন আগে SMS (০ = বন্ধ); "শিগগির শেষ" তালিকাও এই দিন ধরে (০ হলে ৩০)
+        ['key' => 'service.contract_remind_days', 'label' => 'service::settings.contract_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.csat.alert_below', 'label' => 'service::settings.csat_alert_below', 'type' => 'integer', 'default' => 2, 'group' => 'service'],
         ['key' => 'service.booking.per_slot', 'label' => 'service::settings.booking_per_slot', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ৫৭ — দোকানের QR থেকে গ্রাহকের নিজে ভরা জমার খসড়া (অনলাইন অনুরোধ চালু থাকতে হবে)

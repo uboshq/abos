@@ -31,4 +31,5 @@ return [
     'preapproved_told_each' => 'You agreed we may repair each device without calling up to ৳:limit each — reply or call us to change that.',
     'parts_arrived' => ':company: Job :no — the parts for your :device have arrived; repair has started.',
     'portal_code' => ':company: your code is :code — valid 10 minutes. Do not share it.',
+    'contract_ending' => ':company: your service contract :no ends on :date. Tell us to renew it.',
 ];

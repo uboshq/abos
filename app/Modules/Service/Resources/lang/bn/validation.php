@@ -132,4 +132,5 @@ return [
     'claim_received_over' => 'যা এল তা দাবির চেয়ে বেশি হতে পারে না।',
     'claim_settled_needs_money' => '"পাওয়া গেছে" করার আগে কত এল তা লিখুন।',
     'handover_signature_needed' => 'হাতে দেওয়ার আগে গ্রাহকের সই নিন।',
+    'contract_not_renewable' => 'কেবল চালু (বা মেয়াদ শেষ) আর আগে নবায়ন না হওয়া চুক্তির নবায়ন হয়।',
 ];

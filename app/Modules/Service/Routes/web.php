@@ -145,6 +145,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::put('/{contract}', [ContractController::class, 'update'])->whereNumber('contract')->name('update');
         Route::post('/{contract}/activate', [ContractController::class, 'activate'])->whereNumber('contract')->name('activate');
         Route::post('/{contract}/cancel', [ContractController::class, 'cancel'])->whereNumber('contract')->name('cancel');
+        Route::post('/{contract}/renew', [ContractController::class, 'renew'])->whereNumber('contract')->name('renew'); // ⭐ ফাঁক ১০৩
         Route::post('/visits/{visit}', [ContractController::class, 'visit'])->whereNumber('visit')->name('visit');
     });
 

@@ -80,4 +80,5 @@ return [
     'intake_photo_required' => 'Photos of the device needed at drop-off',
     'portal_enabled' => 'Customer portal (see all jobs with a code sent to the phone)',
     'labour_cost_per_hour' => 'Labour cost per clocked hour (for job profit)',
+    'contract_remind_days' => 'Days before a service contract ends to text the customer about renewal (0 = off)',
 ];

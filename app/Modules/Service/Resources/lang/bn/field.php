@@ -698,4 +698,7 @@ return [
     'ts_hours' => 'ঘণ্টা',
     'ts_total' => 'মোট',
     'ts_weeks' => 'গত ৮ সপ্তাহ (ঘণ্টা)',
+    'contract_renew' => 'নবায়ন',
+    'contracts_ending' => 'শিগগির শেষ হচ্ছে',
+    'contract_renewed_by' => 'নবায়ন হয়েছে',
 ];

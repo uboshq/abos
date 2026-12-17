@@ -39,6 +39,15 @@
                 <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('service::field.contract_activate_hint') }}</p>
             </form>
         @elseif ($contract->status === Contract::ACTIVE)
+            {{-- ⭐ ফাঁক ১০৩ — নবায়ন --}}
+            @if ($contract->renewedBy && $contract->renewedBy->status !== Contract::CANCELLED)
+                <p class="{{ $box }} mt-4 text-sm">{{ __('service::field.contract_renewed_by') }}: <a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $contract->renewedBy->id]) }}">{{ $contract->renewedBy->document_no }}</a></p>
+            @else
+                <form method="POST" action="{{ route('service.contract.renew', ['contract' => $contract->id]) }}" class="{{ $box }} mt-4" data-contract-renew>
+                    @csrf
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.contract_renew') }}</x-ui.button>
+                </form>
+            @endif
             <form method="POST" action="{{ route('service.contract.cancel', ['contract' => $contract->id]) }}" class="{{ $box }} mt-4 grid gap-2 sm:grid-cols-3">
                 @csrf
                 <div class="sm:col-span-2"><x-ui.field name="cancel_reason" :label="__('service::field.cancel_reason')" required /></div>

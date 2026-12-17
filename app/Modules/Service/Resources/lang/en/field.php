@@ -698,4 +698,7 @@ return [
     'ts_hours' => 'Hours',
     'ts_total' => 'Total',
     'ts_weeks' => 'Last 8 weeks (hours)',
+    'contract_renew' => 'Renew',
+    'contracts_ending' => 'Ending soon',
+    'contract_renewed_by' => 'Renewed as',
 ];

@@ -116,4 +116,5 @@ return [
     'csat_followed' => 'Call-back saved',
     'bin_saved' => 'Place saved.',
     'scan_not_found' => 'No job numbered :code; showing the search.',
+    'contract_renewed' => 'Renewal drafted — check it and activate.',
 ];

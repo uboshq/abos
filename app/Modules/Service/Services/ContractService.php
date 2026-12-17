@@ -71,6 +71,36 @@ final class ContractService
         });
     }
 
+    /**
+     * ⭐ ফাঁক ১০৩ — নবায়ন: একই গ্রাহক, যন্ত্র, শর্ত আর দামে নতুন খসড়া চুক্তি, পুরোনোটা শেষের পরের দিন থেকে একই মেয়াদে
+     *   (মেয়াদ পেরিয়ে গেলে আজ থেকে)। ⛔ টাকা বা বিল নয় — চালু করা আগের পথেই ([[activate()]])। একবারই (বাতিল হলে আবার)।
+     */
+    public function renew(Contract $contract): Contract
+    {
+        return DB::transaction(function () use ($contract): Contract {
+            /** @var Contract $old */
+            $old = Contract::query()->lockForUpdate()->with('items')->findOrFail($contract->id);
+            $prior = $old->renewed_by_id === null ? null : Contract::query()->find($old->renewed_by_id);
+            if ($old->status !== Contract::ACTIVE || ($prior !== null && $prior->status !== Contract::CANCELLED)) {
+                throw ValidationException::withMessages(['renew' => __('service::validation.contract_not_renewable')]);
+            }
+            $days = max(1, (int) $old->starts_on->diffInDays($old->ends_on) + 1);
+            $start = $old->ends_on->copy()->addDay();
+            if ($start->lt(Carbon::today())) {
+                $start = Carbon::today();
+            }
+            $new = $this->save(null, [
+                'kind' => $old->kind, 'customer_id' => $old->customer_id, 'title' => $old->title, 'price' => $old->price, 'covers' => $old->covers,
+                'visits_per_year' => $old->visits_per_year, 'terms' => $old->terms, 'sla_respond_hours' => $old->sla_respond_hours,
+                'sla_fix_hours' => $old->sla_fix_hours, 'starts_on' => $start->toDateString(), 'ends_on' => $start->copy()->addDays($days - 1)->toDateString(),
+            ], $old->items->map(fn ($i) => ['code' => $i->code, 'device_type' => $i->device_type, 'brand' => $i->brand, 'model' => $i->model, 'location' => $i->location])->all());
+            $new->forceFill(['branch_id' => $old->branch_id])->save(); // ⓘ পুরোনোর শাখাতেই
+            $old->forceFill(['renewed_by_id' => $new->id])->save();
+
+            return $new;
+        });
+    }
+
     /** ⭐ চালু: দামের বিল কাউন্টারে (দাম থাকলে), আর রক্ষণাবেক্ষণের সূচি */
     public function activate(Contract $contract, ?int $warehouseId): Contract
     {

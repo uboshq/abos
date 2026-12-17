@@ -132,4 +132,5 @@ return [
     'claim_received_over' => 'What came in cannot be more than the claim.',
     'claim_settled_needs_money' => 'Write how much came in before marking it received.',
     'handover_signature_needed' => 'Take the customer signature before handing over.',
+    'contract_not_renewable' => 'Only an active (or expired) contract not already renewed can be renewed.',
 ];
