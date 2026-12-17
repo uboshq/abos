@@ -3726,6 +3726,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
                 this.lines = [];
                 this.paid = '';
+                this.billDiscInput = '';
                 this.useTender('cash');
                 this.cbReset();
                 this.rxReset();
@@ -4053,6 +4054,69 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const vat = this.split ? taka(this.split.vat) : '—';
 
             return String(texts.bsVatSave || '').replace(':vat', vat).replace(':save', taka(this.saving));
+        },
+
+        // ── নমুনা v3-এর হুবহু ঘর (মালিক, ১৭ ডিসেম্বর: "১০০% মিলাইবা") ──
+        billDiscInput: '',
+
+        /** বিলের ছাড় — "500" টাকা বা "5%"; সারির ভাগে পয়সায় ছড়ায় (অফারের পরের টাকা ধরে), শেষ সারি বাকিটা নেয়। অনুমোদন সার্ভারে আগের মতো। */
+        applyBillDiscount() {
+            const raw = String(this.billDiscInput || '').trim();
+            const rows = this.lines.filter((l) => ! l.void);
+            const bases = rows.map((l) => Math.max(0, Math.round((this.lineBase(l) - this.offerOff(l)) * 100)));
+            const all = bases.reduce((a, b) => a + b, 0);
+            if (all <= 0) return;
+            let want = 0;
+            if (raw !== '') {
+                const pct = raw.endsWith('%');
+                const n = Number(raw.replace('%', '').replace(/,/g, '')) || 0;
+                want = Math.min(all, Math.max(0, Math.round(pct ? all * n / 100 : n * 100)));
+            }
+            let left = want;
+            rows.forEach((l, k) => {
+                const share = k === rows.length - 1 ? left : Math.floor(want * bases[k] / all);
+                left -= share;
+                l.discount = share > 0 ? (share / 100).toFixed(2) : '';
+            });
+        },
+
+        bsMinus(v) {
+            return v > 0 ? '−৳' + taka(v) : '—';
+        },
+
+        bsSigned(v) {
+            return v === 0 ? '—' : (v > 0 ? '+৳' : '−৳') + taka(Math.abs(v));
+        },
+
+        get bsOfferText() {
+            return this.offerLines > 0 ? String(texts.bsOfferLines || '').replace(':n', String(this.offerLines)) : '';
+        },
+
+        get bsGiftNote() {
+            if (this.giftCredit <= 0) return this.giftMsg || '';
+
+            return String(texts.bsGiftNote || '').replace(':had', taka(this.giftBalance)).replace(':took', taka(this.giftCredit)).replace(':rest', taka(Math.max(0, this.giftBalance - this.giftCredit)));
+        },
+
+        get bsPointsNote() {
+            const have = this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0;
+            const used = Math.min(Number(this.pointsInput) || 0, have);
+
+            return String(texts.bsPointsNote || '').replace(':p', String(have)).replace(':r', taka(this.pointsRate)).replace(':after', String(have - used));
+        },
+
+        pointsAll() {
+            this.pointsInput = this.pointsInfo ? String(this.pointsInfo.points) : '';
+        },
+
+        get bsPaidText() {
+            const parts = [];
+            if (this.giftCredit > 0) parts.push((texts.bsGiftShort || '') + ' ৳' + taka(this.giftCredit));
+            if (this.pointsTaka > 0) parts.push((texts.bsPointsShort || '') + ' ৳' + taka(this.pointsTaka));
+            this.payments.forEach((p) => { if (Number(p.amount) > 0) parts.push(this.partLabel(p) + ' ৳' + taka(Number(p.amount))); });
+            if (this.payments.length === 0 && this.collected > 0) parts.push(((texts.tpTitles || {}).cash || '') + ' ৳' + taka(this.collected));
+
+            return parts.join(' + ');
         },
 
         get bsPointsHaveText() {
