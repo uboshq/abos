@@ -19,4 +19,8 @@ return [
         'not_here' => 'This item is not in this shop.',
         'full' => 'A wishlist holds at most :n items.',
     ],
+    // ⭐ মাল এলে জানান (শেষ হওয়া পণ্যে)
+    'notify_login' => 'Sign in to be told when it is back',
+    'notify_me' => 'Tell me when it is back',
+    'notify_on' => 'We will text you when it is back',
 ];

@@ -42,6 +42,12 @@
                 · <span class="text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
             @elseif ($line['state']->value === 'sold_out')
                 · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
+                {{-- ⭐ মাল এলে জানান — পছন্দের তালিকায় রাখলে তাকে ফেরার দিন একবার SMS --}}
+                @if ($buyer)
+                    · <button type="submit" form="wish-page" class="text-xs underline">{{ __('commerce::wishlist.notify_me') }}</button>
+                @else
+                    · <a href="{{ route('commerce.account.login', $shop->public_id) }}" class="text-xs underline">{{ __('commerce::wishlist.notify_login') }}</a>
+                @endif
             @endif
         </p>
         {{-- ⓘ ভ্যাট চালু: দোকান ভ্যাটসহ দেখালে তা-ই বলা; পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হবে" --}}
@@ -62,6 +68,10 @@
         @endif
         <p><a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::review.back') }}</a></p>
     </article>
+
+    @if ($buyer && $line['state']->value === 'sold_out')
+        <form id="wish-page" method="POST" action="{{ route('commerce.account.wish', [$shop->public_id, $line['product']->id]) }}" class="hidden">@csrf</form>
+    @endif
 
     {{-- ⭐ E8 — প্রশ্ন ও উত্তর: উত্তর পাওয়া প্রশ্ন সবার; নিজের অপেক্ষার প্রশ্ন কেবল নিজের; প্রশ্ন করতে লগইন --}}
     <section data-boxed aria-labelledby="qa-title" class="mt-4 space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

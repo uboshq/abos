@@ -99,6 +99,14 @@
                                         · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
                                     @elseif (! $buyable)
                                         · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
+                                        {{-- ⭐ মাল এলে জানান — পছন্দের তালিকার পুরনো পথ (তাকে ফিরলে একবার SMS, [[Wishlists::runBackInStock()]]) --}}
+                                        @if (! $buyer)
+                                            · <a href="{{ route('commerce.account.login', $shop->public_id) }}" class="text-xs underline">{{ __('commerce::wishlist.notify_login') }}</a>
+                                        @elseif (! in_array($product->id, $wished, true))
+                                            · <button type="submit" form="wish-{{ $product->id }}" class="text-xs underline">{{ __('commerce::wishlist.notify_me') }}</button>
+                                        @else
+                                            · <span class="text-xs">{{ __('commerce::wishlist.notify_on') }}</span>
+                                        @endif
                                     @endif
                                 </p>
                             </div>
