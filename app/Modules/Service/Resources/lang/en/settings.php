@@ -16,6 +16,8 @@ return [
     'sla_in_repair' => 'SLA: repair (hours)',
     'sla_qc' => 'SLA: quality check (hours)',
     'sla_ready' => 'SLA: ready to collection (hours)',
+    'sla_warn_minutes' => 'Warn the technician this many minutes before the SLA runs out (0 = no)',
+    'sla_escalate_after' => 'Escalate to the manager this many hours after the SLA is over (0 = no)',
     'sla_sent_to_brand' => 'SLA: back from the brand (hours)',
     'labour_code' => 'Labour service product code',
     'diagnosis_code' => 'Diagnosis fee service product code',

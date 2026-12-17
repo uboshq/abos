@@ -175,6 +175,7 @@ class JobCard extends Model implements Drillable
             'pre_checks' => 'array',
             'qc_checks' => 'array',
             'qc_at' => 'datetime',
+            'sla_alert' => 'integer',
             'passcode' => 'encrypted',
             'estimate_amount' => 'decimal:4',
             'diagnosis_fee' => 'decimal:4',

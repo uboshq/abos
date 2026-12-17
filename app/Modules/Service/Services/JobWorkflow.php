@@ -366,6 +366,7 @@ final class JobWorkflow
         ]);
         $job->status = $to;
         $job->stage_since = $now;
+        $job->sla_alert = 0; // ⓘ নতুন ধাপ, নতুন SLA — খবর আবার শূন্য থেকে ([[SlaWatch]])
 
         // ⭐ ধাপে ঢুকলেই গ্রাহককে খবর — সেটিংয়ে যে ধাপগুলো (১৮ ডিসেম্বর ২০২৬)। ⓘ জমা, কোটেশন আর প্রস্তুত নিজের আলাদা SMS পাঠায়
         if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {

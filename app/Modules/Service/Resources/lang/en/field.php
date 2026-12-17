@@ -106,6 +106,7 @@ return [
     'in_stage' => 'In this step',
     'sla_due' => 'SLA due',
     'sla_over' => 'SLA breached',
+    'sla_alert_is' => [1 => 'Technician warned', 2 => 'Lateness reported', 3 => 'Escalated to the manager'],
     'diagnosis' => 'Diagnosis',
     'diagnosis_fee' => 'Diagnosis fee',
     'quote' => 'Quote',

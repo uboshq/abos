@@ -26,6 +26,7 @@
         @if ($due)
             <p class="text-sm @if ($job->slaBreached()) font-semibold text-(--color-danger) @endif">
                 {{ $job->slaBreached() ? __('service::field.sla_over') : __('service::field.sla_due') }}: {{ $due->format('d/m H:i') }}
+                @if ((int) $job->sla_alert > 0) · <span data-sla-alert>{{ __('service::field.sla_alert_is.'.(int) $job->sla_alert) }}</span> @endif
             </p>
         @endif
 
