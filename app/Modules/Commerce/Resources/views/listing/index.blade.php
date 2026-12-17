@@ -42,12 +42,12 @@
              $row = $listed->get($p->id);
 
              if ($row === null) {
-                 return new \Illuminate\Support\HtmlString('<form method="POST" action="'.e(route('commerce.listing.store')).'">'.csrf_field()
+                 return new \Illuminate\Support\HtmlString('<form method="POST" action="'.e(route('commerce.listing.store')).'">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                      .'<input type="hidden" name="storefront_id" value="'.e((string) $shop->id).'"><input type="hidden" name="product_id" value="'.e((string) $p->id).'">'
                      .'<button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">'.e(__('commerce::listing.list')).'</button></form>');
              }
 
-             return new \Illuminate\Support\HtmlString('<form method="POST" action="'.e(route('commerce.listing.update', $row)).'">'.csrf_field().method_field('PUT')
+             return new \Illuminate\Support\HtmlString('<form method="POST" action="'.e(route('commerce.listing.update', $row)).'">'.\Illuminate\Support\Facades\Blade::render('@csrf').method_field('PUT')
                  .'<input type="hidden" name="published" value="'.($row->published ? '0' : '1').'">'
                  .'<input type="hidden" name="publish_from" value="'.e((string) $row->publish_from?->format('Y-m-d H:i:s')).'">'
                  .'<input type="hidden" name="publish_to" value="'.e((string) $row->publish_to?->format('Y-m-d H:i:s')).'">'

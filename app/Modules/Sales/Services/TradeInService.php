@@ -311,7 +311,7 @@ final class TradeInService
 
         return \Illuminate\Support\Facades\DB::transaction(function () use ($trade, $engine) {
             /** @var TradeIn $trade */
-            $trade = TradeIn::query()->whereKey($trade->id)->lockForUpdate()->firstOrFail();
+            $trade = TradeIn::acrossBranches()->whereKey($trade->id)->lockForUpdate()->firstOrFail();
 
             if ($trade->status !== TradeIn::WAITING) {
                 throw ValidationException::withMessages(['trade' => __('sales::trade_in.not_waiting', ['no' => $trade->document_no])]);

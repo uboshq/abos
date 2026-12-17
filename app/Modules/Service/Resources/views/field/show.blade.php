@@ -51,7 +51,7 @@
                     @csrf
                     <input type="hidden" name="lat" x-ref="lat">
                     <input type="hidden" name="lng" x-ref="lng">
-                    <x-ui.button type="button" tone="secondary" x-on:click="locate" x-bind:disabled="asking">{{ __('service::field.visit_share_place') }}</x-ui.button>
+                    <x-ui.button type="button" tone="secondary" x-on:click="locate()" x-bind:disabled="asking">{{ __('service::field.visit_share_place') }}</x-ui.button>
                     <x-ui.button type="submit" tone="primary">{{ __('service::field.visit_arrive') }}</x-ui.button>
                 </form>
             @endif
@@ -70,7 +70,7 @@
                             aria-label="{{ __('service::field.signature') }}"
                             x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                         <input type="hidden" name="signature" x-ref="out">
-                        <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                        <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear()">{{ __('service::field.signature_clear') }}</button>
                         @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     </div>
                     <div><x-ui.button type="submit" tone="primary">{{ __('service::field.visit_finish') }}</x-ui.button></div>

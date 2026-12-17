@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\User;
@@ -32,6 +33,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class RestaurantOrders
 {
+    use ReadsTheRowUnderLock;
+
     public function __construct(private readonly KitchenTicketService $kitchen, private readonly PosService $pos) {}
 
     /** @param array{kind: string, table_id?: int|null, covers?: int|null, guest_name?: string|null, guest_phone?: string|null, menu_card_id?: int|null, note?: string|null, delivery_address?: string|null, customer_id?: int|null} $data */
@@ -226,6 +229,9 @@ final class RestaurantOrders
         }
 
         DB::transaction(function () use ($order, $fired, $reason, $by): void {
+            // ⓘ abos-64 (fc20) — একই সময়ে বিল হয়ে গেলে বা আগেই বাতিল হলে আর বাতিল নয়
+            $this->lockFresh($order);
+            $this->guardOpen($order);
             foreach ($fired as $line) {
                 $line->forceFill(['voided_at' => now(), 'void_reason' => trim((string) $reason), 'voided_by' => $by->id])->save();
                 $this->kitchen->withdraw(RestOrder::KITCHEN_SOURCE, (int) $line->id);

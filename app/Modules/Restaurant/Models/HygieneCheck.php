@@ -40,6 +40,7 @@ class HygieneCheck extends Model
     protected $casts = [
         'checked_at' => 'immutable_datetime',
         'passed' => 'boolean',
+        'reading' => 'decimal:1',
     ];
 
     public static function measured(string $area): bool

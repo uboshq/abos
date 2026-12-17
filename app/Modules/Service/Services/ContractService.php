@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
@@ -28,6 +29,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class ContractService
 {
+    use ReadsTheRowUnderLock;
+
     public function __construct(
         private readonly NumberSeriesEngine $numbers,
     ) {}
@@ -76,7 +79,7 @@ final class ContractService
     {
         return DB::transaction(function () use ($contract, $warehouseId): Contract {
             /** @var Contract $locked */
-            $locked = Contract::query()->lockForUpdate()->findOrFail($contract->id);
+            $locked = Contract::acrossBranches()->lockForUpdate()->findOrFail($contract->id);
             if ($locked->status !== Contract::DRAFT) {
                 throw ValidationException::withMessages(['status' => __('service::validation.contract_not_draft')]);
             }
@@ -110,18 +113,23 @@ final class ContractService
         if (trim($reason) === '') {
             throw ValidationException::withMessages(['cancel_reason' => __('service::validation.reason_needed')]);
         }
-        if ($contract->status === Contract::CANCELLED) {
+        // ⓘ abos-64 (fc20) — তালা দিয়ে তাজা অবস্থা: একই সময়ে কাউন্টারে বিল হলে বা আগেই বাতিল হলে দুবার নয়
+        return DB::transaction(function () use ($contract, $reason): Contract {
+            $this->lockFresh($contract);
+            if ($contract->status === Contract::CANCELLED) {
+                return $contract;
+            }
+            // ⛔ কাউন্টারে ঝুলে থাকা বিল আগে বাতিল — নাহলে বাতিল চুক্তির টাকা নেওয়া যেত
+            $contract->unsetRelation('invoice');
+            if ($contract->invoice !== null && $contract->invoice->status === DocumentStatus::DRAFT) {
+                throw ValidationException::withMessages(['cancel_reason' => __('service::validation.contract_bill_waiting')]);
+            }
+
+            $contract->forceFill(['status' => Contract::CANCELLED, 'cancel_reason' => mb_substr(trim($reason), 0, 300)])->save();
+            $contract->visits()->where('state', ContractVisit::DUE)->update(['state' => ContractVisit::SKIPPED, 'note' => mb_substr(trim($reason), 0, 300)]);
+
             return $contract;
-        }
-        // ⛔ কাউন্টারে ঝুলে থাকা বিল আগে বাতিল — নাহলে বাতিল চুক্তির টাকা নেওয়া যেত
-        if ($contract->invoice !== null && $contract->invoice->status === DocumentStatus::DRAFT) {
-            throw ValidationException::withMessages(['cancel_reason' => __('service::validation.contract_bill_waiting')]);
-        }
-
-        $contract->forceFill(['status' => Contract::CANCELLED, 'cancel_reason' => mb_substr(trim($reason), 0, 300)])->save();
-        $contract->visits()->where('state', ContractVisit::DUE)->update(['state' => ContractVisit::SKIPPED, 'note' => mb_substr(trim($reason), 0, 300)]);
-
-        return $contract;
+        });
     }
 
     public function closeVisit(ContractVisit $visit, string $state, ?string $note): ContractVisit

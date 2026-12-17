@@ -197,7 +197,7 @@
                 </label>
                 {{-- ⭐ বারকোডের ডানে, নমুনার মতো (অ্যাপোলো): জেনেরিক (Alt+G) · ABV — আজ এই কাউন্টারে গড় বিল · সব মুছুন (Esc-এর একই কাজ) --}}
                 <button type="button" class="pos-scanbtn is-gen" x-show="genericShown" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
-                {{-- ⚠️ এক লাইনের @php(…) নয় — পরের @php…@endphp ব্লকের সাথে মিশে $pieceBook গিলে ফেলেছিল (ডেমোতে ৫০০, ১৮ ডিসেম্বর ২০২৬) --}}
+                {{-- ⚠️ এক লাইনের php(…) নয় — পরের php…endphp ব্লকের সাথে মিশে $pieceBook গিলে ফেলেছিল (ডেমোতে ৫০০, ১৮ ডিসেম্বর ২০২৬) --}}
                 @php
                     $abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null;
                 @endphp

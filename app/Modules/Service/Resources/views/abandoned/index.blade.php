@@ -19,7 +19,7 @@
                 return null;
             }
 
-            return new HtmlString('<form method="POST" action="'.e(route('service.abandoned.mark', ['job' => $j->id])).'">'.csrf_field()
+            return new HtmlString('<form method="POST" action="'.e(route('service.abandoned.mark', ['job' => $j->id])).'">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                 .'<button type="submit" class="text-sm font-medium text-(--color-link) hover:underline">'.e(__('service::field.mark_abandoned')).'</button></form>');
         }],
     ];

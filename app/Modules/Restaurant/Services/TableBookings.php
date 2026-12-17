@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Restaurant\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Restaurant\Models\DiningTable;
@@ -19,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class TableBookings
 {
+    use ReadsTheRowUnderLock;
+
     public function __construct(private readonly RestaurantOrders $orders) {}
 
     /** @param array{guest_name: string, guest_phone: string, party_size: int, starts_at: string, minutes?: int|null, table_id?: int|null, note?: string|null} $data */
@@ -78,7 +81,12 @@ final class TableBookings
         if (! in_array($status, [TableBooking::NO_SHOW, TableBooking::CANCELLED], true)) {
             throw ValidationException::withMessages(['status' => __('restaurant::bookings.not_booked')]);
         }
-        $booking->forceFill(['status' => $status])->save();
+        // ⓘ abos-64 (fc20) — একই সময়ে বসানো (টেবিলে আসা) বুকিং "আসেনি" হয়ে না যায়: তালা দিয়ে তাজা অবস্থা আবার দেখা
+        DB::transaction(function () use ($booking, $status): void {
+            $this->lockFresh($booking);
+            $this->guardBooked($booking);
+            $booking->forceFill(['status' => $status])->save();
+        });
     }
 
     private function guardBooked(TableBooking $booking): void

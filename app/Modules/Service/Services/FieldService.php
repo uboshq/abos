@@ -115,7 +115,7 @@ final class FieldService
     {
         DB::transaction(function () use ($visit, $from, $fill): void {
             /** @var FieldVisit $locked */
-            $locked = FieldVisit::query()->lockForUpdate()->findOrFail($visit->id);
+            $locked = FieldVisit::acrossBranches()->lockForUpdate()->findOrFail($visit->id);
             if (! in_array($locked->state, $from, true)) {
                 throw ValidationException::withMessages(['state' => __('service::validation.visit_moved')]);
             }

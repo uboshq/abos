@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontDomain;
 use App\Modules\Commerce\Models\StorefrontWarehouse;
@@ -26,6 +27,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class Storefronts
 {
+    use ReadsTheRowUnderLock;
+
     public function goLive(Storefront $shop): Storefront
     {
         $this->assertMove($shop, StorefrontStatus::LIVE);
@@ -48,10 +51,14 @@ final class Storefronts
 
     public function close(Storefront $shop): Storefront
     {
-        $this->assertMove($shop, StorefrontStatus::CLOSED);
-        $shop->forceFill(['status' => StorefrontStatus::CLOSED, 'noindex' => true, 'closed_at' => now()])->save();
+        // ⓘ abos-64 (fc20) — দুই ক্লিকে দুইবার বন্ধ নয়: তালা দিয়ে তাজা অবস্থা দেখে তবে বন্ধ
+        return DB::transaction(function () use ($shop): Storefront {
+            $this->lockFresh($shop);
+            $this->assertMove($shop, StorefrontStatus::CLOSED);
+            $shop->forceFill(['status' => StorefrontStatus::CLOSED, 'noindex' => true, 'closed_at' => now()])->save();
 
-        return $shop;
+            return $shop;
+        });
     }
 
     /**

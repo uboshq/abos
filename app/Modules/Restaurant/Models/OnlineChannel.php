@@ -26,7 +26,7 @@ class OnlineChannel extends Model
 
     protected $fillable = ['company_id', 'kind', 'name', 'store_ref', 'commission_pct', 'customer_id', 'prep_minutes', 'is_active', 'created_by'];
 
-    protected $casts = ['is_active' => 'boolean', 'prep_minutes' => 'integer'];
+    protected $casts = ['is_active' => 'boolean', 'prep_minutes' => 'integer', 'commission_pct' => 'decimal:2'];
 
     public function customer(): BelongsTo
     {

@@ -5,6 +5,7 @@
 <html lang="bn">
 <head>
     <meta charset="utf-8">
+    <x-view-transition-quiet />
     <title>মূসক-৬.৩ · {{ $invoice->document_no }}</title>
     @vite(['resources/css/app.css'])
     <style @nonce>
