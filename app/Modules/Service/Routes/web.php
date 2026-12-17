@@ -225,6 +225,11 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/', [PriceItemController::class, 'store'])->name('store');
         Route::get('/{item}/edit', [PriceItemController::class, 'edit'])->whereNumber('item')->name('edit');
         Route::put('/{item}', [PriceItemController::class, 'update'])->whereNumber('item')->name('update');
+        // ⭐ ফাঁক ১৩১ — ফাইল থেকে দাম: তোলা → দেখা → বসানো; একই কলামে নামানো
+        Route::get('/import', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'show'])->name('import');
+        Route::post('/import', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'preview'])->name('import.preview');
+        Route::post('/import/run', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'run'])->name('import.run');
+        Route::get('/export', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'export'])->name('export');
     });
 
     Route::prefix('technicians')->name('technician.')->group(function () {

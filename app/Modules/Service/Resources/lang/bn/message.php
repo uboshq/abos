@@ -141,4 +141,5 @@ return [
     'parts_released_idle' => 'কাজ বেশি দিন পড়ে ছিল — ধরা যন্ত্রাংশ তাকে ফিরল।',
     'declined_estimate' => '"না" বলা কাজ থেকে নতুন এস্টিমেট হলো।',
     'reorder_made' => 'ক্রয়-চাহিদাপত্র :no খসড়া হলো।',
+    'import_done' => ':made নতুন, :changed বদলানো',
 ];

@@ -854,4 +854,15 @@ return [
     'reorder_make' => 'বাছাগুলোর ক্রয়-চাহিদাপত্র',
     'reorder_purpose' => 'সার্ভিসের যন্ত্রাংশ — চাহিদা থেকে আনার প্রস্তাব',
     'reorder_narration' => 'সার্ভিসের চাহিদা',
+    // ⭐ ফাঁক ১৩১
+    'import_title' => 'ফাইল থেকে দামের তালিকা',
+    'import_hint' => 'CSV বা এক্সেল, প্রথম সারি: :cols',
+    'import_file' => 'ফাইল',
+    'import_preview' => 'যাচাই',
+    'import_download' => 'তালিকা নামান',
+    'import_summary' => ':rows সারি · :new নতুন · :bad ভুলসহ',
+    'import_update' => 'বদলাবে',
+    'import_new' => 'নতুন',
+    'import_run' => 'দামের তালিকায় বসান',
+    'import_open' => 'ফাইল থেকে',
 ];

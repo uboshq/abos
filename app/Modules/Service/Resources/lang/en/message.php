@@ -141,4 +141,5 @@ return [
     'parts_released_idle' => 'The job sat too long, so its held parts went back on the shelf.',
     'declined_estimate' => 'Estimate made from the declined work.',
     'reorder_made' => 'Purchase requisition :no drafted.',
+    'import_done' => ':made new, :changed updated',
 ];
