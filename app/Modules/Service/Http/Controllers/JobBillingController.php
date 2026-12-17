@@ -55,9 +55,17 @@ class JobBillingController extends Controller implements HasMiddleware
             'pickup_override' => ['nullable', 'boolean'],
             'accessories_returned' => ['nullable', 'array'],
             'accessories_returned.*' => ['string', 'in:'.implode(',', JobCard::ACCESSORIES)],
+            // ⭐ ফাঁক ১০১ — হাতে দেওয়ার সই (সেটিং চালু হলে বাধ্যতামূলক; JobBilling::deliver আবার ধরে)
+            'handover_signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX,
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && $value !== '' && ! \App\Modules\Service\Services\FieldService::isSignature($value)) {
+                        $fail(__('service::validation.signature_needed'));
+                    }
+                }],
         ]);
         $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, $data['pickup_code'] ?? null, (bool) ($data['pickup_override'] ?? false),
-            array_values((array) ($data['accessories_returned'] ?? []))); // ⭐ ফাঁক ৩১ — পর্দা সবসময় জিজ্ঞেস করে
+            array_values((array) ($data['accessories_returned'] ?? [])), // ⭐ ফাঁক ৩১ — পর্দা সবসময় জিজ্ঞেস করে
+            signature: ($data['handover_signature'] ?? '') === '' ? null : (string) $data['handover_signature']);
 
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.delivered'));
     }

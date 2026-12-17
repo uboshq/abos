@@ -50,6 +50,7 @@ return [
     'quote_remind_hours' => 'Hours after a quote with no answer before reminding the customer once (0 = off)',
     'pickup_code' => 'Send a pickup code when ready and check it at handover',
     'intake_signature' => 'Require the customer signature at drop-off',
+    'handover_signature' => 'Require the customer signature at hand-over',
     'tax_code' => 'VAT on labour, fees and trips — the tax list code (empty = no VAT)',
     'qc_checks_phone' => 'Phone: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
     'qc_checks_tablet' => 'Tablet: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',

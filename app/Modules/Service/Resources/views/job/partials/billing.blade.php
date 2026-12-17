@@ -112,6 +112,16 @@
                         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="pickup_override" value="1" class="size-4"> {{ __('service::field.pickup_override') }}</label>
                     @endcan
                 @endif
+                {{-- ⭐ ফাঁক ১০১ — বুঝে পেয়ে গ্রাহকের সই (নাম = যিনি নিলেন) --}}
+                <div x-data="signaturePad" class="sm:col-span-3" data-handover-signature>
+                    <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>
+                    <canvas x-ref="pad" class="mt-1 h-32 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                        aria-label="{{ __('service::field.handover_signature') }}"
+                        x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
+                    <input type="hidden" name="handover_signature" x-ref="out">
+                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                    @error('handover_signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                </div>
                 <div class="self-end"><x-ui.button type="submit" tone="primary">{{ __('service::field.deliver') }}</x-ui.button></div>
             </form>
         @elseif ($live)

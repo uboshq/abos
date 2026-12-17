@@ -189,9 +189,9 @@ final class JobBilling
      *
      * @param  list<string>|null  $returned  ⭐ ফাঁক ৩১ — জমার কোন জিনিস ফেরত দেওয়া হলো (টিক); null = পর্দা জিজ্ঞেস করেনি (ব্যাচ/পুরনো পথ)
      */
-    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null, ?FieldVisit $atVisit = null): JobCard
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null, ?FieldVisit $atVisit = null, ?string $signature = null): JobCard
     {
-        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned, $atVisit): JobCard {
+        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned, $atVisit, $signature): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -255,8 +255,18 @@ final class JobBilling
                 }
             }
 
+            // ⭐ ফাঁক ১০১ — দোকানে হাতে দিলে সই (সেটিং চালু থাকলে বাধ্যতামূলক); বাসার ভিজিটে ভিজিটের সই-ই প্রমাণ
+            if ($signature !== null && ! FieldService::isSignature($signature)) {
+                $signature = null;
+            }
+            if ($atVisit === null && $signature === null && (bool) $this->settings->get('service.handover_signature', false)) {
+                throw ValidationException::withMessages(['handover_signature' => __('service::validation.handover_signature_needed')]);
+            }
+
             $now = Carbon::now();
             $locked->forceFill([
+                'handover_signature' => $atVisit === null ? $signature : null,
+                'handover_signer' => $atVisit === null && $signature !== null && $collectedBy !== null ? mb_substr(trim($collectedBy), 0, 120) : null,
                 'accessories_returned' => $back,
                 'pickup_checked_by' => $checked,
                 'delivered_at' => $now,

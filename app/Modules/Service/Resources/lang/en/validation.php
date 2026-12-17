@@ -131,4 +131,5 @@ return [
     'part_return_draft_open' => 'A return for this part is still waiting to go — send or cancel it first.',
     'claim_received_over' => 'What came in cannot be more than the claim.',
     'claim_settled_needs_money' => 'Write how much came in before marking it received.',
+    'handover_signature_needed' => 'Take the customer signature before handing over.',
 ];

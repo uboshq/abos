@@ -401,6 +401,8 @@ return [
     'pickup_code_hint' => 'গ্রাহকের ফোনে যাওয়া ৬ অঙ্ক',
     'pickup_override' => 'কোড নেই — পরিচয়পত্র/স্লিপ দেখে দিচ্ছি (টীকায় লিখুন)',
     'intake_signature' => 'জমার সময় গ্রাহকের সই',
+    'handover_signature' => 'হাতে নেওয়ার সময় গ্রাহকের সই',
+    'handover_signed' => 'বুঝে পেয়ে গ্রাহকের সই',
     'intake_signed' => 'জমার সই',
     'customer_history' => 'এই গ্রাহকের অন্য কাজ',
     'rep_avg_minutes' => 'প্রতি কাজে গড় মিনিট',
