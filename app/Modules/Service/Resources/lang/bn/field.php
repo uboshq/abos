@@ -336,7 +336,7 @@ return [
     'visit_finish' => 'স্বাক্ষর নিয়ে শেষ',
     'visit_fail' => 'হলো না',
     'visit_cancel' => 'যাওয়া বাতিল',
-    'signer_name' => 'সইকারীর নাম',
+    'signer_name' => 'স্বাক্ষরকারীর নাম',
     'signature_clear' => 'মুছুন',
     'signature_hint' => 'গ্রাহক আঙুল দিয়ে ঘরের ভিতরে স্বাক্ষর করবেন',
     'fail_reason' => 'কারণ',
