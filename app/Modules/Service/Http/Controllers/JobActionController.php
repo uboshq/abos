@@ -31,7 +31,7 @@ class JobActionController extends Controller implements HasMiddleware
             new Middleware('can:service.job.bill', only: ['goodwill']), // ⭐ ফাঁক ১৪৩
             new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -427,6 +427,27 @@ class JobActionController extends Controller implements HasMiddleware
         $job->auditAction('battery_measured', $data['battery_out'].'%');
 
         return $this->back($request, $job, __('service::message.battery_saved'));
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৫০ — দূর থেকে সাপোর্টের সেশন লেখা (খোলা কাজে; প্রস্তুত বা দেওয়া কাজে নয়)।
+     *   ⓘ সেশন ঘড়ির নয় — শুরুর সময় আর মিনিট মানুষ লেখেন; ভবিষ্যতের সময় নয়।
+     */
+    public function remote(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'via' => ['required', Rule::in(\App\Modules\Service\Models\RemoteSession::VIAS)],
+            'started_at' => ['required', 'date', 'before_or_equal:now', 'after:'.now()->subDays(30)->toDateString()],
+            'minutes' => ['required', 'integer', 'min:1', 'max:600'],
+            'outcome' => ['required', Rule::in(\App\Modules\Service\Models\RemoteSession::OUTCOMES)],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+        if (! in_array($job->status, array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])), true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['via' => __('service::validation.remote_stage')]);
+        }
+        \App\Modules\Service\Models\RemoteSession::query()->create([...$data, 'job_card_id' => $job->id, 'created_by' => $request->user()?->id]);
+
+        return $this->back($request, $job, __('service::message.remote_saved'));
     }
 
     public function wipe(Request $request, JobCard $job): RedirectResponse

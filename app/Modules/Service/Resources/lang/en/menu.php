@@ -42,4 +42,5 @@ return [
     'commission' => 'Commission',
     'part_fits' => 'Part fits',
     'pickups' => 'Pickups',
+    'tools' => 'Tools',
 ];

@@ -191,4 +191,8 @@ return [
     'goodwill_locks_quote' => 'A free-repair request froze this quote',
     'qc_same_hands' => 'You worked on this repair — someone else must pass the QC.',
     'pickup_slot_gone' => 'That time is no longer free — pick another',
+    'tool_not_free' => 'This tool is already out or retired.',
+    'tool_not_out' => 'This tool is not out.',
+    'tool_damage_note' => 'Say what is damaged.',
+    'remote_stage' => 'Remote sessions are logged on a job still being worked on.',
 ];
