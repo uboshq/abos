@@ -204,6 +204,13 @@
                     <span>{{ __('sales::counter.psplit_total') }}</span><b x-text="'৳' + money(total)"></b>
                 </div>
 
+                {{-- ⭐ ভাগে পরিশোধ — কার্ড/MFS/ব্যাংকে অংশ, বাকিটা নগদে: প্রতিটা উপায় আর অঙ্ক (নমুনা v2 s1-এর ভাগের পট্টি) --}}
+                <div class="pos-psplit tabular-nums" x-show="payments.length > 1" x-cloak data-pos-pay-parts>
+                    <template x-for="(part, p) in payments" :key="'ps' + p">
+                        <span class="contents"><span x-text="partLabel(part)"></span><b x-text="'৳' + money(part.amount)"></b></span>
+                    </template>
+                    <span>{{ __('sales::counter.psplit_total') }}</span><b x-text="'৳' + money(total)"></b>
+                </div>
                 {{-- একটা উপায় বাছলে পুরো টাকা ঐ ভাগে; লেনদেন-নম্বর লাগলে ঘরটা আসে --}}
                 <template x-for="(part, p) in payments" :key="p">
                     <div class="pos-part">

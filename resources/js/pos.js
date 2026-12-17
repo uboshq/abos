@@ -1873,6 +1873,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.tp.open = false;
         },
 
+        /** ⓘ ভাগের পট্টির নাম — পদ্ধতি ফাঁকা = নগদ */
+        partLabel(part) {
+            const m = this.methods.find((x) => String(x.id) === String(part.method_id));
+
+            return m ? m.label : ((texts.tpTitles || {}).cash || '');
+        },
+
         giftRemove() {
             this.clearGift();
             this.tp.open = false;

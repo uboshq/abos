@@ -161,7 +161,6 @@
         <span><b>{{ __('sales::counter.top_credit') }}:</b> <span x-text="'৳' + money(custLimit)"></span></span>
         {{-- ⭐ ছোট চিপ — অনলাইন অর্ডার · হাতের বিল (MB) · ছাড় চালু · ডেলিভারি (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) --}}
         <span class="pos-top-tags" data-pos-chips>
-            <span class="pos-top-tag is-b" x-show="billSource === 'online'" x-cloak>{{ __('sales::counter.chip_online') }}</span>
             <span class="pos-top-tag is-a" x-show="manualOn" x-cloak>MB</span>
             <span class="pos-top-tag is-g" x-show="offersOff > 0" x-cloak>{{ __('sales::counter.chip_offer') }}</span>
             <span class="pos-top-tag is-p" x-show="fulfil === 'delivery'" x-cloak>{{ __('sales::counter.chip_delivery') }}</span>
