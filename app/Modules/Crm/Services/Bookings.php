@@ -164,7 +164,7 @@ final class Bookings
                     'source' => 'web_form',
                     'owner_user_id' => (int) $owner->id,
                     'notes' => Str::limit($page->title.($note !== '' ? ': '.$note : ''), 1000, ''),
-                ], $owner);
+                ], $owner, true);
                 $activity = $this->activities->schedule([
                     'kind' => 'meeting',
                     'subject' => Str::limit($page->title.' — '.$name, 190, ''),

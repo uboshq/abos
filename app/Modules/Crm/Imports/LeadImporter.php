@@ -47,6 +47,8 @@ final class LeadImporter implements Importer, ImportNeedsKeys
             'source' => ['label' => 'sales::crm.source_label', 'required' => false],
             'owner_email' => ['label' => 'sales::crm.owner', 'required' => false],
             'notes' => ['label' => 'sales::crm.notes', 'required' => false],
+            /* ⛔ হেডারে "সব শাখা" থাকলে প্রতিটা সারিতে লাগে (abos-64, ১৯ ডিসেম্বর ২০২৬) */
+            'branch_code' => ['label' => 'sales::crm.branch_code', 'required' => false],
         ];
     }
 
@@ -79,7 +81,11 @@ final class LeadImporter implements Importer, ImportNeedsKeys
         if (trim((string) ($row['owner_email'] ?? '')) !== '' && $this->owner((string) $row['owner_email']) === null) {
             $errors[] = 'owner_email: no active user with that email';
         }
-        if (($phone !== null || $email !== null) && $this->openLead($phone, $email)) {
+        $branchId = $this->branchId($row);
+        if ($branchId === null) {
+            $errors[] = 'branch_code: give a branch code of yours (or open one branch first)';
+        }
+        if (($phone !== null || $email !== null) && $branchId !== null && $this->openLead($phone, $email, $branchId)) {
             $errors[] = 'already an open lead with this phone or email';
         }
 
@@ -104,6 +110,7 @@ final class LeadImporter implements Importer, ImportNeedsKeys
             'source' => trim((string) ($row['source'] ?? '')) ?: 'other',
             'owner_user_id' => $owner?->id,
             'notes' => trim((string) ($row['notes'] ?? '')) ?: null,
+            'branch_id' => $this->branchId($row),
         ], $actor);
     }
 
@@ -112,13 +119,30 @@ final class LeadImporter implements Importer, ImportNeedsKeys
         return User::query()->where('email', strtolower(trim($email)))->where('is_active', true)->first();
     }
 
-    private function openLead(?string $phone, ?string $email): bool
+    /**
+     * ⓘ সারির শাখা: কোড দেওয়া থাকলে সেটা (খোলা শাখার সাথে মিলতে হবে, আর লেখকের নাগালে), নইলে খোলা শাখা; না মিললে null।
+     *
+     * @param  array<string, string>  $row
+     */
+    private function branchId(array $row): ?int
     {
-        /* ⛔ নতুন লিড বসবে হেডারের শাখায় — মিলও সেই শাখার ভেতরেই */
-        $branchId = \App\Core\Support\CompanyContext::branchId();
+        $open = \App\Core\Support\CompanyContext::branchId();
+        $code = trim((string) ($row['branch_code'] ?? ''));
+        $id = $code === '' ? $open : \App\Models\Branch::query()->withoutGlobalScopes()
+            ->where('company_id', \App\Core\Support\CompanyContext::id())->where('code', $code)->value('id');
+        if ($id === null || ($open !== null && (int) $id !== (int) $open)) {
+            return null;
+        }
+        $reach = app(\App\Core\Services\DataScope::class)->idsFor(Auth::user(), \App\Models\UserDataScope::BRANCH);
 
+        return $reach === null || in_array((int) $id, array_map('intval', $reach), true) ? (int) $id : null;
+    }
+
+    private function openLead(?string $phone, ?string $email, int $branchId): bool
+    {
+        /* ⛔ মিল খোঁজা সারির শাখার ভেতরেই — একই মানুষ শাখাপিছু আলাদা লিড */
         return Lead::query()->withoutGlobalScopes()->where('company_id', \App\Core\Support\CompanyContext::id())
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where('branch_id', $branchId)
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
             ->where(function ($q) use ($phone, $email) {
                 if ($phone !== null) {

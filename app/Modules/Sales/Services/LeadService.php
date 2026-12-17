@@ -77,7 +77,7 @@ final class LeadService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function create(array $data, User $actor): Lead
+    public function create(array $data, User $actor, bool $system = false): Lead
     {
         $data['owner_user_id_given'] = $data['owner_user_id'] ?? null;
         $data['owner_user_id'] = $this->ownerFor($data['owner_user_id'] ?? null, $actor, null);
@@ -86,7 +86,7 @@ final class LeadService
         /* ⓘ CRM-এর বণ্টনের নিয়ম চলে কেবল যখন ফর্মে কারো নাম দেওয়া হয়নি (NEXUS CrmLeadService) */
         $ownerNamed = filled($data['owner_user_id_given'] ?? null);
 
-        $branchId = $this->branchFor($data, $actor);
+        $branchId = $this->branchFor($data, $actor, $system);
 
         return DB::transaction(function () use ($data, $actor, $ownerNamed, $branchId) {
             $lead = Lead::create([
@@ -111,6 +111,10 @@ final class LeadService
 
         $data['owner_user_id'] = $this->ownerFor($data['owner_user_id'] ?? null, $actor, $lead);
         $this->assertStatus($data);
+        /* ⛔ জায়গা বদলালে নতুন লিডের একই নিয়ম — জায়গা লিডের শাখারই (abos-64, ১৯ ডিসেম্বর ২০২৬) */
+        if (array_key_exists('location_id', $data) && (int) ($data['location_id'] ?? 0) !== (int) $lead->location_id) {
+            $this->assertPlaceIn($this->placeBranch($data['location_id']), (int) $lead->branch_id);
+        }
 
         $lead->update($this->only($data));
         event(LeadWritten::from($lead, false, true));
@@ -277,34 +281,59 @@ final class LeadService
      * @return array<string, mixed>
      */
     /**
-     * ⭐ নতুন লিডের শাখা (১৯ ডিসেম্বর ২০২৬): ডাকার সময় বলা শাখা (ওয়েব-ফর্ম, বুকিং, ইভেন্টের নিজের শাখা) → হেডারের শাখা →
-     * জায়গার শাখা → কোম্পানির মূল শাখা।
-     * ⛔ শাখাটা এই কোম্পানির আর লেখকের নাগালের হতে হবে; জায়গা অন্য শাখার হলে ফেরত (গ্রাহকের একই নিয়ম)।
+     * ⭐ নতুন লিডের শাখা (১৯ ডিসেম্বর ২০২৬; abos-64-এর রিভিউ):
+     *  - মানুষের পথে: বলা শাখা → হেডারের শাখা; হেডারে "সব শাখা" আর শাখা বলা নেই → ফেরত (ফর্মে বাছতে হয়)।
+     *    ⛔ বলা থাকলেও শাখাটা লেখকের নাগালের হতে হবে।
+     *  - অতিথির/যন্ত্রের পথে (`$system` — ওয়েব-ফর্ম, বুকিং, ইভেন্ট): তাদের নিজের শাখা → হেডার → জায়গার শাখা → মূল শাখা;
+     *    নাগাল দেখা হয় না (লেখক সেখানে ফর্মের মালিক, মানুষটা নিজে নয়)।
+     *  - সবখানে: শাখা এই কোম্পানির, আর জায়গা অন্য শাখার হলে ফেরত (গ্রাহকের একই নিয়ম)।
      *
      * @param  array<string, mixed>  $data
      */
-    private function branchFor(array $data, User $actor): int
+    private function branchFor(array $data, User $actor, bool $system): int
     {
         $companyId = (int) CompanyContext::id();
-        $placeBranch = ! empty($data['location_id'])
-            ? Location::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey((int) $data['location_id'])->value('branch_id') : null;
-        $branchId = (int) ($data['branch_id'] ?? CompanyContext::branchId() ?? $placeBranch
-            ?? Company::query()->find($companyId)?->defaultBranch()?->id ?? 0);
+        $placeBranch = $this->placeBranch($data['location_id'] ?? null);
+        $given = ! empty($data['branch_id']) ? (int) $data['branch_id'] : null;
+        $branchId = $system
+            ? (int) ($given ?? CompanyContext::branchId() ?? $placeBranch ?? Company::query()->find($companyId)?->defaultBranch()?->id ?? 0)
+            : (int) ($given ?? CompanyContext::branchId() ?? 0);
 
+        if ($branchId === 0 && ! $system) {
+            throw ValidationException::withMessages(['branch_id' => __('sales::crm.lead_branch_pick')]);
+        }
         if (! Branch::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey($branchId)->exists()) {
             throw ValidationException::withMessages(['branch_id' => __('sales::crm.lead_branch_wrong')]);
         }
-        if (! array_key_exists('branch_id', $data)) {
+        if (! $system) {
             $reach = app(DataScope::class)->idsFor($actor, UserDataScope::BRANCH);
             if ($reach !== null && ! in_array($branchId, array_map('intval', $reach), true)) {
                 throw ValidationException::withMessages(['branch_id' => __('sales::crm.lead_branch_wrong')]);
             }
         }
-        if ($placeBranch !== null && (int) $placeBranch !== $branchId) {
-            throw ValidationException::withMessages(['location_id' => __('sales::crm.lead_place_other_branch')]);
-        }
+        $this->assertPlaceIn($placeBranch, $branchId);
 
         return $branchId;
+    }
+
+    /** ⓘ জায়গার শাখা — শাখাহীন জায়গা বা জায়গা নেই হলে null */
+    private function placeBranch(mixed $locationId): ?int
+    {
+        if (empty($locationId)) {
+            return null;
+        }
+        $branch = Location::query()->withoutGlobalScopes()->where('company_id', (int) CompanyContext::id())
+            ->whereKey((int) $locationId)->value('branch_id');
+
+        return $branch === null ? null : (int) $branch;
+    }
+
+    /** ⛔ জায়গা অন্য শাখার হলে ফেরত — নতুন লিডে আর জায়গা বদলালে, দুই পথেই একই নিয়ম */
+    private function assertPlaceIn(?int $placeBranch, int $branchId): void
+    {
+        if ($placeBranch !== null && $placeBranch !== $branchId) {
+            throw ValidationException::withMessages(['location_id' => __('sales::crm.lead_place_other_branch')]);
+        }
     }
 
     private function only(array $data): array

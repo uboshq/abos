@@ -84,7 +84,7 @@ class LeadController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
-        $lead = $this->leads->create($this->validated($request), $request->user());
+        $lead = $this->leads->create([...$this->validated($request), ...$this->branch($request)], $request->user());
 
         return redirect()
             ->route('sales.lead.show', $lead->id)
@@ -175,11 +175,30 @@ class LeadController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * ⛔ নতুন লিডের শাখা (abos-64, ১৯ ডিসেম্বর ২০২৬): হেডারে একটা শাখা খোলা থাকলে সেটাই; "সব শাখা" হলে ফর্মে বাছা বাধ্যতামূলক,
+     *   কোম্পানির শাখা — নাগাল দেখে [[LeadService::create()]]। ⓘ লিড বসার পর শাখা বদলায় না।
+     *
+     * @return array{branch_id: int}
+     */
+    private function branch(Request $request): array
+    {
+        $data = $request->validate([
+            'branch_id' => [CompanyContext::branchId() === null ? 'required' : 'nullable', 'integer',
+                Rule::exists('branches', 'id')->where('company_id', CompanyContext::id())],
+        ]);
+
+        return ['branch_id' => (int) (CompanyContext::branchId() ?? $data['branch_id'])];
+    }
+
     /** @return array<string, mixed> */
     private function choices(Request $request): array
     {
         return [
             'locations' => $this->locations(),
+            'branches' => CompanyContext::branchId() === null
+                ? \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])
+                : collect(),
             'owners' => $request->user()->can('sales.lead.manage')
                 ? $this->leads->owners()->mapWithKeys(fn ($u) => [$u->id => $u->name])
                 : collect(),

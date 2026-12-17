@@ -140,4 +140,81 @@ final class ALeadBelongsToABranchTest extends TestCase
         $this->assertSame((int) $here->id, (int) $forms->openLeadFor($this->company->id, '01711000077', null, null, $this->main)?->id);
         $this->assertNull($forms->openLeadFor($this->company->id, '01711000077', null, null, $this->other));
     }
+    public function test_moving_a_lead_to_a_place_of_another_branch_is_refused(): void
+    {
+        $lead = app(LeadService::class)->create(['name' => 'Moves', 'phone' => '01711000031', 'source' => 'other'], $this->owner);
+        $far = DB::table('mdm_locations')->insertGetId(['company_id' => $this->company->id, 'branch_id' => $this->other, 'code' => 'MOVE-FAR',
+            'name_en' => 'Far', 'level' => 'area', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $near = DB::table('mdm_locations')->insertGetId(['company_id' => $this->company->id, 'branch_id' => $this->main, 'code' => 'MOVE-NEAR',
+            'name_en' => 'Near', 'level' => 'area', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+        $moved = app(LeadService::class)->update($lead, ['name' => 'Moves', 'source' => 'other', 'location_id' => $near], $this->owner);
+        $this->assertSame($near, (int) $moved->location_id);
+
+        try {
+            app(LeadService::class)->update($moved, ['name' => 'Moves', 'source' => 'other', 'location_id' => $far], $this->owner);
+            $this->fail('a lead moved to a place of another branch');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('location_id', $e->errors());
+        }
+        $this->assertSame($near, (int) $lead->fresh()->location_id);
+    }
+
+    public function test_with_all_branches_in_the_header_the_form_must_name_a_branch_in_reach(): void
+    {
+        $this->owner->forceFill(['current_branch_id' => null])->save();
+        $before = Lead::query()->withoutGlobalScopes()->count();
+
+        $this->actingAs($this->owner)->post(route('sales.lead.store'), ['name' => 'No Branch', 'source' => 'other'])
+            ->assertSessionHasErrors('branch_id');
+        $this->assertSame($before, Lead::query()->withoutGlobalScopes()->count());
+
+        $this->actingAs($this->owner)->post(route('sales.lead.store'), ['name' => 'Named Branch', 'source' => 'other', 'branch_id' => $this->other])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($this->other, (int) Lead::query()->withoutGlobalScopes()->where('name', 'Named Branch')->value('branch_id'));
+
+        CompanyContext::set($this->company->id, null);
+        $this->expectException(ValidationException::class);
+        app(LeadService::class)->create(['name' => 'Service With No Branch', 'source' => 'other'], $this->owner);
+    }
+
+    public function test_a_given_branch_out_of_reach_is_refused_too(): void
+    {
+        $rep = $this->person(['sales.lead.view', 'sales.lead.manage'], $this->main);
+        \App\Models\UserDataScope::query()->create(['company_id' => $this->company->id, 'user_id' => $rep->id,
+            'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $this->main, 'created_by' => $this->owner->id]);
+        app(\App\Core\Services\DataScope::class)->forget();
+
+        $this->expectException(ValidationException::class);
+        app(LeadService::class)->create(['name' => 'Given Far', 'source' => 'other', 'branch_id' => $this->other], $rep);
+    }
+
+    public function test_an_import_with_all_branches_open_needs_a_branch_code_per_row(): void
+    {
+        $code = (string) Branch::query()->whereKey($this->other)->value('code');
+        CompanyContext::set($this->company->id, null);
+        $importer = app(\App\Modules\Crm\Imports\LeadImporter::class);
+        $row = ['name' => 'Imported', 'contact_person' => '', 'phone' => '01811000444', 'email' => '', 'address' => '',
+            'source' => 'referral', 'owner_email' => '', 'notes' => ''];
+
+        $this->assertContains('branch_code: give a branch code of yours (or open one branch first)', $importer->check($row));
+        $this->assertSame([], $importer->check($row + ['branch_code' => $code]));
+
+        $importer->import($row + ['branch_code' => $code]);
+        $this->assertSame($this->other, (int) Lead::query()->withoutGlobalScopes()->where('phone', '01811000444')->value('branch_id'));
+
+        CompanyContext::set($this->company->id, $this->main);
+        $this->assertNotSame([], $importer->check($row + ['branch_code' => $code]), 'another branch\'s code while one branch is open');
+    }
+
+    public function test_a_converted_lead_makes_its_customer_in_the_leads_branch(): void
+    {
+        $lead = CompanyContext::inBranch($this->other, fn () => app(LeadService::class)
+            ->create(['name' => 'Converts', 'phone' => '01711000055', 'source' => 'other'], $this->owner));
+
+        $customer = app(LeadService::class)->convert($lead, ['name_en' => 'Converts'], $this->owner);
+
+        $this->assertSame($this->other, (int) $customer->branch_id);
+        $this->assertSame((int) $customer->id, (int) $lead->fresh()->customer_id);
+    }
 }

@@ -136,7 +136,10 @@ final class WebForms
         return DB::transaction(function () use ($form, $keep, $phone, $email, $now, $entry, $owner, $name, $company, $utm): WebFormEntry {
             $this->recordConsent($form, $keep, $phone, $email, $now);
 
-            $existing = $this->openLeadFor((int) $form->company_id, $phone, $email, $now, $form->branch_id === null ? null : (int) $form->branch_id);
+            /* ⛔ ফর্মের শাখা, না থাকলে কোম্পানির মূল শাখা — মিল খোঁজা আর নতুন লিড একই শাখায় (abos-64, ১৯ ডিসেম্বর ২০২৬) */
+            $branchId = $form->branch_id !== null ? (int) $form->branch_id
+                : (int) (\App\Models\Company::query()->find((int) $form->company_id)?->defaultBranch()?->id ?? 0);
+            $existing = $this->openLeadFor((int) $form->company_id, $phone, $email, $now, $branchId ?: null);
             if ($existing !== null) {
                 return $entry('duplicate', (int) $existing->id);
             }
@@ -149,10 +152,10 @@ final class WebForms
                 'email' => $email,
                 'source' => 'web_form',
                 /* ⛔ লিড বসে ফর্মের শাখায় (ফর্মে শাখা না থাকলে কোম্পানির মূল শাখা) */
-                'branch_id' => $form->branch_id,
+                'branch_id' => $branchId ?: null,
                 'notes' => Str::limit(trim($form->name.($message !== '' ? ': '.$message : '')
                     .($utm !== [] ? ' ['.implode(', ', array_map(fn ($k, $v) => $k.'='.$v, array_keys($utm), $utm)).']' : '')), 1000, ''),
-            ], $owner);
+            ], $owner, true);
 
             return $entry('lead', (int) $lead->id);
         });

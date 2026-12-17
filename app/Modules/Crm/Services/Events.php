@@ -108,7 +108,7 @@ final class Events
                     'name' => $name, 'contact_person' => $name, 'phone' => $phone, 'email' => $email,
                     'source' => 'web_form', 'owner_user_id' => (int) $owner->id,
                     'notes' => Str::limit($event->title, 1000, ''),
-                ], $owner);
+                ], $owner, true);
                 $cancel = Str::random(40);
                 $old = $phone === null ? null : EventRegistration::query()->withoutGlobalScopes()->where('event_id', $event->id)->where('phone', $phone)->first();
                 $row = [
