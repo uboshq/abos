@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ S6 — লোনারের এক দেওয়া-ফেরা: কোন জবে, কবে, কত জামানত, কবে ফেরত, নষ্ট কি না */
 class LoanerIssue extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

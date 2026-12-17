@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ S6 — চুক্তির একটা নিয়মিত রক্ষণাবেক্ষণ: কবে, হয়েছে কি না, কোন জবে */
 class ContractVisit extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

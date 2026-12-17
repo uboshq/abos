@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ S6 — চুক্তিতে ঢাকা একটা যন্ত্র: IMEI বা সিরিয়াল (মিলানোর আগে স্বাভাবিক করা), ব্র্যান্ড, মডেল, কোথায় বসানো */
 class ContractItem extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

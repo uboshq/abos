@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Wastage extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use ListedInViewedBranch;
     use BelongsToCompany;
     use IsAudited;

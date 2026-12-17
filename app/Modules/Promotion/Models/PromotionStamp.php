@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 /** ⭐ স্ট্যাম্প কার্ডের একটা স্ট্যাম্প — এক বিলে এক অফারে একটা ([[CustomerGates]]) */
 class PromotionStamp extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\ScopedToUserDealers;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     protected $fillable = ['promotion_id', 'customer_id', 'source_type', 'source_id', 'used_at', 'voided_at'];

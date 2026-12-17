@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class GiftCard extends Model
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

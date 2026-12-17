@@ -28,6 +28,8 @@ use Illuminate\Support\Carbon;
  */
 class TableBooking extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\ScopedToUserDealers;
     use ListedInViewedBranch;
     use BelongsToCompany;
     use IsAudited;

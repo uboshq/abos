@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ProductImage extends Model
 {
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
     use HasPublicId;
 
