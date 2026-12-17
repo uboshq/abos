@@ -43,11 +43,11 @@ final class TheTechnicianHasATimesheetTest extends TestCase
         $tech = Technician::query()->create(['branch_id' => $this->here, 'user_id' => $owner->id, 'is_active' => true]);
         [$a, $b] = [$this->job(), $this->job()];
 
-        $this->session($a, $tech, '2026-11-14 10:00', 90);
-        $this->session($b, $tech, '2026-11-16 11:00', 60);
-        $this->session($a, $tech, '2026-11-20 09:00', 30);
-        $this->session($a, $tech, '2026-11-07 09:00', 120); // ⓘ আগের সপ্তাহ
-        $this->session($b, $tech, '2026-11-13 22:00', 240); // ⓘ শুক্র রাত ১০টা–শনি ভোর ২টা: ২ ঘণ্টা আগের সপ্তাহে, ২ ঘণ্টা এই সপ্তাহে (abos-64)
+        $this->workSession($a, $tech, '2026-11-14 10:00', 90);
+        $this->workSession($b, $tech, '2026-11-16 11:00', 60);
+        $this->workSession($a, $tech, '2026-11-20 09:00', 30);
+        $this->workSession($a, $tech, '2026-11-07 09:00', 120); // ⓘ আগের সপ্তাহ
+        $this->workSession($b, $tech, '2026-11-13 22:00', 240); // ⓘ শুক্র রাত ১০টা–শনি ভোর ২টা: ২ ঘণ্টা আগের সপ্তাহে, ২ ঘণ্টা এই সপ্তাহে (abos-64)
 
         $s = app(Timesheet::class)->week(Carbon::parse('2026-11-17'));
         $this->assertSame('2026-11-14', $s['from']->toDateString());
@@ -68,7 +68,7 @@ final class TheTechnicianHasATimesheetTest extends TestCase
         $this->assertStringContainsString('3.50', $csv->streamedContent());
     }
 
-    private function session(JobCard $job, Technician $tech, string $at, int $minutes): void
+    private function workSession(JobCard $job, Technician $tech, string $at, int $minutes): void
     {
         WorkSession::query()->create(['job_card_id' => $job->id, 'technician_id' => $tech->id,
             'started_at' => Carbon::parse($at), 'ended_at' => Carbon::parse($at)->addMinutes($minutes), 'minutes' => $minutes]);
