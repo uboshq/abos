@@ -45,6 +45,9 @@ class JobCard extends Model implements Drillable
     /** ⭐ ১৮ ডিসেম্বর — গ্রাহকের অনলাইন অনুরোধ ([[BookingDesk]]) */
     public const FROM_BOOKING = 'online.booking';
 
+    /** ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে ([[BatchIntakeController]]); `source_ref` = দলের কোড */
+    public const FROM_BATCH = 'batch';
+
     public const SOURCES = [self::FROM_CRM_TICKET, self::FROM_BOOKING];
 
     // ── জমার ধরন ─────────────────────────────────────────────────────

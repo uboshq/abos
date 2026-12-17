@@ -30,6 +30,8 @@ $menu = [
         // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
         ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
         ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
+        // ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে
+        ['label' => 'service::menu.batch_new', 'icon' => 'plus', 'route' => 'service.batch.create', 'permission' => 'service.job.create'],
         // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
         // ⭐ টেকনিশিয়ানের হাতের পর্দা (ফোনে)
         ['label' => 'service::menu.my_jobs', 'icon' => 'check', 'route' => 'service.my.index', 'permission' => 'service.job.view'],

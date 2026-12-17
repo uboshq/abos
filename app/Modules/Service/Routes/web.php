@@ -74,6 +74,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+    // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
+    Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
+    Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');
+    Route::get('/batch/{ref}', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'show'])->name('batch.show');
     // ⭐ টেকনিশিয়ানের হাতের পর্দা — ফোনে ([[MyJobsController]])
     Route::get('/my', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'index'])->name('my.index');
     Route::post('/my/{job}/photo', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'photo'])->whereNumber('job')->name('my.photo');

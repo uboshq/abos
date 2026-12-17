@@ -13,4 +13,5 @@ return [
     'stage' => ':company: job :no — your :device is now: :stage. :link',
     'booking_received' => ':company: thank you :name, we got your repair request. We will call you soon.',
     'booking_declined' => ':company: sorry :name, we cannot take your repair request: :reason',
+    'batch_received' => ':company: :count devices received — jobs :first to :last. You will hear about each one.',
 ];

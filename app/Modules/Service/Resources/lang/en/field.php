@@ -369,4 +369,10 @@ return [
     'used_qty' => 'Actually used',
     'used_differs' => 'Fewer used',
     'save_used' => 'Save',
+    'batch_devices' => 'Devices',
+    'batch_title' => 'Many devices at once',
+    'batch_hint' => 'One device per row — empty rows are skipped. Each gets its own job card.',
+    'batch_show' => 'Received together :ref',
+    'batch_new' => 'Many devices at once',
+    'row_no' => '#',
 ];
