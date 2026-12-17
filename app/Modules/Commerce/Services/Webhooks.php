@@ -40,5 +40,8 @@ final class Webhooks
             'risk_score' => (int) $order->risk_score,
             'created_at' => $order->created_at?->toIso8601String(),
         ]);
+
+        // ⭐ D6 Flow — একই খবরে কোম্পানির নিজের নিয়ম
+        app(Flows::class)->fire($order, $event);
     }
 }

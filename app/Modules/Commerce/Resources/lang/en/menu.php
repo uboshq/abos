@@ -23,6 +23,7 @@ return [
     'flash_sales' => 'Flash sales',
     'referrals' => 'Referrals',
     'marketplaces' => 'Daraz/Shopify/Woo',
+    'flows' => 'Automation',
     'quick' => 'Quick delivery',
     'quick_setup' => 'Hubs & riders',
     'quick_pay' => 'Rider pay',

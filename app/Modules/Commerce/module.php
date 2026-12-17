@@ -69,6 +69,8 @@ return [
             ['label' => 'commerce::menu.referrals', 'icon' => 'customer', 'route' => 'commerce.referral.index', 'permission' => 'commerce.view'],
             // ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া
             ['label' => 'commerce::menu.marketplaces', 'icon' => 'globe', 'route' => 'commerce.marketplace.index', 'permission' => 'commerce.view'],
+            // ⭐ D6 Flow (29 Dec 2026) — স্বয়ংক্রিয় নিয়ম
+            ['label' => 'commerce::menu.flows', 'icon' => 'refresh', 'route' => 'commerce.flow.index', 'permission' => 'commerce.view'],
             // ⭐ D7 (29 Dec 2026) — কুইক কমার্স: তোলার সারি আর রাইডার; হাব/রাইডার/পাওনা
             ['label' => 'commerce::menu.quick', 'icon' => 'clock', 'route' => 'commerce.quick.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.quick_setup', 'icon' => 'settings', 'route' => 'commerce.quick.setup', 'permission' => 'commerce.quick.manage'],
@@ -175,6 +177,8 @@ return [
         'commerce.review.moderate',
         // ⓘ হাব, রাইডার আর রাইডারের পাওনা (D7)
         'commerce.quick.manage',
+        // ⓘ স্বয়ংক্রিয় নিয়ম বানানো/বদলানো (D6 Flow) — ক্রেতাকে SMS যায়, তাই আলাদা
+        'commerce.flow.manage',
     ],
 
     /*
@@ -182,7 +186,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.review.moderate', 'commerce.quick.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.review.moderate', 'commerce.quick.manage', 'commerce.flow.manage'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 

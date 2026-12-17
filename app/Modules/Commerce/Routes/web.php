@@ -13,6 +13,7 @@ use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\FlowController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
 use App\Modules\Commerce\Http\Controllers\ReportController;
 use App\Modules\Commerce\Http\Controllers\ReviewController;
@@ -104,6 +105,11 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
     Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');
     Route::post('/marketplaces', [MarketplaceController::class, 'save'])->name('marketplace.save');
+    // ⭐ D6 Flow — স্বয়ংক্রিয় নিয়ম (চাবি কন্ট্রোলারে)
+    Route::get('/flows', [FlowController::class, 'index'])->name('flow.index');
+    Route::get('/flows/create', [FlowController::class, 'create'])->name('flow.create');
+    Route::get('/flows/{flow}/edit', [FlowController::class, 'edit'])->name('flow.edit');
+    Route::post('/flows/{flow?}', [FlowController::class, 'save'])->name('flow.save');
     // ⭐ D7 — কুইক কমার্স: তোলার সারি, রাইডার, হাব, পাওনা (চাবি কন্ট্রোলারে)
     Route::get('/quick', [QuickController::class, 'index'])->name('quick.index');
     Route::post('/quick/orders/{order}/pick-start', [QuickController::class, 'pickStart'])->name('quick.pick_start');

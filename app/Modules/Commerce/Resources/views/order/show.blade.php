@@ -116,6 +116,11 @@
                             — {{ collect($order->risk_reasons)->map(fn ($r) => __('commerce::order.risk_reason.'.$r))->join(', ') }}
                         @endif
                     </dd>
+                    @if (! empty($order->tags))
+                        {{-- ⭐ D6 Flow — নিয়মের বসানো ট্যাগ --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::flow.tags') }}</dt>
+                        <dd class="col-span-2">{{ implode(', ', $order->tags) }}</dd>
+                    @endif
                     @if ($order->note)
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.note') }}</dt>
                         <dd class="col-span-2">{{ $order->note }}</dd>

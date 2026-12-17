@@ -53,6 +53,8 @@ class OnlineOrder extends Model
         'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'pay_mode', 'buyer_ref', 'created_by',
         // ⭐ D7 — কুইক কমার্স: হাব, কথা দেওয়া সময়, তোলা
         'hub_id', 'promised_at', 'pick_started_at', 'picked_at', 'picked_by',
+        // ⭐ D6 Flow — নিয়মের বসানো ট্যাগ
+        'tags',
     ];
 
     /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */
@@ -88,6 +90,7 @@ class OnlineOrder extends Model
             'risk_reasons' => 'array',
             // ⭐ D6গ — বিজ্ঞাপনের ক্লিকের চিহ্ন
             'click_ids' => 'array',
+            'tags' => 'array',
             'ready_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'cancelled_at' => 'datetime',
