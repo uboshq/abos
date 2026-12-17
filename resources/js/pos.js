@@ -1062,6 +1062,17 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.custNewError = texts.custNewRequired || '';
                 return;
             }
+            // ⭐ নাম আর ফোন উল্টো ঘরে লেখা হলে (ফোনের ঘরে অক্ষর, নামের ঘরে নম্বর) — নিজেই অদলবদল করে নেয় (মালিকের ছবি, ১৭ ডিসেম্বর ২০২৬)
+            const looksPhone = (v) => /^\+?[0-9][0-9\-\s]{5,30}$/.test(String(v || '').trim());
+            if (! looksPhone(this.custNewPhone) && looksPhone(this.custNewName)) {
+                const p = this.custNewName;
+                this.custNewName = this.custNewPhone;
+                this.custNewPhone = p;
+            }
+            if (this.custPhoneNote.bad && ! looksPhone(this.custNewPhone)) {
+                this.custNewError = texts.custPhoneBad || '';
+                return;
+            }
             this.custNewBusy = true;
             this.custNewError = '';
             try {
@@ -1075,7 +1086,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 const body = await response.json().catch(() => ({}));
                 if (!response.ok) {
                     const errors = body.errors ? Object.values(body.errors).flat() : [];
-                    this.custNewError = errors[0] || texts.custNewFailed || '';
+                    // ⓘ কেন হলো না তা বলা — পাতা পুরনো (419), অনুমতি নেই (403), বেশি চেষ্টা (429), নয়তো সার্ভারের কথা
+                    const why = response.status === 419 ? texts.custNewExpired : (response.status === 403 ? texts.custNewDenied : (response.status === 429 ? texts.custNewTooMany : ''));
+                    this.custNewError = errors[0] || why || body.message || texts.custNewFailed || '';
                     return;
                 }
                 if (!custList.some((c) => String(c.id) === String(body.id))) {
