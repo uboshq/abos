@@ -344,6 +344,14 @@
 @endif
 
 @if ($v->shows('amount_words'))<div class="small" style="margin-top: 1.2mm" data-words>{{ $facts['words'] }}</div>@endif
+{{-- ⭐ NBR EFD/SDC — যন্ত্রের নম্বর আর QR, যন্ত্র নম্বর দিলে তবেই (১৭ ডিসেম্বর ২০২৬; [[ReceiptFiscalMark]], [[EfdLink]]) --}}
+@php($efd = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $doc->id) : null)
+@if ($efd)
+    <div style="margin-top: 1.5mm; text-align: center" data-efd>
+        <div class="small"><strong>{{ $efd['label'] }}</strong> <span data-efd-no>{{ $efd['number'] }}</span>@if ($efd['device'] !== '') · {{ $efd['device'] }}@endif</div>
+        @if ($efd['qr'])<img src="data:image/svg+xml;base64,{{ base64_encode(\App\Core\Support\QrCode::svg($efd['qr'], scale: 3, quiet: 2)) }}" alt="EFD QR" style="width: 22mm; height: 22mm; margin-top: 1mm" data-efd-qr>@endif
+    </div>
+@endif
 
 {{-- ── হিসাবের সারাংশ আর চলাচল (বিবরণী-ধাঁচ) ─────────────────────────── --}}
 @if ($st['account'] && $v->shows('previous_due'))

@@ -79,5 +79,15 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'index'])->name('emi_plans');
     Route::post('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'store'])->name('emi_plans.store');
     Route::put('/emi-plans/{plan}', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'update'])->whereNumber('plan')->name('emi_plans.update');
+    // ⭐ সদস্যপদ ও স্তর, EFD/SDC সংযোগ — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
+    Route::get('/memberships', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'index'])->name('memberships');
+    Route::post('/memberships/tiers', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'saveTier'])->name('memberships.tiers');
+    Route::post('/memberships/recalculate', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'recalculate'])->name('memberships.recalculate');
+    Route::post('/memberships/change', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'change'])->name('memberships.change');
+    Route::get('/efd-link', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'index'])->name('efd_link');
+    Route::post('/efd-link/devices', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'storeDevice'])->name('efd_link.devices');
+    Route::post('/efd-link/devices/{device}/toggle', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'toggle'])->whereNumber('device')->name('efd_link.toggle');
+    Route::post('/efd-link/sends/{send}/retry', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'retry'])->whereNumber('send')->name('efd_link.retry');
+    Route::post('/efd-link/sends/{send}/record', [\App\Modules\Pos\Http\Controllers\EfdController::class, 'record'])->whereNumber('send')->name('efd_link.record');
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

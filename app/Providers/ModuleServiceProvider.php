@@ -116,6 +116,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ অফারের মডিউল বন্ধ থাকলে বিক্রয়ের কাগজে অফারের প্যানেল আঁকা হয় না ([[SalesOffers]])
         $this->app->bind(SalesOffers::class, NoSalesOffers::class);
+        // ⓘ Pos বন্ধ থাকলে রসিদে NBR যন্ত্রের নম্বর/QR নেই ([[\App\Core\Contracts\ReceiptFiscalMark]])
+        $this->app->bind(\App\Core\Contracts\ReceiptFiscalMark::class, \App\Core\Services\NoReceiptFiscalMark::class);
 
         // ⓘ ক্রয় বন্ধ থাকলে সম্পদে তোলার মতো বিলের সারি নেই ([[CapitalisesABillLine]], স্থায়ী সম্পদ ধাপ ১)
         $this->app->bind(CapitalisesABillLine::class, NoCapitalisesABillLine::class);

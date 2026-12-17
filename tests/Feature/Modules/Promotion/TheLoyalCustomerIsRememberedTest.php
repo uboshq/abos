@@ -110,12 +110,12 @@ final class TheLoyalCustomerIsRememberedTest extends TestCase
         $this->assertSame(0, bccomp((string) $card->balance, '150', 4));
     }
 
-    public function test_the_four_loyalty_pages_open_and_memberships_stays_planned(): void
+    public function test_the_four_loyalty_pages_open_and_memberships_too(): void
     {
-        foreach (['pos.cashback', 'pos.stamp_cards', 'pos.referrals', 'pos.birthday_rewards'] as $route) {
+        // ⓘ ১৭ ডিসেম্বর ২০২৬: সদস্যপদ আর "শীঘ্রই" নয় — আসল পাতা ([[MembershipController]])
+        foreach (['pos.cashback', 'pos.stamp_cards', 'pos.referrals', 'pos.birthday_rewards', 'pos.memberships'] as $route) {
             $this->get(route($route))->assertOk();
         }
-        $this->assertFalse(\Illuminate\Support\Facades\Route::has('pos.memberships'));
     }
 
     private function gated(ConditionKind $kind, int $value): Promotion

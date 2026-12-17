@@ -87,7 +87,7 @@ $retail = [
                 ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                     'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.coupons', 'icon' => 'star', 'route' => 'promotion.coupon.index', 'permission' => 'promotion.coupon', 'from' => 'promotion', 'section' => 'loyalty'],
-                ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.gift_with_purchase', 'icon' => 'star', 'route' => 'promotion.gift.index', 'permission' => 'promotion.gift', 'from' => 'promotion', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.stamp_cards', 'icon' => 'star', 'route' => 'pos.stamp_cards', 'permission' => 'pos.view', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty'],
@@ -108,7 +108,7 @@ $retail = [
                 ['label' => 'pos::menu.online_orders', 'icon' => 'list', 'route' => 'commerce.order.index', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
                 ['label' => 'pos::menu.endless_aisle', 'icon' => 'list', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage', 'from' => 'commerce', 'section' => 'omnichannel'],
                 ['label' => 'pos::menu.mushak_63', 'icon' => 'receipt', 'route' => 'pos.mushak_63', 'permission' => 'pos.view', 'section' => 'compliance'],
-                ['label' => 'pos::menu.efd_link', 'icon' => 'printer', 'route' => 'pos.efd_link', 'permission' => 'pos.view', 'section' => 'compliance', 'planned' => true],
+                ['label' => 'pos::menu.efd_link', 'icon' => 'printer', 'route' => 'pos.efd_link', 'permission' => 'pos.view', 'section' => 'compliance'],
                 ['label' => 'pos::menu.tax_free', 'icon' => 'receipt', 'route' => 'pos.tax_free', 'permission' => 'pos.view', 'section' => 'compliance'],
                 ['label' => 'pos::menu.void_audit', 'icon' => 'list', 'route' => 'pos.void_audit', 'permission' => 'pos.settings.manage', 'section' => 'control'],
                 ['label' => 'pos::menu.manager_override', 'icon' => 'check', 'route' => 'pos.manager_override', 'permission' => 'pos.settings.manage', 'section' => 'control'],
@@ -170,6 +170,9 @@ return [
         'pos.settings.manage',
         // ⭐ রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, ১২ ডিসেম্বর ২০২৬) — সাথে ক্রয় বিল বানানোর অনুমতিও লাগে
         'pos.purchase',
+        // ⭐ সদস্যপদের স্তর সাজানো আর হাতে বদল চাওয়া; EFD যন্ত্র সাজানো আর লগে হাতে নম্বর বসানো (১৭ ডিসেম্বর ২০২৬)
+        'pos.membership.manage',
+        'pos.efd.manage',
     ],
 
     // ⓘ আপাতত "শীঘ্রই আসছে" — পরিকল্পনার ধাপ অনুযায়ী; আসল পর্দা এলে সারিটা সেখানে যায়
@@ -261,5 +264,16 @@ return [
     // ব্যবসার ধরনের নাম দুবার নয় (বীজের ১০৪টা আর কোম্পানির নিজের যোগ করা ধরন একসাথে)
     'duplicates' => [
         ['model' => BusinessKind::class, 'name' => ['name_en', 'name_bn']],
+    ],
+
+    /*
+     * ⭐ EFD/SDC (NBR) — কাউন্টারের বিল পাকা হলেই যন্ত্রে, আর রসিদে যন্ত্রের নম্বর/QR (১৭ ডিসেম্বর ২০২৬; [[EfdLink]])।
+     */
+    'bindings' => [
+        \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
+    ],
+
+    'listeners' => [
+        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Pos\Listeners\SendTheBillToTheEfd::class],
     ],
 ];

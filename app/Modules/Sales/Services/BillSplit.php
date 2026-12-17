@@ -71,6 +71,27 @@ final class BillSplit
             return null;
         }
 
+        return $this->sum($this->cartRows($lines));
+    }
+
+    /**
+     * ⭐ কেবল করযোগ্য মূল্য আর ভ্যাট — ভাগের সুইচ বন্ধ থাকলেও (নমুনা v2 s1-এর ডানের "করযোগ্য মূল্য · ভ্যাট (অন্তর্ভুক্ত)" ঘর)।
+     * ⓘ ভাগ (groups) ফাঁকা, তাই ভাগের ঘর দেখা যায় না; অঙ্ক বিল বসানোর একই হিসাবে ([[preview()]])।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return array{groups: list<array{name: string, amount: string}>, taxable: string, vat: string, exempt: string, vat_on: bool}
+     */
+    public function taxes(array $lines): array
+    {
+        return ['groups' => []] + $this->sum($this->cartRows($lines));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return Collection<int, array{category: string, amount: string, tax: string}>
+     */
+    private function cartRows(array $lines): Collection
+    {
         $products = Product::query()->with(['categoryRow', 'tax'])
             ->whereIn('id', collect($lines)->pluck('product_id')->filter()->map(fn ($id): int => (int) $id)->unique())
             ->get()->keyBy('id');
@@ -97,7 +118,7 @@ final class BillSplit
             ]);
         }
 
-        return $this->sum($rows);
+        return $rows;
     }
 
     /**
