@@ -40,6 +40,17 @@ final class CompanyContext
         self::$guestGate = $gate;
     }
 
+    /**
+     * ⭐ প্রসঙ্গ না বসিয়েই পাহারা — যে অতিথি দরজা কোম্পানির সারি সরাসরি ছোঁয় (অফিসের SMS ফোন: চাবি থেকে ফোন, ফোন থেকে কোম্পানি),
+     *   `set()` ডাকে না, সে নিজে এটা ডাকে (১৯ ডিসেম্বর ২০২৬)। পাহারা না থাকলে (লগইন-করা পথ, কনসোল) কিছুই করে না।
+     */
+    public static function checkGuestCompany(int $companyId): void
+    {
+        if (self::$guestGate !== null) {
+            (self::$guestGate)($companyId);
+        }
+    }
+
     public static function set(?int $companyId, ?int $branchId = null, ?int $financialYearId = null): void
     {
         if ($companyId !== null && self::$guestGate !== null) {
