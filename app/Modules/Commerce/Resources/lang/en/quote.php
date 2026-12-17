@@ -11,6 +11,8 @@ return [
     'no_reason' => 'Declined by the buyer on the web',
     'accepted' => 'You accepted the quote. The shop will turn it into an order.',
     'rejected' => 'You declined the quote.',
+    'see_order' => 'See order :no',
+    'ordered' => 'The shop has turned this into an order.',
     'mine' => 'My quotes',
     'waiting' => 'Waiting for the shop',
     'valid_until' => 'valid until :date',
@@ -31,6 +33,7 @@ return [
     ],
     'refuse' => [
         'trade_only' => 'Only a logged-in trade buyer can ask for a quote.',
+        'too_many' => 'You already have :n quotes waiting for the shop. Please wait for an answer first.',
         'lines' => 'Enter a quantity for at least one product on sale (up to 50 lines).',
         'not_open' => 'This quote is no longer open for an answer.',
     ],

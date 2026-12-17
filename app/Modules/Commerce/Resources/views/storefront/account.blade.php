@@ -20,24 +20,31 @@
         @if ($quotes->isNotEmpty())
             <section data-boxed aria-labelledby="quotes-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 id="quotes-h" class="font-semibold">{{ __('commerce::quote.mine') }}</h2>
-                @foreach ($quotes as $q)
-                    @php($state = $q->quotation?->effectiveStatus())
+                @foreach ($quotes as $row)
+                    @php($q = $row['shown'])
                     <article class="border-t border-(--color-border) pt-2 text-sm">
-                        <p class="font-medium">{{ $q->quotation?->document_no }} · {{ $q->created_at?->format('d M Y') }}</p>
-                        @if (in_array($state, \App\Modules\Commerce\Services\QuoteRequests::SHOWN, true))
+                        <p class="font-medium">{{ ($q ?? $row['ask']->quotation)?->document_no }} · {{ $row['ask']->created_at?->format('d M Y') }}</p>
+                        @if ($q)
+                            @php($state = $q->effectiveStatus())
                             <ul class="text-(--color-ink-muted)">
-                                @foreach ($q->quotation->lines as $l)
+                                @foreach ($q->lines as $l)
                                     <li>{{ $l->product?->name_en }} × {{ rtrim(rtrim(number_format((float) $l->qty, 4, '.', ''), '0'), '.') }} @ {{ number_format((float) $l->rate, 2) }}</li>
                                 @endforeach
                             </ul>
-                            <p class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $q->quotation->total, 2) }}
+                            <p class="tabular-nums">{{ $shop->currency }} {{ number_format((float) $q->total, 2) }}
                                 · {{ __('sales::quotation.status.'.$state) }}
-                                @if ($q->quotation->valid_until) · {{ __('commerce::quote.valid_until', ['date' => $q->quotation->valid_until->format('d M Y')]) }}@endif</p>
+                                @if ($q->valid_until) · {{ __('commerce::quote.valid_until', ['date' => $q->valid_until->format('d M Y')]) }}@endif</p>
+                            {{-- ⭐ abos-64 — আদেশ হলে সেই অর্ডার --}}
+                            @if ($row['order'])
+                                <p><a href="{{ route('commerce.pay.show', $row['order']->pay_token) }}" class="underline">{{ __('commerce::quote.see_order', ['no' => $row['order']->salesOrder?->document_no]) }}</a></p>
+                            @elseif ($state === 'converted')
+                                <p>{{ __('commerce::quote.ordered') }}</p>
+                            @endif
                             @if ($state === 'sent')
-                                <form method="POST" action="{{ route('commerce.account.quote', [$shop->public_id, $q->id, 'reject']) }}" class="flex flex-wrap items-end gap-2">
+                                <form method="POST" action="{{ route('commerce.account.quote', [$shop->public_id, $row['ask']->id, 'reject']) }}" class="flex flex-wrap items-end gap-2">
                                     @csrf
                                     <x-ui.field name="note" :label="__('commerce::quote.reason')" maxlength="500" />
-                                    <x-ui.button type="submit" tone="primary" formaction="{{ route('commerce.account.quote', [$shop->public_id, $q->id, 'accept']) }}">{{ __('commerce::quote.accept') }}</x-ui.button>
+                                    <x-ui.button type="submit" tone="primary" formaction="{{ route('commerce.account.quote', [$shop->public_id, $row['ask']->id, 'accept']) }}">{{ __('commerce::quote.accept') }}</x-ui.button>
                                     <x-ui.button type="submit" tone="secondary">{{ __('commerce::quote.reject') }}</x-ui.button>
                                 </form>
                             @endif

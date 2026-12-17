@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\QuoteRequest;
+use App\Modules\Commerce\Services\QuoteRequests;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -28,7 +29,9 @@ final class QuoteController extends Controller implements HasMiddleware
     {
         return view('commerce::quote.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => QuoteRequest::query()->with(['storefront', 'customer', 'quotation'])->inViewedBranch()->latest('id')->paginate(50),
+            // ⓘ উদ্ধৃতির সর্বশেষ সংস্করণ (revise হলে নতুনটা)
+            'rows' => QuoteRequest::query()->with(['storefront', 'customer'])->inViewedBranch()->latest('id')->paginate(50)
+                ->through(fn (QuoteRequest $r) => $r->setRelation('quotation', app(QuoteRequests::class)->latest($r))),
             'canOpen' => $request->user()?->can('sales.quotation.view') ?? false,
         ]);
     }

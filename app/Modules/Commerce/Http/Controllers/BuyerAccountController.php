@@ -99,8 +99,12 @@ final class BuyerAccountController extends Controller
                 ->where('customer_id', $customer->id)->latest('id')->get(),
             // ⭐ D6 কনসেন্ট — অফারের হ্যাঁ/না (খাতা থাকলে); true/false/null
             // ⭐ E2 — নিজের চাওয়া দর (বিক্রয়ের উদ্ধৃতি; দর দেখা যায় পাঠানো হলে)
-            'quotes' => QuoteRequest::query()->with('quotation.lines.product')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
-                ->latest('id')->limit(20)->get(),
+            'quotes' => QuoteRequest::query()->with('quotation')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
+                ->latest('id')->limit(20)->get()->map(function (QuoteRequest $ask) {
+                    $shown = app(QuoteRequests::class)->shown($ask);
+
+                    return ['ask' => $ask, 'shown' => $shown, 'order' => $shown === null ? null : app(QuoteRequests::class)->onlineOrderFor($shown)];
+                }),
             'offers' => app(ConsentRecorder::class)->canRecord()
                 ? ['sms' => app(CustomerConsent::class)->allows((int) $customer->id, 'sms'), 'email' => app(CustomerConsent::class)->allows((int) $customer->id, 'email')]
                 : null,

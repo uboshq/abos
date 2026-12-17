@@ -110,6 +110,8 @@ final class StorefrontController extends Controller
             'payModes' => $this->payModes($trade),
             'buyer' => $buyer,
             'trade' => $trade,
+            // ⭐ E2 — দর চাওয়ার বোতাম কেবল বিক্রয়ের উদ্ধৃতি চালু থাকলে
+            'quoteOpen' => $trade && app(QuoteRequests::class)->open(),
             // ⓘ নাম, ফোন আর মূল ঠিকানা আগে থেকে বসানো (বদলানো যায়)
             'savedAddress' => $buyer === null ? null : BuyerAddress::query()->where('customer_id', $buyer->id)
                 ->orderByDesc('is_default')->orderBy('id')->first(),
@@ -215,6 +217,8 @@ final class StorefrontController extends Controller
     public function quote(Request $request): RedirectResponse
     {
         $shop = $this->shop($request);
+        // ⓘ বিক্রয় বা উদ্ধৃতির পর্দা বন্ধ — রুটও নেই
+        abort_unless(app(QuoteRequests::class)->open(), 404);
         $buyer = $this->logins->current($request, $shop);
 
         if ($buyer === null || ! $this->tradeBuyers->isTrade($shop, $buyer)) {

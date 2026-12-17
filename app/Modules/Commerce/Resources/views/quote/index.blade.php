@@ -26,7 +26,7 @@
                             <tr>
                                 <td class="whitespace-nowrap">
                                     @if ($canOpen && $r->quotation)
-                                        <a href="{{ route('sales.quotation.show', $r->sales_quotation_id) }}" class="underline">{{ $r->quotation->document_no }}</a>
+                                        <a href="{{ route('sales.quotation.show', $r->quotation->id) }}" class="underline">{{ $r->quotation->document_no }}</a>
                                     @else
                                         {{ $r->quotation?->document_no }}
                                     @endif
