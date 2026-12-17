@@ -299,9 +299,10 @@
                         <div class="pos-grp">
                             <span>{{ __('sales::counter.filter_other') }}</span>
                             <div class="pos-opts">
-                                <button type="button" @click="f.kind = ''" :aria-pressed="f.kind === '' ? 'true' : 'false'">{{ __('sales::counter.cat_all') }}</button>
-                                <button type="button" @click="f.kind = 'serial'" :aria-pressed="f.kind === 'serial' ? 'true' : 'false'">{{ __('sales::counter.kind_serial') }}</button>
-                                <button type="button" @click="f.kind = 'plain'" :aria-pressed="f.kind === 'plain' ? 'true' : 'false'">{{ __('sales::counter.kind_plain') }}</button>
+                                {{-- ⓘ নমুনা s7-এর "অন্য" — চাপলে চালু, আবার চাপলে বন্ধ ("সব" চিপ নেই) --}}
+                                @foreach (['serial', 'plain'] as $kind)
+                                    <button type="button" @click="f.kind = f.kind === @js($kind) ? '' : @js($kind)" :aria-pressed="f.kind === @js($kind) ? 'true' : 'false'">{{ __('sales::counter.kind_'.$kind) }}</button>
+                                @endforeach
                             </div>
                         </div>
                         <div class="pos-grp">

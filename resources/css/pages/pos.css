@@ -377,7 +377,8 @@
 [data-pos-sale] .pos-fhd h3 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 [data-pos-sale] .pos-fhd .pos-fbtn { margin-inline-start: auto; }
 [data-pos-sale] .pos-fbd { display: grid; grid-template-columns: 1fr; gap: 14px 18px; padding: 16px 18px; }
-@media (min-width: 768px) { [data-pos-sale] .pos-fbd { grid-template-columns: 1fr 1fr; } }
+/* ⓘ minmax(0, 1fr) — দামের ঘরের চওড়া মাপ বাঁ কলামকে চেপে ধরত (ডেমো s7: ব্র্যান্ড/সাজানো এক চিপে এক সারি) */
+@media (min-width: 768px) { [data-pos-sale] .pos-fbd { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 [data-pos-sale] .pos-grp { display: grid; gap: 6px; }
 [data-pos-sale] .pos-grp > span { font-size: 13px; font-weight: 700; color: var(--color-ink-muted); }
 [data-pos-sale] .pos-opts { display: flex; flex-wrap: wrap; gap: 6px; }

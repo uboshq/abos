@@ -15,6 +15,8 @@ return [
     'qr_scan' => 'Scan with any Bangla QR app',
     'qr_bill' => 'Bill',
     'qr_set' => 'the amount is in the QR, nothing to type',
+    'goods' => 'Goods',
+    'saved' => 'You save',
     'qr_title' => 'Payment QR',
     'qr_head' => 'Pay with Bangla QR',
     'qr_body' => 'Scan with bKash, Nagad, Rocket or any bank app — the amount is already filled in.',

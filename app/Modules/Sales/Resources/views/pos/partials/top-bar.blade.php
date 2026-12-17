@@ -125,7 +125,7 @@
                     <a href="{{ route('profile') }}" class="pos-me-btn" target="_blank" rel="noopener">{{ __('sales::counter.me_profile') }}</a>
                     {{-- ⓘ পর্দা-লকের ব্যবস্থা কোডে নেই — নেভানো, "শীঘ্রই" (জাল লক নয়) --}}
                     <button type="button" class="pos-me-btn" aria-disabled="true" title="{{ __('sales::counter.k_soon') }}">{{ __('sales::counter.me_lock') }} · Ctrl+L</button>
-                    <button type="submit" form="pos-logout" class="pos-me-btn is-out">{{ __('sales::counter.top_logout') }}</button>
+                    <button type="submit" form="pos-logout" class="pos-me-btn is-out">{{ __('sales::counter.me_logout') }}</button>
                 </span>
                 <small class="pos-me-note">{{ __('sales::counter.me_note') }}
                     <button type="button" data-counter-close class="pos-me-link">{{ __('core.counter.close') }}</button></small>
