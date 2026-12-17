@@ -45,6 +45,7 @@ class ReportController extends Controller implements HasMiddleware
             'ftf' => $reports->firstTimeFix($from, $to), // ⭐ ফাঁক ৭৫
             'variance' => $reports->partsVariance($from, $to), // ⭐ ফাঁক ৫০
             'comebacks' => $reports->comebackReasons($from, $to), // ⭐ ফাঁক ৭৪
+            'kpis' => $reports->benchKpis($from, $to), // ⭐ ফাঁক ৭৬
             'held' => $reports->held(), // ⭐ ফাঁক ৫২
             'demand' => $reports->partsDemand(), // ⭐ ফাঁক ৫৮
         ]);

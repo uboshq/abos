@@ -521,4 +521,10 @@ return [
     'rep_comeback_reasons' => 'Comebacks after our repair — why',
     'rep_comeback_technicians' => 'Comebacks — who did the first repair',
     'save_reason' => 'Save reason',
+    'rep_kpis' => 'Workshop KPIs',
+    'kpi_is' => ['first_time_fix' => 'Fixed the first time', 'promise_kept' => 'Ready by the promised day', 'stages_on_time' => 'Steps finished on time'],
+    'kpi_avg_hours' => 'Avg hours to ready',
+    'kpi_clock_hours' => 'Clocked hours',
+    'kpi_utilisation' => 'Busy',
+    'rep_jobs' => 'Jobs',
 ];

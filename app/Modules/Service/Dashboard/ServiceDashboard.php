@@ -87,6 +87,16 @@ final class ServiceDashboard implements ProvidesDashboard
             firstLabel: __('service::dashboard.delivered'), secondLabel: __('service::dashboard.came_back'),
             points: array_map(fn ($w) => ['label' => $label($w), 'first' => (string) $w['delivered'], 'second' => (string) $w['comebacks']], $weeks));
 
+        // ⭐ ফাঁক ৭৬ — দোকানের কাজের KPI (%), আর যন্ত্রের ধরন ধরে গড় মেরামতের ঘণ্টা
+        $kpis = $reports->benchKpis($from, $to);
+        $panels[] = new Breakdown(label: __('service::dashboard.kpis'), hint: __('service::dashboard.kpis_hint'), chart: 'columns', range: $range,
+            parts: array_map(fn (string $k): array => ['label' => __('service::field.kpi_is.'.$k), 'value' => $kpis[$k] === null ? '—' : $kpis[$k].'%'],
+                ['first_time_fix', 'promise_kept', 'stages_on_time']));
+        if ($kpis['by_device']->isNotEmpty()) {
+            $panels[] = new Breakdown(label: __('service::dashboard.hours_by_device'), hint: __('service::dashboard.hours_by_device_hint'), chart: 'hbars', range: $range,
+                parts: $kpis['by_device']->map(fn ($d) => ['label' => __('service::field.device_type_is.'.$d['device_type']), 'value' => (string) $d['avg_hours']])->all());
+        }
+
         $money = $reports->money($from, $to);
         $panels[] = new Breakdown(label: __('service::dashboard.money'), hint: __('service::dashboard.money_hint'), chart: 'columns', range: $range, parts: [
             ['label' => __('service::dashboard.paid_revenue'), 'value' => Money::format($money['paid_revenue'])],

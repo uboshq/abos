@@ -521,4 +521,10 @@ return [
     'rep_comeback_reasons' => 'আমাদের মেরামতের পরে ফেরত — কেন',
     'rep_comeback_technicians' => 'ফেরত — আগের মেরামত কার হাতে',
     'save_reason' => 'কারণ রাখুন',
+    'rep_kpis' => 'দোকানের কাজের KPI',
+    'kpi_is' => ['first_time_fix' => 'প্রথমবারেই ঠিক', 'promise_kept' => 'কথা দেওয়া দিনের মধ্যে প্রস্তুত', 'stages_on_time' => 'ধাপ সময়ের মধ্যে শেষ'],
+    'kpi_avg_hours' => 'প্রস্তুত হতে গড় ঘণ্টা',
+    'kpi_clock_hours' => 'ঘড়ির ঘণ্টা',
+    'kpi_utilisation' => 'ব্যস্ততা',
+    'rep_jobs' => 'কাজ',
 ];

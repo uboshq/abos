@@ -67,4 +67,5 @@ return [
     'followup_types' => 'Device types for the check-up reminder (comma; empty = all)',
     'auto_assign_skilled_only' => 'Only to someone with the device skill (otherwise the desk decides)',
     'self_take' => 'Technicians may take unassigned jobs themselves',
+    'work_hours_per_day' => 'Working hours a day (for technician busy %)',
 ];
