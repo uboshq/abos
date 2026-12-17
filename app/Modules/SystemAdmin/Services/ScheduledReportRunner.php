@@ -265,7 +265,7 @@ final class ScheduledReportRunner
     {
         $filters = (array) ($schedule->filters ?? []);
         $period = $filters[\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD] ?? null;
-        unset($filters[\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD]);
+        $filters = array_diff_key($filters, [\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD => true]);
 
         if (is_string($period) && ($filters['from'] ?? '') === '') {
             $to = (string) ($filters['to'] ?? \Illuminate\Support\Carbon::today()->toDateString());
