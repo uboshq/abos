@@ -6,7 +6,9 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\WishlistShare;
 use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Commerce\Services\GiftRegistry;
 use App\Modules\Commerce\Services\SavedCarts;
 use App\Modules\Commerce\Services\WishlistShares;
 use App\Modules\Customer\Models\Customer;
@@ -104,7 +106,20 @@ final class SavedCartController extends Controller
         $items = $this->shares->page($store, $token);
         abort_if($items === null, 404);
 
-        return view('commerce::storefront.wishlist-shared', ['shop' => $store, 'items' => $items]);
+        // ⭐ গ্যাপ ১৪ — কতটা দেওয়া হয়েছে (কে দিলেন নয়)
+        $shareId = (int) WishlistShare::query()->where('storefront_id', $store->id)->where('token', $token)->value('id');
+
+        return view('commerce::storefront.wishlist-shared', ['shop' => $store, 'items' => $items, 'token' => $token,
+            'given' => app(GiftRegistry::class)->given($shareId)]);
+    }
+
+    /** ⭐ গ্যাপ ১৪ — "উপহার দিন": তালিকাটা সেশনে, তারপর দোকানে; এই সেশনের অর্ডারে তালিকার পণ্যগুলো উপহার হিসেবে জমে */
+    public function give(Request $request, string $shop, string $token): RedirectResponse
+    {
+        $store = $this->shop($request);
+        abort_unless(app(GiftRegistry::class)->remember($request, $store, $token), 404);
+
+        return redirect()->route('commerce.storefront.show', $store->public_id)->with('saved', __('commerce::saved.giving'));
     }
 
     private function mustBeIn(Request $request, Storefront $shop): Customer

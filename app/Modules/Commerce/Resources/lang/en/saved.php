@@ -28,6 +28,10 @@ return [
     'shared_lead' => 'Someone wanted to show you a few products of this shop.',
     'shared_empty' => 'There are no products on this list now.',
     'to_shop' => 'Go to the shop',
+    // Gap 14 — gift registry
+    'give' => 'Give a gift from this list',
+    'giving' => 'You are buying from a gift list — the list\'s products in this order will count as given.',
+    'given' => ':n already given',
     'state' => [
         'on_sale' => 'Available',
         'low' => 'Few left',

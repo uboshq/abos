@@ -262,6 +262,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/store/{shop}/account/wishlist-share/stop', [SavedCartController::class, 'stopShare'])->middleware('throttle:10,1')->name('wishlist.unshare');
     Route::get('/store/{shop}/wishlist/{token}', [SavedCartController::class, 'shared'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:60,1')->name('wishlist.shared');
+    // ⭐ গ্যাপ ১৪ — উপহারের তালিকা থেকে "উপহার দিন": সেশনে তালিকাটা মনে রেখে দোকানে
+    Route::get('/store/{shop}/wishlist/{token}/give', [SavedCartController::class, 'give'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:60,1')->name('wishlist.give');
     // ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো (লিংকের টোকেনে)
     Route::post('/store/{shop}/cart/{token}/stop', [StorefrontController::class, 'stopCart'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:10,1')->name('cart.stop');

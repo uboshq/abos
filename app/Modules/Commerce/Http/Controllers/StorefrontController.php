@@ -21,6 +21,7 @@ use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\GiftOptions;
+use App\Modules\Commerce\Services\GiftRegistry;
 use App\Modules\Commerce\Services\ListingPhotos;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
@@ -538,7 +539,10 @@ final class StorefrontController extends Controller
         try {
             // ⭐ D6গ — কোথা থেকে এল (পাতা খোলার সময় মনে রাখা)
             $data['_source'] = app(SocialEvents::class)->remembered($request, $shop);
+            // ⭐ গ্যাপ ১৪ — উপহারের তালিকার লিংক থেকে এলে সেই তালিকা
+            $data['_registry'] = app(GiftRegistry::class)->rememberedFor($request, $shop);
             $order = $this->placeFor($shop, $data, $lines, $buyer, $trade, app(Referrals::class)->rememberedFor($request, $shop));
+            app(GiftRegistry::class)->forget($request, $shop);
         } catch (ValidationException $e) {
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
             if (array_key_exists('customer_id', $e->errors())) {
@@ -614,6 +618,8 @@ final class StorefrontController extends Controller
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
+            // ⭐ গ্যাপ ১৪ — উপহারের তালিকায় "দেওয়া হয়েছে" (একই লেনদেনে)
+            app(GiftRegistry::class)->record(isset($data['_registry']) ? (int) $data['_registry'] : null, $shop, $placed, $lines);
 
             return $placed;
         });
