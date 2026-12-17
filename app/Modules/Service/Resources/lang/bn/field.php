@@ -637,4 +637,7 @@ return [
     'device_in_shop' => 'এখন দোকানে',
     'device_warranty_to' => 'কোম্পানির ওয়ারেন্টি পর্যন্ত',
     'device_parts' => 'বসানো যন্ত্রাংশ',
+    'job_no' => 'জব নং',
+    'delivered_at' => 'হাতে দেওয়া',
+    'export_csv' => 'CSV নামান',
 ];

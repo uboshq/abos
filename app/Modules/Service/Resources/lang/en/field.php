@@ -637,4 +637,7 @@ return [
     'device_in_shop' => 'In the shop now',
     'device_warranty_to' => 'Maker warranty to',
     'device_parts' => 'Parts fitted',
+    'job_no' => 'Job no',
+    'delivered_at' => 'Delivered',
+    'export_csv' => 'Export CSV',
 ];

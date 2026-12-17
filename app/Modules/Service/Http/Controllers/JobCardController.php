@@ -42,13 +42,42 @@ class JobCardController extends Controller implements HasMiddleware
             ...static::resourcePermissions(JobCard::class, 'job'),
             new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history']),
             new Middleware('can:passcode,job', only: ['passcode']),
+            new Middleware('can:viewAny,'.JobCard::class, only: ['export']), // ⭐ ফাঁক ৯৭
         ];
     }
 
-    public function index(Request $request): View
+    /**
+     * ⭐ ফাঁক ৯৭ (১৯ ডিসেম্বর ২০২৬) — কাজের তালিকা CSV-তে (Excel খোলে), তালিকার একই খোঁজ, অবস্থা আর হেডারের শাখা মেনে;
+     *   সর্বোচ্চ ১০,০০০ সারি; নামানোটা রপ্তানির খাতায় লেখা থাকে ([[ExportJournal]])।
+     */
+    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $rows = $this->filtered($request)->with(['technician.user', 'branch'])->orderByDesc('id')->limit(10000)->get();
+        app(\App\Core\Services\ExportJournal::class)->wrote($rows->count());
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.'.$k),
+                ['job_no', 'received_at', 'branch', 'status', 'customer_name', 'customer_phone', 'device', 'imei1', 'serial_no', 'technician', 'promised_on', 'quote_total', 'delivered_at']));
+            foreach ($rows as $j) {
+                // ⓘ = + - @ দিয়ে শুরু লেখা Excel-এ সূত্র হয়ে চলত — আগে একটা ' বসে (CSV injection)
+                fputcsv($out, array_map(fn ($v): string => preg_match('/^[=+\-@]/', (string) $v) === 1 ? "'".$v : (string) $v, [
+                    $j->document_no, $j->received_at?->format('Y-m-d H:i'), $j->branch?->name(), __('service::field.state_is.'.$j->status),
+                    $j->customer_name, $j->customer_phone, $j->deviceName(), $j->imei1, $j->serial_no, $j->technician?->name(),
+                    $j->promised_on?->format('Y-m-d'), $j->quote_total, $j->delivered_at?->format('Y-m-d H:i'),
+                ]));
+            }
+            fclose($out);
+        }, 'service-jobs-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<JobCard> তালিকা আর রপ্তানির একই খোঁজ */
+    private function filtered(Request $request): \Illuminate\Database\Eloquent\Builder
     {
         $state = (string) $request->query('state', '');
-        $query = JobCard::query()
+
+        return JobCard::query()
             ->when($state === 'open', fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES))
             ->when($state === 'late', fn ($q) => $q->late()) // ⭐ ফাঁক ২৭
             ->when(in_array($state, JobCard::STATES, true), fn ($q) => $q->where('status', $state))
@@ -60,6 +89,11 @@ class JobCardController extends Controller implements HasMiddleware
                     // ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল দিয়েও
                     ->orWhereHas('lines', fn ($l) => $l->where('part_serial', 'like', $term)));
             });
+    }
+
+    public function index(Request $request): View
+    {
+        $query = $this->filtered($request);
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('id'),
