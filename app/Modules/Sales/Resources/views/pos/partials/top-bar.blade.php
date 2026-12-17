@@ -20,7 +20,7 @@
             @else
                 <span class="pos-top-logo is-text" aria-hidden="true">{{ mb_substr((string) $company?->name(), 0, 1) }}</span>
             @endif
-            <span><b title="{{ $company?->name() }}">{{ $company?->name() }}</b><small>{{ $u?->currentBranch?->name() }}</small></span>
+            <span><b title="{{ $company?->name() }}">{{ $company?->name() }}</b><small class="pos-top-branch" data-pos-top-branch>{{ $u?->currentBranch?->name() }}</small></span>
         </span>
         <button type="button" class="pos-top-f is-cust" @click="focusCustomer()" :class="custOpen && 'is-on'" data-pos-top-customer
                 title="{{ __('sales::counter.top_customer_tip') }}">
@@ -39,6 +39,11 @@
                             <option value="{{ $sp->id }}" @selected((string) old('sales_person_id') === (string) $sp->id)>{{ $sp->name }}</option>
                         @endforeach
                     </select>
+                </label>
+            @else
+                {{-- ⭐ বিক্রয়কর্মী বাছাই বন্ধ থাকলেও হলুদ ঘরে নাম থাকে — যিনি কাউন্টারে বসে বেচছেন (মালিক, ১৮ ডিসেম্বর ২০২৬: "হলুদ বক্সের মধ্যে থাকার কথা") --}}
+                <label data-pos-top-seller><small>{{ __('sales::counter.salesperson') }}</small>
+                    <span class="pos-top-ybname" title="{{ $u?->name }}">{{ $u?->name }}</span>
                 </label>
             @endif
             <label><small>{{ __('sales::counter.top_kind') }}</small>
