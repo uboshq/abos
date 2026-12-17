@@ -259,9 +259,9 @@
                         </thead>
                         <tbody>
                             <template x-for="(p, i) in visible" :key="p.id">
-                                <tr :class="isCursor(i) ? 'is-cursor' : ''" @click="add(p)">
+                                <tr :class="isCursor(i) ? 'is-cursor' : ''" @click="pickFromPop(p)">
                                     <td x-text="p.code"></td>
-                                    <td><button type="button" class="pos-pick" @click.stop="add(p)" x-text="p.name"></button>
+                                    <td><button type="button" class="pos-pick" @click.stop="pickFromPop(p)" x-text="p.name"></button>
                                         {{-- ⭐ ওষুধ: জেনেরিক · MRP (পুরনোটা কাটা) · Rx --}}
                                         <small class="pos-med" x-show="p.generic || p.mrp" x-cloak>
                                             <span x-text="p.generic"></span>

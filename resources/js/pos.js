@@ -1583,6 +1583,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.filterOpen = false;
         },
 
+        /* ⭐ পপআপ থেকে পণ্যে চাপ — বিলে যোগ, পপআপ বন্ধ, লেখা মুছে স্ক্যানের ঘরে ফেরা (মালিক, ১৯ ডিসেম্বর ২০২৬: "সিলেক্টের পরে চলে যাবে") */
+        pickFromPop(p) {
+            this.add(p);
+            this.closePop();
+            this.term = '';
+            this.$nextTick?.(() => this.$refs.search?.focus());
+        },
+
         get visible() {
             return this.matching.slice(0, 60);
         },
