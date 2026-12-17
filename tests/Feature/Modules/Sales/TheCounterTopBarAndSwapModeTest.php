@@ -18,8 +18,11 @@ use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Services\ShiftService;
+use App\Modules\Sales\Support\BuyBackChecks;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
 
@@ -49,6 +52,7 @@ final class TheCounterTopBarAndSwapModeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
@@ -94,7 +98,20 @@ final class TheCounterTopBarAndSwapModeTest extends TestCase
             'declared' => '1',
             'data_wiped' => '1',
             'neir_checked' => '1',
-        ]];
+            // ⓘ কাউন্টারের পুরনো কেনায় নমুনা s4-এর প্রমাণও লাগে — ১২টা যাচাই আর NID-র ছবি (১৮ ডিসেম্বর ২০২৬)
+            'checks' => self::allChecksOk(),
+        ], 'photos' => ['nid' => UploadedFile::fake()->image('nid.jpg', 640, 400)]];
+    }
+
+    /** @return array<string, string> */
+    private static function allChecksOk(): array
+    {
+        $out = [];
+        foreach (BuyBackChecks::QUESTIONS as $key => $answers) {
+            $out[$key] = $key === BuyBackChecks::BATTERY ? '90' : $answers[0];
+        }
+
+        return $out;
     }
 
     // ══ (ক) টপ বার ═════════════════════════════════════════════════════════

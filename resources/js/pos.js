@@ -646,9 +646,117 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.trade = { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' };
         },
 
-        /** ⓘ পুরনো কেনা — ক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */
+        /*
+         * ⭐ পুরনো কেনা — নমুনা s4-এর ঘর (১৮ ডিসেম্বর ২০২৬): বিক্রেতা কত চাইলেন, ১২টা যাচাই, ছবি, টাকার পথ।
+         * ⛔ নিয়ম সার্ভারে ([[TradeInService::assertBuyBackEvidence()]]) — এখানে কেবল আগেভাগে বোতাম নেভানো।
+         */
+        buy: {
+            asked: '',
+            checks: { power: '', screen: '', body: '', battery: '', camera: '', biometric: '', ports: '', network: '', water: '', opened: '', box: '', charger: '' },
+            pay_by: 'cash',
+            pay_method_id: '',
+            pay_ref: '',
+            photos: { nid: false, face: false, front: false, back: false, battery: false },
+        },
+
+        setCheck(key, answer) {
+            this.buy.checks[key] = answer;
+        },
+
+        pickPhoto(slot, event) {
+            this.buy.photos[slot] = !!(event && event.target && event.target.files && event.target.files.length > 0);
+        },
+
+        get buyChecksDone() {
+            return Object.entries(this.buy.checks).every(([k, v]) => k === 'battery'
+                ? /^\d{1,3}$/.test(String(v).trim()) && Number(v) <= 100
+                : String(v) !== '');
+        },
+
+        /** "ঠিক" উত্তর — প্রথম উত্তরটাই ঠিক ([[BuyBackChecks]]); ব্যাটারি ৮০% বা বেশি হলে ঠিক */
+        get buyOkCount() {
+            const good = { power: 'ok', screen: 'ok', body: 'ok', camera: 'ok', biometric: 'ok', ports: 'ok', network: 'ok', water: 'none', opened: 'no', box: 'yes', charger: 'full' };
+            let n = Number(this.buy.checks.battery) >= 80 && String(this.buy.checks.battery).trim() !== '' ? 1 : 0;
+            for (const [k, v] of Object.entries(good)) n += this.buy.checks[k] === v ? 1 : 0;
+
+            return n;
+        },
+
+        get buyBatteryLow() {
+            return String(this.buy.checks.battery).trim() !== '' && Number(this.buy.checks.battery) < 80;
+        },
+
+        chooseGrade(gradeId) {
+            this.trade.grade_id = String(gradeId)
+        },
+
+        isGrade(gradeId) {
+            return String(this.trade.grade_id) === String(gradeId) ? 'true' : 'false'
+        },
+
+        gradeGuideText(gradeId) {
+            const g = trade && trade.guides ? trade.guides[this.trade.product_id + ':' + gradeId] : undefined;
+
+            return g === undefined || g === null ? '—' : '৳' + taka(Number(g));
+        },
+
+        get buyMethods() {
+            return ['mfs', 'bank'].includes(this.buy.pay_by) ? this.groupMethods(this.buy.pay_by) : [];
+        },
+
+        buyPayBy(way) {
+            if ((way === 'mfs' || way === 'bank') && this.groupMethods(way).length === 0) return;
+            this.buy.pay_by = way;
+            const list = this.buyMethods;
+            this.buy.pay_method_id = list.length > 0 ? String(list[0].id) : '';
+        },
+
+        get buyPayOk() {
+            if (this.buy.pay_by === 'cash' || this.buy.pay_by === 'credit') return true;
+
+            return this.buy.pay_method_id !== '' && String(this.buy.pay_ref).trim() !== '';
+        },
+
+        get buySplitText() {
+            if (this.buy.pay_by === 'credit') return texts.buySplitCredit || '';
+            if (this.buy.pay_by === 'cash') return texts.buySplitDrawer || '';
+            const m = this.buyMethods.find((x) => String(x.id) === String(this.buy.pay_method_id));
+
+            return (texts.buySplitTo || ':way').replace(':way', m ? m.label : '');
+        },
+
+        /** ধাপের চিপ — d = হয়ে গেছে, c = এখন এটা (নমুনা s4) */
+        buyStep(step) {
+            const done = {
+                seller: !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid,
+                imei: String(this.trade.imei).trim() !== '' && this.trade.product_id !== '' && this.trade.neir_checked,
+                check: this.buyChecksDone,
+                price: this.trade.grade_id !== '' && (Number(this.trade.price) || 0) > 0,
+                pay: this.buyPayOk,
+            };
+            const order = ['seller', 'imei', 'check', 'price', 'pay'];
+            const first = order.find((k) => !done[k]);
+
+            return done[step] ? 'd' : (step === first ? 'c' : '');
+        },
+
+        get buyReady() {
+            return this.tradeReady && this.buyChecksDone && this.buy.photos.nid && this.buyPayOk;
+        },
+
+        /** ম্যানেজার লাগবে, কিন্তু PIN বাকি — বোতাম ধূসর "অনুমোদন চান" */
+        get buyWaitsApproval() {
+            return this.mode === 'buy' && this.tradeNeedsPin && (this.trade.approver_id === '' || String(this.trade.approver_pin).trim() === '');
+        },
+
+        /** ⓘ পুরনো কেনা — বিক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */
         buyNow() {
-            if (!this.tradeReady) return;
+            if (this.buyWaitsApproval) {
+                this.$refs.buyApprover?.focus();
+
+                return;
+            }
+            if (!this.buyReady) return;
             document.getElementById('pos-buyform')?.requestSubmit();
         },
 
@@ -2137,6 +2245,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         focusTradeCheck(which) {
             if (this.mode === 'sale') return;
             if (this.mode === 'swap') this.openTrade();
+            // ⓘ পুরনো কেনায় Alt+C = ১২টা অবস্থার প্রশ্নের প্রথমটা (নমুনা s4); Alt+N = NEIR-এর টিক
+            if (this.mode === 'buy' && which !== 'neir') {
+                setTimeout(() => document.querySelector('.pos-buy .pos-ck button')?.focus(), 60);
+
+                return;
+            }
             const box = this.mode === 'swap' ? '.pos-trade-box' : '.pos-buy';
             const at = which === 'neir' ? 2 : 0;
             setTimeout(() => document.querySelectorAll(box + ' .pos-trade-checks input')[at]?.focus(), 60);

@@ -31,6 +31,7 @@ use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
+use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Services\CounterApproval;
 use App\Modules\Sales\Services\CounterOffers;
 use App\Modules\Sales\Services\PosService;
@@ -812,16 +813,30 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.accessories' => ['nullable', 'string', 'max:300'],
             'trade_in.approver_id' => ['nullable', 'integer'],
             'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ নমুনা s4 (১৮ ডিসেম্বর ২০২৬) — এখানে শুধু আকার; কোনটা লাগবেই, তা পরিচয়ের নিয়মের পরে
+            //   [[TradeInService::assertBuyBackEvidence()]]-এ, যাতে আগের ভুলগুলো (খুচরা ক্রেতা, NID, PIN) আগের মতোই আগে ধরা পড়ে
+            'trade_in.asked_price' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,4})?$/'],
+            'trade_in.checks' => ['nullable', 'array'],
+            'trade_in.checks.*' => ['nullable', 'string', 'max:10'],
+            'trade_in.pay_by' => ['nullable', Rule::in(TradeIn::PAY_WAYS)],
+            'trade_in.pay_method_id' => ['nullable', 'integer'],
+            'trade_in.pay_ref' => ['nullable', 'string', 'max:60'],
+            'photos' => ['nullable', 'array'],
+            'photos.*' => ['nullable', 'file', 'max:10240'],
         ]);
 
-        $trade = $this->pos->buyBack($data);
+        $photos = array_intersect_key((array) $request->file('photos', []), array_flip(TradeIn::PHOTOS));
+        $trade = $this->pos->buyBack($data, $photos);
 
         return redirect()
             ->route('sales.pos.index', $this->stay())
-            ->with('status', __('sales::trade_in.bought', [
-                'no' => $trade->document_no,
-                'amount' => Money::format((string) $trade->price, 2),
-            ]));
+            ->with('status', in_array($trade->pay_by, [null, 'cash'], true)
+                ? __('sales::trade_in.bought', ['no' => $trade->document_no, 'amount' => Money::format((string) $trade->price, 2)])
+                : __('sales::trade_in.bought_by', [
+                    'no' => $trade->document_no,
+                    'amount' => Money::format((string) $trade->price, 2),
+                    'way' => __('sales::trade_in.pay_way.'.$trade->pay_by),
+                ]));
     }
 
     public function takeBack(Request $request): RedirectResponse

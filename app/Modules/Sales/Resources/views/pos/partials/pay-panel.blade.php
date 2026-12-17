@@ -264,17 +264,60 @@
                 <button type="submit" formaction="{{ route('sales.pos.park', $stay) }}" x-ref="hold" class="sr-only" tabindex="-1">{{ __('sales::counter.k_hold') }}</button>
                 {{-- ⭐ পুরনো কেনা — ডানে কেবল ক্রেতাকে কত দিতে হবে আর কেনার বোতাম (বাকি সব লুকানো, pos.css) --}}
                 @if ($trade)
+                    {{-- ⭐ পুরনো কেনার ডানের কলাম — নমুনা s4-এর হুবহু: দর, চাইলেন/ঠিক হলো, অনুমোদন, টাকার পথ, বিক্রেতাকে দিন (১৮ ডিসেম্বর ২০২৬) --}}
                     <div class="pos-buypay tabular-nums">
-                        <dl class="pos-tot" aria-label="{{ __('sales::counter.trade_buy_sum') }}">
-                            <div><dt>{{ __('sales::counter.trade_model') }}</dt><dd x-text="tradeModelName || '—'"></dd></div>
-                            <div><dt>{{ __('sales::counter.trade_grade') }}</dt><dd x-text="tradeGradeName || '—'"></dd></div>
-                            <div><dt>{{ __('sales::counter.trade_guide') }}</dt><dd x-text="tradeGuideText"></dd></div>
-                        </dl>
-                        <div class="pos-grand is-out"><span>{{ __('sales::counter.trade_buy_due') }}</span><b x-text="'৳' + money(trade.price)"></b></div>
-                        <p class="pos-hint" x-show="tradeNeedsPin" x-cloak>{{ __('sales::counter.trade_pin_note') }}</p>
-                        <button type="button" class="pos-paybtn is-buy" :disabled="!tradeReady" @click="buyNow()">
-                            <span>{{ __('sales::counter.trade_buy_btn') }}</span>
-                            <span><b x-text="'৳' + money(trade.price)"></b><kbd>F9</kbd></span>
+                        <div class="pos-calc" aria-label="{{ __('sales::counter.trade_buy_sum') }}">
+                            <span x-text="@js(__('sales::counter.buy_rate', ['grade' => '__G__', 'model' => '__M__'])).replace('__G__', tradeGradeName || '—').replace('__M__', tradeModelName || '—')"></span>
+                            <b x-text="tradeGuideText"></b>
+                            <span class="is-t">{{ __('sales::counter.buy_shop_pays') }}</span><b class="is-t" x-text="'৳' + money(trade.price || 0)"></b>
+                        </div>
+                        <div class="pos-buyrow">
+                            <label class="pos-buyf"><span>{{ __('sales::counter.buy_asked') }}</span>
+                                <input type="number" min="0" step="0.01" inputmode="decimal" autocomplete="off" class="pos-buyin tabular-nums" x-model="buy.asked"></label>
+                            <label class="pos-buyf"><span>{{ __('sales::counter.buy_agreed') }} <i class="pos-req">*</i></span>
+                                <input type="number" min="0" step="0.01" inputmode="decimal" autocomplete="off" class="pos-buyin is-focus tabular-nums" x-model="trade.price"></label>
+                        </div>
+                        <div class="pos-note is-a" x-show="tradeNeedsPin" x-cloak>
+                            <x-ui.icon name="lock" :size="18" />
+                            <span x-text="@js(__('sales::counter.buy_needs_manager', ['amount' => '__A__'])).replace('__A__', money(trade.price || 0))"></span>
+                        </div>
+                        <div class="pos-buyrow" x-show="tradeNeedsPin" x-cloak>
+                            <label class="pos-buyf"><span>{{ __('sales::counter.trade_approver') }} <i class="pos-req">*</i></span>
+                                <select class="pos-buyin" x-model="trade.approver_id" x-ref="buyApprover">
+                                    <option value="">{{ __('sales::counter.trade_approver_pick') }}</option>
+                                    @foreach ($witnesses as $w)
+                                        <option value="{{ $w->id }}">{{ $w->name }}</option>
+                                    @endforeach
+                                </select></label>
+                            <label class="pos-buyf"><span>{{ __('sales::counter.trade_pin') }} <i class="pos-req">*</i></span>
+                                <input type="password" class="pos-buyin" x-model="trade.approver_pin" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>
+                        </div>
+                        <span class="pos-buylbl">{{ __('sales::counter.buy_pay_how') }}</span>
+                        <div class="pos-tenders is-four" role="group" aria-label="{{ __('sales::counter.buy_pay_how') }}">
+                            <button type="button" @click="buyPayBy('cash')" :aria-pressed="buy.pay_by === 'cash' ? 'true' : 'false'"><x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.buy_pay_cash') }}</button>
+                            <button type="button" @click="buyPayBy('mfs')" :aria-pressed="buy.pay_by === 'mfs' ? 'true' : 'false'" :aria-disabled="groupMethods('mfs').length ? 'false' : 'true'">
+                                <x-ui.icon name="mobile" :size="18" /> <span class="pos-t2"><b>MFS</b><small>{{ __('sales::counter.tender_mfs_sub') }}</small></span></button>
+                            <button type="button" @click="buyPayBy('bank')" :aria-pressed="buy.pay_by === 'bank' ? 'true' : 'false'" :aria-disabled="groupMethods('bank').length ? 'false' : 'true'"><x-ui.icon name="bank" :size="18" /> {{ __('sales::counter.buy_pay_bank') }}</button>
+                            <button type="button" @click="buyPayBy('credit')" :aria-pressed="buy.pay_by === 'credit' ? 'true' : 'false'"><x-ui.icon name="swap" :size="18" /> {{ __('sales::counter.buy_pay_credit') }}</button>
+                        </div>
+                        <div class="pos-buyrow" x-show="buy.pay_by === 'mfs' || buy.pay_by === 'bank'" x-cloak>
+                            <label class="pos-buyf"><span>{{ __('sales::counter.buy_pay_which') }} <i class="pos-req">*</i></span>
+                                <select class="pos-buyin" x-model="buy.pay_method_id">
+                                    <template x-for="m in buyMethods" :key="m.id"><option :value="m.id" x-text="m.label"></option></template>
+                                </select></label>
+                            <label class="pos-buyf"><span>{{ __('sales::counter.buy_pay_ref') }} <i class="pos-req">*</i></span>
+                                <input type="text" class="pos-buyin tabular-nums" x-model="buy.pay_ref" autocomplete="off" spellcheck="false" maxlength="60"></label>
+                        </div>
+                        <div class="pos-split">
+                            <span x-text="buySplitText"></span><b x-text="'৳' + money(trade.price || 0)"></b>
+                            <span x-show="buy.pay_by !== 'cash'">{{ __('sales::counter.buy_split_drawer') }}</span><b x-show="buy.pay_by !== 'cash'">৳0</b>
+                        </div>
+                        <p class="pos-note is-t"><x-ui.icon name="inventory" :size="18" /><span>{{ __('sales::counter.buy_stock_note') }}</span></p>
+                        <div class="pos-grand is-out"><span>{{ __('sales::counter.trade_buy_due') }}</span><b x-text="'৳' + money(trade.price || 0)"></b></div>
+                        {{-- ⓘ ম্যানেজার লাগলে আর PIN বাকি — ধূসর "অনুমোদন চান", চাপলে PIN-এর ঘরে (নমুনা s4) --}}
+                        <button type="button" class="pos-paybtn is-buy" :class="buyWaitsApproval ? 'is-wait' : ''" :disabled="! buyReady && ! buyWaitsApproval" @click="buyNow()">
+                            <span x-text="buyWaitsApproval ? @js(__('sales::counter.buy_ask_approval')) : @js(__('sales::counter.trade_buy_btn'))"></span>
+                            <span><b x-text="'৳' + money(trade.price || 0)"></b><kbd>F9</kbd></span>
                         </button>
                     </div>
                 @endif

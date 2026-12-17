@@ -63,6 +63,12 @@ class TradeIn extends Model implements Drillable
     /** বিল বাতিলে বদলও ফিরল */
     public const CANCELLED = 'cancelled';
 
+    /** ⭐ পুরনো কেনায় বিক্রেতাকে টাকা কোন পথে — ড্রয়ার · MFS · ব্যাংক · পাওনা হিসেবে রাখা (নমুনা s4) */
+    public const PAY_WAYS = ['cash', 'mfs', 'bank', 'credit'];
+
+    /** ⭐ পুরনো কেনার ছবির জায়গা — NID বাধ্যতামূলক, বাকিগুলো ইচ্ছেমতো ([[TradeInService::assertBuyBackEvidence()]]) */
+    public const PHOTOS = ['nid', 'face', 'front', 'back', 'battery'];
+
     protected $table = 'sal_trade_ins';
 
     protected $fillable = [
@@ -70,6 +76,8 @@ class TradeIn extends Model implements Drillable
         'customer_id', 'seller_nid', 'declared', 'data_wiped', 'neir_checked_by', 'neir_checked_at',
         'model_product_id', 'used_product_id', 'serial_number_id', 'grade_id', 'warehouse_id', 'accessories',
         'price', 'sales_invoice_id', 'voucher_id', 'approved_by', 'created_by',
+        // ⭐ পুরনো কেনা, নমুনা s4 (১৮ ডিসেম্বর ২০২৬): বিক্রেতা কত চাইলেন, ১২টা যাচাইয়ের উত্তর, টাকা কোন পথে
+        'asked_price', 'checks', 'pay_by', 'pay_method_id', 'pay_ref',
     ];
 
     protected function casts(): array
@@ -80,6 +88,8 @@ class TradeIn extends Model implements Drillable
             'data_wiped' => 'boolean',
             'neir_checked_at' => 'datetime',
             'price' => 'decimal:4',
+            'asked_price' => 'decimal:4',
+            'checks' => 'array',
         ];
     }
 

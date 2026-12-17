@@ -36,7 +36,7 @@
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -572,9 +572,9 @@
             <button type="button" class="pos-kb is-ret" @click="openReturn()">{{ __('sales::counter.k_return') }}<kbd>F8</kbd></button>
             <button type="button" class="pos-kb is-esc" @click="escape()">{{ __('sales::counter.k_cancel') }}<kbd>Esc</kbd></button>
             {{-- F9 — বিক্রিতে "পরিশোধ", বদলে "পার্থক্য নিন", পুরনো কেনায় "কিনুন" / ম্যানেজার লাগলে ধূসর "অনুমোদন চান" (নমুনা s4) --}}
-            <button type="button" class="pos-kb is-pay" @click="pay()" :class="mode === 'buy' && tradeNeedsPin ? 'is-wait' : ''"
-                    :disabled="mode === 'buy' ? ! tradeReady : lines.length === 0">
-                <span x-text="mode === 'swap' ? @js(__('sales::counter.k_difference')) : (mode === 'buy' ? (tradeNeedsPin ? @js(__('sales::counter.k_ask_approval')) : @js(__('sales::counter.k_buy'))) : @js(__('sales::counter.k_pay')))">{{ __('sales::counter.k_pay') }}</span><kbd>F9</kbd>
+            <button type="button" class="pos-kb is-pay" @click="pay()" :class="buyWaitsApproval ? 'is-wait' : ''"
+                    :disabled="mode === 'buy' ? (! buyReady && ! buyWaitsApproval) : lines.length === 0">
+                <span x-text="mode === 'swap' ? @js(__('sales::counter.k_difference')) : (mode === 'buy' ? (buyWaitsApproval ? @js(__('sales::counter.k_ask_approval')) : @js(__('sales::counter.k_buy'))) : @js(__('sales::counter.k_pay')))">{{ __('sales::counter.k_pay') }}</span><kbd>F9</kbd>
             </button>
         </nav>
 
