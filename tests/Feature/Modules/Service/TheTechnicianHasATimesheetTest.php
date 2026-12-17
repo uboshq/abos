@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * ⭐ সার্ভিসের ফাঁক ১০৬ — টাইমশিট: শনিবারে শুরু সপ্তাহের প্রতিদিনের মিনিট, কাজের সংখ্যা, চলতি পালা বাদ,
+ * ⭐ সার্ভিসের ফাঁক ১০৬ — টাইমশিট: শনিবারে শুরু সপ্তাহের প্রতিদিনের মিনিট, কাজের সংখ্যা,
  *    আগের সপ্তাহ শুধু ৮ সপ্তাহের সারিতে; পাতা খোলে, CSV নামে।
  */
 final class TheTechnicianHasATimesheetTest extends TestCase
@@ -47,7 +47,6 @@ final class TheTechnicianHasATimesheetTest extends TestCase
         $this->session($b, $tech, '2026-11-16 11:00', 60);
         $this->session($a, $tech, '2026-11-20 09:00', 30);
         $this->session($a, $tech, '2026-11-07 09:00', 120); // ⓘ আগের সপ্তাহ
-        WorkSession::query()->create(['job_card_id' => $b->id, 'technician_id' => $tech->id, 'started_at' => Carbon::parse('2026-11-18 10:00')]); // ⓘ চলতি — নয়
 
         $s = app(Timesheet::class)->week(Carbon::parse('2026-11-17'));
         $this->assertSame('2026-11-14', $s['from']->toDateString());

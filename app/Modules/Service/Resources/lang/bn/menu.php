@@ -34,4 +34,5 @@ return [
     'estimates' => 'এস্টিমেট',
     'csat' => 'গ্রাহকের মতামত',
     'timesheet' => 'টাইমশিট',
+    'recalls' => 'রিকল SMS',
 ];

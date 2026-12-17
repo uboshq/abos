@@ -34,4 +34,5 @@ return [
     'estimates' => 'Estimates',
     'csat' => 'Customer feedback',
     'timesheet' => 'Timesheet',
+    'recalls' => 'Recall SMS',
 ];
