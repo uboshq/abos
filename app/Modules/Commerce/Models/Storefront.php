@@ -62,7 +62,7 @@ class Storefront extends Model
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
         'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order',
-        'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes',
+        'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes', 'cart_steps', 'cart_coupon',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
     ];
 
@@ -107,6 +107,7 @@ class Storefront extends Model
             'slot_days' => 'integer',
             'slot_capacity' => 'integer',
             'slot_lead_minutes' => 'integer',
+            'cart_steps' => 'array',
             'referral_on' => 'boolean',
             'referral_reward' => 'decimal:4',
             'referral_percent' => 'decimal:2',
@@ -132,6 +133,16 @@ class Storefront extends Model
     public function products(): HasMany
     {
         return $this->hasMany(StorefrontProduct::class);
+    }
+
+    /**
+     * ⭐ E6 — ফেলে যাওয়া কার্টের ধাপ (প্রতিটা আগেরটার কত ঘণ্টা পরে); ফাঁকা = আগের নিয়ম ([[CartReminders]])।
+     *
+     * @return list<int>
+     */
+    public function cartSteps(): array
+    {
+        return array_values(array_filter(array_map('intval', (array) ($this->cart_steps ?? [])), fn (int $h) => $h >= 1));
     }
 
     /** ⓘ পর্দার ভাষায় নাম; বাংলা না থাকলে ইংরেজি। */

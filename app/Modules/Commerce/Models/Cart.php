@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $status
  * @property int $reminders
  * @property string $token
+ * @property string|null $coupon_code
  */
 class Cart extends Model
 {
@@ -39,9 +40,14 @@ class Cart extends Model
 
     public const KEEP_DAYS = 7;
 
+    /** ⭐ E6 — দোকানের নিজের ধাপ: সর্বোচ্চ কয়টা, আর সব মিলিয়ে কত ঘণ্টা (কার্ট থাকে [[KEEP_DAYS]] দিন) */
+    public const MAX_STEPS = 5;
+
+    public const MAX_STEP_HOURS = 168;
+
     protected $table = 'commerce_carts';
 
-    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'phone', 'phone_key', 'name', 'lines', 'consent', 'status', 'reminders', 'last_reminded_on', 'token'];
+    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'phone', 'phone_key', 'name', 'lines', 'consent', 'status', 'reminders', 'last_reminded_on', 'token', 'coupon_code'];
 
     protected $hidden = ['token'];
 

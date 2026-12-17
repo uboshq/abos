@@ -217,6 +217,32 @@ final class PromotionSalesOffers implements SalesOffers
         return (string) $applied->worth;
     }
 
+    public function shareableCoupons(?string $code = null, int $limit = 50): array
+    {
+        if (! $this->enabled()) {
+            return [];
+        }
+
+        $now = now();
+        $today = $now->toDateString();
+
+        /* ⓘ অফারের "সই হয়ে আজ চালু" প্রশ্নটা অফারের নিজের স্কোপে ([[Promotion::scopeLiveOn()]]) — দুই জায়গায় দুই নিয়ম নয় */
+        $query = PromotionCoupon::query()->with('promotion')
+            ->where('is_active', true)->whereNull('customer_id')->whereColumn('used_count', '<', 'max_uses')
+            ->where(fn ($q) => $q->whereNull('valid_from')->orWhere('valid_from', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $today))
+            ->whereHas('promotion', fn ($q) => $q->liveOn($now));
+
+        if ($code !== null) {
+            $query->where('code', PromotionCoupon::normalise($code));
+        }
+
+        return $query->orderBy('code')->limit(max(1, min($limit, 200)))->get()
+            ->filter(fn (PromotionCoupon $c) => $c->promotion !== null && $c->promotion->isLiveOn($now))
+            ->map(fn (PromotionCoupon $c) => ['code' => (string) $c->code, 'name' => $c->promotion->name()])
+            ->values()->all();
+    }
+
     public function pointsOf(int $customerId): array
     {
         $ledger = app(LoyaltyLedger::class);

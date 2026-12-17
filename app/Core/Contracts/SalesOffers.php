@@ -130,6 +130,16 @@ interface SalesOffers
     public function redeemCoupon(string $code, array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
 
     /**
+     * ⭐ E6 — ফেলে যাওয়া কার্টের শেষ ধাপে পাঠানোর মতো কুপন (কেবল খোঁজা, কিছু খাটায় না)।
+     *
+     * ⛔ মালিকের নিয়ম: ছাড়ে সই লাগে — তাই কেবল আগে থেকে সই হয়ে আজ চালু অফারের কুপন; সবার জন্য খোলা (এক গ্রাহকের নয়),
+     * নিজের মেয়াদের ভেতরে, ব্যবহার বাকি। খাটানোর সব পাহারা পরে বিলে [[redeemCoupon()]]।
+     *
+     * @return list<array{code: string, name: string}>
+     */
+    public function shareableCoupons(?string $code = null, int $limit = 50): array;
+
+    /**
      * ⭐ ক্রেতার পয়েন্ট — নমুনার "1,240 পয়েন্ট = ৳124"।
      *
      * ⓘ `tier` — সদস্যপদের স্তরের নাম (না থাকলে ফাঁকা), কাউন্টারের "সদস্য:" ঘরে ([[MemberTiers]], ১৯ ডিসেম্বর ২০২৬)।

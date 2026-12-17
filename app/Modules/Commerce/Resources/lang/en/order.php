@@ -40,6 +40,7 @@ return [
 
     'field' => [
         'slot' => 'Time chosen',
+        'coupon' => 'Cart coupon',
         'shown_currency' => 'Buyer saw prices in',
         'buyer_ref' => 'Buyer PO',
         'pay_mode' => 'How it is paid',
@@ -114,4 +115,7 @@ return [
         'prepaid' => 'Paid ahead (online)',
         'cod' => 'Cash on delivery',
     ],
+
+    // ⭐ E6
+    'coupon_at_bill' => 'apply it when billing (Promotion coupon, checked there)',
 ];

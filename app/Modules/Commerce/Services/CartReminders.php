@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\CustomerConsent;
+use App\Core\Contracts\SalesOffers;
 use App\Core\Services\DuplicateGuard;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
@@ -30,6 +31,11 @@ use Throwable;
  * - দিনে একবার (`last_reminded_on`), সব মিলিয়ে [[Cart::MAX_REMINDERS]] বার, কার্ট [[Cart::KEEP_DAYS]] দিন পর্যন্ত।
  * - সেই ফোনে এই দোকানে কার্টের পরে অর্ডার হলে থামে (converted) — পাঠানোর ঠিক আগে আবার দেখা হয়।
  *
+ * ── ⭐ E6 — ধাপে ধাপে ──────────────────────────────────────────
+ * - দোকান চাইলে নিজের ধাপ দেয় ([[Storefront::cartSteps()]]): প্রতিটা আগেরটার কত ঘণ্টা পরে; তখন দিনে-একবারের বাঁধন নেই, ধাপের সংখ্যাই সীমা।
+ * - ⛔ শেষ ধাপে কুপন কেবল দোকানে বাছা, Promotion-এর আগে থেকে সই-করা চালু কুপন ([[SalesOffers::shareableCoupons()]]) —
+ *   পাঠানোর ঠিক আগে আবার দেখা; না খাটলে কুপন ছাড়াই যায়। কমার্স কোনো ছাড় বানায় না, খাটায়ও না: কোডটা অর্ডারে লেখা থাকে, বিলে Sales খাটায়।
+ *
  * ⓘ পাঠানো কোম্পানির নিজের SMS সারিতে ([[SmsOutboxService]]); গ্রাহকের মেইল থাকলে মেইলও (সারিতে, ShouldQueue)।
  */
 final class CartReminders
@@ -37,6 +43,7 @@ final class CartReminders
     public function __construct(
         private readonly SmsOutboxService $sms,
         private readonly CustomerConsent $consent,
+        private readonly SalesOffers $offers,
     ) {}
 
     /**
@@ -70,11 +77,15 @@ final class CartReminders
         });
     }
 
-    /** ⓘ অর্ডার বসল — এই ফোনের খোলা কার্ট শেষ */
-    public function converted(Storefront $shop, string $phone): void
+    /** ⓘ অর্ডার বসল — এই ফোনের খোলা কার্ট শেষ; ফেরত: শেষ ধাপে পাঠানো কুপন কোড (থাকলে), অর্ডারে লেখার জন্য */
+    public function converted(Storefront $shop, string $phone): ?string
     {
-        Cart::query()->where('storefront_id', $shop->id)->where('phone_key', DuplicateGuard::normalisePhone($phone))->where('status', Cart::OPEN)
-            ->update(['status' => Cart::CONVERTED]);
+        $open = Cart::query()->where('storefront_id', $shop->id)->where('phone_key', DuplicateGuard::normalisePhone($phone))->where('status', Cart::OPEN);
+        $coupon = (clone $open)->whereNotNull('coupon_code')->latest('id')->value('coupon_code');
+
+        $open->update(['status' => Cart::CONVERTED]);
+
+        return $coupon !== null ? (string) $coupon : null;
     }
 
     public function stop(Cart $cart): void
@@ -91,10 +102,10 @@ final class CartReminders
         // ⓘ মেয়াদ পেরোনো কার্ট বন্ধ
         $closed += Cart::query()->where('status', Cart::OPEN)->where('created_at', '<', now()->subDays(Cart::KEEP_DAYS))->update(['status' => Cart::EXPIRED]);
 
-        $ids = Cart::query()->where('status', Cart::OPEN)->where('consent', true)->where('reminders', '<', Cart::MAX_REMINDERS)
+        // ⓘ দোকানভেদে ধাপ আলাদা (E6) — এখানে মোটা ছাঁকনি, কোনটা আজ ঠিক পাওনা তা [[remindOne()]] দেখে
+        $ids = Cart::query()->where('status', Cart::OPEN)->where('consent', true)->where('reminders', '<', max(Cart::MAX_REMINDERS, Cart::MAX_STEPS))
             ->where('updated_at', '<=', now()->subHour())
-            ->where(fn ($q) => $q->whereNull('last_reminded_on')->orWhereDate('last_reminded_on', '<', today()))
-            ->orderBy('id')->limit(1000)->pluck('id');
+            ->orderBy('updated_at')->orderBy('id')->limit(1000)->pluck('id');
 
         foreach ($ids as $id) {
             $result = $this->remindOne((int) $id);
@@ -113,8 +124,7 @@ final class CartReminders
         $result = DB::transaction(function () use ($id, &$mail): string {
             $cart = Cart::query()->with('storefront')->lockForUpdate()->find($id);
 
-            if ($cart === null || $cart->status !== Cart::OPEN || ! $cart->consent || $cart->reminders >= Cart::MAX_REMINDERS
-                || $cart->last_reminded_on?->isSameDay(today()) || $cart->storefront === null) {
+            if ($cart === null || $cart->status !== Cart::OPEN || ! $cart->consent || $cart->storefront === null || ! $this->due($cart)) {
                 return 'skip';
             }
 
@@ -140,25 +150,58 @@ final class CartReminders
             }
 
             $link = route('commerce.storefront.show', [$cart->storefront->public_id, 'cart' => $cart->token]);
-            $this->sms->queue($cart->phone, __('commerce::cart.sms', ['shop' => $cart->storefront->name(), 'link' => $link]), 'commerce_cart', $cart->id);
+            $coupon = $this->lastStepCoupon($cart);
+            $words = ['shop' => $cart->storefront->name(), 'link' => $link, 'code' => $coupon['code'] ?? '', 'offer' => $coupon['name'] ?? ''];
+            $this->sms->queue($cart->phone, __($coupon !== null ? 'commerce::cart.sms_coupon' : 'commerce::cart.sms', $words), 'commerce_cart', $cart->id);
 
             if ($customer !== null && filled($customer->email) && $this->consent->allows((int) $customer->id, 'email') !== false) {
-                $mail = [(string) $customer->email, $cart->storefront->name(), $link];
+                $mail = [(string) $customer->email, $cart->storefront->name(), $link, $coupon];
             }
 
-            $cart->forceFill(['reminders' => $cart->reminders + 1, 'last_reminded_on' => today()])->save();
+            $cart->forceFill(['reminders' => $cart->reminders + 1, 'last_reminded_on' => today(), 'coupon_code' => $coupon['code'] ?? $cart->coupon_code])->save();
 
             return 'sent';
         });
 
         if ($mail !== null) {
             try {
-                Notification::route('mail', $mail[0])->notify(new CartReminderMail($mail[1], $mail[2]));
+                Notification::route('mail', $mail[0])->notify(new CartReminderMail($mail[1], $mail[2], $mail[3]['code'] ?? null, $mail[3]['name'] ?? null));
             } catch (Throwable $e) {
                 report($e);
             }
         }
 
         return $result;
+    }
+
+    /** ⓘ এই কার্টের পরের ধাপ এখন পাওনা কি না — দোকানের ধাপ থাকলে সেই মতো, নইলে আগের নিয়ম (দিনে একবার, [[Cart::MAX_REMINDERS]] বার) */
+    private function due(Cart $cart): bool
+    {
+        $steps = $cart->storefront->cartSteps();
+
+        if ($steps === []) {
+            return $cart->reminders < Cart::MAX_REMINDERS && ! $cart->last_reminded_on?->isSameDay(today());
+        }
+
+        // ⓘ প্রতিটা ধাপ আগের ছোঁয়ার (কার্ট রাখা বা আগের বার্তা) এত ঘণ্টা পরে
+        return $cart->reminders < count($steps) && $cart->updated_at !== null
+            && $cart->updated_at->lte(now()->subHours($steps[$cart->reminders]));
+    }
+
+    /**
+     * ⛔ শেষ ধাপের কুপন — দোকানে বাছা কোড আজও সই-করা চালু কুপন হলে তবেই; নইলে কুপন ছাড়া (E6)।
+     *
+     * @return array{code: string, name: string}|null
+     */
+    private function lastStepCoupon(Cart $cart): ?array
+    {
+        $steps = $cart->storefront->cartSteps();
+        $code = $cart->storefront->cart_coupon;
+
+        if ($steps === [] || $cart->reminders + 1 !== count($steps) || blank($code)) {
+            return null;
+        }
+
+        return $this->offers->shareableCoupons((string) $code, 1)[0] ?? null;
     }
 }

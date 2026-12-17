@@ -114,6 +114,14 @@
                                 :hint="__('commerce::shop.hint.slot_capacity')" />
                     <x-ui.field name="slot_lead_minutes" type="number" :label="__('commerce::shop.field.slot_lead_minutes')" :value="old('slot_lead_minutes', $shop->slot_lead_minutes ?? 120)" min="0" max="2880" />
                 </div>
+
+                {{-- ⭐ E6 — ফেলে যাওয়া কার্টের ধাপ; শেষ ধাপের কুপন কেবল সই-করা চালু কুপন থেকে --}}
+                <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                    <x-ui.field name="cart_steps" :label="__('commerce::shop.field.cart_steps')" maxlength="60" spellcheck="false"
+                                :value="old('cart_steps', implode(', ', $shop->cartSteps()))" :hint="__('commerce::shop.hint.cart_steps')" />
+                    <x-ui.select name="cart_coupon" :label="__('commerce::shop.field.cart_coupon')" :options="$coupons"
+                                 :selected="old('cart_coupon', $shop->cart_coupon)" placeholder="—" :hint="__('commerce::shop.hint.cart_coupon')" />
+                </div>
             </section>
 
             @if ($canManage)

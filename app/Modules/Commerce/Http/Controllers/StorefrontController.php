@@ -384,7 +384,12 @@ final class StorefrontController extends Controller
             app(Subscriptions::class)->start($shop, $buyer, $order, (int) $data['repeat_every'], $lines);
         }
 
-        $carts->converted($shop, (string) $data['phone']);
+        // ⭐ E6 — শেষ ধাপে পাঠানো কুপন অর্ডারে লেখা; খাটানো বিলে, Sales-এর নিজের কুপন-পথে (এখানে কোনো ছাড় নয়)
+        $coupon = $carts->converted($shop, (string) $data['phone']);
+
+        if ($coupon !== null) {
+            $order->forceFill(['coupon_code' => $coupon])->save();
+        }
         // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
         if (app(SocialEvents::class)->adsAllowed($request, $shop)) {
             app(SocialEvents::class)->purchase($order);

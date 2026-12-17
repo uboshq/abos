@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Contracts\SalesOffers;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
@@ -11,6 +12,7 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Models\Branch;
+use App\Modules\Commerce\Models\Cart;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Services\Storefronts;
 use App\Modules\Commerce\Services\TimeSlots;
@@ -161,6 +163,64 @@ final class ShopController implements HasMiddleware
         return back()->with('saved', __('commerce::shop.feed.made'));
     }
 
+    /**
+     * ⭐ E6 — "1, 24, 72" → [1, 24, 72]: প্রতিটা আগের ধাপের কত ঘণ্টা পরে; সর্বোচ্চ [[Cart::MAX_STEPS]]টা, মোট [[Cart::MAX_STEP_HOURS]] ঘণ্টা।
+     *
+     * @return list<int>|null ফাঁকা = আগের নিয়ম
+     */
+    private function cartSteps(string $text): ?array
+    {
+        $parts = array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $text) ?: []), fn (string $p) => $p !== ''));
+
+        if ($parts === []) {
+            return null;
+        }
+
+        foreach ($parts as $part) {
+            if (! ctype_digit($part) || (int) $part < 1) {
+                throw ValidationException::withMessages(['cart_steps' => __('commerce::shop.refuse.cart_steps')]);
+            }
+        }
+
+        $hours = array_map('intval', $parts);
+
+        if (count($hours) > Cart::MAX_STEPS || array_sum($hours) > Cart::MAX_STEP_HOURS) {
+            throw ValidationException::withMessages(['cart_steps' => __('commerce::shop.refuse.cart_steps')]);
+        }
+
+        return $hours;
+    }
+
+    /**
+     * ⛔ E6 — শেষ ধাপের কুপন কেবল সই-করা চালু কুপন; আগে বাছা কোড না বদলালে থাকে (পাঠানোর আগে আবার যাচাই হয়)।
+     *
+     * @param  list<int>|null  $steps
+     */
+    private function cartCoupon(?string $code, ?array $steps, ?Storefront $shop): ?string
+    {
+        if (blank($code)) {
+            return null;
+        }
+
+        $code = (string) $code;
+
+        if ($steps === null) {
+            throw ValidationException::withMessages(['cart_coupon' => __('commerce::shop.refuse.cart_coupon_steps')]);
+        }
+
+        if ($shop?->exists && $shop->cart_coupon === $code) {
+            return $code;
+        }
+
+        $found = app(SalesOffers::class)->shareableCoupons($code, 1)[0] ?? null;
+
+        if ($found === null) {
+            throw ValidationException::withMessages(['cart_coupon' => __('commerce::shop.refuse.cart_coupon')]);
+        }
+
+        return $found['code'];
+    }
+
     private function form(Request $request, Storefront $shop): View
     {
         $name = fn ($m) => $m->code.' · '.(app()->getLocale() === 'bn' && filled($m->name_bn) ? $m->name_bn : $m->name_en);
@@ -180,6 +240,9 @@ final class ShopController implements HasMiddleware
             // ⭐ D6 — দেখানোর মুদ্রার পছন্দ
             'currencies' => (bool) app(\App\Core\Services\SettingsService::class)->get('master_data.multi_currency_enabled')
                 ? Currency::query()->where('is_active', true)->where('is_default', false)->orderBy('code')->pluck('code')->all() : [],
+            // ⭐ E6 — শেষ ধাপের কুপন: কেবল Promotion-এর সই-করা চালু কুপন (আগে বাছা কোডটাও দেখায়, পাঠানোর আগে আবার যাচাই)
+            'coupons' => collect(app(SalesOffers::class)->shareableCoupons())->mapWithKeys(fn (array $c) => [$c['code'] => $c['code'].' · '.$c['name']])
+                ->when(filled($shop->cart_coupon), fn ($c) => $c->union([(string) $shop->cart_coupon => (string) $shop->cart_coupon]))->all(),
             'warehouseNames' => Warehouse::query()->whereIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
         ]);
@@ -223,7 +286,13 @@ final class ShopController implements HasMiddleware
             'slot_days' => ['nullable', 'integer', 'between:1,'.TimeSlots::MAX_DAYS],
             'slot_capacity' => ['nullable', 'integer', 'between:0,10000'],
             'slot_lead_minutes' => ['nullable', 'integer', 'between:0,2880'],
+            // ⭐ E6 — কার্টের ধাপ আর শেষ ধাপের কুপন
+            'cart_steps' => ['nullable', 'string', 'max:60'],
+            'cart_coupon' => ['nullable', 'string', 'max:40'],
         ]);
+
+        $data['cart_steps'] = $this->cartSteps((string) ($data['cart_steps'] ?? ''));
+        $data['cart_coupon'] = $this->cartCoupon($data['cart_coupon'] ?? null, $data['cart_steps'], $shop);
 
         $data['slot_windows'] = app(TimeSlots::class)->parse((string) ($data['slot_windows'] ?? ''));
         $data['slot_days'] = (int) ($data['slot_days'] ?? 3);

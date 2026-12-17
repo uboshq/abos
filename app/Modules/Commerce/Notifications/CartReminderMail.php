@@ -14,7 +14,12 @@ final class CartReminderMail extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private readonly string $shop, private readonly string $link) {}
+    public function __construct(
+        private readonly string $shop,
+        private readonly string $link,
+        private readonly ?string $code = null,
+        private readonly ?string $offer = null,
+    ) {}
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -24,10 +29,16 @@ final class CartReminderMail extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage())
+        $mail = (new MailMessage())
             ->subject(__('commerce::cart.mail_subject', ['shop' => $this->shop]))
-            ->line(__('commerce::cart.mail_line', ['shop' => $this->shop]))
-            ->action(__('commerce::cart.mail_action'), $this->link)
+            ->line(__('commerce::cart.mail_line', ['shop' => $this->shop]));
+
+        // ⭐ E6 — শেষ ধাপের সই-করা কুপন (থাকলে)
+        if ($this->code !== null) {
+            $mail->line(__('commerce::cart.mail_coupon', ['code' => $this->code, 'offer' => (string) $this->offer]));
+        }
+
+        return $mail->action(__('commerce::cart.mail_action'), $this->link)
             ->line(__('commerce::cart.mail_stop'));
     }
 }
