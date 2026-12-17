@@ -177,6 +177,8 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'jobs.*' => ['integer'],
             'collected_by' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:300'],
+            // ⭐ ফাঁক ১০১ (abos-64) — দলের একটাই সই, সব কার্ডে
+            'handover_signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
             // ⭐ abos-64 — প্রতিটা কার্ডের সাথের জিনিস ফেরতের টিক (ফাঁক ৩১-এর যাচাই দলেও চলে)
             'returned' => ['nullable', 'array'],
             'returned.*' => ['nullable', 'array'],
@@ -197,7 +199,8 @@ class BatchIntakeController extends Controller implements HasMiddleware
                 try {
                     $own = trim((string) ($data['notes'][$job->id] ?? ''));
                     $billing->deliver($job, $data['collected_by'] ?? null, $own !== '' ? $own : ($data['note'] ?? null), null, $job->pickup_code_hash !== null,
-                        array_values((array) ($data['returned'][$job->id] ?? []))); // ⛔ null নয় — নইলে জিনিসের যাচাই বাদ পড়ত
+                        array_values((array) ($data['returned'][$job->id] ?? [])), // ⛔ null নয় — নইলে জিনিসের যাচাই বাদ পড়ত
+                        signature: ($data['handover_signature'] ?? '') === '' ? null : (string) $data['handover_signature']);
                 } catch (\Illuminate\Validation\ValidationException $e) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => $job->document_no.': '.collect($e->errors())->flatten()->first()]);
                 }

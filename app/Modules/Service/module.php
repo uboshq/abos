@@ -255,6 +255,8 @@ return [
         // ⭐ ফাঁক ৮১ — "হ্যাঁ"-র সময় কোটেশনের কত % অগ্রিম (০ = চাওয়া হয় না); কম থাকলে কাজ আটকে থাকে, ঘড়ি থামে
         ['key' => 'service.deposit_percent', 'label' => 'service::settings.deposit_percent', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ৯৩ — গ্রাহকের নিজের পাতা (/repair/my/{কোম্পানি}), ফোনে এককালীন কোড
+        // ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের পর্দার কিয়স্ক-চাবি (খালি = বন্ধ; বদলালে পুরোনো টিভির ঠিকানা বন্ধ)
+        ['key' => 'service.queue_token', 'label' => 'service::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.portal.enabled', 'label' => 'service::settings.portal_enabled', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.storage_fee_per_day', 'label' => 'service::settings.storage_fee_per_day', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.storage_free_days', 'label' => 'service::settings.storage_free_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],

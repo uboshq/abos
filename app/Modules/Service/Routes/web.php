@@ -45,6 +45,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{estimate}/print', [$c, 'print'])->whereNumber('estimate')->name('print');
         Route::post('/{estimate}/convert', [$c, 'convert'])->whereNumber('estimate')->name('convert');
     });
+    // ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের টিভি পর্দা (কাজ দেখার চাবি)
+    Route::get('/queue-screen', [\App\Modules\Service\Http\Controllers\QueueScreenController::class, 'open'])
+        ->middleware('can:viewAny,'.\App\Modules\Service\Models\JobCard::class)->name('queue.screen');
     Route::prefix('jobs')->name('job.')->group(function () {
         Route::get('/', [JobCardController::class, 'index'])->name('index');
         Route::get('/export', [JobCardController::class, 'export'])->name('export'); // ⭐ ফাঁক ৯৭
@@ -229,6 +232,12 @@ Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScree
 // ⭐ ফাঁক ৩৭ — মেরামতের দামের খোলা তালিকা (সেটিং `service.price_list_public`); ⛔ throttle
 Route::group(['prefix' => 'repair/prices', 'as' => 'prices.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}', \App\Modules\Service\Http\Controllers\PublicPriceController::class)->middleware('throttle:30,1,service-prices')->name('public');
+});
+
+// ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের টিভি পর্দা: কিয়স্ক-চাবির ঠিকানা, লগইন ছাড়া, কেবল এই পাতা (চাবি খালি/ভুল = ৪০৪)
+Route::group(['prefix' => 'repair/queue', 'as' => 'queue.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/{company}/{branch}/{token}', [\App\Modules\Service\Http\Controllers\QueueScreenController::class, 'kiosk'])
+        ->whereNumber('branch')->middleware('throttle:20,1,service-queue')->name('kiosk');
 });
 
 // ⭐ ফাঁক ৯৩ — গ্রাহকের নিজের পাতা (ফোনে এককালীন কোড); সেটিং বন্ধে ৪০৪

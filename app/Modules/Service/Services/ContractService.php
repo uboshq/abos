@@ -84,17 +84,22 @@ final class ContractService
             if ($old->status !== Contract::ACTIVE || ($prior !== null && $prior->status !== Contract::CANCELLED)) {
                 throw ValidationException::withMessages(['renew' => __('service::validation.contract_not_renewable')]);
             }
+            // ⓘ abos-64: মেয়াদ মাসে গোনা (অধিবর্ষে দিন হারায় না); মাসে না মিললে দিনে
+            $end = $old->ends_on->copy()->addDay();
+            $months = (int) round(abs((float) $old->starts_on->diffInMonths($end)));
+            $whole = $months > 0 && $old->starts_on->copy()->addMonthsNoOverflow($months)->isSameDay($end);
             $days = max(1, (int) $old->starts_on->diffInDays($old->ends_on) + 1);
             $start = $old->ends_on->copy()->addDay();
             if ($start->lt(Carbon::today())) {
                 $start = Carbon::today();
             }
-            $new = $this->save(null, [
+            $until = $whole ? $start->copy()->addMonthsNoOverflow($months)->subDay() : $start->copy()->addDays($days - 1);
+            // ⓘ abos-64: নম্বর আর শাখা দুটোই পুরোনো চুক্তির শাখা থেকে — যিনি চাপলেন তাঁর হেডারের শাখা থেকে নয়
+            $new = CompanyContext::inBranch($old->branch_id === null ? null : (int) $old->branch_id, fn () => $this->save(null, [
                 'kind' => $old->kind, 'customer_id' => $old->customer_id, 'title' => $old->title, 'price' => $old->price, 'covers' => $old->covers,
                 'visits_per_year' => $old->visits_per_year, 'terms' => $old->terms, 'sla_respond_hours' => $old->sla_respond_hours,
-                'sla_fix_hours' => $old->sla_fix_hours, 'starts_on' => $start->toDateString(), 'ends_on' => $start->copy()->addDays($days - 1)->toDateString(),
-            ], $old->items->map(fn ($i) => ['code' => $i->code, 'device_type' => $i->device_type, 'brand' => $i->brand, 'model' => $i->model, 'location' => $i->location])->all());
-            $new->forceFill(['branch_id' => $old->branch_id])->save(); // ⓘ পুরোনোর শাখাতেই
+                'sla_fix_hours' => $old->sla_fix_hours, 'starts_on' => $start->toDateString(), 'ends_on' => $until->toDateString(),
+            ], $old->items->map(fn ($i) => ['code' => $i->code, 'device_type' => $i->device_type, 'brand' => $i->brand, 'model' => $i->model, 'location' => $i->location])->all()));
             $old->forceFill(['renewed_by_id' => $new->id])->save();
 
             return $new;

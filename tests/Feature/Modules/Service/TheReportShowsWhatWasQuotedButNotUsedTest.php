@@ -123,4 +123,19 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => QuoteLine::PART, 'description' => $what, 'qty' => $qty,
             'unit_price' => $price, 'amount' => bcmul($qty, $price, 4), 'line_no' => 1, 'used_qty' => $used]);
     }
+
+    /** ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের পর্দা: চলমান আর প্রস্তুত আলাদা, নাম ঢাকা, নম্বরের শেষ চার; চাবি ছাড়া নয় */
+    public function test_the_waiting_room_screen_masks_names(): void
+    {
+        $this->assertSame('R••• U•••', \App\Modules\Service\Http\Controllers\QueueScreenController::mask('Rahim Uddin Khan'));
+        $kiosk = $this->get(route('service.queue.screen'))->assertRedirect()->headers->get('Location');
+        $token = (string) app(\App\Core\Services\SettingsService::class)->get('service.queue_token', '');
+        $this->assertSame(40, strlen($token), '⛔ কিয়স্ক-চাবি তৈরি হয়নি।');
+        auth()->logout();
+        $page = $this->get((string) $kiosk)->assertOk()->assertSee('data-queue-working', false)->assertSee('data-queue-ready', false)
+            ->assertSee('http-equiv="refresh"', false);
+        $this->assertStringNotContainsString('01711', (string) $page->getContent(), '⛔ পর্দায় ফোন নম্বর।');
+        $this->get(str_replace($token, str_repeat('x', 40), (string) $kiosk))->assertNotFound();
+        $this->get(route('service.queue.screen'))->assertRedirect(route('login'));
+    }
 }

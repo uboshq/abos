@@ -715,4 +715,7 @@ return [
     'contracts_ending' => 'Ending soon',
     'contract_renewed_by' => 'Renewed as',
     'recall_days' => 'Your SMS phones send :per a day, so these go out over about :days days (other SMS share the same limit).',
+    'queue_screen' => 'Waiting-room screen',
+    'queue_working' => 'In progress',
+    'queue_ready' => 'Ready — please collect',
 ];
