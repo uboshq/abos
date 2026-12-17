@@ -25,6 +25,7 @@ use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
 use App\Modules\Sales\Services\TradeInService;
+use App\Modules\Sales\Support\BuyBackChecks;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -42,6 +43,7 @@ use Tests\TestCase;
  * - [[TradeInService::intake()]]-এ বিক্রি পিস আবার নতুন করে `receive` করলে — "নম্বর আগেই খাতায়" বলে বদল থামে, বা দুটো পিস হয়।
  * - বিক্রির সূত্র (`out_source_*`) না মুছলে — মূল বিলের ফেরত দোকানে ফেরা পিসটাই আবার ধরে।
  * - [[TradeInService::checksOf()]] অচেনা ঘর রাখলে বা ৪০ অক্ষরে না কাটলে — যাচাইয়ের পরীক্ষা লাল।
+ * - পুরনো কেনায় বদলের ৬ ঘর বসালে ([[BuyBackChecks]]-এর ১২ ঘরের বদলে) — পুরনো কেনার যাচাইয়ের পরীক্ষা লাল।
  * - [[PosController::keepTradePhotos()]] ছবি বদলের কাগজে না রাখলে, বা বদল ছাড়া বিলে কিছু রাখলে — ছবির পরীক্ষা লাল।
  */
 final class TheSwapScreenFindsThePhoneInOurBooksTest extends TestCase
@@ -215,7 +217,7 @@ final class TheSwapScreenFindsThePhoneInOurBooksTest extends TestCase
             'body' => str_repeat('দাগ', 20),
         ]]));
 
-        $kept = TradeIn::query()->sole()->condition_checks;
+        $kept = TradeIn::query()->sole()->checks;
 
         $this->assertSame(['screen', 'body', 'battery'], array_keys((array) $kept), '⛔ অচেনা বা খালি ঘর জমল, বা ক্রম বদলাল।');
         $this->assertSame('ok', $kept['screen']);
@@ -228,7 +230,27 @@ final class TheSwapScreenFindsThePhoneInOurBooksTest extends TestCase
     {
         $this->sell(self::NEW1, $this->oldPhone(self::OLD1, ['checks' => ['screen' => '  ', 'evil' => 'x']]));
 
-        $this->assertNull(TradeIn::query()->sole()->condition_checks);
+        $this->assertNull(TradeIn::query()->sole()->checks);
+    }
+
+    public function test_a_buy_back_keeps_its_twelve_answers_not_the_swaps_six(): void
+    {
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '50000');
+        $answers = array_map(fn (array $a) => $a === [] ? '91' : $a[0], BuyBackChecks::QUESTIONS);
+        $answers['screen'] = 'marks';
+
+        $this->post(route('sales.pos.buy_back', ['counter' => 1]), [
+            'customer_id' => $this->buyer->id,
+            'trade_in' => $this->oldPhone(self::OLD1, ['price' => '15000', 'checks' => $answers + ['charging' => 'ok']]),
+            'photos' => ['nid' => UploadedFile::fake()->image('nid.jpg', 640, 400)],
+        ])->assertSessionHasNoErrors();
+
+        $kept = (array) TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)->sole()->checks;
+
+        $this->assertSame(array_keys(BuyBackChecks::QUESTIONS), array_keys($kept), '⛔ পুরনো কেনায় ১২ ঘরের উত্তর জমেনি (বা বদলের ঘর ঢুকল)।');
+        $this->assertArrayNotHasKey('charging', $kept, '⛔ বদলের ঘর পুরনো কেনায় ঢুকল।');
+        $this->assertSame('marks', $kept['screen']);
+        $this->assertSame('91', $kept[BuyBackChecks::BATTERY]);
     }
 
     // ══ (৪) ছবি ════════════════════════════════════════════════════════════
