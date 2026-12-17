@@ -28,5 +28,9 @@ return [
         'stock_on_hand' => 'How much sugar is in stock?',
         'stock_summary' => 'Show the whole stock',
         'credit_overdue' => 'Who owes the most?',
+        'crm_my_day' => 'What is on my plate today?',
+        'crm_hot_leads' => 'Which leads should I call first?',
+        'crm_open_tickets' => 'How many complaints are late?',
+        'crm_satisfaction' => 'How happy are customers this month?',
     ],
 ];

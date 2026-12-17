@@ -98,6 +98,14 @@ return [
         'crm_kb' => \App\Modules\Crm\Imports\KbArticleImporter::class,
     ],
 
+    /* ⭐ কোপাইলটের দরজা — CRM-এর প্রশ্ন, কেবল পড়ার, প্রতিটা নিজের চাবি আর দেয়ালের পেছনে ([[ToolRegistry]]; ১৯ ডিসেম্বর ২০২৬) */
+    'assistant_tools' => [
+        \App\Modules\Crm\Assistant\MyDayTool::class,
+        \App\Modules\Crm\Assistant\HotLeadsTool::class,
+        \App\Modules\Crm\Assistant\OpenTicketsTool::class,
+        \App\Modules\Crm\Assistant\SatisfactionTool::class,
+    ],
+
     'listeners' => [
         /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
         \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class, \App\Modules\Crm\Listeners\RunLeadWorkflows::class],
