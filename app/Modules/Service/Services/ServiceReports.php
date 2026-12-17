@@ -101,6 +101,10 @@ final class ServiceReports
         $jobs = $this->jobs()->with(['technician.user'])->whereNotNull('technician_id')
             ->whereIn('status', [JobCard::READY, JobCard::DELIVERED])->whereBetween('updated_at', [$from, $to])->get();
         $comebacks = $this->comebackIds($from, $to);
+        // ⭐ ফাঁক ৮৪ — দামের তালিকার যে কাজে নির্দিষ্ট প্রণোদনা লেখা, সেই সারিতে % নয়, সেই টাকা × সংখ্যা
+        $fixed = \App\Modules\Service\Models\PriceItem::query()
+            ->whereKey($paidRows->flatten(1)->flatMap(fn (JobCard $j) => $j->lines->pluck('price_item_id'))->filter()->unique()->values())
+            ->whereNotNull('commission')->pluck('commission', 'id');
 
         return $jobs->groupBy('technician_id')->map(fn (Collection $g) => [
             'technician' => $g->first()->technician?->name() ?? '—',
@@ -111,8 +115,8 @@ final class ServiceReports
             'avg_minutes' => ($timed = $g->filter(fn (JobCard $j) => (int) $j->work_minutes > 0))->isEmpty() ? null : (int) round($timed->avg('work_minutes')),
             'comeback_rate' => ($delivered = $g->where('status', JobCard::DELIVERED)->count()) === 0 ? null : round($back * 100 / $delivered, 1),
             'labour' => ($paidRows[$g->first()->technician_id] ?? collect())->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'),
-            'incentive' => bcdiv(bcmul(($paidRows[$g->first()->technician_id] ?? collect())->reject(fn (JobCard $j) => in_array($j->id, $comebacks, true))
-                ->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'), $pct, 6), '100', 2),
+            'incentive' => bcadd(($paidRows[$g->first()->technician_id] ?? collect())->reject(fn (JobCard $j) => in_array($j->id, $comebacks, true))
+                ->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->incentive($j, $pct, $fixed), 6), '0'), '0', 2),
         ])->sortByDesc('done')->values();
     }
 
@@ -120,6 +124,33 @@ final class ServiceReports
      * ⓘ ফাঁক ৩৩ — মজুরির সারির টাকা, কেবল হাতে দেওয়া, বিল নিশ্চিত, পুরো আদায় আর ফেরত-না-হওয়া কাজে; বিলের ছাড় থাকলে সেই অনুপাতে কম।
      *   ⓘ বাকিতে দেওয়া কাজ আদায় হলে তবেই গোনা হয় (আন্তর্জাতিক সাধারণ নিয়ম: আদায়ের ওপর প্রণোদনা)।
      */
+    /**
+     * ⭐ ফাঁক ৮৪ — এক কাজের প্রণোদনা: নির্দিষ্ট টাকার সারি = টাকা × সংখ্যা; বাকি মজুরি (ছাড়ের অনুপাতে কমানো) × %।
+     *   ⓘ বিল আদায় না হলে, ফেরত হলে বা হাতে না দিলে শূন্য ([[paidLabour()]]-এর একই শর্ত)।
+     *
+     * @param  Collection<int, mixed>  $fixed  price_item_id => নির্দিষ্ট টাকা
+     */
+    private function incentive(JobCard $job, string $pct, Collection $fixed): string
+    {
+        $paid = $this->paidLabour($job);
+        $labour = $job->lines->where('kind', QuoteLine::LABOUR);
+        $gross = (string) $labour->reduce(fn (string $s, QuoteLine $l) => bcadd($s, (string) $l->amount, 4), '0');
+        if (bccomp($paid, '0', 4) <= 0 || bccomp($gross, '0', 4) <= 0) {
+            return '0';
+        }
+        $flat = '0';
+        $flatGross = '0';
+        foreach ($labour as $l) {
+            if ($l->price_item_id !== null && isset($fixed[$l->price_item_id])) {
+                $flat = bcadd($flat, bcmul((string) $fixed[$l->price_item_id], (string) $l->qty, 4), 4);
+                $flatGross = bcadd($flatGross, (string) $l->amount, 4);
+            }
+        }
+        $rest = bcmul(bcsub($gross, $flatGross, 4), bcdiv($paid, $gross, 8), 6);
+
+        return bcadd($flat, bcdiv(bcmul($rest, $pct, 6), '100', 6), 6);
+    }
+
     private function paidLabour(JobCard $job): string
     {
         $bill = $job->invoice;

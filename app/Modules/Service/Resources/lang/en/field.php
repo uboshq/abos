@@ -584,4 +584,6 @@ return [
     'job_note' => 'Internal note (customer does not see it)',
     'job_mentions' => 'Tell whom (@mention)',
     'job_note_save' => 'Save note',
+    'commission' => 'Technician incentive, fixed',
+    'commission_hint' => 'Fixed amount each time this job is done; empty = the incentive % of the labour (settings)',
 ];

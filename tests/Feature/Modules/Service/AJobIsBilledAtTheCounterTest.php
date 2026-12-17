@@ -185,6 +185,27 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $this->assertSame(0, bccomp((string) $row['incentive'], '50', 2));
     }
 
+    /** ⭐ ফাঁক ৮৪ — দামের তালিকার কাজে নির্দিষ্ট প্রণোদনা থাকলে সেই সারিতে % নয়, সেই টাকা */
+    public function test_a_fixed_incentive_on_the_price_list_replaces_the_percent_for_that_line(): void
+    {
+        app(SettingsService::class)->set('service.incentive_percent', 10);
+        $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => auth()->id(), 'skills' => ['phone'], 'is_active' => true]);
+        $item = \App\Modules\Service\Models\PriceItem::query()->create(['device_type' => 'phone', 'name' => 'Screen fitting', 'labour_price' => '500',
+            'commission' => '80', 'is_active' => true]);
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        $job->forceFill(['technician_id' => $tech->id])->save();
+        QuoteLine::query()->where('job_card_id', $job->id)->where('kind', QuoteLine::LABOUR)->update(['price_item_id' => $item->id]);
+
+        $billing = app(JobBilling::class);
+        $invoice = $billing->bill($job->fresh(), $this->warehouse->id);
+        app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500');
+        $billing->deliver($job->fresh(), 'Rahim', null);
+
+        $row = app(ServiceReports::class)->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
+        $this->assertSame(0, bccomp((string) $row['incentive'], '80', 2), '⛔ নির্দিষ্ট প্রণোদনার বদলে % ধরা হলো।');
+        $this->get(route('service.price.edit', ['item' => $item->id]))->assertOk()->assertSee('name="commission"', false);
+    }
+
     public function test_a_warranty_job_has_no_bill(): void
     {
         $job = $this->job(JobCard::OWN_REPAIR, JobCard::REPAIRED);

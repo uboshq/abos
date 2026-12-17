@@ -23,6 +23,7 @@
                 <x-ui.field name="labour_price" type="number" numeric :label="__('service::field.labour_price')" :value="old('labour_price', $item->labour_price)" required />
                 <x-ui.field name="part_code" :label="__('service::field.part_code')" :value="old('part_code', $item->part?->code)" :hint="__('service::field.part_code_hint')" />
                 <x-ui.field name="minutes" type="number" :label="__('service::field.std_minutes')" :value="old('minutes', $item->minutes)" />
+                <x-ui.field name="commission" type="number" numeric :label="__('service::field.commission')" :value="old('commission', $item->commission)" :hint="__('service::field.commission_hint')" />
                 <x-ui.field name="warranty_days" type="number" :label="__('service::field.repair_warranty_days')" :value="old('warranty_days', $item->warranty_days)" />
             </div>
 

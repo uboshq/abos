@@ -87,6 +87,7 @@ class PriceItemController extends Controller implements HasMiddleware
             'labour_price' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'part_code' => ['nullable', 'string', 'max:60'],
             'minutes' => ['nullable', 'integer', 'min:1', 'max:6000'],
+            'commission' => ['nullable', 'numeric', 'min:0', 'lte:labour_price'], // ⭐ ফাঁক ৮৪ — মজুরির বেশি নয়
             'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'steps' => ['nullable', 'string', 'max:4000'],
             'is_active' => ['nullable', 'boolean'],
