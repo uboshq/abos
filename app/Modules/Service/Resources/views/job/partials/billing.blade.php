@@ -75,6 +75,20 @@
         @endif
 
         @if (! $charge || $paid)
+            {{-- ⭐ ফাঁক ১০০ — জমার সময়ের ছবি পাশে: দাগ-ফাটল মিলিয়ে তারপর হাতে দেওয়া --}}
+            @if (! empty($job->intake_photo_ids))
+                <div data-intake-photos class="mt-3">
+                    <p class="text-sm font-medium">{{ __('service::field.intake_photos_compare') }}</p>
+                    <div class="mt-1 flex flex-wrap gap-2">
+                        @foreach (\App\Models\Attachment::query()->whereKey($job->intake_photo_ids)->get() as $photo)
+                            <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener">
+                                <img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.intake_photos') }}" loading="lazy"
+                                     class="h-24 w-24 rounded-(--radius-field) border border-(--color-border) object-cover">
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
             <form method="POST" action="{{ route('service.job.deliver', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-3">
                 @csrf
                 <x-ui.field name="collected_by" :label="__('service::field.collected_by')" :value="$job->customer_name" />

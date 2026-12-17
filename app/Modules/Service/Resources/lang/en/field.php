@@ -661,4 +661,7 @@ return [
     'csat_follow_save' => 'Save',
     'skill_valid_until' => 'certificate to',
     'skill_expired' => 'certificate ended',
+    'intake_photos' => 'Photos of the device at drop-off',
+    'intake_photos_hint' => 'Up to 6: front, back, any scratch or crack. Shown again at hand-over.',
+    'intake_photos_compare' => 'Photos at drop-off: check the marks before handing over',
 ];

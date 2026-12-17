@@ -77,4 +77,5 @@ return [
     'hours_close' => 'দোকান বন্ধ হয় (যেমন 20:00)',
     'hours_closed_days' => 'সাপ্তাহিক বন্ধ (যেমন fri বা fri,sat)',
     'hours_holidays' => 'ছুটির দিন (YYYY-MM-DD, কমা দিয়ে আলাদা) — সময়সীমায় গোনা হয় না',
+    'intake_photo_required' => 'জমায় যন্ত্রের ছবি বাধ্যতামূলক',
 ];

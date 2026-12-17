@@ -67,7 +67,7 @@
         @endif
     </form>
 
-    <form method="POST" action="{{ route('service.job.store') }}" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', $from['device_type'] ?? 'phone')) }">
+    <form method="POST" action="{{ route('service.job.store') }}" enctype="multipart/form-data" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', $from['device_type'] ?? 'phone')) }">
         @csrf
 
         {{-- ২ · গ্রাহক --}}
@@ -153,6 +153,14 @@
         <section data-boxed class="{{ $box }}">
             <label for="problem" class="block text-sm font-medium">{{ __('service::field.problem') }} <span aria-hidden="true">*</span></label>
             <textarea id="problem" name="problem" rows="3" required class="{{ $area }}">{{ old('problem', $from['problem'] ?? null) }}</textarea>
+            {{-- ⭐ ফাঁক ১০০ — জমার সময়ের ছবি (দাগ-ফাটলের প্রমাণ) --}}
+            @php($photoRequired = (bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false))
+            <label for="intake_photos" class="mt-3 block text-sm font-medium">{{ __('service::field.intake_photos') }}@if ($photoRequired) <span aria-hidden="true">*</span>@endif</label>
+            <input id="intake_photos" type="file" name="intake_photos[]" accept="image/*" capture="environment" multiple data-intake-photos-input @required($photoRequired)
+                   class="mt-1 block w-full text-sm">
+            <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.intake_photos_hint') }}</p>
+            @error('intake_photos')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+            @error('intake_photos.*')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
             {{-- ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে উৎস সঙ্গে যায় --}}
             @if (old('source', $from['source'] ?? null))
                 <input type="hidden" name="source" value="{{ old('source', $from['source'] ?? null) }}">

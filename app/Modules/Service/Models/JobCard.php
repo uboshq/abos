@@ -211,7 +211,7 @@ class JobCard extends Model implements Drillable
         'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
         'consent_signature', 'consent_signer', 'consent_ip', 'consent_hash',
         'work_started_at', 'work_minutes', 'closed_at',
-        'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note', 'claim_received', 'claim_opened_on',
+        'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note', 'claim_received', 'claim_opened_on', 'intake_photo_ids',
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
@@ -261,6 +261,7 @@ class JobCard extends Model implements Drillable
             'expected_back_on' => 'date',
             'claim_settled_on' => 'date',
             'claim_opened_on' => 'date',
+            'intake_photo_ids' => 'array',
             'claim_received' => 'decimal:4',
             'billed_at' => 'datetime',
             'delivered_at' => 'datetime',

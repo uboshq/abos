@@ -73,6 +73,9 @@ class JobCardRequest extends FormRequest
             // ⭐ ফাঁক ৪৩ — ডেটার কথা (সেটিং `service.data_consent` চালু থাকলে বাধ্যতামূলক)
             'data_backup' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.data_consent', true) ? 'required' : 'nullable', Rule::in(JobCard::DATA_BACKUP)],
             // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
+            // ⭐ ফাঁক ১০০ — জমার সময়ের ছবি (সেটিং `service.intake_photo_required` চালু হলে অন্তত একটা)
+            'intake_photos' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false) ? 'required' : 'nullable', 'array', 'max:6'],
+            'intake_photos.*' => ['image', 'max:10240'],
             // ⭐ ফাঁক ২০ — জমার সই (সেটিং `service.intake_signature` চালু হলে বাধ্যতামূলক)
             'intake_signature' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_signature', false) ? 'required' : 'nullable',
                 'required_with:preapproved_limit', // ⭐ ফাঁক ৬৬ — সীমা দিলে সই লাগবেই (abos-64)
