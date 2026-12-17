@@ -68,7 +68,7 @@
                     <div><x-ui.button type="submit" tone="primary">{{ __('service::field.move_to') }}</x-ui.button></div>
                 </form>
             @elseif ($job->status === JobCard::READY)
-                <p class="mt-3 text-sm text-(--color-text-muted)">{{ __('service::message.handover_s4') }}</p>
+                <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('service::message.handover_s4') }}</p>
             @endif
 
             <form method="POST" action="{{ route('service.job.hold', ['job' => $job->id]) }}" class="mt-3 flex flex-wrap items-end gap-2">
@@ -110,7 +110,7 @@
                 @endif
             @endif
         @else
-            <p class="text-sm text-(--color-text-muted)">—</p>
+            <p class="text-sm text-(--color-ink-muted)">—</p>
         @endif
 
         @can('consent', $job)
@@ -141,7 +141,7 @@
         <ol class="space-y-0.5 text-sm">
             @foreach ($job->events as $event)
                 <li>{{ $event->happened_at->format('d/m H:i') }} — {{ __('service::field.state_is.'.$event->to_state) }}
-                    @if ($event->minutes_in_stage !== null) <span class="text-(--color-text-muted)">({{ __('service::field.minutes', ['m' => $event->minutes_in_stage]) }})</span> @endif
+                    @if ($event->minutes_in_stage !== null) <span class="text-(--color-ink-muted)">({{ __('service::field.minutes', ['m' => $event->minutes_in_stage]) }})</span> @endif
                     · {{ $event->user?->name ?? '—' }} @if ($event->note) — {{ $event->note }} @endif @if ($event->for_customer)<x-ui.badge tone="info">{{ __('service::field.shown_to_customer') }}</x-ui.badge>@endif</li>
             @endforeach
         </ol>
@@ -180,7 +180,7 @@
                 @endif
 
                 <div class="mt-3 overflow-x-auto">
-                    <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-text-muted)">
+                    <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-ink-muted)">
                         <span>{{ __('service::field.line_kind') }}</span><span>{{ __('service::field.product_code') }}</span>
                         <span>{{ __('service::field.description') }}</span><span>{{ __('service::field.qty') }}</span><span>{{ __('service::field.unit_price') }}</span>
                     </div>
@@ -214,7 +214,7 @@
         {{-- ⭐ গ্রাহকের "হ্যাঁ"-তে শাখার গুদামে ধরা যন্ত্রাংশ (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬) --}}
         @php($held = app(\App\Modules\Service\Services\JobParts::class)->held($job))
         @if ($job->lines->contains(fn ($l) => $l->kind === 'part' && $l->product_id !== null))
-            <p class="mt-2 text-xs text-slate-600" data-parts-held>
+            <p class="mt-2 text-xs text-(--color-ink-muted)" data-parts-held>
                 {{ $held === [] ? __('service::field.parts_held_none') : __('service::field.parts_held') }}@if ($held !== []):
                     @foreach ($job->lines->where('kind', 'part')->whereNotNull('product_id')->unique('product_id') as $l){{ $l->product?->name() }} × {{ rtrim(rtrim($held[$l->product_id] ?? '0', '0'), '.') ?: '0' }}@if (! $loop->last), @endif @endforeach
                 @endif

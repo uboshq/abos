@@ -53,7 +53,7 @@
         @elseif ($job->warranty_void)
             <x-ui.badge tone="danger">{{ __('service::field.warranty_void') }}</x-ui.badge>
         @endif
-        <span class="text-(--color-text-muted)">
+        <span class="text-(--color-ink-muted)">
             {{ __('service::field.received_at') }}: {{ $job->received_at?->format('d/m/Y H:i') }}
             · {{ __('service::field.received_by') }}: {{ $job->receiver?->name ?? '—' }}
             @if ($job->branch) · {{ $job->branch->name() }} @endif
@@ -66,7 +66,7 @@
             <h2 class="mb-2 font-semibold">{{ __('service::field.device') }}</h2>
             <dl class="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
                 @foreach ($device as $r)
-                    <dt class="text-(--color-text-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
                 @endforeach
             </dl>
         </section>
@@ -75,9 +75,9 @@
             <h2 class="mb-2 font-semibold">{{ __('service::field.warranty') }}</h2>
             <dl class="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
                 @foreach ($warranty as $r)
-                    <dt class="text-(--color-text-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
                 @endforeach
-                <dt class="text-(--color-text-muted)">{{ __('service::field.estimate_amount') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.estimate_amount') }}</dt>
                 <dd>{{ $job->estimate_amount !== null ? \App\Core\Support\Money::format((string) $job->estimate_amount) : '—' }}</dd>
             </dl>
         </section>
@@ -87,29 +87,29 @@
             <p class="whitespace-pre-line text-sm">{{ $job->problem }}</p>
 
             <dl class="mt-3 grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
-                <dt class="text-(--color-text-muted)">{{ __('service::field.accessories') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.accessories') }}</dt>
                 <dd>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.conditions') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.conditions') }}</dt>
                 <dd>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.condition_note') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.condition_note') }}</dt>
                 <dd class="whitespace-pre-line">{{ $job->condition_note ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.pre_checks') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.pre_checks') }}</dt>
                 <dd>{{ $checks ?: '—' }}</dd>
                 @if ($job->qc_at)
                     {{-- ⭐ মেরামতের পরের পরীক্ষা (ফাঁক ৪) --}}
-                    <dt class="text-(--color-text-muted)">{{ __('service::field.qc_checks') }}</dt>
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.qc_checks') }}</dt>
                     <dd data-qc-done>
                         {{ collect($job->qc_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ') }}
-                        <span class="block text-xs text-(--color-text-muted)">{{ __('service::field.qc_done_by', ['name' => \App\Models\User::query()->whereKey($job->qc_by)->value('name') ?? '—', 'at' => $job->qc_at->format('d/m/Y H:i')]) }}</span>
+                        <span class="block text-xs text-(--color-ink-muted)">{{ __('service::field.qc_done_by', ['name' => \App\Models\User::query()->whereKey($job->qc_by)->value('name') ?? '—', 'at' => $job->qc_at->format('d/m/Y H:i')]) }}</span>
                     </dd>
                 @endif
-                <dt class="text-(--color-text-muted)">{{ __('service::field.passcode') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.passcode') }}</dt>
                 <dd>
                     @if (! $job->hasPasscode())
                         {{ __('service::field.passcode_none') }}
                     @elseif ($passcode !== null)
                         <span class="font-mono">{{ $passcode }}</span>
-                        <span class="block text-xs text-(--color-text-muted)">{{ __('service::message.passcode_shown') }}</span>
+                        <span class="block text-xs text-(--color-ink-muted)">{{ __('service::message.passcode_shown') }}</span>
                     @else
                         {{ __('service::field.passcode_set') }} ({{ __('service::field.passcode_kind_is.'.($job->passcode_kind ?? 'pin')) }})
                         @can('passcode', $job)
@@ -143,7 +143,7 @@
                         · {{ $old->received_at?->format('d/m/Y') }}
                         · {{ __('service::field.state_is.'.$old->status) }}@if ($old->outcome) · {{ __('service::field.outcome_is.'.$old->outcome) }}@endif
                         @if ($old->technician) · {{ $old->technician->name() }}@endif
-                        @if ($old->problem)<span class="block text-(--color-text-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
+                        @if ($old->problem)<span class="block text-(--color-ink-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
                     </li>
                 @endforeach
             </ul>
