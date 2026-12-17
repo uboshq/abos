@@ -875,3 +875,10 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
     display: flex; flex-direction: column; gap: 8px; background: var(--color-surface, #fff); box-shadow: 0 -8px 12px -10px rgb(15 23 42 / .25); }
 [data-pos-sale] .pos-buypay .pos-buyfoot > * { margin-inline: 0; }
 [data-pos-sale] .pos-buypay .pos-buyfoot .pos-paybtn { margin-top: 0; }
+
+/* ⓘ s4d — "ম্যানেজারের অনুমোদন চান" অঙ্কের পাশে এক লাইনে (নমুনা s4); লেখা ছোট, অঙ্ক একটু ছোট, দুটোই ভাঙে না */
+[data-pos-sale] .pos-buypay .pos-paybtn.is-buy { gap: 10px; padding-inline: 18px; }
+[data-pos-sale] .pos-buypay .pos-paybtn.is-buy > span { white-space: nowrap; }
+[data-pos-sale] .pos-buypay .pos-paybtn.is-buy > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+[data-pos-sale] .pos-buypay .pos-paybtn.is-buy > span:last-child { flex: none; }
+[data-pos-sale] .pos-buypay .pos-paybtn.is-buy b { font-size: 26px; }
