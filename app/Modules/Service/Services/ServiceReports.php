@@ -151,8 +151,11 @@ final class ServiceReports
     }
 
     /**
-     * ⭐ ফাঁক ১০৪ — কাজের লাভ: আয় = নিশ্চিত বিল (কর বাদে); খরচ = বিলের মালের খরচ + ঘড়ির সময় × ঘণ্টার মজুরি
-     *   (সেটিং `service.labour_cost_per_hour`) + টেকনিশিয়ানের প্রণোদনা। সময়কালে হাতে দেওয়া, বিল আছে এমন কাজ; হেডারের শাখা মানে।
+     * ⭐ ফাঁক ১০৪ — কাজের লাভ: আয় = নিশ্চিত বিল (কর বাদে) − সেই বিলের নিশ্চিত বিক্রয় ফেরত (কর বাদে);
+     *   খরচ = বিলের মালের খরচ − ফেরতের মালের খরচ + ওয়ারেন্টি/চুক্তিতে মজুদ থেকে যাওয়া যন্ত্রাংশ (`parts_issue_cost`)
+     *   + ঘড়ির সময় × ঘণ্টার মজুরি (সেটিং `service.labour_cost_per_hour`) + টেকনিশিয়ানের প্রণোদনা।
+     *   ⓘ সময়কালে হাতে দেওয়া সব কাজ — বিল না থাকলে (ওয়ারেন্টি, চুক্তি, ফেরত-মেরামত) আয় শূন্য, খরচ থাকে (abos-64:
+     *   লোকসান সেখানেই বেশি)। হেডারের শাখা মানে।
      *   ⓘ কাজ ধরে (কম লাভ আগে, ৫০টা), টেকনিশিয়ান আর যন্ত্রের ধরন ধরে, আর মোট।
      *
      * @return array{rate: string, total: array<string, mixed>, jobs: Collection<int, array<string, mixed>>, technicians: Collection<int, array<string, mixed>>, types: Collection<int, array<string, mixed>>}
@@ -162,12 +165,23 @@ final class ServiceReports
         $settings = app(SettingsService::class);
         $rate = bcadd((string) max(0, (float) $settings->get('service.labour_cost_per_hour', 0)), '0', 4);
         $pct = (string) max(0, (float) $settings->get('service.incentive_percent', 0));
-        $rows = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->where('status', JobCard::DELIVERED)
-            ->whereBetween('delivered_at', [$from, $to])->whereNotNull('sales_invoice_id')->get()
-            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))
-            ->map(function (JobCard $j) use ($rate, $pct): array {
-                $revenue = bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4);
-                $parts = (string) ($j->invoice->cost_of_goods ?? '0');
+        $jobs = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->get();
+        $billIds = $jobs->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))->pluck('sales_invoice_id');
+        $returns = $billIds->isEmpty() ? collect() : \App\Modules\Sales\Models\SalesReturn::query()->whereIn('sales_invoice_id', $billIds)
+            ->whereIn('status', DocumentStatus::POSTED)->get(['sales_invoice_id', 'total', 'tax', 'cost_of_goods'])->groupBy('sales_invoice_id');
+        $rows = $jobs
+            ->map(function (JobCard $j) use ($rate, $pct, $returns): array {
+                $revenue = '0';
+                $parts = bcadd((string) ($j->parts_issue_cost ?? '0'), '0', 4);
+                if ($j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true)) {
+                    $revenue = bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4);
+                    $parts = bcadd($parts, (string) ($j->invoice->cost_of_goods ?? '0'), 4);
+                    foreach ($returns->get($j->sales_invoice_id, collect()) as $r) {
+                        $revenue = bcsub($revenue, bcsub((string) $r->total, (string) ($r->tax ?? '0'), 4), 4);
+                        $parts = bcsub($parts, (string) ($r->cost_of_goods ?? '0'), 4);
+                    }
+                }
                 $labour = bcdiv(bcmul((string) (int) $j->work_minutes, $rate, 6), '60', 4);
                 $incentive = bcadd($this->incentive($j, $pct), '0', 4);
                 $profit = bcsub(bcsub(bcsub($revenue, $parts, 4), $labour, 4), $incentive, 4);

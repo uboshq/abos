@@ -36,12 +36,15 @@ final class RecallDesk
     {
         $jobs = $this->jobs($f)->orderByDesc('id')->limit(self::MAX * 3)
             ->get(['id', 'customer_id', 'customer_name', 'customer_phone', 'brand', 'model']);
-        $blocked = PartyMessageOptout::query()->where('party_type', 'customer')
-            ->whereIn('party_id', $jobs->pluck('customer_id')->filter()->unique())->pluck('party_id')->map(fn ($id) => (int) $id)->all();
+        $blocked = PartyMessageOptout::query()->where('party_type', 'customer')->pluck('party_id')->map(fn ($id) => (int) $id)->all();
+        // ⛔ abos-64 — "বার্তা নয়" বলা গ্রাহকের খাতার ফোনও: একই ফোনে হাঁটা-গ্রাহক হিসেবে জমা দিলেও SMS নয়
+        $blockedPhones = $blocked === [] ? [] : \App\Modules\Customer\Models\Customer::query()->whereIn('id', $blocked)->pluck('phone')
+            ->map(fn ($p) => (string) PartyMessages::phone((string) $p))->filter()->flip()->all();
 
         $byPhone = $jobs->groupBy(fn (JobCard $j) => (string) PartyMessages::phone($j->customer_phone))->forget('');
-        // ⓘ একই ফোনের কোনো কাজের গ্রাহক "বার্তা নয়" বললে সেই ফোন পুরোটাই বাদ
-        $out = $byPhone->filter(fn (Collection $g) => $g->contains(fn (JobCard $j) => $j->customer_id !== null && in_array((int) $j->customer_id, $blocked, true)));
+        // ⓘ একই ফোনের কোনো কাজের গ্রাহক "বার্তা নয়" বললে, বা ফোনটা বন্ধ গ্রাহকের হলে, সেই ফোন পুরোটাই বাদ
+        $out = $byPhone->filter(fn (Collection $g, string $phone) => isset($blockedPhones[$phone])
+            || $g->contains(fn (JobCard $j) => $j->customer_id !== null && in_array((int) $j->customer_id, $blocked, true)));
 
         return [
             'phones' => $byPhone->diffKeys($out)->take(self::MAX)
@@ -53,6 +56,12 @@ final class RecallDesk
     /** @param  array{brand: string, model?: ?string, serial_from?: ?string, serial_to?: ?string, message: string}  $f */
     public function send(array $f): Recall
     {
+        // ⛔ abos-64 — দুবার চাপলে (বা দুই ট্যাবে) একই রিকল দুবার নয়: একই ব্র্যান্ড-মডেল-বার্তা ১০ মিনিটে একবার
+        $again = Recall::query()->where('brand', trim($f['brand']))->where('model', ($f['model'] ?? null) ?: null)
+            ->where('message', $f['message'])->where('created_at', '>=', now()->subMinutes(10))->exists();
+        if ($again) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['message' => __('service::message.recall_twice')]);
+        }
         $who = $this->audience($f);
 
         return DB::transaction(function () use ($f, $who): Recall {
@@ -62,7 +71,7 @@ final class RecallDesk
             }
 
             return Recall::query()->create([
-                'branch_id' => ViewedBranch::one() ?? CompanyContext::branchId(), 'brand' => $f['brand'], 'model' => $f['model'] ?? null,
+                'branch_id' => ViewedBranch::one() ?? CompanyContext::branchId(), 'brand' => $f['brand'], 'model' => ($f['model'] ?? null) ?: null,
                 'serial_from' => $f['serial_from'] ?? null, 'serial_to' => $f['serial_to'] ?? null, 'message' => $f['message'],
                 'sent' => $who['phones']->count(), 'opted_out' => $who['opted_out'], 'created_by' => Auth::id(),
             ]);
@@ -71,7 +80,7 @@ final class RecallDesk
 
     public static function mentionsDiscount(string $text): bool
     {
-        return preg_match('/(discount|ছাড়|ছাড|ডিসকাউন্ট|কম দামে|ফ্রি|free|\d\s*%|%|৳\s*\d+\s*কম)/iu', $text) === 1;
+        return preg_match('/(discount|\boffer|\bsave\b|\bsaving|cashback|\bfree\b|ছাড়|ছাড|ডিসকাউন্ট|অফার|সাশ্রয়|কম দামে|কম মূল্যে|টাকা কম|মূল্যহ্রাস|ফ্রি|\d\s*%|%|৳\s*\d+\s*কম)/iu', $text) === 1;
     }
 
     /** @param  array{brand: string, model?: ?string, serial_from?: ?string, serial_to?: ?string}  $f */

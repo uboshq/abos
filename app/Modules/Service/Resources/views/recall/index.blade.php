@@ -34,6 +34,9 @@
                         <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.recall_message_hint') }}</p>
                         @error('message')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     </div>
+                    @if ($perDay > 0 && $who['phones']->count() > $perDay)
+                        <p data-recall-days class="text-sm text-(--color-ink-muted)">{{ __('service::field.recall_days', ['per' => $perDay, 'days' => (int) ceil($who['phones']->count() / $perDay)]) }}</p>
+                    @endif
                     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="confirm" value="1" required> {{ __('service::field.recall_confirm', ['n' => $who['phones']->count()]) }}</label>
                     <div><x-ui.button type="submit">{{ __('service::field.recall_send') }}</x-ui.button></div>
                 </form>

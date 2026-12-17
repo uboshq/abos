@@ -47,24 +47,25 @@ final class TheTechnicianHasATimesheetTest extends TestCase
         $this->session($b, $tech, '2026-11-16 11:00', 60);
         $this->session($a, $tech, '2026-11-20 09:00', 30);
         $this->session($a, $tech, '2026-11-07 09:00', 120); // ⓘ আগের সপ্তাহ
+        $this->session($b, $tech, '2026-11-13 22:00', 240); // ⓘ শুক্র রাত ১০টা–শনি ভোর ২টা: ২ ঘণ্টা আগের সপ্তাহে, ২ ঘণ্টা এই সপ্তাহে (abos-64)
 
         $s = app(Timesheet::class)->week(Carbon::parse('2026-11-17'));
         $this->assertSame('2026-11-14', $s['from']->toDateString());
         $this->assertCount(7, $s['days']);
         $row = $s['rows']->first();
-        $this->assertSame(90, $row['days']['2026-11-14']);
+        $this->assertSame(210, $row['days']['2026-11-14']);
         $this->assertSame(60, $row['days']['2026-11-16']);
         $this->assertSame(0, $row['days']['2026-11-18']);
-        $this->assertSame(180, $row['total']);
+        $this->assertSame(300, $row['total']);
         $this->assertSame(2, $row['jobs']);
-        $this->assertSame(120, $s['weekly']->first()['weeks']['2026-11-07']);
-        $this->assertSame(180, $s['weekly']->first()['weeks']['2026-11-14']);
+        $this->assertSame(240, $s['weekly']->first()['weeks']['2026-11-07']);
+        $this->assertSame(300, $s['weekly']->first()['weeks']['2026-11-14']);
 
         $this->actingAs($owner)->get(route('service.report.timesheet', ['week' => '2026-11-17']))->assertOk()
-            ->assertSee('data-timesheet', false)->assertSee('data-ts-row', false)->assertSee('3.00');
+            ->assertSee('data-timesheet', false)->assertSee('data-ts-row', false)->assertSee('5.00');
         $csv = $this->actingAs($owner)->get(route('service.report.timesheet.export', ['week' => '2026-11-17']));
         $csv->assertOk();
-        $this->assertStringContainsString('1.50', $csv->streamedContent());
+        $this->assertStringContainsString('3.50', $csv->streamedContent());
     }
 
     private function session(JobCard $job, Technician $tech, string $at, int $minutes): void

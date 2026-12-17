@@ -122,4 +122,5 @@ return [
     'contract_renewed' => 'Renewal drafted — check it and activate.',
     'helper_add' => 'Helper added.',
     'helper_remove' => 'Helper removed.',
+    'recall_twice' => 'The same recall went out in the last 10 minutes; it is not sent twice.',
 ];
