@@ -94,6 +94,7 @@ return [
     'bench' => 'Bench',
     'user' => 'User',
     'active' => 'Active',
+    'in_hand' => ':count in hand',
     'open_jobs' => 'Open jobs in hand',
     'hours_30d' => 'Work hours, last 30 days',
     'workflow' => 'Workflow',
