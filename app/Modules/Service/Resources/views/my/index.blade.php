@@ -1,0 +1,81 @@
+{{-- ⭐ টেকনিশিয়ানের হাতের পর্দা — ফোনে এক হাতে, ৩৬০px চওড়ায় এক কলাম, বড় বোতাম ([[MyJobsController]]) --}}
+@php
+    use App\Modules\Service\Models\JobCard;
+
+    $card = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3';
+    $big = 'flex min-h-12 w-full items-center justify-center rounded-(--radius-field) px-3 text-base font-semibold';
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::field.my_title') }}</x-slot:title>
+
+    @if (session('saved'))
+        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
+    @if ($errors->any())
+        <div role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2.5 text-sm text-(--color-badge-danger-ink)">{{ $errors->first() }}</div>
+    @endif
+
+    <div data-my-jobs class="mx-auto grid max-w-xl gap-3">
+        @if ($tech === null)
+            <p class="{{ $card }} text-sm">{{ __('service::field.my_not_tech') }}</p>
+        @elseif ($jobs->isEmpty())
+            <p class="{{ $card }} text-sm">{{ __('service::field.my_none') }}</p>
+        @endif
+
+        @foreach ($jobs as $job)
+            @php($due = $job->slaDue())
+            <article data-my-job="{{ $job->id }}" class="{{ $card }}">
+                <header class="flex flex-wrap items-center justify-between gap-2">
+                    <a class="text-lg font-semibold text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $job->id]) }}">{{ $job->document_no }}</a>
+                    <span class="flex flex-wrap gap-1">
+                        @if ($job->express)<x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge>@endif
+                        <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
+                    </span>
+                </header>
+                <p class="mt-1 text-sm font-semibold">{{ $job->deviceName() }}</p>
+                <p class="text-sm">{{ $job->problem }}</p>
+                @if ($due)
+                    <p class="mt-1 text-xs {{ $due->isPast() ? 'text-(--color-danger)' : 'text-(--color-ink-muted)' }}">{{ __('service::field.due_by', ['at' => $due->format('d/m H:i')]) }}</p>
+                @endif
+
+                {{-- ধাপ বদল — এক ট্যাপে --}}
+                @if (($next[$job->id] ?? []) !== [])
+                    <div class="mt-3 grid gap-2">
+                        @foreach ($next[$job->id] as $to)
+                            <form method="POST" action="{{ route('service.job.move', ['job' => $job->id]) }}">
+                                @csrf
+                                <input type="hidden" name="to" value="{{ $to }}">
+                                <button type="submit" class="{{ $big }} {{ $to === JobCard::CANCELLED ? 'border border-(--color-border) text-(--color-danger)' : 'bg-(--color-brand-500) text-(--color-brand-ink)' }}">{{ __('service::field.state_is.'.$to) }}</button>
+                            </form>
+                        @endforeach
+                    </div>
+                @endif
+                @if (in_array(JobCard::READY, app(\App\Modules\Service\Services\JobWorkflow::class)->nextFor($job), true))
+                    <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('service::field.ready_on_full') }}</p>
+                @endif
+
+                {{-- আগে/পরের ছবি — ফোনের ক্যামেরা সরাসরি --}}
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                    @foreach (\App\Modules\Service\Http\Controllers\MyJobsController::WHEN as $when)
+                        <form method="POST" enctype="multipart/form-data" action="{{ route('service.my.photo', ['job' => $job->id]) }}" class="grid gap-1">
+                            @csrf
+                            <input type="hidden" name="when" value="{{ $when }}">
+                            <label class="text-xs font-semibold" for="photo-{{ $job->id }}-{{ $when }}">{{ __('service::field.photo_'.$when) }}</label>
+                            <input id="photo-{{ $job->id }}-{{ $when }}" type="file" name="photo" accept="image/*" capture="environment" required class="w-full text-xs">
+                            <button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.take_photo') }}</button>
+                        </form>
+                    @endforeach
+                </div>
+
+                {{-- যন্ত্রাংশ চাওয়া --}}
+                <form method="POST" action="{{ route('service.my.part', ['job' => $job->id]) }}" class="mt-3 grid grid-cols-4 gap-2">
+                    @csrf
+                    <div class="col-span-3"><x-ui.field name="part" :id="'part-'.$job->id" :label="__('service::field.part_name')" required /></div>
+                    <div><x-ui.field name="qty" :id="'qty-'.$job->id" type="number" :label="__('service::field.qty')" value="1" required /></div>
+                    <div class="col-span-4"><button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.ask_part') }}</button></div>
+                </form>
+            </article>
+        @endforeach
+    </div>
+</x-layouts.app>

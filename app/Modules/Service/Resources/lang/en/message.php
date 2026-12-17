@@ -66,4 +66,7 @@ return [
     'booking_accepted' => 'Online request taken in as job :no',
     'booking_declined' => 'Request declined; the customer gets an SMS.',
     'no_bookings' => 'No requests here.',
+    'photo_kept' => 'Photo kept with the job.',
+    'part_asked' => 'Part needed: :part × :qty',
+    'part_asked_saved' => 'Part asked for — the desk has been told.',
 ];

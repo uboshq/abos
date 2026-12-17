@@ -73,6 +73,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+    // ⭐ টেকনিশিয়ানের হাতের পর্দা — ফোনে ([[MyJobsController]])
+    Route::get('/my', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'index'])->name('my.index');
+    Route::post('/my/{job}/photo', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'photo'])->whereNumber('job')->name('my.photo');
+    Route::post('/my/{job}/part', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'askPart'])->whereNumber('job')->name('my.part');
 
     // ⭐ S6 — সেবা চুক্তি (AMC), বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচি
     // ⭐ S6 ধাপ ৩ — মাঠের সেবা
