@@ -76,6 +76,11 @@
          @keydown.window.alt.w.prevent="openWeigh()"
          @keydown.window.alt.i.prevent="openPieces()"
          @keydown.window.alt.s.prevent="openElsewhere()"
+         @keydown.window.alt.h.prevent="openPieceBook(@js(\Illuminate\Support\Facades\Route::has('inventory.serial.index') && auth()->user()?->can('inventory.serial.view') ? route('inventory.serial.index') : ''), 'serial')"
+         @keydown.window.alt.r.prevent="openPieceBook(@js(\Illuminate\Support\Facades\Route::has('pos.warranty') && auth()->user()?->can('pos.view') ? route('pos.warranty') : ''), 'q')"
+         @keydown.window.alt.e.prevent="emiKey()"
+         @keydown.window.alt.c.prevent="focusTradeCheck('checks')"
+         @keydown.window.alt.n.prevent="focusTradeCheck('neir')"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
@@ -457,8 +462,8 @@
                         <button type="button" @click="fulfil = 'pickup'" :aria-pressed="fulfil === 'pickup' ? 'true' : 'false'">{{ __('sales::counter.fulfil_pickup') }}</button>
                         <button type="button" @click="fulfil = 'delivery'" :aria-pressed="fulfil === 'delivery' ? 'true' : 'false'"><x-ui.icon name="truck" :size="18" /> {{ __('sales::counter.fulfil_delivery') }}</button>
                     </span>
-                    <span x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length)"></span>
-                    <span x-show="hasTracked" x-cloak x-text="@js(__('sales::counter.piece_foot', ['n' => '__N__'])).replace('__N__', piecesMatched)"></span>
+                    {{-- ⓘ নমুনার মতো এক ঘরে: "5 সারি · 3টা পিসের নম্বর মেলানো"; নিয়মের কথা একবারই, ডানের tip-এ --}}
+                    <span x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length) + (hasTracked ? ' · ' + @js(__('sales::counter.piece_foot', ['n' => '__N__'])).replace('__N__', piecesMatched) : '')"></span>
                     <span class="pos-tip">{{ __('sales::counter.foot_tip2') }}</span>
                 </div>
             </section>
@@ -469,10 +474,20 @@
 
         @include('sales::pos.partials.trade')
 
-        {{-- ── নিচে: চাবির সারি ── --}}
+        {{-- ── নিচে: চাবির সারি — নমুনার ক্রম, নাম আর রং (s1 বিক্রি · s3 বদল · s4 পুরনো কেনা; CO, ১৮ ডিসেম্বর ২০২৬).
+             ⓘ নমুনার বাইরের চাবিগুলো (F2, F11, Ctrl+P, Alt+T, Alt+B, F7, Ctrl+D, Alt+W) মোছা হয়নি — "আরও ▾"-এ, কি-বোর্ডে আগের মতোই চলে।
+             ⓘ যে কাজের পাতা এখনো নেই, তার বোতাম নিভে থাকে, টুলটিপে "শীঘ্রই" ── --}}
+        @php
+            $pieceBook = \Illuminate\Support\Facades\Route::has('inventory.serial.index') && auth()->user()?->can('inventory.serial.view') ? route('inventory.serial.index') : null;
+            $claimBook = \Illuminate\Support\Facades\Route::has('pos.warranty') && auth()->user()?->can('pos.view') ? route('pos.warranty') : null;
+            $soon = __('sales::counter.k_soon');
+        @endphp
         <nav class="pos-keys" aria-label="{{ __('sales::counter.keys') }}">
             <button type="button" class="pos-kb" @click="helping = !helping">{{ __('sales::counter.k_help') }}<kbd>F1</kbd></button>
-            <button type="button" class="pos-kb" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
+
+            {{-- s1 · সাধারণ বিক্রি --}}
+            <template x-if="mode === 'sale'">
+            <div class="contents">
             <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_customer') }}<kbd>F3</kbd></button>
             @if ($discountOn)
                 <button type="button" class="pos-kb" @click="focusDiscount()" :disabled="lines.length === 0">{{ __('sales::counter.k_discount') }}<kbd>F4</kbd></button>
@@ -481,25 +496,84 @@
             <button type="button" class="pos-kb" @click="toggleHeld()">
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
-            <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
-            <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
             <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)
                     @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
             <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
                     @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb is-pk" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
-            <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
-            <button type="button" class="pos-kb" @click="openDeposit()">{{ __('sales::counter.k_deposit') }}<kbd>Alt+B</kbd></button>
-            <button type="button" class="pos-kb" @click="openCoupon()" :disabled="lines.length === 0">{{ __('sales::counter.k_coupon') }}<kbd>F7</kbd></button>
-            <button type="button" class="pos-kb" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
-            <button type="button" class="pos-kb" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
-            <button type="button" class="pos-kb" @click="openX()">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
+            @if ($pieceBook)
+                <button type="button" class="pos-kb is-pk" @click="openPieceBook(@js($pieceBook), 'serial')" title="{{ __('sales::counter.k_history_hint') }}">{{ __('sales::counter.k_history') }}<kbd>Alt+H</kbd></button>
+            @else
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_history') }}<kbd>Alt+H</kbd></button>
+            @endif
+            @if ($claimBook)
+                <button type="button" class="pos-kb is-pk" @click="openPieceBook(@js($claimBook), 'q')" title="{{ __('sales::counter.k_claim_hint') }}">{{ __('sales::counter.k_claim') }}<kbd>Alt+R</kbd></button>
+            @else
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_claim') }}<kbd>Alt+R</kbd></button>
+            @endif
+            <button type="button" class="pos-kb is-pk" @click="emiKey()" :disabled="! hasEmi || lines.length === 0"
+                    :title="hasEmi ? @js(__('sales::counter.k_emi_hint')) : @js(__('sales::counter.emi_none'))">{{ __('sales::counter.k_emi') }}<kbd>Alt+E</kbd></button>
+            </div>
+            </template>
+
+            @if ($trade)
+                {{-- s3 · বদল --}}
+                <template x-if="mode === 'swap'">
+                <div class="contents">
+                <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_customer') }}<kbd>F3</kbd></button>
+                <button type="button" class="pos-kb" @click="$press($refs.hold)" :disabled="lines.length === 0">{{ __('sales::counter.k_hold') }}<kbd>F5</kbd></button>
+                <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_origin') }}<kbd>Alt+O</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('checks')">{{ __('sales::counter.k_condition') }}<kbd>Alt+C</kbd></button>
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_price_list') }}<kbd>Alt+P</kbd></button>
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_photo') }}<kbd>Alt+K</kbd></button>
+                </div>
+                </template>
+
+                {{-- s4 · পুরনো কেনা --}}
+                <template x-if="mode === 'buy'">
+                <div class="contents">
+                <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_seller') }}<kbd>F3</kbd></button>
+                <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('neir')">{{ __('sales::counter.k_neir') }}<kbd>Alt+N</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('checks')">{{ __('sales::counter.k_condition') }}<kbd>Alt+C</kbd></button>
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_price_list') }}<kbd>Alt+P</kbd></button>
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_photo') }}<kbd>Alt+K</kbd></button>
+                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_seller_ledger') }}<kbd>Alt+L</kbd></button>
+                </div>
+                </template>
+            @endif
+
+            <button type="button" class="pos-kb" @click="openX()" x-show="mode === 'sale'">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
+
+            {{-- আরও ▾ — নমুনার বাইরের চাবি; মেনু ওপরের দিকে খোলে --}}
+            <span class="pos-more" @click.outside="moreOpen = false" @keydown.escape.stop="moreOpen = false">
+                <button type="button" class="pos-kb" @click="toggleMore()" aria-haspopup="menu" :aria-expanded="moreOpen ? 'true' : 'false'"
+                        title="{{ __('sales::counter.k_more_hint') }}">{{ __('sales::counter.k_more') }} ▾<kbd>…</kbd></button>
+                <span class="pos-moremenu" role="menu" aria-label="{{ __('sales::counter.k_more') }}" x-show="moreOpen" x-cloak @click="moreOpen = false">
+                    <button type="button" role="menuitem" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
+                    <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
+                    <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
+                    <button type="button" role="menuitem" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
+                    <button type="button" role="menuitem" @click="openDeposit()">{{ __('sales::counter.k_deposit') }}<kbd>Alt+B</kbd></button>
+                    <button type="button" role="menuitem" @click="openCoupon()" :disabled="lines.length === 0">{{ __('sales::counter.k_coupon') }}<kbd>F7</kbd></button>
+                    <button type="button" role="menuitem" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
+                    <button type="button" role="menuitem" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
+                    <button type="button" role="menuitem" @click="openX()" x-show="mode !== 'sale'">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
+                </span>
+            </span>
+
             <span class="pos-sp"></span>
             {{-- ⭐ ফেরত ডানের বোতামে, বাতিল-পরিশোধের পাশে (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
             <button type="button" class="pos-kb is-ret" @click="openReturn()">{{ __('sales::counter.k_return') }}<kbd>F8</kbd></button>
             <button type="button" class="pos-kb is-esc" @click="escape()">{{ __('sales::counter.k_cancel') }}<kbd>Esc</kbd></button>
-            <button type="button" class="pos-kb is-pay" @click="pay()" :disabled="lines.length === 0">{{ __('sales::counter.k_pay') }}<kbd>F9</kbd></button>
+            {{-- F9 — বিক্রিতে "পরিশোধ", বদলে "পার্থক্য নিন", পুরনো কেনায় "কিনুন" / ম্যানেজার লাগলে ধূসর "অনুমোদন চান" (নমুনা s4) --}}
+            <button type="button" class="pos-kb is-pay" @click="pay()" :class="mode === 'buy' && tradeNeedsPin ? 'is-wait' : ''"
+                    :disabled="mode === 'buy' ? ! tradeReady : lines.length === 0">
+                <span x-text="mode === 'swap' ? @js(__('sales::counter.k_difference')) : (mode === 'buy' ? (tradeNeedsPin ? @js(__('sales::counter.k_ask_approval')) : @js(__('sales::counter.k_buy'))) : @js(__('sales::counter.k_pay')))">{{ __('sales::counter.k_pay') }}</span><kbd>F9</kbd>
+            </button>
         </nav>
 
         {{-- "সব শাখা"-র লাইনের বোতামের ফর্ম — হেডারের শাখা বাছার একই দরজা ([[PosController]] allBranchesShift) --}}
@@ -901,7 +975,7 @@
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Alt+B' => 'k_deposit', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'F7' => 'k_coupon', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Alt+B' => 'k_deposit', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'F7' => 'k_coupon', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Alt+I' => 'k_pieces', 'Alt+H' => 'k_history', 'Alt+R' => 'k_claim', 'Alt+E' => 'k_emi', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>
