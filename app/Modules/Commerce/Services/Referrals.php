@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Contracts\OnlineGiftCards;
 use App\Core\Support\CompanyContext;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlineReturn;
@@ -13,7 +14,6 @@ use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\Pos\Services\GiftCardService;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Http\Request;
@@ -26,7 +26,7 @@ use Throwable;
  *
  * ── ⛔ এক ইঞ্জিন ────────────────────────────────────────────────
  * - "কে আনলেন" গ্রাহকের নিজের ঘরে — `customers.referred_by_id` (কাউন্টারের রেফারেল-অফারও এটাই পড়ে, [[CounterOffers]])।
- * - পুরস্কার কাউন্টারের একই পথে: যিনি আনলেন তাঁর নামে স্টোর ক্রেডিট ([[GiftCardService::cashback()]], 'referral') —
+ * - পুরস্কার কাউন্টারের একই পথে: যিনি আনলেন তাঁর নামে স্টোর ক্রেডিট ([[OnlineGiftCards::cashback()]], 'referral') —
  *   খাতায় ডেবিট ছাড়ের খরচ / ক্রেডিট ২১৫১ দায়, বিলে বাঁধা।
  *
  * ── ⛔ জালিয়াতির পাহারা ────────────────────────────────────────
@@ -180,14 +180,14 @@ final class Referrals
             }
 
             try {
-                $card = app(GiftCardService::class)->cashback($referrer, $amount, SalesInvoice::query()->findOrFail($bill->id), 'referral');
+                $cardId = app(OnlineGiftCards::class)->cashback($referrer, $amount, SalesInvoice::query()->findOrFail($bill->id), 'referral');
             } catch (Throwable $e) {
                 report($e);
 
                 return null;
             }
 
-            $row->fill(['status' => Referral::REWARDED, 'amount' => $amount, 'gift_card_id' => $card->id, 'invoice_id' => $bill->id, 'decided_at' => now()])->save();
+            $row->fill(['status' => Referral::REWARDED, 'amount' => $amount, 'gift_card_id' => $cardId, 'invoice_id' => $bill->id, 'decided_at' => now()])->save();
 
             return Referral::REWARDED;
         });

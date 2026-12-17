@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Support\CompanyContext;
-use App\Modules\Accounts\Models\Voucher;
-use App\Modules\Accounts\Services\MoneyAccountRule;
-use App\Modules\Accounts\Services\StandardChart;
-use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Commerce\Couriers\Courier;
 use App\Modules\Commerce\Couriers\OwnRiders;
 use App\Modules\Commerce\Couriers\Pathao;
@@ -25,6 +22,7 @@ use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Services\CardClearing;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +44,7 @@ final class Shipments
     public function __construct(
         private readonly OnlineOrders $orders,
         private readonly OnlinePayments $payments,
-        private readonly VoucherService $vouchers,
+        private readonly OnlineMoneyBooks $books,
         private readonly Webhooks $hooks,
     ) {}
 
@@ -208,7 +206,7 @@ final class Shipments
     /**
      * ⓘ হিসাব চালু থাকলে COD-এর রসিদ — একবারই; ব্যর্থ হলে পার্সেলে কারণ থাকে, কর্মী পরে আবার চালান।
      */
-    public function bookCod(Shipment $shipment): ?Voucher
+    public function bookCod(Shipment $shipment): ?Model
     {
         if ($shipment->cod_voucher_id !== null || bccomp((string) $shipment->collected, '0', 4) <= 0 || ! $this->payments->booksAreOn()) {
             return null;
@@ -234,25 +232,21 @@ final class Shipments
 
                 if ($money === null) {
                     $money = (int) $method->account_id;
-                    app(MoneyAccountRule::class)->assert($money, false, 'payment_method_id');
+                    $this->books->assertMoneyAccount($money);
                 }
 
-                $receivable = StandardChart::accountFor(StandardChart::RECEIVABLE);
                 $narration = __('commerce::shipment.narration', ['no' => $so->document_no, 'courier' => $fresh->courier, 'ref' => $fresh->consignment_id]);
 
-                $voucher = $this->vouchers->post($this->vouchers->create([
-                    'type' => Voucher::RECEIPT,
+                $voucher = $this->books->receipt([
                     'trx_date' => ($fresh->delivered_at ?? now())->toDateString(),
                     'branch_id' => $so->branch_id,
                     'party_type' => 'customer',
                     'party_id' => $order->customer_id,
                     'instrument' => $method->code,
                     'instrument_no' => $fresh->consignment_id,
-                    'narration' => $narration,
                     'against_type' => SalesOrder::drillSourceType(),
                     'against_id' => $so->id,
-                    'origin' => Voucher::ORIGIN_COUNTER,
-                ], $this->vouchers->twoLineEntry(Voucher::RECEIPT, (int) $receivable->id, $money, (string) $fresh->collected, $narration)));
+                ], $money, (string) $fresh->collected, $narration);
 
                 $fresh->update(['cod_voucher_id' => $voucher->id, 'books_note' => null]);
 

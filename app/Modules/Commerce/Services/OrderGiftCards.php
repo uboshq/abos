@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Contracts\OnlineGiftCards;
 use App\Core\Module\ModuleRegistry;
-use App\Core\Support\Money;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\Pos\Models\GiftCard;
-use App\Modules\Pos\Models\GiftCardMove;
-use App\Modules\Pos\Services\GiftCardService;
 use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  * ⭐ D5ঘ (23 Dec 2026) — অনলাইন অর্ডারে গিফট কার্ড আর স্টোর ক্রেডিট।
  *
  * ── ⛔ এক ইঞ্জিন ────────────────────────────────────────────────
- * - কার্ড, ব্যালান্স, মেয়াদ, "স্টোর ক্রেডিট কেবল নিজের", আর খাতা — সব কাউন্টারের [[GiftCardService]]-এ।
+ * - কার্ড, ব্যালান্স, মেয়াদ, "স্টোর ক্রেডিট কেবল নিজের", আর খাতা — সব কাউন্টারের [[OnlineGiftCards]] (কাউন্টারের GiftCardService)-এ।
  *   খরচে: ডেবিট ২১৫১ দায় / ক্রেডিট ক্রেতার পাওনা (অগ্রিম) — পরে বিল হলে সেই অগ্রিমে শোধ, বিক্রয়ের নিজের নিয়মে।
  * - এখানে কেবল অর্ডারের সাথে বাঁধন ([[OrderGiftCard]]) আর বাকির হিসাব ([[OnlinePayments::due()]])।
  *
@@ -34,7 +32,7 @@ use Illuminate\Validation\ValidationException;
 final class OrderGiftCards
 {
     public function __construct(
-        private readonly GiftCardService $cards,
+        private readonly OnlineGiftCards $cards,
         private readonly OnlinePayments $payments,
         private readonly ModuleRegistry $modules,
         private readonly MenuSwitches $switches,
@@ -45,7 +43,7 @@ final class OrderGiftCards
     {
         $pos = $this->modules->get('pos');
 
-        return $pos !== null && $this->switches->moduleIsOn($this->settings, $pos) && $this->payments->booksAreOn();
+        return $pos !== null && $this->cards->isAvailable() && $this->switches->moduleIsOn($this->settings, $pos) && $this->payments->booksAreOn();
     }
 
     public function apply(OnlineOrder $order, string $code, ?string $amount = null): OrderGiftCard
@@ -62,9 +60,9 @@ final class OrderGiftCards
                 throw ValidationException::withMessages(['gift_card.code' => __('commerce::payment.refuse.nothing_due')]);
             }
 
-            $card = GiftCard::query()->where('code', trim($code))->first();
+            $balance = $this->cards->balanceOf($code);
             // ⓘ অঙ্ক না দিলে: বাকি আর কার্ডের ব্যালান্সের যেটা কম (না-পাওয়া কার্ডের ভুল ইঞ্জিন নিজে দেয়)
-            $want = filled($amount) ? trim((string) $amount) : ($card === null ? $due : (bccomp((string) $card->balance, $due, 4) < 0 ? (string) $card->balance : $due));
+            $want = filled($amount) ? trim((string) $amount) : ($balance === null ? $due : (bccomp($balance, $due, 4) < 0 ? $balance : $due));
             $want = bcadd($want, '0', 2);
 
             if (bccomp($want, bcadd($due, '0', 2), 2) > 0) {
@@ -81,9 +79,9 @@ final class OrderGiftCards
             $row = OrderGiftCard::query()->create([
                 'company_id' => $fresh->company_id,
                 'online_order_id' => $fresh->id,
-                'gift_card_id' => $move->gift_card_id,
-                'spend_move_id' => $move->id,
-                'amount' => $move->amount,
+                'gift_card_id' => $move['card_id'],
+                'spend_move_id' => $move['move_id'],
+                'amount' => $move['amount'],
                 'created_by' => auth()->id(),
             ]);
 
@@ -95,7 +93,7 @@ final class OrderGiftCards
         });
     }
 
-    /** ⭐ বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত — একবারই, অগ্রিম তখনো থাকলে ([[GiftCardService::restoreForOrder()]]) */
+    /** ⭐ বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত — একবারই, অগ্রিম তখনো থাকলে ([[OnlineGiftCards::restoreForOrder()]]) */
     public function restore(OrderGiftCard $row): OrderGiftCard
     {
         return DB::transaction(function () use ($row): OrderGiftCard {
@@ -110,12 +108,11 @@ final class OrderGiftCards
                 throw ValidationException::withMessages(['gift_card.code' => __('commerce::payment.refuse.gift_restore_open')]);
             }
 
-            $spent = GiftCardMove::query()->findOrFail($fresh->spend_move_id);
             $customer = Customer::query()->findOrFail($order->customer_id);
             $so = SalesOrder::query()->find($order->sales_order_id);
 
-            $move = $this->cards->restoreForOrder($spent, $customer, (int) ($so?->branch_id ?? $customer->branch_id), 'restore:'.$fresh->id);
-            $fresh->forceFill(['restore_move_id' => $move->id])->save();
+            $moveId = $this->cards->restoreForOrder((int) $fresh->spend_move_id, $customer, (int) ($so?->branch_id ?? $customer->branch_id), 'restore:'.$fresh->id);
+            $fresh->forceFill(['restore_move_id' => $moveId])->save();
 
             return $fresh;
         });

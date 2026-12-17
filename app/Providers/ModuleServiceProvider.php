@@ -96,6 +96,9 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\PayeeBankView::class, \App\Core\Services\NoPayeeBankView::class);
         // ⭐ ব্যাংক ফাইলের পুরো হিসাব — সরবরাহকারী মডিউল না থাকলে কিছুই নয় (cb-ma-4)
         $this->app->bind(\App\Core\Contracts\PayeeBankAccount::class, \App\Core\Services\NoPayeeBankAccount::class);
+        // ⭐ কমার্সের টাকার খাতা আর গিফট কার্ড — হিসাব বা খুচরা বিক্রি না থাকলে নেই (রিভিউ, ১৯ ডিসেম্বর ২০২৬)
+        $this->app->bind(\App\Core\Contracts\OnlineMoneyBooks::class, \App\Core\Services\NoOnlineMoneyBooks::class);
+        $this->app->bind(\App\Core\Contracts\OnlineGiftCards::class, \App\Core\Services\NoOnlineGiftCards::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে বিল বা আদায় নেই — গ্রাহকের সারাংশ কেবল খাতা আর সীমা দেখায়
         $this->app->bind(CustomerTrade::class, NoCustomerTrade::class);

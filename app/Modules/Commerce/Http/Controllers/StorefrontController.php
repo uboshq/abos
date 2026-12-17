@@ -697,7 +697,7 @@ final class StorefrontController extends Controller
             'returnRows' => \App\Modules\Commerce\Models\OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
             // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
             'giftOn' => app(OrderGiftCards::class)->isOn(),
-            'giftRows' => OrderGiftCard::query()->with('card:id,code')->where('online_order_id', $order->id)->orderBy('id')->get(),
+            'giftRows' => OrderGiftCard::query()->where('online_order_id', $order->id)->orderBy('id')->get(),
         ]);
     }
 

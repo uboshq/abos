@@ -277,6 +277,8 @@ return [
      */
     'bindings' => [
         \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
+        // ⭐ অনলাইন অর্ডারের গিফট কার্ড — কমার্স Pos চেনে না ([[PosOnlineGiftCards]])
+        \App\Core\Contracts\OnlineGiftCards::class => \App\Modules\Pos\Services\PosOnlineGiftCards::class,
     ],
 
     'listeners' => [

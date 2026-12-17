@@ -7,7 +7,7 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
-use App\Modules\Pos\Models\GiftCard;
+use App\Core\Contracts\OnlineGiftCards;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -36,10 +36,14 @@ class OrderGiftCard extends Model
         return ['amount' => 'decimal:4'];
     }
 
-    /** @return BelongsTo<GiftCard, $this> */
-    public function card(): BelongsTo
+    /**
+     * ⓘ কার্ডের নম্বর আর ধরন — Pos-এর মডেল নয়, চুক্তি থেকে ([[OnlineGiftCards::cardFacts()]]); পাতায় `$row->card?->code` আগের মতোই।
+     */
+    public function getCardAttribute(): ?object
     {
-        return $this->belongsTo(GiftCard::class, 'gift_card_id');
+        $facts = app(OnlineGiftCards::class)->cardFacts((int) $this->gift_card_id);
+
+        return $facts === null ? null : (object) $facts;
     }
 
     /** @return BelongsTo<OnlineOrder, $this> */

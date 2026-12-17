@@ -4,16 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Engines\Approval\ApprovalEngine;
-use App\Core\Support\Money;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
+use App\Core\Support\Money;
 use App\Models\Approval;
-use App\Modules\Accounts\Models\Voucher;
-use App\Modules\Accounts\Services\MoneyAccountRule;
-use App\Modules\Accounts\Services\StandardChart;
-use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
@@ -29,6 +26,7 @@ use App\Modules\Commerce\Support\PaymentStatus;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Services\CardClearing;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +57,7 @@ final class OnlinePayments
     public const REFUND = 'refund';
 
     public function __construct(
-        private readonly VoucherService $vouchers,
+        private readonly OnlineMoneyBooks $books,
         private readonly ModuleRegistry $modules,
         private readonly MenuSwitches $switches,
         private readonly SettingsService $settings,
@@ -216,7 +214,7 @@ final class OnlinePayments
     /**
      * ⓘ হিসাব চালু থাকলে রসিদ ভাউচার — কাউন্টারের কার্ড/MFS রসিদের একই পথ। ব্যর্থ হলে টাকার সারি থাকে, কারণসহ।
      */
-    public function book(OnlinePayment $payment): ?Voucher
+    public function book(OnlinePayment $payment): ?Model
     {
         if ($payment->status !== PaymentStatus::PAID || $payment->receipt_voucher_id !== null || ! $this->booksAreOn()) {
             return null;
@@ -242,25 +240,21 @@ final class OnlinePayments
 
                 if ($money === null) {
                     $money = (int) $method->account_id;
-                    app(MoneyAccountRule::class)->assert($money, false, 'payment_method_id');
+                    $this->books->assertMoneyAccount($money);
                 }
 
-                $receivable = StandardChart::accountFor(StandardChart::RECEIVABLE);
                 $narration = __('commerce::payment.narration', ['no' => $so->document_no, 'gateway' => $fresh->gateway, 'ref' => $fresh->gateway_ref]);
 
-                $voucher = $this->vouchers->post($this->vouchers->create([
-                    'type' => Voucher::RECEIPT,
+                $voucher = $this->books->receipt([
                     'trx_date' => ($fresh->paid_at ?? now())->toDateString(),
                     'branch_id' => $so->branch_id,
                     'party_type' => 'customer',
                     'party_id' => $order->customer_id,
                     'instrument' => $method->code,
                     'instrument_no' => $fresh->gateway_ref,
-                    'narration' => $narration,
                     'against_type' => SalesOrder::drillSourceType(),
                     'against_id' => $so->id,
-                    'origin' => Voucher::ORIGIN_COUNTER,
-                ], $this->vouchers->twoLineEntry(Voucher::RECEIPT, (int) $receivable->id, $money, (string) $fresh->amount, $narration)));
+                ], $money, (string) $fresh->amount, $narration);
 
                 $fresh->update(['receipt_voucher_id' => $voucher->id, 'failed_reason' => null]);
 
@@ -449,7 +443,7 @@ final class OnlinePayments
     }
 
     /** ⓘ ফেরতের পরিশোধ ভাউচার — টাকা খাতায় উঠে থাকলেই; একবারই */
-    public function bookRefund(OnlineRefund $refund): ?Voucher
+    public function bookRefund(OnlineRefund $refund): ?Model
     {
         $payment = OnlinePayment::query()->findOrFail($refund->online_payment_id);
 
@@ -466,28 +460,23 @@ final class OnlinePayments
                 }
 
                 // ⓘ রসিদ যে খাতে টাকা ডেবিট করেছিল, ফেরত সেখান থেকেই — রসিদের নিজের লাইন থেকে পড়া, নতুন করে আন্দাজ নয়
-                $receipt = Voucher::query()->with('lines')->findOrFail($payment->receipt_voucher_id);
-                $receivable = (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id;
-                $money = (int) $receipt->lines->first(fn ($line) => (int) $line->account_id !== $receivable && bccomp((string) $line->debit, '0', 4) > 0)?->account_id;
+                $receipt = $this->books->receiptMoneyLine((int) $payment->receipt_voucher_id);
 
-                if ($money === 0) {
+                if ($receipt === null) {
                     throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.no_method')]);
                 }
 
                 $order = OnlineOrder::query()->with('salesOrder')->findOrFail($payment->online_order_id);
                 $narration = __('commerce::payment.refund_narration', ['no' => $order->salesOrder?->document_no, 'gateway' => $payment->gateway, 'ref' => $fresh->ref]);
 
-                $voucher = $this->vouchers->post($this->vouchers->create([
-                    'type' => Voucher::PAYMENT,
+                $voucher = $this->books->payment([
                     'trx_date' => now()->toDateString(),
-                    'branch_id' => $receipt->branch_id,
+                    'branch_id' => $receipt['branch_id'],
                     'party_type' => 'customer',
                     'party_id' => $order->customer_id,
-                    'instrument' => $receipt->instrument,
+                    'instrument' => $receipt['instrument'],
                     'instrument_no' => $fresh->ref,
-                    'narration' => $narration,
-                    'origin' => Voucher::ORIGIN_COUNTER,
-                ], $this->vouchers->twoLineEntry(Voucher::PAYMENT, $money, $receivable, (string) $fresh->amount, $narration)));
+                ], $receipt['account_id'], (string) $fresh->amount, $narration);
 
                 $fresh->update(['voucher_id' => $voucher->id, 'books_note' => null]);
 
@@ -512,7 +501,7 @@ final class OnlinePayments
             }
         }
 
-        return true;
+        return $this->books->isAvailable();
     }
 
     private function sameMoney(OnlinePayment $payment, Verified $verified): bool
