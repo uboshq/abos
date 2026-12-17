@@ -74,4 +74,12 @@ return [
     'deposit_account_needed' => 'Choose where the deposit was received (cash, bank or mobile money).',
     'close_with_loaner_out' => 'The loaner is still with the customer — take it back and settle the deposit first.',
     'kept_over_deposit' => 'You cannot keep more than the deposit.',
+    // ⭐ gap 67 — drop-off form fields
+    'cf_device_unknown' => 'Unknown device type.',
+    'cf_key' => 'The key is small letters, digits and _, starting with a letter.',
+    'cf_label' => 'Give the field a name.',
+    'cf_type' => 'Unknown kind of field.',
+    'cf_options' => 'A choice needs at least two options, separated by commas.',
+    'cf_full' => 'At most :n fields for one device type.',
+    'cf_key_taken' => 'This device type already has a field with this key.',
 ];

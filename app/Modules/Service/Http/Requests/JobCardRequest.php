@@ -64,6 +64,10 @@ class JobCardRequest extends FormRequest
             'passcode' => ['nullable', 'string', 'max:60'],
             'estimate_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'preapproved_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999'], // ⭐ ফাঁক ৬৬
+            // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরনের নিজস্ব ঘর (custom[{ধরন}][{key}]); আসল যাচাই ঘরের ইঞ্জিনে ([[JobFields::save()]])
+            'custom' => ['nullable', 'array'],
+            'custom.*' => ['nullable', 'array', 'max:'.\App\Modules\Service\Services\JobFields::MAX_FIELDS],
+            'custom.*.*' => ['nullable', 'max:1000'],
             'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
             'terms_accepted' => ['accepted'],
             // ⭐ ফাঁক ৪৩ — ডেটার কথা (সেটিং `service.data_consent` চালু থাকলে বাধ্যতামূলক)

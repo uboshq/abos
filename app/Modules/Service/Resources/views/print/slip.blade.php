@@ -7,6 +7,8 @@
 
     $thermal = $paper->isThermal;
     $device = $job->deviceName();
+    // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরনের নিজস্ব ঘর
+    $extra = app(\App\Modules\Service\Services\JobFields::class)->shown($job);
     $copies = [__('service::field.customer_copy'), __('service::field.shop_copy')];
 @endphp
 
@@ -53,6 +55,7 @@
             <tr><td class="k">{{ __('service::field.device') }}</td><td>{{ $device }}@if ($job->color) · {{ $job->color }}@endif</td></tr>
             @if ($job->imei1) <tr><td class="k">IMEI</td><td>{{ $job->imei1 }}@if ($job->imei2) / {{ $job->imei2 }}@endif</td></tr> @endif
             @if ($job->serial_no) <tr><td class="k">{{ __('service::field.serial_no') }}</td><td>{{ $job->serial_no }}</td></tr> @endif
+            @foreach ($extra as $cf)<tr><td class="k">{{ $cf['label'] }}</td><td>{{ $cf['value'] }}</td></tr>@endforeach
             <tr><td class="k">{{ __('service::field.intake_kind') }}</td><td>{{ __('service::field.kind_is.'.$job->intake_kind) }}</td></tr>
             <tr><td class="k">{{ __('service::field.problem') }}</td><td>{{ $job->problem }}</td></tr>
             <tr><td class="k">{{ __('service::field.accessories') }}</td><td>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</td></tr>

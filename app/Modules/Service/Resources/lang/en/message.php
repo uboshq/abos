@@ -85,4 +85,8 @@ return [
     'storage_notice' => 'If not collected within :free days of being ready, a storage charge of ৳ :rate per day applies after that.',
     'self_intake_thanks' => 'Got it. The counter will call your name; keep the device with you.',
     'sms_locale_saved' => 'SMS language saved',
+    // ⭐ gap 67
+    'cf_added' => 'Field added.',
+    'cf_retired' => 'Field retired — what older jobs hold stays.',
+    'cf_back' => 'Field back in use.',
 ];

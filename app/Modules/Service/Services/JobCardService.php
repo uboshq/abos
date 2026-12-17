@@ -51,7 +51,7 @@ final class JobCardService
         $job = DB::transaction(function () use ($data, $verdict, $kind): JobCard {
             $now = Carbon::now();
 
-            return JobCard::query()->create([
+            $made = JobCard::query()->create([
                 'branch_id' => CompanyContext::branchId(),
                 'document_no' => $this->numbers->next(JobCard::DOC_TYPE, CompanyContext::branchId(), $now),
                 'received_at' => $now,
@@ -104,6 +104,10 @@ final class JobCardService
                 'created_by' => Actor::userId(),
                 'stage_since' => $now,
             ]);
+            // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরনের নিজস্ব ঘর; দরকারি ঘর খালি বা ভুল হলে পুরো জমা ফেরে
+            app(JobFields::class)->save($made, (array) ($data['custom'][$made->device_type] ?? []));
+
+            return $made;
         });
 
         \App\Modules\Service\Models\JobEvent::query()->create([
