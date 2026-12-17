@@ -72,7 +72,7 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
             ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->here->id, 'trx_date' => now()->toDateString(), 'supplier_bill_no' => 'DOA-1'],
             [['product_id' => $this->part->id, 'qty' => '10', 'rate' => '400']],
         ));
-        app(StockService::class)->place($this->part, $this->here, '10');
+        app(StockService::class)->place($this->part, $this->here, '10', \App\Modules\Purchase\Models\PurchaseBill::STOCK_SOURCE, (int) $this->bill->id);
     }
 
     private function job(array $extra = []): JobCard
@@ -155,7 +155,7 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
             ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->here->id, 'trx_date' => now()->toDateString(), 'supplier_bill_no' => 'DOA-2'],
             [['product_id' => $this->part->id, 'qty' => '1', 'rate' => '450']],
         ));
-        app(StockService::class)->place($this->part, $this->here, '1');
+        app(StockService::class)->place($this->part, $this->here, '1', \App\Modules\Purchase\Models\PurchaseBill::STOCK_SOURCE, (int) $newer->id);
         $returns = app(PurchaseReturnService::class);
         $returns->confirm($returns->create(
             ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->here->id, 'purchase_bill_id' => $newer->id, 'trx_date' => now()->toDateString()],

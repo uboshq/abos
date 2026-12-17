@@ -60,7 +60,8 @@ final class APrepaidPackageIsUsedOneTimeAtATimeTest extends TestCase
         app(SettingsService::class)->set('service.enabled', true);
         app(SettingsService::class)->set('service.sms.on_progress', false);
 
-        $this->customer = Customer::query()->whereNotNull('branch_id')->orderBy('id')->firstOrFail();
+        // ⓘ sv22: ডেমোর গ্রাহকে শাখা বসানো নেই — নিজের শাখার গ্রাহক নিজেই বানানো
+        $this->customer = Customer::query()->create(['code' => 'PKG-C1', 'name_en' => 'Package Buyer', 'branch_id' => $company->defaultBranch()?->id, 'is_active' => true]);
         $this->cash = Account::query()->whereIn('money_kind', Account::MONEY_KINDS)->where('is_group', false)->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $this->customer->branch_id))->orderBy('code')->firstOrFail();
         $this->package = Package::query()->create(['code' => 'SP3', 'name_en' => 'Screen protector x3', 'uses' => 3, 'price' => '1000', 'valid_days' => 365, 'is_active' => true]);

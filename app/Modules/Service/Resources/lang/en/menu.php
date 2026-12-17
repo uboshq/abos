@@ -41,6 +41,6 @@ return [
     'contacts_due' => 'Calls due',
     'commission' => 'Commission',
     'part_fits' => 'Part fits',
-    'tools' => 'Tools',
     'pickups' => 'Pickups',
+    'tools' => 'Tools',
 ];

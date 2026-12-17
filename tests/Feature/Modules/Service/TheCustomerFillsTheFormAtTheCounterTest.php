@@ -59,12 +59,12 @@ final class TheCustomerFillsTheFormAtTheCounterTest extends TestCase
         $settings->set('service.self_intake', true);
         $main = \App\Models\Branch::query()->findOrFail(CompanyContext::branchId());
         $second = $main->replicate();
-        $second->forceFill(['code' => 'QRB2', 'is_default' => false])->save();
+        $second->forceFill(['code' => 'QRB2', 'is_default' => false, 'public_id' => (string) \Illuminate\Support\Str::uuid()])->save(); // ⓘ sv22: replicate-এ public_id-ও আসে
 
         $this->post(route('service.book.here.store', ['company' => $this->code, 'branch' => 'qrb2']), [
             'name' => 'Second Shop', 'phone' => '01711000007', 'problem' => 'charging port',
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertSame((int) $second->id, (int) Booking::query()->where('phone', '01711000007')->value('branch_id'), '⛔ দ্বিতীয় শাখার QR-এর খসড়া অন্য শাখায় গেল।');
+        $this->assertSame((int) $second->id, (int) Booking::query()->where('phone', \App\Core\Services\PartyMessages::phone('01711000007'))->value('branch_id'), '⛔ দ্বিতীয় শাখার QR-এর খসড়া অন্য শাখায় গেল।');
 
         $second->forceFill(['is_active' => false])->save();
         $this->get(route('service.book.here', ['company' => $this->code, 'branch' => 'qrb2']))->assertNotFound();
@@ -85,7 +85,7 @@ final class TheCustomerFillsTheFormAtTheCounterTest extends TestCase
             'preferred_on' => now()->addDays(9)->toDateString(), 'home_visit' => '1',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $walk = Booking::query()->where('phone', '01711000008')->firstOrFail();
+        $walk = Booking::query()->where('phone', \App\Core\Services\PartyMessages::phone('01711000008'))->firstOrFail();
         $this->assertTrue($walk->walk_in);
         $this->assertSame(now()->toDateString(), $walk->preferred_on->toDateString(), '⛔ দোকানে দাঁড়ানো গ্রাহকের দিন আজ নয়।');
         $this->assertFalse($walk->home_visit, '⛔ QR-এর ফর্মে বাড়িতে যাওয়ার অনুরোধ ঢুকে গেল।');

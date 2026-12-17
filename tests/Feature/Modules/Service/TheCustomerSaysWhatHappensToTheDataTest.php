@@ -45,7 +45,7 @@ final class TheCustomerSaysWhatHappensToTheDataTest extends TestCase
         $job = JobCard::query()->latest('id')->firstOrFail();
         $this->assertSame('may_lose', $job->data_backup);
         $this->get(route('service.job.slip', ['job' => $job->id]))->assertOk();
-        $html = view('service::print.slip', ['title' => 'x', 'job' => $job->load('branch'), 'terms' => ''])->render();
+        $html = view('service::print.slip', ['title' => 'x', 'job' => $job->load('branch'), 'terms' => '', 'paper' => \App\Core\Engines\Print\PaperSize::of(\App\Core\Engines\Print\PaperSize::A4)])->render();
         $this->assertStringContainsString(__('service::field.data_backup_is.may_lose'), $html);
     }
 
