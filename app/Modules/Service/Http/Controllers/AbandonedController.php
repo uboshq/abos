@@ -50,7 +50,9 @@ class AbandonedController extends Controller implements HasMiddleware
     {
         $limit = (int) $settings->get('service.abandon_days', 90);
         abort_unless($job->abandoned_at === null && $job->stage_since !== null && $job->stage_since->diffInDays(now()) >= $limit, 422);
-        $job->forceFill(['abandoned_at' => Carbon::now()])->save();
+        $job->forceFill(['abandoned_at' => Carbon::now()]);
+        $job->forgetPasscode(); // ⭐ ফাঁক ২৫
+        $job->save();
 
         return redirect()->route('service.abandoned.index')->with('saved', __('service::message.abandoned_marked', ['no' => $job->document_no]));
     }

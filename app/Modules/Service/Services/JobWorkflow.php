@@ -102,6 +102,9 @@ final class JobWorkflow
             if ($to === JobCard::CANCELLED || ($to === JobCard::READY && $locked->outcome !== JobCard::REPAIRED)) {
                 $this->parts->release($locked);
             }
+            if ($to === JobCard::CANCELLED) {
+                $locked->forgetPasscode(); // ⭐ ফাঁক ২৫
+            }
 
             $this->stopClock($locked);
             $this->record($locked, $to, $note, $forCustomer);

@@ -261,6 +261,20 @@ class JobCard extends Model implements Drillable
         return $this->getRawOriginal('passcode') !== null;
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২৫ (১৯ ডিসেম্বর ২০২৬) — কাজ শেষ হলে (হাতে দেওয়া, বাতিল, পরিত্যক্ত) যন্ত্রের পাসকোড মুছে ফেলা
+     *   (তথ্য-সুরক্ষার সাধারণ নিয়ম: যতটুকু দরকার, যতক্ষণ দরকার)। ⛔ আগে চিরকাল থেকে যেত — পুরোনো খাতা ফাঁস হলে সবার ফোনের তালা।
+     *   ⓘ অডিটে "পাসকোড মোছা" লেখা থাকে; সংরক্ষণ ডাকনেওয়ালার কাজ (একই লেনদেনে)।
+     */
+    public function forgetPasscode(): void
+    {
+        if (! $this->hasPasscode()) {
+            return;
+        }
+        $this->forceFill(['passcode' => null]);
+        $this->auditAction('passcode_forgotten');
+    }
+
     public function deviceName(): string
     {
         $name = trim($this->brand.' '.$this->model);

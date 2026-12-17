@@ -217,6 +217,7 @@ final class JobBilling
                 'repair_warranty_to' => $locked->outcome === JobCard::REPAIRED && ($days = $this->repairWarrantyDays($locked)) > 0
                     ? $now->copy()->addDays($days)->toDateString() : null,
             ]);
+            $locked->forgetPasscode(); // ⭐ ফাঁক ২৫
             $this->workflow->enter($locked, JobCard::DELIVERED, $note);
 
             // ⭐ S5 — ধন্যবাদ আর মতামতের লিংক (CSAT)
