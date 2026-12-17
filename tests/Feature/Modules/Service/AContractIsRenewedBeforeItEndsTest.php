@@ -48,7 +48,7 @@ final class AContractIsRenewedBeforeItEndsTest extends TestCase
         $new = Contract::query()->findOrFail($soon->fresh()->renewed_by_id);
         $this->assertSame(Contract::DRAFT, $new->status);
         $this->assertSame($soon->ends_on->copy()->addDay()->toDateString(), $new->starts_on->toDateString());
-        $this->assertSame($soon->starts_on->diffInDays($soon->ends_on), $new->starts_on->diffInDays($new->ends_on));
+        $this->assertSame($new->starts_on->copy()->addYear()->subDay()->toDateString(), $new->ends_on->toDateString(), "⛔ নবায়নের মেয়াদ এক বছর নয়।");
         $this->assertSame('0.0000', (string) $new->price);
         $this->assertSame(['356938035643809'], $new->items()->pluck('code')->all());
 

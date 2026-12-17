@@ -46,6 +46,15 @@
             <div class="min-w-48"><x-ui.field name="collected_by" :label="__('service::field.collected_by')" /></div>
             <div class="min-w-48 flex-1"><x-ui.field name="note" :label="__('service::field.batch_handover_note')" /></div>
             <x-ui.button type="submit" tone="primary">{{ __('service::field.batch_handover') }}</x-ui.button>
+            {{-- ⭐ ফাঁক ১০১ (abos-64) — দলের জন্য একটাই সই, সব কার্ডে বসে --}}
+            <div x-data="signaturePad" class="w-full" data-handover-signature>
+                <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>
+                <canvas x-ref="pad" class="mt-1 h-32 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                    aria-label="{{ __('service::field.handover_signature') }}"
+                    x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
+                <input type="hidden" name="handover_signature" x-ref="out">
+                <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+            </div>
         </section>
     @endif
     </form>
