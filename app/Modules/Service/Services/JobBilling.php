@@ -50,8 +50,8 @@ final class JobBilling
         // ⓘ মেরামত হয়ে থাকলে উদ্ধৃতির যন্ত্রাংশ আর মজুরি; না হলে (ফেরত বা অসাধ্য) কেবল ডায়াগনসিস ফি
         if ($job->outcome === JobCard::REPAIRED) {
             foreach ($job->lines()->orderBy('line_no')->get() as $q) {
-                // ⭐ ফাঁক ১৪ — একটাও লাগেনি: বিলে ওঠে না
-                if (bccomp($q->billedQty(), '0', 4) <= 0) {
+                // ⭐ ফাঁক ১৪ — একটাও লাগেনি: বিলে ওঠে না; ⭐ ফাঁক ৬৫ — গ্রাহকের আনা যন্ত্রাংশ বিলে নয় (দাম নেই, মজুদ নেই)
+                if (bccomp($q->billedQty(), '0', 4) <= 0 || $q->customer_supplied) {
                     continue;
                 }
                 // ⭐ S6 — চুক্তিতে ঢাকা অংশ বিলে ওঠে না

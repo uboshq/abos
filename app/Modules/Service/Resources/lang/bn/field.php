@@ -130,7 +130,7 @@ return [
     'quote_valid_until' => 'এই দাম :date পর্যন্ত',
     'quote_version' => 'সংস্করণ',
     'line_kind' => 'ধরন',
-    'line_kind_is' => ['part' => 'যন্ত্রাংশ', 'labour' => 'মজুরি'],
+    'line_kind_is' => ['part' => 'যন্ত্রাংশ', 'labour' => 'মজুরি', 'own_part' => 'গ্রাহকের যন্ত্রাংশ'],
     'product_code' => 'পণ্যের কোড/বারকোড',
     'description' => 'বিবরণ',
     'qty' => 'পরিমাণ',
@@ -467,4 +467,5 @@ return [
     'option_n' => 'বিকল্প :n',
     'option_pick' => 'কোন বিকল্প',
     'quote_from' => 'কোটেশন শুরু',
+    'own_part_note' => 'গ্রাহকের আনা যন্ত্রাংশ — দাম নেই, যন্ত্রাংশে দোকানের ওয়ারেন্টি নেই (মজুরিতে আছে)',
 ];

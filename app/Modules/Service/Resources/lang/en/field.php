@@ -130,7 +130,7 @@ return [
     'quote_valid_until' => 'This price holds until :date',
     'quote_version' => 'Version',
     'line_kind' => 'Kind',
-    'line_kind_is' => ['part' => 'Part', 'labour' => 'Labour'],
+    'line_kind_is' => ['part' => 'Part', 'labour' => 'Labour', 'own_part' => 'Customer part'],
     'product_code' => 'Product code/barcode',
     'description' => 'Description',
     'qty' => 'Qty',
@@ -467,4 +467,5 @@ return [
     'option_n' => 'Option :n',
     'option_pick' => 'Which option',
     'quote_from' => 'Quote from',
+    'own_part_note' => 'customer-supplied part — no charge, no shop warranty on the part (labour is covered)',
 ];

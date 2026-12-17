@@ -8,7 +8,7 @@
 
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $input = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 text-sm';
-    $lines = $job->lines->map(fn ($l) => ['kind' => $l->kind, 'product_code' => $l->product?->code, 'description' => $l->description,
+    $lines = $job->lines->map(fn ($l) => ['kind' => $l->customer_supplied ? QuoteLine::OWN_PART : $l->kind, 'product_code' => $l->product?->code, 'description' => $l->description,
         'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price, 'price_item_id' => $l->price_item_id, 'option_no' => $l->option_no])->all();
     $quoteOptions = \App\Modules\Service\Services\JobWorkflow::options($job); // ⭐ ফাঁক ৬২
     $lines = array_pad(old('lines', $lines), max(count($lines) + 3, 5), ['kind' => 'part', 'product_code' => '', 'description' => '', 'qty' => '1', 'unit_price' => '']);
@@ -236,7 +236,7 @@
                     @foreach ($lines as $i => $line)
                         <div class="mt-1 grid min-w-[50rem] grid-cols-[8rem_10rem_1fr_5rem_7rem_6rem] gap-2">
                             <select name="lines[{{ $i }}][kind]" aria-label="{{ __('service::field.line_kind') }}" class="{{ $input }}">
-                                @foreach (QuoteLine::KINDS as $kind)
+                                @foreach ([...QuoteLine::KINDS, QuoteLine::OWN_PART] as $kind)
                                     <option value="{{ $kind }}" @selected(($line['kind'] ?? 'part') === $kind)>{{ __('service::field.line_kind_is.'.$kind) }}</option>
                                 @endforeach
                             </select>
@@ -262,7 +262,7 @@
             @if ($job->lines->isNotEmpty())
                 <ul class="mt-2 text-sm">
                     @foreach ($job->lines as $l)
-                        <li>{{ __('service::field.line_kind_is.'.$l->kind) }} · {{ $l->description }}@if ($l->option_no) ({{ __('service::field.option_n', ['n' => $l->option_no]) }})@endif · {{ rtrim(rtrim((string) $l->qty, '0'), '.') }} × {{ \App\Core\Support\Money::format((string) $l->unit_price) }} = {{ \App\Core\Support\Money::format((string) $l->amount) }}</li>
+                        <li>{{ __('service::field.line_kind_is.'.($l->customer_supplied ? QuoteLine::OWN_PART : $l->kind)) }} · {{ $l->description }}@if ($l->option_no) ({{ __('service::field.option_n', ['n' => $l->option_no]) }})@endif · {{ rtrim(rtrim((string) $l->qty, '0'), '.') }} × {{ \App\Core\Support\Money::format((string) $l->unit_price) }} = {{ \App\Core\Support\Money::format((string) $l->amount) }}</li>
                     @endforeach
                 </ul>
             @endif

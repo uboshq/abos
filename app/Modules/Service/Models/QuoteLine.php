@@ -24,17 +24,20 @@ class QuoteLine extends Model
 
     public const KINDS = [self::PART, self::LABOUR];
 
-    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty', 'old_part', 'option_no'];
+    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty', 'old_part', 'option_no', 'customer_supplied'];
 
     /** ⭐ ফাঁক ৬২ — একটা কোটেশনে সর্বোচ্চ কয়টা বিকল্প */
     public const OPTIONS = [1, 2, 3];
+
+    /** ⭐ ফাঁক ৬৫ — পর্দার বাছাইয়ে গ্রাহকের আনা যন্ত্রাংশ (খাতায় PART + customer_supplied) */
+    public const OWN_PART = 'own_part';
 
     /** ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো */
     public const OLD_PART = ['returned', 'kept_claim', 'scrapped'];
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4', 'used_qty' => 'decimal:4', 'option_no' => 'integer'];
+        return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4', 'used_qty' => 'decimal:4', 'option_no' => 'integer', 'customer_supplied' => 'boolean'];
     }
 
     public function product(): BelongsTo
