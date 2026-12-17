@@ -13,6 +13,7 @@ use App\Modules\Crm\Services\Forecasts;
 use App\Modules\Crm\Services\ServiceContracts;
 use App\Modules\Crm\Services\SlaWatch;
 use App\Modules\Crm\Services\Surveys;
+use App\Modules\Crm\Services\TicketRouting;
 use App\Modules\Crm\Services\TierPlacement;
 use App\Modules\Crm\Support\ModulesOn;
 use Carbon\CarbonImmutable;
@@ -78,6 +79,8 @@ final class CrmClock extends Command
         return [
             'campaigns' => fn () => $this->dueCampaigns($now),
             'sla' => fn () => app(SlaWatch::class)->watch($companyId, $now),
+            /* ⓘ অপেক্ষার টিকিট কারো হাতে — দক্ষদের অপেক্ষার মিনিট পেরোলেও এখানেই অন্যের কাছে যায় ([[TicketRouting]]) */
+            'ticket routing' => fn () => app(TicketRouting::class)->route($companyId, $now),
             /* ⓘ CSAT সমাধানের কয়েক ঘণ্টা পরে — তাই পাঁচ মিনিটের ঘড়িতে; তৈরি লিংক সাথে সাথে SMS-এ */
             'csat' => fn () => app(Surveys::class)->askCsat($companyId, $now),
             'survey links' => fn () => app(Surveys::class)->send($companyId, $now),

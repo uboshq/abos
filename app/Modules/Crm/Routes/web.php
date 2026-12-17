@@ -6,6 +6,7 @@ use App\Modules\Crm\Http\Controllers\CampaignController;
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
+use App\Modules\Crm\Http\Controllers\DeskSetupController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\KnowledgeController;
@@ -111,6 +112,12 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 
     /* ⭐ CSAT আর NPS — মাসের ফল আর নিয়ম */
     Route::get('/satisfaction', [SurveyController::class, 'index'])->name('survey.index');
+
+    /* ⭐ অভিযোগ-ডেস্কের নিয়ম — সদস্য, দক্ষতা, ভার, ঘণ্টা ([[DeskSetupController]]) */
+    Route::get('/desk', [DeskSetupController::class, 'index'])->name('desk.setup');
+    Route::post('/desk/rules', [DeskSetupController::class, 'saveSettings'])->name('desk.settings');
+    Route::post('/desk/hours', [DeskSetupController::class, 'saveHours'])->name('desk.hours');
+    Route::post('/desk/member', [DeskSetupController::class, 'saveMember'])->name('desk.member');
     Route::post('/satisfaction/rules', [SurveyController::class, 'saveSettings'])->name('survey.settings');
 
     /* ⭐ গ্রাহকের ব্যক্তিগত তথ্যের অনুরোধ — দেখানো আর মোছা (সইয়ে) */

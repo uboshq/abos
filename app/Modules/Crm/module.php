@@ -42,6 +42,8 @@ return [
                 'permission' => 'crm.inbox.view'],
             ['label' => 'crm::desk.tickets', 'icon' => 'messaging', 'route' => 'crm.ticket.index',
                 'permission' => 'crm.ticket.view'],
+            ['label' => 'crm::deskset.title', 'icon' => 'help', 'route' => 'crm.desk.setup',
+                'permission' => 'crm.desk.manage'],
             /* ⭐ জ্ঞানভাণ্ডার — ডেস্কের উত্তর, আর গ্রাহকের সাহায্য পোর্টালে */
             ['label' => 'crm::kb.kb', 'icon' => 'documents', 'route' => 'crm.kb.index',
                 'permission' => 'crm.kb.view'],
@@ -95,6 +97,8 @@ return [
         /* অভিযোগ: দেখা-লেখা-উত্তর; কারো হাতে দেওয়া আলাদা চাবিতে */
         'crm.ticket.view',
         'crm.ticket.manage',
+        /* ডেস্কের সাজ: কে ধরেন, দক্ষতা, ভার, দলনেতা, দেরির ঘণ্টা — দেখা আর বদল এক চাবিতে */
+        'crm.desk.manage',
         /* সেবা-চুক্তির CRM শর্ত: ঘণ্টা, অভিযোগের সীমা, CRM-এ কে দেখেন */
         'crm.contract.manage',
         /* ইনবক্স: দেখা; উত্তর-নোট-দায়িত্ব-অবস্থা-অভিযোগ খোলা আর তৈরি উত্তর আলাদা চাবিতে */
@@ -145,5 +149,6 @@ return [
     ],
 
     /* ⓘ C3: প্রতি ১০ মিনিটে সময় পেরোনো টিকিট এক ধাপ উপরে, দেরির সিঁড়ি, আর অপেক্ষার টিকিট কারো হাতে
-       ([[TicketDesk::escalate()]], [[SlaWatch]], [[TicketRouting]]) — চালানোর কমান্ড আসবে পর্দার সাথে। */
+       ([[TicketDesk::escalate()]], [[SlaWatch]], [[TicketRouting]]) — SlaWatch আর TicketRouting এখন পাঁচ মিনিটের
+       crm:clock-এ ([[CrmClock]]); escalate এখনো ঘড়িতে নয়। ডেস্ক সাজানো: crm.desk.setup ([[DeskSetupController]])। */
 ];

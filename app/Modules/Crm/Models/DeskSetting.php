@@ -18,10 +18,10 @@ class DeskSetting extends Model
 
     protected $table = 'crm_desk_settings';
 
-    protected $fillable = ['company_id', 'warn_percent', 'supervisor_user_id'];
+    protected $fillable = ['company_id', 'warn_percent', 'supervisor_user_id', 'skill_wait_minutes'];
 
     protected function casts(): array
     {
-        return ['warn_percent' => 'integer'];
+        return ['warn_percent' => 'integer', 'skill_wait_minutes' => 'integer'];
     }
 }

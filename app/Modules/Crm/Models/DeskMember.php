@@ -18,10 +18,10 @@ class DeskMember extends Model
 
     protected $table = 'crm_desk_members';
 
-    protected $fillable = ['company_id', 'user_id', 'lead_user_id', 'capacity', 'is_active'];
+    protected $fillable = ['company_id', 'user_id', 'lead_user_id', 'capacity', 'skills', 'is_active'];
 
     protected function casts(): array
     {
-        return ['capacity' => 'integer', 'is_active' => 'boolean'];
+        return ['capacity' => 'integer', 'skills' => 'array', 'is_active' => 'boolean'];
     }
 }
