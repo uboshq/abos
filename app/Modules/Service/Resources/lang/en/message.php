@@ -159,4 +159,6 @@ return [
     'goodwill_asked' => 'Sent for signature',
     'goodwill_granted' => 'Free repair granted',
     'pickup_booked' => 'Thank you — we will have it ready',
+    'shift_note_saved' => 'Handover note saved.',
+    'shift_note_read' => 'Marked as read.',
 ];

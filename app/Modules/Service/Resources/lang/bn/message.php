@@ -159,4 +159,6 @@ return [
     'goodwill_asked' => 'সইয়ে পাঠানো হলো',
     'goodwill_granted' => 'বিনা টাকার মেরামত মঞ্জুর',
     'pickup_booked' => 'ধন্যবাদ — যন্ত্র তৈরি থাকবে',
+    'shift_note_saved' => 'হস্তান্তর নোট রাখা হলো।',
+    'shift_note_read' => 'পড়া হয়েছে বলে রাখা হলো।',
 ];

@@ -35,6 +35,7 @@ $menu = [
         // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
         // ⭐ টেকনিশিয়ানের হাতের পর্দা (ফোনে)
         ['label' => 'service::menu.contacts_due', 'icon' => 'chat', 'route' => 'service.contacts.due', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৩২
+        ['label' => 'service::menu.shift_notes', 'icon' => 'chat', 'route' => 'service.shift.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৫৪
         ['label' => 'service::menu.my_jobs', 'icon' => 'check', 'route' => 'service.my.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.board', 'icon' => 'grid', 'route' => 'service.board', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.diagnosis', 'icon' => 'check', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::DIAGNOSING],

@@ -971,4 +971,13 @@ return [
     'price_changed_by' => 'Who',
     'daily_target' => 'Daily target (jobs ready)',
     'tech_targets' => 'Today: target and done',
+    'shift_hint' => 'What was left for the next shift — your open jobs are attached',
+    'shift_note' => 'What is left, what to watch',
+    'shift_for' => 'For',
+    'shift_anyone' => 'Anyone on the next shift',
+    'shift_jobs_attached' => 'Your :n open jobs will be attached',
+    'shift_hand_over' => 'Hand over',
+    'shift_read_by' => 'Read by :name at :at',
+    'shift_mark_read' => 'I have read it',
+    'shift_unread' => 'Not read yet',
 ];

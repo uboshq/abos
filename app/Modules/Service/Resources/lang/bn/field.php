@@ -971,4 +971,13 @@ return [
     'price_changed_by' => 'কে',
     'daily_target' => 'দিনের লক্ষ্য (কয়টা কাজ প্রস্তুত)',
     'tech_targets' => 'আজ: লক্ষ্য আর অর্জন',
+    'shift_hint' => 'পরের শিফটের জন্য কী বাকি থাকল — আপনার খোলা কাজগুলো সঙ্গে জোড়া হয়',
+    'shift_note' => 'কী বাকি, কী খেয়াল রাখতে হবে',
+    'shift_for' => 'কার জন্য',
+    'shift_anyone' => 'পরের শিফটের যে কেউ',
+    'shift_jobs_attached' => 'আপনার :nটা খোলা কাজ সঙ্গে যাবে',
+    'shift_hand_over' => 'হস্তান্তর',
+    'shift_read_by' => ':name পড়েছেন :at-এ',
+    'shift_mark_read' => 'পড়েছি',
+    'shift_unread' => 'এখনো পড়া হয়নি',
 ];

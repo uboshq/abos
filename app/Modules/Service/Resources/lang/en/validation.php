@@ -195,4 +195,6 @@ return [
     'tool_damage_note' => 'Say what is damaged.',
     'remote_stage' => 'Remote sessions are logged on a job still being worked on.',
     'pickup_slot_gone' => 'That time is no longer free — pick another',
+    'shift_note_self' => 'A handover note is for someone else.',
+    'shift_note_not_yours' => 'This note is not for you, or it is already read.',
 ];

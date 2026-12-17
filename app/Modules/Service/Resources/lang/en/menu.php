@@ -43,4 +43,5 @@ return [
     'part_fits' => 'Part fits',
     'pickups' => 'Pickups',
     'tools' => 'Tools',
+    'shift_notes' => 'Shift handover',
 ];
