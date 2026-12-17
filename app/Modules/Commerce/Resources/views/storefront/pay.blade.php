@@ -59,6 +59,7 @@
                 <p>{{ $order->fulfilment->needsAddress() ? __('commerce::checkout.cod') : __('commerce::checkout.pay_at_shop') }}</p>
             </div>
         @endif
+        @include('commerce::storefront.partials.return')
         <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.keep_link') }}</p>
     </section>
 @endsection

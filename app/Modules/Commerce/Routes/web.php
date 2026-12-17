@@ -7,6 +7,7 @@ use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
+use App\Modules\Commerce\Http\Controllers\ReturnController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
@@ -71,6 +72,12 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/shipments/{shipment}/check', [ShipmentController::class, 'refresh'])->name('shipment.check');
     Route::post('/shipments/{shipment}/collected', [ShipmentController::class, 'collected'])->name('shipment.collected');
     Route::post('/shipments/{shipment}/book', [ShipmentController::class, 'bookCod'])->name('shipment.book_cod');
+
+    // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA); বদলের চাবি `commerce.return.manage` কন্ট্রোলারে
+    Route::get('/returns', [ReturnController::class, 'index'])->name('return.index');
+    Route::post('/orders/{order}/returns', [ReturnController::class, 'store'])->name('return.store');
+    Route::post('/returns/{return}/decide', [ReturnController::class, 'decide'])->name('return.decide');
+    Route::post('/returns/{return}/receive', [ReturnController::class, 'receive'])->name('return.receive');
 });
 
 /*
@@ -85,4 +92,6 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
     Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', OnlinePayments::DRIVERS)
         ->middleware('throttle:10,1')->name('pay.start');
+    // ⭐ D5ক — ক্রেতার ফেরত চাওয়া; ⓘ চাবি লিংকের টোকেন, সীমা আর পরিমাণ সার্ভারে
+    Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->name('return.request');
 });

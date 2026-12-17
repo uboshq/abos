@@ -213,6 +213,7 @@
                 @endif
 
                 @include('commerce::order.partials.shipment')
+                @include('commerce::order.partials.return')
             </section>
         </div>
     </div>

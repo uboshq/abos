@@ -16,11 +16,13 @@ use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
+use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -120,6 +122,9 @@ final class OrderController implements HasMiddleware
             'couriers' => CourierAccount::query()->where('is_active', true)->orderBy('courier')->get(),
             'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(),
             'guessedZone' => DeliveryZone::forArea($order->ship_area),
+            // ⭐ D5ক — ফেরতের অনুরোধ আর আর কত চাওয়া যায়
+            'returnRows' => OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
+            'returnRoom' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->room($order) : [],
         ]);
     }
 

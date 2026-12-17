@@ -60,6 +60,8 @@ return [
             ['label' => 'commerce::menu.payments', 'icon' => 'wallet', 'route' => 'commerce.payment.index', 'permission' => 'commerce.view'],
             // ⭐ D4 (20 Dec 2026) — কুরিয়ারের পার্সেল, ধাপ আর কুরিয়ারের কাছে পড়ে থাকা COD
             ['label' => 'commerce::menu.shipments', 'icon' => 'truck', 'route' => 'commerce.shipment.index', 'permission' => 'commerce.view'],
+            // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA)
+            ['label' => 'commerce::menu.returns', 'icon' => 'receipt', 'route' => 'commerce.return.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
@@ -96,6 +98,14 @@ return [
             'options' => ['prepaid_free', 'always', 'never'],
             'option_label' => 'commerce::settings.credit_rule.',
             'default' => 'prepaid_free',
+            'group' => 'limits',
+        ],
+        // ⭐ D5ক — হাতে পৌঁছানোর কত দিনের মধ্যে অনলাইন ফেরত চাওয়া যায়; 0 = অনলাইনে ফেরত চাওয়া বন্ধ ([[OnlineReturns::returnable()]])
+        [
+            'key' => 'commerce.return_days',
+            'label' => 'commerce::settings.return_days',
+            'type' => 'integer',
+            'default' => 7,
             'group' => 'limits',
         ],
     ],
@@ -136,6 +146,8 @@ return [
         'commerce.payment.reconcile',
         // ⓘ কুরিয়ারে পার্সেল বুক, ধাপ জিজ্ঞেস, আংশিক পৌঁছানোয় তোলা টাকা লেখা (D4)
         'commerce.shipment.manage',
+        // ⓘ অনলাইন ফেরত চাওয়া (ক্রেতার হয়ে), মানা/ফেরানো, মাল নেওয়া (D5ক)
+        'commerce.return.manage',
     ],
 
     /*
@@ -143,7 +155,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 

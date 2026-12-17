@@ -11,6 +11,7 @@ use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Commerce\Support\Fulfilment;
@@ -37,6 +38,7 @@ final class StorefrontController extends Controller
         private readonly OnlineOrders $orders,
         private readonly WebBuyers $buyers,
         private readonly OnlinePayments $payments,
+        private readonly OnlineReturns $returns,
     ) {}
 
     public function show(Request $request): View
@@ -144,7 +146,29 @@ final class StorefrontController extends Controller
             'gateways' => $order->status->isOpen() && bccomp($due, '0', 4) > 0
                 ? PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->orderBy('gateway')->pluck('gateway')->all()
                 : [],
+            // ⭐ D5ক — ফেরত চাওয়ার ঘর, কেবল সীমার ভিতরে; আগের অনুরোধ আর তাদের অবস্থা
+            'returnRoom' => $this->returns->returnable($order) ? $this->returns->room($order) : [],
+            'returnRows' => \App\Modules\Commerce\Models\OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
         ]);
+    }
+
+    /**
+     * ⭐ D5ক (21 Dec 2026) — ক্রেতা পেমেন্ট লিংকের পাতা থেকে ফেরত চান। ⓘ চাবি লিংকের টোকেন; সীমা আর পরিমাণ [[OnlineReturns::request()]]-এ।
+     */
+    public function askReturn(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+            'qty' => ['required', 'array', 'max:200'],
+            'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+        ]);
+
+        $this->returns->request($order, ReturnController::lines($data['qty']), $data['reason'], 'buyer');
+
+        return back()->with('saved', __('commerce::return.buyer_asked'));
     }
 
     /**

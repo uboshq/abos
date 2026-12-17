@@ -10,4 +10,5 @@ return [
         'always' => 'Checked on every online order',
         'never' => 'Never checked on online orders',
     ],
+    'return_days' => 'Days to ask for an online return (after delivery; 0 = off)',
 ];
