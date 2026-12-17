@@ -174,6 +174,13 @@ Schedule::command('service:parts-arrived')
     ->withoutOverlapping();
 
 /*
+ * ⭐ সার্ভিসের ফাঁক ১২৮ — অলস কাজের ধরা যন্ত্রাংশ তাকে ফেরে ([[ServicePartsIdle]])।
+ */
+Schedule::command('service:parts-idle')
+    ->dailyAt('05:40')
+    ->withoutOverlapping();
+
+/*
  * ⭐ সার্ভিসের ফাঁক ৮৫ — চুক্তির নিয়মিত রক্ষণাবেক্ষণ: সময় হলে কাজ খোলা, মেয়াদ শেষে বাদ, দেওয়া হলে "হলো" ([[ServiceContractVisits]])।
  */
 Schedule::command('service:contract-visits')

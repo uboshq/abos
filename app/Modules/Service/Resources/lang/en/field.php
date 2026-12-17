@@ -847,4 +847,5 @@ return [
     'visit_emergency' => 'Emergency',
     'surcharge_is' => ['after_hours' => 'After hours', 'emergency' => 'Emergency'],
     'surcharge_line' => ['after_hours' => 'After-hours visit :date', 'emergency' => 'Emergency visit :date'],
+    'parts_released' => 'Parts put back (idle)',
 ];

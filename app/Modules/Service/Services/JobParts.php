@@ -143,6 +143,11 @@ final class JobParts
 
                 return $take;
             });
+            if (bccomp($take, '0', 4) > 0 && $job->parts_released_at !== null) {
+                // ⭐ ফাঁক ১২৮ — আবার ধরা হলো: "তাকে ফেরানো" চিহ্ন মোছে
+                JobCard::query()->whereKey($job->id)->update(['parts_released_at' => null]);
+                $job->parts_released_at = null;
+            }
             $missing = bcsub($qty, $take, 4);
             if (bccomp($missing, '0', 4) > 0) {
                 $short[] = ['name' => (string) $product->name(), 'short' => Money::quantity($missing)];
@@ -266,6 +271,43 @@ final class JobParts
         }
 
         return $out;
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১২৮ — অলস ধরা: আটকে রাখা কাজ (আটকের দিন থেকে) বা যন্ত্রাংশের অপেক্ষার কাজ (ধাপের শুরু থেকে)
+     *   `service.parts.reserve_days` দিনের বেশি পড়ে থাকলে তার ধরা মাল তাকে ফেরে, কাউন্টার আর অন্য কাজ পায়।
+     *   ⓘ ০ = বন্ধ। কাজ আবার চললে (আটক ছাড়া, মেরামতে যাওয়া) [[reserve()]] আবার ধরে। কনসোল থেকে ([[ServicePartsIdle]])।
+     */
+    public function releaseIdle(): int
+    {
+        $days = (int) $this->settings->get('service.parts.reserve_days', 0);
+        if ($days <= 0) {
+            return 0;
+        }
+        $cutoff = now()->subDays($days);
+        $ids = JobCard::query()->withoutGlobalScope('user-branch')
+            ->whereIn('status', JobCard::OPEN_STATES)->whereNull('parts_released_at')
+            ->where(fn ($q) => $q->where('hold_since', '<=', $cutoff)
+                ->orWhere(fn ($w) => $w->where('status', JobCard::AWAITING_PARTS)->where('stage_since', '<=', $cutoff)))
+            ->orderBy('id')->pluck('id');
+        $n = 0;
+        foreach ($ids as $id) {
+            $done = DB::transaction(function () use ($id): bool {
+                /** @var JobCard $locked */
+                $locked = JobCard::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($id);
+                if ($locked->parts_released_at !== null || $this->held($locked) === []) {
+                    return false;
+                }
+                $this->release($locked);
+                $locked->forceFill(['parts_released_at' => now()])->save();
+                $locked->auditAction('parts_released', __('service::message.parts_released_idle'));
+
+                return true;
+            });
+            $n += $done ? 1 : 0;
+        }
+
+        return $n;
     }
 
     /** ⓘ এই কাজের নামে যতটা এখনো ধরা, ততটাই ফেরে; কিছু না থাকলে কিছুই লেখা হয় না */

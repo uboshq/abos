@@ -847,4 +847,5 @@ return [
     'visit_emergency' => 'জরুরি',
     'surcharge_is' => ['after_hours' => 'অফিস-সময়ের বাইরে', 'emergency' => 'জরুরি'],
     'surcharge_line' => ['after_hours' => 'অফিস-সময়ের বাইরের ভিজিট :date', 'emergency' => 'জরুরি ভিজিট :date'],
+    'parts_released' => 'মাল তাকে ফেরানো (অলস)',
 ];

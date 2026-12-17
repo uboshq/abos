@@ -103,4 +103,5 @@ return [
     'warranty_terms' => 'Warranty card terms (one per line; empty = standard terms)',
     'after_hours_fee' => 'After-hours field visit surcharge (0 = none)',
     'emergency_fee' => 'Emergency field visit surcharge (0 = none)',
+    'parts_reserve_days' => 'Days before parts held by a job on hold or waiting for parts go back on the shelf (0 = never)',
 ];
