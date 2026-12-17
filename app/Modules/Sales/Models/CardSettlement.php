@@ -52,7 +52,7 @@ class CardSettlement extends Model implements ShowsItselfForSigning
 
     protected $fillable = [
         'company_id', 'branch_id', 'document_no', 'payment_method_id', 'clearing_account_id', 'money_account_id', 'fee_account_id',
-        'bank_date', 'bank_reference', 'gross', 'fee', 'net', 'lines_count', 'status', 'approval_id', 'voucher_id',
+        'bank_date', 'bank_reference', 'gross', 'refunds', 'fee', 'net', 'lines_count', 'status', 'approval_id', 'voucher_id',
         'requested_by', 'decided_at', 'posted_at',
     ];
 
@@ -61,6 +61,7 @@ class CardSettlement extends Model implements ShowsItselfForSigning
         return [
             'bank_date' => 'date',
             'gross' => 'decimal:4',
+            'refunds' => 'decimal:4',
             'fee' => 'decimal:4',
             'net' => 'decimal:4',
             'lines_count' => 'integer',
@@ -88,6 +89,7 @@ class CardSettlement extends Model implements ShowsItselfForSigning
                 ['label' => __('sales::card_settlement.bank_date'), 'value' => $this->bank_date->toDateString()],
                 ['label' => __('sales::card_settlement.bank_reference'), 'value' => (string) $this->bank_reference],
                 ['label' => __('sales::card_settlement.gross'), 'value' => Money::format((string) $this->gross)],
+                ['label' => __('sales::card_settlement.refunds'), 'value' => bccomp((string) $this->refunds, '0', 4) > 0 ? Money::format((string) $this->refunds) : ''],
                 ['label' => __('sales::card_settlement.fee'), 'value' => Money::format((string) $this->fee)],
                 ['label' => __('sales::card_settlement.net'), 'value' => Money::format((string) $this->net)],
                 ['label' => __('sales::card_settlement.asked_by'), 'value' => (string) ($this->requester->name ?? '')],
@@ -105,7 +107,8 @@ class CardSettlement extends Model implements ShowsItselfForSigning
                 'date' => DateFormat::format($l->receipt->trx_date ?? null),
                 'reference' => $l->reference,
                 'cashier' => $l->receipt->creator->name ?? null,
-                'amount' => Money::format((string) $l->amount),
+                // ⓘ ফেরত বিয়োগ চিহ্নে — কাগজে চোখেই বোঝা যায় কোনটা কাটা গেছে
+                'amount' => Money::format($l->kind === CardSettlementLine::REFUND ? bcmul((string) $l->amount, '-1', 4) : (string) $l->amount),
             ])->values()->all(),
             'totals' => ['amount' => Money::format((string) $this->gross)],
         ];

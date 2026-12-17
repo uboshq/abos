@@ -2,9 +2,29 @@
 
 declare(strict_types=1);
 
+use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
+use App\Modules\Commerce\Http\Controllers\CourierController;
+use App\Modules\Commerce\Http\Controllers\ExperimentController;
+use App\Modules\Commerce\Http\Controllers\FlashSaleController;
+use App\Modules\Commerce\Http\Controllers\FlowController;
+use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
+use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
+use App\Modules\Commerce\Http\Controllers\PaymentController;
+use App\Modules\Commerce\Http\Controllers\ProductFeedController;
+use App\Modules\Commerce\Http\Controllers\QuickController;
+use App\Modules\Commerce\Http\Controllers\ReferralController;
+use App\Modules\Commerce\Http\Controllers\ReportController;
+use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\ReviewController;
+use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
+use App\Modules\Commerce\Http\Controllers\StorefrontController;
+use App\Modules\Commerce\Http\Controllers\SubscriptionController;
+use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
+use App\Modules\Commerce\Models\CourierAccount;
+use App\Modules\Commerce\Services\OnlinePayments;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,6 +41,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/shops/{shop}/warehouses', [ShopController::class, 'addWarehouse'])->name('shop.warehouse.store');
     Route::post('/shops/{shop}/live', [ShopController::class, 'goLive'])->name('shop.live');
     Route::post('/shops/{shop}/close', [ShopController::class, 'close'])->name('shop.close');
+    // ⭐ D6খ — ফিডের চাবি বানানো/বদলানো (পুরনো ঠিকানা বন্ধ)
+    Route::post('/shops/{shop}/feed-token', [ShopController::class, 'feedToken'])->name('shop.feed_token');
+    // ⭐ D6গ — Meta/TikTok সংযোগ
+    Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', ['meta', 'tiktok'])->name('shop.social');
 
     Route::get('/listings', [ListingController::class, 'index'])->name('listing.index');
     Route::post('/listings', [ListingController::class, 'store'])->name('listing.store');
@@ -39,4 +63,127 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/ready', [OrderController::class, 'ready'])->name('order.ready');
     Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->name('order.hand_over');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
+    Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
+
+    // ⭐ D3 (19 Dec 2026) — পেমেন্ট গেটওয়ে (চাবি `commerce.shop.manage` কন্ট্রোলারে) আর খাতায় আবার তোলা
+    Route::get('/gateways', [GatewayController::class, 'index'])->name('gateway.index');
+    Route::put('/gateways/{gateway}', [GatewayController::class, 'save'])->whereIn('gateway', OnlinePayments::DRIVERS)->name('gateway.save');
+    Route::post('/payments/{payment}/book', [OrderController::class, 'bookPayment'])->name('payment.book');
+    Route::post('/payments/{payment}/refund', [OrderController::class, 'refund'])->name('payment.refund');
+    Route::post('/refunds/{refund}/ref', [OrderController::class, 'refundRef'])->name('refund.ref');
+    // ⭐ D5ঘ — বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত (চাবি `commerce.payment.refund` কন্ট্রোলারে)
+    Route::post('/order-gift-cards/{orderGiftCard}/restore', [OrderController::class, 'restoreGift'])->name('order.gift_restore');
+    // ⭐ D3-২ — অনলাইনে নেওয়া টাকার তালিকা আর গেটওয়ের settlement মিলানো; চাবি কন্ট্রোলারে
+    Route::get('/payments', [PaymentController::class, 'index'])->name('payment.index');
+    Route::get('/payments/settle', [PaymentController::class, 'settle'])->name('payment.settle');
+    Route::post('/payments/settle/compare', [PaymentController::class, 'compare'])->name('payment.compare');
+    Route::post('/payments/settle', [PaymentController::class, 'submit'])->name('payment.submit');
+
+    // ⭐ D4 (20 Dec 2026) — কুরিয়ার আর জোন (চাবি `commerce.shop.manage`), পার্সেল (চাবি `commerce.shipment.manage`) কন্ট্রোলারে
+    Route::get('/couriers', [CourierController::class, 'index'])->name('courier.index');
+    Route::put('/couriers/{courier}', [CourierController::class, 'save'])->whereIn('courier', CourierAccount::COURIERS)->name('courier.save');
+    Route::post('/zones', [CourierController::class, 'saveZone'])->name('zone.store');
+    Route::put('/zones/{zone}', [CourierController::class, 'saveZone'])->name('zone.update');
+    Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipment.index');
+    Route::post('/orders/{order}/ship', [ShipmentController::class, 'book'])->name('shipment.book');
+    Route::post('/shipments/{shipment}/check', [ShipmentController::class, 'refresh'])->name('shipment.check');
+    Route::post('/shipments/{shipment}/collected', [ShipmentController::class, 'collected'])->name('shipment.collected');
+    Route::post('/shipments/{shipment}/book', [ShipmentController::class, 'bookCod'])->name('shipment.book_cod');
+
+    // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA); বদলের চাবি `commerce.return.manage` কন্ট্রোলারে
+    Route::get('/returns', [ReturnController::class, 'index'])->name('return.index');
+    // ⭐ D5ছ (25 Dec 2026) — রেফারাল (কেবল দেখা)
+    Route::get('/referrals', [ReferralController::class, 'index'])->name('referral.index');
+    // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল; চাবি কন্ট্রোলারে
+    Route::get('/flash-sales', [FlashSaleController::class, 'index'])->name('flash.index');
+    Route::get('/flash-sales/create', [FlashSaleController::class, 'create'])->name('flash.create');
+    Route::post('/flash-sales', [FlashSaleController::class, 'store'])->name('flash.store');
+    Route::get('/flash-sales/{flashSale}/edit', [FlashSaleController::class, 'edit'])->name('flash.edit');
+    Route::put('/flash-sales/{flashSale}', [FlashSaleController::class, 'update'])->name('flash.update');
+    Route::post('/flash-sales/{flashSale}/submit', [FlashSaleController::class, 'submit'])->name('flash.submit');
+    Route::post('/flash-sales/{flashSale}/stop', [FlashSaleController::class, 'stop'])->name('flash.stop');
+    // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন; চাবি কন্ট্রোলারে
+    // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
+    Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');
+    Route::post('/marketplaces', [MarketplaceController::class, 'save'])->name('marketplace.save');
+    // ⭐ D6 A/B — দোকানের পাতার দুই রূপ (চাবি কন্ট্রোলারে)
+    Route::get('/experiments', [ExperimentController::class, 'index'])->name('experiment.index');
+    Route::post('/experiments', [ExperimentController::class, 'store'])->name('experiment.store');
+    Route::post('/experiments/{experiment}/{action}', [ExperimentController::class, 'act'])->whereIn('action', ['start', 'stop'])->name('experiment.act');
+    // ⭐ D6 Flow — স্বয়ংক্রিয় নিয়ম (চাবি কন্ট্রোলারে)
+    Route::get('/flows', [FlowController::class, 'index'])->name('flow.index');
+    Route::get('/flows/create', [FlowController::class, 'create'])->name('flow.create');
+    Route::get('/flows/{flow}/edit', [FlowController::class, 'edit'])->name('flow.edit');
+    Route::post('/flows/{flow?}', [FlowController::class, 'save'])->name('flow.save');
+    // ⭐ D7 — কুইক কমার্স: তোলার সারি, রাইডার, হাব, পাওনা (চাবি কন্ট্রোলারে)
+    Route::get('/quick', [QuickController::class, 'index'])->name('quick.index');
+    Route::post('/quick/orders/{order}/pick-start', [QuickController::class, 'pickStart'])->name('quick.pick_start');
+    Route::post('/quick/orders/{order}/pick-done', [QuickController::class, 'pickDone'])->name('quick.pick_done');
+    Route::post('/quick/orders/{order}/dispatch', [QuickController::class, 'dispatch'])->name('quick.dispatch');
+    Route::post('/quick/runs/{run}/step', [QuickController::class, 'step'])->name('quick.step');
+    Route::get('/quick/setup', [QuickController::class, 'setup'])->name('quick.setup');
+    Route::post('/quick/hubs/{hub?}', [QuickController::class, 'saveHub'])->name('quick.hub.save');
+    Route::post('/quick/riders/{rider?}', [QuickController::class, 'saveRider'])->name('quick.rider.save');
+    Route::get('/quick/pay', [QuickController::class, 'pay'])->name('quick.pay');
+    Route::post('/quick/riders/{rider}/settle', [QuickController::class, 'settle'])->name('quick.settle');
+    // ⭐ D6ঙ — রিপোর্ট আর লাইভ ভিউ
+    Route::get('/reports', [ReportController::class, 'index'])->name('report.index');
+    // ⭐ D6ক — রিভিউয়ের সারি
+    Route::get('/reviews', [ReviewController::class, 'index'])->name('review.index');
+    Route::post('/reviews/{review}/decide', [ReviewController::class, 'decide'])->name('review.decide');
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
+    Route::post('/subscriptions/{subscription}/{action}', [SubscriptionController::class, 'act'])->whereIn('action', ['pause', 'resume', 'cancel'])
+        ->name('subscription.act');
+    Route::post('/orders/{order}/returns', [ReturnController::class, 'store'])->name('return.store');
+    Route::post('/returns/{return}/decide', [ReturnController::class, 'decide'])->name('return.decide');
+    Route::post('/returns/{return}/receive', [ReturnController::class, 'receive'])->name('return.receive');
+    Route::post('/returns/{return}/refund', [ReturnController::class, 'refund'])->name('return.refund');
+});
+
+/*
+ * ⭐ D2-২ (18 Dec 2026) — খোলা দোকান আর পেমেন্ট লিংক, লগইন ছাড়া।
+ * ⓘ কোম্পানি আসে ঠিকানা থেকে ([[OpensTheShopDoor]]); দোকান খোলা না থাকলে বা কমার্স বন্ধ থাকলে 404।
+ * ⛔ চেকআউটে আলাদা হার-সীমা (`commerce-checkout`: ফোন আর IP ধরে); পাতা দেখায় IP-তে মিনিটে ১২০।
+ */
+Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function () {
+    Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
+    Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
+    Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->name('pay.show');
+    // ⭐ D5খ (22 Dec 2026) — ক্রেতার অ্যাকাউন্ট: ফোনে কোড, নিজের অর্ডার, ঠিকানা; ⓘ সব পাতা সেশনের নিজের গ্রাহকের ([[BuyerAccountController]])
+    Route::get('/store/{shop}/login', [BuyerAccountController::class, 'loginForm'])->name('account.login');
+    Route::post('/store/{shop}/login/code', [BuyerAccountController::class, 'sendCode'])->middleware('throttle:5,1')->name('account.code');
+    Route::post('/store/{shop}/login', [BuyerAccountController::class, 'logIn'])->middleware('throttle:10,1')->name('account.enter');
+    Route::get('/store/{shop}/account', [BuyerAccountController::class, 'show'])->name('account.show');
+    Route::post('/store/{shop}/account/addresses', [BuyerAccountController::class, 'saveAddress'])->middleware('throttle:20,1')->name('account.address.store');
+    Route::delete('/store/{shop}/account/addresses/{address}', [BuyerAccountController::class, 'deleteAddress'])->whereNumber('address')
+        ->middleware('throttle:20,1')->name('account.address.destroy');
+    Route::post('/store/{shop}/logout', [BuyerAccountController::class, 'logOut'])->name('account.logout');
+    // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন থামানো, চালু, একবার বাদ, বন্ধ
+    Route::post('/store/{shop}/account/subscriptions/{subscription}/{action}', [BuyerAccountController::class, 'subscription'])
+        ->whereNumber('subscription')->whereIn('action', ['pause', 'resume', 'skip', 'cancel'])->middleware('throttle:20,1')->name('account.subscription');
+    // ⭐ D6খ — পণ্যের ফিড (Google/Facebook/TikTok) আর পণ্যের ছবি
+    Route::get('/store/{shop}/feed/{token}.xml', [ProductFeedController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:30,1')->name('storefront.feed');
+    Route::get('/store/{shop}/image/{product}', [ProductFeedController::class, 'image'])->whereNumber('product')
+        ->middleware('throttle:300,1')->name('storefront.image');
+    // ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ; নিজের কেনা পণ্যের রিভিউ লেখা
+    Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');
+    Route::post('/store/{shop}/account/reviews/{product}', [BuyerAccountController::class, 'review'])->whereNumber('product')
+        ->middleware('throttle:10,1')->name('account.review');
+    // ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো
+    Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
+        ->middleware('throttle:30,1')->name('account.wish');
+    // ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো (লিংকের টোকেনে)
+    Route::post('/store/{shop}/cart/{token}/stop', [StorefrontController::class, 'stopCart'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:10,1')->name('cart.stop');
+    // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপে হ্যাঁ/না (সেশনে), আর লগইন করা ক্রেতার অফারের হ্যাঁ/না (CRM-এর খাতায়)
+    Route::post('/store/{shop}/ads-consent', [StorefrontController::class, 'adsConsent'])->middleware('throttle:20,1')->name('storefront.ads_consent');
+    Route::post('/store/{shop}/account/offers', [BuyerAccountController::class, 'offers'])->middleware('throttle:10,1')->name('account.offers');
+    // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
+    Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', OnlinePayments::DRIVERS)
+        ->middleware('throttle:10,1')->name('pay.start');
+    // ⭐ D5ক — ক্রেতার ফেরত চাওয়া; ⓘ চাবি লিংকের টোকেন, সীমা আর পরিমাণ সার্ভারে
+    Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->name('return.request');
+    // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিটে পরিশোধ (কার্ড নম্বর 16 অঙ্ক; ভুল আন্দাজ ঠেকাতে মিনিটে 5)
+    Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->name('pay.gift');
 });

@@ -1,0 +1,198 @@
+{{-- ⓘ এক পাতার চেকআউট: পণ্য আর পরিমাণ, তারপর ক্রেতার তথ্য, একটা বোতাম ([[StorefrontController::checkout()]]) --}}
+@extends('commerce::storefront.layout')
+
+@section('page')
+    {{-- ⭐ D6 কনসেন্ট — দোকান চাইলে: বিজ্ঞাপনের মাপে আগে জিজ্ঞেস (দুটো সমান বোতাম, "না"-ও সমান সহজ) --}}
+    @if ($adsAsk ?? false)
+        <form method="POST" action="{{ route('commerce.storefront.ads_consent', $shop->public_id) }}" aria-labelledby="ads-q"
+              class="mb-4 flex flex-wrap items-center gap-3 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">
+            @csrf
+            <p id="ads-q" class="flex-1">{{ __('commerce::checkout.ads_question') }}</p>
+            <x-ui.button type="submit" name="answer" value="yes" tone="secondary">{{ __('commerce::checkout.ads_yes') }}</x-ui.button>
+            <x-ui.button type="submit" name="answer" value="no" tone="secondary">{{ __('commerce::checkout.ads_no') }}</x-ui.button>
+        </form>
+    @endif
+    {{-- ⭐ D6 মাল্টি-কারেন্সি — মুদ্রা বাছা (লিংক, JS নয়); বিল টাকায় --}}
+    @if (($curOptions ?? collect())->isNotEmpty())
+        <nav aria-label="{{ __('commerce::checkout.currency_label') }}" class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+            <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.currency_label') }}:</span>
+            <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'cur' => $shop->currency]) }}" @if (! ($cur ?? null)) aria-current="true" class="font-semibold" @else class="underline" @endif>{{ $shop->currency }}</a>
+            @foreach ($curOptions as $option)
+                <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'cur' => $option->code]) }}" @if (($cur ?? null)?->code === $option->code) aria-current="true" class="font-semibold" @else class="underline" @endif>{{ $option->code }}</a>
+            @endforeach
+            @if ($cur ?? null)
+                <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.currency_note', ['cur' => $cur->code, 'base' => $shop->currency]) }}</span>
+            @endif
+        </nav>
+    @endif
+    {{-- ⭐ D6 A/B — উপরের বার্তা (পরীক্ষার রূপ) --}}
+    @if ($abBanner ?? null)
+        <p class="mb-4 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)">{{ $abBanner }}</p>
+    @endif
+    @if (session('saved'))
+        <p role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)">{{ session('saved') }}</p>
+    @endif
+    {{-- ⭐ D5জ — মনে করানোর লিংকে এলে: থামানোর বোতাম (POST) --}}
+    @if ($remindCart ?? null)
+        <form method="POST" action="{{ route('commerce.cart.stop', [$shop->public_id, request()->query('cart')]) }}" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+            @csrf
+            <span>{{ __('commerce::cart.back') }}</span>
+            <x-ui.button type="submit" tone="secondary">{{ __('commerce::cart.stop') }}</x-ui.button>
+        </form>
+    @endif
+    <form method="POST" action="{{ route('commerce.storefront.checkout', $shop->public_id) }}" class="space-y-4">
+        @csrf
+        {{-- ⓘ যন্ত্রের ফাঁদ — মানুষ দেখেন না, পর্দা-পাঠকও না --}}
+        <div class="hidden" aria-hidden="true">
+            <label>Website <input type="text" name="website" value="" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::checkout.products') }}</h2>
+            {{-- ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতা: পাইকারি দাম আর সর্বনিম্ন অর্ডার --}}
+            @if ($trade)
+                <p class="mb-3 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-sm text-(--color-badge-info-ink)">
+                    {{ __('commerce::checkout.trade_badge') }}@if ((float) $shop->trade_min_order > 0) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.number_format((float) $shop->trade_min_order, 2)]) }}@endif
+                </p>
+            @endif
+            @if ($lines === [])
+                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.empty') }}</p>
+            @else
+                {{-- ⭐ D5ঝ — সুপারিশের পণ্য আগে (নিজের অর্ডার থেকে; [[Recommendations]]) --}}
+                @php($picks = $picks ?? [])
+                @php($wished = $wished ?? [])
+                {{-- ⭐ D6 A/B — পরীক্ষার রূপে ক্রম; না থাকলে আগের মতো সুপারিশ আগে --}}
+                @php($lines = match ($abSort ?? 'picks') {
+                    'price_low' => collect($lines)->sortBy(fn ($l) => (float) $l['price'])->values()->all(),
+                    'name' => collect($lines)->sortBy(fn ($l) => mb_strtolower((string) $l['product']->name_en))->values()->all(),
+                    'newest' => collect($lines)->sortByDesc(fn ($l) => (int) $l['product']->id)->values()->all(),
+                    default => collect($lines)->sortBy(fn ($l) => isset($picks[$l['product']->id]) ? 0 : 1)->values()->all(),
+                })
+                <ul class="divide-y divide-(--color-border)">
+                    @foreach ($lines as $line)
+                        @php($product = $line['product'])
+                        @php($buyable = $line['state']->value !== 'sold_out')
+                        <li id="p-{{ $product->id }}" class="flex items-center justify-between gap-3 py-2">
+                            <div class="min-w-0">
+                                <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}@if (isset($picks[$product->id])) <span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1.5 text-xs font-normal text-(--color-badge-info-ink)">{{ __('commerce::wishlist.pick.'.$picks[$product->id]) }}</span>@endif</p>
+                                {{-- ⭐ D6ক — প্রকাশিত রিভিউয়ের গড়; চাপলে সব রিভিউ --}}
+                                @if (isset($ratings[$product->id]))
+                                    <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-xs underline">{{ __('commerce::review.line', ['avg' => number_format($ratings[$product->id]['avg'], 1), 'n' => $ratings[$product->id]['count']]) }}</a>
+                                @endif
+                                <p class="text-sm tabular-nums text-(--color-ink-muted)">
+                                    {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+                                    {{-- ⭐ D6 — ক্রেতার বাছা মুদ্রায় আন্দাজ --}}
+                                    @if ($cur ?? null)
+                                        <span class="text-xs">(≈ {{ $cur->code }} {{ app(\App\Modules\Commerce\Services\ShopCurrencies::class)->show((string) $line['price'], $cur) }})</span>
+                                    @endif
+                                    {{-- ⭐ D5চ — ফ্ল্যাশ সেল: কখন শেষ, কতটা বাকি (দাম সার্ভারের তাকে) --}}
+                                    @if ($line['flash'] ?? null)
+                                        · <span class="font-medium text-(--color-badge-danger-ink)">{{ __('commerce::flash.badge', ['until' => $line['flash']->sale?->ends_at?->format('d M H:i')]) }}@if ($line['flash']->left() !== null) · {{ __('commerce::flash.left', ['n' => (float) $line['flash']->left()]) }}@endif</span>
+                                    @endif
+                                    @if ($line['state']->value === 'low')
+                                        · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+                                    @elseif (! $buyable)
+                                        · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                            {{-- ⭐ D5ঝ — পছন্দের তালিকা: লগইন করা ক্রেতা; বোতাম চেকআউটের বাইরের নিজের ফর্মের (form=…) — Enter চাপলে অর্ডারই যায় --}}
+                            @if ($buyer)
+                                @php($isWished = in_array($product->id, $wished, true))
+                                <button type="submit" form="wish-{{ $product->id }}"
+                                        aria-pressed="{{ $isWished ? 'true' : 'false' }}" aria-label="{{ __($isWished ? 'commerce::wishlist.remove' : 'commerce::wishlist.add') }}"
+                                        title="{{ __($isWished ? 'commerce::wishlist.remove' : 'commerce::wishlist.add') }}"
+                                        class="rounded-(--radius-field) px-1 text-lg leading-none {{ $isWished ? 'text-(--color-badge-danger-ink)' : 'text-(--color-ink-muted)' }}">{{ $isWished ? '♥' : '♡' }}</button>
+                            @endif
+                            @if ($buyable)
+                                <label class="flex items-center gap-2 text-sm">
+                                    <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
+                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, $prefill[$product->id] ?? null) }}" min="0" max="1000" step="1" inputmode="numeric"
+                                           class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
+                                </label>
+                            @endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.price_note') }}</p>
+            @endif
+        </section>
+
+        @if ($lines !== [])
+            <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="text-sm font-semibold">{{ __('commerce::checkout.your_details') }}</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <x-ui.field name="name" :label="__('commerce::checkout.name')" :value="$savedAddress?->name ?? $buyer?->name()" required maxlength="120" autocomplete="name" />
+                    <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" :value="$savedAddress?->phone ?? $buyer?->phone" required maxlength="20" autocomplete="tel" inputmode="tel" />
+                </div>
+                <fieldset class="space-y-1">
+                    <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>
+                    @foreach ($fulfilments as $way)
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="radio" name="fulfilment" value="{{ $way }}" class="size-4" @checked(old('fulfilment', 'delivery') === $way)>
+                            {{ __('commerce::checkout.fulfilment.'.$way) }}
+                        </label>
+                    @endforeach
+                </fieldset>
+                <fieldset class="space-y-1">
+                    <legend class="text-sm font-medium">{{ __('commerce::checkout.pay_how') }}</legend>
+                    @foreach ($payModes as $mode)
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="radio" name="pay_mode" value="{{ $mode }}" class="size-4" @checked(old('pay_mode', $payModes[0]) === $mode)>
+                            {{ __('commerce::checkout.pay_mode.'.$mode) }}
+                        </label>
+                    @endforeach
+                </fieldset>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" :value="$savedAddress?->address" maxlength="500" autocomplete="street-address" />
+                    <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
+                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.number_format((float) $z->charge, 2))->implode(' · ')])" />
+                </div>
+                @if ($trade)
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <x-ui.field name="buyer_ref" :label="__('commerce::checkout.buyer_ref')" maxlength="60" :hint="__('commerce::checkout.buyer_ref_hint')" />
+                        <label class="block space-y-1 text-sm">
+                            <span class="font-medium">{{ __('commerce::checkout.quick') }}</span>
+                            <textarea name="quick" rows="4" maxlength="3000" spellcheck="false" aria-describedby="quick-hint"
+                                      class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('quick') }}</textarea>
+                            <span id="quick-hint" class="block text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.quick_hint') }}</span>
+                            @error('quick')<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror
+                        </label>
+                    </div>
+                @endif
+                {{-- ⭐ D5ঙ — লগইন করা ক্রেতা: এই অর্ডার নিয়মিত --}}
+                @if ($buyer)
+                    <x-ui.select name="repeat_every" :label="__('commerce::subscription.repeat')" placeholder="—" :selected="old('repeat_every')"
+                                 :options="collect(\App\Modules\Commerce\Models\Subscription::EVERY)->mapWithKeys(fn ($d) => [$d => __('commerce::subscription.every', ['days' => $d])])->all()"
+                                 :hint="__('commerce::subscription.repeat_hint')" />
+                @endif
+                <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
+                {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
+                    <span>{{ __('commerce::cart.remind') }}</span>
+                </label>
+                {{-- ⭐ D6 কনসেন্ট — অফারের খবর: শুরুতে খালি, টিক দিলে তবেই "হ্যাঁ" (খাতা থাকলে কেবল) --}}
+                @if ($offersAsk ?? false)
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="offers_sms" value="1" @checked(old('offers_sms')) class="mt-1">
+                        <span>{{ __('commerce::checkout.offers_sms') }}</span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="offers_email" value="1" @checked(old('offers_email')) class="mt-1">
+                        <span>{{ __('commerce::checkout.offers_email') }}</span>
+                    </label>
+                @endif
+                <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
+            </section>
+        @endif
+    </form>
+    {{-- ⭐ D5ঝ — পছন্দের তালিকার ছোট ফর্মগুলো (চেকআউটের ফর্মের বাইরে; ভেতরে ফর্ম চলে না) --}}
+    @if ($buyer)
+        @foreach ($lines as $line)
+            <form id="wish-{{ $line['product']->id }}" method="POST" action="{{ route('commerce.account.wish', [$shop->public_id, $line['product']->id]) }}" class="hidden">@csrf</form>
+        @endforeach
+    @endif
+@endsection

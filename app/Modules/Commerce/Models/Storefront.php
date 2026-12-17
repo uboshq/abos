@@ -7,7 +7,9 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Modules\Commerce\Support\StorefrontStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -32,6 +34,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property bool $sign_in_google
  * @property bool $sign_in_microsoft
  * @property bool $show_sold_out
+ * @property bool $trade_open D5গ — B2B ক্রেতার জন্য খোলা ([[TradeBuyers]])
+ * @property int|null $trade_price_list_id
+ * @property string $trade_min_order
+ * @property bool $referral_on D5ছ ([[Referrals]])
+ * @property string $referral_reward
+ * @property string $referral_percent
+ * @property string $referral_min_order
  * @property \Illuminate\Support\Carbon|null $live_at
  * @property \Illuminate\Support\Carbon|null $closed_at
  */
@@ -40,17 +49,37 @@ class Storefront extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    // ⭐ হেডারের শাখা — দোকানের তালিকা আর দোকান ধরে চলা সব তালিকা (storefronts.branch_id)
+    use ListedInViewedBranch;
     use SoftDeletes;
 
     protected $table = 'commerce_storefronts';
 
     protected $fillable = [
-        'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency',
+        'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
-        'show_sold_out', 'live_at', 'closed_at', 'created_by',
+        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order',
+        'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
     ];
 
-    protected $hidden = ['preview_password_hash'];
+    // ⭐ D6খ — ফিডের চাবিও গোপন
+    protected $hidden = ['preview_password_hash', 'feed_token'];
+
+    /**
+     * ⭐ হেডারের শাখার দোকানগুলোর id (মুছে ফেলাও) — দোকান ধরে চলা তালিকার whereIn('storefront_id', …)-এ।
+     *
+     * @return Builder<static>
+     */
+    public static function viewedIds(): Builder
+    {
+        return static::query()->withTrashed()->inViewedBranch()->select('commerce_storefronts.id');
+    }
+
+    /** ⛔ গোপন ঘর অডিটের ঘর-ধরা ইতিহাসেও নয় — AuditEngine $hidden দেখে না */
+    public function auditIgnores(): array
+    {
+        return ['preview_password_hash', 'feed_token'];
+    }
 
     protected function casts(): array
     {
@@ -62,6 +91,17 @@ class Storefront extends Model
             'sign_in_google' => 'boolean',
             'sign_in_microsoft' => 'boolean',
             'show_sold_out' => 'boolean',
+            // ⭐ D6 — ক্রেতাকে আর কোন মুদ্রায় দাম দেখানো যায় (আন্দাজে)
+            'show_currencies' => 'array',
+            // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপের আগে জিজ্ঞেস
+            'ads_consent' => 'boolean',
+            'trade_open' => 'boolean',
+            'trade_price_list_id' => 'integer',
+            'trade_min_order' => 'decimal:4',
+            'referral_on' => 'boolean',
+            'referral_reward' => 'decimal:4',
+            'referral_percent' => 'decimal:2',
+            'referral_min_order' => 'decimal:4',
             'live_at' => 'datetime',
             'closed_at' => 'datetime',
         ];

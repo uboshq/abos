@@ -130,9 +130,15 @@ class ContentSecurityPolicy
              * ⓘ "হোয়াটসঅ্যাপে পাঠান" ফর্মটা আমাদের সার্ভারে যায়, খাতায় লেখে, তারপর wa.me-তে ফেরত পাঠায়
              * ([[PaperShareController::whatsapp()]]); wa.me নিজে আবার api.whatsapp.com-এ পাঠায়।
              * ⚠️ Chrome `form-action` ফেরত-পাঠানোর ওপরেও খাটায়: `'self'` একা থাকলে খাতায় সারি পড়ত, অথচ WhatsApp খুলত না।
+             * ⭐ ডিজিটাল কমার্স D3 (১৯ ডিসেম্বর ২০২৬) — পেমেন্ট গেটওয়ের পাতা, একই কারণে: "অনলাইনে দিন" ফর্ম আমাদের সার্ভারে যায়
+             *   (চেষ্টার সারি), তারপর গেটওয়ের পাতায় ফেরত পাঠায় ([[StorefrontController::payWith()]])। কেবল SSLCommerz আর bKash-এর
+             *   নিজের ঠিকানা (live + sandbox)।
              * ⛔ বাকি সব বাইরের ঠিকানায় ফর্ম পাঠানো আগের মতোই বন্ধ।
              */
-            "form-action 'self' https://wa.me https://api.whatsapp.com",
+            "form-action 'self' https://wa.me https://api.whatsapp.com"
+                .' https://securepay.sslcommerz.com https://sandbox.sslcommerz.com https://epay.sslcommerz.com'
+                .' https://tokenized.pay.bka.sh https://tokenized.sandbox.bka.sh https://payment.bkash.com https://sandbox.payment.bkash.com'
+                .' https://api.mynagad.com https://sandbox-ssl.mynagad.com:10061 http://sandbox.mynagad.com:10080',
             "base-uri 'self'",
             "frame-ancestors 'self'",
             "object-src 'none'",

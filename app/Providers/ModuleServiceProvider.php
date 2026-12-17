@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Contracts\CapitalisesABillLine;
+use App\Core\Contracts\ConsentRecorder;
 use App\Core\Contracts\CreditHolds;
+use App\Core\Contracts\CustomerConsent;
 use App\Core\Contracts\CustomerSalesFilters;
 use App\Core\Contracts\CustomerTrade;
 use App\Core\Contracts\FreeGoodsOffers;
@@ -15,12 +17,15 @@ use App\Core\Contracts\LinkedDocuments;
 use App\Core\Contracts\PartyOpenBills;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Contracts\SalesOffers;
+use App\Core\Contracts\SalesOrderFreight;
 use App\Core\Contracts\SignaturesWaitingElsewhere;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Events\EventRegistry;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\NoCapitalisesABillLine;
+use App\Core\Services\NoConsentRecorder;
 use App\Core\Services\NoCreditHolds;
+use App\Core\Services\NoCustomerConsent;
 use App\Core\Services\NoCustomerSalesFilters;
 use App\Core\Services\NoCustomerTrade;
 use App\Core\Services\NoFreeGoodsOffers;
@@ -30,6 +35,7 @@ use App\Core\Services\NoLinkedDocuments;
 use App\Core\Services\NoPartyOpenBills;
 use App\Core\Services\NoRecipeBook;
 use App\Core\Services\NoSalesOffers;
+use App\Core\Services\NoSalesOrderFreight;
 use App\Core\Services\NoSignaturesWaitingElsewhere;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -96,6 +102,13 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ বিক্রয় বন্ধ থাকলে গ্রাহকের তালিকায় টপ/বটম বিক্রি আর "ভালো কাস্টমার" কাউকে পায় না ([[CustomerSalesFilters]])
         $this->app->bind(CustomerSalesFilters::class, NoCustomerSalesFilters::class);
+
+        // ⓘ কমার্স না থাকলে বিক্রয় আদেশের বিলে ডেলিভারি চার্জ নেই ([[SalesOrderFreight]], D4)
+        $this->app->bind(SalesOrderFreight::class, NoSalesOrderFreight::class);
+        // ⓘ সম্মতির খাতা (CRM) না থাকলে "জানা নেই" ([[CustomerConsent]], কমার্স D5জ)
+        $this->app->bind(CustomerConsent::class, NoCustomerConsent::class);
+        // ⓘ ক্রেতার হ্যাঁ/না লেখা — CRM না থাকলে লেখা যায় না ([[ConsentRecorder]], কমার্স D6)
+        $this->app->bind(ConsentRecorder::class, NoConsentRecorder::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে রসিদে বাছার মতো খোলা বিল নেই ([[PartyOpenBills]], অডিট ম১)
         $this->app->bind(PartyOpenBills::class, NoPartyOpenBills::class);

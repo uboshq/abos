@@ -15,12 +15,14 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Services\Storefronts;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\Currency;
 use App\Modules\MasterData\Models\PriceList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -42,7 +44,7 @@ final class ShopController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $list = Storefront::query()->with(['domains' => fn ($q) => $q->where('is_primary', true)])->withCount(['warehouses', 'products'])
+        $list = Storefront::query()->with(['domains' => fn ($q) => $q->where('is_primary', true)])->withCount(['warehouses', 'products'])->inViewedBranch()
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")
             ))
@@ -120,6 +122,44 @@ final class ShopController implements HasMiddleware
         return back()->with('saved', __('commerce::shop.now_closed', ['name' => $shop->name()]));
     }
 
+    /**
+     * ⭐ D6গ — Meta (Facebook + Instagram) বা TikTok সংযোগ: পিক্সেল আইডি, সার্ভারের চাবি (ফাঁকা রাখলে আগেরটাই), পরীক্ষার কোড, চালু/বন্ধ।
+     * ⛔ চাবি কেবল encrypted ঘরে; পাতায় ফেরত দেখানো হয় না।
+     */
+    public function saveSocial(Request $request, Storefront $shop, string $kind): RedirectResponse
+    {
+        abort_unless(in_array($kind, \App\Modules\Commerce\Models\SocialChannel::KINDS, true), 404);
+        $row = \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->where('kind', $kind)->first();
+
+        $data = $request->validate([
+            'pixel_id' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'access_token' => [$row === null ? 'required' : 'nullable', 'string', 'max:1000'],
+            'test_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+        ]);
+
+        $fill = ['pixel_id' => $data['pixel_id'], 'test_code' => $data['test_code'] ?? null, 'is_active' => $request->boolean('is_active')];
+
+        if (filled($data['access_token'] ?? null)) {
+            $fill['access_token'] = trim((string) $data['access_token']);
+        }
+
+        if ($row === null) {
+            \App\Modules\Commerce\Models\SocialChannel::query()->create([...$fill, 'company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'kind' => $kind]);
+        } else {
+            $row->fill($fill)->save();
+        }
+
+        return back()->with('saved', __('commerce::social.saved'));
+    }
+
+    /** ⭐ D6খ — ফিডের নতুন চাবি; আগের ঠিকানা সঙ্গে সঙ্গে বন্ধ */
+    public function feedToken(Storefront $shop): RedirectResponse
+    {
+        $shop->forceFill(['feed_token' => \Illuminate\Support\Str::random(40)])->save();
+
+        return back()->with('saved', __('commerce::shop.feed.made'));
+    }
+
     private function form(Request $request, Storefront $shop): View
     {
         $name = fn ($m) => $m->code.' · '.(app()->getLocale() === 'bn' && filled($m->name_bn) ? $m->name_bn : $m->name_en);
@@ -134,6 +174,11 @@ final class ShopController implements HasMiddleware
                 ->when($shop->branch_id, fn ($q, $branch) => $q->where(fn ($w) => $w->whereNull('branch_id')->orWhere('branch_id', $branch)))
                 ->whereNotIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
+            // ⭐ D6গ — Meta/TikTok সংযোগ (চাবি কখনো পাতায় নয়)
+            'socials' => $shop->exists ? \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->get()->keyBy('kind') : collect(),
+            // ⭐ D6 — দেখানোর মুদ্রার পছন্দ
+            'currencies' => (bool) app(\App\Core\Services\SettingsService::class)->get('master_data.multi_currency_enabled')
+                ? Currency::query()->where('is_active', true)->where('is_default', false)->orderBy('code')->pluck('code')->all() : [],
             'warehouseNames' => Warehouse::query()->whereIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
                 ->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
         ]);
@@ -154,13 +199,44 @@ final class ShopController implements HasMiddleware
             'currency' => ['required', Rule::in(['BDT'])],
             'low_stock_below' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'show_sold_out' => ['sometimes', 'boolean'],
+            // ⭐ D6 কনসেন্ট
+            'ads_consent' => ['sometimes', 'boolean'],
             'phone_code_required' => ['sometimes', 'boolean'],
             'sign_in_google' => ['sometimes', 'boolean'],
             'sign_in_microsoft' => ['sometimes', 'boolean'],
+            // ⭐ D5গ — B2B দোকান
+            'trade_open' => ['sometimes', 'boolean'],
+            'trade_price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            // ⭐ D5ছ — রেফারাল
+            'referral_on' => ['sometimes', 'boolean'],
+            'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'referral_percent' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'referral_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            // ⭐ D6 — দেখানোর মুদ্রা (মাস্টার ডেটার চালু, মূল নয় এমন)
+            'show_currencies' => ['nullable', 'array', 'max:10'],
+            'show_currencies.*' => ['string', Rule::in(Currency::query()->where('is_active', true)->where('is_default', false)->pluck('code')->all())],
         ]);
 
-        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft'] as $flag) {
+        $data['show_currencies'] = array_values(array_unique($data['show_currencies'] ?? []));
+
+        $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
+
+        foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
+            $data[$num] = (string) ($data[$num] ?? '0');
+        }
+
+        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent'] as $flag) {
             $data[$flag] = $request->boolean($flag);
+        }
+
+        // ⛔ দোকান কোনো এক শাখার (ঘরটা খাতায় বাধ্যতামূলক) — না দিলে এখনকার শাখা, তাও না থাকলে ফেরানো (আগে খাতা 500 দিত)
+        if (! $shop?->exists || array_key_exists('branch_id', $data)) {
+            $data['branch_id'] = $data['branch_id'] ?? $shop?->branch_id ?? CompanyContext::branchId();
+
+            if ($data['branch_id'] === null) {
+                throw ValidationException::withMessages(['branch_id' => __('validation.required', ['attribute' => 'branch'])]);
+            }
         }
 
         // ⛔ চালু দোকানের শাখা বদলানো যায় না — গুদামগুলো সেই শাখার ধরে যোগ হয়েছিল

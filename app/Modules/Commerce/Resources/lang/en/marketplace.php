@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+// ⭐ D6ঘ — Daraz/Shopify/WooCommerce links ([[Marketplaces]])
+return [
+    'title' => 'Daraz, Shopify and WooCommerce',
+    'note' => 'Each link belongs to one shop here — prices and stock go out from that shop\'s shelf (SKU = product code) and outside orders land in that shop. The bill goes to the link\'s customer (e.g. "Daraz"), since they collect the money and pay it on.',
+    'none' => 'No links yet.',
+    'none_orders' => 'No outside orders yet.',
+    'name' => 'Name',
+    'shop' => 'Shop',
+    'shop_hint' => 'Best a shop of its own for this link — its own price list and warehouses.',
+    'customer' => 'Billed to (customer code)',
+    'customer_hint' => 'e.g. a customer named "Daraz" — its credit limit follows the sales rules.',
+    'hook' => 'Webhook address',
+    'pulled' => 'Pulled from Daraz every 15 minutes',
+    'state' => 'State',
+    'on' => 'On',
+    'off' => 'Off',
+    'push_stock' => 'Send stock and prices',
+    'last_push' => 'Last sent',
+    'add' => 'New link',
+    'edit' => 'Change :name',
+    'kind_label' => 'Where',
+    'kind' => [
+        'daraz' => 'Daraz',
+        'shopify' => 'Shopify',
+        'woocommerce' => 'WooCommerce',
+    ],
+    'field' => [
+        'app_key' => 'App key',
+        'app_secret' => 'App secret',
+        'access_token' => 'Access token',
+        'shop_domain' => 'Shop address (xxx.myshopify.com)',
+        'admin_token' => 'Admin API token',
+        'webhook_secret' => 'Webhook secret',
+        'location_id' => 'Location ID',
+        'base_url' => 'Site address (https://…)',
+        'consumer_key' => 'Consumer key',
+        'consumer_secret' => 'Consumer secret',
+    ],
+    'keys_note' => 'Leave a secret empty to keep the current one; secrets are never shown back.',
+    'save' => 'Save',
+    'saved' => 'Link saved.',
+    'recent' => 'Latest outside orders',
+    'external' => 'Outside number',
+    'when' => 'When',
+    'refused' => 'Not placed',
+    'order_note' => ':kind order :id',
+    'refuse' => [
+        'sku' => 'SKU :sku is not the code of any product published in this shop.',
+        'domain' => 'Address not allowed — give the Shopify domain, or the site\'s https:// domain.',
+    ],
+];

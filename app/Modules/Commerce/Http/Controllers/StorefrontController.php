@@ -1,0 +1,517 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\Contracts\ConsentRecorder;
+use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\BuyerAddress;
+use App\Modules\Commerce\Models\Cart;
+use App\Modules\Commerce\Models\DeliveryZone;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OrderGiftCard;
+use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Models\Subscription;
+use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Commerce\Services\CartReminders;
+use App\Modules\Commerce\Services\Experiments;
+use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Services\OnlineReturns;
+use App\Modules\Commerce\Services\OrderGiftCards;
+use App\Modules\Commerce\Services\Recommendations;
+use App\Modules\Commerce\Services\Referrals;
+use App\Modules\Commerce\Services\Reviews;
+use App\Modules\Commerce\Services\ShopCurrencies;
+use App\Modules\Commerce\Services\ShopReports;
+use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Services\SocialEvents;
+use App\Modules\Commerce\Services\Subscriptions;
+use App\Modules\Commerce\Services\TradeBuyers;
+use App\Modules\Commerce\Services\WebBuyers;
+use App\Modules\Commerce\Services\Wishlists;
+use App\Modules\Commerce\Support\Fulfilment;
+use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/**
+ * খোলা দোকান — ক্রেতার এক পাতার চেকআউট আর পেমেন্ট লিংক (D2-২, 18 Dec 2026)।
+ *
+ * ⓘ লগইন নেই; দোকান আর কোম্পানি দরজা থেকে ([[OpensTheShopDoor]])। ক্রেতা ফোনে চেনা হন ([[WebBuyers]])।
+ * ⛔ এক ইঞ্জিন: অর্ডার [[OnlineOrders::place()]] দিয়ে, channel = web — দাম, মজুদ, ভ্যাট আর মাল ধরা সব বিক্রয়ের নিজের নিয়মে।
+ * ⛔ হার-সীমা রুটে (`throttle:commerce-checkout`); লুকোনো ফাঁদের ঘর (`website`) ভরা থাকলে কিছুই লেখা হয় না।
+ */
+final class StorefrontController extends Controller
+{
+    public function __construct(
+        private readonly ShopShelf $shelf,
+        private readonly OnlineOrders $orders,
+        private readonly WebBuyers $buyers,
+        private readonly OnlinePayments $payments,
+        private readonly BuyerLogins $logins,
+        private readonly TradeBuyers $tradeBuyers,
+        private readonly OnlineReturns $returns,
+    ) {}
+
+    public function show(Request $request): View
+    {
+        $shop = $this->shop($request);
+        // ⭐ D5খ — লগইন করা ক্রেতা; D5গ — প্রাতিষ্ঠানিক হলে পাইকারি দাম আর বাকিতে অর্ডার
+        $buyer = $this->logins->current($request, $shop);
+        $trade = $this->tradeBuyers->isTrade($shop, $buyer);
+        // ⭐ D5ছ — ?ref=… সেশনে মনে রাখা ([[Referrals::remember()]])
+        app(Referrals::class)->remember($request, $shop);
+        // ⭐ D6গ — utm_source / fbclid / ttclid
+        app(SocialEvents::class)->remember($request, $shop);
+        // ⭐ D6ঙ — লাইভ ভিউ আর কনভার্শনের জন্য ভিজিট (নাম/IP নয়)
+        app(ShopReports::class)->seen($request, $shop);
+        // ⭐ D6 A/B — চলা পরীক্ষা থাকলে এই ক্রেতার রূপ (উপরের বার্তা বা পণ্যের ক্রম)
+        $ab = app(Experiments::class)->variantFor($request, $shop);
+        // ⭐ D6 মাল্টি-কারেন্সি — ?cur=USD; দাম আন্দাজে, বিল টাকায়
+        $currencies = app(ShopCurrencies::class);
+        $currencies->remember($request, $shop);
+
+        return view('commerce::storefront.show', [
+            'shop' => $shop,
+            'abBanner' => ($ab['value']['text'] ?? null) ?: null,
+            'abSort' => $ab['value']['sort'] ?? 'picks',
+            'curOptions' => $currencies->options($shop),
+            'cur' => $currencies->chosen($request, $shop),
+            // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপের প্রশ্ন (দোকান চাইলে, এখনো উত্তর না দিলে) আর অফারের টিক (খাতা থাকলে)
+            'adsAsk' => (bool) $shop->ads_consent && ! $request->session()->has(SocialEvents::ADS_SESSION.$shop->id),
+            'offersAsk' => app(ConsentRecorder::class)->canRecord(),
+            'lines' => $lines = $this->onSale($shop, $trade),
+            // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
+            'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
+                array_filter($lines, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
+            'wished' => app(Wishlists::class)->idsFor($shop, $buyer),
+            // ⭐ D6ক — প্রকাশিত রিভিউয়ের গড় আর সংখ্যা
+            'ratings' => app(Reviews::class)->summary($shop, array_map(fn (array $l) => (int) $l['product']->id, $lines)),
+            'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
+            // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
+            'payModes' => $this->payModes($trade),
+            'buyer' => $buyer,
+            'trade' => $trade,
+            // ⓘ নাম, ফোন আর মূল ঠিকানা আগে থেকে বসানো (বদলানো যায়)
+            'savedAddress' => $buyer === null ? null : BuyerAddress::query()->where('customer_id', $buyer->id)
+                ->orderByDesc('is_default')->orderBy('id')->first(),
+            // ⭐ D5গ — আগের অর্ডার আবার: নিজের অর্ডারের পরিমাণ বসানো (দাম আজকের)
+            'prefill' => $this->reorder($request, $shop, $buyer),
+            // ⭐ D5জ — মনে করানোর লিংকে এলে "আর মনে করাবেন না"
+            'remindCart' => $this->openCart($request, $shop),
+            // ⭐ D4 — জোন আর চার্জ, এলাকার ঘরের নিচে দেখানোর জন্য (চার্জ অর্ডারে বসে সার্ভারের হিসাবে)
+            'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
+        ]);
+    }
+
+    /** @return list<string> */
+    private function payModes(bool $trade = false): array
+    {
+        $online = PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->exists();
+        $modes = $online ? [OnlineOrder::PREPAID, OnlineOrder::COD] : [OnlineOrder::COD];
+
+        // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার বাকিতে অর্ডার (সীমা বিক্রয়ের নিজের নিয়মে)
+        return $trade ? [OnlineOrder::ON_ACCOUNT, ...$modes] : $modes;
+    }
+
+    /** @return array<int, string> product_id => qty */
+    private function reorder(Request $request, Storefront $shop, ?Customer $buyer): array
+    {
+        $id = (int) $request->query('reorder', '0');
+
+        // ⭐ D5জ — মনে করানোর লিংক (?cart=…): সেই কার্টের পরিমাণ বসানো; খোলা কার্ট, এই দোকানের
+        $cart = $this->openCart($request, $shop);
+
+        if ($cart !== null) {
+            $out = [];
+
+            foreach ($cart->lines as $line) {
+                $out[(int) $line['product_id']] = (string) $line['qty'];
+            }
+
+            return $out;
+        }
+
+        if ($buyer === null || $id <= 0) {
+            return [];
+        }
+
+        // ⛔ কেবল নিজের, এই দোকানের অর্ডার — অন্যেরটা চুপচাপ খালি
+        $order = OnlineOrder::query()->with('salesOrder.lines')->whereKey($id)->where('storefront_id', $shop->id)->where('customer_id', $buyer->id)->first();
+        $out = [];
+
+        foreach ($order?->salesOrder?->lines ?? [] as $line) {
+            $out[(int) $line->product_id] = rtrim(rtrim((string) $line->ordered_qty, '0'), '.');
+        }
+
+        return $out;
+    }
+
+    /** ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ (এই দোকানে প্রকাশিত পণ্য, নইলে 404) */
+    public function reviews(Request $request, string $shop, int $product): View
+    {
+        $store = $this->shop($request);
+        abort_unless(StorefrontProduct::query()->where('storefront_id', $store->id)->where('product_id', $product)->where('published', true)->exists(), 404);
+        $item = Product::query()->findOrFail($product);
+
+        return view('commerce::storefront.reviews', [
+            'shop' => $store,
+            'product' => $item,
+            'summary' => app(Reviews::class)->summary($store, [$item->id])[$item->id] ?? null,
+            'reviews' => \App\Modules\Commerce\Models\Review::query()->with('customer')->where('storefront_id', $store->id)->where('product_id', $item->id)
+                ->where('status', \App\Modules\Commerce\Models\Review::PUBLISHED)->latest('id')->paginate(20),
+        ]);
+    }
+
+    /** ⭐ D5জ — লিংকের খোলা কার্ট (এই দোকানের); নইলে null */
+    private function openCart(Request $request, Storefront $shop): ?Cart
+    {
+        $token = (string) $request->query('cart', '');
+
+        return strlen($token) === 40
+            ? Cart::query()->where('token', $token)->where('storefront_id', $shop->id)->where('status', Cart::OPEN)->first()
+            : null;
+    }
+
+    /** ⭐ D5জ — "আর মনে করাবেন না": লিংকের টোকেনেই, লগইন লাগে না; ⓘ GET-এ নয় (লিংক-আগাম-দেখা যন্ত্র থামিয়ে দিত) */
+    /** ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপে হ্যাঁ/না (এই সেশনে) */
+    public function adsConsent(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $data = $request->validate(['answer' => ['required', Rule::in(['yes', 'no'])]]);
+        $request->session()->put(SocialEvents::ADS_SESSION.$shop->id, $data['answer']);
+
+        if ($data['answer'] === 'no') {
+            // ⓘ আগে রাখা ক্লিকের চিহ্নও মুছে
+            $request->session()->forget(SocialEvents::SESSION.$shop->id);
+        }
+
+        return redirect()->route('commerce.storefront.show', $shop->public_id);
+    }
+
+    public function stopCart(Request $request, string $token): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $cart = Cart::query()->where('token', $token)->where('storefront_id', $shop->id)->first();
+
+        if ($cart !== null) {
+            app(CartReminders::class)->stop($cart);
+        }
+
+        return redirect()->route('commerce.storefront.show', $shop->public_id)->with('saved', __('commerce::cart.stopped'));
+    }
+
+    public function checkout(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $buyer = $this->logins->current($request, $shop);
+        $trade = $this->tradeBuyers->isTrade($shop, $buyer);
+
+        // ⓘ যন্ত্রের ফর্ম-ভরা — মানুষ এই ঘর দেখেন না; চুপচাপ ফেরানো, কোনো সারি নয়
+        if (filled($request->input('website'))) {
+            return redirect()->route('commerce.storefront.show', $shop->public_id);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{9,20}$/'],
+            'fulfilment' => ['required', Rule::in([Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value])],
+            'ship_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
+            'ship_area' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'pay_mode' => ['nullable', Rule::in($this->payModes($trade))],
+            'qty' => ['nullable', 'array', 'max:50'],
+            'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")
+            'buyer_ref' => ['nullable', 'string', 'max:60'],
+            'quick' => ['nullable', 'string', 'max:3000'],
+            // ⭐ D5ঙ — লগইন করা ক্রেতা: এই অর্ডার নিয়মিত (দিন)
+            'repeat_every' => ['nullable', 'integer', Rule::in(Subscription::EVERY)],
+            // ⭐ D5জ — ক্রেতার নিজের টিক: অর্ডার না হলে মনে করানো (শুরুতে খালি)
+            'remind' => ['nullable', 'boolean'],
+            'offers_sms' => ['nullable', 'boolean'],
+            'offers_email' => ['nullable', 'boolean'],
+        ]);
+
+        if (filled($data['repeat_every'] ?? null) && $buyer === null) {
+            throw ValidationException::withMessages(['repeat_every' => __('commerce::subscription.refuse.login')]);
+        }
+
+        $lines = [];
+
+        foreach ($data['qty'] ?? [] as $productId => $qty) {
+            $lines[] = ['product_id' => (int) $productId, 'qty' => (string) $qty];
+        }
+
+        if ($trade && filled($data['quick'] ?? null)) {
+            $lines = [...$lines, ...$this->quickLines($shop, (string) $data['quick'])];
+        }
+
+        // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
+        $carts = app(CartReminders::class);
+        $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false), $buyer?->id);
+
+        // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
+        try {
+            // ⭐ D6গ — কোথা থেকে এল (পাতা খোলার সময় মনে রাখা)
+            $data['_source'] = app(SocialEvents::class)->remembered($request, $shop);
+            $order = $this->placeFor($shop, $data, $lines, $buyer, $trade, app(Referrals::class)->rememberedFor($request, $shop));
+        } catch (ValidationException $e) {
+            // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
+            if (array_key_exists('customer_id', $e->errors())) {
+                throw ValidationException::withMessages(['pay_mode' => __($trade ? 'commerce::checkout.refuse.account_over_limit' : 'commerce::checkout.refuse.cod_not_allowed')]);
+            }
+
+            throw $e;
+        }
+
+        // ⭐ D5ঙ — পরের অর্ডার রাতের কাজে ([[Subscriptions::runDue()]]); প্রথমটা এইমাত্র বসল
+        if ($buyer !== null && filled($data['repeat_every'] ?? null)) {
+            app(Subscriptions::class)->start($shop, $buyer, $order, (int) $data['repeat_every'], $lines);
+        }
+
+        $carts->converted($shop, (string) $data['phone']);
+        // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
+        if (app(SocialEvents::class)->adsAllowed($request, $shop)) {
+            app(SocialEvents::class)->purchase($order);
+        }
+        // ⭐ D6 কনসেন্ট — ক্রেতার নিজের টিক (খালি থাকলে আগের কথাই থাকে; লেখা CRM-এর খাতায়)
+        $this->recordOffers($shop, $order, $data);
+        // ⭐ D6 A/B — এই ক্রেতার রূপে অর্ডার গোনা
+        app(Experiments::class)->converted($request, $shop, $order);
+        // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকাতেই)
+        app(ShopCurrencies::class)->stamp($request, $shop, $order);
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function recordOffers(Storefront $shop, OnlineOrder $order, array $data): void
+    {
+        $recorder = app(ConsentRecorder::class);
+
+        if (! $recorder->canRecord() || $order->customer_id === null) {
+            return;
+        }
+
+        foreach (['sms' => 'offers_sms', 'email' => 'offers_email'] as $channel => $field) {
+            if (! empty($data[$field])) {
+                $recorder->record((int) $order->customer_id, $channel, true, 'web checkout '.$shop->code);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<array{product_id: int, qty: string}>  $lines
+     */
+    private function placeFor(Storefront $shop, array $data, array $lines, ?Customer $loggedIn, bool $trade, ?int $referrerId = null): OnlineOrder
+    {
+        return DB::transaction(function () use ($shop, $data, $lines, $loggedIn, $trade, $referrerId) {
+            // ⓘ D5খ — লগইন করা ক্রেতা নিজের নামেই; না হলে ফোনে খোঁজা বা নতুন
+            $buyer = $loggedIn ?? $this->buyers->forPhone($shop, $data['name'], $data['phone']);
+
+            $placed = $this->orders->place($shop, [
+                'customer_id' => (int) $buyer->id,
+                'fulfilment' => $data['fulfilment'],
+                'channel' => 'web',
+                'ship_name' => $data['name'],
+                'ship_phone' => $data['phone'],
+                'ship_address' => $data['ship_address'] ?? null,
+                'ship_area' => $data['ship_area'] ?? null,
+                // ⓘ ওয়েবে দোকান থেকে নেওয়া মানে দোকানের নিজের শাখায়
+                'pickup_branch_id' => $data['fulfilment'] === Fulfilment::PICKUP->value ? (int) $shop->branch_id : null,
+                'note' => $data['note'] ?? null,
+                'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
+                'buyer_ref' => $data['buyer_ref'] ?? null,
+                'source' => $data['_source']['source'] ?? null,
+                'click_ids' => $data['_source']['clicks'] ?? [],
+            ], $lines);
+
+            // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
+            app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
+
+            return $placed;
+        });
+    }
+
+    public function pay(Request $request): View
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+
+        $due = $this->payments->due($order);
+
+        return view('commerce::storefront.pay', [
+            'shop' => $this->shop($request),
+            'order' => $order->load(['salesOrder.lines.product']),
+            'due' => $due,
+            // ⓘ চালু গেটওয়ে — কেবল অর্ডার খোলা আর বাকি থাকলে
+            'gateways' => $order->status->isOpen() && bccomp($due, '0', 4) > 0
+                ? PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->orderBy('gateway')->pluck('gateway')->all()
+                : [],
+            // ⭐ D5ক — ফেরত চাওয়ার ঘর, কেবল সীমার ভিতরে; আগের অনুরোধ আর তাদের অবস্থা
+            'returnRoom' => $this->returns->returnable($order) ? $this->returns->room($order) : [],
+            'returnRows' => \App\Modules\Commerce\Models\OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
+            // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
+            'giftOn' => app(OrderGiftCards::class)->isOn(),
+            'giftRows' => OrderGiftCard::query()->with('card:id,code')->where('online_order_id', $order->id)->orderBy('id')->get(),
+        ]);
+    }
+
+    /** ⭐ D5ঘ (23 Dec 2026) — পেমেন্ট লিংকের পাতা থেকে কার্ডে পরিশোধ; নিয়ম আর খাতা [[OrderGiftCards::apply()]]-এ */
+    public function payGift(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $data = $request->validate([
+            'gift_card' => ['required', 'array'],
+            'gift_card.code' => ['required', 'string', 'max:24'],
+            'gift_card.amount' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+        ]);
+
+        $row = app(OrderGiftCards::class)->apply($order, (string) $data['gift_card']['code'], $data['gift_card']['amount'] ?? null);
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)
+            ->with('saved', __('commerce::payment.gift_paid', ['amount' => number_format((float) $row->amount, 2)]));
+    }
+
+    /**
+     * ⭐ D5ক (21 Dec 2026) — ক্রেতা পেমেন্ট লিংকের পাতা থেকে ফেরত চান। ⓘ চাবি লিংকের টোকেন; সীমা আর পরিমাণ [[OnlineReturns::request()]]-এ।
+     */
+    public function askReturn(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+            'qty' => ['required', 'array', 'max:200'],
+            'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+        ]);
+
+        $this->returns->request($order, ReturnController::lines($data['qty']), $data['reason'], 'buyer');
+
+        return back()->with('saved', __('commerce::return.buyer_asked'));
+    }
+
+    /**
+     * ⭐ D3 (19 Dec 2026) — গেটওয়েতে পাঠানো। ⓘ অঙ্ক আমাদের হিসাবে ([[OnlinePayments::due()]]), ফর্ম থেকে নয়।
+     */
+    public function payWith(Request $request, string $token, string $gateway): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $account = PaymentGateway::query()->where('gateway', $gateway)->where('is_active', true)->first();
+        abort_if($account === null, 404);
+
+        $return = route('api.commerce.pay.return', ['tran' => OnlinePayments::TRAN_SLOT]);
+
+        $url = $this->payments->start($order, $account, [
+            'success' => $return.'?state=success',
+            'fail' => $return.'?state=fail',
+            'cancel' => $return.'?state=cancel',
+            'ipn' => route('api.commerce.pay.ipn'),
+        ]);
+
+        return redirect()->away($url);
+    }
+
+    /**
+     * ⭐ D5গ দ্রুত অর্ডার — প্রতি লাইনে পণ্যের কোড বা বারকোড, তারপর পরিমাণ ("TEA250 24")। কেবল এই দোকানে প্রকাশিত পণ্য।
+     *
+     * @return list<array{product_id: int, qty: string}>
+     */
+    private function quickLines(Storefront $shop, string $text): array
+    {
+        $wanted = [];
+        $bad = [];
+
+        foreach (preg_split('/\R/', $text) ?: [] as $row) {
+            $row = trim($row);
+
+            if ($row === '') {
+                continue;
+            }
+
+            if (count($wanted) >= 50 || preg_match('/^(\S+)[\s,;]+(\d{1,4})$/u', $row, $m) !== 1) {
+                $bad[] = mb_substr($row, 0, 40);
+
+                continue;
+            }
+
+            $wanted[] = [$m[1], $m[2]];
+        }
+
+        $codes = array_values(array_unique(array_column($wanted, 0)));
+        $published = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
+        $found = Product::query()->whereIn('id', $published)->where('is_active', true)
+            ->where(fn ($q) => $q->whereIn('code', $codes)->orWhereIn('barcode', $codes))->get(['id', 'code', 'barcode']);
+        $out = [];
+
+        foreach ($wanted as [$code, $qty]) {
+            $product = $found->first(fn ($p) => $p->code === $code || $p->barcode === $code);
+
+            if ($product === null) {
+                $bad[] = $code;
+
+                continue;
+            }
+
+            $out[] = ['product_id' => (int) $product->id, 'qty' => $qty];
+        }
+
+        if ($bad !== []) {
+            throw ValidationException::withMessages(['quick' => __('commerce::checkout.refuse.quick_unknown', ['rows' => implode(', ', array_slice($bad, 0, 5))])]);
+        }
+
+        return $out;
+    }
+
+    private function shop(Request $request): Storefront
+    {
+        /** @var Storefront $shop */
+        $shop = $request->attributes->get('commerce_shop');
+
+        return $shop;
+    }
+
+    /**
+     * ⓘ প্রকাশিত, চালু পণ্য — বিক্রিতে থাকলে কেনা যায়; "শেষ" দেখানো দোকানের সুইচে ([[Storefront::$show_sold_out]])।
+     *
+     * @return list<array{product: Product, price: ?string, state: ShelfState}>
+     */
+    private function onSale(Storefront $shop, bool $trade = false): array
+    {
+        $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
+        $products = Product::query()->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
+        $out = [];
+
+        foreach ($products as $product) {
+            $line = $shelf[$product->id] ?? null;
+
+            if ($line === null || $line->price === null) {
+                continue;
+            }
+
+            $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
+
+            if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
+                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state, 'flash' => $line->flash];
+            }
+        }
+
+        return $out;
+    }
+}

@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\Referral;
+use App\Modules\Commerce\Models\Storefront;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ D5ছ (25 Dec 2026) — রেফারাল: কে কাকে আনলেন, প্রথম অর্ডার, পুরস্কার বা কেন বাদ ([[Referrals]])। কেবল দেখা।
+ */
+final class ReferralController extends Controller implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [new Middleware('can:commerce.view')];
+    }
+
+    public function index(Request $request): View
+    {
+        $filters = $request->validate(['status' => ['nullable', Rule::in([Referral::PENDING, Referral::REWARDED, Referral::VOID])]]);
+
+        return view('commerce::referral.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'filters' => $filters,
+            'rows' => Referral::query()->with(['referrer', 'customer', 'order.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
+                ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+                ->latest('id')->paginate(50)->withQueryString(),
+        ]);
+    }
+}

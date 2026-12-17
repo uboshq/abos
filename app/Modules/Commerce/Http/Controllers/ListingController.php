@@ -39,7 +39,7 @@ final class ListingController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $shops = Storefront::query()->orderBy('code')->get();
+        $shops = Storefront::query()->inViewedBranch()->orderBy('code')->get();
         $shop = $shops->firstWhere('id', (int) $request->query('shop')) ?? $shops->first();
 
         $listed = $shop ? StorefrontProduct::query()->where('storefront_id', $shop->id)->get()->keyBy('product_id') : collect();

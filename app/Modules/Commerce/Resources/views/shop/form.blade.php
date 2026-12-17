@@ -54,13 +54,50 @@
                 </div>
 
                 <div class="mt-3 flex flex-wrap gap-6">
-                    @foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft'] as $flag)
+                    @foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'ads_consent'] as $flag)
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="{{ $flag }}" value="0">
                             <input type="checkbox" name="{{ $flag }}" value="1" class="size-4" @checked(old($flag, $shop->{$flag}))>
                             {{ __('commerce::shop.field.'.$flag) }}
                         </label>
                     @endforeach
+                </div>
+
+                {{-- ⭐ D6 — দেখানোর মুদ্রা: ক্রেতা দাম আন্দাজে নিজের মুদ্রায় দেখেন; বিল টাকায় --}}
+                @if (($currencies ?? []) !== [])
+                    <fieldset class="mt-3 space-y-1">
+                        <legend class="text-sm font-medium">{{ __('commerce::shop.field.show_currencies') }}</legend>
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::shop.hint.show_currencies') }}</p>
+                        <div class="flex flex-wrap gap-4">
+                            @foreach ($currencies as $code)
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" name="show_currencies[]" value="{{ $code }}" class="size-4" @checked(in_array($code, old('show_currencies', $shop->show_currencies ?? []) ?: [], true))>
+                                    {{ $code }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endif
+
+                {{-- ⭐ D5গ — B2B: প্রাতিষ্ঠানিক ক্রেতার (দলের ধরন B2B, লগইন করা) পাইকারি দাম আর সর্বনিম্ন অর্ডার --}}
+                <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <x-ui.select name="trade_price_list_id" :label="__('commerce::shop.field.trade_price_list')" :options="$priceLists"
+                                 :selected="old('trade_price_list_id', $shop->trade_price_list_id)" placeholder="—" :hint="__('commerce::shop.hint.trade_price_list')" />
+                    <x-ui.field name="trade_min_order" type="number" numeric :label="__('commerce::shop.field.trade_min_order')"
+                                :value="old('trade_min_order', $shop->trade_min_order ?? '0')" :hint="__('commerce::shop.hint.trade_min_order')" />
+                </div>
+
+                {{-- ⭐ D5ছ — রেফারাল: বন্ধু আনলে স্টোর ক্রেডিট --}}
+                <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label class="flex items-end gap-2 text-sm">
+                        <input type="hidden" name="referral_on" value="0">
+                        <input type="checkbox" name="referral_on" value="1" class="size-4" @checked(old('referral_on', $shop->referral_on))>
+                        {{ __('commerce::shop.field.referral_on') }}
+                    </label>
+                    <x-ui.field name="referral_reward" type="number" numeric :label="__('commerce::shop.field.referral_reward')" :value="old('referral_reward', $shop->referral_reward ?? '0')" />
+                    <x-ui.field name="referral_percent" type="number" numeric :label="__('commerce::shop.field.referral_percent')" :value="old('referral_percent', $shop->referral_percent ?? '0')" />
+                    <x-ui.field name="referral_min_order" type="number" numeric :label="__('commerce::shop.field.referral_min_order')" :value="old('referral_min_order', $shop->referral_min_order ?? '0')"
+                                :hint="__('commerce::shop.hint.referral')" />
                 </div>
             </section>
 
@@ -120,6 +157,52 @@
                     @endif
                 </section>
             </div>
+
+            {{-- ⭐ D6খ — পণ্যের ফিড: Google Merchant Center / Facebook / TikTok-এ এই ঠিকানা দিন --}}
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.feed.title') }}</h2>
+                <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('commerce::shop.feed.note') }}</p>
+                @if ($shop->feed_token)
+                    <p class="mb-2 break-all font-mono text-xs">{{ route('commerce.storefront.feed', [$shop->public_id, $shop->feed_token]) }}</p>
+                @endif
+                @if ($canManage)
+                    <form method="POST" action="{{ route('commerce.shop.feed_token', $shop) }}">
+                        @csrf
+                        <x-ui.button type="submit" tone="secondary">{{ __($shop->feed_token ? 'commerce::shop.feed.rotate' : 'commerce::shop.feed.make') }}</x-ui.button>
+                    </form>
+                @endif
+            </section>
+
+            {{-- ⭐ D6গ — Facebook/Instagram আর TikTok: অর্ডারের খবর সার্ভার থেকে (চাবি কখনো ফেরত দেখানো নয়) --}}
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::social.title') }}</h2>
+                <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::social.note') }}</p>
+                <div class="grid gap-4 md:grid-cols-2">
+                    @foreach (['meta', 'tiktok'] as $kind)
+                        @php($row = $socials->get($kind))
+                        <form method="POST" action="{{ route('commerce.shop.social', [$shop, $kind]) }}" class="space-y-2 rounded-(--radius-field) border border-(--color-border) p-3">
+                            @csrf
+                            <h3 class="text-sm font-semibold">{{ __('commerce::social.kind.'.$kind) }}</h3>
+                            <x-ui.field name="pixel_id" :label="__('commerce::social.pixel_id')" :value="$row?->pixel_id" maxlength="40" :disabled="! $canManage" />
+                            <x-ui.field name="access_token" type="password" :label="__('commerce::social.token')" :hint="$row ? __('commerce::social.token_kept') : null" maxlength="1000" autocomplete="off" :disabled="! $canManage" />
+                            <x-ui.field name="test_code" :label="__('commerce::social.test_code')" :value="$row?->test_code" maxlength="40" :disabled="! $canManage" />
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="is_active" value="1" @checked($row?->is_active ?? true) @disabled(! $canManage)>
+                                <span>{{ __('commerce::social.active') }}</span>
+                            </label>
+                            @if ($row)
+                                <p class="text-xs text-(--color-ink-muted)">
+                                    {{ __('commerce::social.last_sent') }}: {{ $row->last_sent_at?->format('d M Y H:i') ?? '—' }}
+                                    @if ($row->last_error) · <span class="text-(--color-badge-danger-ink)">{{ $row->last_error }}</span>@endif
+                                </p>
+                            @endif
+                            @if ($canManage)
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::social.save') }}</x-ui.button>
+                            @endif
+                        </form>
+                    @endforeach
+                </div>
+            </section>
 
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.section.status') }} · {{ __('commerce::shop.status.'.$status) }}</h2>
