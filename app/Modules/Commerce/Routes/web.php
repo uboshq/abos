@@ -29,6 +29,7 @@ use App\Modules\Commerce\Http\Controllers\ReportController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
 use App\Modules\Commerce\Http\Controllers\ReviewController;
 use App\Modules\Commerce\Http\Controllers\SavedCartController;
+use App\Modules\Commerce\Http\Controllers\SearchWordController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
@@ -182,6 +183,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/trade-catalogs', [TradeCatalogController::class, 'index'])->name('trade_catalog.index');
     Route::post('/trade-catalogs', [TradeCatalogController::class, 'store'])->name('trade_catalog.store');
     Route::delete('/trade-catalogs/{catalog}', [TradeCatalogController::class, 'destroy'])->whereNumber('catalog')->name('trade_catalog.destroy');
+    // ⭐ গ্যাপ ১৫ — খোঁজের সমার্থক শব্দ
+    Route::get('/search-words', [SearchWordController::class, 'index'])->name('search_word.index');
+    Route::post('/search-words', [SearchWordController::class, 'store'])->middleware('throttle:30,1')->name('search_word.store');
+    Route::delete('/search-words/{word}', [SearchWordController::class, 'destroy'])->whereNumber('word')->name('search_word.destroy');
     Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
     Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');

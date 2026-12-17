@@ -35,6 +35,7 @@ return [
     'reviews' => 'Reviews',
     'trade_people' => 'Business buyers (B2B)',
     'trade_catalogs' => 'Business catalogs',
+    'search_words' => 'Search synonyms',
     'listing_import' => 'Bulk upload (CSV)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',

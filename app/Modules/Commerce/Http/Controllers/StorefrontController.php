@@ -33,6 +33,7 @@ use App\Modules\Commerce\Services\Questions;
 use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
+use App\Modules\Commerce\Services\SearchWords;
 use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\ShopCurrencies;
 use App\Modules\Commerce\Services\ShopReports;
@@ -124,7 +125,8 @@ final class StorefrontController extends Controller
             'adsAsk' => (bool) $shop->ads_consent && ! $request->session()->has(SocialEvents::ADS_SESSION.$shop->id),
             // ⓘ অফারের হ্যাঁ কেবল লগইন করা ক্রেতার নিজের নামে (ফোন মিলিয়ে অন্যের নামে "হ্যাঁ" নয় — abos-64)
             'offersAsk' => $buyer !== null && app(ConsentRecorder::class)->canRecord(),
-            'lines' => $lines = $this->filtered($all, $find),
+            // ⭐ গ্যাপ ১৫ — খোঁজের সমার্থক শব্দ ([[SearchWords]])
+            'lines' => $lines = $this->filtered($all, $find, app(SearchWords::class)->terms($shop, $find['q'])),
             // ⭐ সাম্প্রতিক দেখা — ক্রেতার নিজের সেশনে কেবল (কোনো খাতায় নয়)
             'viewedIds' => array_map('intval', (array) $request->session()->get(self::VIEWED.$shop->id, [])),
             // ⭐ গ্যাপ ৯ — তুলনার তালিকায় কী আছে
@@ -829,16 +831,19 @@ final class StorefrontController extends Controller
     /**
      * @param  list<array<string, mixed>>  $lines
      * @param  array{q: ?string, brand: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
+     * @param  list<string>  $terms
      * @return list<array<string, mixed>>
      */
-    private function filtered(array $lines, array $find): array
+    private function filtered(array $lines, array $find, array $terms = []): array
     {
-        $q = $find['q'] !== null ? mb_strtolower($find['q']) : null;
+        // ⓘ ক্রেতার লেখা আর তার সমার্থক শব্দগুলো — যেকোনো একটা মিললেই
+        $terms = $terms !== [] ? $terms : ($find['q'] !== null ? [mb_strtolower($find['q'])] : []);
 
-        $out = array_filter($lines, function (array $l) use ($find, $q) {
+        $out = array_filter($lines, function (array $l) use ($find, $terms) {
             $p = $l['product'];
+            $hay = mb_strtolower($p->name_en.' '.$p->name_bn.' '.$p->code.' '.$this->brandOf($p));
 
-            if ($q !== null && ! str_contains(mb_strtolower($p->name_en.' '.$p->name_bn.' '.$p->code.' '.$this->brandOf($p)), $q)) {
+            if ($terms !== [] && ! collect($terms)->contains(fn (string $t) => str_contains($hay, $t))) {
                 return false;
             }
 
