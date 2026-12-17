@@ -8,4 +8,5 @@ return [
     'sla_breached' => ':no (:device) — ":stage" ধাপের সময় পেরিয়েছে (:due)',
     'sla_escalated' => 'ওপরে: :no (:device) ":stage" ধাপে অনেকক্ষণ পেরিয়ে আছে (:due থেকে)',
     'csat_low' => 'অখুশি গ্রাহক: :no-এ :score তারা — :name, :phone। ফোন করে খোঁজ নিন।',
+    'parts_short' => 'মজুদে কম: :no-এর জন্য :list — কেনার ব্যবস্থা করুন',
 ];

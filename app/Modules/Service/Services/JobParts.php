@@ -102,6 +102,11 @@ final class JobParts
             }
         }
 
+        // ⭐ সার্ভিসের ফাঁক ২২ — মজুদে কম: ডেস্ক আর কেনাকাটার লোক তখনই জানুক ([[tellShort()]])
+        if ($short !== []) {
+            $this->tellShort($job, $short);
+        }
+
         return $short;
     }
 
@@ -139,5 +144,27 @@ final class JobParts
             });
 
         return array_filter($parts, fn (string $q): bool => bccomp($q, '0', 4) > 0);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২২ (১৯ ডিসেম্বর ২০২৬) — কাজের যন্ত্রাংশ মজুদে কম পড়লে খবর: কাজ ভাগ করেন যাঁরা (`service.job.assign`) আর
+     *   কেনার চাহিদা খোলেন যাঁরা (`purchase.requisition.create`) — কী, কত কম, কোন কাজে; চাহিদার পাতার লিংক।
+     *   ⛔ আগে কেবল কাজের ইতিহাসে লেখা থাকত — কেউ চাহিদার পাতা না খুললে কেনা হত না, যন্ত্র পড়ে থাকত।
+     *   ⓘ একই কাজে একই ঘাটতির খবর একবারই (key)।
+     *
+     * @param  list<array{name: string, short: string}>  $short
+     */
+    private function tellShort(JobCard $job, array $short): void
+    {
+        $list = implode(', ', array_map(fn (array $p): string => $p['name'].' × '.$p['short'], $short));
+        $title = __('service::notify.parts_short', ['no' => $job->document_no, 'list' => $list]);
+        $url = \Illuminate\Support\Facades\Route::has('service.parts.index') ? route('service.parts.index') : null;
+        $notify = app(\App\Core\Services\NotificationService::class);
+
+        \App\Models\User::query()->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))
+            ->get()->filter(fn (\App\Models\User $u): bool => $u->can('service.job.assign') || $u->can('purchase.requisition.create'))
+            ->each(fn (\App\Models\User $u) => $notify->send($u, 'service.parts_short', $title, null, $url,
+                priority: 'high', key: 'svc-short:'.$job->id.':'.md5($list), about: $job));
     }
 }

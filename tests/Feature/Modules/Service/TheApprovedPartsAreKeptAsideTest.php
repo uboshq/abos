@@ -75,6 +75,9 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
 
         $this->assertSame(JobCard::AWAITING_PARTS, $job->status, '⛔ মাল কম, অথচ কাজ মেরামতে গেল।');
         $this->assertStringContainsString(__('service::message.parts_short', ['list' => '']), (string) $job->events()->latest('id')->value('note'));
+        // ⭐ ফাঁক ২২ — ঘাটতির খবর ডেস্কে (মালিক সব চাবির মালিক)
+        $this->assertTrue(\App\Models\Notification::query()->where('type', 'service.parts_short')
+            ->where('user_id', User::query()->where('email', 'owner@abos.test')->value('id'))->exists(), '⛔ মাল কম, অথচ কাউকে জানানো হয়নি।');
         if (bccomp($have, '0', 4) > 0) {
             $this->assertSame(0, bccomp($have, $this->held($job)[(int) $this->product->id] ?? '0', 4), 'যতটা আছে ততটা ধরা হয়নি।');
         }
