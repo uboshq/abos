@@ -213,6 +213,8 @@ class JobCardController extends Controller implements HasMiddleware
         return view('service::job.show', [
             'menu' => $this->menu->forUser($request->user()),
             'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user', 'rma', 'invoice', 'trips', 'loanerIssues', 'fieldVisits.technician.user']),
+            // ⭐ ফাঁক ৩০০ — এই গ্রাহকের কয়টা চালু যন্ত্র বসানো (একই ফোন)
+            'customerMachines' => $job->customer_phone ? \App\Modules\Service\Models\Equipment::query()->where('is_active', true)->where('customer_phone', $job->customer_phone)->count() : 0,
             // ⭐ S6 — ধার দেওয়ার মতো লোনার
             'availableLoaners' => \App\Modules\Service\Models\Loaner::query()->where('status', \App\Modules\Service\Models\Loaner::AVAILABLE)
                 ->orderBy('name')->pluck('name', 'id')->all(),

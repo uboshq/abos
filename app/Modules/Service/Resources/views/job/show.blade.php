@@ -70,6 +70,10 @@
         @if ($job->express) <x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge> @endif
         {{-- ⭐ ফাঁক ১৬৯ — এই গ্রাহকের সব কাজ --}}
         <a data-customer-jobs-link class="text-(--color-link) hover:underline" href="{{ route('service.customer.jobs', ['phone' => $job->customer_phone]) }}">{{ __('service::field.cust_title') }}</a>
+        {{-- ⭐ ফাঁক ৩০০ — গ্রাহকের বসানো যন্ত্র --}}
+        @if (($customerMachines ?? 0) > 0)
+            <a data-customer-machines class="text-(--color-link) hover:underline" href="{{ route('service.equipment.site', ['phone' => $job->customer_phone]) }}">{{ __('service::field.customer_machines', ['n' => $customerMachines]) }}</a>
+        @endif
         {{-- ⭐ ফাঁক ১২৪ — গ্রাহকের সতর্কতা --}}
         @foreach (\App\Modules\Service\Models\CustomerFlag::forPhone($job->customer_phone) as $flag)
             <span data-customer-flag="{{ $flag->kind }}" title="{{ $flag->note }}"><x-ui.badge :tone="$flag->tone()">{{ __('service::field.flag_is.'.$flag->kind) }}</x-ui.badge></span>

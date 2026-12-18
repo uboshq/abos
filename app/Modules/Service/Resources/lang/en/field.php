@@ -1488,4 +1488,5 @@ return [
     'equipment_part' => 'Part',
     'equipment_warranty_ending' => 'Warranty ends within 30 days',
     'day_sheet_total' => 'Total :minutes min · done :done/:all · :km km · road costs :cost',
+    'customer_machines' => ':n machines installed for this customer',
 ];
