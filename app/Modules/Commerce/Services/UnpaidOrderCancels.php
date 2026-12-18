@@ -98,12 +98,15 @@ final class UnpaidOrderCancels
      * ⭐ গ্যাপ ৪৩ — বাতিলের আগে একবার মনে করানো (Shopify/BigCommerce-এর payment reminder): ঘণ্টার অর্ধেক পেরোলে,
      *    এখনো বাতিলের সময় হয়নি এমন অর্ডারে, অর্ডারপ্রতি একবারই (`unpaid_reminded_at`); SMS কেবল সম্মতিতে, ক্রেতার নিজের ফোনে।
      * ⓘ সম্মতি না থাকলেও "মনে করানো হলো" লেখা হয় — পরের দফায় আবার খোঁজা হয় না।
+     * ⓘ রিভিউ (abos-64) — সময় পেরোনো অর্ডারও (রাতে সময় পেরোলে সকালে আগে মনে করানো, তারপর অর্ধেক সময় পরে বাতিল — [[dueQuery()]]);
+     *    টাকা দেওয়ার লিংক নেই এমন অর্ডার বাদ; দাগ আর পাঠানো আলাদা গোনা।
      *
-     * @return int মনে করানো অর্ডার
+     * @return array{0: int, 1: int} [দাগ দেওয়া, SMS পাঠানো]
      */
-    public function remindDue(): int
+    public function remindDue(): array
     {
         $reminded = 0;
+        $sent = 0;
 
         foreach (Storefront::query()->whereNotNull('unpaid_cancel_hours')->where('unpaid_cancel_hours', '>', 0)->get() as $shop) {
             foreach ($this->remindQuery($shop)->orderBy('id')->limit(self::BATCH)->pluck('id') as $id) {
@@ -122,12 +125,12 @@ final class UnpaidOrderCancels
 
                 if ($order !== null) {
                     $reminded++;
-                    $this->remindBuyer($order, $shop);
+                    $sent += $this->remindBuyer($order, $shop) ? 1 : 0;
                 }
             }
         }
 
-        return $reminded;
+        return [$reminded, $sent];
     }
 
     private function remindQuery(Storefront $shop): Builder
@@ -136,30 +139,39 @@ final class UnpaidOrderCancels
 
         return $this->openUnpaid($shop)
             ->whereNull('unpaid_reminded_at')
-            ->where('created_at', '<=', now()->subMinutes($hours * 30))
-            ->where('created_at', '>', now()->subHours($hours));
+            ->whereNotNull('pay_token')
+            ->where('created_at', '<=', now()->subMinutes($hours * 30));
     }
 
-    private function remindBuyer(OnlineOrder $order, Storefront $shop): void
+    /** @return bool SMS সারিতে গেল কি না */
+    private function remindBuyer(OnlineOrder $order, Storefront $shop): bool
     {
         $phone = (string) $order->customer?->phone;
 
         if ($order->customer_id === null || $phone === '' || $this->consent->allows((int) $order->customer_id, 'sms') !== true) {
-            return;
+            return false;
         }
+
+        // ⓘ বাতিলের দেরিতে সময় পেরোলেও অন্তত অর্ধেক সময় বাকি থাকে ([[dueQuery()]])
+        $hours = min((int) $shop->unpaid_cancel_hours, self::MAX_HOURS);
+        $deadline = $order->created_at->copy()->addHours($hours)->max(now()->addMinutes($hours * 30));
 
         $this->sms->queue($phone, __('commerce::unpaid_cancel.reminder_sms', [
             'no' => (string) ($order->salesOrder?->document_no ?? '#'.$order->id),
-            'hours' => (string) max(1, (int) ceil(now()->diffInMinutes($order->created_at->copy()->addHours(min((int) $shop->unpaid_cancel_hours, self::MAX_HOURS)), true) / 60)),
+            'hours' => (string) max(1, (int) ceil(now()->diffInMinutes($deadline, true) / 60)),
             'link' => route('commerce.pay.show', $order->pay_token),
         ]), 'commerce_unpaid_reminder', (int) $order->id);
+
+        return true;
     }
 
     private function dueQuery(Storefront $shop): Builder
     {
         $hours = min((int) $shop->unpaid_cancel_hours, self::MAX_HOURS);
 
-        return $this->openUnpaid($shop)->where('created_at', '<=', now()->subHours($hours));
+        // ⭐ রিভিউ (abos-64) — মনে করানো ছাড়া বাতিল নয়: মনে করানোর পরে অন্তত অর্ধেক সময় (রাতের অর্ডার সকালে আগে মনে করানো হয়)
+        return $this->openUnpaid($shop)->where('created_at', '<=', now()->subHours($hours))
+            ->whereNotNull('unpaid_reminded_at')->where('unpaid_reminded_at', '<=', now()->subMinutes($hours * 30));
     }
 
     /** ⓘ বাতিল আর মনে করানো দুজনেরই — খোলা, আগাম টাকার, টাকা নেই, আটকানো নয়, চালুর পরের, কোনো টাকা বা কার্ড বা খোলা চেষ্টা নেই */
