@@ -19,6 +19,7 @@ Route::middleware('auth')->prefix('beauty/franchise')->name('franchise.')->group
     Route::post('/{agreement}/end', [AgreementController::class, 'end'])->whereNumber('agreement')->name('end');
     Route::post('/{agreement}/royalty', [AgreementController::class, 'run'])->whereNumber('agreement')->name('run');
     Route::post('/{agreement}/royalty/{run}/approve', [AgreementController::class, 'approve'])->whereNumber(['agreement', 'run'])->name('approve');
+    Route::post('/{agreement}/royalty/{run}/invoice', [AgreementController::class, 'invoice'])->whereNumber(['agreement', 'run'])->name('invoice');
     // ⭐ ক্রস-রিডেম্পশন, মান-পরিদর্শন, রয়্যালটির বিবরণী ([[FranchiseOpsController]])
     $o = \App\Modules\Beauty\Http\Controllers\Franchise\FranchiseOpsController::class;
     Route::get('/{agreement}/royalty/{run}/statement', [$o, 'royaltyStatement'])->whereNumber(['agreement', 'run'])->name('royalty.statement');

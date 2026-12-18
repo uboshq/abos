@@ -32,7 +32,7 @@ final class AgreementController extends Controller implements HasMiddleware
         return [
             new Middleware('can:beauty.franchise.view', only: ['index', 'show']),
             new Middleware('can:beauty.franchise.manage', only: ['create', 'store', 'disclose', 'acknowledge', 'sign', 'end']),
-            new Middleware('can:beauty.franchise.royalty', only: ['run', 'approve']),
+            new Middleware('can:beauty.franchise.royalty', only: ['run', 'approve', 'invoice']),
         ];
     }
 
@@ -171,6 +171,15 @@ final class AgreementController extends Controller implements HasMiddleware
         $this->engine(fn () => $this->settlement->approveRun((int) $run->id, $request->user()?->id));
 
         return $this->back($agreement, 'run_approved');
+    }
+
+    /** অনুমোদিত মাসের রয়্যালটি দুই কোম্পানির খাতায় চালান ([[SettlementEngine::invoiceRun()]]) */
+    public function invoice(Request $request, FranchiseAgreement $agreement, RoyaltyRun $run): RedirectResponse
+    {
+        abort_unless((int) $run->agreement_id === (int) $agreement->id, 404);
+        $this->engine(fn () => $this->settlement->invoiceRun((int) $run->id, $request->user()?->id));
+
+        return $this->back($agreement, 'run_invoiced');
     }
 
     /** নিষ্পত্তি ইঞ্জিনের "না" — কারণের কোড বিউটির ভাষায় */
