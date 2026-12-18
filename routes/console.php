@@ -200,6 +200,10 @@ Schedule::command('service:skills-expiring')
     ->onOneServer()
     ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৬৮ — দক্ষতার সনদ শেষ হচ্ছে ([[ServiceSkillsExpiring]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 
+Schedule::command('service:equipment-warranty')
+    ->dailyAt('10:10')
+    ->onOneServer()
+    ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৯৮ — ওয়ারেন্টি শেষের আগে মালিককে SMS ([[ServiceEquipmentWarranty]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 Schedule::command('service:equipment-remind')
     ->dailyAt('10:00')
     ->onOneServer()

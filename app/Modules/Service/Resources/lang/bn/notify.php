@@ -33,4 +33,5 @@ return [
     'equipment_remind_sms' => ':company: আপনার :equipment-এর সার্ভিসের দিন :date। সময় ঠিক করতে আমাদের ফোন করুন।', // ⭐ ফাঁক ২৭৩
     'day_handover' => ':date তারিখের :nটি ভিজিট এখন আপনার হাতে',
     'day_plan_title' => 'আজ আপনার :nটি ভিজিট, প্রথমটা :time-এ',
+    'equipment_warranty_sms' => ':company: আপনার :equipment-এর ওয়ারেন্টি :date-এ শেষ। নিশ্চিন্ত সার্ভিসের চুক্তির জন্য আমাদের ফোন করুন।',
 ];

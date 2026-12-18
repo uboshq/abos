@@ -20,11 +20,11 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for'];
 
     protected function casts(): array
     {
-        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'warranty_until' => 'date', 'interval_reading' => 'decimal:2', 'retired_on' => 'date', 'reminded_for' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
+        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'warranty_until' => 'date', 'interval_reading' => 'decimal:2', 'retired_on' => 'date', 'reminded_for' => 'date', 'warranty_told_for' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
     }
 
     /** ⭐ ফাঁক ২৪৩ — এই যন্ত্রের কাজ (সব শাখার — যন্ত্র কোম্পানির) */

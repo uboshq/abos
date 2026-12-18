@@ -33,4 +33,5 @@ return [
     'equipment_remind_sms' => ':company: your :equipment is due for service on :date. Call us to book a time.',
     'day_handover' => ':n visits on :date are now yours',
     'day_plan_title' => ':n visits today, the first at :time',
+    'equipment_warranty_sms' => ':company: the warranty on your :equipment ends on :date. Call us about a service contract.',
 ];
