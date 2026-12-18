@@ -28,6 +28,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class OpensTheShopDoor
 {
+    /**
+     * ⭐ গ্যাপ ৩৮ — "কেবল নিজের ক্রেতা" দোকানেও লগইন ছাড়া খোলে: লগইনের তিন পাতা আর মনে-করানো বন্ধের লিংক।
+     * ⓘ পেমেন্ট লিংক ({token}, অর্ডার মিলেছে) নিজেই ক্রেতার চাবি — তাই সেটাও খোলে।
+     */
+    public const OPEN_TO_GUESTS = ['commerce.account.login', 'commerce.account.code', 'commerce.account.enter', 'commerce.cart.stop'];
+
     public function __construct(
         private readonly ModuleRegistry $modules,
         private readonly MenuSwitches $switches,
@@ -65,6 +71,22 @@ final class OpensTheShopDoor
 
         $request->attributes->set('commerce_shop', $shop);
         $request->attributes->set('commerce_order', $order);
+
+        // ⭐ গ্যাপ ৩৮ — কেবল নিজের ক্রেতার দোকান (Shopify Plus B2B, Magento "catalog access"): দাম, তালিকা, ফিড কিছুই অতিথিকে নয়;
+        //    ⓘ কোড যায় কেবল দোকানের চেনা ফোনে ([[WebBuyers::known()]]) — তাই নতুন কেউ নিজে ঢুকতে পারেন না।
+        //    ⓘ কেবল এই ওয়েব পথগুলো (নাম commerce.…); হেডলেস API দোকানের নিজের চাবিতে, তার লগইন তার নিজের
+        $name = (string) $request->route()?->getName();
+        if ((bool) $shop->buyers_only && $order === null && str_starts_with($name, 'commerce.') && ! in_array($name, self::OPEN_TO_GUESTS, true)
+            && app(\App\Modules\Commerce\Services\BuyerLogins::class)->current($request, $shop) === null) {
+            if (! $request->isMethod('GET')) {
+                abort(403);
+            }
+
+            $response = redirect()->route('commerce.account.login', $shop->public_id);
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+            return $response;
+        }
 
         $response = $next($request);
 

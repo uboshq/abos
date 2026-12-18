@@ -54,7 +54,7 @@
                 </div>
 
                 <div class="mt-3 flex flex-wrap gap-6">
-                    @foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'ads_consent'] as $flag)
+                    @foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'buyers_only', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'ads_consent'] as $flag)
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="{{ $flag }}" value="0">
                             <input type="checkbox" name="{{ $flag }}" value="1" class="size-4" @checked(old($flag, $shop->{$flag}))>

@@ -9,7 +9,7 @@ use App\Modules\Commerce\Models\Storefront;
 /**
  * ⭐ গ্যাপ ২৫ — দোকানপ্রতি robots.txt।
  *
- * ⛔ খোলা (LIVE) নয় বা "সার্চে নয়" চালু — কেবল `Disallow: /`, দোকানের লেখা যা-ই থাকুক।
+ * ⛔ খোলা (LIVE) নয়, "সার্চে নয়" চালু, বা কেবল নিজের ক্রেতার দোকান (গ্যাপ ৩৮) — কেবল `Disallow: /`, দোকানের লেখা যা-ই থাকুক।
  * ⓘ দোকানের লেখা খালি হলে নিরাপদ ডিফল্ট: দোকান খোলা, কিন্তু ক্রেতার খাতা, লগইন, তুলনা আর পেমেন্ট লিংক নয়; শেষে sitemap।
  * ⛔ দোকানের লেখা থেকে কেবল চেনা নির্দেশ (User-agent, Allow, Disallow, Crawl-delay, Sitemap) — অন্য লাইন বাদ, মোট ৫০ লাইন।
  */
@@ -19,7 +19,7 @@ final class ShopRobots
 
     public static function text(Storefront $shop, string $sitemap): string
     {
-        if ($shop->status !== StorefrontStatus::LIVE || (bool) $shop->noindex) {
+        if ($shop->status !== StorefrontStatus::LIVE || (bool) $shop->noindex || (bool) $shop->buyers_only) {
             return "User-agent: *\nDisallow: /\n";
         }
 
