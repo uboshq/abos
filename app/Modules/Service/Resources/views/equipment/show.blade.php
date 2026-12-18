@@ -54,6 +54,11 @@
     {{-- ⭐ ফাঁক ২৬১ — মিটারের রিডিং --}}
     <section data-boxed data-equipment-readings class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('service::field.readings') }} @if ($equipment->meter_unit)({{ $equipment->meter_unit }})@endif</h2>
+        {{-- ⭐ ফাঁক ২৬৩ — মিটার ধরে বাকি --}}
+        @if (($left = $equipment->meterLeft()) !== null)
+            <p class="mb-2" data-meter-left="{{ $left }}">{{ __('service::field.equipment_interval_reading') }}: {{ $equipment->interval_reading }} ·
+                @if (bccomp($left, '0', 2) <= 0)<x-ui.badge tone="danger">{{ __('service::field.meter_due') }}</x-ui.badge>@else {{ __('service::field.meter_left', ['n' => $left]) }}@endif</p>
+        @endif
         @can('service.field.manage')
             <form method="POST" action="{{ route('service.equipment.reading', ['equipment' => $equipment->id]) }}" data-reading-form class="mb-3 flex flex-wrap items-end gap-2">
                 @csrf

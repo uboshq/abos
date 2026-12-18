@@ -1415,4 +1415,8 @@ return [
     'equipment_service_by' => 'By',
     'equipment_service_note' => 'Work done',
     'equipment_service_late' => 'Late',
+    // gap 263
+    'equipment_interval_reading' => 'Service every (reading)',
+    'meter_due' => 'Service due by meter',
+    'meter_left' => ':n left before service',
 ];

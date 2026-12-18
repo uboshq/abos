@@ -20,11 +20,11 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading'];
 
     protected function casts(): array
     {
-        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'warranty_until' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
+        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'warranty_until' => 'date', 'interval_reading' => 'decimal:2', 'is_active' => 'boolean', 'interval_months' => 'integer'];
     }
 
     /** ⭐ ফাঁক ২৪৩ — এই যন্ত্রের কাজ (সব শাখার — যন্ত্র কোম্পানির) */
@@ -37,6 +37,25 @@ class Equipment extends Model
     public static function nextFrom(?Carbon $base, ?int $months): ?Carbon
     {
         return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
+    }
+
+    /**
+     * ⭐ ফাঁক ২৬৩ — মিটার ধরে আর কত বাকি: শেষ রিডিং − শেষ সার্ভিসের রিডিং (না থাকলে প্রথম রিডিং) বনাম ব্যবধান, bcmath-এ।
+     *   null = মিটারের ব্যবধান নেই বা রিডিং নেই; ঋণাত্মক বা শূন্য = বাকি পড়েছে।
+     */
+    public function meterLeft(): ?string
+    {
+        if ($this->interval_reading === null || bccomp((string) $this->interval_reading, '0', 2) <= 0) {
+            return null;
+        }
+        $last = EquipmentReading::query()->where('equipment_id', $this->id)->orderByDesc('reading')->value('reading');
+        if ($last === null) {
+            return null;
+        }
+        $base = EquipmentService::query()->where('equipment_id', $this->id)->whereNotNull('reading')->orderByDesc('done_on')->orderByDesc('id')->value('reading')
+            ?? EquipmentReading::query()->where('equipment_id', $this->id)->orderBy('reading')->value('reading');
+
+        return bcsub((string) $this->interval_reading, bcsub((string) $last, (string) $base, 2), 2);
     }
 
     /** ⭐ ফাঁক ২৬২ — সার্ভিসের খাতা, নতুন আগে */

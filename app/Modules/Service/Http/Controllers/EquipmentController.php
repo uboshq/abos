@@ -60,6 +60,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'installed_on' => ['nullable', 'date', 'before_or_equal:today'],
             'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
             'warranty_until' => ['nullable', 'date'], // ⭐ ফাঁক ২৫০
+            'interval_reading' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'], // ⭐ ফাঁক ২৬৩
             'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))], // ⭐ ফাঁক ২৫১
             'note' => ['nullable', 'string', 'max:300'],
         ]);

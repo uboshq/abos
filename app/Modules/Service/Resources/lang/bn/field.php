@@ -1433,4 +1433,8 @@ return [
     'equipment_service_by' => 'কে',
     'equipment_service_note' => 'কী করা হলো',
     'equipment_service_late' => 'দেরিতে',
+    // ⭐ ফাঁক ২৬৩
+    'equipment_interval_reading' => 'কত রিডিং পরপর সার্ভিস',
+    'meter_due' => 'মিটারে সার্ভিস বাকি',
+    'meter_left' => 'সার্ভিসের আগে আর :n',
 ];
