@@ -65,6 +65,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryRouteIsGuardedTest::ANY_SIGNED_IN_USER',
         'EveryRouteIsGuardedTest::CUSTOMER_PORTAL',
         // ⭐ ১৯ ডিসেম্বর ২০২৬ (CO-র "ক-১"): নিজের চাবি মেলানো দরজা, দরজাপ্রতি এক সারি — OPEN_TO_THE_WORLD থেকে api.open.* ৪ আর api.scim.* ৭ উঠে এখানে ১ (−১০)
+        //   টোকেন-লিংকের দরজা (CO-র "খ"): এখানে ১ সারি (TokenDoor); মডিউলের রুটগুলো যার যার শাখায় OPEN_TO_THE_WORLD থেকে উঠবে
         'EveryRouteIsGuardedTest::DOORS_THAT_CHECK_THEIR_OWN_KEY',
         'EveryRouteIsGuardedTest::GUARDED_INSIDE_THE_METHOD',
         'EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD',
