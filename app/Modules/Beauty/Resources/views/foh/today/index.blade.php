@@ -7,6 +7,10 @@
 
     @error('state') <p class="mb-3 text-sm text-(--color-danger)" data-today-error>{{ $message }}</p> @enderror
     @error('reason') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+    @error('amount') <p class="mb-3 text-sm text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
+    @if (session('beauty_pay_link'))
+        <p class="mb-3 text-sm text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>
+    @endif
 
     <section data-boxed data-today-bookings class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.today.bookings') }} <x-ui.badge>{{ $bookings->count() }}</x-ui.badge></h2>
@@ -33,6 +37,9 @@
                             @can('beauty.checkout')
                                 <x-ui.button :href="route('beauty.checkout.booking', $a->id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>
                             @endcan
+                        @endif
+                        @if (in_array($a->state, ['requested', 'confirmed', 'arrived', 'in_service'], true))
+                            @include('beauty::foh._pay-link', ['appointment' => $a, 'purpose' => in_array($a->state, ['requested', 'confirmed'], true) ? 'deposit' : 'balance'])
                         @endif
                         @if (in_array($a->state, ['confirmed', 'requested', 'arrived'], true))
                             <form method="POST" action="{{ route('beauty.today.move', $a->id) }}" class="flex items-end gap-1">
