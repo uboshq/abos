@@ -376,6 +376,11 @@ class JobCard extends Model implements Drillable
             'preapproved_limit' => 'decimal:4',
             'diagnosis_fee' => 'decimal:4',
             'quote_total' => 'decimal:4',
+            // ⓘ sv24a — টাকার ঘর string-এ ফেরে (MoneyIsNeverAFloat)
+            'ber_value' => 'decimal:4',
+            'parts_issue_cost' => 'decimal:4',
+            'stocked_cost' => 'decimal:4',
+            'storage_rate' => 'decimal:4',
             'stage_since' => 'datetime',
             'consent_at' => 'datetime',
             'work_started_at' => 'datetime',

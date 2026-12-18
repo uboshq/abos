@@ -34,7 +34,8 @@ final class ThePriceListComesFromAFileTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         app(\App\Core\Services\SettingsService::class)->set('service.enabled', true); // ⓘ sv23: মডিউল নিজে থেকে বন্ধ — পর্দা ৪০৪ দিত
-        $this->owner = User::query()->where('current_company_id', $company->id)->get()->first(fn (User $u) => $u->can('create', PriceItem::class)) ?? $this->markTestSkipped('demo has no price manager');
+        // ⓘ sv24a: setUp-এ এড়িয়ে যাওয়া নয় — ডেমোর মালিক সব চাবি রাখেন
+        $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
     }
 
     private function upload(string $body): \Illuminate\Testing\TestResponse
