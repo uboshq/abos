@@ -165,6 +165,8 @@ final class NotificationKinds
             'crm.report_ready' => 'core.notify.kind.report_ready',
             // ⭐ বিউটি B4 — ভিজিটের পরে কম তারা, মতামত দেখার চাবিওয়ালা ম্যানেজারের কাছে
             'beauty.bad_review' => 'core.notify.kind.bad_review',
+            // ⭐ বিউটি — অতিথি শাখার ট্যাবলেটে নিজে চেক-ইন করলেন, বা ট্যাবলেট থেকে ওয়াক-ইন টোকেন নিলেন ([[\App\Core\Engines\Kiosk\KioskEngine]])
+            'beauty.arrived' => 'core.notify.kind.beauty_arrived',
         ];
     }
 
