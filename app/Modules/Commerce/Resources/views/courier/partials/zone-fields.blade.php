@@ -13,4 +13,10 @@
     <textarea name="rates" rows="2" maxlength="1000" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-sm" placeholder="1000=80">{{ $zone?->ratesText() }}</textarea>
     <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::zone_rates.hint') }}</span>
 </label>
+{{-- ⭐ গ্যাপ ৬৬ — ওজন ধরে চার্জের ধাপ; প্রতি লাইনে "গ্রাম=চার্জ" --}}
+<label class="block text-sm sm:col-span-3 lg:col-span-2" data-zone-weight-rates>
+    <span>{{ __('commerce::zone_rates.weight_field') }}</span>
+    <textarea name="weight_rates" rows="2" maxlength="1000" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-sm" placeholder="2000=100">{{ $zone?->ratesText(\App\Modules\Commerce\Models\ZoneRate::WEIGHT) }}</textarea>
+    <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::zone_rates.weight_hint') }}</span>
+</label>
 <label class="flex items-end gap-2 text-sm"><input type="checkbox" name="is_active" value="1" class="size-4" @checked($zone?->is_active ?? true)> {{ __('commerce::payment.on') }}</label>

@@ -171,7 +171,15 @@ final class OnlineOrders
         //    পণ্যের দাম (ভ্যাটসহ, ছাড়ের আগে — অর্ডার বসার মুহূর্তে কোনো ছাড় বসে না) অন্তত নিয়মের অঙ্ক হলে জোনের চার্জ 0;
         //    ⓘ প্রতিটা অর্ডারে আলাদা সই নয় — নিয়মটাই সই হওয়া; অর্ডারে নিয়ম আর ছাড়া চার্জ লেখা থাকে, অডিটে ওঠে
         // ⭐ গ্যাপ ৫৬ — মালের অঙ্ক ধরে জোনের চার্জের ধাপ
-        $charge = $zone !== null ? $zone->chargeFor($goods) : '0';
+        // ⭐ গ্যাপ ৬৬ — কার্টের ওজন (সব পণ্যের ওজন জানা থাকলে), ওজনের ধাপের জন্য
+        $grams = 0;
+
+        foreach ($lines as $productId => $qty) {
+            $w = $products->get($productId)?->weight_grams;
+            $grams = $w === null || $grams === null ? null : $grams + (int) ceil((float) $w * (float) $qty);
+        }
+
+        $charge = $zone !== null ? $zone->chargeFor($goods, $grams) : '0';
         $freeRule = $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp($charge, '0', 4) > 0 ? app(FreeDelivery::class)->active($shop) : null;
         $freeRule = $freeRule !== null && bccomp($goods, (string) $freeRule->min_goods, 4) >= 0 ? $freeRule : null;
         $waived = $freeRule !== null ? $charge : '0';

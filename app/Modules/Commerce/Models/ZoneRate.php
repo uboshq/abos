@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ গ্যাপ ৫৬ — জোনের চার্জের একটা ধাপ: মাল goods_from বা বেশি হলে চার্জ ([[DeliveryZone::chargeFor()]])।
  *
  * @property int $zone_id
- * @property string $goods_from
+ * @property string $basis goods | weight (গ্যাপ ৬৬)
+ * @property string $goods_from ধাপের শুরু — মালের অঙ্ক, বা ওজনে গ্রাম
  * @property string $charge
  */
 class ZoneRate extends Model
@@ -26,9 +27,14 @@ class ZoneRate extends Model
     /** ⓘ জোনপিছু বড়জোর এত ধাপ */
     public const MAX_PER_ZONE = 10;
 
+    /** ⭐ গ্যাপ ৬৬ — ধাপের ভিত্তি: মালের অঙ্ক বা ওজন (গ্রাম) */
+    public const GOODS = 'goods';
+
+    public const WEIGHT = 'weight';
+
     protected $table = 'commerce_zone_rates';
 
-    protected $fillable = ['company_id', 'zone_id', 'goods_from', 'charge'];
+    protected $fillable = ['company_id', 'zone_id', 'basis', 'goods_from', 'charge'];
 
     protected function casts(): array
     {

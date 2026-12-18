@@ -85,4 +85,56 @@ final class AZoneChargesByTheGoodsAmountTest extends TestCase
         auth()->logout();
         $this->assertSame('60', $charge('01719560004', '4'));
     }
+
+    /** ⭐ গ্যাপ ৬৬ — ওজনের ধাপ: সব পণ্যের ওজন জানা থাকলে দুই ধাপের বড়টা; ওজন না জানা থাকলে কেবল অঙ্কের ধাপ; পণ্যের ফর্মে ওজন */
+    public function test_the_charge_also_steps_by_weight_when_every_product_has_one(): void
+    {
+        $this->seed(DemoSeeder::class);
+        Queue::fake();
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
+        CompanyContext::set($company->id, $branch->id);
+        app(SettingsService::class)->set('commerce.enabled', true);
+        app(SettingsService::class)->set('sales.reserve_on_order', false);
+
+        $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
+        $list = PriceList::query()->create(['code' => 'TWEBZW', 'name_en' => 'Web', 'is_active' => true]);
+        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
+        $shop = Storefront::query()->create(['code' => 'WEBZW', 'name_en' => 'Web Weight', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
+        StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
+        $zone = DeliveryZone::query()->create(['name' => 'Mymensingh city', 'areas' => 'Mymensingh', 'charge' => '60', 'days' => 2, 'is_active' => true]);
+
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->get(route('inventory.product.edit', $tea))->assertOk()->assertSee('name="weight_grams"', false);
+        $form = ['name' => 'Mymensingh city', 'areas' => 'Mymensingh', 'charge' => '60', 'days' => '2', 'is_active' => '1'];
+        $this->put(route('commerce.zone.update', $zone), $form + ['weight_rates' => '1000=50'])->assertSessionHasErrors('weight_rates');
+        $this->put(route('commerce.zone.update', $zone), $form + ['rates' => '600=70', 'weight_rates' => "1000=90
+3000=150"])->assertSessionHasNoErrors();
+        $this->assertSame("1000=90\n3000=150", $zone->fresh()->ratesText(ZoneRate::WEIGHT));
+        auth()->logout();
+
+        $fresh = $zone->fresh();
+        $this->assertSame('60.0000', $fresh->chargeFor('170', 250));
+        $this->assertSame('90.0000', $fresh->chargeFor('170', 1000));
+        $this->assertSame('70.0000', $fresh->chargeFor('700', null), 'weight not known: goods steps only');
+        $this->assertSame('150.0000', $fresh->chargeFor('700', 3500), 'the higher of the two');
+
+        $charge = function (string $phone, string $qty) use ($shop, $tea): string {
+            $this->post(route('commerce.storefront.checkout', $shop->public_id), ['name' => 'Weight Buyer', 'phone' => $phone,
+                'fulfilment' => 'delivery', 'ship_address' => 'House 1', 'ship_area' => 'Mymensingh', 'pay_mode' => 'cod', 'qty' => [$tea->id => $qty]])
+                ->assertSessionHasNoErrors();
+
+            return rtrim(rtrim((string) OnlineOrder::query()->latest('id')->value('delivery_charge'), '0'), '.');
+        };
+
+        // ⓘ ওজন না জানা — 4 x 170 = 680 মাল → অঙ্কের ধাপ 70
+        $this->assertSame('70', $charge('01719660001', '4'));
+
+        // ⓘ ওজন 300g: 4টা = 1200g → ওজনের ধাপ 90 (অঙ্কের 70-এর চেয়ে বড়)
+        $tea->forceFill(['weight_grams' => 300])->save();
+        $this->assertSame('90', $charge('01719660002', '4'));
+        $this->assertSame('60', $charge('01719660003', '1'));
+    }
 }

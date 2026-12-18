@@ -60,6 +60,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'barcode', 'primary_image_id',
+        // ⭐ কমার্স গ্যাপ ৬৬ — ওজন (গ্রাম), ডেলিভারির ওজনের ধাপে
+        'weight_grams',
         // ⭐ ওষুধের তথ্য — জেনেরিক, শক্তি, MRP, নিয়ন্ত্রিত, পাতার মাপ (18 Dec 2026; ফার্মেসি কাউন্টার)
         'generic_name', 'strength', 'mrp', 'rx_required', 'pack_size',
         // ⭐ রঙের ভ্যারিয়েন্ট — কোন মডেলের রং, রঙের নাম, ফিতার রং (12 Dec 2026; [[ProductVariants]])
@@ -152,6 +154,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
     {
         return [
             'purchase_price' => 'decimal:4',
+            'weight_grams' => 'integer',
             'sale_price' => 'decimal:4',
             'mrp' => 'decimal:4',
             'old_mrp' => 'decimal:4',

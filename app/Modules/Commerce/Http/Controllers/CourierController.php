@@ -102,10 +102,13 @@ final class CourierController extends Controller implements HasMiddleware
             'is_active' => ['nullable', 'boolean'],
             // ⭐ গ্যাপ ৫৬ — প্রতি লাইনে "মাল=চার্জ"
             'rates' => ['nullable', 'string', 'max:1000'],
+            // ⭐ গ্যাপ ৬৬ — প্রতি লাইনে "গ্রাম=চার্জ"
+            'weight_rates' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $rates = $this->parseRates((string) ($data['rates'] ?? ''), (string) $data['charge']);
-        unset($data['rates']);
+        $rates = [ZoneRate::GOODS => $this->parseRates((string) ($data['rates'] ?? ''), (string) $data['charge'], 'rates'),
+            ZoneRate::WEIGHT => $this->parseRates((string) ($data['weight_rates'] ?? ''), (string) $data['charge'], 'weight_rates')];
+        unset($data['rates'], $data['weight_rates']);
         $values = ['is_active' => $request->boolean('is_active')] + $data;
 
         DB::transaction(function () use ($zone, $values, $rates): void {
@@ -118,12 +121,14 @@ final class CourierController extends Controller implements HasMiddleware
             // ⓘ ধাপ মুছে নতুন করে নয় — বদলানোগুলো বদল, বাদগুলো মোছা (প্রতিটা অডিটে)
             $keep = [];
 
-            foreach ($rates as $from => $charge) {
-                $row = ZoneRate::query()->where('zone_id', $zone->id)->where('goods_from', $from)->first()
-                    ?? new ZoneRate(['company_id' => $zone->company_id, 'zone_id' => $zone->id, 'goods_from' => $from]);
-                $row->charge = $charge;
-                $row->save();
-                $keep[] = $row->id;
+            foreach ($rates as $basis => $steps) {
+                foreach ($steps as $from => $charge) {
+                    $row = ZoneRate::query()->where('zone_id', $zone->id)->where('basis', $basis)->where('goods_from', $from)->first()
+                        ?? new ZoneRate(['company_id' => $zone->company_id, 'zone_id' => $zone->id, 'basis' => $basis, 'goods_from' => $from]);
+                    $row->charge = $charge;
+                    $row->save();
+                    $keep[] = $row->id;
+                }
             }
 
             ZoneRate::query()->where('zone_id', $zone->id)->whereNotIn('id', $keep)->get()->each->delete();
@@ -137,10 +142,10 @@ final class CourierController extends Controller implements HasMiddleware
      *
      * @return array<string, string> goods_from => charge
      */
-    private function parseRates(string $text, string $base): array
+    private function parseRates(string $text, string $base, string $field = 'rates'): array
     {
         $out = [];
-        $refuse = fn (string $key, array $with = []) => ValidationException::withMessages(['rates' => __('commerce::zone_rates.refuse.'.$key, $with)]);
+        $refuse = fn (string $key, array $with = []) => ValidationException::withMessages([$field => __('commerce::zone_rates.refuse.'.$key, $with)]);
 
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $line = trim($line);

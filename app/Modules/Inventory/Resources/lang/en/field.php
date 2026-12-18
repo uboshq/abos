@@ -21,6 +21,7 @@ return [
     'name_en' => 'Name (English)',
     'name_bn' => 'Name (Bangla)',
     'barcode' => 'Barcode',
+    'weight_grams' => 'Weight (grams)',
     'brand' => 'Brand',
     'category' => 'Category',
     'unit' => 'Unit',

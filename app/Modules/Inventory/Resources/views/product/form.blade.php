@@ -61,6 +61,10 @@
                             :value="old('barcode', $product->barcode)"
                             :hint="__('inventory::message.barcode_hint')" />
 
+                {{-- ⭐ কমার্স গ্যাপ ৬৬ — ওজন (গ্রাম); অনলাইনে ডেলিভারির ওজনের ধাপে লাগে --}}
+                <x-ui.field name="weight_grams" type="number" min="1" max="1000000" step="1" inputmode="numeric" :label="__('inventory::field.weight_grams')"
+                            :value="old('weight_grams', $product->weight_grams)" :hint="__('inventory::message.weight_hint')" />
+
                 {{--
                     ব্র্যান্ড ও শ্রেণি — বাছাই, টাইপ করা নয়।
 
