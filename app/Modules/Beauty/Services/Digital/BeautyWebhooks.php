@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Services\Digital;
 
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Platform\Models\CompanyWebhook;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\WebOrder;
 use App\Providers\CompanyHooks;
@@ -31,20 +32,26 @@ final class BeautyWebhooks
 
     public static function created(Appointment $appointment): void
     {
-        CompanyHooks::fire((int) $appointment->company_id, 'beauty.booking.created', self::booking($appointment));
+        if (self::heard((int) $appointment->company_id, 'beauty.booking.created')) {
+            CompanyHooks::fire((int) $appointment->company_id, 'beauty.booking.created', self::booking($appointment));
+        }
     }
 
     public static function moved(Appointment $appointment): void
     {
         $event = self::STEPS[(string) $appointment->state] ?? null;
 
-        if ($event !== null) {
+        if ($event !== null && self::heard((int) $appointment->company_id, $event)) {
             CompanyHooks::fire((int) $appointment->company_id, $event, self::booking($appointment));
         }
     }
 
     public static function orderPaid(WebOrder $order): void
     {
+        if (! self::heard((int) $order->company_id, 'beauty.web_order.paid')) {
+            return;
+        }
+
         CompanyHooks::fire((int) $order->company_id, 'beauty.web_order.paid', [
             'id' => $order->public_id,
             'kind' => $order->kind,
@@ -56,6 +63,19 @@ final class BeautyWebhooks
             'customer' => DB::table('customers')->where('company_id', $order->company_id)->where('id', $order->customer_id)->value('code'),
             'paid_at' => $order->paid_at?->toIso8601String(),
         ]);
+    }
+
+    /** Does any active hook of the company listen for this event - one cheap read, so a company without hooks pays nothing more */
+    private static function heard(int $companyId, string $event): bool
+    {
+        try {
+            return CompanyWebhook::query()->where('company_id', $companyId)->where('is_active', true)->get(['id', 'events'])
+                ->contains(fn (CompanyWebhook $h) => in_array($event, (array) $h->events, true));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     /** @return array<string, mixed> */

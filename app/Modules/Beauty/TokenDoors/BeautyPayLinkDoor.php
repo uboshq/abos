@@ -31,7 +31,7 @@ final class BeautyPayLinkDoor implements OpensByToken
 
     public function reason(): string
     {
-        return 'Beauty booking pay link (deposit or balance) - shows only that booking\'s lines and the amount (ours), starts a try at the company gateway';
+        return 'Beauty pay link (a booking\'s deposit or balance, or a web order) - shows only that booking\'s lines or that order, and the amount (ours), starts a try at the company gateway';
     }
 
     public function open(string $token): ?TokenDoorKey
