@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet', 'servicesCsv']),
             new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'areaTechnician', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
@@ -474,5 +474,31 @@ final class EquipmentController extends Controller implements HasMiddleware
         }
 
         return back()->with('saved', __('service::message.equipment_saved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩২০ — সার্ভিসের খাতা CSV-তে (অডিট, চুক্তির প্রমাণ): সময়ের মধ্যে করা প্রতিটা যন্ত্র-সার্ভিস — দিন, যন্ত্র, গ্রাহক, এলাকা,
+     *   কবে বাকি ছিল, সময়মতো কি না, রিডিং, টীকা, কে করল। Excel-এর বাংলার জন্য BOM, সূত্র-ঢোকানো আটকাতে ' আগে।
+     */
+    public function servicesCsv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        [$from, $to] = \App\Modules\Service\Http\Controllers\KpiController::span($request);
+        $query = \App\Modules\Service\Models\EquipmentService::query()->with(['equipment', 'doer'])
+            ->whereBetween('done_on', [$from->toDateString(), $to->toDateString()])->orderBy('done_on')->orderBy('id');
+        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
+        $safe = fn (mixed $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($query, $safe): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.service_log_csv.'.$k), ['done_on', 'tag', 'equipment', 'customer', 'area', 'was_due_on', 'on_time', 'reading', 'note', 'done_by']));
+            foreach ($query->lazy(500) as $sv) {
+                $e = $sv->equipment;
+                $on = $sv->onTime();
+                fputcsv($out, array_map($safe, [$sv->done_on?->format('Y-m-d'), $e?->tagNo(), trim(($e->name ?? '').' '.($e->brand ?? '').' '.($e->model ?? '')), $e?->customer_name,
+                    $e?->area, $sv->was_due_on?->format('Y-m-d'), $on === null ? '' : ($on ? '1' : '0'), $sv->reading, $sv->note, $sv->doer?->name]));
+            }
+            fclose($out);
+        }, 'equipment-services-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }
