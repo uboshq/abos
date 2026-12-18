@@ -17,6 +17,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /** ⭐ CRM তৃতীয় ফাঁক ১১ — গ্রাহক বা লিডের একজন মানুষ ([[Contacts]]) */
 class Contact extends Model
 {
+    /** ⭐ চতুর্থ ফাঁক ২৮ — প্রভাব আর পক্ষ */
+    public const INFLUENCE = ['high', 'medium', 'low'];
+
+    public const ATTITUDE = ['supporter', 'neutral', 'opponent'];
+
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
@@ -25,11 +30,11 @@ class Contact extends Model
 
     protected $table = 'crm_contacts';
 
-    protected $fillable = ['company_id', 'branch_id', 'customer_id', 'lead_id', 'name', 'job_title', 'phone', 'email', 'is_primary', 'notes', 'created_by'];
+    protected $fillable = ['company_id', 'branch_id', 'customer_id', 'lead_id', 'name', 'job_title', 'reports_to_id', 'influence', 'attitude', 'phone', 'email', 'is_primary', 'notes', 'created_by'];
 
     protected function casts(): array
     {
-        return ['is_primary' => 'boolean'];
+        return ['is_primary' => 'boolean', 'reports_to_id' => 'integer'];
     }
 
     public function customer(): BelongsTo
