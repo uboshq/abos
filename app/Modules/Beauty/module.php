@@ -71,7 +71,6 @@ return [
 
     'permissions' => [
         'beauty.view',
-        'beauty.dashboard',
         'beauty.service.view',
         'beauty.service.manage',
         'beauty.price.manage',
@@ -87,15 +86,10 @@ return [
         'beauty.appointment.override',
         'beauty.queue.manage',
         'beauty.checkout',
-        'beauty.tip.view',
         'beauty.membership.view',
         'beauty.membership.sell',
-        'beauty.membership.freeze',
-        'beauty.membership.cancel',
         'beauty.package.view',
         'beauty.package.sell',
-        'beauty.package.transfer',
-        'beauty.package.refund',
         // ⭐ CRM — দুটো প্রোফাইল এক করা আর পরিবারের অ্যাকাউন্ট ([[CustomerProfiles]])
         'beauty.customer.merge',
         'beauty.customer.family',
@@ -119,9 +113,9 @@ return [
     'role_templates' => [
         'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
-        'Beauty Manager' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.tip.view', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.membership.freeze', 'beauty.membership.cancel', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.transfer', 'beauty.package.refund', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
-        'Franchise Admin' => ['beauty.view', 'beauty.dashboard', 'beauty.report.view', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
-        'Beauty Auditor' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.tip.view'],
+        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
+        'Franchise Admin' => ['beauty.view', 'beauty.report.view', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
+        'Beauty Auditor' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view'],
     ],
 
     'menu' => $menu,

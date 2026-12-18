@@ -31,6 +31,9 @@ use Illuminate\View\View;
  */
 class NewBookingController extends Controller implements HasMiddleware
 {
+    /** ⓘ ফর্ম খোলা থেকে জমা পর্যন্ত কয়েক মিনিট পেরোতে পারে — এর বেশি পেছনে হলে তবে নিয়মের বাইরে */
+    private const PAST_GRACE_MIN = 15;
+
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly BookingEngine $engine,
@@ -91,6 +94,10 @@ class NewBookingController extends Controller implements HasMiddleware
             'notes' => ['nullable', 'string', 'max:1000'],
             'form_key' => ['required', 'string', 'max:80'],
         ]);
+
+        // ⭐ পেছনের সময়ে বুকিং (কাগজের খাতা থেকে তোলা) নিয়মের বাইরে — কেবল beauty.appointment.override-এ (CO, ১৯ ডিসেম্বর ২০২৬)
+        abort_if(CarbonImmutable::parse($data['starts_at'])->lt(CarbonImmutable::now()->subMinutes(self::PAST_GRACE_MIN))
+            && ! $request->user()->can('beauty.appointment.override'), 403);
 
         $companyId = (int) CompanyContext::id();
         $branchId = (int) CompanyContext::branchId();
