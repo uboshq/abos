@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class BookNowLinks
 {
-    public const SOURCES = ['facebook', 'instagram', 'google', 'whatsapp', 'qr', 'widget', 'site'];
+    public const SOURCES = ['facebook', 'instagram', 'google', 'whatsapp', 'qr', 'widget', 'site', 'pwa'];
 
     public const SESSION_SOURCE = 'beauty.web_src';
 
