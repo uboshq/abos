@@ -154,5 +154,9 @@ return [
         'hint' => 'Only your own clients and your own tips. Shop income is not shown here.',
         'empty' => 'No bookings for you today',
         'tips' => 'My tips today',
+        'not_linked' => 'Your login is not linked to a professional. Link this user on the professional to see your own day here.',
+        'month' => 'This month so far',
+        'commission' => 'My commission',
+        'pool_tips' => 'My share of the tip pool',
     ],
 ];

@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'new_booking' => 'নতুন বুকিং',
     'calendar' => 'ক্যালেন্ডার',
+    'today' => 'আজকের দিন',
+    'my_day' => 'আমার দিন',
     'queue' => 'ওয়াক-ইন লাইন',
     'consent' => 'সম্মতি ফর্ম',
     'services' => 'সেবা-তালিকা',

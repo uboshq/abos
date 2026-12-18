@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Commission\CommissionEngine;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Appointment;
@@ -22,15 +23,19 @@ use Illuminate\View\View;
  * ⭐ কর্মীর ফোন — "আমার দিন" (নমুনা B0 ট্যাব ৮; abos-64)। কর্মী কেবল নিজের বুকিং আর নিজের টিপ দেখেন, দোকানের আয় নয়।
  *
  * ⓘ কর্মী = এই ব্যবহারকারীর সাথে বাঁধা `bw_professionals` সারি; না থাকলে ৪০৩।
- * ⓘ "সেবা শুরু" BookingFlow দিয়ে (সম্মতির বাধাসহ); বিল রিসেপশনে। কমিশন Service Mgt-এর Commission ইঞ্জিন এলে এখানে বসবে।
+ * ⓘ "সেবা শুরু" BookingFlow দিয়ে (সম্মতির বাধাসহ); বিল রিসেপশনে। মাসের কমিশন আর পুলের টিপ Commission ইঞ্জিনের own() থেকে — কেবল নিজের সারি।
  */
 final class MyDayController extends Controller
 {
-    public function __construct(private readonly MenuBuilder $menu) {}
+    public function __construct(private readonly MenuBuilder $menu, private readonly CommissionEngine $commission) {}
 
     public function show(Request $request): View
     {
-        $me = $this->me($request);
+        $me = Professional::query()->where('user_id', $request->user()?->id)->first();
+        if ($me === null) {
+            // মালিক/ম্যানেজারের কাছে মেনু থাকতে পারে, কিন্তু তিনি কর্মী-সারিতে বাঁধা নন — ৪০৩ নয়, কারণ লেখা
+            return view('beauty::foh.my-day', ['menu' => $this->menu->forUser($request->user()), 'me' => null, 'rows' => collect(), 'tips' => '0', 'month' => null]);
+        }
         $today = Carbon::today();
         $lines = AppointmentLine::query()->where('professional_id', $me->id)
             ->whereBetween('starts_at', [$today->copy()->startOfDay(), $today->copy()->endOfDay()])->orderBy('starts_at')->get();
@@ -49,6 +54,7 @@ final class MyDayController extends Controller
             ]),
             'tips' => Money::sumOf(Tip::query()->withoutGlobalScope('user-branch')->where('professional_id', $me->id)
                 ->whereDate('created_at', $today)->get(), fn (Tip $t) => (string) $t->amount),
+            'month' => $this->commission->own((int) $me->id, $today->format('Y-m')),
         ]);
     }
 

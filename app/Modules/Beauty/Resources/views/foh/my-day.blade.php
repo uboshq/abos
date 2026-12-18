@@ -2,8 +2,11 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::foh.my_day.title') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('beauty::foh.my_day.title').' · '.$me->display_name" :subtitle="__('beauty::foh.my_day.hint')" />
+    <x-ui.page-header :title="__('beauty::foh.my_day.title').($me ? ' · '.$me->display_name : '')" :subtitle="__('beauty::foh.my_day.hint')" />
 
+    @if ($me === null)
+        <p data-not-a-professional class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">{{ __('beauty::foh.my_day.not_linked') }}</p>
+    @else
     @error('state') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
 
     <section data-boxed data-my-day class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -29,4 +32,11 @@
     <section data-boxed data-my-tips class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <span>{{ __('beauty::foh.my_day.tips') }}</span> <b class="tabular-nums">৳{{ \App\Core\Support\Money::format($tips) }}</b>
     </section>
+
+    <section data-boxed data-my-commission class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+        <h2 class="mb-2 font-semibold">{{ __('beauty::foh.my_day.month') }}</h2>
+        <p><span>{{ __('beauty::foh.my_day.commission') }}</span> <b class="tabular-nums" data-my-commission-amount>৳{{ \App\Core\Support\Money::format($month['commission']) }}</b></p>
+        <p><span>{{ __('beauty::foh.my_day.pool_tips') }}</span> <b class="tabular-nums" data-my-pool-tips>৳{{ \App\Core\Support\Money::format($month['tips']) }}</b></p>
+    </section>
+    @endif
 </x-layouts.app>

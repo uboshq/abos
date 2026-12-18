@@ -154,6 +154,25 @@ final class CommissionEngine
         });
     }
 
+    /** কমিশনের সব উৎস (টিপ আলাদা) — কর্মীর নিজের হিসাব দেখাতে */
+    public const EARNING_SOURCES = ['service', 'product', 'freelance', 'tier', 'target', 'rebook', 'rent'];
+
+    /**
+     * একজন কর্মীর মাসের এ পর্যন্ত কমিশন আর পুলের টিপ — কেবল তাঁর নিজের সারি (কর্মীর ফোনের "আমার দিন")। দোকানের আয় এখানে নেই।
+     *
+     * @return array{commission: string, tips: string}
+     */
+    public function own(int $professionalId, string $period): array
+    {
+        self::month($period);
+        $commission = '0';
+        foreach (self::EARNING_SOURCES as $source) {
+            $commission = bcadd($commission, $this->store->sums($professionalId, $period, $source)['amount'], self::SCALE);
+        }
+
+        return ['commission' => $commission, 'tips' => $this->store->sums($professionalId, $period, 'tip')['amount']];
+    }
+
     /**
      * বেতনের বাড়তি সারি (HR-এর [[\App\Core\Contracts\PayrollExtras]] এটা ডাকে) — অনুমোদিত কমিশন আর টিপ, আলাদা সারিতে।
      *
