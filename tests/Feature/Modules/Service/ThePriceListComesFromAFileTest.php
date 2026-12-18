@@ -67,6 +67,25 @@ final class ThePriceListComesFromAFileTest extends TestCase
         $this->assertSame($before, PriceItem::query()->count());
     }
 
+    public function test_commission_is_weighed_against_the_labour_price_as_money(): void
+    {
+        $before = PriceItem::query()->count();
+        // ⓘ একই অঙ্ক-সংখ্যা, বড় কমিশন (200 > 150) = আটকায়
+        $this->upload(self::HEAD."phone,ImportBrand,X3,Big cut,,150,,,,200\n");
+        $this->actingAs($this->owner)->get(route('service.price.import'))->assertSee('data-import-row="bad"', false);
+        $this->actingAs($this->owner)->post(route('service.price.import.run'))->assertSessionHasErrors('file');
+        // ⓘ বেশি অঙ্ক-সংখ্যা, বড় কমিশন (50 > 9) = আটকায়
+        $this->upload(self::HEAD."phone,ImportBrand,X3,Bigger cut,,9,,,,50\n");
+        $this->actingAs($this->owner)->get(route('service.price.import'))->assertSee('data-import-row="bad"', false);
+        $this->actingAs($this->owner)->post(route('service.price.import.run'))->assertSessionHasErrors('file');
+        $this->assertSame($before, PriceItem::query()->count());
+        // ⓘ লম্বা লেখা, ছোট কমিশন (5.5 ≤ 10) = মানা হয়
+        $this->upload(self::HEAD."phone,ImportBrand,X3,Small cut,,10,,,,5.5\n");
+        $this->actingAs($this->owner)->get(route('service.price.import'))->assertDontSee('data-import-row="bad"', false);
+        $this->actingAs($this->owner)->post(route('service.price.import.run'))->assertRedirect(route('service.price.index'));
+        $this->assertSame($before + 1, PriceItem::query()->count());
+    }
+
     public function test_wrong_columns_are_refused(): void
     {
         $this->upload("name,price\nX,1\n")->assertSessionHasErrors('file');
