@@ -143,6 +143,9 @@
                     {{-- ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ; 0 = নেই --}}
                     <x-ui.field name="cod_max" type="number" numeric :label="__('commerce::shop.field.cod_max')"
                                 :value="old('cod_max', $shop->cod_max ?? '0')" :hint="__('commerce::shop.hint.cod_max')" />
+                    {{-- ⭐ গ্যাপ ৬১ — বড় COD-তে ফোনের কোড; 0 = বন্ধ --}}
+                    <x-ui.field name="cod_otp_over" type="number" numeric :label="__('commerce::cod_check.field')"
+                                :value="old('cod_otp_over', $shop->cod_otp_over ?? '0')" :hint="__('commerce::cod_check.hint')" />
                     {{-- ⭐ গ্যাপ ৪০ — চেকআউটে শর্তে সম্মতি; খালি = চাওয়া হয় না --}}
                     <x-ui.field name="terms_slug" maxlength="120" :label="__('commerce::terms.field')" :value="old('terms_slug', $shop->terms_slug)" :hint="__('commerce::terms.hint')" />
                     {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার; 0 = নেই --}}

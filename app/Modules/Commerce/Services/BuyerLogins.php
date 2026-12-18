@@ -41,7 +41,8 @@ final class BuyerLogins
         private readonly TradeMembers $members,
     ) {}
 
-    public function sendCode(Storefront $shop, string $phone, ?string $ip): void
+    /** @param  bool  $anyPhone গ্যাপ ৬১ — বড় COD-র কোড: অচেনা (নতুন) ক্রেতার ফোনেও যায় */
+    public function sendCode(Storefront $shop, string $phone, ?string $ip, bool $anyPhone = false): void
     {
         $needle = DuplicateGuard::normalisePhone($phone);
 
@@ -67,6 +68,14 @@ final class BuyerLogins
             'ip' => $ip,
         ]);
 
+        if ($anyPhone) {
+            // ⓘ $needle শেষ ৯ অঙ্ক (মেলানোর চাবি) — SMS যায় লেখা পুরো নম্বরে
+            $this->sms->queue(substr((string) preg_replace('/\D+/', '', $phone), 0, 20), __('commerce::cod_check.sms', ['shop' => $shop->name(), 'code' => $code, 'minutes' => self::MINUTES]),
+                'commerce_cod_code', $row->id);
+
+            return;
+        }
+
         $customer = $this->buyers->known($shop, $phone);
         // ⭐ গ্যাপ ৫ — B2B প্রতিষ্ঠানের লোক নিজের ফোনে ([[TradeMembers::byPhone()]]); কোড যায় তাঁর ফোনেই
         $member = $customer === null ? $this->members->byPhone($shop, $phone) : null;
@@ -82,10 +91,24 @@ final class BuyerLogins
 
     public function verify(Storefront $shop, string $phone, string $code): Customer
     {
-        $needle = DuplicateGuard::normalisePhone($phone);
         $wrong = fn () => ValidationException::withMessages(['code' => __('commerce::account.refuse.code_wrong')]);
+        $ok = $this->confirm($shop, $phone, $code);
 
-        $ok = DB::transaction(function () use ($shop, $needle, $code) {
+        $customer = $ok ? ($this->buyers->known($shop, $phone) ?? $this->members->byPhone($shop, $phone)?->customer) : null;
+
+        if ($customer === null || ! (bool) $customer->is_active) {
+            throw $wrong();
+        }
+
+        return $customer;
+    }
+
+    /** ⓘ কোডটা এই ফোনের, মেয়াদে আর আগে খাটানো নয় — মিললে খাটানো হয় (একবারই); গ্যাপ ৬১-এর COD কোডও এটা */
+    public function confirm(Storefront $shop, string $phone, string $code): bool
+    {
+        $needle = DuplicateGuard::normalisePhone($phone);
+
+        return DB::transaction(function () use ($shop, $needle, $code) {
             $row = BuyerCode::query()->where('storefront_id', $shop->id)->where('phone', $needle)
                 ->whereNull('used_at')->where('expires_at', '>', now())->latest('id')->lockForUpdate()->first();
 
@@ -98,14 +121,6 @@ final class BuyerLogins
 
             return $match;
         });
-
-        $customer = $ok ? ($this->buyers->known($shop, $phone) ?? $this->members->byPhone($shop, $phone)?->customer) : null;
-
-        if ($customer === null || ! (bool) $customer->is_active) {
-            throw $wrong();
-        }
-
-        return $customer;
     }
 
     public function logIn(Request $request, Storefront $shop, Customer $customer): void

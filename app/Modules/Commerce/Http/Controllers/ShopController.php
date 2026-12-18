@@ -299,6 +299,8 @@ final class ShopController implements HasMiddleware
             'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'cod_max' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            // ⭐ গ্যাপ ৬১ — এর বেশি COD-তে ফোনের কোড; 0 = বন্ধ
+            'cod_otp_over' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             // ⭐ D5ছ — রেফারাল
             'referral_on' => ['sometimes', 'boolean'],
             'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -351,6 +353,7 @@ final class ShopController implements HasMiddleware
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
         $data['min_order'] = (string) ($data['min_order'] ?? '0');
         $data['cod_max'] = (string) ($data['cod_max'] ?? '0');
+        $data['cod_otp_over'] = (string) ($data['cod_otp_over'] ?? '0');
 
         foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
             $data[$num] = (string) ($data[$num] ?? '0');

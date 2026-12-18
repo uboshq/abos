@@ -537,7 +537,20 @@ final class StorefrontController extends Controller
             'kit.*' => ['nullable', 'integer', 'min:0', 'max:'.Bundles::MAX_KITS],
             // ⭐ E4 — "তারিখ|ঘর"; চালু দোকানে বাধ্যতামূলক, যাচাই লেনদেনের ভেতরে ([[TimeSlots::take()]])
             'slot' => [Rule::requiredIf((bool) $shop->slots_on), 'nullable', 'string', 'max:30'],
+            // ⭐ গ্যাপ ৬১ — বড় COD-র ফোনের কোড
+            'phone_code' => ['nullable', 'string', 'max:10'],
         ]);
+
+        // ⭐ গ্যাপ ৬১ — লগইন করা ক্রেতা (ফোন কোডে ঢোকা) পার; নইলে দেওয়া কোড এখনই খাটানো, ভুল হলে ফেরত
+        $data['_cod_ok'] = $buyer !== null;
+
+        if (! $data['_cod_ok'] && filled($data['phone_code'] ?? null)) {
+            if (! $this->logins->confirm($shop, (string) $data['phone'], (string) $data['phone_code'])) {
+                throw ValidationException::withMessages(['phone_code' => __('commerce::account.refuse.code_wrong')]);
+            }
+
+            $data['_cod_ok'] = true;
+        }
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
             throw ValidationException::withMessages(['repeat_every' => __('commerce::subscription.refuse.login')]);
@@ -593,6 +606,11 @@ final class StorefrontController extends Controller
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
             if (array_key_exists('customer_id', $e->errors())) {
                 throw ValidationException::withMessages(['pay_mode' => __($trade ? 'commerce::checkout.refuse.account_over_limit' : 'commerce::checkout.refuse.cod_not_allowed')]);
+            }
+
+            // ⭐ গ্যাপ ৬১ — কোড লাগবে: এখন পাঠানো (লেনদেন ফিরে যাওয়ার পরে, তাই কোডের সারি থাকে); বেশি চাইলে সেই কথা
+            if (array_key_exists('phone_code', $e->errors()) && ! $data['_cod_ok']) {
+                $this->logins->sendCode($shop, (string) $data['phone'], $request->ip(), anyPhone: true);
             }
 
             throw $e;
@@ -661,7 +679,8 @@ final class StorefrontController extends Controller
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
             // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
-            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true], $lines);
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true,
+                'cod_code_ok' => ($data['_cod_ok'] ?? false) === true], $lines);
 
             // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন, কোন লেখায় সম্মতি — অর্ডার বসার একই লেনদেনে (রিভিউ: সম্মতি ছাড়া অর্ডার থাকে না);
             //    লেখার sha256 — পরে পাতা বদলালেও কোন লেখায় সম্মতি ছিল প্রমাণ থাকে

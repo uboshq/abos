@@ -131,6 +131,9 @@ final class OrderController implements HasMiddleware
             'returnRows' => OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
             'returnRoom' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->room($order) : [],
             'returnKits' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->kitRoom($order) : [],
+            // ⭐ গ্যাপ ৬১ — এই ফোনে আগে কতগুলো পার্সেল ফেরত এসেছে (COD ঝুঁকি)
+            'returnedParcels' => filled($order->ship_phone) ? Shipment::query()->where('status', \App\Modules\Commerce\Support\ShipmentStatus::RETURNED->value)
+                ->whereIn('online_order_id', OnlineOrder::query()->where('ship_phone', $order->ship_phone)->select('id'))->count() : 0,
             // ⭐ গ্যাপ ৫০ — কাকে দেওয়া যায়
             'assignable' => $request->user()?->can('commerce.order.manage') ? app(\App\Modules\Commerce\Services\OrderAssignment::class)->staff((int) $order->company_id) : collect(),
         ]);

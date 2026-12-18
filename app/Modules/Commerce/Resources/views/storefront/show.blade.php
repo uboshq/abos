@@ -239,6 +239,11 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="name" :label="__('commerce::checkout.name')" :value="$savedAddress?->name ?? $buyer?->name()" required maxlength="120" autocomplete="name" />
                     <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" :value="$savedAddress?->phone ?? $buyer?->phone" required maxlength="20" autocomplete="tel" inputmode="tel" />
+                    {{-- ⭐ গ্যাপ ৬১ — বড় COD-তে ফোনের কোড: দোকানে চালু আর লগইন না থাকলে; কোড যায় প্রথমবার অর্ডার দিলে --}}
+                    @if ($buyer === null && (float) $shop->cod_otp_over > 0)
+                        <x-ui.field name="phone_code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" data-cod-code
+                                    :label="__('commerce::cod_check.code')" :hint="__('commerce::cod_check.code_hint', ['over' => $shop->currency.' '.\App\Core\Support\Money::format($shop->cod_otp_over, 2)])" />
+                    @endif
                 </div>
                 <fieldset class="space-y-1">
                     <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>

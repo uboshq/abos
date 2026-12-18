@@ -62,7 +62,7 @@ class Storefront extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
-        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'min_order', 'cod_max',
+        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'min_order', 'cod_max', 'cod_otp_over',
         'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes', 'cart_steps', 'cart_coupon', 'gift_wrap_product_id',
         'pickup_hours', 'pickup_note', 'pickup_lat', 'pickup_lng', 'prices_ex_vat',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by', 'robots_txt',
@@ -120,6 +120,7 @@ class Storefront extends Model
             'trade_min_order' => 'decimal:4',
             'min_order' => 'decimal:4',
             'cod_max' => 'decimal:4',
+            'cod_otp_over' => 'decimal:4',
             'slots_on' => 'boolean',
             'slot_windows' => 'array',
             'slot_days' => 'integer',

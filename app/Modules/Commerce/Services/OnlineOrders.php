@@ -170,6 +170,12 @@ final class OnlineOrders
             throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_over_max', ['max' => Money::format($shop->cod_max, 2)])]);
         }
 
+        // ⭐ গ্যাপ ৬১ — এর বেশি COD-তে ফোনের কোড (লগইন করা ক্রেতার ফোন আগেই যাচাই); কোড পাঠানো ডাকার জায়গায়, লেনদেনের বাইরে
+        if ($payMode === OnlineOrder::COD && $atCheckout && bccomp((string) $shop->cod_otp_over, '0', 4) > 0
+            && bccomp(bcadd($goods, $charge, 4), (string) $shop->cod_otp_over, 4) >= 0 && ($data['cod_code_ok'] ?? false) !== true) {
+            throw ValidationException::withMessages(['phone_code' => __('commerce::cod_check.needed', ['over' => Money::format($shop->cod_otp_over, 2)])]);
+        }
+
         $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived) {
             // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
             if ($atCheckout) {

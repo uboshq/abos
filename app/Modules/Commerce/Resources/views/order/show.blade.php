@@ -122,6 +122,10 @@
                         @if ($order->risk_reasons)
                             — {{ collect($order->risk_reasons)->map(fn ($r) => __('commerce::order.risk_reason.'.$r))->join(', ') }}
                         @endif
+                        {{-- ⭐ গ্যাপ ৬১ — এই ফোনে আগের ফেরত পার্সেল --}}
+                        <span class="block text-sm @if (($returnedParcels ?? 0) > 0) font-semibold text-(--color-badge-danger-ink) @else text-(--color-ink-muted) @endif" data-returned-parcels="{{ $returnedParcels ?? 0 }}">
+                            {{ __('commerce::cod_check.returned', ['n' => $returnedParcels ?? 0]) }}
+                        </span>
                     </dd>
                     @if ($order->slot_date)
                         {{-- ⭐ E4 — ক্রেতার বাছা সময় --}}
