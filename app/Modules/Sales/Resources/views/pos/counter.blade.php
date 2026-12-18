@@ -350,6 +350,17 @@
                                 <button type="button" @click="pickStock('all')" :aria-pressed="stockPressed('all')" data-pos-stock-all>{{ __('sales::counter.stock_all') }}</button>
                             </div>
                         </div>
+                        {{-- ⭐ নমুনা-v2 s7 RAM / স্টোরেজ, 5G … — পণ্যের বৈশিষ্ট্য থেকে নিজে আসে ([[pos.js]] attrGroups) --}}
+                        <template x-for="g in attrGroups" :key="g.name">
+                            <div class="pos-grp" data-pos-attr-group>
+                                <span x-text="g.name"></span>
+                                <div class="pos-opts">
+                                    <template x-for="v in g.values" :key="v.key">
+                                        <button type="button" @click="toggleAttr(v.key)" :aria-pressed="attrPressed(v.key)"><span x-text="v.value"></span><small x-text="v.count"></small></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
                         <div class="pos-grp" x-show="colours.length > 0">
                             <span>{{ __('sales::counter.filter_colour') }}</span>
                             <div class="pos-opts">

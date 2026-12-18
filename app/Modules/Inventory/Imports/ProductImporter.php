@@ -10,6 +10,7 @@ use App\Core\Support\ViewedBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Services\ProductService;
 use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\ProductAttribute;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\Tax;
 use App\Modules\MasterData\Models\Unit;
@@ -72,6 +73,8 @@ final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, Impo
             'purchase_price' => ['label' => 'inventory::field.purchase_price', 'required' => false],
             'sale_price' => ['label' => 'inventory::field.sale_price', 'required' => false],
             'reorder_level' => ['label' => 'inventory::field.reorder_level', 'required' => false],
+            // ⭐ বৈশিষ্ট্য — "RAM / Storage=8GB/128GB; 5G=Yes" (কোড বা নাম = মান; নমুনা-v2 s7)
+            'attributes' => ['label' => 'inventory::field.attributes', 'required' => false],
         ];
     }
 
@@ -214,7 +217,35 @@ final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, Impo
             'purchase_price' => $row['purchase_price'] !== '' ? $row['purchase_price'] : 0,
             'sale_price' => $row['sale_price'] !== '' ? $row['sale_price'] : 0,
             'reorder_level' => $row['reorder_level'] !== '' ? $row['reorder_level'] : 0,
+            ...$this->attributeValues((string) ($row['attributes'] ?? '')),
         ];
+    }
+
+    /**
+     * "RAM / Storage=8GB/128GB; 5G=Yes" → ['attribute_values' => [id => মান]] — চেনা বৈশিষ্ট্য
+     * (কোড বা দুই ভাষার নাম) ছাড়া কিছু বসে না; ঘর খালি হলে চাবিটাই নেই = হাত দেয় না।
+     *
+     * @return array<string, array<int, string>>
+     */
+    private function attributeValues(string $cell): array
+    {
+        if (trim($cell) === '') {
+            return [];
+        }
+        $known = ProductAttribute::query()->where('is_active', true)->get();
+        $values = [];
+        foreach (preg_split('/[;\n]/', $cell) ?: [] as $pair) {
+            [$key, $value] = array_pad(array_map('trim', explode('=', $pair, 2)), 2, '');
+            if ($key === '' || $value === '') {
+                continue;
+            }
+            $attribute = $known->first(fn (ProductAttribute $a) => in_array(mb_strtolower($key), array_map('mb_strtolower', array_filter([$a->code, $a->name_en, $a->name_bn])), true));
+            if ($attribute !== null) {
+                $values[$attribute->id] = mb_substr($value, 0, 60);
+            }
+        }
+
+        return $values === [] ? [] : ['attribute_values' => $values];
     }
 
     private function brand(string $value): ?Brand

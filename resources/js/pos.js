@@ -1537,7 +1537,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         oos: [],
         oosFor: '',
         oosTimer: null,
-        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', flags: [], stock: 'here', sort: 'best' },
+        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', flags: [], stock: 'here', attrs: [], sort: 'best' },
 
         get brands() {
             const counts = new Map();
@@ -1575,7 +1575,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get filterCount() {
             return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.cond !== '' ? 1 : 0)
-                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + this.f.flags.length + (this.f.stock !== 'here' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + this.f.flags.length + this.f.attrs.length + (this.f.stock !== 'here' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
         },
 
         /** নমুনা s7 "রং" — তালিকার রং-পণ্যের রঙের নাম, বেশি থেকে কম */
@@ -1587,6 +1587,49 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+        },
+
+        /*
+         * ⭐ নমুনা-v2 s7 RAM / স্টোরেজ, 5G … — প্রতিটা বৈশিষ্ট্য একটা দল, ভেতরে মানগুলো (গুনতি সহ)।
+         * ⓘ যে বৈশিষ্ট্য এই পর্দার কোনো পণ্যে নেই তার দলই আসে না — তাই ভাগ বদলালে দলও বদলায়।
+         */
+        get attrGroups() {
+            const groups = new Map();
+            for (const p of this.catalogue) {
+                for (const [name, value] of Object.entries(p.attrs || {})) {
+                    if (! groups.has(name)) groups.set(name, new Map());
+                    const values = groups.get(name);
+                    values.set(value, (values.get(value) || 0) + 1);
+                }
+            }
+
+            return [...groups].map(([name, values]) => ({
+                name,
+                values: [...values].map(([value, count]) => ({ key: name + '=' + value, value, count })).sort((a, b) => a.value.localeCompare(b.value, undefined, { numeric: true })),
+            }));
+        },
+
+        attrPressed(key) {
+            return this.f.attrs.includes(key) ? 'true' : 'false';
+        },
+
+        toggleAttr(key) {
+            this.f.attrs = this.f.attrs.includes(key) ? this.f.attrs.filter((k) => k !== key) : [...this.f.attrs, key];
+            this.cursor = 0;
+        },
+
+        /** এক দলের ভেতরে যেকোনোটা মিললেই চলে (8GB বা 12GB), দলে-দলে সবগুলো মিলতে হয় (RAM আর 5G) */
+        matchesAttrs(p) {
+            const wanted = new Map();
+            for (const key of this.f.attrs) {
+                const at = key.indexOf('=');
+                const name = key.slice(0, at);
+                if (! wanted.has(name)) wanted.set(name, []);
+                wanted.get(name).push(key.slice(at + 1));
+            }
+            const attrs = p.attrs || {};
+
+            return [...wanted].every(([name, values]) => values.includes(attrs[name]));
         },
 
         isColour(name) {
@@ -1613,6 +1656,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             parts.push(...this.f.colours);
             if (this.f.kind !== '') parts.push((texts.filterKind || {})[this.f.kind] || this.f.kind);
             for (const flag of this.f.flags) parts.push((texts.filterFlag || {})[flag] || flag);
+            for (const key of this.f.attrs) parts.push(key.slice(key.indexOf('=') + 1));
             if (this.f.stock !== 'here') parts.push(texts.filterAllBranches || '');
             if (parts.length === 0) return texts.filterHint || '';
 
@@ -1629,7 +1673,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 && (this.f.cond === '' || (this.f.cond.startsWith('g:') ? !! p.used && String(p.grade || '').split('/').includes(this.f.cond.slice(2)) : (this.f.cond === 'used') === !! p.used))
                 && (this.f.colours.length === 0 || (p.colour && this.f.colours.includes(p.colour.name)))
                 && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial)
-                && this.f.flags.every((flag) => this.hasFlag(p, flag)));
+                && this.f.flags.every((flag) => this.hasFlag(p, flag))
+                && this.matchesAttrs(p));
         },
 
         /*
@@ -1686,7 +1731,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearFilters() {
-            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', flags: [], stock: 'here', sort: 'best' };
+            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', flags: [], stock: 'here', attrs: [], sort: 'best' };
             this.cursor = 0;
         },
 

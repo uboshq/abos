@@ -72,6 +72,9 @@ class ProductRequest extends FormRequest
             'name_en' => ['required', 'string', 'max:191'],
             'name_bn' => ['nullable', 'string', 'max:191'],
             'barcode' => ['nullable', 'string', 'max:64'],
+            // ⭐ বৈশিষ্ট্যের মান — [বৈশিষ্ট্যের id => মান] ([[ProductAttributeValues::sync()]]; নমুনা-v2 s7)
+            'attribute_values' => ['sometimes', 'array'],
+            'attribute_values.*' => ['nullable', 'string', 'max:60'],
             /*
              * ব্র্যান্ড ও শ্রেণি এখন সারির চাবি, লেখা নয়।
              *

@@ -160,6 +160,31 @@
                         @error('branch_ids') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
                     </fieldset>
                 @endif
+
+                {{-- ⭐ বৈশিষ্ট্য (নমুনা-v2 s7: RAM / স্টোরেজ, 5G …) — কাউন্টারের ছাঁকনি এগুলো দিয়েই বাছে।
+                     মান-তালিকা থাকলে বাছাই, না থাকলে লেখা; খালি রাখলে মান মুছে যায়। --}}
+                @if (($attributes ?? collect())->isNotEmpty())
+                    <fieldset class="sm:col-span-2" data-product-attributes>
+                        <legend class="mb-1 text-sm font-medium">{{ __('inventory::field.attributes') }}</legend>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            @foreach ($attributes as $attribute)
+                                @php $given = old('attribute_values.'.$attribute->id, $attributeValues[$attribute->id] ?? ''); $choices = array_values(array_filter(array_map('trim', explode(',', (string) $attribute->values)), 'strlen')); @endphp
+                                <div data-product-attribute="{{ $attribute->code }}">
+                                    @if ($choices !== [])
+                                        <x-ui.select :name="'attribute_values['.$attribute->id.']'" :id="'attribute-'.$attribute->id" :label="$attribute->name()"
+                                                     :options="collect($given !== '' && ! in_array($given, $choices, true) ? [...$choices, $given] : $choices)->mapWithKeys(fn ($c) => [$c => $c])"
+                                                     :selected="$given" placeholder="-" />
+                                    @else
+                                        <x-ui.field :name="'attribute_values['.$attribute->id.']'" :id="'attribute-'.$attribute->id" :label="$attribute->name()"
+                                                    :value="$given" maxlength="60" />
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                        <p class="mt-1 text-2xs text-(--color-ink-muted)">{{ __('inventory::field.attributes_hint') }}</p>
+                        @error('attribute_values.*') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                    </fieldset>
+                @endif
             </div>
         </section>
 

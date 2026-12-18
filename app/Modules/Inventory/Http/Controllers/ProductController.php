@@ -14,12 +14,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Inventory\Http\Requests\ProductRequest;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\ProductAttributeValue;
 use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Services\ProductImageService;
 use App\Modules\Inventory\Services\ProductService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\ProductAttribute;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\Tax;
 use App\Modules\MasterData\Models\Unit;
@@ -99,6 +101,7 @@ class ProductController extends Controller implements HasMiddleware
             'product' => new Product(['purchase_price' => 0, 'sale_price' => 0, 'reorder_level' => 0]),
             ...$this->options(),
             ...$this->packOptions(new Product),
+            ...$this->attributeOptions(new Product),
         ]);
     }
 
@@ -150,6 +153,7 @@ class ProductController extends Controller implements HasMiddleware
             'product' => $product,
             ...$this->options(),
             ...$this->packOptions($product),
+            ...$this->attributeOptions($product),
         ]);
     }
 
@@ -280,6 +284,21 @@ class ProductController extends Controller implements HasMiddleware
      *
      * @return array<string, mixed>
      */
+    /**
+     * ⭐ বৈশিষ্ট্যের ঘর (RAM / স্টোরেজ, 5G …) — কোম্পানির চালু বৈশিষ্ট্যগুলো আর এই পণ্যের বসানো মান (নমুনা-v2 s7)।
+     *
+     * @return array{attributes: \Illuminate\Support\Collection<int, ProductAttribute>, attributeValues: array<int, string>}
+     */
+    private function attributeOptions(Product $product): array
+    {
+        return [
+            'attributes' => ProductAttribute::query()->where('is_active', true)->orderBy('code')->get(),
+            'attributeValues' => $product->exists
+                ? ProductAttributeValue::query()->where('product_id', $product->id)->pluck('value', 'attribute_id')->map(fn ($v) => (string) $v)->all()
+                : [],
+        ];
+    }
+
     private function packOptions(Product $product): array
     {
         $units = Unit::query()->orderBy('code')->get();

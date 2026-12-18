@@ -251,6 +251,16 @@ class Product extends Model implements Drillable, IsAMasterRecord
     }
 
     /**
+     * ⭐ বৈশিষ্ট্যের মান (RAM / স্টোরেজ, 5G …) — নমুনা-v2 s7-এর ছাঁকনি; [[ProductAttributeValues]]।
+     *
+     * @return HasMany<ProductAttributeValue, $this>
+     */
+    public function attributeValues(): HasMany
+    {
+        return $this->hasMany(ProductAttributeValue::class);
+    }
+
+    /**
      * পণ্যের মুখ — তালিকায় ও কাউন্টারে যেটা দেখা যায়।
      *
      * ── কেন এটা "প্রধান ছবি", "ছবি" নয় ──────────────────────────────

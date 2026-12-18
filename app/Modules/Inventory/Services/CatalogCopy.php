@@ -143,6 +143,8 @@ final class CatalogCopy
                         // ⓘ নামের পাহারা ওপরে নিজে করা ([[existing()]]): "A15 6/128" আর "A15 8/256" কাছাকাছি নাম, কিন্তু আলাদা পণ্য
                         'allow_duplicate' => true,
                     ]);
+                    // ⭐ সংস্করণের নাম "8GB/256GB" = RAM / স্টোরেজ — কাউন্টারের ছাঁকনির জন্য মানটা নিজে বসে (নমুনা-v2 s7)
+                    app(ProductAttributeValues::class)->fromCatalog($product, $version);
                     $done['products']++;
 
                     if ($version->colours->isEmpty()) {

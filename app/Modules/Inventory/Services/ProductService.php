@@ -43,8 +43,9 @@ final class ProductService
 
         [$data, $packs, $defaults] = $this->splitPacks($data);
         [$data, $branches] = $this->splitBranches($data);
+        [$data, $attributes] = $this->splitAttributes($data);
 
-        return DB::transaction(function () use ($data, $packs, $defaults, $branches) {
+        return DB::transaction(function () use ($data, $packs, $defaults, $branches, $attributes) {
             $givenCode = filled($data['code'] ?? null);
 
             $data['code'] = $givenCode ? trim((string) $data['code']) : $this->numbers->next('PRD');
@@ -65,6 +66,10 @@ final class ProductService
             }
 
             $this->syncBranches($product, $branches);
+
+            if ($attributes !== null) {
+                app(ProductAttributeValues::class)->sync($product, $attributes);
+            }
 
             if (! $givenCode) {
                 IssuedNumber::query()
@@ -171,11 +176,16 @@ final class ProductService
         }
 
         [$data, $branches] = $this->splitBranches($data);
+        [$data, $attributes] = $this->splitAttributes($data);
 
-        return DB::transaction(function () use ($product, $data, $packs, $defaults, $wasBase, $branches) {
+        return DB::transaction(function () use ($product, $data, $packs, $defaults, $wasBase, $branches, $attributes) {
             $product->update($data);
 
             $this->syncBranches($product, $branches);
+
+            if ($attributes !== null) {
+                app(ProductAttributeValues::class)->sync($product, $attributes);
+            }
 
             if ($packs !== null && $product->unit_id !== null) {
                 $this->packs->sync($product, $packs, $defaults, $wasBase);
@@ -212,6 +222,20 @@ final class ProductService
      * @param  array<string, mixed>  $data
      * @return array{0: array<string, mixed>, 1: list<int>|null}
      */
+    /**
+     * ⭐ বৈশিষ্ট্যের মান (নমুনা-v2 s7) — পণ্যের সারির ঘর নয়, নিজের টেবিলে ([[ProductAttributeValues]]); না এলে `null` = হাত দেয় না।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: array<string, mixed>, 1: array<int|string, mixed>|null}
+     */
+    private function splitAttributes(array $data): array
+    {
+        $values = array_key_exists('attribute_values', $data) && is_array($data['attribute_values']) ? $data['attribute_values'] : null;
+        unset($data['attribute_values']);
+
+        return [$data, $values];
+    }
+
     private function splitBranches(array $data): array
     {
         $sent = array_key_exists('branch_table', $data);

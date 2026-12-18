@@ -2017,6 +2017,31 @@ class PosController extends Controller implements HasMiddleware
             ->all();
     }
 
+    /**
+     * ⭐ পণ্যের বৈশিষ্ট্যের মান (নমুনা-v2 s7) — কেবল চালু বৈশিষ্ট্য, নাম দেখানোর ভাষায়; এক প্রশ্নে সব পণ্যের।
+     *
+     * @param  Collection<int, Product>  $rows
+     * @return array<int, array<string, string>>
+     */
+    private function attributesOf(Collection $rows): array
+    {
+        $ids = $rows->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            return [];
+        }
+        $out = [];
+        \App\Modules\Inventory\Models\ProductAttributeValue::query()
+            ->whereIn('product_id', $ids)
+            ->whereHas('attribute', fn ($q) => $q->where('is_active', true))
+            ->with('attribute')
+            ->get()
+            ->each(function ($v) use (&$out) {
+                $out[(int) $v->product_id][$v->attribute->name()] = (string) $v->value;
+            });
+
+        return $out;
+    }
+
     private function catalogue(?Warehouse $warehouse)
     {
         $sum = fn (string $column) => DB::table('inv_stock_movements')
@@ -2046,8 +2071,9 @@ class PosController extends Controller implements HasMiddleware
             ->limit(self::INLINE_CATALOGUE_LIMIT)
             ->get()
             // ⭐ হাঁটা খদ্দেরের দর তালিকার দাম, নাহলে পণ্যের ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — বিলের পাহারা একই গ্রাহক ধরে মাপে
-            ->tap(function ($rows) use (&$prices, &$snKinds, &$usedGrades, &$onOffer, $warehouse) {
+            ->tap(function ($rows) use (&$prices, &$snKinds, &$usedGrades, &$onOffer, &$attrs, $warehouse) {
                 $snKinds = $this->serialKinds($rows);
+                $attrs = $this->attributesOf($rows);
                 // ⭐ নমুনা-v2 s7 "অফারে আছে" — পণ্য, ভাগ বা ব্র্যান্ড ধরে আজকের খোলা অফার ([[SalesOffers::onOffer()]])
                 $onOffer = array_flip(app(\App\Core\Contracts\SalesOffers::class)->onOffer(
                     $rows->map(fn (Product $p) => ['id' => (int) $p->id, 'category_id' => $p->category_id === null ? null : (int) $p->category_id,
@@ -2083,6 +2109,8 @@ class PosController extends Controller implements HasMiddleware
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
                 'offer' => isset($onOffer[(int) $p->id]),
+                // ⭐ নমুনা-v2 s7 RAM / স্টোরেজ, 5G … — [বৈশিষ্ট্যের নাম => মান] ([[ProductAttributeValues]])
+                'attrs' => (object) ($attrs[(int) $p->id] ?? []),
                 'emi' => $emiMin !== null && bccomp(bcadd((string) $prices[(int) $p->id]->price, '0', 4), $emiMin, 4) >= 0,
                 // ⭐ ওষুধের তথ্য (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — জেনেরিক (১৩), MRP আর ৯০ দিনের মধ্যে বদলালে পুরনোটা (১৫), নিয়ন্ত্রিত (১৪), পাতার মাপ (১৬)
                 'generic' => filled($p->generic_name) ? trim($p->generic_name.' '.(string) $p->strength) : '',
