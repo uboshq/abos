@@ -51,6 +51,26 @@
         </form>
     @endcan
 
+    {{-- ⭐ ফাঁক ২৮৯ — এলাকা ধরে সারাংশ: কোথায় কতটা বাকি --}}
+    @if ($byArea->count() > 1)
+        <section data-boxed data-equipment-by-area class="mb-3 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <table class="ui-grid w-full">
+                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.equipment_area') }}</th><th class="text-end">{{ __('service::field.area_active') }}</th><th class="text-end">{{ __('service::field.equipment_due_soon') }}</th><th class="text-end">{{ __('service::field.equipment_overdue') }}</th></tr></thead>
+                <tbody>
+                    @foreach ($byArea as $r)
+                        <tr class="border-t border-(--color-border)" data-area-row>
+                            <td>@if ($r->area)<a class="text-(--color-link) underline" href="{{ route('service.equipment.index', ['area' => $r->area, 'due' => 1]) }}">{{ $r->area }}</a>@else — @endif</td>
+                            <td class="text-end tabular-nums">{{ $r->active }}</td>
+                            <td class="text-end tabular-nums">{{ $r->due }}</td>
+                            <td class="text-end tabular-nums">{{ $r->overdue }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_travel_total') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('active') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('due') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('overdue') }}</td></tr></tfoot>
+            </table>
+        </section>
+    @endif
+
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2" data-equipment-filter>
         <x-ui.field name="q" :label="__('service::field.search')" :value="$q" />
         <x-ui.select name="area" :label="__('service::field.equipment_area')" :options="$areas" :selected="$area" placeholder="—" data-equipment-area-filter />

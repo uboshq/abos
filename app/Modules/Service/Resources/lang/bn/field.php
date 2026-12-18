@@ -1494,4 +1494,5 @@ return [
     'travel_claims_csv' => 'যাতায়াতের দাবি (CSV)',
     'ops_csv' => ['day' => 'দিন', 'technician' => 'টেকনিশিয়ান', 'job' => 'কাজ', 'minutes' => 'মিনিট', 'km' => 'কিমি', 'allowance' => 'কিমি-ভাতা', 'expense' => 'পথের খরচ', 'expense_note' => 'কী বাবদ', 'worked' => 'কাজের মিনিট', 'over' => 'বাড়তি মিনিট'],
     'tool_damaged_count' => ':all বারে :n বার ভাঙা ফিরেছে',
+    'area_active' => 'চালু যন্ত্র',
 ];

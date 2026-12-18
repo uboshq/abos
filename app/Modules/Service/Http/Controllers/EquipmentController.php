@@ -40,6 +40,7 @@ final class EquipmentController extends Controller implements HasMiddleware
         return view('service::equipment.index', [
             'area' => $area,
             'areas' => $this->areas(),
+            'byArea' => $this->byArea($days), // ⭐ ফাঁক ২৮৯
             'menu' => $this->menu->forUser($request->user()),
             'q' => $term,
             'due' => $due,
@@ -392,5 +393,21 @@ final class EquipmentController extends Controller implements HasMiddleware
         $equipment->forceFill($fill)->save();
 
         return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_saved'));
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, object{area: ?string, active: int, due: int, overdue: int}> ⭐ ফাঁক ২৮৯ — এলাকা ধরে চালু যন্ত্র,
+     *   শিগগির বাকি (`service.equipment.due_days`-এর মধ্যে) আর দিন পেরোনো — কোন এলাকায় আগে লোক পাঠাতে হবে; দিন পেরোনো বেশি আগে।
+     */
+    private function byArea(int $days): \Illuminate\Support\Collection
+    {
+        $today = Carbon::today()->toDateString();
+        $soon = Carbon::today()->addDays($days)->toDateString();
+
+        return Equipment::query()->where('is_active', true)->groupBy('area')
+            ->selectRaw('area, count(*) as active, sum(case when next_service_on is not null and next_service_on <= ? then 1 else 0 end) as due, '
+                .'sum(case when next_service_on is not null and next_service_on < ? then 1 else 0 end) as overdue', [$soon, $today])
+            ->toBase()->get()->map(fn ($r) => (object) ['area' => $r->area, 'active' => (int) $r->active, 'due' => (int) $r->due, 'overdue' => (int) $r->overdue])
+            ->sortByDesc(fn ($r) => [$r->overdue, $r->due])->values();
     }
 }
