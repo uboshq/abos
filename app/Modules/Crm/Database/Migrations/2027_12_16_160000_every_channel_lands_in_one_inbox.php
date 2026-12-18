@@ -47,22 +47,22 @@ return new class extends Migration
         if (! Schema::hasTable('crm_conversation_messages')) {
             Schema::create('crm_conversation_messages', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcm_co_fk')->cascadeOnDelete();
-                $table->foreignId('conversation_id')->constrained('crm_conversations', 'id', 'crmcm_cv_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcvm_co_fk')->cascadeOnDelete();
+                $table->foreignId('conversation_id')->constrained('crm_conversations', 'id', 'crmcvm_cv_fk')->cascadeOnDelete();
                 $table->string('direction', 4);
                 $table->string('kind', 10)->default('text');
                 $table->text('body');
                 $table->string('subject', 500)->nullable();
                 $table->string('external_id', 200)->nullable();
-                $table->foreignId('sent_by_user_id')->nullable()->constrained('users', 'id', 'crmcm_by_fk')->nullOnDelete();
+                $table->foreignId('sent_by_user_id')->nullable()->constrained('users', 'id', 'crmcvm_by_fk')->nullOnDelete();
                 $table->foreignId('canned_reply_id')->nullable();
                 $table->unsignedBigInteger('sms_outbox_id')->nullable();
                 $table->string('status', 10)->default('received');
                 $table->timestamp('at');
                 $table->timestamps();
 
-                $table->unique(['company_id', 'conversation_id', 'external_id'], 'crmcm_ext_uq');
-                $table->index(['conversation_id', 'at'], 'crmcm_at_ix');
+                $table->unique(['company_id', 'conversation_id', 'external_id'], 'crmcvm_ext_uq');
+                $table->index(['conversation_id', 'at'], 'crmcvm_at_ix');
             });
         }
 
@@ -83,9 +83,9 @@ return new class extends Migration
             });
         }
 
-        if (! collect(Schema::getForeignKeys('crm_conversation_messages'))->contains(fn (array $fk): bool => ($fk['name'] ?? null) === 'crmcm_cr_fk')) {
+        if (! collect(Schema::getForeignKeys('crm_conversation_messages'))->contains(fn (array $fk): bool => ($fk['name'] ?? null) === 'crmcvm_cr_fk')) {
             Schema::table('crm_conversation_messages', function (Blueprint $table) {
-                $table->foreign('canned_reply_id', 'crmcm_cr_fk')->references('id')->on('crm_canned_replies')->nullOnDelete();
+                $table->foreign('canned_reply_id', 'crmcvm_cr_fk')->references('id')->on('crm_canned_replies')->nullOnDelete();
             });
         }
     }
