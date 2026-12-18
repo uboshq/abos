@@ -10,13 +10,19 @@
     $u = auth()->user();
     $company = $u?->currentCompany;
     $logo = $company?->logo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo_path) : null;
+    $logoBg = (string) app(\App\Core\Services\SettingsService::class)->get('pos.logo.background', 'white');
+    // ⭐ বারের রং — "নিজের রং" হলে কেবল ঠিক #rrggbb (অন্য কিছু CSS-এ ঢোকে না); হালকা রঙে লেখা কালো (মালিক, ১৮ ডিসেম্বর ২০২৬)
+    $barSettings = app(\App\Core\Services\SettingsService::class);
+    $barOwn = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $barSettings->get('pos.bar.colour')) === 1
+        ? strtolower((string) $barSettings->get('pos.bar.colour')) : null;
+    $barLight = $barOwn !== null && (0.299 * hexdec(substr($barOwn, 1, 2)) + 0.587 * hexdec(substr($barOwn, 3, 2)) + 0.114 * hexdec(substr($barOwn, 5, 2))) > 170;
     $txn = $resumedId ? (\App\Modules\Sales\Models\SalesInvoice::query()->whereKey($resumedId)->value('document_no') ?? '—') : __('sales::counter.txn_new');
 @endphp
-<header class="pos-top" data-pos-top>
+<header class="pos-top" data-pos-top @if ($barOwn !== null) style="--pos-bar: {{ $barOwn }}" @endif @if ($barLight) data-pos-bar-light @endif>
     <div class="pos-top-r1">
         <span class="pos-top-co">
             @if ($logo)
-                <img src="{{ $logo }}" alt="" class="pos-top-logo">
+                <img src="{{ $logo }}" alt="" class="pos-top-logo is-bg-{{ $logoBg }}">
             @else
                 <span class="pos-top-logo is-text" aria-hidden="true">{{ mb_substr((string) $company?->name(), 0, 1) }}</span>
             @endif
@@ -141,6 +147,8 @@
         <span><b>{{ __('sales::counter.top_when') }}:</b> <span x-text="clock"></span></span>
         <span><b>{{ __('sales::counter.top_shift') }}:</b> {{ __('sales::counter.top_shift_from', ['time' => $shift->opened_at?->format('H:i')]) }} · <span x-text="shiftFor"></span></span>
         {{-- ⭐ নমুনা s4 — পুরনো কেনায় "সদস্য: যাচাই করা আইডি", তবে কেবল NID আর তার ছবি পাওয়ার পরে (আগে "—", মিথ্যা নয়) --}}
+        {{-- ⭐ ডিলারের পয়েন্ট (ছোট ঠিকানা) — নামের পাশে নয়, এখানে হলুদ গোল চিপে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+        <span class="pos-top-chip is-point" x-show="custPoint !== ''" x-cloak x-text="custPoint" data-pos-top-point></span>
         <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="mode === 'buy' ? buyIdShown : memberTier" data-pos-top-member></span><span class="pos-top-days" x-show="tierDaysText !== '' && mode !== 'buy'" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
         <span><b>{{ __('sales::counter.top_online') }}:</b> <span x-text="billSource === 'online' ? @js(__('sales::counter.top_yes')) : @js(__('sales::counter.top_no'))"></span></span>
         <span><b>{{ __('sales::counter.top_credit') }}:</b> <span x-text="'৳' + money(custLimit)"></span></span>

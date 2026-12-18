@@ -9,4 +9,5 @@ return [
     'receipt' => 'Receipt paper',
     'labels' => 'Barcode labels',
     'display' => 'Customer-facing display',
+    'look' => 'Counter look',
 ];

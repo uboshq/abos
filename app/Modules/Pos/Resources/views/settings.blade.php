@@ -46,6 +46,73 @@
                                             <option value="{{ $value }}" @selected((string) $field['value'] === (string) $value)>{{ $name }}</option>
                                         @endforeach
                                     </select>
+                                @elseif ($field['key'] === 'pos.bar.colour')
+                                    {{-- ⭐ দুই বোতাম পাশাপাশি — "কাউন্টারের রং" চাপলে বড় পপআপে "চেহারার মতো" আর সব কড়া রং; "অন্য রং" = যেকোনো রং
+                                         (মালিক, ১৮ ডিসেম্বর ২০২৬: "পর্দা দখল না করে পপআপে"); পপআপ ব্রাউজারের নিজের popover — কোনো JS নেই --}}
+                                    @php($barNow = (string) $field['value'])
+                                    <div class="flex flex-wrap items-center gap-2" data-pos-bar-field>
+                                        <button type="button" popovertarget="pos-bar-pop" id="{{ $field['field'] }}"
+                                                class="inline-flex items-center gap-2 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 text-sm font-medium hover:bg-(--color-surface-hover)">
+                                            <span class="inline-block size-5 rounded border border-(--color-border)" @if (str_starts_with($barNow, '#')) style="background: {{ $barNow }}" @endif></span>
+                                            {{ str_starts_with($barNow, '#') ? __('pos::settings.bar_btn') : __('pos::settings.bar_look') }}
+                                        </button>
+                                        <button type="button" popovertarget="pos-bar-any"
+                                                class="inline-flex items-center gap-2 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 text-sm font-medium hover:bg-(--color-surface-hover)">
+                                            <span class="inline-block size-5 rounded" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red)"></span>
+                                            {{ __('pos::settings.bar_any') }}
+                                        </button>
+                                        {{-- ⭐ "অন্য রং" — নিজেদের বড় পপআপ, মাঝখানে: পুরো রংচক্র ৩৬ × ৯, আর রঙের কোড লিখে দেওয়ার ঘর --}}
+                                        <div id="pos-bar-any" popover class="m-auto w-[min(96vw,1100px)] rounded-2xl border border-(--color-border) bg-(--color-surface-card) p-5 shadow-2xl backdrop:bg-black/40">
+                                            <div class="mb-4 flex items-center justify-between gap-3">
+                                                <h3 class="text-lg font-semibold">{{ __('pos::settings.bar_any') }}</h3>
+                                                <button type="button" popovertarget="pos-bar-any" popovertargetaction="hide"
+                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-on-brand,white)">{{ __('pos::settings.bar_done') }}</button>
+                                            </div>
+                                            <div class="grid gap-1" style="grid-template-columns: repeat(36, minmax(0, 1fr))" role="radiogroup" aria-label="{{ __('pos::settings.bar_any') }}">
+                                                @foreach ($allColours as $colourRow)
+                                                    @foreach ($colourRow as $anyColour)
+                                                        <label class="aspect-square cursor-pointer rounded-sm ring-offset-1 hover:scale-125 has-[:checked]:ring-2 has-[:checked]:ring-(--color-ink)" title="{{ $anyColour }}" style="background: {{ $anyColour }}">
+                                                            <input type="radio" name="settings[{{ $field['key'] }}]" value="{{ $anyColour }}" @checked($barNow === $anyColour) class="sr-only" aria-label="{{ $anyColour }}">
+                                                        </label>
+                                                    @endforeach
+                                                @endforeach
+                                            </div>
+                                            {{-- ⭐ হাতে বাছা — ব্রাউজারের রং-বাক্স, সারির রংগুলোর নিচে (মালিক, ১৮ ডিসেম্বর ২০২৬: "হাতে যাতে বাছা যায়") --}}
+                                            <div class="mt-4 flex flex-wrap items-center gap-6">
+                                            <label class="inline-flex cursor-pointer items-center gap-2 text-sm">
+                                                {{ __('pos::settings.bar_pick') }}
+                                                <input type="color" name="bar_pick" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}" class="h-10 w-20 cursor-pointer rounded border border-(--color-border)">
+                                            </label>
+                                            <input type="hidden" name="bar_pick_was" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}">
+                                            <label class="inline-flex items-center gap-2 text-sm">
+                                                {{ __('pos::settings.bar_code') }}
+                                                <input type="text" name="bar_custom" maxlength="7" pattern="#?[0-9a-fA-F]{6}" placeholder="{{ __('pos::settings.bar_code_eg') }}"
+                                                       class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono">
+                                            </label>
+                                            </div>
+                                        </div>
+                                        <div id="pos-bar-pop" popover class="m-auto w-[min(92vw,760px)] rounded-2xl border border-(--color-border) bg-(--color-surface-card) p-5 shadow-2xl backdrop:bg-black/40">
+                                            <div class="mb-4 flex items-center justify-between gap-3">
+                                                <h3 class="text-lg font-semibold">{{ $field['label'] }}</h3>
+                                                <button type="button" popovertarget="pos-bar-pop" popovertargetaction="hide"
+                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-on-brand,white)">{{ __('pos::settings.bar_done') }}</button>
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2.5" role="radiogroup" aria-label="{{ $field['label'] }}">
+                                                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-(--color-border) px-3 py-1.5 text-sm has-[:checked]:border-(--color-brand-600) has-[:checked]:font-semibold">
+                                                    <input type="radio" name="settings[{{ $field['key'] }}]" value="look" @checked($barNow === 'look' || $barNow === '') class="size-4">{{ __('pos::settings.bar_look') }}
+                                                </label>
+                                                @foreach ($strongColours as $strongColour)
+                                                    <label class="relative inline-grid size-11 cursor-pointer place-items-center rounded-lg ring-offset-2 hover:scale-110 has-[:checked]:ring-4 has-[:checked]:ring-(--color-ink)" title="{{ $strongColour }}" style="background: {{ $strongColour }}">
+                                                        <input type="radio" name="settings[{{ $field['key'] }}]" value="{{ $strongColour }}" @checked($barNow === $strongColour) class="sr-only" aria-label="{{ $strongColour }}">
+                                                    </label>
+                                                @endforeach
+                                                @if (str_starts_with($barNow, '#') && ! in_array($barNow, $strongColours, true))
+                                                    <input type="radio" name="settings[{{ $field['key'] }}]" value="{{ $barNow }}" checked class="sr-only" aria-hidden="true">
+                                                @endif
+                                            </div>
+                                            <p class="mt-4 text-xs text-(--color-ink-muted)">{{ __('pos::settings.bar_hint') }}</p>
+                                        </div>
+                                    </div>
                                 @else
                                     <input id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
                                            value="{{ $field['value'] }}" @if (in_array($field['type'], ['integer', 'number'], true)) inputmode="numeric" @endif

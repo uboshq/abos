@@ -679,6 +679,9 @@ return [
             'purchase::menu.orders' => ['papers', 'clipboard-list'],
             'purchase::menu.direct' => ['papers', 'shopping-bag'],
             'purchase::menu.direct_receipt' => ['papers', 'package-check'],
+            // ⭐ দোকানের ক্রয় কাউন্টার আর সরাসরি ক্রয় — ক্রয় মডিউলেও (মালিক, ১৮ ডিসেম্বর ২০২৬)
+            'pos::menu.purchase_counter' => ['papers', 'scan-barcode'],
+            'purchase::menu.store_direct' => ['papers', 'shopping-cart'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
             // ⓘ কোম্পানির সাথে সংযোগ — দিনের কাগজ কোম্পানির সেলস ইন্টেলিজেন্সে যায় (নমুনা v5, ৫ ডিসেম্বর ২০২৬)

@@ -469,6 +469,20 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
     }
 
     /**
+     * ⭐ কাউন্টারে (POS) — নাম আর পয়েন্ট, শাখা নয়: কাউন্টার নিজেই একটা শাখার, তাই প্রতিটা নামের পাশে একই শাখা কেবল জায়গা খায়
+     *   (মালিক, ১৮ ডিসেম্বর ২০২৬: "ABOS POS-এ কাস্টমারের নামের সাথে ব্রাঞ্চের নাম দেখায় … ঠিক করে দিবা")। Managio-তে কেবল নাম, আগের মতো।
+     */
+    public function nameAtCounter(): string
+    {
+        if (config('abos.edition') === 'managio') {
+            return $this->name();
+        }
+        $point = $this->pointName();
+
+        return $this->name().($point === null ? '' : ' · '.$point);
+    }
+
+    /**
      * ⭐ জায়গার জন্য যা একসাথে আনতে হয় — পয়েন্ট (নিজের ধাপ আর মা) আর শাখা। তালিকা, পিকার আর ড্যাশবোর্ড এটা দিয়েই আনে,
      * যাতে কোথাও একটা বাদ পড়ে সারি-প্রতি প্রশ্ন না যায়।
      */

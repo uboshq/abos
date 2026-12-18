@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BNigtvmp.css",
+    "file": "assets/app-BJwoSerB.css",
     "name": "app",
     "names": [
       "app.css"
@@ -36,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-BtWSqYSs.css",
+    "file": "assets/base-DGjdA79q.css",
     "name": "base",
     "names": [
       "base.css"
@@ -102,7 +102,7 @@
     ]
   },
   "resources/css/navy-look.css": {
-    "file": "assets/navy-look-Dvj37z_O.css",
+    "file": "assets/navy-look-CbKlnDRl.css",
     "name": "navy-look",
     "names": [
       "navy-look.css"
@@ -129,7 +129,7 @@
     "isEntry": true
   },
   "resources/css/pages/pos.css": {
-    "file": "assets/pos-D9l5H3Nj.css",
+    "file": "assets/pos-CcGjBLsa.css",
     "name": "pos",
     "names": [
       "pos.css"
@@ -174,7 +174,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BAJBFSCW.js",
+    "file": "assets/app-B8-mz45D.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

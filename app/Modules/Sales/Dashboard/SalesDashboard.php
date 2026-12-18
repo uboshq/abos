@@ -253,16 +253,6 @@ final class SalesDashboard implements ProvidesDashboard
 
             // ⭐ মালিকের চূড়ান্ত নমুনা H8JXFPzh8m7zpsQSedmPDT-এর সারিগুলো ([[SalesBoard]]) — সাত সারি হলে পাতা কেবল এগুলো (board)
             sections: [
-                [
-                    'view' => 'sales::dashboard.board-top',
-                    'place' => 'top',
-                    'permission' => 'sales.invoice.view',
-                    'data' => function (): array {
-                        $board = app(SalesBoard::class);
-
-                        return ['problems' => $board->problems(), 'glance' => $board->glance()];
-                    },
-                ],
                 // ⭐ সারি 2 — বিক্রি থেকে নিট লাভ, মাসের লক্ষ্য, সেরা ও দুর্বল পণ্য
                 [
                     'view' => 'sales::dashboard.board-profit',
@@ -328,6 +318,18 @@ final class SalesDashboard implements ProvidesDashboard
                     'place' => 'top',
                     'permission' => 'sales.invoice.view',
                     'data' => fn (): array => ['spread' => app(SalesBoard::class)->spread()],
+                ],
+                // ⭐ সমস্যা কেন্দ্র আর এক নজরে — সবার নিচে, গ্রাফ উপরে (মালিক, ১ ডিসেম্বর ২০২৬, আবার ১৯ ডিসেম্বর:
+                //   "সমস্যা কেন্দ্র নিচে, গ্রাফ উপরে")। ⓘ ক্রম এখানেই ঠিক হয় — module-v2 সারিগুলো এই ক্রমেই আঁকে।
+                [
+                    'view' => 'sales::dashboard.board-top',
+                    'place' => 'top',
+                    'permission' => 'sales.invoice.view',
+                    'data' => function (): array {
+                        $board = app(SalesBoard::class);
+
+                        return ['problems' => $board->problems(), 'glance' => $board->glance()];
+                    },
                 ],
             ],
 

@@ -225,6 +225,13 @@ return [
          * ⭐ ক্রেতার দিকের ডিসপ্লে (মালিক, ১২ ডিসেম্বর ২০২৬, নমুনা "ওকে") — "কেউ নেই" পর্দার খোলার সময় আর Wi-Fi, আর
          * "পরিশোধ শেষ" কত সেকেন্ড থাকবে। ⓘ ফাঁকা লেখা মানে সেই ঘর পর্দায় আসে না।
          */
+        // ⭐ কাউন্টারের বারে কোম্পানির লোগোর পেছনের রং — স্বচ্ছ/সাদা লোগো বারের সবুজে হারায় না (মালিক, ১৮ ডিসেম্বর ২০২৬ "Ok")
+        ['key' => 'pos.logo.background', 'label' => 'pos::settings.logo_bg', 'type' => 'select', 'options' => ['white', 'dark', 'none'],
+            'option_label' => 'pos::settings.logo_bg_is.', 'default' => 'white', 'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        // ⭐ কাউন্টারের দুই বারের রং — "চেহারার মতো" (রূপের মূল রং, রূপ বদলালে বদলায়) বা "নিজের রং" (যেকোনো রং; কড়া রঙের সারি সাজেশনে)
+        //   (মালিক, ১৮ ডিসেম্বর ২০২৬: "কড়া কড়া রং … সব ধরনের কালার … ওইখান থেকে এটা সিঙ্ক করে চেঞ্জ করা যায়")
+        ['key' => 'pos.bar.colour', 'label' => 'pos::settings.bar_colour', 'type' => 'string', 'default' => 'look',
+            'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.display.hours', 'label' => 'pos::settings.display_hours', 'type' => 'string', 'default' => '',
             'group' => 'display', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.display.wifi', 'label' => 'pos::settings.display_wifi', 'type' => 'string', 'default' => '',

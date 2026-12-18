@@ -1077,8 +1077,10 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r2 .pos-top-cbwrap > .pos-cbtn.is-on { background: var(--pos-chip-green-deep); }
 .pos-top-r2 .pos-top-cbbox { inset-inline-start: auto; inset-inline-end: 0; }
 /* ⭐ লোগো যতটা বড় সুন্দর লাগে — টপ বারের প্রথম সারির পুরো উচ্চতা (৫৪px), চওড়া লোগো পুরোটা দেখায়, কাটে না (মালিক, ১৮ ডিসেম্বর ২০২৬) */
-.pos-top-logo { width: auto; height: 54px; min-width: 54px; max-width: 150px; padding: 3px; border-radius: 12px; object-fit: contain; }
-.pos-top-logo.is-text { width: 54px; font-size: 24px; }
+/* ⓘ সাদা পাত আর ফাঁক নেই — লোগোর চারপাশে সাদা দাগ পড়ত (মালিক, ১৮ ডিসেম্বর ২০২৬, পরে); প্রথম সারির পুরো উচ্চতা (৫৬px), গোল কোনা */
+.pos-top-r1:has(.pos-top-logo) { padding-block: 3px; }
+.pos-top-logo { width: auto; height: 56px; min-width: 56px; max-width: 160px; padding: 0; border-radius: 12px; background: transparent; object-fit: contain; }
+.pos-top-logo.is-text { width: 56px; font-size: 24px; background: #fff; }
 
 /* ⭐ নেটের চিহ্ন (মালিক, ১৮ ডিসেম্বর ২০২৬): ওয়াইফাই সাদা, নেট গেলে কাটা; ফোঁটা বড় — নেট থাকলে সবুজ↔সাদা ধীরে, না থাকলে লাল জোরে জ্বলে-নেভে */
 [data-pos-sale] .pos-top .pos-net { gap: 7px; padding: 3px 12px 3px 9px; }
@@ -1315,3 +1317,29 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r2 .pos-top-src { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 700; }
 .pos-top-r2 .pos-top-src select { height: 22px; border: 1px solid rgb(255 255 255 / .45); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 0 8px; cursor: pointer; }
 .pos-top-r2 .pos-top-src select option { color: #0f172a; }
+
+/* ⭐ মালিক, ১৮ ডিসেম্বর: লোগো = উপরের মোটা বারের সমান বর্গ; নাম আরও বড়-মোটা; শাখা নিচে */
+.pos-top-r1:has(.pos-top-logo) { padding-block: 0; padding-inline-start: 0; }
+.pos-top-co .pos-top-logo { width: 62px; height: 62px; min-width: 62px; max-width: 62px; border-radius: 0; padding: 0; background: transparent; object-fit: contain; }
+.pos-top-co .pos-top-logo.is-text { background: #fff; font-size: 28px; }
+.pos-top-co b { font-size: 27px; font-weight: 900; letter-spacing: .2px; line-height: 1.05; }
+.pos-top-co small.pos-top-branch { margin-top: 7px; }
+/* ⭐ মালিক, ১৮ ডিসেম্বর: ডানের ব্যবহারকারীর ছবি বারের সমান বড়, একদম ডান কিনারায় */
+.pos-top-r1 { padding-inline-end: 2px; }
+.pos-top-r1 .pos-top-mewrap { margin-inline-start: auto; }
+.pos-top-r1 .pos-top-me { padding: 0; border-width: 2px; }
+.pos-top-r1 .pos-top-ph { width: 56px; height: 56px; font-size: 20px; }
+/* ⭐ ডিলারের পয়েন্ট চিপ — হলুদ, গোল (মালিক, ১৮ ডিসেম্বর) */
+.pos-top-chip.is-point { background: #facc15; color: #3b2a00; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+/* ⭐ লোগোর পেছনের রং — কাউন্টারের সেটিং (সাদা ডিফল্ট / গাঢ় / স্বচ্ছ), মালিক ১৮ ডিসেম্বর */
+.pos-top-co .pos-top-logo.is-bg-white { background: #fff; }
+.pos-top-co .pos-top-logo.is-bg-dark { background: #0b2e25; }
+.pos-top-co .pos-top-logo.is-bg-none { background: transparent; }
+/* ⭐ কাউন্টারের দুই বারের রং চেহারার সাথে মেলে — রূপের মূল রং (brand-700), চিকন বার এক ধাপ গাঢ়; "নিজের রং" হলে টপবার --pos-bar বসায়
+   (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+.pos-top { --pos-bar-look: var(--color-brand-700, #155e4b); }
+.pos-top-r1 { background: var(--pos-bar, var(--pos-bar-look)); }
+.pos-top-r2 { background: color-mix(in srgb, var(--pos-bar, var(--pos-bar-look)) 72%, #000); }
+.pos-top[data-pos-bar-light] .pos-top-r1, .pos-top[data-pos-bar-light] .pos-top-r2 { color: #111827; }
+.pos-top[data-pos-bar-light] .pos-top-r2 { background: color-mix(in srgb, var(--pos-bar) 85%, #000); }
+.pos-top[data-pos-bar-light] :is(.pos-top-r1, .pos-top-r2) :is(b, small, span) { color: #111827; }
