@@ -96,6 +96,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\LeadIntake::class, \App\Core\Services\NoLeadIntake::class);
         // ⭐ পাইপলাইন পরিদর্শন — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
         $this->app->bind(\App\Core\Contracts\PipelineFacts::class, \App\Core\Services\NoPipelineFacts::class);
+        // ⭐ বেতনের বাড়তি সারি (বিউটির কমিশন আর টিপ) — কেউ না দিলে খালি, কারো বেতন বদলায় না
+        $this->app->bind(\App\Core\Contracts\PayrollExtras::class, \App\Core\Services\NoPayrollExtras::class);
         // ⭐ নতুন লিড — বিক্রয় বন্ধ থাকলে কিছু নেই ([[LeadFacts]], CRM চতুর্থ ফাঁক ২২)
         $this->app->bind(\App\Core\Contracts\LeadFacts::class, \App\Core\Services\NoLeadFacts::class);
         // ⭐ একসাথে বদল — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)

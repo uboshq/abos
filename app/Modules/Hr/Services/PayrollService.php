@@ -69,6 +69,7 @@ final class PayrollService
         private readonly OvertimeService $overtime,
         private readonly SalaryTax $tax,
         private readonly Gratuity $gratuity,
+        private readonly \App\Core\Contracts\PayrollExtras $extras,
     ) {}
 
     /**
@@ -367,6 +368,13 @@ final class PayrollService
 
             $run->forceFill(['status' => DocumentStatus::CONFIRMED])->save();
 
+            // ⭐ বাড়তি সারি (কমিশন, টিপ) এই রানে গেল — আর আসবে না
+            if (! $run->isBonus()) {
+                foreach ($run->payslips as $slip) {
+                    $this->extras->settled((int) $slip->employee_id, $run->month->format('Y-m'), 'payroll:'.$run->id);
+                }
+            }
+
             /*
              * ⭐ মাসের বেতন নিশ্চিত হলে সেই মাসের গ্র্যাচুইটি সঞ্চিতিও — একই লেনদেনে; সুইচ চালু থাকলে, আর মাসটা আগে বসানো না থাকলে
              * (fe, ২১ অক্টোবর ২০২৬, দফা ৮; [[Gratuity::accrue()]])। ⓘ উৎসব ভাতার রানে নয়।
@@ -416,6 +424,8 @@ final class PayrollService
                     reason: $reason,
                 );
             }
+
+            $this->extras->unsettled('payroll:'.$run->id); // ⭐ বাতিলে বাড়তি সারি আবার পাওনা
 
             $run->forceFill([
                 'status' => DocumentStatus::CANCELLED,
@@ -850,6 +860,36 @@ final class PayrollService
                 ]);
 
                 $gross = bcadd($gross, $pay, 4);
+            }
+        }
+
+        /*
+         * ⭐ বাড়তি আয়ের সারি — অন্য কাজের অনুমোদিত পাওনা ([[\App\Core\Contracts\PayrollExtras]]; বিউটি: কমিশন, টিপ)। ডিফল্ট খালি।
+         * ⓘ উৎসব ভাতার রানে নয়। প্রতিটা সারির খাত নিজের (`account`): কমিশন বেতন-খরচে, টিপ ২১৫৮-এর বিপরীতে — খাত না পেলে থামে,
+         *   নইলে টিপ চুপচাপ খরচে মিশত।
+         */
+        if (! $run->isBonus()) {
+            foreach ($this->extras->forMonth((int) $employee->id, $run->month->format('Y-m')) as $i => $extra) {
+                if (bccomp((string) $extra['amount'], '0', 2) <= 0) {
+                    continue;
+                }
+                $account = $this->accountByCode((string) $extra['account']);
+                if ($account === null) {
+                    throw ValidationException::withMessages(['month' => __('hr::validation.payroll_extra_account', ['code' => (string) $extra['account']])]);
+                }
+                PayslipLine::create([
+                    'company_id' => $run->company_id,
+                    'payslip_id' => $slip->id,
+                    'salary_head_id' => null,
+                    'head_code' => mb_substr((string) $extra['head'], 0, 20),
+                    'head_name_en' => (string) $extra['label_en'],
+                    'head_name_bn' => (string) $extra['label_bn'],
+                    'kind' => SalaryHead::EARNING,
+                    'amount' => (string) $extra['amount'],
+                    'sort_order' => 910 + $i,
+                    'account_id' => $account->id,
+                ]);
+                $gross = bcadd($gross, (string) $extra['amount'], 4);
             }
         }
 
