@@ -1,4 +1,5 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ২০ — পার্টনারদের ডিল রেজিস্ট্রেশন: অনুমোদন বা ফেরত ([[PartnerController::registrations()]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::partners.registrations') }}</x-slot:title>
 
@@ -40,11 +41,11 @@
                         <tr data-registration="{{ $r->public_id }}">
                             <td>
                                 {{ $r->prospect }}
-                                <span class="block text-xs text-(--color-ink-muted)">{{ collect([$r->contact_person, $r->phone, $r->email])->filter()->implode(' · ') }}</span>
+                                <span class="block text-xs text-(--color-ink-muted)">{{ collect([$r->contact_person, $fieldGuard->phone($r->phone), $fieldGuard->email($r->email)])->filter()->implode(' · ') }}</span>
                                 @if ($r->notes)<span class="block text-xs">{{ $r->notes }}</span>@endif
                             </td>
                             <td>{{ $r->partner?->name }}<span class="block text-xs text-(--color-ink-muted)">{{ $r->branch?->name() }} · {{ $r->created_at?->format('d M Y') }}</span></td>
-                            <td class="text-right tabular-nums">{{ $r->expected_value !== null ? \App\Core\Support\Money::format($r->expected_value) : '' }}@if ($r->expected_close)<span class="block text-xs text-(--color-ink-muted)">{{ $r->expected_close->format('d M Y') }}</span>@endif</td>
+                            <td class="text-right tabular-nums">{{ $fieldGuard->money($r->expected_value) }}@if ($r->expected_close)<span class="block text-xs text-(--color-ink-muted)">{{ $r->expected_close->format('d M Y') }}</span>@endif</td>
                             <td>@if ($r->clash)<x-ui.badge tone="danger">{{ __('crm::partners.clashes.' . $r->clash) }}</x-ui.badge>@endif</td>
                             <td>
                                 <x-ui.badge :tone="$r->tone()">{{ __('crm::partners.status.' . $r->status) }}</x-ui.badge>

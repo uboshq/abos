@@ -79,7 +79,7 @@ class ReportBuilderController extends Controller implements HasMiddleware
         return view('crm::builder.index', [
             'menu' => $this->menu->forUser($user),
             'objects' => $objects,
-            'fields' => collect(ReportBuilder::objects())->only($objects)->map(fn ($o) => $o['fields'])->all(),
+            'fields' => collect($objects)->mapWithKeys(fn ($o) => [$o => $this->builder->fieldsFor($o, $user)])->all(),
             'settings' => $settings,
             'grouped' => $grouped,
             'rows' => $rows,

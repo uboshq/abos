@@ -5,6 +5,7 @@
     ⛔ একই-লিডের তালিকা দেখার দেয়ালে ছাঁকা: বিক্রয়কর্মী কেবল নিজের লিড দেখেন, গ্রাহক কেবল গ্রাহক দেখার চাবিতে আর
     নিজের শাখার — অন্যের লিডের নম্বরও এখানে ফাঁস হয় না।
 --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 @php
     $user = auth()->user();
     $parts = app(\App\Modules\Crm\Services\LeadScoring::class)->parts($lead);
@@ -20,7 +21,7 @@
     $canWork = (bool) $user?->can('crm.activity.view');
     $steps = $canWork ? \App\Modules\Crm\Models\Activity::query()->where('lead_id', $lead->id)
         ->orderByRaw("case when status = 'open' then 0 else 1 end")->orderByDesc('due_at')->limit(8)->get() : collect();
-    $dial = $lead->phone ? preg_replace('/[^0-9+]/', '', (string) $lead->phone) : null;
+    $dial = $lead->phone && $fieldGuard->seesContact() ? preg_replace('/[^0-9+]/', '', (string) $lead->phone) : null;
     /* ⭐ জেতা/হারা লিড থেকে শেখা সম্ভাবনা — চলতি ওজনে এখনই গোনা, তাই নতুন লিডেও ([[LeadChance]]) */
     $learned = $open ? \App\Modules\Crm\Models\LeadModel::query()->first() : null;
     $likely = $learned ? \App\Modules\Crm\Services\LeadChance::chance($lead, $learned->weights) : null;
@@ -66,7 +67,7 @@
             @foreach ($twins as $twin)
                 <li class="flex flex-wrap items-center gap-2">
                     <a class="text-(--color-link) hover:underline" href="{{ route('sales.lead.show', $twin->id) }}">{{ $twin->document_no }}</a>
-                    <span>{{ $twin->name }} · {{ $twin->phone ?: $twin->email }}</span>
+                    <span>{{ $twin->name }} · {{ $twin->phone ? $fieldGuard->phone($twin->phone) : $fieldGuard->email($twin->email) }}</span>
                     @if ($canMerge)
                         <form method="POST" action="{{ route('crm.lead.merge', [$lead->id, $twin->id]) }}">
                             @csrf
@@ -135,7 +136,7 @@
                     @if ((int) $merge->kept_lead_id === (int) $lead->id)
                         {{ __('crm::card.merged_in', ['no' => $merge->dropped_no, 'who' => $merge->mergedBy?->name ?? '-', 'at' => $merge->merged_at->format('d M Y, H:i')]) }}
                         <span class="block text-xs text-(--color-ink-muted)">
-                            {{ __('crm::card.merge_before', ['name' => $merge->dropped_before['name'] ?? '-', 'phone' => $merge->dropped_before['phone'] ?? '-', 'email' => $merge->dropped_before['email'] ?? '-']) }}
+                            {{ __('crm::card.merge_before', ['name' => $merge->dropped_before['name'] ?? '-', 'phone' => $fieldGuard->phone($merge->dropped_before['phone'] ?? '') ?: '-', 'email' => $fieldGuard->email($merge->dropped_before['email'] ?? '') ?: '-']) }}
                             @if ($merge->filled !== [])
                                 · {{ __('crm::card.merge_filled', ['list' => implode(', ', array_keys($merge->filled))]) }}
                             @endif

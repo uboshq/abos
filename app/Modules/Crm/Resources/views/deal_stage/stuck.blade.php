@@ -1,6 +1,7 @@
 {{--
     আটকে থাকা ডিল — ধাপে পড়ে আছে বা পরের কাজ নেই ([[DealAlerts]]); দেখার দেয়ালের ভিতরে, সবচেয়ে পুরনো আগে।
 --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::alert.stuck') }}</x-slot:title>
 
@@ -23,7 +24,7 @@
         </div>
         <div>
             <p class="text-xs text-(--color-ink-muted)">{{ __('crm::alert.value') }}</p>
-            <p class="font-semibold tabular-nums">{{ \App\Core\Support\Money::format($totals['value']) }}</p>
+            <p class="font-semibold tabular-nums">{{ $fieldGuard->money($totals['value']) }}</p>
         </div>
     </section>
 
@@ -61,7 +62,7 @@
                                     <x-ui.badge tone="pending">{{ __('crm::alert.no_next_step') }}</x-ui.badge>
                                 @endif
                             </td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row['deal']->estimated_value) }}</td>
+                            <td class="text-right tabular-nums">{{ $fieldGuard->money($row['deal']->estimated_value) }}</td>
                         </tr>
                     @endforeach
                 </tbody>

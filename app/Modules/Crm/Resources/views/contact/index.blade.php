@@ -1,4 +1,5 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১১ — সব মানুষ, দেখার দেয়ালের ভিতরে ([[ContactController]], [[Contacts]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::contact.title') }}</x-slot:title>
 
@@ -40,8 +41,8 @@
                         <tr data-contact="{{ $contact->public_id }}">
                             <td>{{ $contact->name }}@if ($contact->is_primary) <x-ui.badge>{{ __('crm::contact.primary') }}</x-ui.badge>@endif</td>
                             <td>{{ $contact->job_title }}</td>
-                            <td class="tabular-nums">{{ $contact->phone }}</td>
-                            <td>{{ $contact->email }}</td>
+                            <td class="tabular-nums">{{ $fieldGuard->phone($contact->phone) }}</td>
+                            <td>{{ $fieldGuard->email($contact->email) }}</td>
                             <td>
                                 @if ($contact->customer_id !== null)
                                     <a class="text-(--color-link) underline" href="{{ route('customer.show', $contact->customer_id) }}">{{ $contact->customer?->name() }}</a>
