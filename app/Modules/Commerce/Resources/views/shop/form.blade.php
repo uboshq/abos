@@ -140,6 +140,8 @@
                     <x-ui.field name="unpaid_cancel_hours" type="number" min="1" :max="\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS" step="1"
                                 :label="__('commerce::unpaid_cancel.field')" :value="old('unpaid_cancel_hours', $shop->unpaid_cancel_hours)"
                                 :hint="__('commerce::unpaid_cancel.hint', ['max' => \App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS])" />
+                    {{-- ⭐ গ্যাপ ৪০ — চেকআউটে শর্তে সম্মতি; খালি = চাওয়া হয় না --}}
+                    <x-ui.field name="terms_slug" maxlength="120" :label="__('commerce::terms.field')" :value="old('terms_slug', $shop->terms_slug)" :hint="__('commerce::terms.hint')" />
                     {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার; 0 = নেই --}}
                     <x-ui.field name="min_order" type="number" numeric :label="__('commerce::shop.field.min_order')"
                                 :value="old('min_order', $shop->min_order ?? '0')" :hint="__('commerce::shop.hint.min_order')" />

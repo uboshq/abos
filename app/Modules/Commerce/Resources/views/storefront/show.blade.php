@@ -308,6 +308,14 @@
                         <span>{{ __('commerce::checkout.offers_email') }}</span>
                     </label>
                 @endif
+                {{-- ⭐ গ্যাপ ৪০ — দোকানের শর্তে সম্মতি; শুরুতে খালি --}}
+                @if ($termsOn ?? false)
+                    <label class="flex items-start gap-2 text-sm" data-accept-terms>
+                        <input type="checkbox" name="accept_terms" value="1" @checked(old('accept_terms')) class="mt-1">
+                        <span>{{ __('commerce::terms.accept_before') }} <a href="{{ route('commerce.storefront.page', [$shop->public_id, $shop->terms_slug]) }}" class="underline" target="_blank" rel="noopener">{{ __('commerce::terms.link') }}</a></span>
+                    </label>
+                    @error('accept_terms')<p role="alert" class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
+                @endif
                 <div class="flex flex-wrap items-center gap-3">
                     <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
                     {{-- ⭐ E2 — প্রাতিষ্ঠানিক ক্রেতা: একই পরিমাণে দর চাওয়া (অর্ডার নয়) --}}

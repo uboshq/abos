@@ -59,6 +59,7 @@ final class BuyerData
                 'fulfilment' => $o->fulfilment instanceof \BackedEnum ? $o->fulfilment->value : (string) $o->fulfilment,
                 'ship_to' => array_filter(['name' => $o->ship_name, 'phone' => $o->ship_phone, 'address' => $o->ship_address, 'area' => $o->ship_area]),
                 'expected_on' => $o->expected_on?->toDateString(),
+                'terms_accepted_at' => $o->terms_accepted_at?->toIso8601String(),
                 'delivery_charge' => (string) $o->delivery_charge,
                 // ⛔ রিভিউ (abos-64) — কর্মীর হাতের অর্ডারে নোট কর্মীর লেখা; কেবল ক্রেতার নিজের চেকআউটের নোট
                 'note' => $o->channel === 'web' ? $o->note : null,
