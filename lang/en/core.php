@@ -1748,6 +1748,7 @@ return [
             'documents_updated_note' => 'When a new version of your document is uploaded',
             'team_added' => 'When you are added to a deal or customer team',
             'handover' => 'When someone\'s open leads and opportunities are handed to you',
+            'partner_deal' => 'When a partner you look after registers a deal',
             'doc_viewed' => 'When a customer opens a quote or document you sent',
             'email_opened' => 'When a customer opens an email you sent from a record',
             'deal_stale' => 'When a deal sits too long in a stage or has no next step',

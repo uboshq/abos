@@ -18,6 +18,8 @@ use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\RecordRuleController;
+use App\Modules\Crm\Http\Controllers\PartnerController;
+use App\Modules\Crm\Http\Controllers\PartnerPortalController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
 use App\Modules\Crm\Http\Controllers\VisitController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
@@ -293,6 +295,15 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর তাঁদের ডিল রেজিস্ট্রেশন (কর্মীর দিক) */
+    Route::get('/partners', [PartnerController::class, 'index'])->name('partners.index');
+    Route::post('/partners', [PartnerController::class, 'store'])->name('partners.store');
+    Route::post('/partners/{partner}/door', [PartnerController::class, 'door'])->whereNumber('partner')->name('partners.door');
+    Route::post('/partners/{partner}/toggle', [PartnerController::class, 'toggle'])->whereNumber('partner')->name('partners.toggle');
+    Route::get('/partners/registrations', [PartnerController::class, 'registrations'])->name('partners.registrations');
+    Route::post('/partners/registrations/{registration}/approve', [PartnerController::class, 'approve'])->whereNumber('registration')->name('partners.approve');
+    Route::post('/partners/registrations/{registration}/reject', [PartnerController::class, 'reject'])->whereNumber('registration')->name('partners.reject');
+
     /* ⭐ তৃতীয় ফাঁক ১৯ — লিড আর গ্রাহকের রেকর্ডের নিয়ম */
     Route::get('/record-rules', [RecordRuleController::class, 'index'])->name('rules.index');
     Route::post('/record-rules', [RecordRuleController::class, 'store'])->name('rules.store');
@@ -426,4 +437,17 @@ Route::group(['prefix' => 'crm/event', 'as' => 'event.', 'middleware' => 'thrott
     Route::post('/{token}', [EventPublicController::class, 'register'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('register');
     Route::get('/mine/{cancel}', [EventPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->name('mine');
     Route::post('/mine/{cancel}', [EventPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->name('cancel');
+});
+
+/*
+ * ⭐ তৃতীয় ফাঁক ২০ — পার্টনার পোর্টাল: বাইরের লগইন (ব্যক্তিগত লিংক + নিজের পাসওয়ার্ড), কর্মী বা গ্রাহকের লগইনের সাথে মেশে না ([[PartnerPortalController]])।
+ * ⓘ `picks_its_company` — কোম্পানি লিংক থেকে; দরজা খোলা কিনা নিয়ন্ত্রক দেখে। পাসওয়ার্ডের দরজায় মিনিটে ৫ বার।
+ */
+Route::group(['prefix' => 'crm/partner', 'as' => 'partner.', 'middleware' => 'throttle:60,1,crm-partner', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{door}', [PartnerPortalController::class, 'door'])->where('door', '[A-Za-z0-9]{40}')->name('door');
+    Route::post('/{door}/password', [PartnerPortalController::class, 'password'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->name('password');
+    Route::post('/{door}/login', [PartnerPortalController::class, 'login'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->name('login');
+    Route::get('/{door}/home', [PartnerPortalController::class, 'home'])->where('door', '[A-Za-z0-9]{40}')->name('home');
+    Route::post('/{door}/deals', [PartnerPortalController::class, 'register'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('register');
+    Route::post('/{door}/logout', [PartnerPortalController::class, 'logout'])->where('door', '[A-Za-z0-9]{40}')->name('logout');
 });

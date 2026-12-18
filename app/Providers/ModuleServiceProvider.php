@@ -86,6 +86,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\SalesHandover::class, \App\Core\Services\NoSalesHandover::class);
         // ⭐ সুযোগের সারি, আয়ের কিস্তির জন্য — বিক্রয় বন্ধ থাকলে কিছু নেই ([[DealLines]], CRM তৃতীয় ফাঁক ১৭)
         $this->app->bind(\App\Core\Contracts\DealLines::class, \App\Core\Services\NoDealLines::class);
+        // ⭐ বাইরের পথের লিড — বিক্রয় বন্ধ থাকলে লিড নেই ([[LeadIntake]], CRM তৃতীয় ফাঁক ২০)
+        $this->app->bind(\App\Core\Contracts\LeadIntake::class, \App\Core\Services\NoLeadIntake::class);
 
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের বাকির দেয়াল — বিক্রয় বন্ধ থাকলে নেই (নকশা v5, ২৩ নভেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\CreditWall::class, \App\Core\Services\NoCreditWall::class);

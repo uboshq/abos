@@ -132,6 +132,8 @@ return [
         \App\Core\Contracts\SalesHandover::class => \App\Modules\Sales\Services\SalesHandoverService::class,
         // ⭐ CRM তৃতীয় ফাঁক ১৭ — সুযোগের সারি, আয়ের কিস্তির জন্য
         \App\Core\Contracts\DealLines::class => \App\Modules\Sales\Services\SalesDealLines::class,
+        // ⭐ পার্টনারের অনুমোদিত রেজিস্ট্রেশনে লিড — একই LeadService ([[LeadIntake]], CRM তৃতীয় ফাঁক ২০)
+        \App\Core\Contracts\LeadIntake::class => \App\Modules\Sales\Services\SalesLeadIntake::class,
     ],
 
     'menu' => [

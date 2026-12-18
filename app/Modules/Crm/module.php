@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর ডিল রেজিস্ট্রেশন */
+            ['label' => 'crm::partners.title', 'icon' => 'people', 'route' => 'crm.partners.index',
+                'permission' => 'crm.partners.manage'],
             /* ⭐ তৃতীয় ফাঁক ১৯ — রেকর্ডের নিয়ম */
             ['label' => 'crm::rules.title', 'icon' => 'documents', 'route' => 'crm.rules.index',
                 'permission' => 'crm.rules.manage'],
@@ -235,6 +238,7 @@ return [
         'crm.revenue.manage',
         'crm.visits.view',
         'crm.rules.manage',
+        'crm.partners.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

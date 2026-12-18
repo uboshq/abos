@@ -157,6 +157,8 @@ final class NotificationKinds
             'crm.team_added' => 'core.notify.kind.team_added',
             // ⭐ কারো খোলা লিড আর সুযোগ আপনার হাতে এল ([[HandoverController]], তৃতীয় ফাঁক ১৬)
             'crm.handover' => 'core.notify.kind.handover',
+            // ⭐ আপনার দেখভালের পার্টনার একটা ডিল রেজিস্টার করলেন ([[PartnerDesk]], তৃতীয় ফাঁক ২০)
+            'crm.partner_deal' => 'core.notify.kind.partner_deal',
         ];
     }
 
