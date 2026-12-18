@@ -1,0 +1,271 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Engines\Prepaid;
+
+use App\Core\Contracts\CustomerGiftCards;
+use App\Core\Contracts\SalesOffers;
+use App\Core\Engines\Prepaid\Contracts\PrepaidBooks;
+use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ⭐ আগাম-ইঞ্জিন — প্যাকেজ, সদস্যপদ, ওয়ালেট (নকশা §6; মালিক ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি")।
+ *
+ * কী করে:
+ * - ব্যবহার ([[use()]]) — এক সেশন বা ওয়ালেটের টাকা; দায়ের এক ভাগ আয়ে যায়, সেবা-দেওয়া বা বেচা শাখায় (`revenueBranchRule`)।
+ * - ফেরানো ([[reverse()]]) — উল্টো সারি, আগেরটা অক্ষত (insert-only খাতা)।
+ * - সময়ের আয় ([[accrue()]]) — সদস্যপদের দাম দিনে দিনে সমান ভাগে আয়ে।
+ * - মেয়াদ ([[expire()]]) — বাকি দায় breakage নিয়মে আয়ে বা দায়েই।
+ * - এক জায়গায় জের ([[balances()]]) — নিজের আর পরিবারের আগাম জিনিস, গিফট কার্ড আর পয়েন্ট (গিফট কার্ড আর পয়েন্ট যার যার
+ *   মডিউলে থাকে — এখানে কেবল পড়া, নতুন করে বানানো নয়: [[CustomerGiftCards]], [[SalesOffers::pointsOf()]])।
+ *
+ * ⓘ বিক্রি এখানে নয়: প্যাকেজ বা সদস্যপদের বিল বিক্রয়/POS-এর, আর দায়টা সেই বিলই বসায়; মডিউল জিনিসটা লেখে বিলের id সহ।
+ * ⓘ ভাগের অঙ্ক সার্ভিস-প্যাকেজের একই নিয়ম (সার্ভিস মডিউলের প্যাকেজ-ডেস্ক): দাম ÷ মোট সেশন,
+ *   ২ ঘরে; শেষ সেশন বাকিটা নেয়, যাতে পয়সার ভগ্নাংশ দায়ে পড়ে না থাকে।
+ */
+final class PrepaidEngine
+{
+    /** একবারে মেয়াদ/সময়ের কাজে বড়জোর এতগুলো — রাতের ঘড়ি বারবার ডাকে। */
+    public const BATCH = 500;
+
+    public const REASONS = ['not_active', 'expired', 'not_yours', 'not_covered', 'wrong_branch', 'nothing_left',
+        'too_much', 'already_reversed', 'not_a_use', 'bad_amount', 'wrong_kind', 'reason_needed'];
+
+    public function __construct(
+        private readonly PrepaidStore $store,
+        private readonly PrepaidBooks $books,
+    ) {}
+
+    /**
+     * একবার ব্যবহার — প্যাকেজে এক সেশন, ওয়ালেটে `$amount` টাকা। একই `$idempotencyKey` দুবার এলে প্রথম সারির id ফেরে।
+     *
+     * @return int খাতার সারির id
+     */
+    public function use(string $kind, int $holdingId, int $customerId, int $branchId, ?int $serviceId, string $idempotencyKey,
+        ?string $amount = null, ?string $sourceType = null, ?int $sourceId = null, ?int $by = null, ?CarbonImmutable $today = null): int
+    {
+        $today ??= CarbonImmutable::today();
+
+        return DB::transaction(function () use ($kind, $holdingId, $customerId, $branchId, $serviceId, $idempotencyKey, $amount, $sourceType, $sourceId, $by, $today): int {
+            $holding = $this->store->lockHolding($kind, $holdingId);
+
+            // ⓘ তালার পরে খোঁজা — দুটো একই চাপ একসাথে এলে দ্বিতীয়টা প্রথমটার সারি দেখে
+            if (($done = $this->store->findUse($idempotencyKey)) !== null) {
+                return $done;
+            }
+
+            $this->mustBe($holding->kind !== Holding::MEMBERSHIP, 'wrong_kind');
+            $this->mustBe($holding->state === Holding::ACTIVE, 'not_active');
+            $this->mustBe(! $holding->expiredOn($today), 'expired');
+            $this->mustBe($this->store->mayUse($holding, $customerId), 'not_yours');
+            $this->mustBe($this->store->branchAllowed($holding, $branchId), 'wrong_branch');
+            $this->mustBe($this->store->covers($holding, $serviceId), 'not_covered');
+
+            [$units, $value] = $holding->kind === Holding::PACKAGE
+                ? [1, $this->shareOfOneSession($holding)]
+                : [0, $this->walletAmount($holding, $amount)];
+
+            $revenueBranch = $this->store->revenueBranchRule() === 'sold' ? $holding->soldBranchId : $branchId;
+            $voucher = $this->books->release($holding, $revenueBranch, $value, $holding->label ?? $holding->kind);
+
+            return $this->store->insertUse(new UseLine(
+                kind: $holding->kind, holdingId: $holding->id, reason: UseLine::USE, customerId: $customerId,
+                branchId: $branchId, revenueBranchId: $revenueBranch, units: $units, value: $value,
+                idempotencyKey: $idempotencyKey, serviceId: $serviceId, sourceType: $sourceType, sourceId: $sourceId,
+                voucherId: $voucher, by: $by,
+            ));
+        });
+    }
+
+    /**
+     * ভুল ব্যবহার ফেরানো — উল্টো চিহ্নের নতুন সারি, সেশন আর দায় ফেরে; একবারই।
+     *
+     * ⓘ মেয়াদ পেরোনো জিনিসেও ফেরানো যায় (খাতা ঠিক থাকে); ফেরা সেশন আর চলে না, পরের মেয়াদের ঘড়ি বাকিটা নেয়।
+     */
+    public function reverse(int $useId, string $reason, ?int $by = null): int
+    {
+        $reason = trim($reason);
+        $this->mustBe($reason !== '', 'reason_needed');
+
+        return DB::transaction(function () use ($useId, $reason, $by): int {
+            $use = $this->store->lockUse($useId);
+            $this->mustBe($use['reason'] === UseLine::USE, 'not_a_use');
+            $this->mustBe(! $use['reversed'], 'already_reversed');
+
+            $holding = $this->store->lockHolding($use['kind'], $use['holding_id']);
+            $voucher = $this->books->unrelease($holding, $use['revenue_branch_id'], $use['value'], $reason);
+
+            return $this->store->insertUse(new UseLine(
+                kind: $use['kind'], holdingId: $use['holding_id'], reason: UseLine::REVERSAL, customerId: $use['customer_id'],
+                branchId: $use['branch_id'], revenueBranchId: $use['revenue_branch_id'], units: -$use['units'],
+                value: bcmul($use['value'], '-1', 4), idempotencyKey: 'reverse:'.$useId, serviceId: $use['service_id'],
+                reversalOf: $useId, voucherId: $voucher, by: $by, note: $reason,
+            ));
+        });
+    }
+
+    /** ওয়ালেটে টাকা ভরা — বিলের দায় বিল বসায়, এখানে কেবল জের। */
+    public function topUp(int $walletId, string $amount, ?string $sourceType = null, ?int $sourceId = null): void
+    {
+        $this->mustBe(is_numeric($amount) && bccomp($amount, '0', 4) > 0, 'bad_amount');
+
+        DB::transaction(function () use ($walletId, $amount, $sourceType, $sourceId): void {
+            $holding = $this->store->lockHolding(Holding::WALLET, $walletId);
+            $this->mustBe($holding->kind === Holding::WALLET, 'wrong_kind');
+            $this->mustBe($holding->state === Holding::ACTIVE, 'not_active');
+            $this->store->addValue(Holding::WALLET, $walletId, bcadd($amount, '0', 4), $sourceType, $sourceId);
+        });
+    }
+
+    /**
+     * ⭐ সদস্যপদের সময়ের আয় — শুরু থেকে আজ পর্যন্ত দিনের ভাগে যা আয় হওয়ার কথা, তার যতটা এখনো দায়ে, ততটা আয়ে (বেচা শাখায়)।
+     * দিনে একবারই (চাবি = জিনিস + দিন), শেষ দিনে বাকিটা।
+     *
+     * @return int কয়টা জিনিসে আয় গেল
+     */
+    public function accrue(?CarbonImmutable $today = null): int
+    {
+        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $n = 0;
+
+        foreach ($this->store->accruing($today, self::BATCH) as $id) {
+            $n += DB::transaction(function () use ($id, $today): int {
+                $holding = $this->store->lockHolding(Holding::MEMBERSHIP, $id);
+                $key = 'accrue:'.Holding::MEMBERSHIP.':'.$id.':'.$today->toDateString();
+
+                if ($holding->state !== Holding::ACTIVE || $holding->startsOn === null || $holding->expiresOn === null
+                    || $this->store->findUse($key) !== null) {
+                    return 0;
+                }
+
+                $due = bcsub($this->earnedBy($holding, $today), $holding->released, 4);
+
+                if (bccomp($due, '0', 4) <= 0) {
+                    return 0;
+                }
+
+                $voucher = $this->books->release($holding, $holding->soldBranchId, $due, $holding->label ?? $holding->kind);
+                $this->store->insertUse(new UseLine(
+                    kind: Holding::MEMBERSHIP, holdingId: $id, reason: UseLine::ACCRUAL, customerId: $holding->customerId,
+                    branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $due,
+                    idempotencyKey: $key, voucherId: $voucher,
+                ));
+
+                return 1;
+            });
+        }
+
+        return $n;
+    }
+
+    /**
+     * ⭐ মেয়াদ — পেরোনো চালু জিনিস বন্ধ; বাকি দায় `breakageRule` ধরে: 'on_expiry' হলে অন্যান্য আয়ে (বেচা শাখায়),
+     * 'never' হলে দায়েই থাকে (ফেরতযোগ্য বা আইনে বাধ্য হলে)।
+     *
+     * @return int কয়টা বন্ধ হলো
+     */
+    public function expire(?CarbonImmutable $today = null): int
+    {
+        $today = ($today ?? CarbonImmutable::today())->startOfDay();
+        $rule = $this->store->breakageRule();
+        $n = 0;
+
+        foreach ($this->store->dueToExpire($today, self::BATCH) as [$kind, $id]) {
+            $n += DB::transaction(function () use ($kind, $id, $today, $rule): int {
+                $holding = $this->store->lockHolding($kind, $id);
+
+                if ($holding->state !== Holding::ACTIVE || ! $holding->expiredOn($today)) {
+                    return 0;
+                }
+
+                $left = $holding->left();
+
+                if ($rule === 'on_expiry' && bccomp($left, '0', 4) > 0) {
+                    $voucher = $this->books->breakage($holding, $left, $holding->label ?? $holding->kind);
+                    $this->store->insertUse(new UseLine(
+                        kind: $kind, holdingId: $id, reason: UseLine::BREAKAGE, customerId: $holding->customerId,
+                        branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $left,
+                        idempotencyKey: 'breakage:'.$kind.':'.$id, voucherId: $voucher,
+                    ));
+                }
+
+                $this->store->close($kind, $id, 'expired');
+
+                return 1;
+            });
+        }
+
+        return $n;
+    }
+
+    /**
+     * ⭐ একজন গ্রাহকের সব আগাম — নিজের আর পরিবারের অনুমতি-দেওয়া জিনিস, গিফট কার্ডের জের আর পয়েন্ট।
+     *
+     * @return array{holdings: list<Holding>, gift_cards: string, points: string, points_worth: string}
+     */
+    public function balances(int $customerId): array
+    {
+        $points = app(SalesOffers::class)->pointsOf($customerId);
+
+        return [
+            'holdings' => $this->store->holdingsFor($customerId),
+            'gift_cards' => app(CustomerGiftCards::class)->balanceOf($customerId),
+            'points' => (string) ($points['points'] ?? '0'),
+            'points_worth' => (string) ($points['worth'] ?? '0'),
+        ];
+    }
+
+    /** এক সেশনের দাম — দাম ÷ মোট সেশন (২ ঘর), শেষ সেশনে বাকিটা, কখনো বাকির বেশি নয়। */
+    public function shareOfOneSession(Holding $holding): string
+    {
+        $this->mustBe($holding->unitsLeft > 0, 'nothing_left');
+        $left = $holding->left();
+
+        if ($holding->unitsLeft === 1) {
+            return $left;
+        }
+
+        $share = bcadd(bcdiv($holding->price, (string) max(1, $holding->unitsTotal), 2), '0', 4);
+
+        return bccomp($share, $left, 4) > 0 ? $left : $share;
+    }
+
+    /** শুরু থেকে `$day` পর্যন্ত যতটা আয় হওয়ার কথা — দিনের সমান ভাগ (শুরুর দিন গোনা), শেষ দিনে পুরোটা। */
+    public function earnedBy(Holding $holding, CarbonImmutable $day): string
+    {
+        $start = $holding->startsOn?->startOfDay();
+        $end = $holding->expiresOn?->startOfDay();
+
+        if ($start === null || $end === null || $day->lt($start)) {
+            return '0.0000';
+        }
+
+        if ($day->gte($end)) {
+            return bcadd($holding->price, '0', 4);
+        }
+
+        $total = (int) $start->diffInDays($end) + 1;
+        $gone = (int) $start->diffInDays($day) + 1;
+
+        return bcdiv(bcmul($holding->price, (string) $gone, 4), (string) $total, 4);
+    }
+
+    private function walletAmount(Holding $holding, ?string $amount): string
+    {
+        $this->mustBe($amount !== null && is_numeric($amount) && bccomp($amount, '0', 4) > 0, 'bad_amount');
+        $amount = bcadd((string) $amount, '0', 4);
+        $this->mustBe(bccomp($amount, $holding->left(), 4) <= 0, 'too_much');
+
+        return $amount;
+    }
+
+    private function mustBe(bool $ok, string $reason): void
+    {
+        if (! $ok) {
+            throw new PrepaidRefused($reason);
+        }
+    }
+}

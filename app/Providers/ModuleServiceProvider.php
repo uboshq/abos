@@ -176,6 +176,7 @@ class ModuleServiceProvider extends ServiceProvider
         // ⓘ Pos বন্ধ থাকলে কাউন্টারের কোনো ধরন চালু নয়, আর উপহার কার্ড/স্টোর ক্রেডিট নেই ([[CounterKinds]], [[CounterGiftCards]], fc20)
         $this->app->bind(\App\Core\Contracts\CounterKinds::class, \App\Core\Services\NoCounterKinds::class);
         $this->app->bind(\App\Core\Contracts\CounterGiftCards::class, \App\Core\Services\NoCounterGiftCards::class);
+        $this->app->bind(\App\Core\Contracts\CustomerGiftCards::class, \App\Core\Services\NoCustomerGiftCards::class);
         // ⓘ ক্রয় বন্ধ থাকলে পিসের কেনার উৎস জানা নেই ([[PieceSources]], fc20)
         $this->app->bind(\App\Core\Contracts\PieceSources::class, \App\Core\Services\NoPieceSources::class);
 
