@@ -275,6 +275,7 @@ return [
         'restaurant' => 'utensils',
         'sales' => 'receipt-text',
         'service' => 'wrench',
+        'beauty' => 'scissors',
         'supplier' => 'factory',
         'system_admin' => 'settings',
     ],

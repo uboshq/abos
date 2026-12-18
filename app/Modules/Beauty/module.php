@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * ⭐ বিউটি ও ওয়েলনেস — সেলুন, পার্লার, স্পা, নেইল, ক্লিনিক, চেইন ও ফ্র্যাঞ্চাইজ (মালিকের চূড়ান্ত পরিকল্পনা v3.0, ১৯ ডিসেম্বর ২০২৬)।
+ * নকশা: docs/Beauty — B0 design (ERD, permissions, booking engine, API, split).md · মিলানো: Fresha, Zenoti, Phorest, Mindbody,
+ * Booker, Boulevard, Vagaro, Mangomint, Meevo, Square Appointments, Timely, GlossGenius।
+ *
+ * ⛔ খাতা রাখে না — বিল বিক্রয়/POS, মাল মজুদ, বেতন-হাজিরা HR, সই অনুমোদন, খবর নোটিশ/SMS। বুকিং ইঞ্জিন Core-এ ([[\App\Core\Booking\Booker]])।
+ * ⛔ গ্রাহক কোম্পানিতে একজন (একটাই প্রোফাইল, সব শাখায়) — বিক্রয়/ডিপোর এক-শাখা-এক-গ্রাহক নিয়মে হাত দেয় না।
+ * ⓘ চার ভাগে কাজ: কাঠামো + বুকিং + ক্যালেন্ডার (CO), সামনের ডেস্ক (abos-64: Routes/front-desk.php), গ্রাহক/সদস্যপদ/প্যাকেজ (CRM),
+ *   ডিজিটাল/API (Commerce), কমিশন/রোস্টার/ফ্র্যাঞ্চাইজ/একাডেমি (Service Mgt: Routes/franchise.php)।
+ */
+$menu = [
+    'transactions' => [
+        ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view', 'planned' => true],
+        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage', 'planned' => true],
+    ],
+    'master' => [
+        ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
+        ['label' => 'beauty::menu.professionals', 'icon' => 'users', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view', 'planned' => true],
+        ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage', 'planned' => true],
+    ],
+    'reports' => [
+        ['label' => 'beauty::menu.reports', 'icon' => 'chart', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view', 'planned' => true],
+    ],
+];
+
+return [
+    'code' => 'beauty',
+
+    'name' => [
+        'en' => 'Beauty & Wellness',
+        'bn' => 'বিউটি ও ওয়েলনেস',
+    ],
+
+    'editions' => [
+        'abos' => ['name' => ['en' => 'Beauty & Wellness', 'bn' => 'বিউটি ও ওয়েলনেস'], 'menu' => $menu],
+        'managio' => ['name' => ['en' => 'Beauty & Wellness', 'bn' => 'বিউটি ও ওয়েলনেস'], 'menu' => $menu],
+    ],
+
+    'version' => '0.1.0',
+
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'hr'],
+
+    // ⓘ ব্যবসার ভাগে, সার্ভিসের পরে
+    'nav' => ['section' => 'business', 'order' => 73],
+
+    'permissions' => [
+        'beauty.view',
+        'beauty.dashboard',
+        'beauty.service.view',
+        'beauty.service.manage',
+        'beauty.price.manage',
+        'beauty.resource.manage',
+        'beauty.professional.view',
+        'beauty.professional.manage',
+        'beauty.rota.view',
+        'beauty.rota.manage',
+        'beauty.appointment.view',
+        'beauty.appointment.create',
+        'beauty.appointment.update',
+        'beauty.appointment.cancel',
+        'beauty.appointment.override',
+        'beauty.queue.manage',
+        'beauty.checkout',
+        'beauty.tip.view',
+        'beauty.membership.view',
+        'beauty.membership.sell',
+        'beauty.membership.freeze',
+        'beauty.membership.cancel',
+        'beauty.package.view',
+        'beauty.package.sell',
+        'beauty.package.transfer',
+        'beauty.package.refund',
+        'beauty.commission.view_own',
+        'beauty.commission.view',
+        'beauty.commission.approve',
+        'beauty.consent.view_sensitive',
+        'beauty.franchise.view',
+        'beauty.franchise.manage',
+        'beauty.franchise.royalty',
+        'beauty.inspection.manage',
+        'beauty.academy.manage',
+        'beauty.report.view',
+        'beauty.settings',
+    ],
+
+    // ⓘ নকশার অংশ ২ — রিসেপশন, স্টাইলিস্ট/থেরাপিস্ট, শাখার ম্যানেজার, ফ্র্যাঞ্চাইজ অ্যাডমিন, অডিটর (শুধু দেখা); সুপার অ্যাডমিন সব পান
+    'role_templates' => [
+        'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell'],
+        'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
+        'Beauty Manager' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.tip.view', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.membership.freeze', 'beauty.membership.cancel', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.transfer', 'beauty.package.refund', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
+        'Franchise Admin' => ['beauty.view', 'beauty.dashboard', 'beauty.report.view', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
+        'Beauty Auditor' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.tip.view'],
+    ],
+
+    'menu' => $menu,
+
+    /*
+     * ⛔ ডিফল্টে বন্ধ (Service/Restaurant/Commerce-এর ছাঁচ) — Adi, Managio, MRG-এ নিজে আসে না; বিউটির ছয় ধরনের কোম্পানি খুললে চালু হয়ে আসে
+     *    ([[PlatformModules::PRESETS]])।
+     */
+    'settings' => [
+        ['key' => 'beauty.enabled', 'label' => 'beauty::settings.enabled', 'type' => 'boolean', 'default' => false, 'group' => 'screens'],
+        // ⓘ অগ্রিম (সদস্যপদ/প্যাকেজ/গিফট) কোম্পানির এক দায়; সেবা দিলে আয় কোন শাখার — যে শাখা সেবা দিল (served) না যে বিক্রি করল (sold)
+        ['key' => 'beauty.revenue_branch', 'label' => 'beauty::settings.revenue_branch', 'type' => 'choice', 'options' => ['served', 'sold'], 'default' => 'served', 'group' => 'beauty'],
+        ['key' => 'beauty.breakage', 'label' => 'beauty::settings.breakage', 'type' => 'choice', 'options' => ['on_expiry', 'never'], 'default' => 'on_expiry', 'group' => 'beauty'],
+        ['key' => 'beauty.slot_minutes', 'label' => 'beauty::settings.slot_minutes', 'type' => 'integer', 'default' => 5, 'group' => 'beauty'],
+        ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
+        // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)
+        ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
+        ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],
+        ['key' => 'beauty.queue_chairs', 'label' => 'beauty::settings.queue_chairs', 'type' => 'integer', 'default' => 1, 'group' => 'beauty'],
+        // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt, fe/beauty-ops) — দাম বেঁধে দেওয়া আইনে ঝুঁকি (EU 2022/720, প্রতিযোগিতা আইন ২০১২), তাই ডিফল্ট বন্ধ
+        ['key' => 'beauty.franchise.cooling_days', 'label' => 'beauty::settings.franchise_cooling_days', 'type' => 'integer', 'default' => 14, 'group' => 'beauty'],
+        ['key' => 'beauty.franchise.vat_percent', 'label' => 'beauty::settings.franchise_vat_percent', 'type' => 'string', 'default' => '15', 'group' => 'beauty'],
+        ['key' => 'beauty.franchise.wht_percent', 'label' => 'beauty::settings.franchise_wht_percent', 'type' => 'string', 'default' => '10', 'group' => 'beauty'],
+        ['key' => 'beauty.franchise.bida_cap_percent', 'label' => 'beauty::settings.franchise_bida_cap_percent', 'type' => 'string', 'default' => '6', 'group' => 'beauty'],
+        ['key' => 'beauty.franchise.redemption_percent', 'label' => 'beauty::settings.franchise_redemption_percent', 'type' => 'string', 'default' => '100', 'group' => 'beauty'],
+        ['key' => 'beauty.franchise.fixed_price', 'label' => 'beauty::settings.franchise_fixed_price', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+    ],
+    // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
+    'duplicates' => [
+        ['model' => \App\Modules\Beauty\Models\Brand::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => \App\Modules\Beauty\Models\ServiceCategory::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => \App\Modules\Beauty\Models\Service::class, 'name' => ['name_en', 'name_bn']],
+    ],
+];

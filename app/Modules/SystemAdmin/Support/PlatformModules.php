@@ -35,6 +35,13 @@ final class PlatformModules implements ShapesANewCompany
         'restaurant' => ['restaurant', 'pos', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
         'distributor' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'finance', 'approval', 'hr',
             'sales_intel', 'documents', 'notification', 'messaging', 'mail', 'executive'],
+        // ⭐ বিউটি ও ওয়েলনেস (মালিকের পরিকল্পনা v3.0, ১৯ ডিসেম্বর ২০২৬) — ছয় ধরন, একই মডিউলের সাজ
+        'barber' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'beauty_parlour' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'spa' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'nail_studio' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'beauty_clinic' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'beauty_chain' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
     ];
 
     public function __construct(
