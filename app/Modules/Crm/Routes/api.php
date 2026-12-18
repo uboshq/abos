@@ -6,6 +6,7 @@ use App\Http\Middleware\AuthenticatesCompanyKey;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Crm\Http\Controllers\ChatPublicController;
 use App\Modules\Crm\Http\Controllers\CrmOpenApiController;
+use App\Modules\Crm\Http\Controllers\TrackPublicController;
 use App\Modules\Crm\Http\Controllers\WebFormSubmitController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,4 +40,14 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function ():
         ->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:20,1,crm-chat-send')
         ->name('chat.send');
+
+    /* ⭐ তৃতীয় ফাঁক ১৮ — পাতা-দেখা, কেবল সম্মতিতে; উত্তর সবসময় ২০৪ (কিছু ফাঁস হয় না) ([[SiteTracker]]) */
+    Route::post('v1/crm/track/{token}', [TrackPublicController::class, 'beat'])
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:120,1,crm-track')
+        ->name('track.beat');
+    Route::post('v1/crm/track/{token}/forget', [TrackPublicController::class, 'forget'])
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:20,1,crm-track-forget')
+        ->name('track.forget');
 });

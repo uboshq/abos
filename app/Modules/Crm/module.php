@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ তৃতীয় ফাঁক ১৮ — ওয়েবসাইটের পাতা-দেখা */
+            ['label' => 'crm::visits.title', 'icon' => 'people', 'route' => 'crm.visits.index',
+                'permission' => 'crm.visits.view'],
             /* ⭐ তৃতীয় ফাঁক ১৭ — আয়ের কিস্তি */
             ['label' => 'crm::revenue.title', 'icon' => 'reports', 'route' => 'crm.revenue.index',
                 'permission' => 'crm.revenue.view'],
@@ -225,6 +228,7 @@ return [
         'crm.handover.manage',
         'crm.revenue.view',
         'crm.revenue.manage',
+        'crm.visits.view',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

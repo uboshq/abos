@@ -28,6 +28,26 @@
         @endif
     </section>
 
+    {{-- ⭐ তৃতীয় ফাঁক ১৮ — পাতা-দেখা, কেবল দর্শকের সম্মতিতে ([[SiteTracker]]) --}}
+    <section data-boxed data-chat-track class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 font-semibold">{{ __('crm::visits.track_title') }}</h2>
+        <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('crm::visits.track_note') }}</p>
+        <form method="POST" action="{{ route('crm.chat.track', $widget->id) }}" class="grid gap-3">
+            @csrf
+            <label class="flex items-center gap-2 text-sm">
+                <input type="hidden" name="track_on" value="0">
+                <input type="checkbox" name="track_on" value="1" class="size-4" @checked(old('track_on', $widget->track_on))>
+                {{ __('crm::visits.track_on') }}
+            </label>
+            <x-ui.field name="track_consent_text" id="track-consent-text" :label="__('crm::visits.consent_text')" :value="old('track_consent_text', $widget->track_consent_text)" :hint="__('crm::visits.default_consent')" />
+            <div><x-ui.button type="submit" tone="primary">{{ __('crm::visits.save') }}</x-ui.button></div>
+        </form>
+        @if ($widget->is_active && $widget->track_on)
+            <p class="mb-1 mt-3 text-sm font-medium">{{ __('crm::visits.snippet') }}</p>
+            <pre data-track-snippet class="overflow-x-auto rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) p-2 text-xs">{{ $trackSnippet }}</pre>
+        @endif
+    </section>
+
     {{-- ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট ([[ChatBot]]) --}}
     <section data-boxed data-chat-bot class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 font-semibold">{{ __('crm::chat.bot_title') }}</h2>

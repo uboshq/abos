@@ -24,9 +24,11 @@ class ChatWidget extends Model
 
     protected $fillable = ['company_id', 'branch_id', 'name', 'token', 'origins', 'greeting', 'hourly_cap', 'is_active', 'created_by',
         /* ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট ([[ChatBot]]) */
-        'bot_on', 'open_from', 'open_to', 'open_days', 'away_text', 'bot_kb', 'bot_asks_phone'];
+        'bot_on', 'open_from', 'open_to', 'open_days', 'away_text', 'bot_kb', 'bot_asks_phone',
+        /* ⭐ তৃতীয় ফাঁক ১৮ — পাতা-দেখা, সম্মতিতে ([[SiteTracker]]) */
+        'track_on', 'track_consent_text'];
 
-    protected $casts = ['is_active' => 'boolean', 'hourly_cap' => 'integer', 'bot_on' => 'boolean', 'bot_kb' => 'boolean', 'bot_asks_phone' => 'boolean', 'open_days' => 'array'];
+    protected $casts = ['is_active' => 'boolean', 'hourly_cap' => 'integer', 'bot_on' => 'boolean', 'bot_kb' => 'boolean', 'bot_asks_phone' => 'boolean', 'open_days' => 'array', 'track_on' => 'boolean'];
 
     /** @return list<string> */
     public function originList(): array

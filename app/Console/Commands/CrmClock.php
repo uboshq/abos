@@ -83,6 +83,8 @@ final class CrmClock extends Command
                 'stale deals' => fn () => app(\App\Modules\Crm\Services\DealAlerts::class)->alert($companyId, $now),
                 /* ⭐ গ্রাহকের স্বাস্থ্যের রাতের ছবি ([[CustomerHealth::run()]]) */
                 'customer health' => fn () => app(\App\Modules\Crm\Services\CustomerHealth::class)->run($companyId, $now),
+                /* ⭐ ১৮০ দিনের পুরনো পাতা-দেখা মোছা ([[SiteTracker::expire()]]) */
+                'site visits' => fn () => app(\App\Modules\Crm\Services\SiteTracker::class)->expire($companyId, $now),
             ];
         }
 

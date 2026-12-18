@@ -18,6 +18,7 @@ use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
+use App\Modules\Crm\Http\Controllers\VisitController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
 use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\TeamController;
@@ -124,6 +125,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{widget}/close', [ChatWidgetController::class, 'close'])->whereNumber('widget')->name('close');
         /* ⭐ তৃতীয় ফাঁক ১৪ — নিয়মের বট */
         Route::post('/{widget}/bot', [ChatWidgetController::class, 'bot'])->whereNumber('widget')->name('bot');
+        Route::post('/{widget}/track', [ChatWidgetController::class, 'track'])->whereNumber('widget')->name('track');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ১ — ধাপের শর্ত আর হার-জিত */
@@ -290,6 +292,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১৮ — ওয়েবসাইটের পাতা-দেখা, কেবল সম্মতিতে */
+    Route::get('/visits', [VisitController::class, 'index'])->name('visits.index');
+    Route::get('/visits/{visitor}', [VisitController::class, 'show'])->whereNumber('visitor')->name('visits.show');
+
     /* ⭐ তৃতীয় ফাঁক ১৭ — সুযোগের সারির আয়ের কিস্তি */
     Route::get('/revenue', [RevenueController::class, 'index'])->name('revenue.index');
     Route::post('/revenue/find', [RevenueController::class, 'find'])->name('revenue.find');

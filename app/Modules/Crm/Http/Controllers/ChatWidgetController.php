@@ -86,6 +86,8 @@ class ChatWidgetController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'widget' => $record,
             'snippet' => '<script src="'.asset('crm-chat-widget.js').'" data-abos-chat="'.$record->token.'" async></script>',
+            'trackSnippet' => '<script src="'.asset('crm-track.js').'" data-abos-track="'.$record->token.'" data-endpoint="'.e(route('api.crm.track.beat', $record->token)).'" data-consent-text="'
+                .e(app(\App\Modules\Crm\Services\SiteTracker::class)->consentText($record)).'" data-yes="'.e(__('crm::visits.yes')).'" data-no="'.e(__('crm::visits.no')).'" async></script>',
         ]);
     }
 
@@ -114,6 +116,22 @@ class ChatWidgetController extends Controller implements HasMiddleware
         ])->save();
 
         return redirect()->route('crm.chat.show', $record->id)->with('saved', __('crm::chat.bot_saved'));
+    }
+
+    /** ⭐ তৃতীয় ফাঁক ১৮ — পাতা-দেখা চালু/বন্ধ আর সম্মতির লেখা ([[SiteTracker]]) */
+    public function track(Request $request, int $widget): RedirectResponse
+    {
+        $record = ChatWidget::query()->where('company_id', CompanyContext::id())->findOrFail($widget);
+        $data = $request->validate([
+            'track_on' => ['nullable', 'boolean'],
+            'track_consent_text' => ['nullable', 'string', 'max:300'],
+        ]);
+        $record->fill([
+            'track_on' => $request->boolean('track_on'),
+            'track_consent_text' => filled($data['track_consent_text'] ?? null) ? trim((string) $data['track_consent_text']) : null,
+        ])->save();
+
+        return redirect()->route('crm.chat.show', $record->id)->with('saved', __('crm::visits.track_saved'));
     }
 
     public function close(Request $request, int $widget): RedirectResponse
