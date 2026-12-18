@@ -308,6 +308,7 @@ return [
         ['key' => 'service.diag.checks.tablet', 'label' => 'service::settings.diag_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.laptop', 'label' => 'service::settings.diag_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.watch', 'label' => 'service::settings.diag_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.sms.on_late', 'label' => 'service::settings.sms_on_late', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৯৩
         ['key' => 'service.handoff_note_required', 'label' => 'service::settings.handoff_note_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৮৭
         ['key' => 'service.board.wip_limits', 'label' => 'service::settings.wip_limits', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৮৪
         // ⭐ ফাঁক ১৭২ — কাজের ধাপের ছাঁচ, যন্ত্রের ধরন ধরে

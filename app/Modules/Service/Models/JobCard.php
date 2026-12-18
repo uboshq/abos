@@ -408,6 +408,7 @@ class JobCard extends Model implements Drillable
             'followup_sent_at' => 'datetime',
             'warranty_reminded_at' => 'datetime',
             'consent_reminded_at' => 'datetime',
+            'late_noticed_at' => 'datetime', // ⭐ ফাঁক ১৯৩
             'quote_sent_at' => 'datetime',
             'accessories_returned' => 'array',
             'handover_checks' => 'array', // ⭐ ফাঁক ১৭০

@@ -35,4 +35,5 @@ return [
     'maintenance_due' => ':company: your :device is due a cleaning and checkup. Drop by when it suits you.',
     'declined_work' => ':company: the work you skipped on your :device (:no) can still be done. Ask us for a fresh price.',
     'digest' => 'Service :date — in :in, out :out, revenue :revenue, profit :profit; open :open, late :late, ready :ready, come-backs :back.',
+    'running_late' => ':company: Job :no — the work on your :device is taking longer than promised, sorry. We will tell you when it is ready. Status: :link', // ⭐ gap 193
 ];

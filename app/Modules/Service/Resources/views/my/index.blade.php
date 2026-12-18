@@ -126,12 +126,24 @@
                     <div><x-ui.field name="qty" :id="'qty-'.$job->id" type="number" :label="__('service::field.qty')" value="1" required /></div>
                     <div class="col-span-4"><button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.ask_part') }}</button></div>
                 </form>
+
+                {{-- ⭐ ফাঁক ১৯৪ — কাউন্টারকে বলুন গ্রাহককে ফোন করতে --}}
+                <form method="POST" action="{{ route('service.my.call', ['job' => $job->id]) }}" class="mt-3 grid gap-2" data-my-call>
+                    @csrf
+                    <x-ui.field name="reason" :id="'call-'.$job->id" :label="__('service::field.call_reason')" maxlength="200" required />
+                    <button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.ask_call') }}</button>
+                </form>
             </article>
         @endforeach
 
         {{-- ⭐ ফাঁক ৭২ — কারো হাতে নেই এমন কাজ: নিজে নিন --}}
         @if ($free->isNotEmpty())
             <h2 class="mt-2 font-semibold">{{ __('service::field.my_free') }}</h2>
+            {{-- ⭐ ফাঁক ১৯২ — এক চাপে পরের কাজ --}}
+            <form method="POST" action="{{ route('service.my.next') }}" data-my-next>
+                @csrf
+                <button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.my_next') }}</button>
+            </form>
             @foreach ($free as $job)
                 <article data-my-free="{{ $job->id }}" class="{{ $card }}">
                     <p class="flex flex-wrap items-center justify-between gap-2">

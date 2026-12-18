@@ -174,6 +174,13 @@ Schedule::command('service:parts-arrived')
     ->withoutOverlapping();
 
 /*
+ * ⭐ সার্ভিসের ফাঁক ১৯৩ — কথার দিন পেরোনো কাজের গ্রাহককে দেরির SMS, একবার ([[ServiceLateNotice]])।
+ */
+Schedule::command('service:late-notice')
+    ->dailyAt('10:15')
+    ->withoutOverlapping(60);
+
+/*
  * ⭐ সার্ভিসের ফাঁক ১২৮ — অলস কাজের ধরা যন্ত্রাংশ তাকে ফেরে ([[ServicePartsIdle]])।
  */
 Schedule::command('service:parts-idle')

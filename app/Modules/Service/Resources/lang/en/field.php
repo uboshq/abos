@@ -1143,4 +1143,7 @@ return [
     'picklist_place' => 'Shelf',
     'picklist_part' => 'Part',
     'picklist_lines' => ':n lines for :jobs jobs',
+    'my_next' => 'Take the next job', // ⭐ gap 192
+    'call_reason' => 'What to ask the customer', // ⭐ gap 194
+    'ask_call' => 'Ask the counter to call',
 ];

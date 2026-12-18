@@ -39,9 +39,9 @@ class MyJobsController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:viewAny,'.JobCard::class, only: ['index']),
+            new Middleware('can:viewAny,'.JobCard::class, only: ['index', 'next']),
             new Middleware('can:view,job', only: ['take']),
-            new Middleware('can:update,job', only: ['photo', 'askPart']),
+            new Middleware('can:update,job', only: ['photo', 'askPart', 'askCall']),
         ];
     }
 
@@ -102,6 +102,41 @@ class MyJobsController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ ফাঁক ১৯২ — এক চাপে পরের কাজ (ServiceTitan-এর "next job", Salesforce Field Service-এর "get next work"): খালি কাজের তালিকার
+     *   প্রথমটা — দক্ষতা মেলা, তাড়ার, পুরনো আগে ([[freeJobs()]]-এর একই ক্রম)। কেউ একই মুহূর্তে নিয়ে নিলে পরেরটা (৩বার পর্যন্ত চেষ্টা)।
+     *   ⛔ [[take()]]-এর সব নিয়ম: সেটিং চালু, ছুটিতে নয়, নিজের শাখার।
+     */
+    public function next(Request $request, JobWorkflow $workflow): RedirectResponse
+    {
+        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        abort_unless($this->mayTake($tech), 403);
+        $tried = [];
+        for ($i = 0; $i < 3; $i++) {
+            $job = $this->freeJobs($tech)->first(fn (JobCard $j) => ! in_array($j->id, $tried, true));
+            if ($job === null) {
+                break;
+            }
+            $tried[] = $job->id;
+            $got = \Illuminate\Support\Facades\DB::transaction(function () use ($job, $tech, $workflow): bool {
+                /** @var JobCard $locked */
+                $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
+                if ($locked->technician_id !== null || $locked->status !== JobCard::RECEIVED) {
+                    return false;
+                }
+                $workflow->assign($locked, $tech);
+                $locked->auditAction('job_taken_by_technician', $tech->name());
+
+                return true;
+            });
+            if ($got) {
+                return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.job_taken', ['no' => $job->document_no]));
+            }
+        }
+
+        return redirect()->route('service.my.index')->with('saved', __('service::message.no_free_job'));
+    }
+
+    /**
      * ⭐ ফাঁক ৭২ — টেকনিশিয়ান নিজে কাজ নেন (RepairDesk/ServiceM8-এর "claim job")। ⛔ সেটিং বন্ধে নয়; ছুটিতে নয়; কেবল কারো হাতে নেই এমন
      *   জমা-ধাপের কাজ, নিজের শাখার; একসাথে দুজন চাপলে প্রথমজন (দ্বিতীয়জন "অন্য কেউ নিয়েছেন")। ইতিহাসে আর অডিটে লেখা।
      */
@@ -138,6 +173,24 @@ class MyJobsController extends Controller implements HasMiddleware
     }
 
     /** ⓘ যন্ত্রাংশ চাওয়া — কাজের ইতিহাসে লেখা থাকে (ধাপ বদলায় না), আর কাজ ভাগ করেন যাঁরা তাঁদের কাছে খবর */
+    /**
+     * ⭐ ফাঁক ১৯৪ — টেকনিশিয়ান কাউন্টারকে বলেন "গ্রাহককে ফোন করুন" (ServiceTitan-এর "call request to the office"): কারণসহ যোগাযোগের
+     *   খাতায় "আবার ফোন — এখনই" সারি ([[JobContact]]), তাই কাউন্টারের "আজ" পর্দা আর "আজ যাঁদের ফোন" তালিকায় নিজে ওঠে।
+     *   ⓘ কাউন্টার ফোন করে খাতায় লিখলেই তালিকা থেকে নামে (সবচেয়ে নতুন লেখাই গোনা হয়)। খোলা কাজেই।
+     */
+    public function askCall(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+        abort_unless($job->isOpen(), 404);
+        \App\Modules\Service\Models\JobContact::query()->create([
+            'job_card_id' => $job->id, 'channel' => 'call', 'outcome' => 'call_back',
+            'note' => mb_substr(__('service::message.call_asked_note', ['reason' => trim($data['reason'])]), 0, 300),
+            'next_at' => Carbon::now(), 'created_by' => $request->user()->id,
+        ]);
+
+        return redirect()->back()->with('saved', __('service::message.call_asked'));
+    }
+
     public function askPart(Request $request, JobCard $job, NotificationService $notify): RedirectResponse
     {
         $data = $request->validate([

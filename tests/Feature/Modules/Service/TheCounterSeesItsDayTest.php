@@ -118,12 +118,18 @@ final class TheCounterSeesItsDayTest extends TestCase
         $this->actingAs($this->owner)->post(route('service.job.watch', ['job' => $job->id]))->assertSessionHasNoErrors();
         $this->assertSame(2, \App\Modules\Service\Models\JobWatcher::query()->where('job_card_id', $job->id)->count());
 
+        // ⓘ CO: জব দেখার নাগালের বাইরের নজরদার (চাবি নেই) খবর পান না
+        $outsider = User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()]);
+        $outsider->companies()->attach(CompanyContext::id(), ['is_active' => true]);
+        \App\Modules\Service\Models\JobWatcher::query()->create(['job_card_id' => $job->id, 'user_id' => $outsider->id]);
+
         app(JobWorkflow::class)->move($job->fresh(), JobCard::AWAITING_PARTS);
         $this->assertTrue(\App\Models\Notification::query()->where('type', 'service.job_watched')->where('user_id', $other->id)->exists(), '⛔ নজরদার খবর পেলেন না।');
+        $this->assertFalse(\App\Models\Notification::query()->where('type', 'service.job_watched')->where('user_id', $outsider->id)->exists(), '⛔ জব দেখতে পারেন না এমন নজরদার খবর পেলেন।');
         $this->assertFalse(\App\Models\Notification::query()->where('type', 'service.job_watched')->where('user_id', $this->owner->id)->exists(), '⛔ নিজের বদলের খবর নিজে পেলেন।');
 
         $this->post(route('service.job.watch', ['job' => $job->id]))->assertSessionHasNoErrors();
-        $this->assertSame(1, \App\Modules\Service\Models\JobWatcher::query()->where('job_card_id', $job->id)->count(), '⛔ দ্বিতীয় চাপে নজর ছাড়া হলো না।');
+        $this->assertSame(2, \App\Modules\Service\Models\JobWatcher::query()->where('job_card_id', $job->id)->count(), '⛔ দ্বিতীয় চাপে নজর ছাড়া হলো না।');
     }
 
     /** ⭐ ফাঁক ১৯০, ১৯১ — এই যন্ত্রের নতুন কাজের ফর্ম ভরা আসে; যন্ত্রাংশ তোলার তালিকা খোলে */
@@ -136,5 +142,80 @@ final class TheCounterSeesItsDayTest extends TestCase
         $this->get(route('service.job.create', $old->againQuery()))->assertOk()->assertSee($old->customer_name)->assertSee('A55');
 
         $this->get(route('service.picklist'))->assertOk()->assertSee('data-picklist', false);
+    }
+
+    /** ⭐ ফাঁক ১৯১ (CO) — ধরা মালের সারি দেখায়: গুদাম, যন্ত্রাংশ, পরিমাণ, জব; অন্য শাখার জব হেডারে এই শাখা বাছলে নয় */
+    public function test_the_pick_list_shows_held_parts_of_this_branch_only(): void
+    {
+        $part = \App\Modules\Inventory\Models\Product::query()->create(['code' => 'PK191-'.mb_substr(md5(microtime()), 0, 6), 'name_en' => 'Pick screen 191',
+            'name_bn' => 'Pick screen 191', 'unit_id' => \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->firstOrFail()->id, 'is_active' => true]);
+        $job = $this->job(JobCard::IN_REPAIR);
+        $store = app(\App\Modules\Service\Services\JobParts::class)->warehouseFor($job);
+        $this->assertNotNull($store);
+        app(\App\Modules\Inventory\Services\StockService::class)->move(product: $part, warehouse: $store, sourceType: 'test_opening', sourceId: 191, floor: '5', date: now());
+        \App\Modules\Service\Models\QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => \App\Modules\Service\Models\QuoteLine::PART, 'product_id' => $part->id,
+            'description' => 'Pick screen 191', 'qty' => '2', 'unit_price' => '100', 'amount' => '200', 'line_no' => 1]);
+        $this->assertSame([], app(\App\Modules\Service\Services\JobParts::class)->reserve($job->fresh()));
+
+        $away = \App\Models\Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'SV-191', 'name_en' => 'Away 191', 'is_active' => true]);
+        $far = $this->job(JobCard::IN_REPAIR, ['branch_id' => $away->id]);
+        app(\App\Modules\Inventory\Services\StockService::class)->move(product: $part, warehouse: $store, sourceType: \App\Modules\Service\Services\JobParts::SOURCE,
+            sourceId: (int) $far->id, reserved: '1', date: now(), documentNo: $far->document_no);
+
+        $this->owner->forceFill(['view_all_branches' => false, 'current_branch_id' => CompanyContext::branchId()])->save();
+        $this->actingAs($this->owner->fresh());
+        app(\App\Core\Services\DataScope::class)->forget();
+
+        $this->get(route('service.picklist'))->assertOk()
+            ->assertSee('data-pick-row="'.$job->id.'-'.$part->id.'"', false)->assertSee('Pick screen 191')->assertSee('2.00')
+            ->assertDontSee('data-pick-row="'.$far->id.'-'.$part->id.'"', false);
+    }
+
+    /** ⭐ ফাঁক ১৯২ — এক চাপে পরের খালি কাজ নিজের হাতে */
+    public function test_the_next_free_job_is_taken_in_one_tap(): void
+    {
+        app(SettingsService::class)->set('service.self_take', true);
+        $tech = $this->tech($this->owner);
+        $free = $this->job(JobCard::RECEIVED, ['express' => true]);
+
+        $this->assertNotNull($free->id);
+        // ⓘ ডেমোতে আরও খালি কাজ থাকতে পারে — যেটা প্রথম, সেটাই এই টেকনিশিয়ানের হাতে যায়
+        $this->post(route('service.my.next'))->assertRedirect();
+        $this->assertSame(1, JobCard::query()->where('technician_id', $tech->id)->count(), '⛔ এক চাপে ঠিক একটা কাজ নেওয়া হলো না।');
+
+        app(SettingsService::class)->set('service.self_take', false);
+        $this->post(route('service.my.next'))->assertForbidden();
+    }
+
+    /** ⭐ ফাঁক ১৯৩ — কথার দিন পেরোলে একবার দেরির খবর; নতুন দিন পেরোলে আবার; সেটিং বন্ধে নয় */
+    public function test_a_late_job_tells_the_customer_once_per_promise(): void
+    {
+        $job = $this->job(JobCard::IN_REPAIR, ['promised_on' => now()->subDay()->toDateString()]);
+        $late = app(\App\Modules\Service\Services\LateNotice::class);
+        $this->assertSame(0, $late->run(), '⛔ সেটিং বন্ধে দেরির খবর গেল।');
+
+        app(SettingsService::class)->set('service.sms.on_late', true);
+        $this->assertGreaterThanOrEqual(1, $late->run());
+        $this->assertNotNull($job->fresh()->late_noticed_at);
+        $this->assertSame(0, $late->run(), '⛔ একই কথার দিনে দুবার খবর।');
+
+        $job->fresh()->forceFill(['promised_on' => now()->addDay()->toDateString()])->save();
+        $this->travel(3)->days();
+        $this->assertGreaterThanOrEqual(1, $late->run(), '⛔ নতুন কথার দিন পেরোলেও খবর গেল না।');
+
+        $ready = $this->job(JobCard::READY, ['promised_on' => now()->subDays(2)->toDateString()]);
+        $late->run();
+        $this->assertNull($ready->fresh()->late_noticed_at, '⛔ প্রস্তুত কাজে দেরির খবর।');
+    }
+
+    /** ⭐ ফাঁক ১৯৪ — টেকনিশিয়ানের "ফোন করুন" কাউন্টারের আজকের তালিকায় */
+    public function test_the_technician_asks_the_counter_to_call(): void
+    {
+        $job = $this->job(JobCard::IN_REPAIR);
+        $this->post(route('service.my.call', ['job' => $job->id]), ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->post(route('service.my.call', ['job' => $job->id]), ['reason' => 'Is the data backed up?'])->assertSessionHasNoErrors();
+
+        $this->assertTrue(\App\Modules\Service\Models\JobContact::query()->where('job_card_id', $job->id)->where('outcome', 'call_back')->exists());
+        $this->get(route('service.today'))->assertOk()->assertSee('data-today-call="'.$job->id.'"', false)->assertSee('Is the data backed up?');
     }
 }
