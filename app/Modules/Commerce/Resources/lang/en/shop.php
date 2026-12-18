@@ -27,6 +27,7 @@ return [
     ],
     'field' => [
         'slots_on' => 'Buyers choose a time',
+        'ask_bin' => 'Ask the buyer for a BIN at checkout (optional)',
         'slot_windows' => 'Time windows',
         'slot_days' => 'Days ahead',
         'slot_capacity' => 'Orders per window',

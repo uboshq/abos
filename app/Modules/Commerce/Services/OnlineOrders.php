@@ -234,6 +234,8 @@ final class OnlineOrders
                 'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,
                 'gift_wrap' => (bool) ($data['is_gift'] ?? false) && (bool) ($data['gift_wrap'] ?? false),
                 'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
+                // ⭐ ক্রেতার BIN — চেকআউটে যাচাই করা, এখানে আবার ছাঁকা (কোড থেকে আসা ডেটাও) ([[BuyerBin]])
+                'buyer_bin' => ($bin = BuyerBin::normalize(isset($data['buyer_bin']) ? (string) $data['buyer_bin'] : null)) !== null && BuyerBin::valid($bin) ? $bin : null,
                 'created_by' => auth()->id(),
             ]);
 

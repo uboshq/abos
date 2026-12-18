@@ -43,6 +43,7 @@ return [
         'coupon' => 'Cart coupon',
         'shown_currency' => 'Buyer saw prices in',
         'buyer_ref' => 'Buyer PO',
+        'buyer_bin' => 'Buyer BIN',
         'pay_mode' => 'How it is paid',
         'no' => 'Order',
         'date' => 'Date',

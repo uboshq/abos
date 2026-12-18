@@ -102,6 +102,12 @@
 
                 {{-- ⭐ E4 — পিকআপ আর ডেলিভারির সময়-ঘর --}}
                 <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    {{-- ⭐ ক্রেতার BIN চেকআউটে ([[BuyerBin]]) --}}
+                    <label class="flex items-end gap-2 text-sm">
+                        <input type="hidden" name="ask_bin" value="0">
+                        <input type="checkbox" name="ask_bin" value="1" class="size-4" @checked(old('ask_bin', $shop->ask_bin))>
+                        {{ __('commerce::shop.field.ask_bin') }}
+                    </label>
                     <label class="flex items-end gap-2 text-sm">
                         <input type="hidden" name="slots_on" value="0">
                         <input type="checkbox" name="slots_on" value="1" class="size-4" @checked(old('slots_on', $shop->slots_on))>
