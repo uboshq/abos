@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+// ⭐ Beauty B4 — keeping guests ([[\App\Core\Engines\Retention\RetentionEngine]], [[BeautyRetentionSource]])
+return [
+    'rebook_days' => 'Come back after (days)',
+    'rebook_days_hint' => 'Empty = no rebooking reminder for this service.',
+    'anniversary' => 'Wedding anniversary',
+    'sms' => [
+        'review' => ':shop: thank you for coming. How was your visit? Tell us here: :link',
+        'rebook' => ':shop: it is time for your next :service. Book a time that suits you — we would love to see you again.',
+        'birthday' => ':shop wishes you a very happy birthday!',
+        'anniversary' => ':shop wishes you a happy anniversary!',
+        'lapsed_default' => 'We miss you! Book your next visit and treat yourself.',
+    ],
+    'rating_bad' => 'Pick 1 to 5 stars.',
+    'already_answered' => 'This review was already given. Thank you.',
+    'bad_title' => 'A guest gave :stars star(s)',
+    'review_title' => 'Your review',
+    'visit_on' => 'Visit on :date',
+    'thanks' => 'Thank you for your review.',
+    'how_was_it' => 'How was your visit?',
+    'comment' => 'Comment',
+    'send' => 'Send',
+    'reviews_title' => 'Reviews',
+    'reviews_hint' => 'What guests said after their visit. Low ratings also reach managers as a notice.',
+    'average' => 'Average',
+    'asked' => ':n asked',
+    'all' => 'All reviews',
+    'only_bad' => 'Only low ratings',
+    'no_reviews' => 'No review yet.',
+    'when' => 'When',
+    'stars' => 'Stars',
+    'lapsed_title' => 'Lapsed guests',
+    'lapsed_hint' => 'Guests whose last visit is long ago and who have nothing booked. A message goes only to those who agreed to SMS.',
+    'bands' => 'Since the last visit',
+    'band' => ':days+ days',
+    'no_lapsed' => 'No lapsed guest in this band.',
+    'last_visit' => 'Last visit',
+    'message' => 'Message',
+    'message_hint' => 'Up to 300 letters. The shop name is not added — write it if you want it.',
+    'call_all' => 'Send to all :n',
+    'called' => 'Sent :sent. Skipped — no consent :no_consent, no phone :no_phone, already sent today :already.',
+];

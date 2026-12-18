@@ -1782,6 +1782,8 @@ return [
             'approval_escalated_note' => 'Someone else ran past their time and the paper came to you. Turning this off means a stuck request reaches nobody.',
             'report_ready' => 'When a scheduled report is ready',
             'report_ready_note' => 'Reports that build themselves and wait to be downloaded.',
+            'bad_review' => 'When a beauty guest gives a low rating',
+            'bad_review_note' => 'Two stars or fewer after a visit, for the branches you see.',
             'deposit_maturing' => 'When a deposit is about to mature',
             'deposit_maturing_note' => 'From thirty days out, once a week. ⚠️ Off means the bank rolls the money over on its own.',
             'hand_loan_due' => 'When a hand loan falls due',

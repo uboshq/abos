@@ -19,4 +19,6 @@ return [
     'commission' => 'কমিশন ও টিপ',
     'commission_plans' => 'কমিশনের পরিকল্পনা',
     'prepaid_plans' => 'প্যাকেজ আর সদস্যপদ',
+    'reviews' => 'মতামত',
+    'lapsed' => 'হারিয়ে যাওয়া গ্রাহক',
 ];

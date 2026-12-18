@@ -163,6 +163,7 @@
                 <form method="POST" action="{{ route('beauty.customer.preferences', $customer) }}" class="mb-4 grid gap-2" data-guest-preferences-form>
                     @csrf
                     <x-ui.field name="preferences" :label="__('beauty::guest.preferences')" :value="$card['preferences']" />
+                    <x-ui.field name="anniversary_on" type="date" :label="__('beauty::retention.anniversary')" :value="$anniversary" />
                     <x-ui.select name="favourite_professional_id" id="favourite-professional" :label="__('beauty::guest.favourite')" :options="$professionals" :placeholder="'—'" />
                     <div><x-ui.button type="submit">{{ __('beauty::guest.save') }}</x-ui.button></div>
                 </form>
