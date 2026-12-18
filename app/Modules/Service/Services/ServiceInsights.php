@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Services;
 
+use App\Core\Support\DocumentStatus;
 use App\Core\Support\ViewedBranch;
+use App\Modules\Service\Models\Booking;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobSublet;
+use App\Modules\Service\Models\Loaner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -43,6 +46,103 @@ final class ServiceInsights
                 ];
             })
             ->sortByDesc('sent')->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ১৭৪ — বারবার আসা গ্রাহক (RepairShopr-এর "returning customers", Shopmonkey-র "customer retention"): সময়কালে কাজ দেওয়া
+     *   গ্রাহক (গ্রাহক-রেকর্ড থাকলে সেটা, নইলে ফোন), তাঁদের কতজন আগেও এসেছেন, আর সবচেয়ে বেশি কাজের ১০ জন — কাজ আর নিশ্চিত বিলের টাকা।
+     *
+     * @return array{customers: int, returning: int, returning_pct: ?float, top: Collection<int, array{name: string, phone: string, jobs: int, billed: string}>}
+     */
+    public function customers(Carbon $from, Carbon $to): array
+    {
+        $jobs = $this->jobs()->with('invoice')->whereBetween('received_at', [$from, $to])
+            ->get(['id', 'customer_id', 'customer_name', 'customer_phone', 'sales_invoice_id']);
+        $key = fn ($j) => $j->customer_id !== null ? 'c'.$j->customer_id : 'p'.preg_replace('/\D+/', '', (string) $j->customer_phone);
+        $groups = $jobs->groupBy($key)->reject(fn ($g, $k) => $k === 'p');
+
+        $ids = $jobs->pluck('customer_id')->filter()->unique()->values();
+        $phones = $jobs->whereNull('customer_id')->pluck('customer_phone')->filter()->unique()->values();
+        $before = $this->jobs()->where('received_at', '<', $from)
+            ->where(fn (Builder $q) => $q->whereIn('customer_id', $ids)->orWhereIn('customer_phone', $phones))
+            ->get(['customer_id', 'customer_phone'])->map($key)->unique()->flip();
+        $returning = $groups->keys()->filter(fn ($k) => $before->has($k))->count();
+
+        $billed = fn (Collection $g) => (string) $g->reduce(fn (string $s, JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true)
+            ? bcadd($s, (string) $j->invoice->total, 4) : $s, '0');
+
+        return [
+            'customers' => $groups->count(),
+            'returning' => $returning,
+            'returning_pct' => $groups->isEmpty() ? null : round($returning * 100 / $groups->count(), 1),
+            'top' => $groups->map(fn (Collection $g) => ['name' => (string) $g->first()->customer_name, 'phone' => (string) $g->first()->customer_phone,
+                'jobs' => $g->count(), 'billed' => $billed($g)])
+                ->sort(fn ($a, $b) => ($b['jobs'] <=> $a['jobs']) ?: bccomp($b['billed'], $a['billed'], 4))->take(10)->values(),
+        ];
+    }
+
+    /**
+     * ⭐ ফাঁক ১৭৫ — লোনারের ব্যবহার (ServiceTitan-এর "equipment utilisation"): সময়কালে প্রতিটা লোনার কতবার গেল, কত দিন বাইরে
+     *   (সময়কালের ভেতরের অংশটুকু), ব্যবহারের হার (%), ভাঙা ফেরত, আর এখন বাইরে থাকলে কত দিন ধরে।
+     *
+     * @return Collection<int, array{name: string, imei: string, issues: int, days_out: float, use_pct: float, damaged: int, out_days: ?int}>
+     */
+    public function loaners(Carbon $from, Carbon $to): Collection
+    {
+        $span = max(1, $from->diffInHours($to->copy()->min(now())) / 24);
+        $loaners = ViewedBranch::narrow(Loaner::query(), 'svc_loaners.branch_id')->where('status', '!=', Loaner::RETIRED)
+            ->with(['issues' => fn ($q) => $q->where('issued_at', '<=', $to)->where(fn ($w) => $w->whereNull('returned_at')->orWhere('returned_at', '>=', $from))])
+            ->orderBy('name')->get();
+
+        return $loaners->map(function (Loaner $l) use ($from, $to, $span): array {
+            $days = 0.0;
+            foreach ($l->issues as $i) {
+                $start = $i->issued_at->copy()->max($from);
+                $end = ($i->returned_at ?? now())->copy()->min($to)->min(now());
+                $days += max(0, $start->diffInHours($end, false) / 24);
+            }
+            $open = $l->issues->firstWhere('returned_at', null);
+
+            return [
+                'name' => (string) $l->name, 'imei' => (string) $l->imei,
+                'issues' => $l->issues->filter(fn ($i) => $i->issued_at->between($from, $to))->count(),
+                'days_out' => round($days, 1),
+                'use_pct' => round(min(100, $days * 100 / $span), 1),
+                'damaged' => $l->issues->filter(fn ($i) => (bool) $i->damaged && $i->returned_at !== null && $i->returned_at->between($from, $to))->count(),
+                'out_days' => $open === null ? null : (int) $open->issued_at->diffInDays(now()),
+            ];
+        })->sortByDesc('use_pct')->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ১৭৬ — বুকিং থেকে কাজ (Shopmonkey-র "appointment conversion"): সময়কালে আসা বুকিং — অনলাইন আর দোকানে লেখা আলাদা —
+     *   কয়টা জব হলো, ফেরানো, গ্রাহক বাতিল করলেন, এখনো সাড়া নেই; রূপান্তরের হার; আর ফেরানোর কারণ (সবচেয়ে বেশি আগে)।
+     *
+     * @return array{rows: Collection<int, array{channel: string, total: int, jobs: int, declined: int, cancelled: int, waiting: int, rate: ?float}>, reasons: Collection<int, array{reason: string, count: int}>}
+     */
+    public function bookings(Carbon $from, Carbon $to): array
+    {
+        $all = ViewedBranch::narrow(Booking::query(), 'svc_bookings.branch_id')->whereBetween('created_at', [$from, $to])
+            ->get(['id', 'state', 'job_card_id', 'walk_in', 'decline_reason']);
+        $row = fn (string $channel, Collection $g) => [
+            'channel' => $channel, 'total' => $g->count(),
+            'jobs' => $jobs = $g->whereNotNull('job_card_id')->count(),
+            'declined' => $g->where('state', Booking::DECLINED)->count(),
+            'cancelled' => $g->where('state', Booking::CANCELLED)->count(),
+            'waiting' => $g->where('state', Booking::NEW)->count(),
+            'rate' => $g->isEmpty() ? null : round($jobs * 100 / $g->count(), 1),
+        ];
+
+        return [
+            'rows' => collect([
+                $row('online', $all->filter(fn ($b) => ! (bool) $b->walk_in)),
+                $row('walk_in', $all->filter(fn ($b) => (bool) $b->walk_in)),
+            ])->filter(fn ($r) => $r['total'] > 0)->push($row('all', $all))->values(),
+            'reasons' => $all->where('state', Booking::DECLINED)
+                ->groupBy(fn ($b) => mb_strtolower(trim((string) $b->decline_reason)) ?: '—')
+                ->map(fn (Collection $g) => ['reason' => trim((string) $g->first()->decline_reason) ?: '—', 'count' => $g->count()])
+                ->sortByDesc('count')->take(10)->values(),
+        ];
     }
 
     /** @param Collection<int, array<string, mixed>> $rows */

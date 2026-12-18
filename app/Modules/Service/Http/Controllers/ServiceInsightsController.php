@@ -36,6 +36,9 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
             'from' => $from,
             'to' => $to,
             'sublets' => $insights->sublets($from, $to), // ⭐ ফাঁক ১৭৩
+            'customers' => $insights->customers($from, $to), // ⭐ ফাঁক ১৭৪
+            'loaners' => $insights->loaners($from, $to), // ⭐ ফাঁক ১৭৫
+            'bookings' => $insights->bookings($from, $to), // ⭐ ফাঁক ১৭৬
         ]);
     }
 }

@@ -110,4 +110,56 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
 
         $this->get(route('service.report.insights'))->assertOk()->assertSee('Xyz Repair');
     }
+
+
+    /** ⭐ ফাঁক ১৭৪ — আগে এসেছেন এমন গ্রাহক ফোন ধরে চেনা যায়; শীর্ষে বেশি কাজের গ্রাহক */
+    public function test_returning_customers_are_counted(): void
+    {
+        $make = fn (string $phone, $when) => JobCard::query()->create([
+            'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-RC-'.uniqid(), 'received_at' => $when,
+            'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::RECEIVED, 'customer_name' => 'C '.$phone, 'customer_phone' => $phone,
+            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'R1', 'problem' => 'x', 'diagnosis_fee' => '0', 'stage_since' => $when,
+        ]);
+        $make('01700000174', now()->subDays(90));
+        $make('01700000174', now()->subDays(3));
+        $make('01700000174', now()->subDays(2));
+        $make('01700000175', now()->subDays(1));
+
+        $r = app(ServiceInsights::class)->customers(now()->subDays(10), now());
+        $this->assertSame(2, $r['customers']);
+        $this->assertSame(1, $r['returning'], '⛔ ৯০ দিন আগের কাজ দেখে ফিরে আসা গ্রাহক চেনা গেল না।');
+        $this->assertSame('01700000174', $r['top']->first()['phone']);
+        $this->assertSame(2, $r['top']->first()['jobs']);
+    }
+
+    /** ⭐ ফাঁক ১৭৫, ১৭৬ — লোনারের দিন আর বুকিং থেকে কাজের হার */
+    public function test_loaners_and_bookings_are_measured(): void
+    {
+        $job = $this->job();
+        $loaner = \App\Modules\Service\Models\Loaner::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'Loaner 175',
+            'imei' => '356000000000175', 'status' => \App\Modules\Service\Models\Loaner::AVAILABLE, 'deposit_amount' => '0']);
+        \App\Modules\Service\Models\LoanerIssue::query()->create(['loaner_id' => $loaner->id, 'job_card_id' => $job->id,
+            'issued_at' => now()->subDays(6), 'returned_at' => now()->subDays(2), 'deposit_amount' => '0', 'damaged' => true]);
+
+        $row = app(ServiceInsights::class)->loaners(now()->subDays(10), now())->firstWhere('name', 'Loaner 175');
+        $this->assertSame(1, $row['issues']);
+        $this->assertEqualsWithDelta(4.0, $row['days_out'], 0.1);
+        $this->assertSame(1, $row['damaged']);
+        $this->assertNull($row['out_days']);
+
+        $before = app(ServiceInsights::class)->bookings(now()->subDays(10), now())['rows']->firstWhere('channel', 'all');
+        foreach ([[false, \App\Modules\Service\Models\Booking::ACCEPTED, $job->id, null], [false, \App\Modules\Service\Models\Booking::DECLINED, null, 'Too far'],
+            [true, \App\Modules\Service\Models\Booking::NEW, null, null]] as [$walkIn, $state, $jobId, $reason]) {
+            \App\Modules\Service\Models\Booking::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'B', 'phone' => '01700000176',
+                'device_type' => 'phone', 'brand' => 'Test', 'model' => 'B1', 'problem' => 'x', 'preferred_on' => now()->addDay()->toDateString(),
+                'preferred_slot' => 'morning', 'state' => $state, 'job_card_id' => $jobId, 'decline_reason' => $reason, 'walk_in' => $walkIn]);
+        }
+        $after = app(ServiceInsights::class)->bookings(now()->subDays(10), now());
+        $all = $after['rows']->firstWhere('channel', 'all');
+        $this->assertSame(($before['total'] ?? 0) + 3, $all['total']);
+        $this->assertSame(($before['jobs'] ?? 0) + 1, $all['jobs']);
+        $this->assertSame('Too far', $after['reasons']->firstWhere('reason', 'Too far')['reason'] ?? null);
+
+        $this->get(route('service.report.insights'))->assertOk()->assertSee('Loaner 175');
+    }
 }
