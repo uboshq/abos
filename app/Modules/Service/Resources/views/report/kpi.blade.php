@@ -415,6 +415,15 @@
         </section>
     @endif
 
+    {{-- ⭐ ফাঁক ৩৩৪ — মাঠের নিরাপত্তা আর দল --}}
+    @if ($safety['arrived'] > 0)
+        <section data-boxed data-kpi-safety class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="font-semibold">{{ __('service::field.kpi_safety', ['rate' => $safety['checked_rate'] ?? '—', 'checked' => $safety['checked'], 'all' => $safety['arrived']]) }}</h2>
+            <p class="mt-1">{{ __('service::field.kpi_safety_more', ['hazards' => $safety['hazards'], 'crew' => $safety['crew']]) }}
+                @if ($safety['hazards'] > 0)<a class="text-(--color-link) underline" href="{{ route('service.report.hazards', ['from' => request('from'), 'to' => request('to')]) }}">{{ __('service::menu.hazards') }}</a>@endif</p>
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ৩০৪ — বসানো যন্ত্রের বহর আজ --}}
     @if ($fleet['active'] > 0)
         <section data-boxed data-kpi-fleet class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

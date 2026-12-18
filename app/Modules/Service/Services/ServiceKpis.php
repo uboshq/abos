@@ -613,4 +613,21 @@ final class ServiceKpis
         return ['visits' => $rows->count(), 'moved' => $moved->count(), 'moves' => (int) $moved->sum('reschedule_count'),
             'rate' => $rows->isEmpty() ? null : bcdiv(bcmul((string) $moved->count(), '100', 4), (string) $rows->count(), 1)];
     }
+
+    /**
+     * ⭐ ফাঁক ৩৩৪ — মাঠের নিরাপত্তা আর দল (FSM-এর "safety compliance" আর "crew utilisation"): সময়ে পৌঁছানো ভিজিটের কয়টায় নিরাপত্তা যাচাই হলো
+     *   (ফাঁক ৩২৮), কয়টায় বিপদ লেখা (ফাঁক ৩৩২), আর কয়টা ভিজিটে দুজন গেলেন (ফাঁক ৩২৯)। দেখার শাখার ভিজিট।
+     *
+     * @return array{arrived: int, checked: int, hazards: int, crew: int, checked_rate: ?string}
+     */
+    public function fieldSafety(Carbon $from, Carbon $to): array
+    {
+        $rows = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
+            ->whereBetween('arrived_at', [$from, $to])->get(['id', 'safety', 'hazard_note', 'helper_technician_id']);
+        $checked = $rows->filter(fn ($v) => ! empty($v->safety))->count();
+
+        return ['arrived' => $rows->count(), 'checked' => $checked, 'hazards' => $rows->whereNotNull('hazard_note')->count(),
+            'crew' => $rows->whereNotNull('helper_technician_id')->count(),
+            'checked_rate' => $rows->isEmpty() ? null : bcdiv(bcmul((string) $checked, '100', 4), (string) $rows->count(), 1)];
+    }
 }

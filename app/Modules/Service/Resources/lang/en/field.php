@@ -1542,4 +1542,6 @@ return [
     'day_sheet_lead' => 'with :name',
     'tool_cal_export' => 'Calibration record CSV (30 days)', // ⭐ gap 333
     'tool_cal_csv' => ['calibrated_on' => 'Calibrated on', 'code' => 'Code', 'name' => 'Tool', 'lab' => 'Lab', 'cert_no' => 'Certificate no.', 'next_due' => 'Next due', 'note' => 'Note', 'by' => 'Written by'],
+    'kpi_safety' => 'Safety checked on :rate% of visits (:checked of :all)', // ⭐ gap 334
+    'kpi_safety_more' => ':hazards with a hazard noted · :crew with two technicians',
 ];

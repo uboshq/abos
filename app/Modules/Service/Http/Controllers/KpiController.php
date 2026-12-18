@@ -61,6 +61,7 @@ final class KpiController extends Controller implements HasMiddleware
             'compliance' => $kpis->equipmentCompliance($from, $to), // ⭐ ফাঁক ২৭২
             'fleet' => $kpis->fleet(), // ⭐ ফাঁক ৩০৪
             'moves' => $kpis->rescheduleRate($from, $to), // ⭐ ফাঁক ৩১৬
+            'safety' => $kpis->fieldSafety($from, $to), // ⭐ ফাঁক ৩৩৪
             'targets' => $kpis->targets($kpi['now']), // ⭐ ফাঁক ২২৫
             'warranty' => $kpis->warrantyCost($from, $to)]); // ⭐ ফাঁক ২২৬
     }
