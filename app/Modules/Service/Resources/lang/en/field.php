@@ -1108,7 +1108,7 @@ return [
     'wip_of' => 'branch :n / limit :limit',
     'insight_skills' => 'Technician skills grid',
     'insight_technician' => 'Technician',
-    'insight_skill_is' => ['ok' => 'Has it', 'soon' => 'Expires soon', 'expired' => 'Expired', 'none' => ''],
+    'insight_skill_is' => ['ok' => 'Has it', 'soon' => 'Expires soon', 'expired' => 'Expired', 'none' => '—'],
     'insight_skill_have' => 'How many have it',
     'insight_lost' => 'Where jobs are lost',
     'insight_lost_to' => 'What happened',
@@ -1223,4 +1223,9 @@ return [
     'loose_order_where' => 'Where',
     'loose_order_days' => 'Days',
     'loose_order_is' => ['asked' => 'asked', 'ordered' => 'ordered', 'arrived' => 'arrived'],
+    'loose_stuck' => 'Stock still held for closed jobs',
+    'loose_stuck_lines' => 'Products',
+    'loose_stuck_release' => 'Release',
+    'loose_loaners' => 'Job closed, loaner not back',
+    'loose_loaner' => 'Loaner',
 ];

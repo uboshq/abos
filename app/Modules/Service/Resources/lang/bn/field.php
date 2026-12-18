@@ -1108,7 +1108,7 @@ return [
     'wip_of' => 'শাখায় :n / সীমা :limit',
     'insight_skills' => 'টেকনিশিয়ানের দক্ষতার ছক',
     'insight_technician' => 'টেকনিশিয়ান',
-    'insight_skill_is' => ['ok' => 'আছে', 'soon' => 'মেয়াদ ফুরাবে', 'expired' => 'মেয়াদ ফুরিয়েছে', 'none' => ''],
+    'insight_skill_is' => ['ok' => 'আছে', 'soon' => 'মেয়াদ ফুরাবে', 'expired' => 'মেয়াদ ফুরিয়েছে', 'none' => '—'],
     'insight_skill_have' => 'কতজনের আছে',
     'insight_lost' => 'কোথায় কাজ হারাই',
     'insight_lost_to' => 'কী হলো',
@@ -1229,4 +1229,10 @@ return [
     'loose_order_where' => 'কোথায়',
     'loose_order_days' => 'দিন',
     'loose_order_is' => ['asked' => 'চাওয়া হয়েছে', 'ordered' => 'অর্ডার হয়েছে', 'arrived' => 'এসেছে'],
+    // ⭐ ফাঁক ২১৩, ২১৪
+    'loose_stuck' => 'বন্ধ কাজের নামে এখনো ধরা মাল',
+    'loose_stuck_lines' => 'পণ্য',
+    'loose_stuck_release' => 'ছেড়ে দিন',
+    'loose_loaners' => 'কাজ বন্ধ, ধার যন্ত্র ফেরেনি',
+    'loose_loaner' => 'ধার যন্ত্র',
 ];
