@@ -424,6 +424,14 @@
         </section>
     @endif
 
+    {{-- ⭐ ফাঁক ৩৪১ — যন্ত্র বন্ধ থাকা --}}
+    @if ($downtime['machines'] > 0)
+        <section data-boxed data-kpi-downtime class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="font-semibold">{{ __('service::field.kpi_downtime', ['uptime' => $downtime['uptime'] ?? '—', 'hours' => $downtime['hours'], 'machines' => $downtime['machines']]) }}</h2>
+            @if ($downtime['down_now'] > 0)<p class="mt-1"><a class="text-(--color-link) underline" href="{{ route('service.equipment.index', ['down' => 1]) }}">{{ __('service::field.kpi_down_now', ['n' => $downtime['down_now']]) }}</a></p>@endif
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ৩০৪ — বসানো যন্ত্রের বহর আজ --}}
     @if ($fleet['active'] > 0)
         <section data-boxed data-kpi-fleet class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

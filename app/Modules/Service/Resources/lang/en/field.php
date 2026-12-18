@@ -1554,4 +1554,6 @@ return [
     'equipment_up' => 'Running again',
     'equipment_still_down' => 'still down',
     'equipment_down_only' => 'Only machines down now', // ⭐ gap 340
+    'kpi_downtime' => 'Uptime :uptime% — :hours hours down across :machines machines', // ⭐ gap 341
+    'kpi_down_now' => ':n down now',
 ];
