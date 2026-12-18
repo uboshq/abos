@@ -1383,4 +1383,9 @@ return [
     'day_sheet_count' => ':nটা ভিজিট',
     'day_sheet_time' => 'সময়',
     'day_sheet_purpose' => 'উদ্দেশ্য',
+    // ⭐ ফাঁক ২৪৮
+    'parts_by_model_hint' => 'দেওয়া কাজে কোন মডেলে কোন যন্ত্রাংশ কত লাগল — মজুদ কেনার পরিকল্পনার জন্য',
+    'parts_by_model_part' => 'যন্ত্রাংশ',
+    'parts_by_model_qty' => 'পরিমাণ',
+    'parts_by_model_amount' => 'টাকা',
 ];

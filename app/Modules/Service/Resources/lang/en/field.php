@@ -1365,4 +1365,9 @@ return [
     'day_sheet_count' => ':n visits',
     'day_sheet_time' => 'Time',
     'day_sheet_purpose' => 'Purpose',
+    // gap 248
+    'parts_by_model_hint' => 'Which parts each model used on delivered jobs — for stock planning',
+    'parts_by_model_part' => 'Part',
+    'parts_by_model_qty' => 'Qty',
+    'parts_by_model_amount' => 'Amount',
 ];

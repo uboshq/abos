@@ -53,4 +53,31 @@ final class OpsReports
             'oldest' => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('status', JobCard::OPEN_STATES)
                 ->orderBy('received_at')->limit(20)->get(['id', 'document_no', 'customer_name', 'brand', 'model', 'status', 'received_at'])];
     }
+
+    /**
+     * ⭐ ফাঁক ২৪৮ — মডেল ধরে যন্ত্রাংশের ব্যবহার (RepairShopr-এর "parts usage by device"): সময়ে দেওয়া কাজের যন্ত্রাংশের সারি
+     *   (গ্রাহকের নিজের যন্ত্রাংশ বাদ) — ব্র্যান্ড + মডেল + যন্ত্রাংশ ধরে কয়টা কাজে, কত পরিমাণ, কত টাকা (bcmath); বেশি কাজের আগে, ৫০টা।
+     *   মজুদ কেনার পরিকল্পনার জন্য। দেখার শাখার কাজ।
+     *
+     * @return array{rows: \Illuminate\Support\Collection<int, array{brand: string, model: string, part: string, jobs: int, qty: string, amount: string}>, qty: string, amount: string}
+     */
+    public function partsByModel(Carbon $from, Carbon $to): array
+    {
+        $lines = \App\Modules\Service\Models\QuoteLine::query()->where('kind', \App\Modules\Service\Models\QuoteLine::PART)->where('customer_supplied', false)
+            ->whereIn('job_card_id', ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::DELIVERED)
+                ->whereBetween('delivered_at', [$from, $to])->select('id'))
+            ->with(['jobCard' => fn ($q) => $q->withoutGlobalScope('user-branch')->select(['id', 'brand', 'model']), 'product:id,name'])
+            ->get(['id', 'job_card_id', 'product_id', 'description', 'qty', 'amount']);
+        $rows = $lines->groupBy(fn ($l) => mb_strtolower(trim((string) $l->jobCard?->brand).'|'.trim((string) $l->jobCard?->model).'|'.($l->product_id ?? trim((string) $l->description))))
+            ->map(fn ($g) => [
+                'brand' => (string) ($g->first()->jobCard?->brand ?: '—'), 'model' => (string) ($g->first()->jobCard?->model ?: '—'),
+                'part' => (string) ($g->first()->product?->name ?? $g->first()->description),
+                'jobs' => $g->pluck('job_card_id')->unique()->count(),
+                'qty' => (string) $g->reduce(fn (string $s, $l) => bcadd($s, (string) $l->qty, 4), '0'),
+                'amount' => (string) $g->reduce(fn (string $s, $l) => bcadd($s, (string) $l->amount, 4), '0'),
+            ])->sortByDesc('jobs')->take(50)->values();
+
+        return ['rows' => $rows, 'qty' => (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['qty'], 4), '0'),
+            'amount' => (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['amount'], 4), '0')];
+    }
 }

@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
         ];
     }
@@ -49,5 +49,14 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day,
             'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id))->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id)])->values()]);
+    }
+
+    /** ⭐ ফাঁক ২৪৮ — মডেল ধরে যন্ত্রাংশের ব্যবহার */
+    public function partsByModel(Request $request, OpsReports $reports): View
+    {
+        [$from, $to] = KpiController::span($request);
+
+        return view('service::report.parts-by-model', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
+            'usage' => $reports->partsByModel($from, $to)]);
     }
 }
