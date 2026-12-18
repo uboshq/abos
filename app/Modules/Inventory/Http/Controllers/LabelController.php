@@ -197,6 +197,17 @@ class LabelController extends Controller implements HasMiddleware
      * @param  list<int>  $ids
      * @return Collection<int, array{name: string, payload: string, price: ?string}>
      */
+    /**
+     * ⓘ রং যখন নামের শেষেই লেখা ("Awei Y887 Orange") — রঙের আলাদা পণ্য নয়। চেনা রঙের শব্দ (এক বা দুই শব্দ) হলে সেটা।
+     */
+    private static function trailingColour(string $name): string
+    {
+        $words = 'black|white|orange|blue|red|green|gr[ae]y|silver|gold(?:en)?|pink|purple|violet|yellow|brown|beige|navy|cyan|teal|titanium|midnight|starlight|graphite|lavender|mint|cream|ivory|khaki|maroon|peach|coral|rose|bronze|copper|champagne|transparent|clear|multicolou?r';
+        $mods = 'space|sky|dark|light|deep|sierra|rose|midnight|jet|matte|sage|ocean|forest|sunset|natural|desert|alpine|pacific|royal|baby|hot';
+
+        return preg_match('/(?:^|\s)((?:(?:'.$mods.')\s)?(?:'.$words.'))\s*$/iu', trim($name), $m) === 1 ? $m[1] : '';
+    }
+
     private function labelsFor(array $ids, int $copies, bool $withPrice, array $perProduct = []): Collection
     {
         $products = Product::query()->whereIn('id', $ids)->orderBy('name_en')->get();
@@ -214,7 +225,7 @@ class LabelController extends Controller implements HasMiddleware
                 $labels->push([
                     'name' => $product->name(),
                     // ⓘ রঙের পণ্য — নাম ছাঁটা পড়লেও রংটা স্টিকারে থাকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
-                    'colour' => $product->variant_of_id !== null ? trim((string) $product->variant_label) : '',
+                    'colour' => $product->variant_of_id !== null ? trim((string) $product->variant_label) : self::trailingColour($product->name()),
                     'payload' => $payload,
                     'price' => $withPrice ? (string) $product->sale_price : null,
                 ]);
