@@ -16,10 +16,22 @@
         <section data-boxed data-day-sheet="{{ $sheet['technician']->id }}" class="mb-4 break-inside-avoid rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 font-semibold">{{ $sheet['technician']->name() }} · {{ __('service::field.day_sheet_count', ['n' => $sheet['visits']->count()]) }}</h2>
             <table class="ui-list w-full text-sm">
-                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.day_sheet_time') }}</th><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.customer') }}</th><th class="text-start">{{ __('service::field.customer_phone') }}</th><th class="text-start">{{ __('service::field.address') }}</th><th class="text-start">{{ __('service::field.day_sheet_purpose') }}</th></tr></thead>
+                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.stop_no') }}</th><th class="text-start">{{ __('service::field.day_sheet_time') }}</th><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.customer') }}</th><th class="text-start">{{ __('service::field.customer_phone') }}</th><th class="text-start">{{ __('service::field.address') }}</th><th class="text-start">{{ __('service::field.day_sheet_purpose') }}</th></tr></thead>
                 <tbody>
                     @foreach ($sheet['visits'] as $v)
                         <tr class="border-t border-(--color-border)" data-day-sheet-visit="{{ $v->id }}">
+                            <td class="tabular-nums" data-stop-no="{{ $v->stop_no }}">
+                                @can('create', \App\Modules\Service\Models\FieldVisit::class)
+                                    @if ($v->isOpen())
+                                        <form method="POST" action="{{ route('service.field.stop', ['visit' => $v->id]) }}" class="print-hide flex items-end gap-1">
+                                            @csrf
+                                            <div class="w-16"><x-ui.field name="stop_no" :id="'stop-'.$v->id" type="number" min="1" max="50" :label="__('service::field.stop_no')" :value="$v->stop_no" /></div>
+                                            <x-ui.button type="submit" tone="secondary">{{ __('service::field.stop_save') }}</x-ui.button>
+                                        </form>
+                                    @endif
+                                @endcan
+                                <span>{{ $v->stop_no ?? '—' }}</span>
+                            </td>
                             <td class="tabular-nums" data-arrival-window>{{ $v->arrivalWindow() ?? $v->scheduled_at->format('H:i') }}</td>
                             <td><a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $v->id]) }}">{{ $v->job?->document_no }}</a></td>
                             <td>{{ $v->job?->customer_name }}</td>

@@ -1442,4 +1442,7 @@ return [
     'tool_late' => 'Out over :d days',
     'tool_late_only' => 'Only out over :d days',
     'arrival_window' => 'Arrival window: :w',
+    // gap 270
+    'stop_no' => 'Stop',
+    'stop_save' => 'Set',
 ];

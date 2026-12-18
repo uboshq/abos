@@ -46,7 +46,8 @@ final class OpsReportController extends Controller implements HasMiddleware
             ->get()->sortBy(fn ($t) => $t->name())->values();
         $visits = \App\Modules\Service\Models\FieldVisit::query()->with('job')->whereIn('technician_id', $technicians->pluck('id'))
             ->whereBetween('scheduled_at', [$day, $day->copy()->endOfDay()])
-            ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])->orderBy('scheduled_at')->get()->groupBy('technician_id');
+            ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])
+            ->orderByRaw('stop_no is null')->orderBy('stop_no')->orderBy('scheduled_at')->get()->groupBy('technician_id'); // ⭐ ফাঁক ২৭০ — পথের ক্রম আগে
 
         return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day,
             'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id))->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id)])->values()]);

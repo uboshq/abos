@@ -31,7 +31,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         return [
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
             new Middleware('can:view,visit', only: ['show']),
-            new Middleware('can:create,'.FieldVisit::class, only: ['schedule', 'revisit']),
+            new Middleware('can:create,'.FieldVisit::class, only: ['schedule', 'revisit', 'stop']),
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
             new Middleware('can:collect,visit', only: ['collect', 'travel']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
             new Middleware('can:cancel,visit', only: ['cancel']),
@@ -221,6 +221,16 @@ class FieldVisitController extends Controller implements HasMiddleware
         $new->forceFill(['revisit_of_id' => $visit->id])->save();
 
         return redirect()->route('service.field.show', ['visit' => $new->id])->with('saved', __('service::message.revisit_booked'));
+    }
+
+    /** ⭐ ফাঁক ২৭০ — দিনের পথে কত নম্বর (খালি = ক্রম নেই); কেবল খোলা ভিজিট */
+    public function stop(Request $request, FieldVisit $visit): RedirectResponse
+    {
+        $data = $request->validate(['stop_no' => ['nullable', 'integer', 'min:1', 'max:50']]);
+        abort_unless($visit->isOpen(), 422);
+        $visit->forceFill(['stop_no' => isset($data['stop_no']) ? (int) $data['stop_no'] : null])->save();
+
+        return redirect()->route('service.field.day_sheet', ['date' => $visit->scheduled_at->toDateString()])->with('saved', __('service::message.stop_saved'));
     }
 
     /** ⭐ ফাঁক ২৩১ — শেষ হওয়া ভিজিটের যাওয়া-আসা: মিনিট আর কিলোমিটার (দশমিকে এক ঘর, লেখা হিসেবে রাখা) */
