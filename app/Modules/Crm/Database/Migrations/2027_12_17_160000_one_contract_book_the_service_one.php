@@ -23,30 +23,39 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (DB::table('crm_service_contracts')->exists()) {
+        if (Schema::hasTable('crm_service_contracts') && DB::table('crm_service_contracts')->exists()) {
             throw new RuntimeException('crm_service_contracts still has contracts — move them to svc_contracts by hand before this step.');
         }
 
-        Schema::table('crm_contract_sla', function (Blueprint $table) {
-            $table->dropForeign('crmcsl_c_fk');
-        });
-        Schema::table('crm_ticket_entitlements', function (Blueprint $table) {
-            $table->dropForeign('crmte2_c_fk'); // ⓘ সূচিটা থাকে (MySQL বিদেশি চাবির সাথে সূচি মোছে না)
-        });
+        /* ⓘ CO-র মাইগ্রেশন-রিভিউ ৩ — মাঝপথে ভাঙলে আবার চালানো যায়: চাবি থাকলে তবেই মোছা */
+        $hasFk = fn (string $table, string $name): bool => Schema::hasTable($table)
+            && collect(Schema::getForeignKeys($table))->contains(fn (array $fk): bool => ($fk['name'] ?? null) === $name);
+        if ($hasFk('crm_contract_sla', 'crmcsl_c_fk')) {
+            Schema::table('crm_contract_sla', function (Blueprint $table) {
+                $table->dropForeign('crmcsl_c_fk');
+            });
+        }
+        if ($hasFk('crm_ticket_entitlements', 'crmte2_c_fk')) {
+            Schema::table('crm_ticket_entitlements', function (Blueprint $table) {
+                $table->dropForeign('crmte2_c_fk'); // ⓘ সূচিটা থাকে (MySQL বিদেশি চাবির সাথে সূচি মোছে না)
+            });
+        }
         Schema::dropIfExists('crm_service_contracts');
 
-        Schema::create('crm_contract_terms', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmct_co_fk')->cascadeOnDelete();
-            $table->unsignedBigInteger('contract_id');
-            $table->unsignedInteger('tickets_limit')->nullable();
-            $table->foreignId('owner_user_id')->nullable()->constrained('users', 'id', 'crmct_own_fk')->nullOnDelete();
-            $table->timestamp('renewal_told_at')->nullable();
-            $table->foreignId('renewal_activity_id')->nullable()->constrained('crm_activities', 'id', 'crmct_act_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_contract_terms')) {
+            Schema::create('crm_contract_terms', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmct_co_fk')->cascadeOnDelete();
+                $table->unsignedBigInteger('contract_id');
+                $table->unsignedInteger('tickets_limit')->nullable();
+                $table->foreignId('owner_user_id')->nullable()->constrained('users', 'id', 'crmct_own_fk')->nullOnDelete();
+                $table->timestamp('renewal_told_at')->nullable();
+                $table->foreignId('renewal_activity_id')->nullable()->constrained('crm_activities', 'id', 'crmct_act_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique('contract_id', 'crmct_c_uq');
-        });
+                $table->unique('contract_id', 'crmct_c_uq');
+            });
+        }
     }
 
     public function down(): void

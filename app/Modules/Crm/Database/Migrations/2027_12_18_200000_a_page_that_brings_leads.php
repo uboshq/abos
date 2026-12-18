@@ -17,27 +17,31 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_landing_pages', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmlp_co_fk')->cascadeOnDelete();
-            $table->foreignId('branch_id')->constrained('branches', 'id', 'crmlp_br_fk')->restrictOnDelete();
-            $table->foreignId('web_form_id')->constrained('crm_web_forms', 'id', 'crmlp_wf_fk')->restrictOnDelete();
-            $table->string('slug', 90)->unique('crmlp_slug_uq');
-            $table->string('title', 150);
-            $table->string('intro', 3000)->nullable();
-            $table->json('points')->nullable();
-            $table->string('button_label', 60)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->unsignedInteger('views')->default(0);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmlp_by_fk')->nullOnDelete();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('crm_landing_pages')) {
+            Schema::create('crm_landing_pages', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmlp_co_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmlp_br_fk')->restrictOnDelete();
+                $table->foreignId('web_form_id')->constrained('crm_web_forms', 'id', 'crmlp_wf_fk')->restrictOnDelete();
+                $table->string('slug', 90)->unique('crmlp_slug_uq');
+                $table->string('title', 150);
+                $table->string('intro', 3000)->nullable();
+                $table->json('points')->nullable();
+                $table->string('button_label', 60)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->unsignedInteger('views')->default(0);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmlp_by_fk')->nullOnDelete();
+                $table->timestamps();
+            });
+        }
 
-        Schema::table('crm_web_form_entries', function (Blueprint $table) {
-            $table->foreignId('landing_page_id')->nullable()->after('form_id')
-                ->constrained('crm_landing_pages', 'id', 'crmwe_lp_fk')->nullOnDelete();
-            $table->json('utm')->nullable()->after('payload');
-        });
+        if (! Schema::hasColumn('crm_web_form_entries', 'landing_page_id')) {
+            Schema::table('crm_web_form_entries', function (Blueprint $table) {
+                $table->foreignId('landing_page_id')->nullable()->after('form_id')
+                    ->constrained('crm_landing_pages', 'id', 'crmwe_lp_fk')->nullOnDelete();
+                $table->json('utm')->nullable()->after('payload');
+            });
+        }
     }
 
     public function down(): void

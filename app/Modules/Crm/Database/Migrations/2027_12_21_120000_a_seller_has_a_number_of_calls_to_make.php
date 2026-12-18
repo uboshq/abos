@@ -15,19 +15,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_activity_goals', function (Blueprint $table): void {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('user_id')->nullable()->constrained('users')->cascadeOnDelete();
-            $table->date('month');
-            $table->string('metric', 24);
-            $table->unsignedInteger('target');
-            $table->foreignId('set_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_activity_goals')) {
+            Schema::create('crm_activity_goals', function (Blueprint $table): void {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('user_id')->nullable()->constrained('users')->cascadeOnDelete();
+                $table->date('month');
+                $table->string('metric', 24);
+                $table->unsignedInteger('target');
+                $table->foreignId('set_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique(['company_id', 'user_id', 'month', 'metric'], 'crm_goal_one');
-        });
+                $table->unique(['company_id', 'user_id', 'month', 'metric'], 'crm_goal_one');
+            });
+        }
     }
 
     public function down(): void

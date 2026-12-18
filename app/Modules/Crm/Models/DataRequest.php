@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Contracts\ShowsItselfForSigning;
@@ -27,6 +28,7 @@ class DataRequest extends Model implements ShowsItselfForSigning
     use BelongsToCompany;
     use IsAudited;
     use ScopedToUserBranch;
+    use HasPublicId;
 
     protected $table = 'crm_data_requests';
 

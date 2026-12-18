@@ -14,19 +14,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_saved_reports', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmrp_co_fk')->cascadeOnDelete();
-            $table->foreignId('owner_user_id')->constrained('users', 'id', 'crmrp_us_fk')->cascadeOnDelete();
-            $table->string('name', 120);
-            $table->string('object', 20);
-            $table->json('settings');
-            $table->boolean('is_shared')->default(false);
-            $table->timestamps();
+        if (! Schema::hasTable('crm_saved_reports')) {
+            Schema::create('crm_saved_reports', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmrp_co_fk')->cascadeOnDelete();
+                $table->foreignId('owner_user_id')->constrained('users', 'id', 'crmrp_us_fk')->cascadeOnDelete();
+                $table->string('name', 120);
+                $table->string('object', 20);
+                $table->json('settings');
+                $table->boolean('is_shared')->default(false);
+                $table->timestamps();
 
-            $table->index(['company_id', 'owner_user_id'], 'crmrp_ow_ix');
-        });
+                $table->index(['company_id', 'owner_user_id'], 'crmrp_ow_ix');
+            });
+        }
     }
 
     public function down(): void

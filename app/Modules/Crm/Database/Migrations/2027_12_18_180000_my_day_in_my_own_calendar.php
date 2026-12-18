@@ -17,16 +17,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_calendar_feeds', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmcf_co_fk')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users', 'id', 'crmcf_user_fk')->cascadeOnDelete();
-            $table->string('token_hash', 64)->unique('crmcf_tok_uq');
-            $table->timestamp('last_read_at')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_calendar_feeds')) {
+            Schema::create('crm_calendar_feeds', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcf_co_fk')->cascadeOnDelete();
+                $table->foreignId('user_id')->constrained('users', 'id', 'crmcf_user_fk')->cascadeOnDelete();
+                $table->string('token_hash', 64)->unique('crmcf_tok_uq');
+                $table->timestamp('last_read_at')->nullable();
+                $table->timestamps();
 
-            $table->unique(['company_id', 'user_id'], 'crmcf_user_uq');
-        });
+                $table->unique(['company_id', 'user_id'], 'crmcf_user_uq');
+            });
+        }
     }
 
     public function down(): void

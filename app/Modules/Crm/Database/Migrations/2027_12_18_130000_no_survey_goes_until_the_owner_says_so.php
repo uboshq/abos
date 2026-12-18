@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('crm_survey_settings', function (Blueprint $table) {
-            $table->boolean('csat_enabled')->default(false)->change();
-        });
+        if (! Schema::hasColumn('crm_survey_settings', 'csat_enabled')) {
+            Schema::table('crm_survey_settings', function (Blueprint $table) {
+                $table->boolean('csat_enabled')->default(false)->change();
+            });
+        }
     }
 
     public function down(): void

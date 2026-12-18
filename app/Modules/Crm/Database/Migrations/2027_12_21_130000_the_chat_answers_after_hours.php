@@ -14,15 +14,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('crm_chat_widgets', function (Blueprint $table): void {
-            $table->boolean('bot_on')->default(false);
-            $table->time('open_from')->nullable();
-            $table->time('open_to')->nullable();
-            $table->json('open_days')->nullable();
-            $table->string('away_text', 500)->nullable();
-            $table->boolean('bot_kb')->default(true);
-            $table->boolean('bot_asks_phone')->default(true);
-        });
+        if (! Schema::hasColumn('crm_chat_widgets', 'bot_on')) {
+            Schema::table('crm_chat_widgets', function (Blueprint $table): void {
+                $table->boolean('bot_on')->default(false);
+                $table->time('open_from')->nullable();
+                $table->time('open_to')->nullable();
+                $table->json('open_days')->nullable();
+                $table->string('away_text', 500)->nullable();
+                $table->boolean('bot_kb')->default(true);
+                $table->boolean('bot_asks_phone')->default(true);
+            });
+        }
     }
 
     public function down(): void

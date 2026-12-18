@@ -16,22 +16,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_team_members', function (Blueprint $table): void {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('opportunity_id')->nullable()->constrained('sal_opportunities')->cascadeOnDelete();
-            $table->foreignId('customer_id')->nullable()->constrained('customers')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->string('role', 32);
-            $table->string('access', 8);
-            $table->foreignId('added_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_team_members')) {
+            Schema::create('crm_team_members', function (Blueprint $table): void {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('opportunity_id')->nullable()->constrained('sal_opportunities')->cascadeOnDelete();
+                $table->foreignId('customer_id')->nullable()->constrained('customers')->cascadeOnDelete();
+                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+                $table->string('role', 32);
+                $table->string('access', 8);
+                $table->foreignId('added_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique(['opportunity_id', 'user_id']);
-            $table->unique(['customer_id', 'user_id']);
-            $table->index(['company_id', 'user_id']);
-        });
+                $table->unique(['opportunity_id', 'user_id']);
+                $table->unique(['customer_id', 'user_id']);
+                $table->index(['company_id', 'user_id']);
+            });
+        }
     }
 
     public function down(): void

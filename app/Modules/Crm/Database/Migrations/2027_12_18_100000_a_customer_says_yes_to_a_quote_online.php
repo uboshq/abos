@@ -16,27 +16,29 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_quote_links', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmql_co_fk')->cascadeOnDelete();
-            $table->unsignedBigInteger('branch_id')->nullable();
-            $table->foreignId('quotation_id')->constrained('sal_quotations', 'id', 'crmql_q_fk')->cascadeOnDelete();
-            $table->char('token_hash', 64)->unique('crmql_tok_uq');
-            $table->string('sent_by_road', 8)->nullable();
-            $table->string('sent_to', 190)->nullable();
-            $table->timestamp('expires_at');
-            $table->timestamp('opened_at')->nullable();
-            $table->timestamp('answered_at')->nullable();
-            $table->string('answer', 10)->nullable();
-            $table->string('signer_name', 120)->nullable();
-            $table->char('signer_ip_hash', 64)->nullable();
-            $table->string('answer_note', 1000)->nullable();
-            $table->timestamp('revoked_at')->nullable();
-            $table->unsignedBigInteger('created_by')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_quote_links')) {
+            Schema::create('crm_quote_links', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmql_co_fk')->cascadeOnDelete();
+                $table->unsignedBigInteger('branch_id')->nullable();
+                $table->foreignId('quotation_id')->constrained('sal_quotations', 'id', 'crmql_q_fk')->cascadeOnDelete();
+                $table->char('token_hash', 64)->unique('crmql_tok_uq');
+                $table->string('sent_by_road', 8)->nullable();
+                $table->string('sent_to', 190)->nullable();
+                $table->timestamp('expires_at');
+                $table->timestamp('opened_at')->nullable();
+                $table->timestamp('answered_at')->nullable();
+                $table->string('answer', 10)->nullable();
+                $table->string('signer_name', 120)->nullable();
+                $table->char('signer_ip_hash', 64)->nullable();
+                $table->string('answer_note', 1000)->nullable();
+                $table->timestamp('revoked_at')->nullable();
+                $table->unsignedBigInteger('created_by')->nullable();
+                $table->timestamps();
 
-            $table->index(['company_id', 'quotation_id'], 'crmql_q_ix');
-        });
+                $table->index(['company_id', 'quotation_id'], 'crmql_q_ix');
+            });
+        }
     }
 
     public function down(): void

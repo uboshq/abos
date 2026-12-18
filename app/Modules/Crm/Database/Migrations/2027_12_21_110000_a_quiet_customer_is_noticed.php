@@ -16,23 +16,25 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_customer_health', function (Blueprint $table): void {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
-            $table->foreignId('customer_id')->constrained('customers')->cascadeOnDelete();
-            $table->unsignedTinyInteger('score');
-            $table->string('band', 12);
-            $table->string('previous_band', 12)->nullable();
-            $table->json('reasons');
-            $table->timestamp('band_changed_at')->nullable();
-            $table->timestamp('computed_at');
-            $table->timestamps();
+        if (! Schema::hasTable('crm_customer_health')) {
+            Schema::create('crm_customer_health', function (Blueprint $table): void {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
+                $table->foreignId('customer_id')->constrained('customers')->cascadeOnDelete();
+                $table->unsignedTinyInteger('score');
+                $table->string('band', 12);
+                $table->string('previous_band', 12)->nullable();
+                $table->json('reasons');
+                $table->timestamp('band_changed_at')->nullable();
+                $table->timestamp('computed_at');
+                $table->timestamps();
 
-            $table->unique(['company_id', 'customer_id']);
-            $table->index(['company_id', 'band', 'score']);
-        });
+                $table->unique(['company_id', 'customer_id']);
+                $table->index(['company_id', 'band', 'score']);
+            });
+        }
     }
 
     public function down(): void

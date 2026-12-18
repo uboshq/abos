@@ -14,30 +14,34 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_stage_rules', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmsr_co_fk')->cascadeOnDelete();
-            $table->foreignId('stage_id')->constrained('sal_opportunity_stages', 'id', 'crmsr_st_fk')->cascadeOnDelete();
-            $table->string('field', 30);
-            $table->timestamps();
+        if (! Schema::hasTable('crm_stage_rules')) {
+            Schema::create('crm_stage_rules', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmsr_co_fk')->cascadeOnDelete();
+                $table->foreignId('stage_id')->constrained('sal_opportunity_stages', 'id', 'crmsr_st_fk')->cascadeOnDelete();
+                $table->string('field', 30);
+                $table->timestamps();
 
-            $table->unique(['company_id', 'stage_id', 'field'], 'crmsr_uq');
-        });
+                $table->unique(['company_id', 'stage_id', 'field'], 'crmsr_uq');
+            });
+        }
 
-        Schema::create('crm_stage_moves', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmsm_co_fk')->cascadeOnDelete();
-            $table->foreignId('opportunity_id')->constrained('sal_opportunities', 'id', 'crmsm_op_fk')->cascadeOnDelete();
-            $table->foreignId('from_stage_id')->nullable()->constrained('sal_opportunity_stages', 'id', 'crmsm_fr_fk')->nullOnDelete();
-            $table->foreignId('to_stage_id')->nullable()->constrained('sal_opportunity_stages', 'id', 'crmsm_to_fk')->nullOnDelete();
-            $table->foreignId('moved_by')->nullable()->constrained('users', 'id', 'crmsm_us_fk')->nullOnDelete();
-            $table->timestamp('moved_at');
-            $table->unsignedInteger('days_in_from')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_stage_moves')) {
+            Schema::create('crm_stage_moves', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmsm_co_fk')->cascadeOnDelete();
+                $table->foreignId('opportunity_id')->constrained('sal_opportunities', 'id', 'crmsm_op_fk')->cascadeOnDelete();
+                $table->foreignId('from_stage_id')->nullable()->constrained('sal_opportunity_stages', 'id', 'crmsm_fr_fk')->nullOnDelete();
+                $table->foreignId('to_stage_id')->nullable()->constrained('sal_opportunity_stages', 'id', 'crmsm_to_fk')->nullOnDelete();
+                $table->foreignId('moved_by')->nullable()->constrained('users', 'id', 'crmsm_us_fk')->nullOnDelete();
+                $table->timestamp('moved_at');
+                $table->unsignedInteger('days_in_from')->nullable();
+                $table->timestamps();
 
-            $table->index(['company_id', 'opportunity_id', 'moved_at'], 'crmsm_op_ix');
-            $table->index(['company_id', 'moved_at'], 'crmsm_at_ix');
-        });
+                $table->index(['company_id', 'opportunity_id', 'moved_at'], 'crmsm_op_ix');
+                $table->index(['company_id', 'moved_at'], 'crmsm_at_ix');
+            });
+        }
     }
 
     public function down(): void
