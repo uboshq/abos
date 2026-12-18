@@ -1,0 +1,63 @@
+{{-- ⭐ বিউটি — রিসেপশনের আজকের দিন ([[FrontDeskController]]); অবস্থা কেবল BookingFlow দিয়ে --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('beauty::foh.today.title') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('beauty::foh.today.title').' · '.$day->format('d/m/Y')" :subtitle="__('beauty::foh.today.hint')"
+        :more="[['label' => __('beauty::foh.today.print'), 'url' => route('beauty.today.print', ['day' => $day->toDateString()])]]" />
+
+    @error('state') <p class="mb-3 text-sm text-(--color-danger)" data-today-error>{{ $message }}</p> @enderror
+    @error('reason') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+
+    <section data-boxed data-today-bookings class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.today.bookings') }} <x-ui.badge>{{ $bookings->count() }}</x-ui.badge></h2>
+        <ul class="divide-y divide-(--color-border) text-sm">
+            @forelse ($bookings as $b)
+                @php $a = $b['model']; @endphp
+                <li class="grid gap-2 py-2 md:grid-cols-[6rem_1fr_auto]" data-today-booking="{{ $a->id }}">
+                    <span class="font-mono tabular-nums">{{ $b['at']->format('H:i') }}–{{ $b['until']->format('H:i') }}</span>
+                    <span>
+                        <b>{{ $b['customer']?->name() ?? '—' }}</b>
+                        <span class="block text-xs text-(--color-ink-muted)">
+                            {{ collect($b['lines'])->map(fn ($l) => $l['service'].' · '.($l['pro'] ?? __('beauty::foh.today.any_pro')))->implode(' + ') }}
+                        </span>
+                    </span>
+                    <span class="flex flex-wrap items-center gap-1">
+                        <x-ui.badge :tone="in_array($a->state, ['cancelled', 'no_show'], true) ? 'danger' : ($a->state === 'completed' ? 'success' : 'pending')">{{ __('beauty::foh.today.state_is.'.$a->state) }}</x-ui.badge>
+                        @foreach (['confirmed' => ['arrive'], 'arrived' => ['start'], 'requested' => []][$a->state] ?? [] as $go)
+                            <form method="POST" action="{{ route('beauty.today.move', $a->id) }}">
+                                @csrf <input type="hidden" name="action" value="{{ $go }}">
+                                <x-ui.button type="submit" data-today-action="{{ $go }}">{{ __('beauty::foh.today.'.$go) }}</x-ui.button>
+                            </form>
+                        @endforeach
+                        @if ($a->state === 'in_service')
+                            @can('beauty.checkout')
+                                <x-ui.button :href="route('beauty.checkout.booking', $a->id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>
+                            @endcan
+                        @endif
+                        @if (in_array($a->state, ['confirmed', 'requested', 'arrived'], true))
+                            <form method="POST" action="{{ route('beauty.today.move', $a->id) }}" class="flex items-end gap-1">
+                                @csrf
+                                <x-ui.field name="reason" :id="'reason-'.$a->id" :label="__('beauty::foh.today.reason')" />
+                                @if ($a->state === 'confirmed')
+                                    <x-ui.button type="submit" tone="secondary" name="action" value="no_show">{{ __('beauty::foh.today.no_show') }}</x-ui.button>
+                                @endif
+                                <x-ui.button type="submit" tone="danger" name="action" value="cancel">{{ __('beauty::foh.today.cancel') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </span>
+                </li>
+            @empty
+                <li class="py-2 text-(--color-ink-muted)">{{ __('beauty::foh.today.empty') }}</li>
+            @endforelse
+        </ul>
+    </section>
+
+    <section data-boxed data-today-walkins class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.today.walkins') }} <x-ui.badge>{{ $walkins->count() }}</x-ui.badge></h2>
+        <ul class="divide-y divide-(--color-border) text-sm">
+            @foreach ($walkins as $t)
+                <li class="flex justify-between gap-2 py-2"><span class="font-mono">{{ $t->token() }}</span><span>{{ $t->servicesText() }}</span><span class="text-(--color-ink-muted)">{{ __('beauty::foh.queue.'.($t->state === 'done' ? 'finished' : ($t->state === 'left' ? 'leave' : ($t->state === 'serving' ? 'serving' : 'waiting')))) }}</span></li>
+            @endforeach
+        </ul>
+    </section>
+</x-layouts.app>

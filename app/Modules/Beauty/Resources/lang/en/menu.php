@@ -6,6 +6,7 @@ return [
     'new_booking' => 'New booking',
     'calendar' => 'Calendar',
     'queue' => 'Walk-in queue',
+    'consent' => 'Consent forms',
     'services' => 'Services',
     'professionals' => 'Professionals',
     'resources' => 'Chairs, rooms and equipment',

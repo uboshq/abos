@@ -16,7 +16,8 @@ $menu = [
     'transactions' => [
         ['label' => 'beauty::menu.new_booking', 'icon' => 'plus', 'route' => 'beauty.booking.create', 'permission' => 'beauty.appointment.create', 'cta' => true],
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
-        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage', 'planned' => true],
+        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
+        ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
@@ -106,6 +107,10 @@ return [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
+        // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
+        \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
+        \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
+        \App\Core\Engines\Booking\Contracts\StartCheck::class => \App\Modules\Beauty\Booking\BeautyStartCheck::class,
     ],
 
     /*
@@ -123,6 +128,9 @@ return [
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],
         ['key' => 'beauty.queue_chairs', 'label' => 'beauty::settings.queue_chairs', 'type' => 'integer', 'default' => 1, 'group' => 'beauty'],
+        // ⭐ সেবা শেষে বিল (abos-64) — সার্ভিস চার্জ সেবার লাইনের ওপর শতাংশে (০ = নেই); কোডটা প্রথম বিলে নিজে বসে
+        ['key' => 'beauty.service_charge_percent', 'label' => 'beauty::settings.service_charge_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty', 'super_admin_only' => true],
+        ['key' => 'beauty.service_charge_code', 'label' => 'beauty::settings.service_charge_code', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt, fe/beauty-ops) — দাম বেঁধে দেওয়া আইনে ঝুঁকি (EU 2022/720, প্রতিযোগিতা আইন ২০১২), তাই ডিফল্ট বন্ধ
         ['key' => 'beauty.franchise.cooling_days', 'label' => 'beauty::settings.franchise_cooling_days', 'type' => 'integer', 'default' => 14, 'group' => 'beauty'],
         ['key' => 'beauty.franchise.vat_percent', 'label' => 'beauty::settings.franchise_vat_percent', 'type' => 'string', 'default' => '15', 'group' => 'beauty'],

@@ -1,0 +1,76 @@
+{{-- ⭐ বিউটি — সেবা শেষে বিল (নমুনা B0 ট্যাব ৫; [[CheckoutController]]); টাকা নেওয়া কাউন্টারে, টিপ আলাদা খাতে --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('beauty::foh.checkout.title') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.($ticket ? $ticket->token() : __('beauty::foh.today.booking'))" :subtitle="__('beauty::foh.checkout.hint')" />
+
+    <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->id) : route('beauty.checkout.booking.store', $booking->id) }}" data-beauty-checkout class="space-y-4">
+        @csrf
+        @if ($booking)
+            {{-- ⓘ বুকিংয়ের লাইন নিজে বসে — বদলানো যায় না; দাম বুকিংয়ের ([[BeautyCheckout::billBooking()]]) --}}
+            <section data-boxed data-checkout-booking-lines class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
+                <ul class="divide-y divide-(--color-border) text-sm">
+                    @foreach ($bookingLines as $l)
+                        <li class="flex justify-between gap-2 py-2"><span>{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></li>
+                    @endforeach
+                </ul>
+                @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            </section>
+        @else
+        <section data-boxed data-checkout-services class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
+            <div class="space-y-2">
+                @for ($i = 0; $i < 4; $i++)
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <x-ui.select :name="'services['.$i.'][product_id]'" :id="'svc-'.$i" :label="__('beauty::foh.checkout.service')" :options="$services"
+                                     :selected="old('services.'.$i.'.product_id')" placeholder="-" />
+                        <x-ui.field :name="'services['.$i.'][rate]'" :id="'svc-rate-'.$i" :label="__('beauty::foh.checkout.rate')" inputmode="decimal"
+                                    :value="old('services.'.$i.'.rate')" :hint="$i === 0 ? __('beauty::foh.checkout.rate_hint') : null" />
+                        <x-ui.field :name="'services['.$i.'][by]'" :id="'svc-by-'.$i" :label="__('beauty::foh.checkout.by')" :value="old('services.'.$i.'.by')" />
+                    </div>
+                @endfor
+            </div>
+            @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+        </section>
+        @endif
+
+        <section data-boxed data-checkout-products class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.products') }}</h2>
+            <div class="space-y-2">
+                @for ($i = 0; $i < 3; $i++)
+                    <div class="grid gap-3 sm:grid-cols-4">
+                        <x-ui.field :name="'products['.$i.'][code]'" :id="'prd-'.$i" :label="__('beauty::foh.checkout.product')" :value="old('products.'.$i.'.code')" />
+                        <x-ui.field :name="'products['.$i.'][qty]'" :id="'prd-qty-'.$i" :label="__('beauty::foh.checkout.qty')" inputmode="decimal" :value="old('products.'.$i.'.qty')" />
+                        <x-ui.field :name="'products['.$i.'][rate]'" :id="'prd-rate-'.$i" :label="__('beauty::foh.checkout.rate')" inputmode="decimal" :value="old('products.'.$i.'.rate')" />
+                        <x-ui.field :name="'products['.$i.'][by]'" :id="'prd-by-'.$i" :label="__('beauty::foh.checkout.seller')" :value="old('products.'.$i.'.by')" />
+                    </div>
+                @endfor
+            </div>
+            @error('products') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+        </section>
+
+        <section data-boxed data-checkout-tips class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.tips') }}</h2>
+            <div class="grid gap-3 sm:grid-cols-3">
+                @for ($i = 0; $i < 2; $i++)
+                    <x-ui.field :name="'tips['.$i.'][name]'" :id="'tip-'.$i" :label="__('beauty::foh.checkout.tip_name')" :value="old('tips.'.$i.'.name')" />
+                    <x-ui.field :name="'tips['.$i.'][amount]'" :id="'tip-amt-'.$i" :label="__('beauty::foh.checkout.tip_amount')" inputmode="decimal" :value="old('tips.'.$i.'.amount')" />
+                    @if ($i === 0)
+                        <x-ui.select name="money_account_id" :label="__('beauty::foh.checkout.money_account')" :options="$accounts" :selected="old('money_account_id')" placeholder="-" />
+                    @else
+                        <div></div>
+                    @endif
+                @endfor
+            </div>
+            @error('tips') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            @error('money_account_id') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+        </section>
+
+        <div class="flex flex-wrap items-end gap-3">
+            <div class="w-60"><x-ui.select name="warehouse_id" :label="__('beauty::foh.checkout.warehouse')" :options="$warehouses" :selected="old('warehouse_id', array_key_first($warehouses))" /></div>
+            <x-ui.button type="submit">{{ __('beauty::foh.checkout.submit') }}</x-ui.button>
+        </div>
+        @error('state') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+    </form>
+</x-layouts.app>
