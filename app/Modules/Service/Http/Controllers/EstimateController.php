@@ -33,6 +33,8 @@ use Illuminate\View\View;
  */
 class EstimateController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -46,14 +48,17 @@ class EstimateController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
+        $estimates = Estimate::query()->with('job')
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
+                ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
+            ->orderByDesc('id');
 
         return view('service::estimate.index', [
             'menu' => $this->menu->forUser($request->user()),
             'q' => $q,
-            'estimates' => Estimate::query()->with('job')
-                ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
-                    ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
-                ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            // ⓘ sv24a — টাকার তালিকার নিচে সব পাতার মোট ([[GrandTotals]])
+            'grand' => $this->grandTotals($estimates, ['total' => 't.total']),
+            'estimates' => $estimates->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
         ]);
     }
 

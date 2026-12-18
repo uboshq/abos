@@ -32,6 +32,8 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'app/Modules/Commerce/Resources/views/listing/index.blade.php',
         'app/Modules/Service/Resources/views/price/index.blade.php',
         'app/Modules/Service/Resources/views/loaner/index.blade.php',
+        // ⓘ sv24a (Service Mgt): মজুরির দামের বদলের ইতিহাস — আগের আর পরের দাম পাশাপাশি; যোগ অর্থহীন (Sales/price_book/history-র মতো)
+        'app/Modules/Service/Resources/views/price/history.blade.php',
         'resources/views/platform/catalog.blade.php',
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',

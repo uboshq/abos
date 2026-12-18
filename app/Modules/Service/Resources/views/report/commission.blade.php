@@ -85,7 +85,7 @@
     @endif
 
     <div data-boxed data-commission-payouts class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.table :empty="__('service::message.no_rows')" :rows="$payouts" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('service::message.no_rows')" :rows="$payouts" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.list-totals :rows="$payouts" :columns="$columns" />
         <x-ui.pager :rows="$payouts" />
     </div>

@@ -70,7 +70,7 @@ final class CsatController extends Controller implements HasMiddleware
             'score' => $count === 0 ? null : round(($happy - $unhappy) * 100 / $count, 1),
             'rows' => $rated()->where('csat_score', '<=', $below)
                 ->when($request->boolean('open'), fn ($q) => $q->whereNull('csat_followed_at'))
-                ->with(['technician.user', 'csatFollower'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->limit(200)->get(),
+                ->with(['technician.user', 'csatFollower'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString(), // ⓘ sv24a
         ]);
     }
 

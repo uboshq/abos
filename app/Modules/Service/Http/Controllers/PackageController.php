@@ -42,18 +42,19 @@ final class PackageController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $customer = $request->integer('customer') > 0 ? Customer::query()->find($request->integer('customer')) : null;
+        $customer = $request->integer('customer') > 0 ? Customer::query()->inViewedBranch()->find($request->integer('customer')) : null;
 
         return view('service::package.index', [
             'menu' => $this->menu->forUser($request->user()),
             'packages' => Package::query()->with('priceItem')->orderByDesc('is_active')->orderBy('name_en')->get(),
-            'sales' => PackageSale::query()->with(['package', 'customer'])
+            // ⓘ sv24a — বিক্রির তালিকা পাতায় ভাগ, গ্রাহকের নামের পাশে পয়েন্ট আর শাখা
+            'sales' => PackageSale::query()->with(['package', 'customer', ...Customer::placeVia('customer')])
                 ->when($customer !== null, fn ($q) => $q->where('customer_id', $customer->id))
-                ->orderByDesc('id')->limit(200)->get(),
+                ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'customer' => $customer,
             // ⓘ গ্রাহক খোঁজা — নাম, ফোন বা কোড; শাখার দেয়াল গ্রাহক মডেলের নিজের ছাঁকনিতে
             'found' => $customer === null && trim((string) $request->query('q', '')) !== ''
-                ? Customer::query()->where(function ($w) use ($request): void {
+                ? Customer::query()->inViewedBranch()->where(function ($w) use ($request): void {
                     $term = '%'.addcslashes(mb_substr(trim((string) $request->query('q')), 0, 60), '%_\\').'%';
                     $w->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)->orWhere('phone', 'like', $term)->orWhere('code', 'like', $term);
                 })->orderBy('name_en')->limit(20)->get()
@@ -93,7 +94,7 @@ final class PackageController extends Controller implements HasMiddleware
             'note' => ['nullable', 'string', 'max:300'],
         ]);
         // ⛔ গ্রাহক নিজের দেখার শাখার ভেতরে — শাখার দেয়াল মডেলের নিজের ছাঁকনিতে
-        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        $customer = Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']);
         $sale = $this->desk->sell($customer, Package::query()->findOrFail((int) $data['package_id']), (string) ($data['discount'] ?? '0'),
             isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, $data['note'] ?? null);
 

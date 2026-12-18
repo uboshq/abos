@@ -9,7 +9,7 @@
         ['key' => 'model', 'label' => __('service::field.model'), 'width' => '12rem', 'render' => fn ($f) => $f->model ?? __('service::field.fit_all_models')],
         ['key' => 'note', 'label' => __('service::field.note'), 'width' => '14rem'],
         ['key' => 'action', 'label' => '', 'width' => '7rem',
-         'render' => fn ($f) => $manage ? new HtmlString('<form method="POST" action="'.e(route('service.fit.destroy', ['fit' => $f->id])).'">'.csrf_field().method_field('DELETE').'<button type="submit" class="text-(--color-link) hover:underline">'.e(__('service::field.fit_remove')).'</button></form>') : ''],
+         'render' => fn ($f) => $manage ? view('service::partfit.partials.remove', ['fit' => $f]) : ''],
     ];
 @endphp
 

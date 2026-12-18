@@ -26,6 +26,7 @@ class PackageSale extends Model implements ShowsItselfForSigning
     use HasPublicId;
     use IsAudited;
     use ScopedToUserBranch;
+    use \App\Core\Concerns\ScopedToUserDealers; // ⓘ sv24a — বিক্রয়কর্মী অন্যের ডিলারের প্যাকেজ খুলতে পারেন না
 
     public const STATES = ['waiting', 'active', 'used_up', 'expired', 'cancelled'];
 
@@ -36,7 +37,8 @@ class PackageSale extends Model implements ShowsItselfForSigning
 
     protected function casts(): array
     {
-        return ['uses_total' => 'integer', 'uses_left' => 'integer', 'expires_on' => 'date', 'approved_at' => 'datetime'];
+        return ['uses_total' => 'integer', 'uses_left' => 'integer', 'expires_on' => 'date', 'approved_at' => 'datetime',
+            'list_price' => 'decimal:4', 'discount' => 'decimal:4', 'price' => 'decimal:4'];
     }
 
     /** @return BelongsTo<Package, $this> */

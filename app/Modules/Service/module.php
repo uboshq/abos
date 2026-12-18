@@ -392,4 +392,9 @@ return [
 
     // ⓘ টাকা নড়ে বিক্রয় আর কাউন্টারে — এখানে নয় ([[EveryModuleSaysWhereMoneyMovesTest]])
     'moves_money' => [],
+
+    // ⭐ sv24a — একই নামের প্যাকেজ দুইবার নয় ("৩ বার স্ক্রিন প্রোটেক্টর") — DuplicationEngine
+    'duplicates' => [
+        ['model' => \App\Modules\Service\Models\Package::class, 'name' => ['name_en', 'name_bn']],
+    ],
 ];

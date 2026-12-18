@@ -22,7 +22,7 @@
 
     <div data-boxed data-customer-jobs class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.list-totals :rows="$rows" :totals="$totals" />
-        <x-ui.table :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.pager :rows="$rows" />
     </div>
 </x-layouts.app>

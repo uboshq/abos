@@ -25,7 +25,7 @@
         </form>
 
         <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_rows')"
-                    :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+                    :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
 
         <x-ui.list-totals :rows="$jobs" :columns="$columns" />
         <x-ui.pager :rows="$jobs" />

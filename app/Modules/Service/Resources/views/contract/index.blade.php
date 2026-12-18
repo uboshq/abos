@@ -17,9 +17,7 @@
     ];
     // ⭐ ফাঁক ১০৩ — "শিগগির শেষ" তালিকায় এক চাপে নবায়ন
     if ($ending && auth()->user()?->can('service.contract.manage')) {
-        $columns[] = ['key' => 'renew', 'label' => '', 'width' => '7rem', 'render' => fn ($c) => new HtmlString(
-            '<form method="POST" action="'.e(route('service.contract.renew', ['contract' => $c->id])).'" data-contract-renew><input type="hidden" name="_token" value="'.e(csrf_token()).'">'
-            .'<button type="submit" class="text-sm font-medium text-(--color-link) hover:underline">'.e(__('service::field.contract_renew')).'</button></form>')];
+        $columns[] = ['key' => 'renew', 'label' => '', 'width' => '7rem', 'render' => fn ($c) => view('service::contract.partials.renew', ['contract' => $c])];
     }
 @endphp
 

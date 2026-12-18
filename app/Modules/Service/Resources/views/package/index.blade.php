@@ -18,7 +18,7 @@
                 <form method="POST" action="{{ route('service.package.sell') }}" class="flex flex-wrap items-end gap-3">
                     @csrf
                     <input type="hidden" name="customer_id" value="{{ $customer->id }}">
-                    <p class="basis-full text-sm">{{ __('service::field.package_customer') }}: <span class="font-medium">{{ $customer->name() }}</span> · {{ $customer->code }}</p>
+                    <p class="basis-full text-sm">{{ __('service::field.package_customer') }}: <span class="font-medium">{{ $customer->nameWithPoint() }}</span> · {{ $customer->code }}</p>
                     <div class="w-64"><x-ui.select name="package_id" :label="__('service::field.package')" required
                         :options="$packages->where('is_active', true)->mapWithKeys(fn ($p) => [$p->id => $p->name() . ' · ' . $p->uses . '× · ' . \App\Core\Support\Money::format($p->price)])->all()" /></div>
                     <div class="w-32"><x-ui.field name="discount" type="number" step="0.01" min="0" :label="__('service::field.package_discount')" :hint="__('service::field.package_discount_hint')" /></div>
@@ -63,7 +63,7 @@
                     @foreach ($sales as $s)
                         <tr data-package-sale="{{ $s->id }}">
                             <td class="tabular-nums">{{ $s->drillDocumentNo() }}</td>
-                            <td>{{ $s->customer?->name() }}</td>
+                            <td>{{ $s->customer?->nameWithPoint() }}</td>
                             <td>{{ $s->package?->name() }}</td>
                             <td class="text-right tabular-nums">{{ $s->uses_left }}/{{ $s->uses_total }}</td>
                             <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($s->price) }}</td>
@@ -73,6 +73,8 @@
                     @endforeach
                 </tbody>
             </table>
+            <x-ui.list-totals :rows="$sales" />
+            <x-ui.pager :rows="$sales" />
         @endif
     </section>
 

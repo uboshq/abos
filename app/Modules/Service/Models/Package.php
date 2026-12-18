@@ -25,7 +25,7 @@ class Package extends Model
 
     protected function casts(): array
     {
-        return ['uses' => 'integer', 'valid_days' => 'integer', 'is_active' => 'boolean'];
+        return ['uses' => 'integer', 'valid_days' => 'integer', 'is_active' => 'boolean', 'price' => 'decimal:4'];
     }
 
     /** @return BelongsTo<PriceItem, $this> */
