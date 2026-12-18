@@ -86,7 +86,8 @@ final class TheCounterSeesItsDayTest extends TestCase
     public function test_a_stopped_clock_keeps_its_reason(): void
     {
         $tech = $this->tech($this->owner);
-        $job = $this->job(JobCard::IN_REPAIR, ['technician_id' => $tech->id]);
+        // ⓘ টাকার কাজ — যন্ত্রাংশের অপেক্ষায় যেতে গ্রাহকের সম্মতি লাগে
+        $job = $this->job(JobCard::IN_REPAIR, ['technician_id' => $tech->id, 'consent_state' => 'approved', 'consent_version' => 1, 'quote_version' => 1]);
         $this->post(route('service.job.clock', ['job' => $job->id]), ['run' => 'start'])->assertSessionHasNoErrors();
         $this->post(route('service.job.clock', ['job' => $job->id]), ['run' => 'stop', 'stop_reason' => 'nap'])->assertSessionHasErrors('stop_reason');
         $this->post(route('service.job.clock', ['job' => $job->id]), ['run' => 'stop', 'stop_reason' => 'waiting_parts'])->assertSessionHasNoErrors();
@@ -105,7 +106,7 @@ final class TheCounterSeesItsDayTest extends TestCase
     /** ⭐ ফাঁক ১৮৯ — নজরে রাখা জবের ধাপ বদলালে নজরদার খবর পান, যিনি বদলালেন তিনি নন */
     public function test_a_watcher_hears_when_the_job_moves(): void
     {
-        $job = $this->job(JobCard::IN_REPAIR);
+        $job = $this->job(JobCard::IN_REPAIR, ['consent_state' => 'approved', 'consent_version' => 1, 'quote_version' => 1]);
         $other = User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()]);
         $other->companies()->attach(CompanyContext::id(), ['is_active' => true]);
         foreach (['service.view', 'service.job.view'] as $key) {

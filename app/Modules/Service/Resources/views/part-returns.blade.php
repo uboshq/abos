@@ -50,6 +50,7 @@
                 </tr></tfoot>
             </table>
             @error('replaced')<p class="mt-2 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+            <x-ui.list-totals :rows="$rows" />
             <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
         @endif
     </section>

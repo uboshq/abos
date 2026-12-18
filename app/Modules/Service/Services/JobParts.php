@@ -317,7 +317,30 @@ final class JobParts
     /** ⓘ এই কাজের নামে যতটা এখনো ধরা, ততটাই ফেরে; কিছু না থাকলে কিছুই লেখা হয় না */
     public function release(JobCard $job): void
     {
-        $this->stock->releaseReservedBy(self::SOURCE, (int) $job->id, $job->document_no);
+        /*
+         * ⛔ sv26c: বন্ধ কাজের ধরা মাল "ছাড়ুন" চাপার পরও [[held()]] ধরা দেখাত। held() দেয়াল ছাড়া পড়ে (কাজের নিজের সারি, যে শাখা/গুদামেই
+         *   হোক), আর StockService::releaseReservedBy() পড়ে চলতি মানুষের দেয়াল/কোম্পানির ভেতরে — দুটো আলাদা সারি দেখত। এখন ছাড়াও
+         *   held()-এর একই সারি থেকে: কাজের কোম্পানির, পণ্য-গুদাম ধরে যা এখনো ধরা, ঠিক ততটা ছাড়া (তালা দিয়ে, এক লেনদেনে)।
+         */
+        DB::transaction(function () use ($job): void {
+            $rows = StockMovement::query()->withoutGlobalScopes()
+                ->where('company_id', $job->company_id)->where('source_type', self::SOURCE)->where('source_id', $job->id)
+                ->lockForUpdate()->get(['product_id', 'warehouse_id', 'reserved_change'])
+                ->groupBy(fn ($m) => $m->product_id.'|'.$m->warehouse_id);
+            foreach ($rows as $group) {
+                $still = (string) $group->reduce(fn (string $s, $m) => bcadd($s, (string) $m->reserved_change, 4), '0');
+                if (bccomp($still, '0', 4) <= 0) {
+                    continue;
+                }
+                $product = Product::query()->withoutGlobalScopes()->find((int) $group->first()->product_id);
+                $warehouse = Warehouse::query()->withoutGlobalScopes()->find((int) $group->first()->warehouse_id);
+                if ($product === null || $warehouse === null) {
+                    continue;
+                }
+                $this->stock->move(product: $product, warehouse: $warehouse, sourceType: self::SOURCE, sourceId: (int) $job->id,
+                    reserved: bcmul($still, '-1', 4), date: now(), documentNo: $job->document_no);
+            }
+        });
     }
 
     /**

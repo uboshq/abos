@@ -67,7 +67,9 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $none = $this->job(JobCard::OWN_REPAIR, JobCard::DELIVERED, ['claim_amount' => '500', 'claim_state' => 'open']);
         $this->assertSame('800.0000', RmaController::booksMatch()['unbooked']);
 
-        $cash = StandardChart::accountFor(StandardChart::CASH_IN_HAND);
+        // ⓘ ডেমো কোম্পানির ছকে ১১০১ নাও থাকতে পারে — যেকোনো সক্রিয় টাকার খাত (বুক করার পর্দা যা দেয়)
+        $cash = \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            ->where('is_group', false)->where('is_active', true)->orderBy('code')->firstOrFail();
         $this->get(route('service.claim.index', ['state' => 'all']))->assertOk()->assertSee('data-claim-book', false);
         $this->post(route('service.claim.book'), ['money_account_id' => $cash->id])->assertSessionHasNoErrors();
 
@@ -167,7 +169,9 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $job = $this->job(JobCard::OWN_PAID, JobCard::IN_REPAIR);
         $sublet = \App\Modules\Service\Models\JobSublet::query()->create(['job_card_id' => $job->id, 'vendor_name' => 'Board Lab', 'work' => 'Reball',
             'cost' => '700', 'sent_at' => now()->subDays(3), 'returned_at' => now()]);
-        $cash = StandardChart::accountFor(StandardChart::CASH_IN_HAND);
+        // ⓘ ডেমো কোম্পানির ছকে ১১০১ নাও থাকতে পারে — যেকোনো সক্রিয় টাকার খাত (বুক করার পর্দা যা দেয়)
+        $cash = \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            ->where('is_group', false)->where('is_active', true)->orderBy('code')->firstOrFail();
         $expense = \App\Modules\Accounts\Models\Account::query()->where('type', \App\Modules\Accounts\Models\Account::EXPENSE)->where('is_group', false)->where('is_active', true)->firstOrFail();
 
         $this->get(route('service.costs'))->assertOk()->assertSee('data-cost-row="sublet-'.$sublet->id.'"', false)->assertSee('data-cost-state="unbooked"', false);
@@ -216,7 +220,8 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
     {
         $unclaimed = $this->job(JobCard::OWN_REPAIR, JobCard::DELIVERED, ['parts_issue_cost' => '450', 'parts_issued_at' => now()]);
         $claimed = $this->job(JobCard::OWN_REPAIR, JobCard::DELIVERED, ['parts_issue_cost' => '300', 'parts_issued_at' => now(), 'claim_state' => 'open', 'claim_amount' => '300']);
-        $waiting = $this->job(JobCard::OWN_PAID, JobCard::AWAITING_PARTS, ['special_order_id' => 99999999]);
+        $waiting = $this->job(JobCard::OWN_PAID, JobCard::AWAITING_PARTS);
+        $waiting->forceFill(['special_order_id' => 99999999])->saveQuietly(); // ⓘ ঘরটা ক্রয়ের সেবা বসায়, ফর্ম নয় — fillable নয়
 
         $this->get(route('service.loose_ends'))->assertOk()
             ->assertSee('data-unclaimed-row="'.$unclaimed->id.'"', false)
@@ -241,7 +246,7 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $this->assertNotNull($stuck->first(fn (array $r) => (int) $r['job']->id === (int) $closed->id));
         $this->assertNull($stuck->first(fn (array $r) => (int) $r['job']->id === (int) $open->id), '⛔ চলতি কাজের ধরা মাল আটকে থাকা বলে দেখাল।');
         $this->post(route('service.loose_ends.release', ['job' => $open->id]))->assertStatus(422);
-        $this->post(route('service.loose_ends.release', ['job' => $closed->id]))->assertSessionHasNoErrors();
+        $this->post(route('service.loose_ends.release', ['job' => $closed->id]))->assertRedirect(route('service.loose_ends'))->assertSessionHasNoErrors();
         $this->assertSame([], app(\App\Modules\Service\Services\JobParts::class)->held($closed));
         $this->assertNotSame([], app(\App\Modules\Service\Services\JobParts::class)->held($open));
 

@@ -4,7 +4,7 @@
 
     <x-ui.page-header :title="__('service::field.picklist_title')" :subtitle="now()->format('d/m/Y H:i')" />
 
-    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2 print:hidden">
+    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2 print-hide">
         <div class="w-56"><x-ui.select name="technician" :label="__('service::field.technician')" :options="$technicians" :selected="$technician" placeholder="—" /></div>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
     </form>

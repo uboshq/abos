@@ -212,6 +212,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'theme.switch' => 'personal theme',
         'look.glass' => 'personal Liquid Glass choices (wallpaper, glass), own row only',
         'look.material' => 'personal Material colour scheme, own row only',
+        'service.my.next' => 'Service gap 192: the technician takes the next waiting job of their own branch onto their bench; no paper, no money',
     ];
 
     /**

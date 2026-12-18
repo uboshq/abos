@@ -37,6 +37,7 @@
                     <td class="text-end tabular-nums" data-unbilled-total>{{ \App\Core\Support\Money::format($pageTotal) }}</td>
                 </tr></tfoot>
             </table>
+            <x-ui.list-totals :rows="$jobs" />
             <div class="mt-3"><x-ui.pager :rows="$jobs" /></div>
         @endif
     </section>
