@@ -111,6 +111,29 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
             'slot_minute' => '2028-03-06 05:05:00', 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
     }
 
+    public function test_two_stylists_on_one_colour_share_the_line_and_the_shares_must_make_a_hundred(): void
+    {
+        $rumana = $this->pro('Rumana');
+        $mitu = $this->pro('Mitu');
+        $colour = $this->service('COLOUR', 60);
+        $id = $this->engine()->book($this->request([['service_id' => $colour->id, 'professional_id' => $rumana->id]], '2028-03-06 05:00:00'), 'two-hands');
+        $line = \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $id)->firstOrFail();
+
+        // ⓘ ভাগ লেখা না থাকলে লাইনের কর্মীই ১০০%
+        $this->assertSame([['professional_id' => (int) $rumana->id, 'share_percent' => '100.00', 'role' => 'main']], $line->shares());
+
+        $line->setShares([['professional_id' => (int) $rumana->id, 'share_percent' => '60.00'], ['professional_id' => (int) $mitu->id, 'share_percent' => '40.00', 'role' => 'assistant']]);
+        $this->assertSame(['60.00', '40.00'], array_column($line->shares(), 'share_percent'));
+
+        // ⛔ ৯০% হলে কিছুই বদলায় না
+        try {
+            $line->setShares([['professional_id' => (int) $rumana->id, 'share_percent' => '50.00'], ['professional_id' => (int) $mitu->id, 'share_percent' => '40.00']]);
+            $this->fail('90% was accepted');
+        } catch (\InvalidArgumentException) {
+        }
+        $this->assertSame(['60.00', '40.00'], array_column($line->shares(), 'share_percent'));
+    }
+
     public function test_the_same_key_twice_gives_the_same_booking_not_two(): void
     {
         $pro = $this->pro('Rumana');
