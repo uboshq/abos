@@ -1156,8 +1156,8 @@ return [
     'handover_photos' => 'হাতে দেওয়ার সময়ের ছবি',
     // ⭐ ফাঁক ২০১–২০৩
     'claim_voucher' => 'রসিদ',
-    'claim_voucher_is' => ['draft' => 'খসড়া', 'posted' => 'খাতায়', 'cancelled' => 'বাতিল'],
-    'claim_books_is' => ['posted' => 'এল — খাতায় বসেছে', 'draft' => 'এল — রসিদ খসড়া', 'unbooked' => 'এল — খাতায় তোলা বাকি'],
+    'claim_voucher_is' => ['draft' => 'খসড়া', 'posted' => 'খাতায়', 'cancelled' => 'বাতিল', 'mismatch' => 'অঙ্ক মেলে না'],
+    'claim_books_is' => ['posted' => 'এল — খাতায় বসেছে', 'draft' => 'এল — রসিদ খসড়া', 'unbooked' => 'এল — খাতায় তোলা বাকি', 'mismatch' => 'এল — রসিদের অঙ্ক মেলে না'],
     'claim_book_account' => 'টাকা কোথায় এসেছে',
     'claim_book' => 'বাকি :n টার রসিদের খসড়া বানান',
     'unbilled_title' => 'কাজ শেষ, বিল হয়নি',
@@ -1206,7 +1206,7 @@ return [
     'costs_money' => 'কোন খাত থেকে টাকা গেল',
     'costs_expense' => 'খরচের খাত',
     'costs_book' => 'বাছাইগুলোর খসড়া ভাউচার বানান',
-    'claim_books_state' => ['posted' => 'খাতায়', 'draft' => 'খসড়া', 'unbooked' => 'বাকি'],
+    'claim_books_state' => ['posted' => 'খাতায়', 'draft' => 'খসড়া', 'unbooked' => 'বাকি', 'mismatch' => 'অঙ্ক মেলে না'],
     // ⭐ ফাঁক ২০৯
     'shrink_title' => 'ভ্যানের ঘাটতি',
     'shrink_hint' => 'মজুদে অনুমোদিত ভ্যানের গণনা — কম পড়া আর বেশি পাওয়া, খরচের দামে',
@@ -1265,4 +1265,5 @@ return [
         'promise_kept' => 'কথা রাখা (দেওয়ার দিনে প্রস্তুত)', 'stages_on_time' => 'ধাপ সময়ে শেষ (SLA)', 'first_time_fix' => 'প্রথম বারেই ঠিক',
         'field_ftf' => 'মাঠে প্রথম ভিজিটেই ঠিক', 'comeback_rate' => 'ফেরত আসা কাজ', 'revenue' => 'আয় (বিল)', 'avg_ticket' => 'গড় বিল', 'csat' => 'গ্রাহকের সন্তুষ্টি',
     ],
+    'books_match_rows_branch' => 'ওপরের মোট পুরো কোম্পানির; এই তালিকা কেবল দেখার শাখার কাজের।', // ⓘ abos-64
 ];

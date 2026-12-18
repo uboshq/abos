@@ -32,7 +32,7 @@ final class CommissionPayouts
                 throw ValidationException::withMessages(['technician_id' => __('service::validation.commission_nothing')]);
             }
             $payout = CommissionPayout::query()->create(['technician_id' => $technician->id, 'period_from' => $from->toDateString(), 'period_to' => $to->toDateString(),
-                'jobs' => $rows->count(), 'amount' => $amount, 'note' => $note, 'paid_by' => Actor::userId(), 'paid_at' => Carbon::now()]);
+                'jobs' => $rows->count(), 'amount' => $amount, 'note' => $note, 'paid_by' => Actor::userId(), 'paid_at' => Carbon::now(), 'branch_id' => $technician->branch_id]);
             $jobs = JobCard::query()->whereKey($rows->pluck('id')->all())->whereNull('commission_payout_id')->lockForUpdate()->get();
             if ($jobs->count() !== $rows->count()) {
                 throw ValidationException::withMessages(['technician_id' => __('service::validation.commission_nothing')]);

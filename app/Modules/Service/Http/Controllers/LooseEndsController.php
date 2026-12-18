@@ -67,7 +67,7 @@ final class LooseEndsController extends Controller implements HasMiddleware
         $held = \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()
             ->where('company_id', \App\Core\Support\CompanyContext::id())->where('source_type', \App\Modules\Service\Services\JobParts::SOURCE)
             ->groupBy('source_id', 'product_id')->selectRaw('source_id, product_id, COALESCE(SUM(reserved_change), 0) as still')
-            ->get()->filter(fn ($r): bool => bccomp((string) $r->still, '0', 4) > 0);
+            ->havingRaw('COALESCE(SUM(reserved_change), 0) > 0')->get(); // ⓘ abos-64 — ছাঁকা SQL-এ, PHP-তে নয়
         if ($held->isEmpty()) {
             return collect();
         }

@@ -55,14 +55,14 @@ final class CostBookingController extends Controller implements HasMiddleware
     {
         return ViewedBranch::narrow(JobSublet::query()->select('svc_job_sublets.*')->join('svc_job_cards', 'svc_job_cards.id', '=', 'svc_job_sublets.job_card_id'), 'svc_job_cards.branch_id')
             ->whereNotNull('svc_job_sublets.returned_at')->where('svc_job_sublets.cost', '>', 0)
-            ->with(['job', 'voucher'])->orderByDesc('svc_job_sublets.id')->limit(200);
+            ->with(['job', 'voucher.lines'])->orderByDesc('svc_job_sublets.id')->limit(200);
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<CommissionPayout> */
     public static function payouts(): \Illuminate\Database\Eloquent\Builder
     {
         return ViewedBranch::narrow(CommissionPayout::query()->select('svc_commission_payouts.*')->join('svc_technicians', 'svc_technicians.id', '=', 'svc_commission_payouts.technician_id'), 'svc_technicians.branch_id')
-            ->with(['technician.user', 'voucher'])->orderByDesc('svc_commission_payouts.id')->limit(200);
+            ->with(['technician.user', 'voucher.lines'])->orderByDesc('svc_commission_payouts.id')->limit(200);
     }
 
     public function book(Request $request, CostBooking $booking): RedirectResponse
@@ -89,7 +89,9 @@ final class CostBookingController extends Controller implements HasMiddleware
             try {
                 $booking->book($data['kind'], $id, $money, $expense);
                 $n++;
-            } catch (ValidationException) {
+            } catch (\Throwable $e) {
+                // ⓘ abos-64 — খাতা বন্ধ বা অন্য যে কারণেই আটকাক: আগেরগুলো খসড়া থাকে, তাই গোনা আর বাদের সংখ্যা দুটোই দেখানো
+                report($e);
                 $skipped++;
             }
         }

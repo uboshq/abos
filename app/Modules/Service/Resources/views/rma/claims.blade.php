@@ -23,7 +23,7 @@
         ['key' => 'claim_settled_on', 'label' => __('service::field.claim_settled_on'), 'width' => '8rem', 'render' => fn ($j) => $j->claim_settled_on?->format('d/m/Y')],
         // ⭐ ফাঁক ২০১ — দাবির টাকার রসিদ
         ['key' => 'claim_voucher_id', 'label' => __('service::field.claim_voucher'), 'width' => '9rem',
-         'render' => fn ($j) => $j->claimVoucher === null ? null : new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('accounts.voucher.show', ['voucher' => $j->claimVoucher->id])).'">'.e($j->claimVoucher->document_no).'</a> · '.e(__('service::field.claim_voucher_is.'.($j->claimVoucher->isCancelled() ? 'cancelled' : ($j->claimVoucher->isPosted() ? 'posted' : 'draft')))))],
+         'render' => fn ($j) => $j->claimVoucher === null ? null : new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('accounts.voucher.show', ['voucher' => $j->claimVoucher->id])).'">'.e($j->claimVoucher->document_no).'</a> · '.e(__('service::field.claim_voucher_is.'.($j->claimVoucher->isCancelled() ? 'cancelled' : (\App\Modules\Service\Services\CostBooking::state($j->claimVoucher, (string) $j->claim_received) === 'mismatch' ? 'mismatch' : ($j->claimVoucher->isPosted() ? 'posted' : 'draft'))))))],
     ];
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('state', __('service::field.claim_state'),
@@ -61,7 +61,7 @@
     {{-- ⭐ ফাঁক ২০১ — "এল" টাকা খাতার সাথে মেলানো --}}
     <section data-boxed data-claim-books class="mb-4 flex flex-wrap items-end gap-6 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            @foreach (['posted', 'draft', 'unbooked'] as $k)
+            @foreach (['posted', 'draft', 'unbooked', 'mismatch'] as $k)
                 <dt class="text-(--color-ink-muted)">{{ __('service::field.claim_books_is.'.$k) }}</dt>
                 <dd class="text-end tabular-nums" data-claim-books-{{ $k }}>{{ \App\Core\Support\Money::format($books[$k]) }}</dd>
             @endforeach

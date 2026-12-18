@@ -28,6 +28,7 @@
 
     <section data-boxed data-books-deposit-rows class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.books_match_held') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('service::field.books_match_rows_branch') }}</p>
         @if ($deposits['rows']->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else

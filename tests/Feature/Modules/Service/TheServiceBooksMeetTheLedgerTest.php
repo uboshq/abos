@@ -178,6 +178,11 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $voucher = Voucher::query()->findOrFail($sublet->fresh()->voucher_id);
         $this->assertTrue($voucher->isDraft(), '⛔ খরচের ভাউচার নিজে পাকা হলো।');
         $this->assertSame(Voucher::PAYMENT, $voucher->type);
+        $this->assertSame(now()->toDateString(), \Illuminate\Support\Carbon::parse($voucher->trx_date)->toDateString()); // ⓘ ফেরার দিন
+        // ⓘ abos-64 — খসড়ার অঙ্ক পর্দায় বদলালে "অঙ্ক মেলে না"
+        \App\Modules\Accounts\Models\VoucherLine::query()->where('voucher_id', $voucher->id)->where('debit', '>', 0)->update(['debit' => '650']);
+        $this->assertSame('mismatch', \App\Modules\Service\Services\CostBooking::state($voucher->fresh('lines'), '700'));
+        $this->assertSame('draft', \App\Modules\Service\Services\CostBooking::state($voucher->fresh(), null));
         $this->post(route('service.costs.book'), ['kind' => 'sublet', 'ids' => [$sublet->id], 'money_account_id' => $cash->id, 'expense_account_id' => $expense->id])
             ->assertSessionHasErrors('ids');
 
