@@ -76,7 +76,12 @@ final class CopilotMorning extends Command
         $title = (string) __('assistant::morning.title', ['name' => $engine->name(), 'n' => count($findings), 'urgent' => $urgent]);
         $body = implode("\n", array_map(fn (array $f): string => '• '.$f['title'].' · '.$f['count'], array_slice($findings, 0, 3)));
 
-        $notify->send($user, 'assistant.brief', $title, $body, route('assistant.today'), key: 'assistant:brief:'.$user->id.':'.now()->toDateString());
+        /*
+         * ⛔ evenToSelf: উপরে তাঁর হয়েই পড়া হলো (Auth::setUser), তাই [[Actor::userId()]] = প্রাপক — NotificationService::deliver()-এর
+         *   "নিজের কাজের খবর নিজের কাছে যায় না" শর্তে সকালের খবর কারও কাছেই যেত না (১৮ ডিসেম্বর ২০২৬, সার্ভিসের ফাঁক ২২৮-এ ধরা পড়ে)।
+         *   এটা কারও করা কাজের খবর নয়, তাঁর নিজের জন্য লেখা সারাংশ।
+         */
+        $notify->send($user, 'assistant.brief', $title, $body, route('assistant.today'), evenToSelf: true, key: 'assistant:brief:'.$user->id.':'.now()->toDateString());
         $engine->record(AssistantEvent::BRIEF, $user, $title, ['outcome' => (string) count($findings)]);
 
         return true;
