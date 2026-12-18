@@ -1482,4 +1482,5 @@ return [
     'handover_from' => 'যার ভিজিট',
     'handover_to' => 'যার হাতে যাবে',
     'handover_go' => 'দিনের ভিজিট হাতবদল',
+    'tool_csv' => ['code' => 'কোড', 'name' => 'নাম', 'active' => 'চালু', 'holder' => 'এখন কার হাতে', 'out_at' => 'কবে থেকে', 'calibrated_on' => 'শেষ ক্যালিব্রেশন', 'calibration_due' => 'পরের ক্যালিব্রেশন', 'note' => 'টীকা'],
 ];

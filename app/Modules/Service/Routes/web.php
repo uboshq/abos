@@ -334,6 +334,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ ফাঁক ১৪৮ — যন্ত্রপাতির খাতা
     Route::prefix('tools')->name('tool.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');
+        Route::get('/export', [\App\Modules\Service\Http\Controllers\ToolController::class, 'export'])->name('export'); // ⭐ ফাঁক ২৮১
         Route::post('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'store'])->name('store');
         Route::post('/{tool}/lend', [\App\Modules\Service\Http\Controllers\ToolController::class, 'lend'])->whereNumber('tool')->name('lend');
         Route::post('/{tool}/back', [\App\Modules\Service\Http\Controllers\ToolController::class, 'back'])->whereNumber('tool')->name('back');

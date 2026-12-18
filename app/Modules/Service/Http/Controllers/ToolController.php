@@ -35,10 +35,7 @@ final class ToolController extends Controller implements HasMiddleware
     {
         return view('service::tool.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'tools' => Tool::query()->with(['openLoan.technician.user'])
-                // ⭐ ফাঁক ২৬৭ — "?late=1": কেবল বেশি দিন বাইরে থাকা
-                ->when($request->boolean('late'), fn ($q) => $q->whereHas('loans', fn ($l) => $l->whereNull('back_at')->where('out_at', '<', now()->subDays($this->loanDays()))))
-                ->orderByDesc('is_active')->orderBy('code')->paginate(50)->withQueryString(),
+            'tools' => $this->filtered($request->boolean('late'))->paginate(50)->withQueryString(),
             'loanDays' => $this->loanDays(),
             'late' => $request->boolean('late'),
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
@@ -105,5 +102,36 @@ final class ToolController extends Controller implements HasMiddleware
     private function loanDays(): int
     {
         return max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.tool.loan_days', 7));
+    }
+
+    /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
+    private function filtered(bool $late): \Illuminate\Database\Eloquent\Builder
+    {
+        return Tool::query()->with(['openLoan.technician.user'])
+            // ⭐ ফাঁক ২৬৭ — "?late=1": কেবল বেশি দিন বাইরে থাকা
+            ->when($late, fn ($q) => $q->whereHas('loans', fn ($l) => $l->whereNull('back_at')->where('out_at', '<', now()->subDays($this->loanDays()))))
+            ->orderByDesc('is_active')->orderBy('code');
+    }
+
+    /**
+     * ⭐ ফাঁক ২৮১ — যন্ত্রপাতির খাতা CSV-তে (বছরশেষের গোনা, বিমা): কোড, নাম, চালু কি না, এখন কার হাতে আর কবে থেকে, ক্যালিব্রেশনের দিন;
+     *   তালিকার একই "দেরি" ছাঁকনি। Excel-এর বাংলার জন্য BOM, সূত্র-ঢোকানো আটকাতে ' আগে।
+     */
+    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $query = $this->filtered($request->boolean('late'));
+        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
+        $safe = fn (?string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($query, $safe): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.tool_csv.'.$k), ['code', 'name', 'active', 'holder', 'out_at', 'calibrated_on', 'calibration_due', 'note']));
+            foreach ($query->lazy(500) as $t) {
+                fputcsv($out, array_map($safe, [$t->code, $t->name, $t->is_active ? '1' : '0', $t->openLoan?->technician?->name(),
+                    $t->openLoan?->out_at?->format('Y-m-d'), $t->calibrated_on?->format('Y-m-d'), $t->calibration_due?->format('Y-m-d'), $t->note]));
+            }
+            fclose($out);
+        }, 'tools-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

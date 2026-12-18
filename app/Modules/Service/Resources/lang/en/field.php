@@ -1464,4 +1464,5 @@ return [
     'handover_from' => 'Visits of',
     'handover_to' => 'Hand to',
     'handover_go' => 'Hand over the day',
+    'tool_csv' => ['code' => 'Code', 'name' => 'Name', 'active' => 'Active', 'holder' => 'Held by', 'out_at' => 'Out since', 'calibrated_on' => 'Last calibrated', 'calibration_due' => 'Calibration due', 'note' => 'Note'],
 ];
