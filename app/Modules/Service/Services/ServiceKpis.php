@@ -302,4 +302,34 @@ final class ServiceKpis
                 'revenue' => bcadd($revenue, '0', 2)];
         })->sortByDesc('received')->values();
     }
+
+    /**
+     * ⭐ ফাঁক ২২৪ — বাড়ির ভিজিটে সময়মতো পৌঁছানো (FSM-এর "on-time arrival"): সময়ে যে ভিজিটে পৌঁছানো হলো — কয়টা, কয়টা সময়মতো
+     *   (নির্ধারিত সময় + ছাড়ের মিনিট, সেটিং `service.field.arrive_grace_minutes`), হার, দেরিগুলোর গড় মিনিট; ব্যর্থ ভিজিট আলাদা।
+     *   টেকনিশিয়ান ধরে (সবচেয়ে কম হার আগে)। দেখার শাখার ভিজিট।
+     *
+     * @return array{visits: int, on_time: int, rate: ?float, late_avg_minutes: ?int, failed: int, grace: int, techs: \Illuminate\Support\Collection<int, array{technician: string, visits: int, on_time: int, rate: float}>}
+     */
+    public function fieldOnTime(Carbon $from, Carbon $to): array
+    {
+        $grace = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.field.arrive_grace_minutes', 15));
+        $base = fn () => ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id');
+        $visits = $base()->whereBetween('arrived_at', [$from, $to])->whereNotNull('scheduled_at')->with('technician')
+            ->get(['id', 'technician_id', 'scheduled_at', 'arrived_at']);
+        $late = fn ($v): int => max(0, (int) $v->scheduled_at->diffInMinutes($v->arrived_at, false) - $grace);
+        $onTime = $visits->filter(fn ($v) => $late($v) === 0);
+        $lateOnes = $visits->filter(fn ($v) => $late($v) > 0);
+
+        return [
+            'visits' => $visits->count(),
+            'on_time' => $onTime->count(),
+            'rate' => $visits->isEmpty() ? null : round($onTime->count() * 100 / $visits->count(), 1),
+            'late_avg_minutes' => $lateOnes->isEmpty() ? null : (int) round($lateOnes->avg(fn ($v) => (int) $v->scheduled_at->diffInMinutes($v->arrived_at, false))),
+            'failed' => $base()->where('state', \App\Modules\Service\Models\FieldVisit::FAILED)->whereBetween('scheduled_at', [$from, $to])->count(),
+            'grace' => $grace,
+            'techs' => $visits->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
+                'on_time' => $g->filter(fn ($v) => $late($v) === 0)->count(), 'rate' => round($g->filter(fn ($v) => $late($v) === 0)->count() * 100 / $g->count(), 1)])
+                ->sortBy('rate')->values(),
+        ];
+    }
 }

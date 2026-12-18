@@ -135,4 +135,5 @@ return [
     'sms_on_late' => 'Text the customer once when a repair passes its promised day', // ⭐ gap 193
     'handover_photo_required' => 'A photo at handover is required',
     'clock_auto_stop_at' => 'Stop forgotten work clocks at this time (e.g. 20:00) — blank = off',
+    'field_arrive_grace' => 'Grace for an on-time house visit arrival (minutes)',
 ];

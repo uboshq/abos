@@ -241,4 +241,44 @@
             </tr></tfoot>
         </table>
     </section>
+
+    {{-- ⭐ ফাঁক ২২৪ — বাড়ির ভিজিটে সময়মতো পৌঁছানো --}}
+    <section data-boxed data-kpi-arrive class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 font-semibold">{{ __('service::field.kpi_arrive') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_arrive_hint', ['n' => $arrive['grace']]) }}</p>
+        <dl class="mb-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
+            @foreach (['visits', 'on_time', 'rate', 'late_avg_minutes', 'failed'] as $k)
+                <div data-arrive="{{ $k }}">
+                    <dt class="text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_arrive_is.'.$k) }}</dt>
+                    <dd class="text-lg font-semibold tabular-nums">{{ $arrive[$k] === null ? '—' : ($k === 'rate' ? $arrive[$k].'%' : $arrive[$k]) }}</dd>
+                </div>
+            @endforeach
+        </dl>
+        @if ($arrive['techs']->isNotEmpty())
+            <table class="ui-list w-full text-sm">
+                <thead><tr>
+                    <th class="text-start">{{ __('service::field.technician') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_arrive_is.visits') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_arrive_is.on_time') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_arrive_is.rate') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($arrive['techs'] as $t)
+                        <tr data-arrive-tech>
+                            <td>{{ $t['technician'] }}</td>
+                            <td class="text-end tabular-nums">{{ $t['visits'] }}</td>
+                            <td class="text-end tabular-nums">{{ $t['on_time'] }}</td>
+                            <td class="text-end tabular-nums">{{ $t['rate'] }}%</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="font-semibold">
+                    <td>{{ __('service::field.kpi_branch_total') }}</td>
+                    <td class="text-end tabular-nums">{{ $arrive['visits'] }}</td>
+                    <td class="text-end tabular-nums">{{ $arrive['on_time'] }}</td>
+                    <td class="text-end tabular-nums">{{ $arrive['rate'] === null ? '—' : $arrive['rate'].'%' }}</td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

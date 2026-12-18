@@ -1288,4 +1288,7 @@ return [
     'kpi_branches_one' => 'One branch is chosen in the header — choose "all branches" to compare.',
     'kpi_branch_is' => ['branch' => 'Branch', 'received' => 'Received', 'delivered' => 'Delivered', 'open' => 'Open now', 'avg_hours' => 'Average time (hours)', 'revenue' => 'Billed (ex tax)'],
     'kpi_branch_total' => 'Total',
+    'kpi_arrive' => 'On-time arrival on house visits',
+    'kpi_arrive_hint' => 'Arriving within :n minutes of the booked time counts as on time (a setting).',
+    'kpi_arrive_is' => ['visits' => 'Visits reached', 'on_time' => 'On time', 'rate' => 'On-time rate', 'late_avg_minutes' => 'Average lateness (min)', 'failed' => 'Failed visits'],
 ];

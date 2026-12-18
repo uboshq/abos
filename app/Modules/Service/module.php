@@ -345,6 +345,7 @@ return [
         ['key' => 'service.fault_sop', 'label' => 'service::settings.fault_sop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৬৫
         ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.field.after_photo', 'label' => 'service::settings.field_after_photo', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        ['key' => 'service.field.arrive_grace_minutes', 'label' => 'service::settings.field_arrive_grace', 'type' => 'integer', 'default' => 15, 'group' => 'service'], // ⭐ ফাঁক ২২৪
         ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

@@ -50,6 +50,7 @@ final class KpiController extends Controller implements HasMiddleware
             'sla' => $kpis->slaBreaches($from, $to), // ⭐ ফাঁক ২২০
             'backlog' => $kpis->backlogTrend(), // ⭐ ফাঁক ২২১
             'ticket' => $kpis->ticketMix($from, $to), // ⭐ ফাঁক ২২২
-            'branches' => $kpis->branchComparison($from, $to)]); // ⭐ ফাঁক ২২৩
+            'branches' => $kpis->branchComparison($from, $to), // ⭐ ফাঁক ২২৩
+            'arrive' => $kpis->fieldOnTime($from, $to)]); // ⭐ ফাঁক ২২৪
     }
 }
