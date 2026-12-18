@@ -131,4 +131,5 @@ return [
     'steps_watch' => 'Work-step template: watch (one per line)',
     'steps_other' => 'Work-step template: other (one per line)',
     'wip_limits' => 'Board limit per stage (one "stage=number" per line, e.g. in_repair=15)', // ⭐ gap 184
+    'handoff_note_required' => 'A handoff note is required when a job moves to another technician', // ⭐ gap 187
 ];

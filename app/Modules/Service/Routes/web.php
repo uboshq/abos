@@ -153,6 +153,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}/stock', [AbandonedController::class, 'stock'])->whereNumber('job')->name('abandoned.stock');
 
     Route::get('/board', BoardController::class)->name('board');
+    Route::get('/today', \App\Modules\Service\Http\Controllers\TodayController::class)->name('today'); // ⭐ ফাঁক ১৮৬
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
     Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');

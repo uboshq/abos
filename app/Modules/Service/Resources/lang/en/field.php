@@ -1115,4 +1115,21 @@ return [
     'insight_lost_from' => 'From stage',
     'insight_reason' => 'Reason',
     'insight_top_total' => 'Total of the top 10',
+    // ⭐ gap 186
+    'today_title' => 'Today at the counter',
+    'today_late' => 'Past the promised day',
+    'today_due' => 'Promised for today',
+    'today_ready' => 'Ready, not collected',
+    'today_ready_since' => 'ready :when',
+    'today_bookings' => "Today's bookings",
+    'today_calls' => 'Calls due today',
+    'today_visits' => "Today's house visits",
+    'today_none' => 'Nothing.',
+    'today_open_list' => 'Full list',
+    'handoff_note' => 'Handoff note (what is done, what is left)', // ⭐ gap 187
+    'stop_reason' => 'Why stop', // ⭐ gap 188
+    'stop_reason_is' => ['break' => 'Break', 'waiting_parts' => 'Waiting for parts', 'customer_call' => 'Talking to the customer', 'other_job' => 'Another job', 'end_of_day' => 'End of day', 'other' => 'Other'],
+    'insight_stops' => 'Why work clocks stop',
+    'insight_stops_count' => 'Times',
+    'insight_minutes_before' => 'Work before the stop (minutes)',
 ];

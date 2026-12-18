@@ -178,6 +178,10 @@
                     <div class="min-w-48 flex-1">
                         <x-ui.select name="technician_id" :label="__('service::field.technician')" :options="$technicians" :selected="$job->technician_id" placeholder="—" required />
                     </div>
+                    @if ($job->technician_id !== null)
+                        {{-- ⭐ ফাঁক ১৮৭ — হাতবদলের টীকা --}}
+                        <div class="min-w-64 flex-1"><x-ui.field name="handoff_note" :label="__('service::field.handoff_note')" maxlength="250" data-handoff-note /></div>
+                    @endif
                     <x-ui.button type="submit" tone="secondary">{{ __('service::field.assign') }}</x-ui.button>
                 </form>
             @endif
@@ -264,6 +268,11 @@
                     <form method="POST" action="{{ route('service.job.clock', ['job' => $job->id]) }}">
                         @csrf
                         <input type="hidden" name="run" value="{{ $job->clockRunning() ? 'stop' : 'start' }}">
+                        @if ($job->clockRunning())
+                            {{-- ⭐ ফাঁক ১৮৮ — কেন থামছে --}}
+                            <x-ui.select name="stop_reason" :label="__('service::field.stop_reason')" placeholder="—"
+                                :options="collect(\App\Modules\Service\Models\WorkSession::STOP_REASONS)->mapWithKeys(fn ($r) => [$r => __('service::field.stop_reason_is.'.$r)])->all()" />
+                        @endif
                         <x-ui.button type="submit" tone="secondary">{{ $job->clockRunning() ? __('service::field.clock_stop') : __('service::field.clock_start') }}</x-ui.button>
                     </form>
                 @endif

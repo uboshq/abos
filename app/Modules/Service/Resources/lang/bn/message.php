@@ -167,4 +167,5 @@ return [
     'insurance_saved' => 'বিমা দাবি রাখা হলো।',
     'step_saved' => 'কাজের ধাপ রাখা হলো।', // ⭐ ফাঁক ১৭১
     'steps_loaded' => 'ছাঁচ থেকে :countটা ধাপ যোগ হলো।', // ⭐ ফাঁক ১৭২
+    'handoff_note' => 'হাতবদল :from → :to: :note', // ⭐ ফাঁক ১৮৭
 ];

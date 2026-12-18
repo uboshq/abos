@@ -52,6 +52,7 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
             'warranty' => $insights->warrantyCost($from, $to), // ⭐ ফাঁক ১৮২
             'skills' => $insights->skills(), // ⭐ ফাঁক ১৮৩
             'lost' => $insights->lost($from, $to), // ⭐ ফাঁক ১৮৫
+            'stops' => $insights->clockStops($from, $to), // ⭐ ফাঁক ১৮৮
         ]);
     }
 }

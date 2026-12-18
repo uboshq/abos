@@ -48,4 +48,5 @@ return [
     'insurance' => 'Insurance claims',
     'tech_trend' => 'Technicians by month',
     'insights' => 'More reports', // ⭐ gaps 173–185
+    'today' => 'Today at the counter', // ⭐ gap 186
 ];

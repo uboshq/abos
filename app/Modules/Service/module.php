@@ -74,6 +74,7 @@ $menu = [
         // ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার
         ['label' => 'service::menu.field_board', 'icon' => 'calendar', 'route' => 'service.field.board', 'permission' => 'service.job.view'],
         // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
+        ['label' => 'service::menu.today', 'icon' => 'calendar', 'route' => 'service.today', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৮৬
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.pickups', 'icon' => 'calendar', 'route' => 'service.pickup.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪৫
         // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
@@ -305,6 +306,7 @@ return [
         ['key' => 'service.diag.checks.tablet', 'label' => 'service::settings.diag_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.laptop', 'label' => 'service::settings.diag_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.watch', 'label' => 'service::settings.diag_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.handoff_note_required', 'label' => 'service::settings.handoff_note_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৮৭
         ['key' => 'service.board.wip_limits', 'label' => 'service::settings.wip_limits', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৮৪
         // ⭐ ফাঁক ১৭২ — কাজের ধাপের ছাঁচ, যন্ত্রের ধরন ধরে
         ['key' => 'service.steps.phone', 'label' => 'service::settings.steps_phone', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],

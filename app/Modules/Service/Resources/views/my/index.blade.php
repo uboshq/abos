@@ -95,6 +95,11 @@
                         @csrf
                         <input type="hidden" name="from" value="my">
                         <input type="hidden" name="run" value="{{ $job->clockRunning() ? 'stop' : 'start' }}">
+                        @if ($job->clockRunning())
+                            {{-- ⭐ ফাঁক ১৮৮ — কেন থামছে --}}
+                            <x-ui.select name="stop_reason" :label="__('service::field.stop_reason')" placeholder="—"
+                                :options="collect(\App\Modules\Service\Models\WorkSession::STOP_REASONS)->mapWithKeys(fn ($r) => [$r => __('service::field.stop_reason_is.'.$r)])->all()" />
+                        @endif
                         <button type="submit" class="{{ $big }} border border-(--color-border)">
                             {{ $job->clockRunning() ? __('service::field.clock_stop').' · '.__('service::field.clock_since', ['at' => $job->work_started_at->format('H:i')]) : __('service::field.clock_start') }}
                         </button>

@@ -418,4 +418,34 @@
             </table>
         @endif
     </section>
+
+    {{-- ⭐ ফাঁক ১৮৮ — কাজের ঘড়ি কেন থামে --}}
+    <section data-boxed data-insight-stops class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_stops') }}</h2>
+        @if ($stops->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.stop_reason') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_stops_count') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_minutes_before') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($stops as $r)
+                        <tr class="border-t border-(--color-border)" data-stop-reason="{{ $r['reason'] ?? 'none' }}">
+                            <td>{{ $r['reason'] === null ? '—' : __('service::field.stop_reason_is.'.$r['reason']) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['count'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['minutes'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.insight_total') }}</td>
+                    <td class="text-end tabular-nums">{{ $stops->sum('count') }}</td>
+                    <td class="text-end tabular-nums">{{ $stops->sum('minutes') }}</td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

@@ -167,4 +167,5 @@ return [
     'insurance_saved' => 'Insurance claim saved.',
     'step_saved' => 'Work step saved.', // ⭐ gap 171
     'steps_loaded' => ':count step(s) added from the template.', // ⭐ gap 172
+    'handoff_note' => 'Handoff :from → :to: :note', // ⭐ gap 187
 ];

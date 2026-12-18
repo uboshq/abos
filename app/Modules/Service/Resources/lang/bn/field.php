@@ -1115,4 +1115,21 @@ return [
     'insight_lost_from' => 'কোন ধাপ থেকে',
     'insight_reason' => 'কারণ',
     'insight_top_total' => 'শীর্ষ ১০-এর মোট',
+    // ⭐ ফাঁক ১৮৬
+    'today_title' => 'আজ কাউন্টারে',
+    'today_late' => 'কথার দিন পেরিয়ে গেছে',
+    'today_due' => 'আজ দেওয়ার কথা',
+    'today_ready' => 'প্রস্তুত, নিতে আসেননি',
+    'today_ready_since' => 'প্রস্তুত :when',
+    'today_bookings' => 'আজকের বুকিং',
+    'today_calls' => 'আজ ফোন করার কথা',
+    'today_visits' => 'আজকের বাড়ির ভিজিট',
+    'today_none' => 'কিছু নেই।',
+    'today_open_list' => 'পুরো তালিকা',
+    'handoff_note' => 'হাতবদলের টীকা (কী হয়েছে, কী বাকি)', // ⭐ ফাঁক ১৮৭
+    'stop_reason' => 'কেন থামছে', // ⭐ ফাঁক ১৮৮
+    'stop_reason_is' => ['break' => 'বিরতি', 'waiting_parts' => 'যন্ত্রাংশের অপেক্ষা', 'customer_call' => 'গ্রাহকের সাথে কথা', 'other_job' => 'অন্য কাজ', 'end_of_day' => 'দিনের শেষ', 'other' => 'অন্য কারণ'],
+    'insight_stops' => 'কাজের ঘড়ি কেন থামে',
+    'insight_stops_count' => 'কতবার',
+    'insight_minutes_before' => 'থামার আগে কাজ (মিনিট)',
 ];

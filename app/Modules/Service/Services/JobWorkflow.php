@@ -565,9 +565,14 @@ final class JobWorkflow
     }
 
     /** ⭐ কাজের ঘড়ি — মজুরির ঘণ্টা (অংশ ৫)। ⓘ কেবল মেরামত চলার সময়; ধাপ বদলালে নিজে থামে */
-    public function clock(JobCard $job, bool $start): JobCard
+    public function clock(JobCard $job, bool $start, ?string $reason = null): JobCard
     {
-        return DB::transaction(function () use ($job, $start): JobCard {
+        // ⭐ ফাঁক ১৮৮ — থামানোর কারণ (না দিলে খালি); অচেনা কারণ নয়
+        if ($reason !== null && ! in_array($reason, \App\Modules\Service\Models\WorkSession::STOP_REASONS, true)) {
+            throw ValidationException::withMessages(['stop_reason' => __('service::validation.stop_reason_unknown')]);
+        }
+
+        return DB::transaction(function () use ($job, $start, $reason): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($start) {
@@ -580,7 +585,7 @@ final class JobWorkflow
                 $locked->work_started_at ??= Carbon::now();
             } else {
                 // ⭐ abos-64 (১০৭) — মূলের নিজের থামায় সহকারীর ঘড়ি চলে (থামে কেবল ধাপ বদলালে বা কাজ বন্ধ হলে)
-                $this->stopLead($locked);
+                $this->stopLead($locked, $reason);
             }
             $locked->save();
 
@@ -683,7 +688,7 @@ final class JobWorkflow
     }
 
     /** ⓘ কেবল মূল টেকনিশিয়ানের ঘড়ি থামা (নিজের থামা বা হাতবদল) */
-    private function stopLead(JobCard $job): void
+    private function stopLead(JobCard $job, ?string $reason = null): void
     {
         if ($job->work_started_at !== null) {
             $now = Carbon::now();
@@ -691,7 +696,7 @@ final class JobWorkflow
             $job->work_minutes = (int) $job->work_minutes + $minutes;
             // ⭐ ফাঁক ৭৬ (CRM রিভিউ) — এই চালু-থামা কার নামে আর কখন, তা আলাদা লেখা (হাতবদলের আগেই থামে)
             \App\Modules\Service\Models\WorkSession::query()->create(['company_id' => $job->company_id, 'job_card_id' => $job->id,
-                'technician_id' => $job->technician_id, 'started_at' => $job->work_started_at, 'ended_at' => $now, 'minutes' => $minutes]);
+                'technician_id' => $job->technician_id, 'started_at' => $job->work_started_at, 'ended_at' => $now, 'minutes' => $minutes, 'stop_reason' => $reason]);
             $job->work_started_at = null;
         }
     }
