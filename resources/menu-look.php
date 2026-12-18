@@ -725,6 +725,7 @@ return [
             'beauty::menu.customers' => ['counter', 'contact'],
             'beauty::menu.my_day' => ['staff', 'user-check'],
             'beauty::menu.rota' => ['staff', 'calendar-range'],
+            'beauty::menu.academy' => ['staff', 'book-open'],
             'beauty::menu.commission' => ['staff', 'wallet'],
             'beauty::menu.commission_plans' => ['staff', 'sliders-horizontal'],
             'beauty::menu.services' => ['master', 'sparkles'],
