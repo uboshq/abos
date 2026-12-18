@@ -121,7 +121,8 @@ $retail = [
                 ['label' => 'pos::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index', 'permission' => 'sales.commission.view', 'from' => 'sales', 'section' => 'staff'],
                 ['label' => 'pos::menu.targets', 'icon' => 'star', 'route' => 'sales.target.index', 'permission' => 'sales.target.view', 'from' => 'sales', 'section' => 'staff'],
                 ['label' => 'pos::menu.registers', 'icon' => 'cash', 'route' => 'pos.registers', 'permission' => 'pos.view', 'section' => 'devices'],
-                ['label' => 'pos::menu.hardware', 'icon' => 'printer', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage', 'section' => 'devices'],
+                // ⓘ একই সেটিং-পাতা দুই সারিতে — যন্ত্রের সারি নিজের প্যারামিটারে, তাই নিজের সুইচ (fc22b: দুই সারি এক সুইচে)
+                ['label' => 'pos::menu.hardware', 'icon' => 'printer', 'route' => 'pos.settings', 'route_params' => ['part' => 'devices'], 'permission' => 'pos.settings.manage', 'section' => 'devices'],
                 ['label' => 'pos::menu.customer_display', 'icon' => 'dashboard', 'route' => 'pos.display', 'permission' => 'pos.view', 'section' => 'devices'],
             ],
             'reports' => [

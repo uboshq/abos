@@ -860,7 +860,12 @@ final class MenuBuilder
     private function paramsMatch(array $params): bool
     {
         foreach ($params as $key => $value) {
-            if ((string) request()->route($key) !== (string) $value) {
+            /*
+             * ⓘ রুটের নিজের অংশ না হলে ঠিকানার প্রশ্ন (`?kind=VENDOR`) — গ্রাহক আর সরবরাহকারীর ধরন ধরে
+             *   সারি (মালিক, ১৬ ডিসেম্বর ২০২৬) প্রশ্নেই আসে; কেবল রুট দেখলে ঐ সারি কখনো জ্বলত না (fc22b)।
+             */
+            $actual = request()->route($key) ?? request()->query($key);
+            if (! is_scalar($actual) || (string) $actual !== (string) $value) {
                 return false;
             }
         }

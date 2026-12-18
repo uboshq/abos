@@ -509,6 +509,13 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
                 if ($module->menu === []) {
                     continue;
                 }
+                // ⓘ প্ল্যাটফর্ম কেবল Platform Admin-এর মেনুতে — ব্যবসার মালিকের মেনুতে আসবেই না
+                //   ([[TheMenuStandsInTheOrderTheOwnerAskedForTest]]-এর $platformOnly-র মতো), তাই উল্টো দাবি।
+                if ($code === 'platform') {
+                    $this->assertNotContains($code, $covered, "রূপ {$look}: প্ল্যাটফর্ম ব্যবসার মালিকের মেনুতে এল");
+
+                    continue;
+                }
                 // ⓘ `merged_only` মডিউল (বার্তা) ঘোষণাতেই কেবল আশ্রয়দাতার ভিতরে; যে রূপে মডিউল আলাদা থাকে সেখানে সে নেই — থাকলেই ভুল
                 if (($module->nav['merged_only'] ?? false) === true && Ui::keepsModulesApart($look)) {
                     $this->assertNotContains($code, $covered, "রূপ {$look}: {$code} কেবল এক করা রূপের, অথচ এখানে মেনুতে");
@@ -777,6 +784,9 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
      */
     public function test_every_look_can_actually_be_chosen(): void
     {
+        // ⓘ মালিক ১৬ ডিসেম্বর ২০২৬ কিছু রূপ লুকিয়েছেন (8385ddd55) — লুকানো রূপ ফেরে ABOS_LOOKS দিয়ে
+        //   (config abos.offered_looks)। দাবিটা মাপে: সব রূপ খুলে দিলে প্রতিটার দরজা পাতায় আছে।
+        config(['abos.offered_looks' => Ui::keys()]);
         $html = (string) $this->get(route('appearance'))->assertOk()->getContent();
 
         $offered = [];

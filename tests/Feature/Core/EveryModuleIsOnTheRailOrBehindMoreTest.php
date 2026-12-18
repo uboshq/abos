@@ -110,18 +110,17 @@ class EveryModuleIsOnTheRailOrBehindMoreTest extends TestCase
         $mine = $this->menuCodes($sr);
 
         $this->assertEqualsCanonicalizing($mine, $rail, '⛔ রেলে চাবিহীন মডিউল এল, বা নিজের একটা হারাল');
-        $this->assertNotSame($mine, $rail, '⛔ মেনুর আগের ক্রমেই রেল — যে মডিউলের পাতা মানুষটি বেশি খুলতে পারেন তা উপরে আসার কথা');
-        $this->assertLessThan(array_search($early, $rail, true), array_search($late, $rail, true),
-            "⛔ {$late} (সব পাতা খোলা) {$early}-এর (একটা পাতা) নিচে — খোলা পাতার অনুপাতে সাজানো নয়");
+        /*
+         * ⭐ মডিউলের ক্রম আন্তর্জাতিক নিয়মে স্থির — খোলা পাতার অনুপাতে আর ওলট-পালট নয় (মালিক, ১৬ ডিসেম্বর ২০২৬,
+         *   b73761e07, [[MenuBuilder::arranged()]])। অনুপাত গোনা থাকে (উপরের দাবি), রেল মেনুর ক্রমেই।
+         */
+        $this->assertSame($mine, $rail, '⛔ রেল মেনুর ক্রম থেকে সরে গেছে — মালিক ১৬ ডিসেম্বর: ক্রম স্থির, অনুপাতে সাজানো নয়');
+        $this->assertGreaterThan(array_search($early, $rail, true), array_search($late, $rail, true),
+            "⛔ {$late} {$early}-এর আগে উঠে এল — খোলা পাতার অনুপাতে সাজানো (১৬ ডিসেম্বর থেকে নয়)");
         if (! in_array('accounts', [$late, $early], true)) {
             $this->assertNotContains('accounts', $rail, '⛔ হিসাবের চাবি নেই, তবু রেলে হিসাব');
         }
 
-        $reach = array_column(app(MenuBuilder::class)->forUser($sr), 'reach', 'code');
-        $ordered = array_map(fn (string $c) => $reach[$c], $rail);
-        $sorted = $ordered;
-        rsort($sorted);
-        $this->assertSame($sorted, $ordered, '⛔ নিজের সাজ নেই, তবু রেল খোলা পাতার অনুপাতে সাজানো নয় — বিক্রয়কর্মীর কাজের মডিউল উপরে আসার কথা');
     }
 
     public function test_a_person_keeps_their_own_pins_and_order_unaudited_and_reset_brings_the_default_back(): void
