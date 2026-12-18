@@ -45,15 +45,15 @@ final class ListingController implements HasMiddleware
         $listed = $shop ? StorefrontProduct::query()->where('storefront_id', $shop->id)->get()->keyBy('product_id') : collect();
         $only = $request->query('only');
 
-        $products = Product::query()
+        $filtered = Product::query()
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")
                     ->orWhere('name_bn', 'like', "%{$term}%")->orWhere('barcode', 'like', "%{$term}%")
             ))
             ->when($only === 'listed', fn ($q) => $q->whereIn('id', $listed->keys()))
             ->when($only === 'not_listed', fn ($q) => $q->whereNotIn('id', $listed->keys()))
-            ->orderBy('code')
-            ->paginate(PerPage::of())->withQueryString();
+            ->orderBy('code');
+        $products = (clone $filtered)->paginate(PerPage::of())->withQueryString();
 
         return view('commerce::listing.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -65,6 +65,7 @@ final class ListingController implements HasMiddleware
             'pages' => ProductPage::query()->whereIn('product_id', $products->getCollection()->pluck('id'))->pluck('slug', 'product_id'),
             'q' => $request->query('q'),
             'only' => $only,
+            'grand' => $shop ? ['sellable' => $this->sellableTotal($shop, $filtered)] : [],
         ]);
     }
 
@@ -138,5 +139,24 @@ final class ListingController implements HasMiddleware
         $page->fill($data)->save();
 
         return redirect()->route('commerce.listing.page.edit', $product)->with('saved', __('commerce::listing.page_saved'));
+    }
+
+    /**
+     * ⭐ fc22a — তালিকার সর্বমোট: গোটা ছাঁকা তালিকার বিক্রয়যোগ্য মজুদ (দোকানের তাক থেকে, [[ShopShelf]] — এক ইঞ্জিন)।
+     * ⓘ দামের যোগ অর্থহীন, তাই কেবল মজুদের ঘরে; তাক SQL-এ নয়, তাই ৫০০ করে টুকরোয় পড়া।
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Product>  $filtered
+     */
+    private function sellableTotal(Storefront $shop, \Illuminate\Database\Eloquent\Builder $filtered): string
+    {
+        $sum = '0';
+
+        (clone $filtered)->chunk(500, function ($chunk) use ($shop, &$sum): void {
+            foreach ($this->shelf->linesFor($shop, $chunk) as $line) {
+                $sum = bcadd($sum, (string) $line->sellable, 4);
+            }
+        });
+
+        return $sum;
     }
 }
