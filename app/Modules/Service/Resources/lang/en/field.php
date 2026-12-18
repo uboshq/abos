@@ -1247,4 +1247,13 @@ return [
         'loaners' => 'Job closed, loaner not back',
         'van_counts' => 'Van counts waiting for approval',
     ],
+    'kpi_title' => 'Service KPIs',
+    'kpi_vs' => 'Compared with the previous period: :from – :to',
+    'kpi_before' => 'Before :v',
+    'kpi_hours' => ':n h',
+    'kpi_tile_is' => [
+        'received' => 'Jobs received', 'delivered' => 'Jobs delivered', 'tat_avg' => 'Average repair time', 'tat_median' => 'Median repair time',
+        'promise_kept' => 'Promise kept (ready by the day)', 'stages_on_time' => 'Stages on time (SLA)', 'first_time_fix' => 'First-time fix',
+        'field_ftf' => 'Field first-visit fix', 'comeback_rate' => 'Comeback jobs', 'revenue' => 'Revenue (billed)', 'avg_ticket' => 'Average bill', 'csat' => 'Customer satisfaction',
+    ],
 ];

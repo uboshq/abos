@@ -57,4 +57,5 @@ return [
     'van_shrinkage' => 'Van shrinkage',
     'loose_ends' => 'Money and parts held up',
     'month_end' => 'Month-end checklist',
+    'kpi' => 'Service KPIs',
 ];

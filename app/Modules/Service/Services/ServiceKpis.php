@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Support\ViewedBranch;
+use App\Modules\Service\Models\JobCard;
+use Illuminate\Support\Carbon;
+
+/**
+ * ⭐ সার্ভিসের অষ্টম তালিকা — KPI (ServiceTitan/Salesforce Field Service-এর মাপ)। একটা সময়কালের সব মূল মাপ এক জায়গায়, আর
+ *   আগের সমান সময়কালের সাথে তুলনা। ⓘ আগে থেকে থাকা হিসাব ([[ServiceReports]]) আবার ব্যবহার — একই মাপ দুই জায়গায় দুই রকম নয়।
+ *   ⓘ প্রতিটা মাপের "ভালো দিক" (বাড়া ভালো না কমা ভালো) — পর্দার রং তাই দিয়ে। হেডারের শাখা মানে।
+ */
+final class ServiceKpis
+{
+    /** ⓘ বাড়লে ভালো (true) না কমলে ভালো (false) */
+    public const BETTER_UP = [
+        'received' => true, 'delivered' => true, 'tat_avg' => false, 'tat_median' => false, 'promise_kept' => true, 'stages_on_time' => true,
+        'first_time_fix' => true, 'field_ftf' => true, 'comeback_rate' => false, 'revenue' => true, 'avg_ticket' => true, 'csat' => true,
+    ];
+
+    public function __construct(private readonly ServiceReports $reports) {}
+
+    /**
+     * ⭐ ফাঁক ২১৬ — এক সময়কালের মাপ
+     *
+     * @return array<string, string|float|int|null>
+     */
+    public function snapshot(Carbon $from, Carbon $to): array
+    {
+        $tat = $this->reports->turnaround($from, $to);
+        $bench = $this->reports->benchKpis($from, $to);
+        $back = $this->reports->comebackRate($from, $to);
+        $money = $this->reports->money($from, $to);
+
+        return [
+            'received' => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereBetween('received_at', [$from, $to])->count(),
+            'delivered' => $back['delivered'],
+            'tat_avg' => $tat['avg_hours'],
+            'tat_median' => $tat['median_hours'],
+            'promise_kept' => $bench['promise_kept'],
+            'stages_on_time' => $bench['stages_on_time'],
+            'first_time_fix' => $bench['first_time_fix'],
+            'field_ftf' => $this->reports->firstTimeFix($from, $to)['rate'],
+            'comeback_rate' => $back['rate'],
+            'revenue' => bcadd((string) $money['paid_revenue'], '0', 2),
+            'avg_ticket' => (int) $money['paid_jobs'] === 0 ? null : bcdiv((string) $money['paid_revenue'], (string) $money['paid_jobs'], 2),
+            'csat' => $money['csat'],
+        ];
+    }
+
+    /**
+     * ⭐ ফাঁক ২১৬ — এই সময়কাল আর ঠিক আগের সমান সময়কাল, পাশাপাশি; পরিবর্তন আর ভালো হলো কি না
+     *
+     * @return array{now: array<string, mixed>, before: array<string, mixed>, change: array<string, array{delta: ?string, good: ?bool}>, prev_from: Carbon, prev_to: Carbon}
+     */
+    public function compare(Carbon $from, Carbon $to): array
+    {
+        $days = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
+        $prevTo = $from->copy()->subDay()->endOfDay();
+        $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
+        $now = $this->snapshot($from, $to);
+        $before = $this->snapshot($prevFrom, $prevTo);
+        $change = [];
+        foreach ($now as $k => $v) {
+            $b = $before[$k] ?? null;
+            if ($v === null || $b === null) {
+                $change[$k] = ['delta' => null, 'good' => null];
+                continue;
+            }
+            $delta = bcsub((string) $v, (string) $b, 2);
+            $cmp = bccomp($delta, '0', 2);
+            $change[$k] = ['delta' => $delta, 'good' => $cmp === 0 ? null : (($cmp > 0) === (self::BETTER_UP[$k] ?? true))];
+        }
+
+        return ['now' => $now, 'before' => $before, 'change' => $change, 'prev_from' => $prevFrom, 'prev_to' => $prevTo];
+    }
+}
