@@ -9,6 +9,7 @@ use App\Core\Engines\Commission\SaleFacts;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BillLine;
+use App\Modules\Beauty\Models\PrepaidUse;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\ServiceRecipe;
@@ -81,8 +82,14 @@ final class BeautyCommissionFeed
             if ($shares === [] || $serviceId === 0) {
                 continue;
             }
+            // ⓘ প্যাকেজ/ওয়ালেট থেকে দেওয়া সেবা — বিলের লাইন শূন্য, কমিশন সেশনের মূল্যে (CO ১৯ ডিসেম্বর; ভ্যাট প্যাকেজ বিক্রিতেই)
+            [$gross, $vat] = [bcadd((string) $line->amount, '0', 4), bcadd((string) $line->tax, '0', 4)];
+            $session = bccomp($gross, '0', 4) === 0 && isset($booked['appointment_line_id']) ? $this->sessionValue($booked['appointment_line_id']) : null;
+            if ($session !== null) {
+                [$gross, $vat] = [$session, '0'];
+            }
             $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
-                'service', $serviceId, bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4),
+                'service', $serviceId, $gross, $billCut[(int) $line->id] ?? '0', $vat,
                 $shares, $this->materialCost($serviceId, (string) $line->qty), bcadd((string) $line->qty, '0', 4))));
         }
 
@@ -138,7 +145,7 @@ final class BeautyCommissionFeed
             foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
                 $service = Service::query()->find($l->service_id);
                 if ($service?->product_id !== null) {
-                    $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'shares' => collect($l->shares())->mapWithKeys(fn (array $x): array => [$x['professional_id'] => bcadd($x['share_percent'], '0', 4)])->all()];
+                    $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'appointment_line_id' => (int) $l->id, 'shares' => collect($l->shares())->mapWithKeys(fn (array $x): array => [$x['professional_id'] => bcadd($x['share_percent'], '0', 4)])->all()];
                 }
             }
 
@@ -157,6 +164,19 @@ final class BeautyCommissionFeed
         }
 
         return $out;
+    }
+
+    /** বুকিং-লাইনের আগাম ব্যবহারের মূল্য (PrepaidEngine লাইন ধরে একবারই লেখে, চাবি bwline:<id>); উল্টানো হলে বা না থাকলে null */
+    private function sessionValue(int $appointmentLineId): ?string
+    {
+        $use = PrepaidUse::query()->where('source_type', 'beauty_appointment_line')->where('source_id', $appointmentLineId)
+            ->whereNull('reversal_of')->where('reason', \App\Core\Engines\Prepaid\UseLine::USE)->orderBy('id')->first(['id', 'value']);
+        if ($use === null || PrepaidUse::query()->where('reversal_of', $use->id)->exists()) {
+            return null;
+        }
+        $value = bcadd(ltrim((string) $use->value, '-'), '0', 4);
+
+        return bccomp($value, '0', 4) > 0 ? $value : null;
     }
 
     /** রেসিপির মাল × ক্রয়মূল্য × কয়টা কাজ */
