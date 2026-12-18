@@ -8,6 +8,7 @@ use App\Modules\Beauty\Http\Controllers\Digital\BookingPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayLinkSendController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
+use App\Modules\Beauty\Http\Controllers\Digital\PwaController;
 use App\Modules\Beauty\Http\Controllers\Digital\ShopController;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
 use App\Modules\Beauty\Http\Middleware\RequiresTheProvedPhone;
@@ -21,6 +22,12 @@ use Illuminate\Support\Facades\Route;
  */
 Route::group(['middleware' => [OpensTheBrandDoor::class, 'throttle:120,1,beauty.public.book'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/book/{brand}', [BookingPageController::class, 'brand'])->name('public.book');
+    // D8 - the brand's app (PWA): manifest, icon, worker (scope /book/{brand}/), offline page, and the app's start page
+    Route::get('/book/{brand}/app', [BookingPageController::class, 'brand'])->name('public.app');
+    Route::get('/book/{brand}/manifest.webmanifest', [PwaController::class, 'manifest'])->name('public.pwa.manifest');
+    Route::get('/book/{brand}/icon.svg', [PwaController::class, 'icon'])->name('public.pwa.icon');
+    Route::get('/book/{brand}/sw.js', [PwaController::class, 'worker'])->name('public.pwa.worker');
+    Route::get('/book/{brand}/offline', [PwaController::class, 'offline'])->name('public.pwa.offline');
     // D4 — the customer's own page (phone code sign-in); before /{branch} so "me" is never read as a branch
     Route::get('/book/{brand}/me/sign-in', [PortalController::class, 'signIn'])->name('public.me.sign_in');
     Route::post('/book/{brand}/me/sign-in', [PortalController::class, 'ask'])->middleware('throttle:5,1,beauty.public.me.ask')->name('public.me.ask');

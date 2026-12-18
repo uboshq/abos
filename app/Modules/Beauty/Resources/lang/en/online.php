@@ -14,6 +14,7 @@ return [
         'qr' => 'QR card / print',
         'widget' => 'Website button',
         'site' => 'Website link',
+        'pwa' => 'Installed app',
         'direct' => 'Direct / unknown',
     ],
     'widget' => 'Website button - paste this line on your site, before </body>',

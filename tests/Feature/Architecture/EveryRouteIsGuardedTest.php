@@ -415,7 +415,8 @@ class EveryRouteIsGuardedTest extends TestCase
             .'the company comes from the brand; shows only what the brand sells online; holds need the phone code; named throttles; '
             .'the customer\'s own page (/me) also needs a phone-code session of this company (RequiresTheProvedPhone) and finds every row by '
             .'that customer\'s id (another\'s booking = 404); the sign-in code goes only to a known phone, with the same answer either way; '
-            .'the shop (/me/shop) only places an order for that customer, priced by us, paid at the company gateway through a pay link',
+            .'the shop (/me/shop) only places an order for that customer, priced by us, paid at the company gateway through a pay link; '
+            .'the brand app (manifest, icon, worker, offline page) shows only the brand name and colour',
             \Tests\Feature\Modules\Beauty\ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest::class,
             404,
         ],

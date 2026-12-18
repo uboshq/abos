@@ -11,7 +11,14 @@
     @if (is_string($brand->accent) && preg_match('/^#[0-9a-fA-F]{6}$/', $brand->accent) === 1)
         <style data-brand-accent @nonce>:root { --color-accent: {{ $brand->accent }}; }</style>
     @endif
+    {{-- D8 - the brand's app: its manifest, colour and worker (registered by a file, no inline script) --}}
+    <link rel="manifest" href="{{ route('beauty.public.pwa.manifest', $brand->booking_slug) }}">
+    <link rel="icon" type="image/svg+xml" href="{{ route('beauty.public.pwa.icon', $brand->booking_slug) }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ $brand->name_en }}">
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
+    <script src="{{ asset('beauty-pwa.js') }}" data-sw="/book/{{ $brand->booking_slug }}/sw.js" data-scope="/book/{{ $brand->booking_slug }}/" defer @nonce></script>
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">
     <header class="border-b border-(--color-border) bg-(--color-surface-card)">
