@@ -360,6 +360,7 @@ return [
         ['key' => 'service.field.arrive_grace_minutes', 'label' => 'service::settings.field_arrive_grace', 'type' => 'integer', 'default' => 15, 'group' => 'service'], // ⭐ ফাঁক ২২৪
         ['key' => 'service.kpi.first_response_hours', 'label' => 'service::settings.kpi_first_response_hours', 'type' => 'integer', 'default' => 4, 'group' => 'service'], // ⭐ ফাঁক ২৩৫
         ['key' => 'service.equipment.due_days', 'label' => 'service::settings.equipment_due_days', 'type' => 'integer', 'default' => 14, 'group' => 'service'], // ⭐ ফাঁক ২৩৬
+        ['key' => 'service.equipment.due_notice', 'label' => 'service::settings.equipment_due_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৩৭
         ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

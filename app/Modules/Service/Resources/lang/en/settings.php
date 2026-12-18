@@ -146,4 +146,5 @@ return [
     'tech_hours_per_week' => 'Technician working hours per week (for utilisation)',
     'kpi_first_response_hours' => 'First response target (hours)',
     'equipment_due_days' => 'Equipment service shows as due this many days ahead',
+    'equipment_due_notice' => 'Morning notice to field managers when equipment service is due',
 ];

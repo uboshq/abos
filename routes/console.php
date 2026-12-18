@@ -181,6 +181,11 @@ Schedule::command('service:kpi-weekly')
     ->onOneServer()
     ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২২৮ — সোমবার সকালে আগের সপ্তাহের KPI ([[ServiceKpiWeekly]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 
+Schedule::command('service:equipment-due')
+    ->dailyAt('08:30')
+    ->onOneServer()
+    ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৩৭ — গ্রাহকের যন্ত্রের সার্ভিস বাকি ([[ServiceEquipmentDue]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
+
 Schedule::command('service:hold-resume')
     ->dailyAt('06:10')
     ->onOneServer()

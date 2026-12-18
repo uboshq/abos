@@ -18,4 +18,7 @@ return [
     'job_note' => ':who mentioned you in a note on job :no',
     'job_watched' => 'Watched job :no is now: :state', // ⭐ gap 189
     'hold_resumed' => 'The hold is over — back to work: :no (:device)', // ⭐ gap 195
+    // gap 237
+    'equipment_due_title' => ':n equipment services due',
+    'equipment_due_body' => ':n customer equipment services due within :d days; :late already overdue.',
 ];
