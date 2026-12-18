@@ -9,6 +9,7 @@ use App\Core\Platform\Catalog\CatalogCategory;
 use App\Core\Platform\Catalog\CatalogModel;
 use App\Core\Platform\Catalog\CatalogVersion;
 use App\Core\Platform\Catalog\StartingGadgetList;
+use App\Core\Platform\Catalog\StartingGadgetMore;
 use App\Core\Platform\Catalog\StartingVariants;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformRole;
@@ -69,6 +70,36 @@ final class PlatformCatalogSeed extends Command
             }
 
             foreach (StartingGadgetList::MODELS as [$brand, $category, $name, $serial]) {
+                $model = CatalogModel::query()->firstOrCreate(
+                    ['brand_id' => $brands[$brand]->id, 'name' => $name],
+                    ['category_id' => $categories[$category]->id, 'track_serial' => $serial,
+                        'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],
+                );
+                if ($model->wasRecentlyCreated) {
+                    CatalogVersion::query()->create(['model_id' => $model->id, 'label' => '', 'mrp' => null, 'sort' => 0]);
+                    $count['models']++;
+                }
+            }
+
+            /*
+             * ⭐ গ্যাজেট ক্যাটালগ পূর্ণ করা ([[StartingGadgetMore]]; মালিক, ১৮ ডিসেম্বর ২০২৬) — নতুন শ্রেণি নিজের মাথার নিচে বসে।
+             */
+            foreach (StartingGadgetMore::CATEGORIES as $sort => [$en, $bn, $head]) {
+                $row = CatalogCategory::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'sort' => 100 + $sort]);
+                // ⓘ মাথার নিচে বসায় applyTypes(), এখানে কেবল দোকানের দল
+                if ($row->group_id === null) {
+                    $group = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', $head === 'Phones & Tablets' ? 'mobile' : 'gadget')->value('id');
+                    $group !== null && $row->forceFill(['group_id' => $group])->save();
+                }
+                $count['categories'] += $row->wasRecentlyCreated ? 1 : 0;
+                $categories[$en] = $row;
+            }
+            foreach (StartingGadgetMore::BRANDS as $sort => $name) {
+                $row = CatalogBrand::query()->firstOrCreate(['name' => $name], ['sort' => 200 + $sort]);
+                $count['brands'] += $row->wasRecentlyCreated ? 1 : 0;
+                $brands[$name] = $row;
+            }
+            foreach (StartingGadgetMore::MODELS as [$brand, $category, $name, $serial]) {
                 $model = CatalogModel::query()->firstOrCreate(
                     ['brand_id' => $brands[$brand]->id, 'name' => $name],
                     ['category_id' => $categories[$category]->id, 'track_serial' => $serial,
@@ -175,6 +206,10 @@ final class PlatformCatalogSeed extends Command
     {
         DB::transaction(function (): void {
             foreach (\App\Core\Platform\Catalog\StartingProductTypes::PARENTS as $sort => [$en, $bn, $key, $children]) {
+                // ⭐ গ্যাজেট ক্যাটালগের নতুন শ্রেণিও নিজের মাথার নিচে ([[StartingGadgetMore]])
+                foreach (StartingGadgetMore::CATEGORIES as [$more, , $head]) {
+                    $head === $en && $children[] = $more;
+                }
                 $group = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', $key)->value('id');
                 $kids = CatalogCategory::query()->whereIn('name_en', $children)->get();
                 if ($kids->isEmpty()) {
