@@ -230,6 +230,10 @@ return [
             'option_label' => 'pos::settings.logo_bg_is.', 'default' => 'white', 'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         // ⭐ কাউন্টারের দুই বারের রং — "চেহারার মতো" (রূপের মূল রং, রূপ বদলালে বদলায়) বা "নিজের রং" (যেকোনো রং; কড়া রঙের সারি সাজেশনে)
         //   (মালিক, ১৮ ডিসেম্বর ২০২৬: "কড়া কড়া রং … সব ধরনের কালার … ওইখান থেকে এটা সিঙ্ক করে চেঞ্জ করা যায়")
+        // ⭐ কাউন্টার খুললে কোন ধরনে — বিক্রি / এক্সচেঞ্জ / পুরনো কেনা; আলাদা কাউন্টারের বোতাম নয় (মালিক, ১৮ ডিসেম্বর ২০২৬ "পরামর্শ মতোই করো")
+        //   ⓘ এক্সচেঞ্জ/কেনা কেবল যে কাউন্টারে পুরনো-মালের কাজ চালু ([[CounterFeatures]]); নাহলে বিক্রিতেই খোলে
+        ['key' => 'pos.counter.start_mode', 'label' => 'pos::settings.start_mode', 'type' => 'select', 'options' => ['sale', 'swap', 'buy'],
+            'option_label' => 'pos::settings.start_mode_is.', 'default' => 'sale', 'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.bar.colour', 'label' => 'pos::settings.bar_colour', 'type' => 'string', 'default' => 'look',
             'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.display.hours', 'label' => 'pos::settings.display_hours', 'type' => 'string', 'default' => '',

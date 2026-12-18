@@ -20,6 +20,8 @@ return [
     'label_paper' => 'Label paper',
     'label_price' => 'Print the price on labels',
     'display_hours' => 'Opening hours (on the display)',
+    'start_mode' => 'The counter opens in',
+    'start_mode_is' => ['sale' => 'Sale', 'swap' => 'Exchange (old for new)', 'buy' => 'Buying old'],
     'logo_bg' => 'Logo background on the counter bar',
     'logo_bg_is' => ['white' => 'White', 'dark' => 'Dark (for a white logo)', 'none' => 'Transparent — bar colour'],
     'bar_colour' => 'Counter bar colour (as the look, or any strong colour)',
@@ -43,6 +45,7 @@ return [
         'display_open' => 'Open the display',
         'display_how' => 'Open this address on the second monitor, tablet or TV browser with the same login — this counter\'s bill shows at once.',
         'section' => [
+            'start' => 'When the counter opens',
             'look' => 'Counter look',
             'receipt' => 'Receipt and printer',
             'drawer' => 'Cash drawer and cash limits',

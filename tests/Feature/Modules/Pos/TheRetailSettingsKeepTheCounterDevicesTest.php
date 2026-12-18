@@ -66,7 +66,7 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $html = (string) $this->actingAs($this->person(['pos.view', 'pos.settings.manage']))
             ->get(route('pos.settings'))->assertOk()->getContent();
 
-        foreach (['receipt', 'look', 'labels', 'drawer', 'scale', 'display', 'more'] as $section) {
+        foreach (['start', 'receipt', 'look', 'labels', 'drawer', 'scale', 'display', 'more'] as $section) {
             $this->assertStringContainsString('data-retail-settings-section="'.$section.'"', $html);
         }
         foreach (['ecr'] as $device) {
@@ -106,6 +106,15 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => ['pos.receipt.paper' => 'a3']]);
         $settings->flush();
         $this->assertSame('58mm', (string) $settings->get('pos.receipt.paper'));
+
+        // ⭐ কাউন্টার কোন ধরনে খোলে (মালিক, ১৮ ডিসেম্বর ২০২৬) — ডিফল্ট বিক্রি; তালিকার বাইরের মান বসে না
+        $this->assertSame('sale', (string) $settings->get('pos.counter.start_mode'));
+        $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => ['pos.counter.start_mode' => 'swap']]);
+        $settings->flush();
+        $this->assertSame('swap', (string) $settings->get('pos.counter.start_mode'));
+        $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => ['pos.counter.start_mode' => 'repair']]);
+        $settings->flush();
+        $this->assertSame('swap', (string) $settings->get('pos.counter.start_mode'));
     }
 
     /** ⭐ লেবেলের পাতা দোকানের বাছা কাগজ আর "দামসহ" আগে থেকে নিয়ে খোলে; টিক তুলে দিলে "না" বসে */
