@@ -1530,4 +1530,6 @@ return [
     'tool_retire_reason' => 'Why written off',
     'tool_retire' => 'Write off',
     'visit_report' => 'Service report', // ⭐ gap 326
+    'equipment_access_note' => 'Site access', // ⭐ gap 327
+    'equipment_access_hint' => 'Gate code, who has the key, when to come, parking',
 ];

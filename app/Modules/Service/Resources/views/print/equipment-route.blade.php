@@ -19,7 +19,7 @@
         @forelse ($items as $e)
             <tr>
                 <td>{{ $e->area ?? '—' }}</td>
-                <td>{{ $e->location ?? '—' }}</td>
+                <td>{{ $e->location ?? '—' }} @if ($e->access_note)<br>{{ __('service::field.equipment_access_note') }}: {{ $e->access_note }}@endif</td>
                 <td>{{ $e->tagNo() }} · {{ $e->name }} {{ trim($e->brand.' '.$e->model) }} {{ $e->serial_no }}</td>
                 <td>{{ $e->customer_name }} {{ $e->customer_phone }}</td>
                 <td>{{ $e->next_service_on?->format('d/m/Y') ?? '—' }}</td>

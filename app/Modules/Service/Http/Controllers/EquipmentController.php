@@ -80,6 +80,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))], // ⭐ ফাঁক ২৫১
             'note' => ['nullable', 'string', 'max:300'],
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
+            'access_note' => ['nullable', 'string', 'max:300'], // ⭐ ফাঁক ৩২৭
         ]);
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;
         // ⭐ ফাঁক ৩১৫ — ব্যবধান না দিলে কোম্পানির ডিফল্ট (`service.equipment.default_interval_months`, ০ = নেই)
@@ -402,6 +403,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))],
             'note' => ['nullable', 'string', 'max:300'],
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
+            'access_note' => ['nullable', 'string', 'max:300'], // ⭐ ফাঁক ৩২৭
             'checklist' => ['nullable', 'string', 'max:2000'], // ⭐ ফাঁক ৩১০
         ]);
         $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;

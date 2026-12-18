@@ -12,6 +12,9 @@
 <h1>{{ __('service::field.visit_report') }}</h1>
 <div>{{ $visit->job?->document_no }} · {{ $visit->job?->customer_name ?? $visit->job?->customer?->name() }} · {{ $visit->contact_phone }}</div>
 <div>{{ $visit->address }}</div>
+@if ($visit->job?->equipment)
+    <div>{{ $visit->job->equipment->tagNo() }} · {{ $visit->job->equipment->name }} {{ $visit->job->equipment->serial_no }}</div>
+@endif
 
 <table>
     <tbody>

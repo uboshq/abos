@@ -29,6 +29,7 @@
             <p class="mt-2" data-equipment-upcoming><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_upcoming') }}:</span>
                 {{ collect($equipment->upcoming())->map(fn ($d) => $d->format('d/m/Y'))->implode(' · ') }}</p>
         @endif
+        @if ($equipment->access_note)<p class="mt-2" data-equipment-access><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_access_note') }}:</span> {{ $equipment->access_note }}</p>@endif
         @if ($equipment->manual_url)<p class="mt-2"><a class="text-(--color-link) underline" href="{{ $equipment->manual_url }}" target="_blank" rel="noopener noreferrer" data-equipment-manual>{{ __('service::field.equipment_manual') }}</a></p>@endif
         {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
         @if ($equipment->retired_on)
@@ -67,6 +68,7 @@
                     <x-ui.select name="contract_id" :label="__('service::field.equipment_contract')" :options="$contracts" :selected="$equipment->contract_id" placeholder="—" />
                     <x-ui.field name="note" :label="__('service::field.note')" :value="$equipment->note" />
                     <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" :value="$equipment->manual_url" />
+                    <x-ui.field name="access_note" :label="__('service::field.equipment_access_note')" :value="$equipment->access_note" />
                     <label class="flex flex-col gap-1 sm:col-span-4">
                         <span class="text-sm font-medium">{{ __('service::field.equipment_checklist') }}</span>
                         <textarea name="checklist" rows="3" maxlength="2000" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ $equipment->checklist }}</textarea>

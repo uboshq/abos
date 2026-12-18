@@ -1548,4 +1548,6 @@ return [
     'tool_retire_reason' => 'বাদের কারণ',
     'tool_retire' => 'বাদ দিন',
     'visit_report' => 'সার্ভিস রিপোর্ট', // ⭐ ফাঁক ৩২৬
+    'equipment_access_note' => 'ঢোকার কথা', // ⭐ ফাঁক ৩২৭
+    'equipment_access_hint' => 'গেটের কোড, চাবি কার কাছে, কখন আসা যায়, পার্কিং',
 ];

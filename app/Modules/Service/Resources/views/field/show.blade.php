@@ -26,6 +26,10 @@
                             · {{ $job->customer_name }}</dd></div>
                 @endif
                 <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.address') }}:</dt> <dd class="inline">{{ $visit->address }}</dd></div>
+                {{-- ⭐ ফাঁক ৩২৭ — জায়গায় ঢোকার কথা --}}
+                @if ($visit->job?->equipment?->access_note)
+                    <div data-visit-access><dt class="inline text-(--color-ink-muted)">{{ __('service::field.equipment_access_note') }}:</dt> <dd class="inline">{{ $visit->job->equipment->access_note }}</dd></div>
+                @endif
                 <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.technician') }}:</dt> <dd class="inline">{{ $visit->technician?->name() }}</dd></div>
                 @if ($visit->purpose)
                     <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.visit_purpose') }}:</dt> <dd class="inline">{{ $visit->purpose }}</dd></div>

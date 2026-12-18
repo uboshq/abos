@@ -34,6 +34,7 @@
             <x-ui.field name="interval_months" type="number" min="1" max="120" :label="__('service::field.equipment_interval')" :value="$defaultInterval > 0 ? $defaultInterval : null" />
             <x-ui.field name="note" :label="__('service::field.note')" />
             <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" />
+            <x-ui.field name="access_note" :label="__('service::field.equipment_access_note')" :hint="__('service::field.equipment_access_hint')" />
             <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.equipment_add') }}</x-ui.button></div>
         </form>
     @endcan
