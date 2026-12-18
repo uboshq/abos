@@ -116,6 +116,7 @@
 
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="font-semibold">{{ __('commerce::account.orders') }}</h2>
+            @error('cancel')<p role="alert" class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
             @if ($orders->isEmpty())
                 <p class="text-(--color-ink-muted)">{{ __('commerce::account.no_orders') }}</p>
             @else
@@ -142,6 +143,10 @@
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
                                 <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}
                                     @include('commerce::storefront.partials.parcel', ['parcels' => $parcels[$o->id] ?? collect(), 'compact' => true])
+                                    {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
+                                    @if (in_array($o->id, $cancellable ?? [], true))
+                                        @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.account.order.cancel', [$shop->public_id, $o->public_id])])
+                                    @endif
                                 </td>
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($o->salesOrder?->total), \App\Core\Support\Money::of($o->delivery_charge), 4), 2) }}</td>
                                 <td class="text-end">

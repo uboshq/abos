@@ -319,6 +319,7 @@ final class ShopController implements HasMiddleware
             'robots_txt' => ['nullable', 'string', 'max:5000'],
             // ⭐ গ্যাপ ৩০ — খালি = বন্ধ
             'unpaid_cancel_hours' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS],
+            'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],

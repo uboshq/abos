@@ -326,4 +326,8 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('return.request');
     // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিটে পরিশোধ (কার্ড নম্বর 16 অঙ্ক; ভুল আন্দাজ ঠেকাতে মিনিটে 5)
     Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.gift');
+    // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (লিংকের টোকেন বা অ্যাকাউন্ট); নিয়ম [[BuyerCancels]]-এ, দোকানের সুইচে
+    Route::post('/pay/{token}/cancel', [StorefrontController::class, 'buyerCancel'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.cancel');
+    Route::post('/store/{shop}/account/orders/{order}/cancel', [BuyerAccountController::class, 'cancelOrder'])->whereUuid('order')
+        ->middleware('throttle:5,1')->middleware(RequiresTheShopsBuyer::class)->name('account.order.cancel');
 });

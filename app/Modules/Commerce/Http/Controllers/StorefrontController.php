@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Contracts\ConsentRecorder;
-use App\Core\Support\PlainNumber;
 use App\Core\Support\Money;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\BuyerAddress;
@@ -19,6 +19,7 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\Subscription;
 use App\Modules\Commerce\Services\Bundles;
+use App\Modules\Commerce\Services\BuyerCancels;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\CodBlocks;
@@ -700,6 +701,8 @@ final class StorefrontController extends Controller
             'giftRows' => OrderGiftCard::query()->where('online_order_id', $order->id)->orderBy('id')->get(),
             // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়
             'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
+            // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (দোকানের সুইচ, সময়, টাকা নেই)
+            'canCancel' => app(BuyerCancels::class)->allowed($order),
         ]);
     }
 
@@ -718,6 +721,18 @@ final class StorefrontController extends Controller
 
         return redirect()->route('commerce.pay.show', $order->pay_token)
             ->with('saved', __('commerce::payment.gift_paid', ['amount' => Money::format($row->amount, 2)]));
+    }
+
+    /** ⭐ গ্যাপ ৩৩ — ক্রেতা লিংকের পাতা থেকে নিজে বাতিল; নিয়ম আর তালা [[BuyerCancels::cancel()]]-এ */
+    public function buyerCancel(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:200']]);
+
+        app(BuyerCancels::class)->cancel($order, $data['note'] ?? null);
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::buyer_cancel.done'));
     }
 
     /**

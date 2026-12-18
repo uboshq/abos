@@ -35,6 +35,13 @@
         @endif
         {{-- ⭐ গ্যাপ ৩১ — পার্সেল কোথায় --}}
         @include('commerce::storefront.partials.parcel', ['parcels' => $parcels ?? collect()])
+        {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
+        @error('cancel')
+            <p role="alert" class="text-(--color-danger)">{{ $message }}</p>
+        @enderror
+        @if ($canCancel ?? false)
+            @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.pay.cancel', $order->pay_token)])
+        @endif
 
         {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}
         @if (! empty($order->kits))

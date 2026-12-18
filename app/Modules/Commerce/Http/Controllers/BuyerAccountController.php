@@ -116,6 +116,8 @@ final class BuyerAccountController extends Controller
             'bills' => app(BuyerBills::class)->forOrders($orders, $customer),
             // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়, অর্ডার ধরে
             'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders($orders->pluck('id')),
+            // ⭐ গ্যাপ ৩৩ — কোন অর্ডার ক্রেতা নিজে বাতিল করতে পারেন
+            'cancellable' => $orders->filter(fn ($o) => app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowed($o, $shop))->pluck('id')->all(),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
@@ -334,6 +336,21 @@ final class BuyerAccountController extends Controller
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
+    }
+
+    /** ⭐ গ্যাপ ৩৩ — নিজের অর্ডার নিজে বাতিল; ⓘ অর্ডার এই দোকানের আর এই ক্রেতার, নইলে 404 */
+    public function cancelOrder(Request $request, string $shop, string $order): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $row = OnlineOrder::query()->where('public_id', $order)->where('storefront_id', $store->id)
+            ->where('customer_id', $customer->id)->first();
+        abort_if($row === null, 404);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:200']]);
+
+        app(\App\Modules\Commerce\Services\BuyerCancels::class)->cancel($row, $data['note'] ?? null);
+
+        return back()->with('saved', __('commerce::buyer_cancel.done'));
     }
 
     private function mustBeIn(Request $request, Storefront $shop): Customer
