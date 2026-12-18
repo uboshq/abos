@@ -50,7 +50,21 @@ final class OpsReportController extends Controller implements HasMiddleware
             ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])
             ->orderByRaw('stop_no is null')->orderBy('stop_no')->orderBy('scheduled_at')->get()->groupBy('technician_id'); // ⭐ ফাঁক ২৭০ — পথের ক্রম আগে
 
-        return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day,
+        // ⭐ ফাঁক ৩০৮ — ভ্যানে তোলার তালিকা (ServiceTitan-এর "truck load list"): টেকনিশিয়ানের খোলা ভিজিটের কাজের দামের হিসাবে থাকা,
+        //   এখনও না বসানো যন্ত্রাংশ (গ্রাহকের নিজের আনা বাদ), নাম ধরে যোগ
+        $Q = \App\Modules\Service\Models\QuoteLine::class;
+        $loads = $visits->map(function ($vs) use ($Q) {
+            $jobIds = $vs->filter(fn ($v) => $v->isOpen())->pluck('job_card_id')->filter()->unique()->values()->all();
+
+            return $jobIds === [] ? collect() : $Q::query()->whereIn('job_card_id', $jobIds)->where('kind', $Q::PART)
+                ->where(fn ($q) => $q->whereNull('customer_supplied')->orWhere('customer_supplied', false))
+                ->where(fn ($q) => $q->whereNull('used_qty')->orWhere('used_qty', 0))->get(['description', 'qty'])
+                ->groupBy(fn ($l) => trim((string) $l->description))
+                ->map(fn ($g, $name) => ['name' => $name, 'qty' => rtrim(rtrim((string) $g->reduce(fn (string $s, $l) => bcadd($s, (string) $l->qty, 4), '0'), '0'), '.')])
+                ->sortKeys()->values();
+        });
+
+        return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day, 'loads' => $loads,
             'everyone' => $technicians->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(),
             'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id))->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id)])->values()]);
     }

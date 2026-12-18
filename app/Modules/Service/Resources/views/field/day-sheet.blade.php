@@ -66,6 +66,13 @@
                 </tr></tfoot>
             </table>
             <x-ui.list-totals :rows="$sheet['visits']" />
+            {{-- ⭐ ফাঁক ৩০৮ — ভ্যানে তোলার যন্ত্রাংশ --}}
+            @if (($loads[$sheet['technician']->id] ?? collect())->isNotEmpty())
+                <div class="mt-3 text-sm" data-van-load>
+                    <span class="font-medium">{{ __('service::field.van_load') }}:</span>
+                    {{ $loads[$sheet['technician']->id]->map(fn ($p) => $p['name'].' × '.$p['qty'])->implode(' · ') }}
+                </div>
+            @endif
         </section>
     @empty
         <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>

@@ -1503,4 +1503,5 @@ return [
     'visit_moved_note' => 'Visit moved from :from to :to — :why',
     'fail_code' => 'Reason type',
     'fail_code_is' => ['not_home' => 'Customer not home', 'no_access' => 'No access', 'part_missing' => 'Part missing', 'wrong_address' => 'Wrong address', 'weather' => 'Weather', 'customer_cancelled' => 'Customer cancelled', 'other' => 'Other'],
+    'van_load' => 'Load in the van',
 ];
