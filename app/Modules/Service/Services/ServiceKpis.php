@@ -83,7 +83,7 @@ final class ServiceKpis
      *   ঘণ্টাপ্রতি আয় আর লাভ, ফেরত আসার হার, সন্তুষ্টি। ⓘ আয়-লাভ [[ServiceReports::profit()]], ঘণ্টা [[ServiceReports::benchKpis()]]-এর
      *   কাজে লাগা সময়, ফেরত আর সন্তুষ্টি [[ServiceReports::technicians()]] — নাম ধরে জোড়া। ঘণ্টাপ্রতি আয় বেশি আগে।
      *
-     * @return \Illuminate\Support\Collection<int, array{name: string, jobs: int, revenue: string, profit: string, hours: ?float, per_hour: ?string, profit_per_hour: ?string, comeback_rate: ?float, csat: ?float}>
+     * @return \Illuminate\Support\Collection<int, array{name: string, jobs: int, revenue: string, profit: string, hours: ?float, per_hour: ?string, profit_per_hour: ?string, comeback_rate: ?float, csat: ?float, visit_rating: ?float, visit_rated: int}>
      */
     public function technicianScorecard(Carbon $from, Carbon $to): \Illuminate\Support\Collection
     {
@@ -91,8 +91,9 @@ final class ServiceKpis
         $hours = collect($this->reports->benchKpis($from, $to)['utilisation'])->keyBy('technician');
         $people = $this->reports->technicians($from, $to)->keyBy('technician');
         $names = $money->keys()->merge($hours->keys())->merge($people->keys())->unique()->reject(fn ($n) => $n === '—' || $n === '');
+        $ratings = $this->visitRatings($from, $to); // ⭐ ফাঁক ৩৪৫
 
-        return $names->map(function (string $name) use ($money, $hours, $people): array {
+        return $names->map(function (string $name) use ($money, $hours, $people, $ratings): array {
             $m = $money->get($name);
             $h = $hours->get($name)['hours'] ?? null;
             $revenue = (string) ($m['revenue'] ?? '0');
@@ -101,7 +102,8 @@ final class ServiceKpis
 
             return ['name' => $name, 'jobs' => (int) ($m['jobs'] ?? ($people->get($name)['done'] ?? 0)), 'revenue' => bcadd($revenue, '0', 2), 'profit' => bcadd($profit, '0', 2),
                 'hours' => $h, 'per_hour' => $per, 'profit_per_hour' => $h === null || $h <= 0 ? null : bcdiv($profit, (string) $h, 2),
-                'comeback_rate' => $people->get($name)['comeback_rate'] ?? null, 'csat' => $people->get($name)['csat'] ?? null];
+                'comeback_rate' => $people->get($name)['comeback_rate'] ?? null, 'csat' => $people->get($name)['csat'] ?? null,
+                'visit_rating' => $ratings[$name]['avg'] ?? null, 'visit_rated' => $ratings[$name]['n'] ?? 0];
         })->sort(fn (array $a, array $b) => bccomp((string) ($b['per_hour'] ?? '-1'), (string) ($a['per_hour'] ?? '-1'), 2))->values();
     }
 
@@ -649,5 +651,17 @@ final class ServiceKpis
         return ['hours' => $hours, 'machines' => $rows->pluck('equipment_id')->unique()->count(),
             'down_now' => $rows->whereNull('up_at')->count(),
             'uptime' => $active === 0 ? null : (static fn (string $u): string => bccomp($u, '0', 1) < 0 ? '0.0' : $u)(bcsub('100', bcdiv(bcmul((string) $hours, '100', 4), (string) ($active * $span), 4), 1))];
+    }
+
+    /**
+     * @return array<string, array{avg: float, n: int}> ⭐ ফাঁক ৩৪৫ — বাসার ভিজিটে গ্রাহকের রেটিং (ফাঁক ৩৪৪), টেকনিশিয়ানের নাম ধরে:
+     *   সময়ে শেষ হওয়া রেট দেওয়া ভিজিটের গড় আর সংখ্যা; দেখার শাখার।
+     */
+    public function visitRatings(Carbon $from, Carbon $to): array
+    {
+        return ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')->whereNotNull('visit_rating')
+            ->whereBetween('finished_at', [$from, $to])->with('technician.user')->get(['id', 'technician_id', 'visit_rating'])
+            ->groupBy(fn ($v) => (string) ($v->technician?->name() ?? ''))->reject(fn ($g, $n) => $n === '')
+            ->map(fn ($g) => ['avg' => round((float) $g->avg('visit_rating'), 1), 'n' => $g->count()])->all();
     }
 }

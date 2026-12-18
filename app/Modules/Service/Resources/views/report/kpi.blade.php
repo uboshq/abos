@@ -67,6 +67,7 @@
                     <th class="text-end">{{ __('service::field.kpi_t_profit_hour') }}</th>
                     <th class="text-end">{{ __('service::field.kpi_tile_is.comeback_rate') }}</th>
                     <th class="text-end">{{ __('service::field.kpi_tile_is.csat') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_visit_rating') }}</th>{{-- ⭐ ফাঁক ৩৪৫ --}}
                 </tr></thead>
                 <tbody>
                     @foreach ($techs as $t)
@@ -80,6 +81,7 @@
                             <td class="text-end tabular-nums">{{ $t['profit_per_hour'] === null ? '—' : \App\Core\Support\Money::format($t['profit_per_hour']) }}</td>
                             <td class="text-end tabular-nums">{{ $t['comeback_rate'] === null ? '—' : $t['comeback_rate'].'%' }}</td>
                             <td class="text-end tabular-nums">{{ $t['csat'] ?? '—' }}</td>
+                            <td class="text-end tabular-nums" data-kpi-visit-rating>{{ $t['visit_rating'] === null ? '—' : $t['visit_rating'].' ('.$t['visit_rated'].')' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -89,7 +91,7 @@
                     <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $techs->reduce(fn (string $s, array $t) => bcadd($s, $t['revenue'], 2), '0')) }}</td>
                     <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $techs->reduce(fn (string $s, array $t) => bcadd($s, $t['profit'], 2), '0')) }}</td>
                     <td class="text-end tabular-nums">{{ round((float) $techs->sum('hours'), 1) }}</td>
-                    <td></td><td></td><td></td><td></td>
+                    <td></td><td></td><td></td><td></td><td></td>
                 </tr></tfoot>
             </table>
         @endif

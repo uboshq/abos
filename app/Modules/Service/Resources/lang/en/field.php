@@ -1559,4 +1559,5 @@ return [
     'contract_uptime' => 'Uptime :pct% (:hours h down)', // ⭐ gap 343
     'visit_rating' => 'Customer rating (1–5, optional)', // ⭐ gap 344
     'visit_comment' => 'Customer comment',
+    'kpi_t_visit_rating' => 'Visit rating', // ⭐ gap 345
 ];
