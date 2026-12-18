@@ -49,4 +49,7 @@ return [
     'everyone' => 'Everyone',
     'none_products' => 'No deals close in this month.',
     'back' => 'Forecast by person',
+    'quota' => 'Quota',
+    'achieved' => 'Achieved (invoices)',
+    'reach' => '% of quota',
 ];

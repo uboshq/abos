@@ -100,6 +100,9 @@ return [
     'bindings' => [
         CreditHolds::class => CreditExposure::class,
 
+        // ⭐ CRM ৪৫ — বিক্রয়কর্মীর লক্ষ্য আর অর্জন, পূর্বাভাসের পাশে ([[SalesQuotas]])
+        \App\Core\Contracts\SalesQuotas::class => \App\Modules\Sales\Services\SalesTargetQuotas::class,
+
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের (SV) বাকির দেয়াল — বিলের একই দেয়াল (নকশা v5, ২৩ নভেম্বর ২০২৬)
         \App\Core\Contracts\CreditWall::class => \App\Modules\Sales\Services\SalesCreditWall::class,
 

@@ -51,6 +51,11 @@
                     <th scope="col" class="text-end">{{ __('crm::forecast.own_call') }}</th>
                     <th scope="col" class="text-end">{{ __('crm::forecast.adjusted') }}</th>
                     <th scope="col" class="text-end">{{ __('crm::forecast.final') }}</th>
+                    @if ($hasQuotas)
+                        <th scope="col" class="text-end">{{ __('crm::forecast.quota') }}</th>
+                        <th scope="col" class="text-end">{{ __('crm::forecast.achieved') }}</th>
+                        <th scope="col" class="text-end">{{ __('crm::forecast.reach') }}</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -81,9 +86,20 @@
                                 -
                             @endif
                         </td>
+                        @if ($hasQuotas)
+                            <td class="text-end" data-quota>
+                                @if ($row['quota'] !== null)
+                                    <x-ui.amount :value="$row['quota']" />
+                                @else
+                                    -
+                                @endif
+                            </td>
+                            <td class="text-end" data-achieved><x-ui.amount :value="$row['achieved']" dash-on-zero /></td>
+                            <td class="text-end tabular-nums" data-reach>{{ $row['reach_pct'] !== null ? $row['reach_pct'] . '%' : '-' }}</td>
+                        @endif
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-(--color-ink-muted)">{{ __('crm::forecast.none') }}</td></tr>
+                    <tr><td colspan="{{ $hasQuotas ? 12 : 9 }}" class="text-(--color-ink-muted)">{{ __('crm::forecast.none') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
