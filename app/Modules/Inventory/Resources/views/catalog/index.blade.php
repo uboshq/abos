@@ -87,6 +87,28 @@
                 <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="new" value="1" data-submit-on-change @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}</label>
             </details>
 
+            {{-- ⭐ ওষুধের ছাঁকনি — কেবল ওষুধ থাকলে (মালিক, ১৮ ডিসেম্বর ২০২৬: "জেনেরিক নেম … স্ট্রেংথ … ফর্ম") --}}
+            @if ($formList->isNotEmpty())
+                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="form">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
+                        {{ __('inventory::catalog.dosage_form') }}@if ($forms !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($forms) }}</span>@endif
+                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
+                    </summary>
+                    @foreach ($formList as $form => $n)
+                        <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="form[]" value="{{ $form }}" data-submit-on-change @checked(in_array((string) $form, $forms, true))> {{ app()->getLocale() === 'bn' ? (\App\Core\Platform\Catalog\StartingPharmacyList::formBn((string) $form) ?? $form) : $form }}<span class="{{ $count }}">{{ $n }}</span></label>
+                    @endforeach
+                </details>
+                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="origin">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
+                        {{ __('inventory::catalog.origin') }}
+                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
+                    </summary>
+                    @foreach (['' => 'origin_all', 'bd' => 'origin_bd', 'import' => 'origin_import'] as $value => $key)
+                        <label class="{{ $opt }}"><input type="radio" form="list-form" name="origin" value="{{ $value }}" data-submit-on-change @checked($origin === $value)> {{ __('inventory::catalog.'.$key) }}</label>
+                    @endforeach
+                </details>
+            @endif
+
             <details open class="group border-t border-(--color-border) pt-2" data-catalog-facet="price">
                 <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
                     {{ __('inventory::catalog.price_range') }}@if ($prices !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($prices) }}</span>@endif
