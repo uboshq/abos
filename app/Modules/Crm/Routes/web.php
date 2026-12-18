@@ -19,6 +19,7 @@ use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\RecordRuleController;
 use App\Modules\Crm\Http\Controllers\PartnerController;
+use App\Modules\Crm\Http\Controllers\PipelineInspectionController;
 use App\Modules\Crm\Http\Controllers\PartnerPortalController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
 use App\Modules\Crm\Http\Controllers\VisitController;
@@ -295,6 +296,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
+    Route::get('/pipeline-inspection', [PipelineInspectionController::class, 'index'])->name('pipeline.inspect');
+
     /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর তাঁদের ডিল রেজিস্ট্রেশন (কর্মীর দিক) */
     Route::get('/partners', [PartnerController::class, 'index'])->name('partners.index');
     Route::post('/partners', [PartnerController::class, 'store'])->name('partners.store');

@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
+            ['label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
+                'permission' => 'crm.pipeline.inspect'],
             /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর ডিল রেজিস্ট্রেশন */
             ['label' => 'crm::partners.title', 'icon' => 'people', 'route' => 'crm.partners.index',
                 'permission' => 'crm.partners.manage'],
@@ -245,6 +248,7 @@ return [
         'crm.visits.view',
         'crm.rules.manage',
         'crm.partners.manage',
+        'crm.pipeline.inspect',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

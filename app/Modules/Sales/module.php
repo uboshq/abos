@@ -134,6 +134,8 @@ return [
         \App\Core\Contracts\DealLines::class => \App\Modules\Sales\Services\SalesDealLines::class,
         // ⭐ পার্টনারের অনুমোদিত রেজিস্ট্রেশনে লিড — একই LeadService ([[LeadIntake]], CRM তৃতীয় ফাঁক ২০)
         \App\Core\Contracts\LeadIntake::class => \App\Modules\Sales\Services\SalesLeadIntake::class,
+        // ⭐ পাইপলাইন পরিদর্শন — খোলা সুযোগ আর তাদের বদল ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
+        \App\Core\Contracts\PipelineFacts::class => \App\Modules\Sales\Services\SalesPipelineFacts::class,
     ],
 
     'menu' => [
