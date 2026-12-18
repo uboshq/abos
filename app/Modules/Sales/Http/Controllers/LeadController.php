@@ -62,6 +62,8 @@ class LeadController extends Controller implements HasMiddleware
             })
             ->when(in_array($request->query('status'), Lead::STATUSES, true),
                 fn ($q) => $q->where('status', $request->query('status')))
+            // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
+            ->tap(fn ($q) => app(\App\Core\Services\CustomFieldService::class)->filter($q, Lead::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
@@ -84,7 +86,10 @@ class LeadController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
+        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields->check(Lead::drillSourceType(), (array) $request->input('custom', []));
         $lead = $this->leads->create([...$this->validated($request), ...$this->branch($request)], $request->user(), companyRules: true);
+        $fields->save($lead, (array) $request->input('custom', []));
 
         return redirect()
             ->route('sales.lead.show', $lead->id)
@@ -123,7 +128,10 @@ class LeadController extends Controller implements HasMiddleware
     {
         $record = $this->leads->find($lead, $request->user());
 
+        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields->check(Lead::drillSourceType(), (array) $request->input('custom', []));
         $this->leads->update($record, $this->validated($request), $request->user(), companyRules: true);
+        $fields->save($record, (array) $request->input('custom', []));
 
         return redirect()
             ->route('sales.lead.show', $record->id)

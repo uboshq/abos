@@ -113,6 +113,8 @@
             <x-ui.table :rows="$opportunity->lines" :columns="$lineColumns" :empty="__('sales::crm.no_lines_typed_value')" />
         </section>
 
+        <x-ui.custom-fields :record="$opportunity" readonly />
+
         <x-ui.record-panels entity="sales_opportunity" :record="$opportunity" />
     </div>
 </x-layouts.app>

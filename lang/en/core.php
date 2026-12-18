@@ -111,6 +111,9 @@ return [
         'sales_return' => 'Sales Return',
         'trade_in' => 'Buy-back',
         'service_job' => 'Service job',
+        'sales_lead' => 'Lead',
+        'sales_opportunity' => 'Deal',
+        'crm_ticket' => 'Complaint',
         'trade_voucher' => 'Stock-free voucher',
         'sales_voucher' => 'Sales voucher',
         'purchase_voucher' => 'Purchase voucher',
@@ -341,6 +344,7 @@ return [
     ],
 
     'custom_field' => [
+        'filter' => 'Filter',
         'title' => 'Your own fields',
         'subtitle' => 'Fields you need that the system does not ship with — on customers, products, suppliers.',
         'add' => 'New field',

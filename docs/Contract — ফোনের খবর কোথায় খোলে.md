@@ -278,6 +278,11 @@
 | `warehouse` | Inventory | Warehouse |
 | `withdrawal` | Finance | Withdrawal |
 | `year_close` | Accounts | YearClosing |
+| `crm_ticket` | Crm | Ticket |
+| `sales_lead` | Sales | Lead |
+| `sales_opportunity` | Sales | Opportunity |
+| `service_job` | Service | JobCard |
+| `trade_in` | Sales | TradeIn |
 <!-- paper-types:end -->
 
 ---

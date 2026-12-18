@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property \Illuminate\Support\Carbon|null $converted_at
  */
-class Lead extends Model
+class Lead extends Model implements \App\Core\Contracts\Drillable
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -141,5 +141,27 @@ class Lead extends Model
         }
 
         return $query->where('owner_user_id', $user->id);
+    }
+
+    // ── Drillable — CRM ষষ্ঠ তালিকা ৪৯: নিজস্ব ঘর ([[CustomFieldService]]) আর যেকোনো তালিকা থেকে খোলা ─────────
+
+    public static function drillSourceType(): string
+    {
+        return 'sales_lead';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) $this->name;
+    }
+
+    public function drillRoute(): array
+    {
+        return ['sales.lead.show', ['lead' => $this->id]];
     }
 }

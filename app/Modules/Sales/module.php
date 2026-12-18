@@ -936,7 +936,13 @@ return [
         'sales_invoice' => SalesInvoice::class,
         'collection' => Collection::class,
         'sales_return' => SalesReturn::class,
+        // ⭐ CRM ষষ্ঠ তালিকা ৪৯ — লিড আর ডিলের নিজস্ব ঘর (কোম্পানি নিজে যোগ করে)
+        'sales_lead' => \App\Modules\Sales\Models\Lead::class,
+        'sales_opportunity' => \App\Modules\Sales\Models\Opportunity::class,
     ],
+
+    /* ⭐ ৪৯ — লিড আর ডিলে কোম্পানির নিজস্ব ঘর: লেখা, সংখ্যা, তারিখ, বাছাই ([[CustomFieldService]]); ফর্মে, পাতায়, তালিকার ছাঁকনিতে */
+    'custom_fields' => ['sales_lead', 'sales_opportunity'],
 
     // ডিলারের মাসিক লক্ষ্য একসাথে অনেকের (৩ অক্টোবর ২০২৬; [[CustomerTargetImporter]])
     'imports' => [

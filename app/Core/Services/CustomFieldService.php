@@ -135,6 +135,46 @@ class CustomFieldService
     /**
      * একটা মান — যাচাই করে, সংরক্ষণের রূপে।
      */
+    /**
+     * ⭐ CRM ষষ্ঠ তালিকা ৪৯ — লেখার আগে যাচাই (রেকর্ড তৈরির আগে), যাতে ভুল ঘরে রেকর্ড অর্ধেক না বসে। ভুলে ValidationException।
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function check(string $entity, array $input): void
+    {
+        foreach ($this->fieldsFor($entity) as $field) {
+            $this->clean($field, $input[$field->key] ?? null);
+        }
+    }
+
+    /**
+     * ⭐ ৪৯ — তালিকার ছাঁকনি: নিজস্ব ঘরের মান ধরে। লেখা = ভিতরে আছে, বাকিগুলো = হুবহু; খালি ঘর ছাঁকে না।
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\Illuminate\Database\Eloquent\Model>  $query
+     * @param  array<string, mixed>  $input  চাবি => মান
+     */
+    public function filter(\Illuminate\Database\Eloquent\Builder $query, string $entity, array $input): \Illuminate\Database\Eloquent\Builder
+    {
+        $table = $query->getModel()->getTable();
+        foreach ($this->fieldsFor($entity) as $field) {
+            $raw = $input[$field->key] ?? null;
+            $value = is_string($raw) ? trim($raw) : null;
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $query->whereExists(function ($sub) use ($field, $value, $table): void {
+                $sub->selectRaw('1')->from('custom_field_values as cfv')
+                    ->where('cfv.custom_field_id', $field->id)
+                    ->whereColumn('cfv.entity_id', $table.'.id')
+                    ->when($field->type === 'text',
+                        fn ($w) => $w->where('cfv.value', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $value).'%'),
+                        fn ($w) => $w->where('cfv.value', $value));
+            });
+        }
+
+        return $query;
+    }
+
     private function clean(CustomField $field, mixed $raw): ?string
     {
         $value = is_string($raw) ? trim($raw) : $raw;

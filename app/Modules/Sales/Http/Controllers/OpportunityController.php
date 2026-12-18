@@ -62,6 +62,8 @@ class OpportunityController extends Controller implements HasMiddleware
                     ->orWhere('document_no', 'like', $like));
             })
             ->when($request->filled('stage'), fn ($q) => $q->where('stage_id', (int) $request->query('stage')))
+            // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
+            ->tap(fn ($q) => app(\App\Core\Services\CustomFieldService::class)->filter($q, Opportunity::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
@@ -109,7 +111,10 @@ class OpportunityController extends Controller implements HasMiddleware
     {
         [$data, $lines] = $this->validated($request);
 
+        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields->check(Opportunity::drillSourceType(), (array) $request->input('custom', []));
         $opportunity = $this->opportunities->create($data, $lines, $request->user());
+        $fields->save($opportunity, (array) $request->input('custom', []));
 
         return redirect()
             ->route('sales.opportunity.show', $opportunity->id)
@@ -172,7 +177,10 @@ class OpportunityController extends Controller implements HasMiddleware
 
         [$data, $lines] = $this->validated($request);
 
+        $fields = app(\App\Core\Services\CustomFieldService::class);
+        $fields->check(Opportunity::drillSourceType(), (array) $request->input('custom', []));
         $this->opportunities->update($record, $data, $lines, $request->user());
+        $fields->save($record, (array) $request->input('custom', []));
 
         return redirect()
             ->route('sales.opportunity.show', $record->id)

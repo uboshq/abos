@@ -122,6 +122,9 @@
             </div>
         </section>
 
+        {{-- ⭐ ৪৯ — কোম্পানির নিজস্ব ঘর --}}
+        <x-ui.custom-fields :record="$opportunity" />
+
         <div class="flex flex-wrap items-end gap-2">
             <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
             <x-ui.button tone="secondary" :href="$cancel">{{ __('core.action.cancel') }}</x-ui.button>

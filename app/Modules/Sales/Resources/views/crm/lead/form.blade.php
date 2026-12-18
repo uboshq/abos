@@ -87,6 +87,11 @@
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('notes', $lead->notes) }}</textarea>
             </label>
 
+            {{-- ⭐ ৪৯ — কোম্পানির নিজস্ব ঘর --}}
+            <div class="sm:col-span-2 xl:col-span-3">
+                <x-ui.custom-fields :record="$lead" />
+            </div>
+
             <div class="flex flex-wrap items-end gap-2 sm:col-span-2 xl:col-span-3">
                 <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
                 <x-ui.button tone="secondary" :href="$cancel">{{ __('core.action.cancel') }}</x-ui.button>

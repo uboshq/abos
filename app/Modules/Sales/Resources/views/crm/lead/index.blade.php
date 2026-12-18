@@ -64,6 +64,8 @@
                     </x-ui.button>
                 </x-slot:actions>
             </x-ui.toolbar>
+            {{-- ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা --}}
+            <x-ui.custom-field-filters :entity="\App\Modules\Sales\Models\Lead::drillSourceType()" />
         </form>
 
         <x-ui.table :view-url="fn ($r) => route('sales.lead.show', $r->id)" :rows="$leads" :columns="$columns"

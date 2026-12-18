@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $expected_close_date
  * @property \Illuminate\Support\Carbon|null $closed_at
  */
-class Opportunity extends Model
+class Opportunity extends Model implements \App\Core\Contracts\Drillable
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -119,5 +119,27 @@ class Opportunity extends Model
             $q->where('salesperson_user_id', $user->id);
             app(\App\Core\Contracts\DealTeams::class)->widen($q, $user);
         });
+    }
+
+    // ── Drillable — CRM ষষ্ঠ তালিকা ৪৯: নিজস্ব ঘর ([[CustomFieldService]]) আর যেকোনো তালিকা থেকে খোলা ─────────
+
+    public static function drillSourceType(): string
+    {
+        return 'sales_opportunity';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function drillRoute(): array
+    {
+        return ['sales.opportunity.show', ['opportunity' => $this->id]];
     }
 }
