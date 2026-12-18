@@ -33,14 +33,17 @@ final class OrderLimitController implements HasMiddleware
         $data = $request->validate([
             'min_qty' => ['nullable', 'numeric', 'gt:0', 'max:100000'],
             'max_qty' => ['nullable', 'numeric', 'gt:0', 'max:100000'],
+            // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু সব অর্ডার মিলিয়ে ([[OrderLimits::perBuyer()]])
+            'max_per_buyer' => ['nullable', 'numeric', 'gt:0', 'max:100000'],
         ]);
 
         $min = isset($data['min_qty']) ? (string) $data['min_qty'] : null;
         $max = isset($data['max_qty']) ? (string) $data['max_qty'] : null;
+        $each = isset($data['max_per_buyer']) ? (string) $data['max_per_buyer'] : null;
         $whole = ! (bool) (Product::query()->with('unit')->find($listing->product_id)?->unit?->allows_fraction ?? false);
         $errors = [];
 
-        foreach (['min_qty' => $min, 'max_qty' => $max] as $field => $value) {
+        foreach (['min_qty' => $min, 'max_qty' => $max, 'max_per_buyer' => $each] as $field => $value) {
             if ($value !== null && $whole && bccomp($value, bcadd($value, '0', 0), 4) !== 0) {
                 $errors[$field] = __('commerce::limits.refuse.whole');
             }
@@ -50,15 +53,21 @@ final class OrderLimitController implements HasMiddleware
             $errors['max_qty'] = __('commerce::limits.refuse.max_below_min');
         }
 
+        // ⓘ ক্রেতাপিছু মোট এক অর্ডারের কমের চেয়ে ছোট হলে কেউ কিনতেই পারেন না
+        if ($min !== null && $each !== null && bccomp($each, $min, 4) < 0) {
+            $errors['max_per_buyer'] = __('commerce::limits.refuse.each_below_min');
+        }
+
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
 
-        $listing->fill(['min_qty' => $min, 'max_qty' => $max])->save();
+        $listing->fill(['min_qty' => $min, 'max_qty' => $max, 'max_per_buyer' => $each])->save();
 
         return back()->with('saved', __('commerce::limits.saved', [
             'min' => $min === null ? '—' : OrderLimits::show($min),
             'max' => $max === null ? '—' : OrderLimits::show($max),
+            'each' => $each === null ? '—' : OrderLimits::show($each),
         ]));
     }
 }
