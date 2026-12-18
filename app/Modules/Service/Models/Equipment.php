@@ -39,6 +39,12 @@ class Equipment extends Model
         return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
     }
 
+    /** ⭐ ফাঁক ২৬২ — সার্ভিসের খাতা, নতুন আগে */
+    public function services(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EquipmentService::class)->orderByDesc('done_on')->orderByDesc('id');
+    }
+
     /** ⭐ ফাঁক ২৬১ — মিটারের রিডিং, নতুন আগে */
     public function readings(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

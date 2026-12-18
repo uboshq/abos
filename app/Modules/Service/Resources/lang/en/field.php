@@ -1408,4 +1408,11 @@ return [
     'read_on' => 'Read on',
     'meter_unit' => 'Unit (e.g. hours, pages)',
     'reading_add' => 'Add reading',
+    // gap 262
+    'equipment_services' => 'Service log',
+    'equipment_service_on' => 'Done on',
+    'equipment_service_due' => 'Was due',
+    'equipment_service_by' => 'By',
+    'equipment_service_note' => 'Work done',
+    'equipment_service_late' => 'Late',
 ];

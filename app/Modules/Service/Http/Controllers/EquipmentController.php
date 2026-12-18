@@ -71,13 +71,20 @@ final class EquipmentController extends Controller implements HasMiddleware
         return redirect()->route('service.equipment.index')->with('saved', __('service::message.equipment_saved'));
     }
 
-    public function serviced(Equipment $equipment): RedirectResponse
+    public function serviced(Request $request, Equipment $equipment): RedirectResponse
     {
         abort_unless($equipment->is_active, 422);
+        // ⭐ ফাঁক ২৬২ — কী করা হলো আর তখনকার রিডিং (ঐচ্ছিক); প্রতিটা সার্ভিস খাতায়, কবে বাকি ছিল তাসহ
+        $data = $request->validate(['service_note' => ['nullable', 'string', 'max:300'], 'service_reading' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/']]);
         $today = Carbon::today();
-        $equipment->forceFill(['last_service_on' => $today, 'next_service_on' => Equipment::nextFrom($today, $equipment->interval_months)])->save();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($equipment, $data, $today, $request): void {
+            $locked = Equipment::query()->lockForUpdate()->findOrFail($equipment->id);
+            \App\Modules\Service\Models\EquipmentService::query()->create(['equipment_id' => $locked->id, 'done_on' => $today, 'was_due_on' => $locked->next_service_on,
+                'reading' => ($data['service_reading'] ?? '') === '' ? null : (string) $data['service_reading'], 'note' => $data['service_note'] ?? null, 'done_by' => $request->user()?->id]);
+            $locked->forceFill(['last_service_on' => $today, 'next_service_on' => Equipment::nextFrom($today, $locked->interval_months)])->save();
+        });
 
-        return redirect()->route('service.equipment.index')->with('saved', __('service::message.equipment_serviced'));
+        return back()->with('saved', __('service::message.equipment_serviced'));
     }
 
     public function toggle(Equipment $equipment): RedirectResponse
@@ -222,6 +229,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'equipment' => $equipment->load('contract'),
             'readings' => $equipment->readings()->limit(30)->get(), // ⭐ ফাঁক ২৬১
+            'services' => $equipment->services()->with('doer')->limit(50)->get(), // ⭐ ফাঁক ২৬২
             'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
         ]);
     }

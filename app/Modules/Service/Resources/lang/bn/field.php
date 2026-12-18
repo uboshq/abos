@@ -1426,4 +1426,11 @@ return [
     'read_on' => 'কবে দেখা',
     'meter_unit' => 'একক (যেমন ঘণ্টা, পাতা)',
     'reading_add' => 'রিডিং লিখুন',
+    // ⭐ ফাঁক ২৬২
+    'equipment_services' => 'সার্ভিসের খাতা',
+    'equipment_service_on' => 'কবে',
+    'equipment_service_due' => 'বাকি ছিল',
+    'equipment_service_by' => 'কে',
+    'equipment_service_note' => 'কী করা হলো',
+    'equipment_service_late' => 'দেরিতে',
 ];

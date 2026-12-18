@@ -19,6 +19,38 @@
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
     </section>
 
+    {{-- ⭐ ফাঁক ২৬২ — সার্ভিসের খাতা --}}
+    <section data-boxed data-equipment-services class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_services') }}</h2>
+        @can('service.field.manage')
+            @if ($equipment->is_active)
+                <form method="POST" action="{{ route('service.equipment.serviced', ['equipment' => $equipment->id]) }}" data-service-form class="mb-3 flex flex-wrap items-end gap-2">
+                    @csrf
+                    <x-ui.field name="service_note" :label="__('service::field.equipment_service_note')" />
+                    <x-ui.field name="service_reading" inputmode="decimal" :label="__('service::field.reading')" />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.equipment_serviced') }}</x-ui.button>
+                </form>
+            @endif
+        @endcan
+        <table class="ui-list w-full">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.equipment_service_on') }}</th><th class="text-start">{{ __('service::field.equipment_service_due') }}</th><th class="text-end">{{ __('service::field.reading') }}</th><th class="text-start">{{ __('service::field.equipment_service_by') }}</th><th class="text-start">{{ __('service::field.equipment_service_note') }}</th></tr></thead>
+            <tbody>
+                @forelse ($services as $sv)
+                    <tr class="border-t border-(--color-border)" data-equipment-service="{{ $sv->id }}">
+                        <td>{{ $sv->done_on->format('d/m/Y') }}</td>
+                        <td>{{ $sv->was_due_on?->format('d/m/Y') ?? '—' }} @if ($sv->onTime() === false)<x-ui.badge tone="danger">{{ __('service::field.equipment_service_late') }}</x-ui.badge>@endif</td>
+                        <td class="text-end tabular-nums">{{ $sv->reading ?? '—' }}</td>
+                        <td>{{ $sv->doer?->name ?? '—' }}</td>
+                        <td>{{ $sv->note }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <x-ui.list-totals :rows="$services" />
+    </section>
+
     {{-- ⭐ ফাঁক ২৬১ — মিটারের রিডিং --}}
     <section data-boxed data-equipment-readings class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('service::field.readings') }} @if ($equipment->meter_unit)({{ $equipment->meter_unit }})@endif</h2>
