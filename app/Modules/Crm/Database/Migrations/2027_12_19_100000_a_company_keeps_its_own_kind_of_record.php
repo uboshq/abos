@@ -35,13 +35,13 @@ return new class extends Migration
         if (! Schema::hasTable('crm_custom_records')) {
             Schema::create('crm_custom_records', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcr_co_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcr_co2_fk')->cascadeOnDelete();
                 $table->foreignId('branch_id')->constrained('branches', 'id', 'crmcr_br_fk')->restrictOnDelete();
                 $table->foreignId('object_id')->constrained('crm_custom_objects', 'id', 'crmcr_obj_fk')->cascadeOnDelete();
                 $table->string('title', 191);
                 $table->foreignId('customer_id')->nullable()->constrained('customers', 'id', 'crmcr_cus_fk')->nullOnDelete();
                 $table->foreignId('lead_id')->nullable()->constrained('sal_leads', 'id', 'crmcr_lead_fk')->nullOnDelete();
-                $table->foreignId('owner_user_id')->nullable()->constrained('users', 'id', 'crmcr_own_fk')->nullOnDelete();
+                $table->foreignId('owner_user_id')->nullable()->constrained('users', 'id', 'crmcr_own2_fk')->nullOnDelete();
                 $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmcr_by_fk')->nullOnDelete();
                 $table->timestamps();
                 $table->index(['company_id', 'object_id', 'branch_id'], 'crmcr_list_ix');

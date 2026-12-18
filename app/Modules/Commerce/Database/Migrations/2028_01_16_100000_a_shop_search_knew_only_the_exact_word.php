@@ -18,8 +18,8 @@ return new class extends Migration
             Schema::create('commerce_search_words', function (Blueprint $table) {
                 $table->id();
                 $table->publicId();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsw_co_fk')->cascadeOnDelete();
-                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsw_sf_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsw_co2_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsw_sf2_fk')->cascadeOnDelete();
                 /* ⓘ ছোট হাতের, কমা দিয়ে আলাদা, ২ থেকে ১০টা শব্দ */
                 $table->string('words', 500);
                 $table->boolean('is_active')->default(true);

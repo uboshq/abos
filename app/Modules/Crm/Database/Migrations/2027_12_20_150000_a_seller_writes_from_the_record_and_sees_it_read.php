@@ -37,7 +37,7 @@ return new class extends Migration
             Schema::create('crm_tracked_emails', function (Blueprint $table) {
                 $table->id();
                 $table->publicId();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmte_co_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmte_co2_fk')->cascadeOnDelete();
                 $table->foreignId('user_id')->constrained('users', 'id', 'crmte_us_fk')->restrictOnDelete();
                 $table->foreignId('lead_id')->nullable()->constrained('sal_leads', 'id', 'crmte_ld_fk')->nullOnDelete();
                 $table->foreignId('customer_id')->nullable()->constrained('customers', 'id', 'crmte_cu_fk')->nullOnDelete();

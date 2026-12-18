@@ -18,8 +18,8 @@ return new class extends Migration
             Schema::create('commerce_shop_pauses', function (Blueprint $table) {
                 $table->id();
                 $table->publicId();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsp_co_fk')->cascadeOnDelete();
-                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsp_sf_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsp_co2_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsp_sf2_fk')->cascadeOnDelete();
                 $table->timestamp('starts_at');
                 /* ⓘ খালি = হাতে খোলা পর্যন্ত */
                 $table->timestamp('ends_at')->nullable();
