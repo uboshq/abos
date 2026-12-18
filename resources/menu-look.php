@@ -721,6 +721,7 @@ return [
             'beauty::menu.today' => ['orders', 'calendar-clock'],
             'beauty::menu.queue' => ['counter', 'list-ordered'],
             'beauty::menu.consent' => ['counter', 'clipboard-check'],
+            'beauty::menu.customers' => ['counter', 'contact'],
             'beauty::menu.my_day' => ['staff', 'user-check'],
             'beauty::menu.services' => ['master', 'sparkles'],
             'beauty::menu.professionals' => ['master', 'users-round'],
