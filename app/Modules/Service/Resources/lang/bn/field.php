@@ -1558,4 +1558,6 @@ return [
     'equipment_children' => 'ভেতরের যন্ত্র',
     'day_sheet_helping' => 'সহকারী হিসেবে', // ⭐ ফাঁক ৩৩১
     'day_sheet_lead' => ':name-এর সাথে',
+    'tool_cal_export' => 'ক্যালিব্রেশনের খাতা CSV (৩০ দিন)', // ⭐ ফাঁক ৩৩৩
+    'tool_cal_csv' => ['calibrated_on' => 'ক্যালিব্রেশনের দিন', 'code' => 'কোড', 'name' => 'যন্ত্র', 'lab' => 'ল্যাব', 'cert_no' => 'সনদ নম্বর', 'next_due' => 'পরেরটা', 'note' => 'টীকা', 'by' => 'কে লিখলেন'],
 ];

@@ -25,6 +25,7 @@
         <label class="flex min-h-(--spacing-touch) items-center gap-2" data-tool-calibration-filter><input type="checkbox" name="calibration" value="1" class="size-4" @checked($calibration)> {{ __('service::field.tool_calibration_only') }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
         <x-ui.button tone="secondary" icon="download" :href="route('service.tool.export', array_filter(['late' => $late ? 1 : null, 'calibration' => $calibration ? 1 : null]))" data-tool-export>{{ __('service::field.export_csv') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.tool.calibrations_csv')" data-tool-cal-export>{{ __('service::field.tool_cal_export') }}</x-ui.button>{{-- ⭐ ফাঁক ৩৩৩ --}}
     </form>
 
     <section data-boxed data-tool-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

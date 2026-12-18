@@ -1540,4 +1540,6 @@ return [
     'equipment_children' => 'Parts inside',
     'day_sheet_helping' => 'Helping on', // ⭐ gap 331
     'day_sheet_lead' => 'with :name',
+    'tool_cal_export' => 'Calibration record CSV (30 days)', // ⭐ gap 333
+    'tool_cal_csv' => ['calibrated_on' => 'Calibrated on', 'code' => 'Code', 'name' => 'Tool', 'lab' => 'Lab', 'cert_no' => 'Certificate no.', 'next_due' => 'Next due', 'note' => 'Note', 'by' => 'Written by'],
 ];

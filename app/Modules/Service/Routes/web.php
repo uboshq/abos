@@ -349,6 +349,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::prefix('tools')->name('tool.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');
         Route::get('/export', [\App\Modules\Service\Http\Controllers\ToolController::class, 'export'])->name('export'); // ⭐ ফাঁক ২৮১
+        Route::get('/calibrations.csv', [\App\Modules\Service\Http\Controllers\ToolController::class, 'calibrationsCsv'])->name('calibrations_csv'); // ⭐ ফাঁক ৩৩৩
         Route::post('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'store'])->name('store');
         Route::get('/{tool}', [\App\Modules\Service\Http\Controllers\ToolController::class, 'show'])->whereNumber('tool')->name('show'); // ⭐ ফাঁক ৩২৪
         Route::post('/{tool}/retire', [\App\Modules\Service\Http\Controllers\ToolController::class, 'retire'])->whereNumber('tool')->name('retire'); // ⭐ ফাঁক ৩২৫

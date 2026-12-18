@@ -175,4 +175,28 @@ final class ToolController extends Controller implements HasMiddleware
             fclose($out);
         }, 'tools-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
+
+    /**
+     * ⭐ ফাঁক ৩৩৩ — ক্যালিব্রেশনের খাতা CSV-তে (ISO অডিট, ব্র্যান্ডের সার্ভিস-সেন্টার পরিদর্শন): সময়ের মধ্যে প্রতিটা ক্যালিব্রেশন —
+     *   দিন, যন্ত্রের কোড আর নাম, ল্যাব, সনদ নম্বর, পরেরটা কবে, টীকা, কে লিখলেন। Excel-এর বাংলার জন্য BOM, সূত্র-ঢোকানো আটকাতে ' আগে।
+     */
+    public function calibrationsCsv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        [$from, $to] = KpiController::span($request);
+        $query = \App\Modules\Service\Models\ToolCalibration::query()->with(['tool', 'user'])
+            ->whereBetween('calibrated_on', [$from->toDateString(), $to->toDateString()])->orderBy('calibrated_on')->orderBy('id');
+        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
+        $safe = fn (mixed $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($query, $safe): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.tool_cal_csv.'.$k), ['calibrated_on', 'code', 'name', 'lab', 'cert_no', 'next_due', 'note', 'by']));
+            foreach ($query->lazy(500) as $c) {
+                fputcsv($out, array_map($safe, [$c->calibrated_on->format('Y-m-d'), $c->tool?->code, $c->tool?->name, $c->lab, $c->cert_no,
+                    $c->next_due?->format('Y-m-d'), $c->note, $c->user?->name]));
+            }
+            fclose($out);
+        }, 'calibrations-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
 }
