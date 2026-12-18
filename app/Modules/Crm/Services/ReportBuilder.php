@@ -89,11 +89,24 @@ final class ReportBuilder
      * @param  array<string, mixed>  $raw
      * @return array{object: string, columns: list<string>, group: ?string, month: bool, measure: string, sum: ?string, from: ?string, to: ?string, where_field: ?string, where_value: ?string}
      */
+    /**
+     * ⭐ চতুর্থ ফাঁক ২৬ — এই মানুষ যে ঘরগুলো দেখতে পারে ([[FieldGuard]])। ⛔ অঙ্কের চাবি না থাকলে টাকার ঘর কলাম, যোগফল বা
+     * ছাঁকনি — কোনোটাতেই থাকে না (ছাঁকনি দিয়ে অঙ্ক আন্দাজ করা যেত); রাখা রিপোর্ট আর নিজে-আসা রিপোর্টও এখান দিয়ে যায়।
+     *
+     * @return array<string, array{type: string, group: bool}>
+     */
+    public function fieldsFor(string $object, User $user): array
+    {
+        $fields = self::objects()[$object]['fields'] ?? [];
+
+        return app(FieldGuard::class)->seesValue($user) ? $fields : array_filter($fields, fn ($f) => $f['type'] !== 'money');
+    }
+
     public function clean(array $raw, User $user): array
     {
         $object = (string) ($raw['object'] ?? '');
         $this->mustBe(in_array($object, $this->objectsFor($user), true), __('crm::builder.object_bad'));
-        $fields = self::objects()[$object]['fields'];
+        $fields = $this->fieldsFor($object, $user);
 
         $columns = array_values(array_intersect(array_keys($fields), array_map('strval', (array) ($raw['columns'] ?? []))));
         if ($columns === []) {
@@ -185,7 +198,7 @@ final class ReportBuilder
     {
         $query = $this->query($s, $user);
         $table = $query->getModel()->getTable();
-        $money = array_keys(array_filter(self::objects()[$s['object']]['fields'], fn ($f) => $f['type'] === 'money'));
+        $money = array_keys(array_filter($this->fieldsFor($s['object'], $user), fn ($f) => $f['type'] === 'money'));
 
         return [
             'count' => (clone $query)->count(),

@@ -1,4 +1,5 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১১ — সুযোগে কে কোন ভূমিকায় (SF Opportunity Contact Roles; [[Contacts::setRole()]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <section data-deal-contacts class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="mb-1 font-semibold">{{ __('crm::contact.deal_title') }}</h2>
     <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('crm::contact.deal_note') }}</p>
@@ -23,7 +24,7 @@
                         <td>{{ $row->contact?->name }} @if ($row->contact?->job_title)<span class="text-(--color-ink-muted)">· {{ $row->contact->job_title }}</span>@endif
                             @if ($row->is_primary) <x-ui.badge>{{ __('crm::contact.primary') }}</x-ui.badge>@endif</td>
                         <td>{{ __('crm::contact.roles.' . $row->role) }}</td>
-                        <td class="tabular-nums">{{ $row->contact?->phone }}</td>
+                        <td class="tabular-nums">{{ $fieldGuard->phone($row->contact?->phone) }}</td>
                         @if ($canEdit)
                             <td>
                                 <form method="POST" action="{{ route('crm.contact.role.drop', [$deal->id, $row->id]) }}">

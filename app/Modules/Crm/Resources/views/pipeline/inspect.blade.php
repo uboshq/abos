@@ -1,4 +1,5 @@
 {{-- ⭐ CRM চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন ([[PipelineInspectionController]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::pipeline.title') }}</x-slot:title>
 
@@ -18,9 +19,9 @@
     <p data-pipeline-totals class="mb-4 text-sm">
         {{ __('crm::pipeline.totals', [
             'open' => $totals['open'],
-            'open_value' => \App\Core\Support\Money::format($totals['open_value']),
+            'open_value' => $fieldGuard->money($totals['open_value']),
             'changed' => $totals['changed'],
-            'net' => \App\Core\Support\Money::format($totals['net']),
+            'net' => $fieldGuard->money($totals['net']),
             'pushed' => $totals['pushed'],
             'down' => $totals['down'],
             'moves' => $totals['moves'],
@@ -47,7 +48,7 @@
                         <tr data-deal="{{ $d['document_no'] }}">
                             <td>{{ $d['document_no'] }}<span class="block text-xs text-(--color-ink-muted)">{{ $d['title'] }}</span></td>
                             <td class="text-right tabular-nums">
-                                @if ($d['value'] !== null)
+                                @if ($d['value'] !== null && $fieldGuard->seesValue())
                                     {{ \App\Core\Support\Money::format($d['value'][0] ?? '0') }} → {{ \App\Core\Support\Money::format($d['value'][1] ?? '0') }}
                                     <x-ui.badge :tone="bccomp($d['value_change'], '0', 2) < 0 ? 'danger' : 'success'">{{ \App\Core\Support\Money::format($d['value_change']) }}</x-ui.badge>
                                 @endif

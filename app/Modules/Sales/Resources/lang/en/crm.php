@@ -111,6 +111,9 @@ return [
     // ── Refusals ───────────────────────────────────────────────────────
     'stage_both_won_and_lost' => 'A stage cannot be both won and lost',
     'probability_range' => 'Probability must be between 0 and 100',
+    'bulk_owner_needs_manage' => 'Only someone who manages leads can hand leads to another person',
+    'bulk_not_seen' => 'Not found among the leads and deals you see',
+    'bulk_may_not_edit' => 'You may not change this deal',
     'owner_not_member' => 'This person is not a member of this company',
     'status_not_settable' => 'This status cannot be set by hand',
     'lost_needs_reason' => 'Write why it was lost',

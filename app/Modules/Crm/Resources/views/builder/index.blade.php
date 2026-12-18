@@ -99,6 +99,7 @@
                         <th scope="col" class="text-left">{{ __('crm::builder.save_as') }}</th>
                         <th scope="col" class="text-left">{{ __('crm::builder.object') }}</th>
                         <th scope="col" class="text-left">{{ __('crm::builder.whose') }}</th>
+                        <th scope="col" class="text-left">{{ __('crm::builder.every') }}</th>
                         <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::builder.forget') }}</span></th>
                     </tr>
                 </thead>
@@ -108,6 +109,17 @@
                             <td><a class="text-(--color-link) hover:underline" href="{{ route('crm.builder.open', $report->id) }}">{{ $report->name }}</a></td>
                             <td>{{ __('crm::builder.objects.' . $report->object) }}</td>
                             <td>{{ $report->is_shared ? __('crm::builder.shared') : __('crm::builder.mine') }}</td>
+                            <td>
+                                @php($mine = $every->get($report->id))
+                                <form method="POST" action="{{ route('crm.builder.every', $report->id) }}" class="flex items-end gap-2">
+                                    @csrf
+                                    <x-ui.select name="frequency" :id="'every-' . $report->id" :label="__('crm::builder.every')" :options="['off' => __('crm::builder.every_off'), 'daily' => __('crm::builder.every_daily'), 'weekly' => __('crm::builder.every_weekly'), 'monthly' => __('crm::builder.every_monthly')]" :selected="$mine?->is_active ? $mine->frequency : 'off'" />
+                                    <x-ui.button type="submit" tone="secondary">{{ __('crm::builder.every_set') }}</x-ui.button>
+                                </form>
+                                @if ($mine && ! $mine->is_active)
+                                    <x-ui.badge tone="danger">{{ __('crm::builder.every_why.' . $mine->stopped_because) }}</x-ui.badge>
+                                @endif
+                            </td>
                             <td class="text-right">
                                 @if ((int) $report->owner_user_id === (int) auth()->id())
                                     <form method="POST" action="{{ route('crm.builder.forget', $report->id) }}">

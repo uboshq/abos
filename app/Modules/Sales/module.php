@@ -136,6 +136,10 @@ return [
         \App\Core\Contracts\LeadIntake::class => \App\Modules\Sales\Services\SalesLeadIntake::class,
         // ⭐ পাইপলাইন পরিদর্শন — খোলা সুযোগ আর তাদের বদল ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
         \App\Core\Contracts\PipelineFacts::class => \App\Modules\Sales\Services\SalesPipelineFacts::class,
+        // ⭐ নতুন লিড, স্পিড-টু-লিডের জন্য ([[LeadFacts]], CRM চতুর্থ ফাঁক ২২)
+        \App\Core\Contracts\LeadFacts::class => \App\Modules\Sales\Services\SalesLeadFacts::class,
+        // ⭐ লিড আর সুযোগ একসাথে বদল — বিক্রয়ের নিজের নিয়মে ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)
+        \App\Core\Contracts\PipelineBulk::class => \App\Modules\Sales\Services\SalesPipelineBulk::class,
     ],
 
     'menu' => [

@@ -1,4 +1,5 @@
 {{-- রেকর্ড থেকে পাঠানো মেইল — নিজের (manage চাবিতে সবার), খোলা আর ক্লিকের হার, পাতা ভাগ ([[SalesEmailController]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::email.title') }}</x-slot:title>
 
@@ -43,7 +44,7 @@
                     @foreach ($emails as $email)
                         <tr data-email="{{ $email->public_id }}">
                             <td class="tabular-nums">{{ $email->sent_at->format('d M Y, H:i') }}</td>
-                            <td>{{ $email->to_email }}</td>
+                            <td>{{ $fieldGuard->email($email->to_email) }}</td>
                             <td>{{ $email->subject }}</td>
                             <td>{{ $email->sender?->name }}</td>
                             <td>@include('crm::email.state', ['email' => $email])</td>

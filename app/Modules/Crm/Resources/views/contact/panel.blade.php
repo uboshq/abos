@@ -1,4 +1,5 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১১ — গ্রাহক বা লিডের মানুষেরা ([[CrmPanels]], [[Contacts]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <section data-record-contacts class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="mb-2 font-semibold">{{ __('crm::contact.panel_title') }}</h2>
 
@@ -22,8 +23,8 @@
                     <tr>
                         <td>{{ $contact->name }}@if ($contact->is_primary) <x-ui.badge>{{ __('crm::contact.primary') }}</x-ui.badge>@endif</td>
                         <td>{{ $contact->job_title }}</td>
-                        <td class="tabular-nums">{{ $contact->phone }}</td>
-                        <td>{{ $contact->email }}</td>
+                        <td class="tabular-nums">{{ $fieldGuard->phone($contact->phone) }}</td>
+                        <td>{{ $fieldGuard->email($contact->email) }}</td>
                         @if ($canManage)
                             <td class="flex gap-2">
                                 <x-ui.button tone="secondary" :href="route('crm.contact.edit', $contact->id)">{{ __('crm::contact.edit') }}</x-ui.button>

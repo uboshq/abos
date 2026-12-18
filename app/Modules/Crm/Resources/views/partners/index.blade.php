@@ -1,4 +1,5 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ২০ — পার্টনার: আমন্ত্রণ, নতুন লিংক, চালু-বন্ধ ([[PartnerController]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::partners.title') }}</x-slot:title>
 
@@ -57,7 +58,7 @@
                     @foreach ($rows as $p)
                         <tr data-partner="{{ $p->public_id }}">
                             <td>{{ $p->name }}@if ($p->contact_name)<span class="block text-xs text-(--color-ink-muted)">{{ $p->contact_name }}</span>@endif</td>
-                            <td>{{ $p->email }}</td>
+                            <td>{{ $fieldGuard->email($p->email) }}</td>
                             <td>{{ $p->branch?->name() }}</td>
                             <td>{{ $p->owner?->name }}</td>
                             <td class="tabular-nums">{{ $p->last_login_at?->format('d M Y, H:i') ?? __('crm::partners.never') }}</td>

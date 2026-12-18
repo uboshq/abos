@@ -70,6 +70,18 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি */
+            ['label' => 'crm::fields.menu', 'icon' => 'settings', 'route' => 'crm.fields.index',
+                'permission' => 'crm.fields.manage'],
+            /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
+            ['label' => 'crm::quality.title', 'icon' => 'reports', 'route' => 'crm.quality.index',
+                'permission' => 'crm.quality.view'],
+            /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
+            ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
+                'permission' => 'crm.bulk.change'],
+            /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
+            ['label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
+                'permission' => 'crm.speed.view'],
             /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
             ['label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
                 'permission' => 'crm.pipeline.inspect'],
@@ -179,6 +191,20 @@ return [
 
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
     /* ⓘ অডিট নেই, ইচ্ছাকৃত — দুই জায়গায়: এখানে আর EveryChangeableRowRemembersWhoChangedItTest::EXEMPT-এ */
+    /*
+     * ⭐ CRM-এর সেটিং — ঘোষণা ছাড়া SettingsService::set() চাবি নেয় না (চতুর্থ ফাঁক ২৬)।
+     * ⓘ কলের রেকর্ডের দুটো চাবি আগে কেবল পড়া হত, ঘোষণা ছিল না — "আমার দিন"-এর রেকর্ড-নিয়ম সংরক্ষণ তাই ভাঙত; এখন ঘোষিত।
+     * ⓘ সবগুলো নিজের পর্দায় বদলায় (`owned_by`) — সেটিংসের পাতা আঁকে না।
+     */
+    'settings' => [
+        ['key' => 'crm.fields.guard', 'label' => 'crm::fields.setting', 'type' => 'boolean', 'default' => false,
+            'group' => 'general', 'owned_by' => 'crm.fields', 'owned_where' => 'crm::fields.owned_where'],
+        ['key' => 'crm.call.recording', 'label' => 'crm::fields.recording', 'type' => 'boolean', 'default' => false,
+            'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
+        ['key' => 'crm.call.recording_days', 'label' => 'crm::fields.recording_days', 'type' => 'integer', 'default' => 90,
+            'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
+    ],
+
     'audit_exempt' => [
         \App\Modules\Crm\Models\SiteVisitor::class => 'a consenting website visitor — personal data; forget and the 180-day purge must truly erase, so no audit shadow',
         \App\Modules\Crm\Models\SiteView::class => 'one page view of a visitor — append-only, never changes; personal data, erased for real',
@@ -249,6 +275,13 @@ return [
         'crm.rules.manage',
         'crm.partners.manage',
         'crm.pipeline.inspect',
+        'crm.speed.view',
+        'crm.bulk.change',
+        'crm.quality.view',
+        /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */
+        'crm.fields.contact',
+        'crm.fields.value',
+        'crm.fields.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

@@ -79,13 +79,16 @@ class ReportBuilderController extends Controller implements HasMiddleware
         return view('crm::builder.index', [
             'menu' => $this->menu->forUser($user),
             'objects' => $objects,
-            'fields' => collect(ReportBuilder::objects())->only($objects)->map(fn ($o) => $o['fields'])->all(),
+            'fields' => collect($objects)->mapWithKeys(fn ($o) => [$o => $this->builder->fieldsFor($o, $user)])->all(),
             'settings' => $settings,
             'grouped' => $grouped,
             'rows' => $rows,
             'totals' => $totals,
             'columns' => $columns,
             'saved' => $this->builder->savedFor($user)->latest('id')->paginate(\App\Core\Support\PerPage::of(), ['*'], 'saved_page'),
+            /* ⭐ চতুর্থ ফাঁক ২৩ — কোন রিপোর্ট নিজে থেকে আমার কাছে আসে */
+            'every' => \App\Modules\Crm\Models\ReportSubscription::query()->where('user_id', $user->id)
+                ->get(['report_id', 'frequency', 'is_active', 'stopped_because'])->keyBy('report_id'),
         ]);
     }
 
@@ -119,5 +122,18 @@ class ReportBuilderController extends Controller implements HasMiddleware
         $row->delete();
 
         return redirect()->route('crm.builder.index')->with('saved', __('crm::builder.forgotten'));
+    }
+
+    /** ⭐ চতুর্থ ফাঁক ২৩ — রাখা রিপোর্ট নিজের কাছে নিয়মিত আনা, বা থামানো ([[ReportSubscriptions]]) */
+    public function every(Request $request, int $report): RedirectResponse
+    {
+        $data = $request->validate(['frequency' => ['required', 'string', 'in:off,'.implode(',', \App\Modules\Crm\Models\ReportSubscription::FREQUENCIES)]]);
+        try {
+            app(\App\Modules\Crm\Services\ReportSubscriptions::class)->choose($request->user(), $report, $data['frequency']);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['frequency' => $e->getMessage()]);
+        }
+
+        return back()->with('saved', __($data['frequency'] === 'off' ? 'crm::builder.every_stopped' : 'crm::builder.every_saved'));
     }
 }
