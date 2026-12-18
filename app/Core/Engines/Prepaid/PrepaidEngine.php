@@ -72,7 +72,7 @@ final class PrepaidEngine
                 : [0, $this->walletAmount($holding, $amount)];
 
             $revenueBranch = $this->store->revenueBranchRule() === 'sold' ? $holding->soldBranchId : $branchId;
-            $voucher = $this->books->release($holding, $revenueBranch, $value, $holding->label ?? $holding->kind);
+            $voucher = $this->books->release($holding, $revenueBranch, $value, $holding->label ?? $holding->kind, $serviceId);
 
             return $this->store->insertUse(new UseLine(
                 kind: $holding->kind, holdingId: $holding->id, reason: UseLine::USE, customerId: $customerId,
@@ -157,7 +157,7 @@ final class PrepaidEngine
             $this->mustBe(! $use['reversed'], 'already_reversed');
 
             $holding = $this->store->lockHolding($use['kind'], $use['holding_id']);
-            $voucher = $this->books->unrelease($holding, $use['revenue_branch_id'], $use['value'], $reason);
+            $voucher = $this->books->unrelease($holding, $use['revenue_branch_id'], $use['value'], $reason, $use['service_id']);
 
             $reversal = $this->store->insertUse(new UseLine(
                 kind: $use['kind'], holdingId: $use['holding_id'], reason: UseLine::REVERSAL, customerId: $use['customer_id'],

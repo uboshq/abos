@@ -14,11 +14,14 @@ use App\Core\Engines\Prepaid\Holding;
  */
 interface PrepaidBooks
 {
-    /** দায় → আয়, এই শাখায়। */
-    public function release(Holding $holding, int $branchId, string $amount, string $memo): ?int;
+    /**
+     * দায় → আয়, এই শাখায়। ⓘ `$serviceId` — কোন সেবায় খরচ হলো: ওয়ালেট (বহু-কাজের স্টোর-ক্রেডিট, ভরার দিনে ভ্যাট নেই) থেকে
+     *   খরচে অঙ্কটা ভ্যাটসহ ধরে সেই সেবার হারে ভ্যাট আলাদা হয়।
+     */
+    public function release(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int;
 
-    /** উল্টো: আয় → দায় (ভুল ব্যবহার ফেরানো)। */
-    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo): ?int;
+    /** উল্টো: আয় → দায় (ভুল ব্যবহার ফেরানো) — একই ভাগে। */
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int;
 
     /**
      * ⭐ বিক্রির দিন — ডেবিট গ্রাহকের পাওনা (total) / ক্রেডিট দায় (net) আর ভ্যাট (vat); টাকা আগেই রসিদে গ্রাহকের অগ্রিমে।
