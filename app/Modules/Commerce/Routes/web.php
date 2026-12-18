@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Http\Middleware\TokenDoor;
 use App\Modules\Commerce\Http\Controllers\BundleController;
 use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
 use App\Modules\Commerce\Http\Controllers\CodBlockController;
@@ -48,6 +49,9 @@ use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
 use App\Modules\Commerce\Http\Middleware\RequiresTheShopsBuyer;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\TokenDoors\CartLinkDoor;
+use App\Modules\Commerce\TokenDoors\PayLinkDoor;
+use App\Modules\Commerce\TokenDoors\WishlistShareDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -244,7 +248,7 @@ Route::group(['middleware' => ['throttle:60,1'], RefuseSwitchedOffScreens::PICKS
 Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
-    Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->name('pay.show');
+    Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.show');
     // ⭐ D5খ (22 Dec 2026) — ক্রেতার অ্যাকাউন্ট: ফোনে কোড, নিজের অর্ডার, ঠিকানা; ⓘ সব পাতা সেশনের নিজের গ্রাহকের ([[BuyerAccountController]])
     Route::get('/store/{shop}/login', [BuyerAccountController::class, 'loginForm'])->name('account.login');
     Route::post('/store/{shop}/login/code', [BuyerAccountController::class, 'sendCode'])->middleware('throttle:5,1')->name('account.code');
@@ -305,21 +309,21 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/store/{shop}/account/wishlist-share', [SavedCartController::class, 'share'])->middleware('throttle:10,1')->middleware(RequiresTheShopsBuyer::class)->name('wishlist.share');
     Route::post('/store/{shop}/account/wishlist-share/stop', [SavedCartController::class, 'stopShare'])->middleware('throttle:10,1')->middleware(RequiresTheShopsBuyer::class)->name('wishlist.unshare');
     Route::get('/store/{shop}/wishlist/{token}', [SavedCartController::class, 'shared'])->where('token', '[A-Za-z0-9]{40}')
-        ->middleware('throttle:60,1')->name('wishlist.shared');
+        ->middleware('throttle:60,1')->middleware(TokenDoor::for(WishlistShareDoor::class))->name('wishlist.shared');
     // ⭐ গ্যাপ ১৪ — উপহারের তালিকা থেকে "উপহার দিন": সেশনে তালিকাটা মনে রেখে দোকানে
     Route::get('/store/{shop}/wishlist/{token}/give', [SavedCartController::class, 'give'])->where('token', '[A-Za-z0-9]{40}')
-        ->middleware('throttle:60,1')->name('wishlist.give');
+        ->middleware('throttle:60,1')->middleware(TokenDoor::for(WishlistShareDoor::class))->name('wishlist.give');
     // ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো (লিংকের টোকেনে)
     Route::post('/store/{shop}/cart/{token}/stop', [StorefrontController::class, 'stopCart'])->where('token', '[A-Za-z0-9]{40}')
-        ->middleware('throttle:10,1')->name('cart.stop');
+        ->middleware('throttle:10,1')->middleware(TokenDoor::for(CartLinkDoor::class))->name('cart.stop');
     // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপে হ্যাঁ/না (সেশনে), আর লগইন করা ক্রেতার অফারের হ্যাঁ/না (CRM-এর খাতায়)
     Route::post('/store/{shop}/ads-consent', [StorefrontController::class, 'adsConsent'])->middleware('throttle:20,1')->name('storefront.ads_consent');
     Route::post('/store/{shop}/account/offers', [BuyerAccountController::class, 'offers'])->middleware('throttle:10,1')->middleware(RequiresTheShopsBuyer::class)->name('account.offers');
     // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
     Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', OnlinePayments::DRIVERS)
-        ->middleware('throttle:10,1')->name('pay.start');
+        ->middleware('throttle:10,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.start');
     // ⭐ D5ক — ক্রেতার ফেরত চাওয়া; ⓘ চাবি লিংকের টোকেন, সীমা আর পরিমাণ সার্ভারে
-    Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->name('return.request');
+    Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('return.request');
     // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিটে পরিশোধ (কার্ড নম্বর 16 অঙ্ক; ভুল আন্দাজ ঠেকাতে মিনিটে 5)
-    Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->name('pay.gift');
+    Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.gift');
 });
