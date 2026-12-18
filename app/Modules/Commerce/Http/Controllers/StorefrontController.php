@@ -541,6 +541,8 @@ final class StorefrontController extends Controller
             'phone_code' => ['nullable', 'string', 'max:10'],
             // ⭐ গ্যাপ ৭০ — চেকআউটে কুপন
             'coupon' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\-_]+$/'],
+            // ⭐ গ্যাপ ৭১ — পয়েন্ট খরচ (কেবল লগইন করা ক্রেতা; যাচাই [[OrderPoints]])
+            'points' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ]);
 
         // ⭐ গ্যাপ ৬১ — লগইন করা ক্রেতা (ফোন কোডে ঢোকা) পার; নইলে দেওয়া কোড এখনই খাটানো, ভুল হলে ফেরত
@@ -690,7 +692,8 @@ final class StorefrontController extends Controller
 
             // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
             $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true,
-                'cod_code_ok' => ($data['_cod_ok'] ?? false) === true, 'coupon' => $data['coupon'] ?? null], $lines);
+                'cod_code_ok' => ($data['_cod_ok'] ?? false) === true, 'coupon' => $data['coupon'] ?? null,
+                'points' => $data['points'] ?? null, 'points_ok' => $loggedIn !== null], $lines);
 
             // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন, কোন লেখায় সম্মতি — অর্ডার বসার একই লেনদেনে (রিভিউ: সম্মতি ছাড়া অর্ডার থাকে না);
             //    লেখার sha256 — পরে পাতা বদলালেও কোন লেখায় সম্মতি ছিল প্রমাণ থাকে

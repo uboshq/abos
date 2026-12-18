@@ -70,6 +70,12 @@
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $order->delivery_charge) }}</td>
                             </tr>
                         @endif
+                        {{-- ⭐ গ্যাপ ৭১ — খরচ করা পয়েন্ট (টাকাটা উপরের সারিগুলোর ছাড়ে আছে — কেবল জানানো) --}}
+                        @if (bccomp(\App\Core\Support\Money::of($order->points_used), '0', 4) > 0)
+                            <tr data-points-line>
+                                <th scope="row" colspan="4" class="text-end font-normal text-(--color-ink-muted)">{{ __('commerce::points.line', ['points' => \App\Core\Support\Money::format((string) $order->points_used, 0), 'worth' => \App\Core\Support\Money::format((string) $order->points_discount)]) }}</th>
+                            </tr>
+                        @endif
                         {{-- ⭐ গ্যাপ ৭০ — চেকআউটের কুপন --}}
                         @if (bccomp(\App\Core\Support\Money::of($order->coupon_discount), '0', 4) > 0)
                             <tr data-coupon-line>

@@ -140,6 +140,9 @@ final class OnlineOrders
             $goods = bcadd($goods, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
         }
 
+        // ⭐ গ্যাপ ৭১ — পয়েন্ট খরচ: কেবল লগইন করা ক্রেতা (ফোনের কোডে ঢোকা = সম্মতি), কাউন্টারের একই নিয়মে (সীমা, ভাগ সারির ছাড়ে)
+        [$points, $pointsWorth, $soLines] = app(OrderPoints::class)->spread($data, $soLines);
+
         if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->trade_min_order, 4) < 0) {
             throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
         }
@@ -199,7 +202,7 @@ final class OnlineOrders
             throw ValidationException::withMessages(['phone_code' => __('commerce::cod_check.needed', ['over' => Money::format($shop->cod_otp_over, 2)])]);
         }
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived, $isAdvance, $availableOn) {
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived, $isAdvance, $availableOn, $points, $pointsWorth) {
             // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
             if ($atCheckout) {
                 app(OrderLimits::class)->perBuyer($shop, (int) $data['customer_id'], $lines);
@@ -221,6 +224,9 @@ final class OnlineOrders
             $order = $this->limitSkipped($payMode)
                 ? SalesOrderService::paidAhead(fn () => $this->orders->confirm($order))
                 : $this->orders->confirm($order);
+
+            // ⭐ গ্যাপ ৭১ — পয়েন্ট খাতা থেকে কাটা, একই লেনদেনে (ব্যালান্স না কুলোলে পুরো অর্ডার ফেরে)
+            app(OrderPoints::class)->spend((int) $data['customer_id'], $points, $pointsWorth, $order);
 
             // ⭐ গ্যাপ ৭০ — চেকআউটের কুপন, একই লেনদেনে: না খাটলে অর্ডারই ফেরে
             $couponCode = filled($data['coupon'] ?? null) ? mb_strtoupper(trim((string) $data['coupon'])) : null;
@@ -253,6 +259,8 @@ final class OnlineOrders
                 'delivery_waived' => $waived,
                 'coupon_code' => $couponCode,
                 'coupon_discount' => $couponOff,
+                'points_used' => $points,
+                'points_discount' => $pointsWorth,
                 'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,
@@ -351,6 +359,8 @@ final class OnlineOrders
 
             // ⓘ বিক্রয় আদেশ বাতিল — ধরা মাল ছাড়ে, নিজের নিয়মে (চালান হয়ে গেলে আটকায়)
             $this->orders->cancel($fresh->salesOrder()->firstOrFail(), $reason);
+            // ⭐ গ্যাপ ৭০/৭১ — চেকআউটের কুপন আর খরচ করা পয়েন্ট ফেরত (অফারের ইঞ্জিনের নিজের উল্টানো, একই লেনদেনে)
+            app(\App\Core\Contracts\SalesOffers::class)->reverseAll('sales_order', (int) $fresh->sales_order_id);
 
             $fresh->update(['status' => OnlineOrderStatus::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
 

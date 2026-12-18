@@ -254,6 +254,14 @@
                     @endif
                     {{-- ⭐ গ্যাপ ৭০ — কুপন (খাটে অর্ডার বসার সময়; না খাটলে কারণসহ ফেরে) --}}
                     <x-ui.field name="coupon" maxlength="40" autocomplete="off" spellcheck="false" data-coupon-field :label="__('commerce::coupon.field')" :value="old('coupon')" />
+                    {{-- ⭐ গ্যাপ ৭১ — পয়েন্ট খরচ: কেবল লগইন করা ক্রেতা, ব্যালান্স থাকলে --}}
+                    @if ($buyer !== null && app(\App\Core\Contracts\SalesOffers::class)->enabled())
+                        @php($myPoints = app(\App\Core\Contracts\SalesOffers::class)->pointsOf((int) $buyer->id))
+                        @if (bccomp((string) $myPoints['points'], '0', 4) > 0)
+                            <x-ui.field name="points" type="number" min="0" step="1" inputmode="numeric" data-points-field :label="__('commerce::points.field')" :value="old('points')"
+                                        :hint="__('commerce::points.hint', ['points' => \App\Core\Support\Money::format((string) $myPoints['points'], 0), 'worth' => \App\Core\Support\Money::format((string) $myPoints['worth'], 2)])" />
+                        @endif
+                    @endif
                 </div>
                 <fieldset class="space-y-1">
                     <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>
