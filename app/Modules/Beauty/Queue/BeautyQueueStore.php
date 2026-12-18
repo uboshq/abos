@@ -69,7 +69,7 @@ final class BeautyQueueStore implements QueueStore
 
     public function professionals(int $branchId): array
     {
-        return DB::table('bw_shifts')->where('branch_id', $branchId)->whereDate('date', CarbonImmutable::today()->toDateString())
+        return \App\Modules\Beauty\Models\Shift::query()->where('branch_id', $branchId)->whereDate('date', CarbonImmutable::today()->toDateString())
             ->distinct()->pluck('professional_id')->map(fn ($id) => (int) $id)->all();
     }
 

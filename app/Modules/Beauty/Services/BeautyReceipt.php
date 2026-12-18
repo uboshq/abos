@@ -53,7 +53,7 @@ final class BeautyReceipt
 
         $booking = $this->bookingOf((int) $invoice->id);
         $branchId = (int) $invoice->branch_id;
-        $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        $tz = (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
         $customerId = $invoice->customer_id !== null ? (int) $invoice->customer_id : null;
 
         return [

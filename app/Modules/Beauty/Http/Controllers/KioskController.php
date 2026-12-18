@@ -86,7 +86,7 @@ final class KioskController extends Controller
         $at = null;
         if ($made['booking_id'] !== null) {
             $raw = Appointment::query()->withoutGlobalScopes()->whereKey($made['booking_id'])->value('starts_at');
-            $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+            $tz = (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
             $at = $raw === null ? null : CarbonImmutable::parse((string) $raw, 'UTC')->setTimezone($tz)->format('H:i');
         }
         $number = $made['ticket_id'] === null ? null : QueueTicket::query()->withoutGlobalScope('user-branch')->whereKey($made['ticket_id'])->value('number');

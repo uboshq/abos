@@ -42,7 +42,7 @@ class CalendarController extends Controller implements HasMiddleware
     public function __invoke(Request $request): View
     {
         $branchId = (int) CompanyContext::branchId();
-        $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        $tz = (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
         $date = $request->date('date', 'Y-m-d', $tz) ?? now($tz);
         $local = CarbonImmutable::parse($date->format('Y-m-d'), $tz);
         $dayUtc = CarbonImmutable::parse($local->toDateString(), 'UTC');
@@ -55,6 +55,7 @@ class CalendarController extends Controller implements HasMiddleware
             ->join('bw_appointments as a', 'a.id', '=', 'l.appointment_id')
             ->join('bw_services as s', 's.id', '=', 'l.service_id')
             ->leftJoin('customers as c', 'c.id', '=', 'a.customer_id')
+            ->when(\App\Core\Support\CompanyContext::id() !== null, fn ($q) => $q->where('l.company_id', \App\Core\Support\CompanyContext::id()))
             ->where('a.branch_id', $branchId)
             ->where('l.starts_at', '<', $to->toDateTimeString())->where('l.ends_at', '>', $from->toDateTimeString())
             ->whereNotIn('a.state', [BookingFlow::CANCELLED, BookingFlow::RESCHEDULED])
@@ -64,7 +65,7 @@ class CalendarController extends Controller implements HasMiddleware
 
         $pros = Professional::query()->where('active', true)
             ->where(fn ($q) => $q->where('home_branch_id', $branchId)
-                ->orWhereIn('id', DB::table('bw_shifts')->where('branch_id', $branchId)->whereDate('date', $local->toDateString())->select('professional_id'))
+                ->orWhereIn('id', \App\Modules\Beauty\Models\Shift::query()->where('branch_id', $branchId)->whereDate('date', $local->toDateString())->select('professional_id'))
                 ->orWhereIn('id', $lines->pluck('professional_id')->filter()->all()))
             ->orderBy('display_name')->get(['id', 'display_name', 'tier']);
 

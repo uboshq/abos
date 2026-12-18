@@ -59,7 +59,7 @@ final class BeautyProfileCard
             'visits' => (clone $done)->count(),
             'next_visit' => $next,
             'favourite_professional' => $profile?->favourite_professional_id !== null
-                ? DB::table('bw_professionals')->where('id', $profile->favourite_professional_id)->value('display_name') : null,
+                ? \App\Modules\Beauty\Models\Professional::query()->whereKey($profile->favourite_professional_id)->value('display_name') : null,
             'preferences' => $profile?->preferences,
             'prepaid' => $this->prepaidOf($id, $viewer),
             'sensitive' => $this->sensitive($profile, $viewer),
@@ -133,7 +133,7 @@ final class BeautyProfileCard
                 'id' => $f->public_id, 'done_on' => $f->done_on?->toDateString(), 'shades' => $f->shades,
                 'shade_grams' => $f->shade_grams, 'developer_percent' => $f->developer_percent, 'developer_grams' => $f->developer_grams,
                 'processing_minutes' => $f->processing_minutes, 'note' => $f->note,
-                'professional' => $f->professional_id !== null ? DB::table('bw_professionals')->where('id', $f->professional_id)->value('display_name') : null,
+                'professional' => $f->professional_id !== null ? \App\Modules\Beauty\Models\Professional::query()->whereKey($f->professional_id)->value('display_name') : null,
             ])->all();
     }
 
@@ -218,6 +218,7 @@ final class BeautyProfileCard
         $lines = DB::table('bw_appointment_lines as l')
             ->leftJoin('bw_services as s', 's.id', '=', 'l.service_id')
             ->leftJoin('bw_professionals as p', 'p.id', '=', 'l.professional_id')
+            ->when(\App\Core\Support\CompanyContext::id() !== null, fn ($q) => $q->where('l.company_id', \App\Core\Support\CompanyContext::id()))
             ->whereIn('l.appointment_id', $rows->pluck('id'))
             ->get(['l.id', 'l.appointment_id', 'l.after_note', 's.name_en', 's.name_bn', 'p.display_name'])->groupBy('appointment_id');
         $photos = $records ? \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::photos($lines->flatten()->pluck('id')->map(fn ($id) => (int) $id)->all())

@@ -90,11 +90,11 @@ final class BeautyWaitlistStore implements WaitlistStore
 
     public function announce(array $entry, array $slot): bool
     {
-        $phone = $entry['customer_id'] === null ? '' : (string) DB::table('customers')->where('id', $entry['customer_id'])->value('phone');
+        $phone = $entry['customer_id'] === null ? '' : (string) DB::table('customers')->when(\App\Core\Support\CompanyContext::id() !== null, fn ($q) => $q->where('company_id', \App\Core\Support\CompanyContext::id()))->where('id', $entry['customer_id'])->value('phone');
         if ($phone === '') {
             return false;
         }
-        $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $slot['branch_id'])->value('timezone') ?: 'Asia/Dhaka');
+        $tz = (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $slot['branch_id'])->value('timezone') ?: 'Asia/Dhaka');
         $service = Service::query()->find((int) $entry['service_id']);
         $sms = app(SmsOutboxService::class)->queue($phone, __('beauty::foh.waitlist.sms', [
             'service' => (string) ($service?->name_bn ?: $service?->name_en),
