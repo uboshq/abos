@@ -27,4 +27,7 @@ return [
     // gap 258 — customer SMS
     'on_way_sms' => ':company: job :no — technician :tech is on the way to you.',
     'on_way_sms_eta' => ':company: job :no — technician :tech is on the way, about :eta minutes away.',
+    // gap 268
+    'skills_title' => ':n technicians have certificates ending',
+    'skills_body' => ':n have a skill certificate ending within 30 days or just ended — see the skills matrix.',
 ];
