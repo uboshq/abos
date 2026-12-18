@@ -1078,4 +1078,16 @@ return [
     'insight_waiting' => 'No answer yet',
     'insight_rate' => 'Rate',
     'insight_decline_reasons' => 'Why declined',
+    // ⭐ gaps 177–179
+    'insight_estimates' => 'Estimates to jobs',
+    'insight_estimate_count' => 'Estimates',
+    'insight_value_rate' => 'Rate by value',
+    'insight_expired' => 'Expired',
+    'insight_still_valid' => 'Still valid',
+    'insight_brands' => 'Profit by brand',
+    'insight_revenue' => 'Revenue',
+    'insight_costs' => 'Costs',
+    'insight_profit' => 'Profit',
+    'insight_margin' => 'Margin',
+    'insight_heat' => 'When jobs come in',
 ];

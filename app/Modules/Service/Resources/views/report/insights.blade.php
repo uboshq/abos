@@ -158,4 +158,80 @@
             </ul>
         @endif
     </section>
+
+    {{-- ⭐ ফাঁক ১৭৭ — এস্টিমেট থেকে কাজ --}}
+    <section data-boxed data-insight-estimates class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-3 lg:grid-cols-6">
+        <h2 class="font-semibold sm:col-span-3 lg:col-span-6">{{ __('service::field.insight_estimates') }}</h2>
+        <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_estimate_count') }}</div><div class="text-lg font-semibold tabular-nums" data-estimate-count>{{ $estimates['count'] }}</div><div class="text-xs tabular-nums">{{ \App\Core\Support\Money::format($estimates['value']) }}</div></div>
+        <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_became_job') }}</div><div class="text-lg font-semibold tabular-nums" data-estimate-converted>{{ $estimates['converted'] }}</div><div class="text-xs tabular-nums">{{ \App\Core\Support\Money::format($estimates['converted_value']) }}</div></div>
+        <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_rate') }}</div><div class="text-lg font-semibold tabular-nums">{{ $estimates['rate'] === null ? '—' : $estimates['rate'].'%' }}</div></div>
+        <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_value_rate') }}</div><div class="text-lg font-semibold tabular-nums">{{ $estimates['value_rate'] === null ? '—' : $estimates['value_rate'].'%' }}</div></div>
+        <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_expired') }}</div><div class="text-lg font-semibold tabular-nums" data-estimate-expired>{{ $estimates['expired'] }}</div></div>
+        <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_still_valid') }}</div><div class="text-lg font-semibold tabular-nums">{{ $estimates['open'] }}</div></div>
+    </section>
+
+    {{-- ⭐ ফাঁক ১৭৮ — ব্র্যান্ড ধরে লাভ --}}
+    <section data-boxed data-insight-brands class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_brands') }}</h2>
+        @if ($brands->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.brand') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_jobs') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_revenue') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_costs') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_profit') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_margin') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($brands as $r)
+                        <tr class="border-t border-(--color-border)" data-brand-row="{{ $r['name'] }}">
+                            <td>{{ $r['name'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['jobs'] }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['revenue']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcsub($r['revenue'], $r['profit'], 4)) }}</td>
+                            <td class="text-end tabular-nums" data-profit>{{ \App\Core\Support\Money::format($r['profit']) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['margin'] === null ? '—' : $r['margin'].'%' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.insight_total') }}</td>
+                    <td class="text-end tabular-nums">{{ $brands->sum('jobs') }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($brands, 'revenue')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcsub(\App\Modules\Service\Services\ServiceInsights::sum($brands, 'revenue'), \App\Modules\Service\Services\ServiceInsights::sum($brands, 'profit'), 4)) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($brands, 'profit')) }}</td>
+                    <td></td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
+
+    {{-- ⭐ ফাঁক ১৭৯ — কখন কাজ জমা পড়ে: দিন × দুই ঘণ্টা; ঘন রং = বেশি --}}
+    <section data-boxed data-insight-heat class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_heat') }} <span class="text-sm font-normal text-(--color-ink-muted)">· {{ $heat['total'] }}</span></h2>
+        <table class="w-full text-xs">
+            <thead><tr class="text-(--color-ink-muted)">
+                <th class="text-start"></th>
+                @foreach ($heat['bands'] as $h)<th class="text-center tabular-nums">{{ sprintf('%02d', $h) }}</th>@endforeach
+                <th class="text-end">{{ __('service::field.insight_total') }}</th>
+            </tr></thead>
+            <tbody>
+                @foreach ($heat['days'] as $d)
+                    <tr data-heat-day="{{ $d }}">
+                        <td class="pe-2">{{ \Illuminate\Support\Carbon::now()->startOfWeek(\Illuminate\Support\Carbon::SATURDAY)->addDays(($d + 1) % 7)->translatedFormat('l') }}</td>
+                        @foreach ($heat['bands'] as $h)
+                            @php($n = $heat['cells'][$d][$h])
+                            <td @class(['text-center tabular-nums rounded', 'bg-(--color-surface-muted)' => $n === 0,
+                                'bg-(--color-badge-info-bg)' => $n > 0 && $n * 3 <= $heat['max'] * 2, 'bg-(--color-badge-pending-bg) font-semibold' => $n > 0 && $n * 3 > $heat['max'] * 2])
+                                data-heat-cell="{{ $d }}-{{ $h }}">{{ $n ?: '' }}</td>
+                        @endforeach
+                        <td class="text-end tabular-nums">{{ array_sum($heat['cells'][$d]) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
 </x-layouts.app>

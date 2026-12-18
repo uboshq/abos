@@ -162,4 +162,29 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
 
         $this->get(route('service.report.insights'))->assertOk()->assertSee('Loaner 175');
     }
+
+    /** ⭐ ফাঁক ১৭৭, ১৭৯ — এস্টিমেটের রূপান্তর সংখ্যায় আর টাকায়; জমার সময় দিন × দুই ঘণ্টার ঘরে */
+    public function test_estimates_convert_and_intake_lands_in_its_hour(): void
+    {
+        $job = $this->job();
+        $base = app(ServiceInsights::class)->estimates(now()->subDays(10), now());
+        foreach ([['1000', $job->id, now()->addDays(5)], ['3000', null, now()->subDay()], ['500', null, now()->addDays(3)]] as [$total, $jobId, $until]) {
+            \App\Modules\Service\Models\Estimate::query()->create(['branch_id' => CompanyContext::branchId(), 'document_no' => 'EST-T-'.uniqid(),
+                'customer_name' => 'E', 'customer_phone' => '01700000177', 'device_type' => 'phone', 'brand' => 'Test', 'model' => 'E1',
+                'problem' => 'x', 'lines' => [], 'total' => $total, 'valid_until' => $until->toDateString(), 'job_card_id' => $jobId]);
+        }
+        $e = app(ServiceInsights::class)->estimates(now()->subDays(10), now());
+        $this->assertSame($base['count'] + 3, $e['count']);
+        $this->assertSame($base['converted'] + 1, $e['converted']);
+        $this->assertSame(0, bccomp(bcadd($base['value'], '4500', 4), $e['value'], 4));
+        $this->assertSame($base['expired'] + 1, $e['expired']);
+
+        $this->travelTo(now()->next(\Illuminate\Support\Carbon::MONDAY)->setTime(10, 30));
+        $before = app(ServiceInsights::class)->intakeHeat(now()->startOfDay(), now()->endOfDay())['cells'][\Illuminate\Support\Carbon::MONDAY][10];
+        $this->job();
+        $heat = app(ServiceInsights::class)->intakeHeat(now()->startOfDay(), now()->endOfDay());
+        $this->assertSame($before + 1, $heat['cells'][\Illuminate\Support\Carbon::MONDAY][10], '⛔ সোমবার ১০:৩০-এর কাজ ১০–১২-এর ঘরে নেই।');
+
+        $this->get(route('service.report.insights'))->assertOk();
+    }
 }

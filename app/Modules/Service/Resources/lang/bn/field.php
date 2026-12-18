@@ -1078,4 +1078,16 @@ return [
     'insight_waiting' => 'সাড়া বাকি',
     'insight_rate' => 'হার',
     'insight_decline_reasons' => 'ফেরানোর কারণ',
+    // ⭐ ফাঁক ১৭৭–১৭৯
+    'insight_estimates' => 'এস্টিমেট থেকে কাজ',
+    'insight_estimate_count' => 'এস্টিমেট',
+    'insight_value_rate' => 'টাকায় হার',
+    'insight_expired' => 'মেয়াদ পেরিয়েছে',
+    'insight_still_valid' => 'এখনো মেয়াদে',
+    'insight_brands' => 'ব্র্যান্ড ধরে লাভ',
+    'insight_revenue' => 'আয়',
+    'insight_costs' => 'খরচ',
+    'insight_profit' => 'লাভ',
+    'insight_margin' => 'লাভের হার',
+    'insight_heat' => 'কখন কাজ জমা পড়ে',
 ];

@@ -7,6 +7,7 @@ namespace App\Modules\Service\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Services\ServiceInsights;
+use App\Modules\Service\Services\ServiceReports;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -25,7 +26,7 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
         return [new Middleware('can:service.report.view')];
     }
 
-    public function __invoke(Request $request, ServiceInsights $insights): View
+    public function __invoke(Request $request, ServiceInsights $insights, ServiceReports $reports): View
     {
         $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
         $to = $request->filled('to') ? Carbon::parse((string) $request->query('to'))->endOfDay() : now()->endOfDay();
@@ -39,6 +40,9 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
             'customers' => $insights->customers($from, $to), // ⭐ ফাঁক ১৭৪
             'loaners' => $insights->loaners($from, $to), // ⭐ ফাঁক ১৭৫
             'bookings' => $insights->bookings($from, $to), // ⭐ ফাঁক ১৭৬
+            'estimates' => $insights->estimates($from, $to), // ⭐ ফাঁক ১৭৭
+            'brands' => $reports->profit($from, $to)['brands'], // ⭐ ফাঁক ১৭৮
+            'heat' => $insights->intakeHeat($from, $to), // ⭐ ফাঁক ১৭৯
         ]);
     }
 }

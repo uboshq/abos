@@ -7,6 +7,7 @@ namespace App\Modules\Service\Services;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\ViewedBranch;
 use App\Modules\Service\Models\Booking;
+use App\Modules\Service\Models\Estimate;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobSublet;
 use App\Modules\Service\Models\Loaner;
@@ -143,6 +144,60 @@ final class ServiceInsights
                 ->map(fn (Collection $g) => ['reason' => trim((string) $g->first()->decline_reason) ?: '—', 'count' => $g->count()])
                 ->sortByDesc('count')->take(10)->values(),
         ];
+    }
+
+    /**
+     * ⭐ ফাঁক ১৭৭ — এস্টিমেট থেকে কাজ (Shopmonkey/RepairShopr-এর "estimate conversion"): সময়কালে লেখা এস্টিমেট — কয়টা আর কত টাকার,
+     *   কয়টা জব হলো আর কত টাকার, মেয়াদ পেরিয়ে পড়ে আছে কয়টা, এখনো মেয়াদে কয়টা; সংখ্যায় আর টাকায় রূপান্তরের হার।
+     *
+     * @return array{count: int, value: string, converted: int, converted_value: string, expired: int, open: int, rate: ?float, value_rate: mixed}
+     */
+    public function estimates(Carbon $from, Carbon $to): array
+    {
+        $rows = ViewedBranch::narrow(Estimate::query(), 'svc_estimates.branch_id')->whereBetween('created_at', [$from, $to])
+            ->get(['id', 'total', 'valid_until', 'job_card_id']);
+        $value = fn (Collection $g) => (string) $g->reduce(fn (string $s, Estimate $e) => bcadd($s, (string) ($e->total ?? '0'), 4), '0');
+        $done = $rows->whereNotNull('job_card_id');
+        $left = $rows->whereNull('job_card_id');
+        $today = Carbon::today()->toDateString();
+        $all = $value($rows);
+        $won = $value($done);
+
+        return [
+            'count' => $rows->count(), 'value' => $all,
+            'converted' => $done->count(), 'converted_value' => $won,
+            'expired' => $left->filter(fn (Estimate $e) => $e->valid_until !== null && $e->valid_until->toDateString() < $today)->count(),
+            'open' => $left->filter(fn (Estimate $e) => $e->valid_until === null || $e->valid_until->toDateString() >= $today)->count(),
+            'rate' => $rows->isEmpty() ? null : round($done->count() * 100 / $rows->count(), 1),
+            'value_rate' => bccomp($all, '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($won, '100', 6), $all, 4), 1) : null,
+        ];
+    }
+
+    /**
+     * ⭐ ফাঁক ১৭৯ — কখন কাজ জমা পড়ে (ServiceTitan-এর "call volume by hour"): সপ্তাহের দিন (শনিবার আগে) × দুই ঘণ্টার ঘর,
+     *   সময়কালে জমা পড়া জব — কোন সময়ে কাউন্টারে বেশি লোক লাগে।
+     *
+     * @return array{days: list<int>, bands: list<int>, cells: array<int, array<int, int>>, max: int, total: int}
+     */
+    public function intakeHeat(Carbon $from, Carbon $to): array
+    {
+        $days = [Carbon::SATURDAY, Carbon::SUNDAY, Carbon::MONDAY, Carbon::TUESDAY, Carbon::WEDNESDAY, Carbon::THURSDAY, Carbon::FRIDAY];
+        $bands = range(0, 22, 2);
+        $cells = [];
+        foreach ($days as $d) {
+            $cells[$d] = array_fill_keys($bands, 0);
+        }
+        $times = $this->jobs()->whereBetween('received_at', [$from, $to])->pluck('received_at');
+        foreach ($times as $t) {
+            $at = Carbon::parse($t);
+            $cells[$at->dayOfWeek][intdiv($at->hour, 2) * 2]++;
+        }
+        $max = 0;
+        foreach ($cells as $row) {
+            $max = max($max, ...array_values($row));
+        }
+
+        return ['days' => $days, 'bands' => $bands, 'cells' => $cells, 'max' => $max, 'total' => $times->count()];
     }
 
     /** @param Collection<int, array<string, mixed>> $rows */

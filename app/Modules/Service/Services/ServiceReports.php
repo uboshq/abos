@@ -260,6 +260,7 @@ final class ServiceReports
                 $profit = bcsub(bcsub(bcsub(bcsub($revenue, $parts, 4), $labour, 4), $incentive, 4), $sublet, 4);
 
                 return ['id' => (int) $j->id, 'no' => (string) $j->document_no, 'device' => $j->deviceName(), 'type' => (string) $j->device_type,
+                    'brand' => trim((string) $j->brand) === '' ? '—' : mb_convert_case(trim((string) $j->brand), MB_CASE_TITLE), // ⭐ ফাঁক ১৭৮
                     'technician' => $j->technician?->name() ?? '—', 'revenue' => $revenue, 'parts' => $parts, 'labour' => $labour,
                     'incentive' => $incentive, 'sublet' => $sublet, 'profit' => $profit];
             })->values();
@@ -279,6 +280,8 @@ final class ServiceReports
             'jobs' => $rows->sort(fn ($a, $b) => bccomp((string) $a['profit'], (string) $b['profit'], 4))->take(50)->values(),
             'technicians' => $rows->groupBy('technician')->map(fn (Collection $g, string $n) => $sum($n, $g))->sort(fn ($a, $b) => bccomp((string) $b['profit'], (string) $a['profit'], 4))->values(),
             'types' => $rows->groupBy('type')->map(fn (Collection $g, string $t) => $sum(__('service::field.device_type_is.'.$t), $g))->sort(fn ($a, $b) => bccomp((string) $b['profit'], (string) $a['profit'], 4))->values(),
+            // ⭐ ফাঁক ১৭৮ — ব্র্যান্ড ধরে লাভ (বড়-ছোট হাতের অক্ষর এক)
+            'brands' => $rows->groupBy('brand')->map(fn (Collection $g, string $b) => $sum($b, $g))->sort(fn ($a, $b) => bccomp((string) $b['profit'], (string) $a['profit'], 4))->values(),
         ];
     }
 
