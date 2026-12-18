@@ -41,12 +41,16 @@ final class CommissionEngine
             if ($terms === null || $terms['model'] === 'chair_rental') {
                 continue;
             }
-            $base = $this->pct($sale->base(), (string) $share);
+            // ⓘ মালের খরচ (চালু থাকলে) ভাগের আগে কাটে, তারপর কর্মীর ভাগ
+            $base = $this->pct($this->netOfMaterial($sale, $terms['rules']), (string) $share);
+            $rule = $this->rule($terms['rules'], $sale);
             if ($terms['model'] === 'freelance') {
-                $amount = $this->pct($base, (string) ($terms['freelance_percent'] ?? '0'));
+                // ⓘ ফ্রিল্যান্স: পরিকল্পনার/নিজের/সেবার নিয়ম থাকলে সেটা, নইলে নিজের শতাংশ
+                $amount = $rule !== null ? $this->ruleAmount($rule, $sale, $base, (string) $share)
+                    : $this->pct($base, (string) ($terms['freelance_percent'] ?? '0'));
                 $source = 'freelance';
             } else {
-                $amount = $this->ruleAmount($terms['rules'], $sale, $base, (string) $share);
+                $amount = $rule !== null ? $this->ruleAmount($rule, $sale, $base, (string) $share) : '0.0000';
                 $source = $sale->kind;
             }
             if ($this->store->addLine(['branch_id' => $sale->branchId, 'professional_id' => (int) $professionalId, 'source' => $source,
@@ -132,11 +136,18 @@ final class CommissionEngine
 
                 continue;
             }
-            if ($terms['model'] !== 'staff') {
+            if (! in_array($terms['model'], ['staff', 'freelance'], true)) {
                 continue;
             }
             $rules = $terms['rules'];
-            $service = $this->store->sums($pro, $period, 'service');
+            // ⓘ ফ্রিল্যান্সারের ধাপ/লক্ষ্য/আবার-বুকিংও তাঁর নিজের উৎসে — বেতনে নয়, নিষ্পত্তিতে যায়
+            $freelance = $terms['model'] === 'freelance';
+            $service = $this->store->sums($pro, $period, $freelance ? 'freelance' : 'service');
+            if ($freelance) {
+                $add = fn (string $source, string $base, string $amount, ?string $note = null): bool => bccomp($amount, '0', self::SCALE) !== 0
+                    && $this->store->addLine(['branch_id' => null, 'professional_id' => $pro, 'source' => 'freelance', 'source_ref' => $source.':'.$period,
+                        'base' => '0', 'amount' => $amount, 'period' => $period, 'note' => $note ?? $source]); // ⓘ ভিত্তি ০ — বিক্রির ভিত্তির যোগে দুবার নয়
+            }
             // ধাপের হার: মাসের সেবার ভিত্তিতে প্রান্তিক হিসাব − যা আগেই সারিতে বসেছে
             if (is_array($rules['tiers'] ?? null) && $rules['tiers'] !== []) {
                 $made += (int) $add('tier', $service['base'], bcsub($this->tiered($service['base'], $rules['tiers']), $service['amount'], self::SCALE));
@@ -151,7 +162,56 @@ final class CommissionEngine
             }
         }
 
+        // ⓘ ফ্রিল্যান্সের পাওনা খাতায়: ডেবিট ফি / ক্রেডিট প্রাপ্য (আবার ডাকলে কেবল নতুন সারি)
+        $this->accrueFreelance($period);
+
         return $made;
+    }
+
+    /** মাসের ফ্রিল্যান্স সারি খাতায় তোলা (এখনো না তোলা সারির যোগ; ফেরতে ঋণাত্মক হলে উল্টো দাখিলা)। @return string যোগ */
+    public function accrueFreelance(string $period): string
+    {
+        self::month($period);
+
+        return DB::transaction(function () use ($period): string {
+            ['ids' => $ids, 'total' => $total] = $this->store->unaccruedFreelance($period);
+            if ($ids !== []) {
+                $this->store->postAccrual($period, $total, $ids);
+            }
+
+            return $total;
+        });
+    }
+
+    /**
+     * ফ্রিল্যান্সারের নিষ্পত্তি — কর্মচারী নন, তাই বেতনে নয়: নিষ্পত্তির পালা (প্রতি কাজে / দিন / সপ্তাহ / মাস) পর্যন্ত জমা পাওনা,
+     *   উৎসে কর কেটে টাকা দেওয়ার ভাউচার। ফেরতের ঋণাত্মক সারি পরের নিষ্পত্তিতে কাটে।
+     *
+     * @return array{gross: string, wht: string, net: string, ref: string, lines: int}
+     */
+    public function settleFreelance(int $professionalId, CarbonImmutable $asOf, int $moneyAccountId, ?int $by): array
+    {
+        $terms = $this->store->terms($professionalId);
+        if ($terms === null || $terms['model'] !== 'freelance') {
+            throw new CommissionRefused('not_freelance');
+        }
+        $upTo = match ($this->store->freelanceCadence()) {
+            'weekly' => $asOf->startOfWeek()->subSecond(),
+            'monthly' => $asOf->startOfMonth()->subSecond(),
+            default => $asOf->endOfDay(), // per_job, daily — আজ পর্যন্ত সব
+        };
+
+        return DB::transaction(function () use ($professionalId, $upTo, $moneyAccountId, $by): array {
+            ['ids' => $ids, 'gross' => $gross] = $this->store->lockFreelanceDue($professionalId, $upTo);
+            if ($ids === [] || bccomp($gross, '0', self::SCALE) <= 0) {
+                throw new CommissionRefused('nothing_due');
+            }
+            $wht = $this->pct($gross, $this->store->freelanceWhtPercent());
+            $net = bcsub($gross, $wht, self::SCALE);
+            $ref = $this->store->payout($professionalId, $gross, $wht, $net, $moneyAccountId, $ids, $by);
+
+            return ['gross' => $gross, 'wht' => $wht, 'net' => $net, 'ref' => $ref, 'lines' => count($ids)];
+        });
     }
 
     /** মাসের খোলা সারি অনুমোদন (একজনের বা সবার)। @return int কয়টা */
@@ -209,14 +269,43 @@ final class CommissionEngine
         }
     }
 
-    /** নিয়মের টাকা: সেবা ধরে আলাদা নিয়ম আগে, নইলে সেবা/পণ্যের সাধারণ নিয়ম; fixed হলে ভাগ ধরে। */
-    private function ruleAmount(array $rules, SaleFacts $sale, string $base, string $share): string
+    /**
+     * কোন নিয়ম — সবচেয়ে নির্দিষ্টটা জেতে: সেবা ধরে (per_service) > সেবা/পণ্যের সাধারণ নিয়ম। কর্মীর নিজের নিয়ম পরিকল্পনার ওপরে
+     *   বসানো থাকে আগেই ([[Contracts\CommissionStore::terms()]] মিলিয়ে দেয়)। নিয়ম না থাকলে null।
+     */
+    private function rule(array $rules, SaleFacts $sale): ?array
     {
-        $rule = $sale->kind === 'service' && $sale->itemId !== null && is_array($rules['per_service'][$sale->itemId] ?? null)
-            ? $rules['per_service'][$sale->itemId] : (array) ($rules[$sale->kind] ?? []);
+        if ($sale->itemId !== null && is_array($rules['per_service'][$sale->itemId] ?? null)) {
+            return $rules['per_service'][$sale->itemId];
+        }
+
+        return is_array($rules[$sale->kind] ?? null) && is_numeric($rules[$sale->kind]['value'] ?? null) ? $rules[$sale->kind] : null;
+    }
+
+    /** নিয়মের টাকা: শতাংশ ভিত্তির ওপর; নির্দিষ্ট হলে প্রতি কাজে × কয়টা কাজ × ভাগ। */
+    private function ruleAmount(array $rule, SaleFacts $sale, string $base, string $share): string
+    {
         $value = is_numeric($rule['value'] ?? null) ? (string) $rule['value'] : '0';
 
-        return ($rule['type'] ?? 'percent') === 'fixed' ? $this->pct($value, $share) : $this->pct($base, $value);
+        return ($rule['type'] ?? 'percent') === 'fixed' ? $this->pct($this->mul($value, $sale->quantity), $share) : $this->pct($base, $value);
+    }
+
+    /**
+     * ভিত্তি থেকে মালের খরচ (পরিকল্পনায় material.on): recipe = বিলের দেওয়া রেসিপির খরচ, fixed = প্রতি কাজে নির্দিষ্ট × কয়টা কাজ।
+     *   সেবা ছাড়া (পণ্য বিক্রি) কাটে না; শূন্যের নিচে নয়।
+     */
+    private function netOfMaterial(SaleFacts $sale, array $rules): string
+    {
+        $m = (array) ($rules['material'] ?? []);
+        if ($sale->kind !== 'service' || empty($m['on'])) {
+            return $sale->base();
+        }
+        $cost = ($m['mode'] ?? 'recipe') === 'fixed'
+            ? $this->mul(is_numeric($m['value'] ?? null) ? (string) $m['value'] : '0', $sale->quantity)
+            : (is_numeric($sale->materialCost) ? $sale->materialCost : '0');
+        $left = bcsub($sale->base(), $cost, self::SCALE);
+
+        return bccomp($left, '0', self::SCALE) < 0 ? '0.0000' : $left;
     }
 
     /** @param list<array{from?: mixed, percent?: mixed}> $tiers */

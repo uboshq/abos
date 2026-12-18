@@ -6,6 +6,11 @@ namespace App\Modules\Beauty\Commission;
 
 use App\Core\Engines\Commission\Contracts\CommissionStore;
 use App\Core\Engines\Schedule\ScheduleEngine;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\Commission\CommissionLine;
 use App\Modules\Beauty\Models\Commission\PayTerm;
 use App\Modules\Beauty\Models\Professional;
@@ -20,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class BeautyCommissionStore implements CommissionStore
 {
-    public function __construct(private readonly ScheduleEngine $schedule) {}
+    public function __construct(private readonly ScheduleEngine $schedule, private readonly SettingsService $settings) {}
 
     public function terms(int $professionalId): ?array
     {
@@ -31,7 +36,16 @@ final class BeautyCommissionStore implements CommissionStore
         }
         $t = PayTerm::query()->with('plan')->where('professional_id', $professionalId)->first();
 
-        return ['model' => (string) $engagement, 'rules' => $t?->plan !== null && $t->plan->active ? (array) $t->plan->rules : [],
+        // ⓘ সবচেয়ে নির্দিষ্টটা জেতে: কর্মীর নিজের নিয়ম পরিকল্পনার ওপরে, সেবা ধরে নিয়ম চাবি ধরে মেলে
+        $plan = $t?->plan !== null && $t->plan->active ? (array) $t->plan->rules : [];
+        $own = (array) ($t?->rules ?? []);
+        $rules = array_replace($plan, array_diff_key($own, ['per_service' => 1]));
+        $perService = (array) ($own['per_service'] ?? []) + (array) ($plan['per_service'] ?? []);
+        if ($perService !== []) {
+            $rules['per_service'] = $perService;
+        }
+
+        return ['model' => (string) $engagement, 'rules' => $rules,
             'rent_amount' => $t?->rent_amount !== null ? (string) $t->rent_amount : null,
             'freelance_percent' => $t?->freelance_percent !== null ? (string) $t->freelance_percent : null];
     }
@@ -171,5 +185,95 @@ final class BeautyCommissionStore implements CommissionStore
     {
         CommissionLine::query()->where('payroll_ref', $payrollRef)->update(['state' => 'approved', 'payroll_ref' => null]);
         Tip::acrossBranches()->where('paid_ref', $payrollRef)->update(['paid_ref' => null]);
+    }
+
+    public function freelanceCadence(): string
+    {
+        $c = (string) $this->settings->get('beauty.freelance_settle', 'monthly');
+
+        return in_array($c, ['per_job', 'daily', 'weekly', 'monthly'], true) ? $c : 'monthly';
+    }
+
+    public function freelanceWhtPercent(): string
+    {
+        $p = (string) $this->settings->get('beauty.freelance_wht_percent', '0');
+
+        return is_numeric($p) && bccomp($p, '0', 4) >= 0 && bccomp($p, '100', 4) <= 0 ? $p : '0';
+    }
+
+    public function lockFreelanceDue(int $professionalId, CarbonImmutable $upTo): array
+    {
+        $lines = CommissionLine::query()->lockForUpdate()->where('professional_id', $professionalId)->where('source', 'freelance')
+            ->whereNull('payroll_ref')->where('created_at', '<=', $upTo)->get(['id', 'amount']);
+
+        return ['ids' => $lines->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+            'gross' => $lines->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0')];
+    }
+
+    public function payout(int $professionalId, string $gross, string $wht, string $net, int $moneyAccountId, array $ids, ?int $by): string
+    {
+        $vouchers = app(VoucherService::class);
+        if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['money_account_id' => __('beauty::commission.v.money_account')]);
+        }
+        $name = (string) Professional::query()->whereKey($professionalId)->value('display_name');
+        $narration = __('beauty::commission.payout_narration', ['name' => $name]);
+        $payable = (int) StandardChart::accountFor(StandardChart::FREELANCE_PAYABLE)->id;
+        // ⓘ মাস বন্ধের আগে নিষ্পত্তি (প্রতি কাজে / দিন / সপ্তাহ) — না তোলা সারি আগে খাতায়, যাতে ২১৫৯ ডেবিটে না নামে
+        $unaccrued = CommissionLine::query()->whereKey($ids)->whereNull('accrual_ref')->get(['id', 'amount']);
+        if ($unaccrued->isNotEmpty()) {
+            $this->accrue($unaccrued->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0'),
+                $unaccrued->pluck('id')->map(fn ($id): int => (int) $id)->all(), CarbonImmutable::today()->toDateString(), $narration);
+        }
+        // ⓘ ডেবিট ২১৫৯ ফ্রিল্যান্সারের প্রাপ্য (মোট) / ক্রেডিট টাকার খাত (নিট) আর ২১২১ উৎসে কর
+        $lines = [['account_id' => $payable, 'debit' => $gross, 'credit' => '0', 'narration' => $narration],
+            ['account_id' => $moneyAccountId, 'debit' => '0', 'credit' => $net, 'narration' => $narration]];
+        if (bccomp($wht, '0', 4) > 0) {
+            $lines[] = ['account_id' => (int) StandardChart::accountFor(StandardChart::TAX_DEDUCTED_AT_SOURCE)->id, 'debit' => '0', 'credit' => $wht, 'narration' => $narration];
+        }
+        $voucher = $vouchers->post($vouchers->create(['type' => Voucher::PAYMENT, 'trx_date' => CarbonImmutable::now()->toDateString(),
+            'branch_id' => CompanyContext::branchId(), 'narration' => $narration], $lines));
+        $ref = 'payout:'.$voucher->id;
+        CommissionLine::query()->whereKey($ids)->whereNull('payroll_ref')->update(['state' => 'paid', 'payroll_ref' => $ref, 'approved_by' => $by, 'approved_at' => now()]);
+
+        return $ref;
+    }
+
+    public function unaccruedFreelance(string $period): array
+    {
+        $lines = CommissionLine::query()->lockForUpdate()->where('period', $period)->where('source', 'freelance')->whereNull('accrual_ref')->get(['id', 'amount']);
+
+        return ['ids' => $lines->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+            'total' => $lines->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0')];
+    }
+
+    public function postAccrual(string $period, string $total, array $ids): void
+    {
+        [, $last] = \App\Core\Engines\Commission\CommissionEngine::month($period);
+        $this->accrue($total, $ids, min($last->toDateString(), CarbonImmutable::today()->toDateString()), __('beauty::commission.accrual_narration', ['period' => $period]));
+    }
+
+    /**
+     * ডেবিট ৫২২৯ ফি / ক্রেডিট ২১৫৯ প্রাপ্য (ঋণাত্মক হলে উল্টো) আর সারিতে সূত্র।
+     *
+     * @param  list<int>  $ids
+     */
+    private function accrue(string $total, array $ids, string $date, string $narration): void
+    {
+        $ref = 'none';
+        if (bccomp($total, '0', 4) !== 0) {
+            $vouchers = app(VoucherService::class);
+            $fees = (int) StandardChart::accountFor(StandardChart::FREELANCE_FEES)->id;
+            $payable = (int) StandardChart::accountFor(StandardChart::FREELANCE_PAYABLE)->id;
+            $amount = ltrim($total, '-');
+            $negative = bccomp($total, '0', 4) < 0; // ⓘ ফেরত বেশি — উল্টো দাখিলা
+            $voucher = $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => $date,
+                'branch_id' => CompanyContext::branchId(), 'narration' => $narration], [
+                    ['account_id' => $negative ? $payable : $fees, 'debit' => $amount, 'credit' => '0', 'narration' => $narration],
+                    ['account_id' => $negative ? $fees : $payable, 'debit' => '0', 'credit' => $amount, 'narration' => $narration],
+                ]));
+            $ref = 'journal:'.$voucher->id;
+        }
+        CommissionLine::query()->whereKey($ids)->whereNull('accrual_ref')->update(['accrual_ref' => $ref]);
     }
 }

@@ -19,11 +19,11 @@ class PayTerm extends Model
 
     protected $table = 'bw_pay_terms';
 
-    protected $fillable = ['company_id', 'professional_id', 'plan_id', 'rent_amount', 'freelance_percent'];
+    protected $fillable = ['company_id', 'professional_id', 'plan_id', 'rent_amount', 'freelance_percent', 'rules'];
 
     protected function casts(): array
     {
-        return ['rent_amount' => 'decimal:4', 'freelance_percent' => 'decimal:4'];
+        return ['rent_amount' => 'decimal:4', 'freelance_percent' => 'decimal:4', 'rules' => 'array'];
     }
 
     public function plan(): BelongsTo

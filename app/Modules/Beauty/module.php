@@ -107,6 +107,12 @@ return [
     /*
      * ⭐ Core ইঞ্জিনের দরজা — ইঞ্জিন এক জায়গায় (Core), টেবিল এখানে (মালিক, ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি")।
      */
+    // ⭐ Service Mgt — বিল পাকা হলে কমিশন, ফেরতে উল্টো ([[BeautyCommissionFeed]])
+    'listeners' => [
+        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
+        \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class],
+    ],
+
     'bindings' => [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
@@ -145,6 +151,9 @@ return [
         ['key' => 'beauty.franchise.bida_cap_percent', 'label' => 'beauty::settings.franchise_bida_cap_percent', 'type' => 'string', 'default' => '6', 'group' => 'beauty'],
         ['key' => 'beauty.franchise.redemption_percent', 'label' => 'beauty::settings.franchise_redemption_percent', 'type' => 'string', 'default' => '100', 'group' => 'beauty'],
         ['key' => 'beauty.franchise.fixed_price', 'label' => 'beauty::settings.franchise_fixed_price', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        // ⭐ Service Mgt — ফ্রিল্যান্সারের নিষ্পত্তি (মালিক, ১৯ ডিসেম্বর: "কাজের অনুপাতে প্রতিটা কাজের সাথে টাকা"; দিন শেষে নগদে)
+        ['key' => 'beauty.freelance_settle', 'label' => 'beauty::settings.freelance_settle', 'type' => 'select', 'options' => ['per_job', 'daily', 'weekly', 'monthly'], 'option_label' => 'beauty::settings.settle.', 'default' => 'monthly', 'group' => 'beauty'],
+        ['key' => 'beauty.freelance_wht_percent', 'label' => 'beauty::settings.freelance_wht_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
     'duplicates' => [

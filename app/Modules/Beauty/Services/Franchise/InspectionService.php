@@ -42,7 +42,7 @@ final class InspectionService
         $total = '0';
         $yes = '0';
         foreach ($items as $i => $item) {
-            $w = is_array($item) && is_numeric($item['weight'] ?? null) && (float) $item['weight'] > 0 ? (string) $item['weight'] : '1';
+            $w = is_array($item) && is_numeric($item['weight'] ?? null) && bccomp((string) $item['weight'], '0', 4) > 0 ? (string) $item['weight'] : '1';
             $total = bcadd($total, $w, 4);
             if ($answers[$i] ?? false) {
                 $yes = bcadd($yes, $w, 4);

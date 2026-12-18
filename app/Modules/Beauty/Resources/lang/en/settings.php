@@ -19,4 +19,12 @@ return [
     'franchise_bida_cap_percent' => 'Franchise: BIDA remittance cap (%)',
     'franchise_redemption_percent' => 'Franchise: cross-redemption settlement (% of value)',
     'franchise_fixed_price' => 'Franchise: franchisor fixes prices (legal risk — off by default)',
+    'freelance_settle' => 'Freelancer: when to settle',
+    'freelance_wht_percent' => 'Freelancer: tax withheld at source %',
+    'settle' => [
+        'per_job' => 'Every job',
+        'daily' => 'End of each day',
+        'weekly' => 'Weekly (up to last week)',
+        'monthly' => 'Monthly (up to last month)',
+    ],
 ];

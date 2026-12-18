@@ -145,7 +145,7 @@
             <tbody>
                 @forelse ($inspections as $i)
                     <tr class="border-t border-(--color-border)"><td>{{ $i->inspected_at->format('d/m/Y') }}</td><td>{{ $i->branch?->name_bn ?: $i->branch?->name_en }}</td><td>{{ $i->checklist?->name }}</td>
-                        <td class="text-end"><x-ui.badge :tone="(float) $i->score >= 80 ? 'success' : ((float) $i->score >= 60 ? 'pending' : 'danger')">{{ $i->score }}</x-ui.badge></td></tr>
+                        <td class="text-end"><x-ui.badge :tone="bccomp((string) $i->score, '80', 2) >= 0 ? 'success' : (bccomp((string) $i->score, '60', 2) >= 0 ? 'pending' : 'danger')">{{ $i->score }}</x-ui.badge></td></tr>
                 @empty
                     <tr><td class="text-(--color-ink-muted)">{{ __('beauty::franchise.empty') }}</td></tr>
                 @endforelse
