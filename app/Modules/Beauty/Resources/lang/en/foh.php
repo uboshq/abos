@@ -160,4 +160,11 @@ return [
         'commission' => 'My commission',
         'pool_tips' => 'My share of the tip pool',
     ],
+    'pay_link' => [
+        'title' => 'Pay link by SMS',
+        'purpose' => 'For',
+        'amount' => 'Amount',
+        'amount_hint' => 'Leave empty for what is still owed',
+        'send' => 'Send pay link',
+    ],
 ];

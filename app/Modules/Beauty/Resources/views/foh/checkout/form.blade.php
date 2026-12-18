@@ -75,4 +75,17 @@
         </div>
         @error('state') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
     </form>
+
+    @if ($booking)
+        {{-- ⓘ বিল কাউন্টারে না নিয়ে গ্রাহক ফোনে দিতে চাইলে — আলাদা ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
+        <section data-boxed data-checkout-pay-link class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('beauty::foh.pay_link.title') }}</h2>
+            @error('amount') <p class="mb-2 text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
+            @if (session('beauty_pay_link'))
+                <p class="mb-2 text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>
+            @endif
+            @include('beauty::foh._pay-link', ['appointment' => $booking, 'purpose' => 'balance'])
+            @if ($booking->customer_id === null) <p class="text-(--color-ink-muted)">{{ __('beauty::pay.refuse.no_phone') }}</p> @endif
+        </section>
+    @endif
 </x-layouts.app>
