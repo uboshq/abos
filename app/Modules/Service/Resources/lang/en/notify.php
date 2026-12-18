@@ -35,4 +35,6 @@ return [
     'day_plan_title' => ':n visits today, the first at :time',
     'equipment_warranty_sms' => ':company: the warranty on your :equipment ends on :date. Call us about a service contract.',
     'visit_remind_sms' => ':company: our technician will visit you tomorrow :date, :time. Call us to change the time.',
+    'tool_calibration_title' => ':n tools are due for calibration', // ⭐ gap 322
+    'tool_calibration_body' => ':n tools need calibration within 30 days, :late already overdue — see the tool list.',
 ];

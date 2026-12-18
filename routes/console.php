@@ -199,6 +199,10 @@ Schedule::command('service:skills-expiring')
     ->weeklyOn(1, '08:20')
     ->onOneServer()
     ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৬৮ — দক্ষতার সনদ শেষ হচ্ছে ([[ServiceSkillsExpiring]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
+Schedule::command('service:tool-calibration')
+    ->weeklyOn(1, '08:25')
+    ->onOneServer()
+    ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ৩২২ — যন্ত্রের ক্যালিব্রেশন বাকি ([[ServiceToolCalibration]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 
 Schedule::command('service:visit-remind')
     ->dailyAt('18:00')
