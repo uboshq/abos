@@ -1366,4 +1366,7 @@ return [
     'kpi_travel' => 'মাঠের যাওয়া-আসা (:visitsটা ভিজিটের :loggedটায় লেখা)',
     'kpi_travel_avg' => 'ভিজিটপ্রতি গড় মিনিট',
     'kpi_travel_total' => 'মোট',
+    // ⭐ ফাঁক ২৪২
+    'kpi_revisit' => 'আবার যেতে হলো: :rate% (:allটা ভিজিটের :nটা)',
+    'kpi_revisit_n' => 'আবার যাওয়া',
 ];

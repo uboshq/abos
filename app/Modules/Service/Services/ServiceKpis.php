@@ -471,4 +471,29 @@ final class ServiceKpis
                 ->sort(fn (array $a, array $b) => bccomp($b['km'], $a['km'], 1))->values(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২৪২ — আবার যেতে হলো কতবার (FSM-এর "revisit rate", প্রথমবারে শেষ না হওয়া): সময়ে শেষ বা ব্যর্থ হওয়া ভিজিটের মধ্যে কয়টার পরে
+     *   আবার যাওয়া ঠিক হলো (ফাঁক ২৩২), হার (bcmath লেখা); টেকনিশিয়ান ধরে, সবচেয়ে বেশি হার আগে। দেখার শাখার ভিজিট।
+     *
+     * @return array{visits: int, revisited: int, rate: ?string, techs: \Illuminate\Support\Collection<int, array{technician: string, visits: int, revisited: int, rate: string}>}
+     */
+    public function revisitRate(Carbon $from, Carbon $to): array
+    {
+        $FV = \App\Modules\Service\Models\FieldVisit::class;
+        $visits = ViewedBranch::narrow($FV::query(), 'svc_field_visits.branch_id')
+            ->whereIn('state', [$FV::DONE, $FV::FAILED])->whereBetween('scheduled_at', [$from, $to])->with('technician')->withCount('revisits')
+            ->get(['id', 'technician_id']);
+        $rate = fn (int $part, int $all): ?string => $all === 0 ? null : bcdiv(bcmul((string) $part, '100', 2), (string) $all, 1);
+        $back = fn ($g): int => $g->filter(fn ($v) => (int) $v->revisits_count > 0)->count();
+
+        return [
+            'visits' => $visits->count(),
+            'revisited' => $back($visits),
+            'rate' => $rate($back($visits), $visits->count()),
+            'techs' => $visits->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
+                'revisited' => $back($g), 'rate' => (string) $rate($back($g), $g->count())])
+                ->sort(fn (array $a, array $b) => bccomp($b['rate'], $a['rate'], 1))->values(),
+        ];
+    }
 }

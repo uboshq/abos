@@ -1348,4 +1348,7 @@ return [
     'kpi_travel' => 'Field travel (logged on :logged of :visits visits)',
     'kpi_travel_avg' => 'Avg minutes per visit',
     'kpi_travel_total' => 'Total',
+    // gap 242
+    'kpi_revisit' => 'Revisit rate: :rate% (:n of :all visits)',
+    'kpi_revisit_n' => 'Revisited',
 ];
