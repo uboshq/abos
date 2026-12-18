@@ -243,6 +243,21 @@
         </section>
     @endif
 
+    {{-- ⭐ ফাঁক ১৯৯ — হাতে দেওয়ার মুহূর্তের ছবি --}}
+    @if (! empty($job->handover_photo_ids))
+        <section data-handover-photos class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('service::field.handover_photos') }}</h2>
+            <div class="flex flex-wrap gap-2">
+                @foreach (\App\Models\Attachment::query()->whereKey($job->handover_photo_ids)->get() as $photo)
+                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener">
+                        <img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.handover_photos') }}" loading="lazy"
+                             class="h-24 w-24 rounded-(--radius-field) border border-(--color-border) object-cover">
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div data-job-photos>
         <x-ui.attachments :document="$job" />
     </div>

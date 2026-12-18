@@ -218,4 +218,7 @@ return [
     'stop_reason_unknown' => 'This reason to stop the clock is not known.', // ⭐ gap 188
     'watchers_full' => 'No more than :max people can watch one job.', // ⭐ gap 189
     'hold_until_bad' => 'The hold-until day is after today, within 90 days — and needs a hold reason.', // ⭐ gap 195
+    'resend_not_ready' => 'Only a ready job\'s message can be sent again.',
+    'resend_no_phone' => 'The customer has no phone number, or SMS is not set up.',
+    'resend_too_soon' => 'It can be sent again :hours hours after the last time.',
 ];

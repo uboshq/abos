@@ -948,6 +948,81 @@ final class JobWorkflow
         $this->storageText($locked);
     }
 
+    /** ⭐ ফাঁক ১৯৮ — "প্রস্তুত" খবর আবার পাঠানোর মাঝে অন্তত এত ঘণ্টা (গ্রাহককে বারবার SMS নয়) */
+    public const READY_RESEND_HOURS = 6;
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৯৮ — গ্রাহক বলেন "SMS পাইনি": কাউন্টার এক চাপে "প্রস্তুত" খবর আবার পাঠায়। কেবল প্রস্তুত কাজে, ফোন থাকলে,
+     *   আর আগের বারের অন্তত [[READY_RESEND_HOURS]] ঘণ্টা পরে। নেওয়ার কোড চালু থাকলে নতুন কোড যায় (পুরোনোটা আর মেলে না)।
+     *   যোগাযোগের খাতায় লেখা থাকে (কে, কখন)।
+     */
+    public function resendReady(JobCard $job): JobCard
+    {
+        return DB::transaction(function () use ($job): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['resend' => __('service::validation.resend_not_ready')]);
+            }
+            if (PartyMessages::phone($locked->customer_phone) === null || ! $this->sms->hasPhone()) {
+                throw ValidationException::withMessages(['resend' => __('service::validation.resend_no_phone')]);
+            }
+            if ($locked->ready_resent_at !== null && $locked->ready_resent_at->gt(Carbon::now()->subHours(self::READY_RESEND_HOURS))) {
+                throw ValidationException::withMessages(['resend' => __('service::validation.resend_too_soon', ['hours' => self::READY_RESEND_HOURS])]);
+            }
+            $this->readyText($locked);
+            $locked->forceFill(['ready_resent_at' => Carbon::now()])->save();
+            \App\Modules\Service\Models\JobContact::query()->create([
+                'job_card_id' => $locked->id, 'channel' => 'sms', 'outcome' => 'informed',
+                'note' => mb_substr((string) __('service::message.ready_resent_note'), 0, 300), 'created_by' => Actor::userId(),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২০০ — দিনের শেষে ভুলে চলা ঘড়ি থামে: সেটিং `service.clock.auto_stop_at` (যেমন 20:00) পেরোলে,
+     *   সেই সময়ের আগে চালু হওয়া সব ঘড়ি (মূল আর সহকারী) থামে, কারণ "দিনের শেষ"। খালি বা ভুল লেখা = বন্ধ।
+     *   ⓘ সময়ের পরে কেউ ইচ্ছে করে চালু করলে সেটা থামে না (রাতের কাজ)। কনসোল থেকে ([[ServiceClockStop]])।
+     */
+    public function autoStopClocks(): int
+    {
+        $at = trim((string) $this->settings->get('service.clock.auto_stop_at', ''));
+        if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $at) !== 1) {
+            return 0;
+        }
+        $cut = Carbon::today()->setTimeFromTimeString($at);
+        if (Carbon::now()->lt($cut)) {
+            return 0;
+        }
+        $ids = JobCard::query()->withoutGlobalScope('user-branch')->whereNotNull('work_started_at')->where('work_started_at', '<', $cut)
+            ->orderBy('id')->limit(500)->pluck('id');
+        $helperJobs = \App\Modules\Service\Models\JobHelper::query()->whereNotNull('work_started_at')->where('work_started_at', '<', $cut)
+            ->pluck('job_card_id');
+        $n = 0;
+        foreach ($ids->merge($helperJobs)->unique()->values() as $id) {
+            DB::transaction(function () use ($id, $cut, &$n): void {
+                $locked = JobCard::acrossBranches()->lockForUpdate()->find($id);
+                if ($locked === null) {
+                    return;
+                }
+                foreach (\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->whereNotNull('work_started_at')
+                    ->where('work_started_at', '<', $cut)->get() as $row) {
+                    $this->stopHelper($locked, $row);
+                    $n++;
+                }
+                if ($locked->work_started_at !== null && $locked->work_started_at->lt($cut)) {
+                    $this->stopLead($locked, 'end_of_day');
+                    $locked->save();
+                    $n++;
+                }
+            });
+        }
+
+        return $n;
+    }
+
     /** ⓘ অন্য শাখায় পাঠানো যায় কেবল দাম বলার আগে — তারপর কোটেশন, ধরা মাল আর গ্রাহকের খাতা এই শাখার */
     public const TRANSFER_STATES = [JobCard::RECEIVED, JobCard::DIAGNOSING];
 

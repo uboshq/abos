@@ -32,7 +32,7 @@ class JobActionController extends Controller implements HasMiddleware
             new Middleware('can:update,job', only: ['ber', 'labels']), // ⭐ ফাঁক ১৫১, ১৫৩
             new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote', 'resendReady']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -237,6 +237,14 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->hold($job, $data['hold_reason'] ?? null, $data['hold_until'] ?? null);
 
         return $this->back($request, $job, __('service::message.hold_saved'));
+    }
+
+    /** ⭐ ফাঁক ১৯৮ — "প্রস্তুত" খবর আবার ([[JobWorkflow::resendReady()]]) */
+    public function resendReady(Request $request, JobCard $job): RedirectResponse
+    {
+        $this->workflow->resendReady($job);
+
+        return $this->back($request, $job, __('service::message.ready_resent'));
     }
 
     /**

@@ -256,4 +256,52 @@ final class TheCounterSeesItsDayTest extends TestCase
         $this->post(route('service.job.move', ['job' => $diag->id]), ['to' => JobCard::IN_REPAIR, 'from' => 'board'])->assertRedirect(route('service.board'));
         $this->assertSame(JobCard::IN_REPAIR, $diag->fresh()->status);
     }
+
+    /** ⭐ ফাঁক ১৯৮ — প্রস্তুত খবর আবার: কেবল প্রস্তুত কাজে, যোগাযোগের খাতায় লেখা, ৬ ঘণ্টার আগে দ্বিতীয়বার নয় */
+    public function test_the_ready_message_can_be_sent_again_but_not_too_often(): void
+    {
+        $open = $this->job(JobCard::IN_REPAIR);
+        $this->post(route('service.job.resend_ready', ['job' => $open->id]))->assertSessionHasErrors('resend');
+
+        $job = $this->job(JobCard::READY, ['outcome' => JobCard::REPAIRED]);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-resend-ready', false);
+        if (! app(\App\Core\Services\SmsOutboxService::class)->hasPhone()) {
+            $this->post(route('service.job.resend_ready', ['job' => $job->id]))->assertSessionHasErrors('resend');
+            $this->assertNull($job->fresh()->ready_resent_at, '⛔ SMS নেই, তবু পাঠানো লেখা হলো।');
+
+            return;
+        }
+        $this->post(route('service.job.resend_ready', ['job' => $job->id]))->assertSessionHasNoErrors();
+        $this->assertNotNull($job->fresh()->ready_resent_at);
+        $this->assertTrue(\App\Modules\Service\Models\JobContact::query()->where('job_card_id', $job->id)->where('channel', 'sms')->exists());
+        $this->post(route('service.job.resend_ready', ['job' => $job->id]))->assertSessionHasErrors('resend');
+        $this->travel(JobWorkflow::READY_RESEND_HOURS + 1)->hours();
+        $this->post(route('service.job.resend_ready', ['job' => $job->id]))->assertSessionHasNoErrors();
+    }
+
+    /** ⭐ ফাঁক ১৯৯ — সেটিং চালু থাকলে ছবি ছাড়া হাতে দেওয়া নয়; ছবি কাজের পাতায় */
+    public function test_a_handover_photo_can_be_required(): void
+    {
+        app(SettingsService::class)->set('service.handover_photo_required', true);
+        $job = $this->job(JobCard::READY, ['outcome' => JobCard::UNREPAIRABLE, 'diagnosis_fee' => '0']);
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['collected_by' => 'Self'])->assertSessionHasErrors('handover_photos');
+        $this->assertNotSame(JobCard::DELIVERED, $job->fresh()->status);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-handover-photos-input', false);
+    }
+
+    /** ⭐ ফাঁক ২০০ — দিনের শেষের সময় পেরোলে ভুলে চলা ঘড়ি থামে, কারণ "দিনের শেষ"; সময় খালি = কিছু থামে না */
+    public function test_a_forgotten_clock_stops_at_the_end_of_the_day(): void
+    {
+        $this->travelTo(now()->setTime(21, 0));
+        $tech = $this->tech($this->owner);
+        $job = $this->job(JobCard::IN_REPAIR, ['technician_id' => $tech->id, 'work_started_at' => now()->setTime(17, 0)]);
+        $this->assertSame(0, app(JobWorkflow::class)->autoStopClocks(), '⛔ সেটিং খালি, তবু থামল।');
+        app(SettingsService::class)->set('service.clock.auto_stop_at', '20:00');
+        $late = $this->job(JobCard::IN_REPAIR, ['work_started_at' => now()->setTime(20, 30)]);
+        $this->assertGreaterThanOrEqual(1, app(JobWorkflow::class)->autoStopClocks());
+        $this->assertNull($job->fresh()->work_started_at);
+        $this->assertSame(240, (int) $job->fresh()->work_minutes);
+        $this->assertSame('end_of_day', WorkSession::query()->where('job_card_id', $job->id)->value('stop_reason'));
+        $this->assertNotNull($late->fresh()->work_started_at, '⛔ সময়ের পরে চালু করা রাতের কাজের ঘড়ি থামল।');
+    }
 }

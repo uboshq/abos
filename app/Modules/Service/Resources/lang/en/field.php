@@ -1150,4 +1150,7 @@ return [
     'std_time' => 'Worked :done min / standard :std min', // ⭐ gap 196
     'quick_move' => 'Next stage', // ⭐ gap 197
     'quick_move_go' => 'Go',
+    'resend_ready' => 'Send the ready message again',
+    'ready_resent_at' => 'Last sent again: :at',
+    'handover_photos' => 'Photos at handover',
 ];

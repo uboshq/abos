@@ -389,6 +389,8 @@ class JobCard extends Model implements Drillable
             'claim_settled_on' => 'date',
             'claim_opened_on' => 'date',
             'intake_photo_ids' => 'array',
+            'handover_photo_ids' => 'array', // ⭐ ফাঁক ১৯৯
+            'ready_resent_at' => 'datetime', // ⭐ ফাঁক ১৯৮
             'labels' => 'array', // ⭐ ফাঁক ১৫৩
             'claim_received' => 'decimal:4',
             'billed_at' => 'datetime',
