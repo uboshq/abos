@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Beauty\Demo\BeautyDemoSeeder;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * ⭐ বিউটির নমুনা সালন একটা নমুনার কোম্পানিতে ([[BeautyDemoSeeder]]) — মালিকের ডেমোর জন্য।
+ *
+ * ⛔ তিন পাহারা, তিনটাই লাগে: `--demo` পতাকা; কোম্পানির কোড `config('abos.beauty_demo_companies')`-এ (BEAUTY_DEMO_COMPANIES) বা DEMO দিয়ে শুরু;
+ *   আর কোম্পানিতে আগে নমুনা বসেনি (`beauty.demo_seeded_at`)। আসল ব্যবসার কোম্পানিতে নমুনা বুকিং, বিল বা খাতা কখনো নয়।
+ */
+final class BeautyDemo extends Command
+{
+    protected $signature = 'beauty:demo {company : the demo company code} {--demo : confirm this is a demo company} {--user= : user id that the bookings and bills are made as}';
+
+    protected $description = 'Fill a DEMO company with a sample salon: branches, services, staff, rota, plans, customers, bookings and a few paid bills';
+
+    public function handle(BeautyDemoSeeder $seeder): int
+    {
+        $code = strtoupper(trim((string) $this->argument('company')));
+        if (! $this->option('demo')) {
+            $this->error('Refused: add --demo to confirm that '.$code.' is a demo company.');
+
+            return self::FAILURE;
+        }
+        if (! self::isDemo($code)) {
+            $this->error('Refused: '.$code.' is not a demo company (code must start with DEMO or be listed in BEAUTY_DEMO_COMPANIES).');
+
+            return self::FAILURE;
+        }
+        $company = Company::query()->withoutGlobalScopes()->whereRaw('UPPER(code) = ?', [$code])->first();
+        if ($company === null) {
+            $this->error('No company with code '.$code.'.');
+
+            return self::FAILURE;
+        }
+        $user = $this->option('user') !== null
+            ? User::query()->find((int) $this->option('user'))
+            : $company->users()->orderBy('users.id')->first();
+        if ($user === null) {
+            $this->error('No user to act as — pass --user.');
+
+            return self::FAILURE;
+        }
+
+        Auth::setUser($user);
+        $result = CompanyContext::forCompany((int) $company->id, function () use ($company, $seeder, $user): array {
+            CompanyContext::set((int) $company->id, $company->defaultBranch()?->id);
+
+            return $seeder->run($company, (int) $user->id);
+        });
+
+        if (! $result['done']) {
+            $this->info('Nothing done: '.$code.' already has the sample salon.');
+
+            return self::SUCCESS;
+        }
+        $this->info(sprintf('Sample salon ready in %s: %d bookings ahead, %d paid bills.', $code, $result['bookings'], $result['billed']));
+
+        return self::SUCCESS;
+    }
+
+    public static function isDemo(string $code): bool
+    {
+        $code = strtoupper(trim($code));
+
+        return $code !== '' && (str_starts_with($code, 'DEMO') || in_array($code, array_map('strtoupper', (array) config('abos.beauty_demo_companies', [])), true));
+    }
+}

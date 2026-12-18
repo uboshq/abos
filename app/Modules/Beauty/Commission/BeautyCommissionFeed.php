@@ -64,6 +64,8 @@ final class BeautyCommissionFeed
     /** @return int কয়টা সারি বসল */
     public function invoice(SalesInvoice $invoice): int
     {
+        // ⓘ কাউন্টার বিলের লাইন নতুন করে লিখলে "কে করলেন" খোলা পড়ে থাকে — আগে আবার বাঁধা (abos-64, idempotent; listener-এর ক্রম যা-ই হোক)
+        BillLine::rebind((int) $invoice->id);
         $who = $this->whoDidWhat((int) $invoice->id);
         // ⓘ বিলের লাইন → কর্মী (abos-64-এর [[BillLine]], কাউন্টার লেখে) — সেবা আর পণ্য দুটোই; না থাকলে (পুরনো বিল) বুকিং/টোকেন থেকে
         $owners = BillLine::query()->where('sales_invoice_id', $invoice->id)->get()->keyBy('sales_invoice_line_id');
