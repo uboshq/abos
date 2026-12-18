@@ -221,4 +221,8 @@ return [
     'resend_not_ready' => 'Only a ready job\'s message can be sent again.',
     'resend_no_phone' => 'The customer has no phone number, or SMS is not set up.',
     'resend_too_soon' => 'It can be sent again :hours hours after the last time.',
+    'claim_book_nothing' => 'No money came in on this claim.',
+    'claim_book_twice' => 'This claim already has a receipt (:no).',
+    'claim_book_account' => 'Choose an active money account.',
+    'van_count_empty' => 'Enter the count of at least one product.',
 ];

@@ -35,6 +35,7 @@ class RmaController extends Controller implements HasMiddleware
             new Middleware('can:viewAny,'.JobCard::class, only: ['index', 'claims', 'parts']),
             new Middleware('can:rma,job', only: ['send', 'receive', 'claim']),
             new Middleware('can:service.job.assign', only: ['askDone']),
+            new Middleware('can:accounts.voucher.create', only: ['book']), // ⭐ ফাঁক ২০১
         ];
     }
 
@@ -52,12 +53,50 @@ class RmaController extends Controller implements HasMiddleware
         $state = (string) $request->query('state', 'open');
         $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
-            ->orderByDesc('id');
+            ->with('claimVoucher')->orderByDesc('id');
         $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
         $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state, 'grand' => $grand,
-            'recon' => self::reconcile()]);
+            'recon' => self::reconcile(), 'books' => self::booksMatch(),
+            'moneyAccounts' => $request->user()->can('accounts.voucher.create') ? \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+                ->where('is_group', false)->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all() : []]);
+    }
+
+    /**
+     * ⭐ ফাঁক ২০১ — দাবিতে "এল" টাকা খাতার সাথে মেলানো: পাকা রসিদে, খসড়ায়, আর কোনো রসিদ নেই (বা বাতিল) — শেষেরটা খাতায় তোলার বাকি।
+     *
+     * @return array{posted: string, draft: string, unbooked: string, unbooked_jobs: int}
+     */
+    public static function booksMatch(): array
+    {
+        $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
+            ->where('claim_received', '>', 0)->with('claimVoucher')->get(['id', 'claim_received', 'claim_voucher_id']);
+        $out = ['posted' => '0', 'draft' => '0', 'unbooked' => '0', 'unbooked_jobs' => 0];
+        foreach ($rows as $j) {
+            $v = $j->claimVoucher;
+            $k = $v === null || $v->isCancelled() ? 'unbooked' : ($v->isPosted() ? 'posted' : 'draft');
+            $out[$k] = bcadd($out[$k], (string) $j->claim_received, 4);
+            $out['unbooked_jobs'] += $k === 'unbooked' ? 1 : 0;
+        }
+
+        return $out;
+    }
+
+    /** ⭐ ফাঁক ২০১ — খাতায় তোলার বাকি দাবির রসিদের খসড়া (একবারে ৫০টা পর্যন্ত, প্রতিটা কাজের আলাদা রসিদ) */
+    public function book(Request $request, RmaDesk $desk): RedirectResponse
+    {
+        $data = $request->validate(['money_account_id' => ['required', 'integer']]);
+        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
+            ->where('claim_received', '>', 0)->with('claimVoucher')->orderBy('id')->limit(500)->get()
+            ->filter(fn (JobCard $j) => $j->claimVoucher === null || $j->claimVoucher->isCancelled())->take(50);
+        $n = 0;
+        foreach ($jobs as $job) {
+            $desk->book($job, (int) $data['money_account_id']);
+            $n++;
+        }
+
+        return redirect()->route('service.claim.index')->with('saved', __('service::message.claim_booked', ['n' => $n]));
     }
 
     /**

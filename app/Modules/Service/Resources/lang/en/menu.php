@@ -50,4 +50,5 @@ return [
     'insights' => 'More reports', // ⭐ gaps 173–185
     'today' => 'Today at the counter', // ⭐ gap 186
     'picklist' => 'Parts pick list', // ⭐ gap 191
+    'unbilled' => 'Unbilled work',
 ];

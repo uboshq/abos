@@ -96,6 +96,60 @@ final class VanStock
         return $rows;
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২০৩ — ভ্যানে যা আছে (খাতায়), গোনার জন্য: মজুদ আছে এমন সব পণ্য আর যার মাত্রা ঠিক করা, ২০০টা পর্যন্ত।
+     *
+     * @return list<array{product: Product, book: string}>
+     */
+    public function countSheet(Technician $technician): array
+    {
+        $van = $technician->van;
+        if ($van === null) {
+            return [];
+        }
+        $ids = collect(array_keys($this->stock->statesForAll($van)))
+            ->merge(VanLevel::query()->where('technician_id', $technician->id)->pluck('product_id'))->map(fn ($id) => (int) $id)->unique()->take(200);
+        $rows = [];
+        foreach (Product::query()->whereKey($ids->all())->orderBy('name_en')->get() as $product) {
+            if ($product->isService()) {
+                continue;
+            }
+            $rows[] = ['product' => $product, 'book' => bcadd($this->stock->statesFor($product, $van)['on_hand'], '0', 4)];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * ⭐ ফাঁক ২০৩ — ভ্যানের গোনা মজুদের গণনার কাগজে ([[\App\Modules\Inventory\Services\StockCountService::record()]]) — খসড়া;
+     *   পার্থক্য খাতায় বসে কেবল মজুদের নিজের অনুমোদনে। ফাঁকা ঘর = গোনা হয়নি, বাদ।
+     *
+     * @param  array<int|string, mixed>  $counted  পণ্য → গোনা সংখ্যা
+     */
+    public function count(Technician $technician, array $counted): \App\Modules\Inventory\Models\StockCount
+    {
+        $van = $technician->van;
+        if ($van === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['counted' => __('service::field.van_none')]);
+        }
+        $allowed = array_map(fn (array $r): int => (int) $r['product']->id, $this->countSheet($technician));
+        $lines = [];
+        foreach ($counted as $productId => $qty) {
+            if ($qty === null || trim((string) $qty) === '' || ! in_array((int) $productId, $allowed, true)) {
+                continue;
+            }
+            $lines[] = ['product_id' => (int) $productId, 'counted_qty' => (string) $qty];
+        }
+        if ($lines === []) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['counted' => __('service::validation.van_count_empty')]);
+        }
+
+        return app(\App\Modules\Inventory\Services\StockCountService::class)->record([
+            'warehouse_id' => $van->id, 'count_date' => \Illuminate\Support\Carbon::today()->toDateString(),
+            'narration' => mb_substr((string) __('service::message.van_count_narration', ['name' => (string) $technician->name()]), 0, 250),
+        ], $lines);
+    }
+
     /** ⭐ ঘাটতিগুলো দিয়ে শাখার প্রধান গুদাম → ভ্যান স্থানান্তরের খসড়া (পাঠানো/বুঝে নেওয়া Inventory-তে) */
     public function refill(Technician $technician): StockTransfer
     {

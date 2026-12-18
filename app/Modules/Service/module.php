@@ -76,6 +76,7 @@ $menu = [
         // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
         ['label' => 'service::menu.today', 'icon' => 'calendar', 'route' => 'service.today', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৮৬
         ['label' => 'service::menu.picklist', 'icon' => 'inbox', 'route' => 'service.picklist', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৯১
+        ['label' => 'service::menu.unbilled', 'icon' => 'wallet', 'route' => 'service.unbilled', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২০২
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.pickups', 'icon' => 'calendar', 'route' => 'service.pickup.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪৫
         // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট

@@ -145,6 +145,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
 
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
     Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
+    Route::post('/claims/book', [RmaController::class, 'book'])->name('claim.book'); // ⭐ ফাঁক ২০১
     Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
     Route::post('/parts/asks/{event}/done', [RmaController::class, 'askDone'])->whereNumber('event')->name('parts.ask.done');
     // ⭐ S5 — পড়ে থাকা যন্ত্র
@@ -157,6 +158,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/board', BoardController::class)->name('board');
     Route::get('/pick-list', \App\Modules\Service\Http\Controllers\PickListController::class)->name('picklist'); // ⭐ ফাঁক ১৯১
     Route::get('/today', \App\Modules\Service\Http\Controllers\TodayController::class)->name('today'); // ⭐ ফাঁক ১৮৬
+    Route::get('/unbilled', \App\Modules\Service\Http\Controllers\UnbilledController::class)->name('unbilled'); // ⭐ ফাঁক ২০২
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
     Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');
@@ -297,6 +299,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{technician}/van', [\App\Modules\Service\Http\Controllers\VanController::class, 'open'])->whereNumber('technician')->name('van.open');
         Route::post('/{technician}/van/levels', [\App\Modules\Service\Http\Controllers\VanController::class, 'level'])->whereNumber('technician')->name('van.level');
         Route::post('/{technician}/van/refill', [\App\Modules\Service\Http\Controllers\VanController::class, 'refill'])->whereNumber('technician')->name('van.refill');
+        Route::post('/{technician}/van/count', [\App\Modules\Service\Http\Controllers\VanController::class, 'count'])->whereNumber('technician')->name('van.count'); // ⭐ ফাঁক ২০৩
     });
 });
 

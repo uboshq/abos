@@ -897,6 +897,8 @@ final class VoucherService
         'sal_shipments.fare_voucher_id',
         'sal_deposit_claims.voucher_id',
         'hr_held_wage_payments.voucher_id',
+        // ⓘ ব্র্যান্ডের ওয়ারেন্টি দাবির টাকার রসিদ — সার্ভিস খসড়া বানায়, হিসাবরক্ষক ভাউচারের পর্দায় পাকা করেন (সার্ভিসের ফাঁক ২০১)
+        'svc_job_cards.claim_voucher_id',
     ];
 
     /**
