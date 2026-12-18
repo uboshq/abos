@@ -28,6 +28,9 @@
                 </p>
                 <x-ui.field name="sort_order" type="number" min="0" max="999" :label="__('crm::workflow.order')" :hint="__('crm::workflow.order_hint')"
                             :value="old('sort_order', $rule->sort_order ?? 0)" />
+                {{-- ⭐ চতুর্থ ফাঁক ২৭ — অপেক্ষার ধাপ --}}
+                <x-ui.field name="wait_days" type="number" min="0" :max="\App\Modules\Crm\Services\Workflows::MOST_WAIT_DAYS" :label="__('crm::workflow.wait_days')"
+                            :hint="__('crm::workflow.wait_hint')" :value="old('wait_days', $rule->wait_days ?? 0)" />
             </section>
 
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

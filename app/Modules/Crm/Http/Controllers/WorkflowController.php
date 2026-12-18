@@ -59,6 +59,9 @@ final class WorkflowController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rules' => $rules,
             'counts' => $counts,
+            /* ⭐ চতুর্থ ফাঁক ২৭ — কয়টা জিনিস এখন অপেক্ষায় */
+            'waiting' => \App\Modules\Crm\Models\WorkflowWait::query()->selectRaw('workflow_id, COUNT(*) as n')
+                ->whereIn('workflow_id', $rules->pluck('id'))->groupBy('workflow_id')->pluck('n', 'workflow_id')->map(fn ($n) => (int) $n)->all(),
             'runs' => WorkflowRun::query()->orderByDesc('id')->limit(50)->get(),
             'names' => $rules->pluck('name', 'id')->all(),
             'canManage' => $request->user()->can('crm.workflow.manage'),
@@ -135,6 +138,7 @@ final class WorkflowController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:120'],
             'trigger' => ['required', Rule::in(array_keys(Workflows::TRIGGERS))],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'wait_days' => ['nullable', 'integer', 'min:0', 'max:'.Workflows::MOST_WAIT_DAYS],
             'conditions' => ['nullable', 'array', 'max:'.self::CONDITION_ROWS],
             'conditions.*.field' => ['nullable', 'string', 'max:40'],
             'conditions.*.op' => ['nullable', 'string', 'max:20'],
@@ -182,7 +186,7 @@ final class WorkflowController extends Controller implements HasMiddleware
 
         try {
             $rule = $this->workflows->save((int) CompanyContext::id(), (string) $data['name'], (string) $data['trigger'],
-                $conditions, $actions, (int) $request->user()->id, $rule);
+                $conditions, $actions, (int) $request->user()->id, $rule, (int) ($data['wait_days'] ?? 0));
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['actions' => $e->getMessage()]);
         }
