@@ -9,7 +9,9 @@ return [
     'added' => 'Saved to your wishlist.',
     'removed' => 'Removed from your wishlist.',
     'mine' => 'Wishlist',
-    'notify_note' => 'If an item here sells out and comes back, we will tell you once by SMS.',
+    'notify_note' => 'If an item here sells out and comes back, or its price falls to a new low, we will tell you by SMS.',
+    // gap 47: price drop on a wished item
+    'price_sms' => ':shop — price down on your wishlist: :items. :link',
     'sms' => ':shop — back in stock from your wishlist: :items. :link',
     'pick' => [
         'for_you' => 'For you',
