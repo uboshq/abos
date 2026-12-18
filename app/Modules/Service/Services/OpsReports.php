@@ -189,4 +189,49 @@ final class OpsReports
             ->whereBetween('arrived_at', [$from, $to])->with(['job:id,document_no,customer_name', 'technician.user'])
             ->orderByDesc('arrived_at')->limit(500)->get();
     }
+
+    /**
+     * ⭐ ফাঁক ৩৪৮ — সপ্তাহের হাতে-সময় (ServiceTitan "capacity planning" / Salesforce FSM-এর "resource availability"):
+     *   দেখার শাখার প্রতিটা চালু টেকনিশিয়ান × সপ্তাহের ৭ দিন — সাপ্তাহিক ছুটি (ফাঁক ৩৩৭), কোম্পানির ছুটির দিন (ফাঁক ৩৩৮),
+     *   ব্যক্তিগত ছুটি (off_until), নইলে সেদিনের ভিজিট (প্রধান বা সহকারী, বাতিল/ব্যর্থ বাদে) আর দিনের সীমা (ফাঁক ৩৩৬)।
+     *
+     * @return \Illuminate\Support\Collection<int, array{technician: string, id: int, days: list<array{date: string, state: string, n: int, cap: int}>, booked: int}>
+     */
+    public function availability(Carbon $weekStart): \Illuminate\Support\Collection
+    {
+        $start = $weekStart->copy()->startOfDay();
+        $end = $start->copy()->addDays(6)->endOfDay();
+        $holidays = \App\Modules\Service\Services\FieldService::holidays();
+        $techs = ViewedBranch::narrow(\App\Modules\Service\Models\Technician::query(), 'svc_technicians.branch_id')->where('is_active', true)->with('user')->get();
+        $counts = [];
+        \App\Modules\Service\Models\FieldVisit::query()->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED, \App\Modules\Service\Models\FieldVisit::FAILED])
+            ->whereBetween('scheduled_at', [$start, $end])->get(['technician_id', 'helper_technician_id', 'scheduled_at'])
+            ->each(function ($v) use (&$counts): void {
+                $d = $v->scheduled_at->toDateString();
+                foreach (array_unique(array_filter([(int) $v->technician_id, (int) $v->helper_technician_id])) as $t) {
+                    $counts[$t][$d] = ($counts[$t][$d] ?? 0) + 1;
+                }
+            });
+
+        return $techs->map(function ($t) use ($start, $holidays, $counts): array {
+            $days = [];
+            $booked = 0;
+            for ($k = 0; $k < 7; $k++) {
+                $day = $start->copy()->addDays($k);
+                $date = $day->toDateString();
+                $n = (int) ($counts[(int) $t->id][$date] ?? 0);
+                $booked += $n;
+                $state = match (true) {
+                    ! $t->worksOn($day) => 'day_off',
+                    in_array($date, $holidays, true) => 'holiday',
+                    $t->off_until !== null && $t->off_until->toDateString() >= $date => 'leave',
+                    (int) ($t->max_visits_per_day ?? 0) > 0 && $n >= (int) $t->max_visits_per_day => 'full',
+                    default => 'open',
+                };
+                $days[] = ['date' => $date, 'state' => $state, 'n' => $n, 'cap' => (int) ($t->max_visits_per_day ?? 0)];
+            }
+
+            return ['technician' => $t->name(), 'id' => (int) $t->id, 'days' => $days, 'booked' => $booked];
+        })->sortBy('technician')->values();
+    }
 }

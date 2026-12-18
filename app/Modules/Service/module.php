@@ -107,6 +107,7 @@ $menu = [
         ['label' => 'service::menu.repeat_failures', 'icon' => 'reports', 'route' => 'service.report.repeat_failures', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৯২
         ['label' => 'service::menu.jobs_by_area', 'icon' => 'reports', 'route' => 'service.report.jobs_by_area', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৩১৪
         ['label' => 'service::menu.hazards', 'icon' => 'reports', 'route' => 'service.report.hazards', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৩৩২
+        ['label' => 'service::menu.availability', 'icon' => 'calendar', 'route' => 'service.report.availability', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৩৪৮
         ['label' => 'service::menu.utilisation', 'icon' => 'reports', 'route' => 'service.report.utilisation', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৩০
         ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬

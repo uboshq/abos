@@ -1562,4 +1562,9 @@ return [
     'kpi_t_visit_rating' => 'Visit rating', // ⭐ gap 345
     'downtime_csv_link' => 'Downtime log CSV (30 days)', // ⭐ gap 346
     'downtime_csv' => ['tag' => 'Tag', 'equipment' => 'Equipment', 'customer' => 'Customer', 'down_at' => 'Down from', 'up_at' => 'Back up', 'hours' => 'Hours down (in period)', 'note' => 'Reason', 'down_by' => 'Marked down by', 'up_by' => 'Marked up by'],
+    'avail_week' => 'Week of', // ⭐ gap 348
+    'avail_prev' => 'Previous week',
+    'avail_next' => 'Next week',
+    'avail_booked' => 'Visits booked',
+    'avail_state' => ['day_off' => 'Day off', 'holiday' => 'Holiday', 'leave' => 'On leave'],
 ];

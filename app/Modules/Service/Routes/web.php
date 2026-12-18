@@ -277,6 +277,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/reports/repeat-failures', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'repeatFailures'])->name('report.repeat_failures'); // ⭐ ফাঁক ২৯২
     Route::get('/reports/jobs-by-area', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'jobsByArea'])->name('report.jobs_by_area'); // ⭐ ফাঁক ৩১৪
     Route::get('/reports/hazards', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'hazards'])->name('report.hazards'); // ⭐ ফাঁক ৩৩২
+    Route::get('/reports/availability', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'availability'])->name('report.availability'); // ⭐ ফাঁক ৩৪৮
     Route::get('/reports/retention', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'retention'])->name('report.retention'); // ⭐ ফাঁক ২২৯
     Route::get('/reports/utilisation', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'utilisation'])->name('report.utilisation'); // ⭐ ফাঁক ২৩০
     Route::get('/reports/technician-trend', \App\Modules\Service\Http\Controllers\TechTrendController::class)->name('report.tech_trend'); // ⭐ ফাঁক ১৬৬

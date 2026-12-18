@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv', 'repeatFailures', 'jobsByArea', 'hazards']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv', 'repeatFailures', 'jobsByArea', 'hazards', 'availability']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
             new Middleware('can:service.field.manage', only: ['handover']),
@@ -235,5 +235,15 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::report.hazards', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
             'rows' => $reports->hazards($from, $to)]);
+    }
+
+    /** ⭐ ফাঁক ৩৪৮ — সপ্তাহের হাতে-সময়; ?week=YYYY-MM-DD (সেই সপ্তাহের সোমবার থেকে) */
+    public function availability(Request $request, OpsReports $reports): View
+    {
+        $raw = (string) $request->query('week', '');
+        $week = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1 ? \Illuminate\Support\Carbon::parse($raw) : \Illuminate\Support\Carbon::today())->startOfWeek(\Carbon\CarbonInterface::MONDAY);
+
+        return view('service::report.availability', ['menu' => $this->menu->forUser($request->user()), 'week' => $week,
+            'rows' => $reports->availability($week)]);
     }
 }
