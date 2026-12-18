@@ -37,4 +37,5 @@ return [
     'visit_remind_sms' => ':company: our technician will visit you tomorrow :date, :time. Call us to change the time.',
     'tool_calibration_title' => ':n tools are due for calibration', // ⭐ gap 322
     'tool_calibration_body' => ':n tools need calibration within 30 days, :late already overdue — see the tool list.',
+    'equipment_down_title' => 'Machine down: :tag :name (:customer)', // ⭐ gap 342
 ];

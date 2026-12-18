@@ -167,4 +167,5 @@ return [
     'tool_calibration_notice' => 'Tell technician managers on Monday which tools are due for calibration', // ⭐ gap 322
     'field_safety_checks' => 'Safety checks on arrival (one per line; blank = off)', // ⭐ gap 328
     'field_holidays' => 'Company holidays — no visits except emergencies (one YYYY-MM-DD per line)', // ⭐ gap 338
+    'equipment_down_notice' => 'Tell field managers at once when a machine is marked down', // ⭐ gap 342
 ];

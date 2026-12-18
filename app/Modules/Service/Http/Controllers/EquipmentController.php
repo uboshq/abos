@@ -528,6 +528,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             }
             \App\Modules\Service\Models\EquipmentDowntime::query()->create(['equipment_id' => $equipment->id, 'down_at' => now(), 'note' => $data['down_note'], 'down_by' => $request->user()?->id]);
         });
+        $this->tellDown($equipment, $data['down_note']);
 
         return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_down'));
     }
@@ -544,5 +545,29 @@ final class EquipmentController extends Controller implements HasMiddleware
         });
 
         return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_up'));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩৪২ — যন্ত্র বন্ধ হলে মাঠের ব্যবস্থাপকদের সাথে সাথে খবর (সেটিং `service.equipment.down_notice`, ডিফল্ট বন্ধ);
+     *   চালু চুক্তির যন্ত্র হলে জরুরি (SLA-র ঘড়ি চলছে)। ⓘ খবর না গেলেও বন্ধ লেখা থাকে।
+     */
+    private function tellDown(Equipment $equipment, string $note): void
+    {
+        if (! (bool) app(\App\Core\Services\SettingsService::class)->get('service.equipment.down_notice', false)) {
+            return;
+        }
+        $contract = $equipment->contract_id !== null && $equipment->contract?->status === \App\Modules\Service\Models\Contract::ACTIVE;
+        $notify = app(\App\Core\Services\NotificationService::class);
+        $title = (string) __('service::notify.equipment_down_title', ['tag' => $equipment->tagNo(), 'name' => $equipment->name, 'customer' => (string) $equipment->customer_name]);
+        \App\Models\User::query()->where('is_active', true)->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->get()
+            ->filter(fn (\App\Models\User $u): bool => $u->can('service.field.manage'))
+            ->each(function (\App\Models\User $u) use ($notify, $title, $note, $equipment, $contract): void {
+                try {
+                    $notify->send($u, 'service.equipment_down', $title, $note, route('service.equipment.show', ['equipment' => $equipment->id]),
+                        priority: $contract ? 'high' : null, key: 'svc-down:'.$equipment->id.':'.now()->format('YmdHi'));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
     }
 }
