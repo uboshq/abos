@@ -149,4 +149,10 @@ return [
         'moved' => ['arrive' => 'Checked in.', 'start' => 'Service started.', 'no_show' => 'Marked as no-show.', 'cancel' => 'Booking cancelled.'],
         'printed_at' => 'Printed :at',
     ],
+    'my_day' => [
+        'title' => 'My day',
+        'hint' => 'Only your own clients and your own tips. Shop income is not shown here.',
+        'empty' => 'No bookings for you today',
+        'tips' => 'My tips today',
+    ],
 ];
