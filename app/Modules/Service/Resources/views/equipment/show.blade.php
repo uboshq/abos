@@ -67,6 +67,18 @@
                 </ul>
             @endif
         </div>
+        {{-- ⭐ ফাঁক ৩৬২ — এই যন্ত্রের পরামর্শ --}}
+        @if ($recommendations->isNotEmpty())
+            <div class="mt-2" data-equipment-recommendations>
+                <span class="text-(--color-ink-muted)">{{ __('service::field.recommendations') }}:</span>
+                <ul class="mt-1 text-xs">
+                    @foreach ($recommendations as $rec)
+                        <li data-equipment-rec="{{ $rec->id }}">{{ $rec->created_at?->format('d/m/Y') }} · {{ $rec->work }} · {{ $rec->est_amount === null ? '—' : \App\Core\Support\Money::format((string) $rec->est_amount) }} · {{ $rec->technician?->name() ?? '—' }}
+                            <x-ui.badge :tone="$rec->state === 'won' ? 'success' : ($rec->state === 'declined' ? 'draft' : 'info')">{{ __('service::field.rec_state_is.'.$rec->state) }}</x-ui.badge></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
         @if ($equipment->retired_on)
             <p class="mt-2" data-equipment-retired><x-ui.badge tone="draft">{{ __('service::field.retired_is', ['date' => $equipment->retired_on->format('d/m/Y')]) }}</x-ui.badge> {{ $equipment->retire_reason }}</p>

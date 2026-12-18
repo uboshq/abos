@@ -291,6 +291,9 @@ final class EquipmentController extends Controller implements HasMiddleware
             'parentChoices' => $equipment->parentChoices(), // ⭐ ফাঁক ৩৩০
             'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(), // ⭐ ফাঁক ৩৫৯
             'downtimes' => $equipment->downtimes()->limit(50)->get(), // ⭐ ফাঁক ৩৩৯
+            // ⭐ ফাঁক ৩৬২ — এই যন্ত্রের জন্য টেকনিশিয়ানদের পরামর্শ, খোলাগুলো আগে
+            'recommendations' => \App\Modules\Service\Models\VisitRecommendation::query()->where('equipment_id', $equipment->id)->with('technician.user')
+                ->orderByRaw("state = 'open' desc")->orderByDesc('id')->limit(50)->get(),
             'children' => $equipment->children()->orderBy('name')->limit(100)->get(),
             // ⭐ ফাঁক ২৯৫ — এই যন্ত্রে বসানো যন্ত্রাংশ, সব কাজ জুড়ে (নতুন আগে)
             'parts' => \App\Modules\Service\Models\QuoteLine::query()->where('kind', \App\Modules\Service\Models\QuoteLine::PART)->where('used_qty', '>', 0)
