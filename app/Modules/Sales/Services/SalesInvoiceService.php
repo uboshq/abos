@@ -1100,7 +1100,7 @@ final class SalesInvoiceService
      *
      * @return list<int>
      */
-    private function ordersOf(SalesInvoice $invoice): array
+    public function ordersOf(SalesInvoice $invoice): array
     {
         $rows = DB::table('sal_invoice_lines as il')
             ->join('sal_challan_lines as cl', 'cl.id', '=', 'il.delivery_challan_line_id')

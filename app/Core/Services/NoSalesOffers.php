@@ -75,6 +75,11 @@ final class NoSalesOffers implements SalesOffers
         return '0';
     }
 
+    public function givePointsBack(string $sourceType, int $sourceId, string $fraction, string $returnType, int $returnId): string
+    {
+        return '0';
+    }
+
     public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string
     {
         throw ValidationException::withMessages(['points' => __('core.offers_off')]);

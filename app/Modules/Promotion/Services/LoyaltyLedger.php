@@ -330,6 +330,80 @@ final class LoyaltyLedger
     }
 
     /**
+     * ⭐ ফেরতে খরচ করা পয়েন্টের ভাগ ফেরত (CO, ১৯ ডিসেম্বর ২০২৬) — বিল বা আদেশে যত খরচ হয়েছিল তার `$fraction`।
+     *
+     * ⓘ ফেরত সারি ADJUST, উৎস ফেরতের কাগজ (`$returnType`/`$returnId`), নোটে কোন খরচের — `give_back:<id>`;
+     *    মেয়াদ খরচের লটগুলোর সবচেয়ে দূরেরটা ([[reverseRedeem()]]-এর একই নিয়ম)।
+     * ⛔ একই ফেরতে দ্বিতীয়বার নয়; কয়েক ফেরত মিলে খরচের বেশি নয়; পুরো বাতিলে ফেরানো খরচে আর নয়।
+     *
+     * @return string ফেরত দেওয়া পয়েন্ট
+     */
+    public function giveBack(string $sourceType, int $sourceId, string $fraction, string $returnType, int $returnId): string
+    {
+        $fraction = bccomp($fraction, '0', 6) < 0 ? '0' : (bccomp($fraction, '1', 6) > 0 ? '1' : $fraction);
+
+        if (bccomp($fraction, '0', 6) === 0) {
+            return '0';
+        }
+
+        return DB::transaction(function () use ($sourceType, $sourceId, $fraction, $returnType, $returnId): string {
+            $spends = LoyaltyEntry::query()->where('source_type', $sourceType)->where('source_id', $sourceId)
+                ->where('kind', LoyaltyKind::REDEEM->value)->whereDoesntHave('reversal')->orderBy('id')->get();
+            $given = '0';
+            $now = Carbon::now();
+
+            foreach ($spends->pluck('customer_id')->unique()->sort() as $customerId) {
+                $this->lockCustomer((int) $customerId);
+            }
+
+            foreach ($spends as $spend) {
+                $note = 'give_back:'.$spend->id;
+                $back = LoyaltyEntry::query()->where('kind', LoyaltyKind::ADJUST->value)->where('note', $note);
+
+                if ((clone $back)->where('source_type', $returnType)->where('source_id', $returnId)->exists()) {
+                    continue;
+                }
+
+                $spent = bcmul((string) $spend->points, '-1', self::SCALE);
+                $room = bcsub($spent, (string) (clone $back)->sum('points'), self::SCALE);
+                $due = bcmul($spent, $fraction, self::SCALE);
+                $due = bccomp($due, $room, self::SCALE) > 0 ? $room : $due;
+
+                if (bccomp($due, '0', self::SCALE) <= 0) {
+                    continue;
+                }
+
+                $state = $this->replay((int) $spend->customer_id, $now, true);
+                $expiresOn = null;
+                $forever = false;
+                foreach (array_keys($state['allocations'][$spend->id] ?? []) as $lotId) {
+                    $lotExpiry = $state['lots'][$lotId]['expires_on'] ?? null;
+                    if ($lotExpiry === null) {
+                        $forever = true;
+                        break;
+                    }
+                    $expiresOn = $expiresOn === null || $lotExpiry > $expiresOn ? $lotExpiry : $expiresOn;
+                }
+
+                $this->write([
+                    'company_id' => $spend->company_id,
+                    'customer_id' => $spend->customer_id,
+                    'kind' => LoyaltyKind::ADJUST,
+                    'points' => $due,
+                    'expires_on' => $forever ? null : $expiresOn,
+                    'source_type' => $returnType,
+                    'source_id' => $returnId,
+                    'note' => $note,
+                    'occurred_at' => $now,
+                ]);
+                $given = bcadd($given, $due, self::SCALE);
+            }
+
+            return $given;
+        });
+    }
+
+    /**
      * ⭐ ক্রেতার ব্যালান্স — ফুরোনো পয়েন্ট বাদে।
      *
      * ⚠️ ঋণাত্মক হতে পারে: খরচ করা পয়েন্টের বিল বাতিল হলে (দেখুন

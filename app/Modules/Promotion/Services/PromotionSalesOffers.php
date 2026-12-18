@@ -262,6 +262,12 @@ final class PromotionSalesOffers implements SalesOffers
         return app(LoyaltyLedger::class)->worthOf($points);
     }
 
+    public function givePointsBack(string $sourceType, int $sourceId, string $fraction, string $returnType, int $returnId): string
+    {
+        // ⓘ প্রচার বন্ধ থাকলেও খরচ হওয়া পয়েন্ট ক্রেতার — ফেরত খাতার নিজের কাজ, সুইচ দেখে না
+        return app(LoyaltyLedger::class)->giveBack($sourceType, $sourceId, $fraction, $returnType, $returnId);
+    }
+
     public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string
     {
         $ledger = app(LoyaltyLedger::class);

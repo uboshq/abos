@@ -159,6 +159,12 @@ interface SalesOffers
     public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string;
 
     /**
+     * ⭐ ফেরতে খরচ করা পয়েন্ট ফেরত — যে কাগজে খরচ হয়েছিল (বিল, বা অনলাইনের আদেশ), তার `$fraction` ভাগ; এক ফেরতে একবার,
+     * সব ফেরত মিলে খরচের বেশি নয় ([[LoyaltyLedger::giveBack()]])। ⓘ ফেরত দেওয়া পয়েন্ট; প্রচার বন্ধ থাকলে "0"।
+     */
+    public function givePointsBack(string $sourceType, int $sourceId, string $fraction, string $returnType, int $returnId): string;
+
+    /**
      * ⭐ সারিতে খাটা পয়েন্টের অফারগুলো বসানো — পয়েন্ট জমে খাতায় ([[PromotionDesk::apply()]] → [[LoyaltyLedger::earn()]])।
      * ⓘ বিলের টাকায় কিছু বদলায় না।
      *
