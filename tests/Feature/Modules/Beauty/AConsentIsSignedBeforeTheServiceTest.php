@@ -81,7 +81,15 @@ final class AConsentIsSignedBeforeTheServiceTest extends TestCase
         $consent = Consent::query()->findOrFail($id);
         $this->assertDatabaseHas('sms_outbox', ['phone' => '01711222333', 'source' => 'beauty.consent', 'source_id' => $id]);
 
-        $url = route('beauty.consent.fill', ['company' => strtolower($this->company->code), 'token' => $consent->token]);
+        // ⛔ খোলা চাবি লেখায় নেই — কেবল sha256 আর ৭ দিনের মেয়াদ; ঠিকানা SMS-এর লেখা থেকেই
+        $body = (string) DB::table('sms_outbox')->where('source', 'beauty.consent')->where('source_id', $id)->value('body');
+        $this->assertSame(1, preg_match('#https?://\S+/salon/consent/\S+/([A-Za-z0-9]{48})#', $body, $m), 'SMS-এ পূরণের লিংক');
+        $url = $m[0];
+        $row = DB::table('bw_consents')->where('id', $id)->first();
+        $this->assertFalse(property_exists($row, 'token'), 'খোলা চাবির কলাম নেই');
+        $this->assertSame(hash('sha256', $m[1]), $row->token_hash);
+        $this->assertStringNotContainsString($m[1], json_encode($row) ?: '');
+        $this->assertTrue($consent->expires_at->between(now()->addDays(7)->subMinute(), now()->addDays(7)->addMinute()));
         auth()->logout();
         $this->get($url)->assertOk()->assertSee('Allergy to dye before?');
         $this->post($url, ['signer_name' => 'Dipa', 'signature' => $this->signature()])->assertSessionHasErrors('answers.q1');
@@ -98,6 +106,26 @@ final class AConsentIsSignedBeforeTheServiceTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->get(route('beauty.consent.show', $id))->assertOk()->assertSee('data-consent-answers', false);
         $this->assertDatabaseHas('audit_trails', ['auditable_id' => $id, 'action' => 'viewed']);
+    }
+
+    public function test_an_old_unsigned_link_closes_and_a_new_link_shuts_the_old_one(): void
+    {
+        $engine = app(ConsentEngine::class);
+        $form = $engine->saveForm(null, 'Hair colour', 'Allergy to dye before? *', false);
+        $id = $engine->open($form, ['branch_id' => $this->branch]);
+        $first = (string) $engine->link($id);
+        $this->assertSame($first, $engine->link($id), 'একই অনুরোধে একই লিংক');
+
+        $again = app(ConsentEngine::class)->link($id); // ⓘ আরেক অনুরোধ — খোলা চাবি জানা নেই, তাই নতুন চাবি
+        $this->assertNotSame($first, $again);
+        auth()->logout();
+        $this->get($first)->assertNotFound();
+        $this->get((string) $again)->assertOk();
+
+        $this->travel(8)->days();
+        $this->get((string) $again)->assertNotFound();
+        $this->post((string) $again, ['signer_name' => 'Dipa', 'answers' => ['q1' => 'no'], 'signature' => $this->signature()])->assertNotFound();
+        $this->assertNull(Consent::query()->withoutGlobalScopes()->findOrFail($id)->signed_at);
     }
 
     public function test_an_unsigned_required_form_blocks_the_start(): void

@@ -31,8 +31,14 @@ interface ConsentStore
     /** @return list<int> এই বুকিংয়ে যে ফর্মগুলো সই হয়েছে */
     public function signedFormIds(int $bookingId): array;
 
-    /** গ্রাহককে পূরণের লিংক পাঠানো (SMS ইত্যাদি) */
-    public function sendLink(int $consentId): void;
+    /** গ্রাহককে পূরণের লিংক পাঠানো (SMS ইত্যাদি) — ঠিকানা ইঞ্জিন দেয়, কারণ খোলা চাবি লেখায় থাকে না */
+    public function sendLink(int $consentId, string $url): void;
+
+    /** নতুন চাবির sha256 আর মেয়াদ — আগের চাবি আর খোলে না */
+    public function renewToken(int $consentId, string $tokenHash, \DateTimeInterface $expiresAt): void;
+
+    /** খোলা চাবি থেকে পূরণের ঠিকানা */
+    public function fillUrl(int $consentId, string $token): string;
 
     /** গোপন উত্তর কে কখন দেখলেন — প্রতিটা দেখা */
     public function logSensitiveView(int $consentId, ?int $userId): void;

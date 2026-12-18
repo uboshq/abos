@@ -28,10 +28,10 @@ class Consent extends Model
 
     protected $fillable = [
         'company_id', 'branch_id', 'form_id', 'version', 'questions', 'customer_id', 'appointment_id', 'queue_ticket_id',
-        'signer_name', 'phone', 'token', 'answers', 'signature', 'photo_consent', 'sent_at', 'signed_at', 'created_by',
+        'signer_name', 'phone', 'token_hash', 'expires_at', 'answers', 'signature', 'photo_consent', 'sent_at', 'signed_at', 'created_by',
     ];
 
-    protected $hidden = ['answers', 'signature', 'token'];
+    protected $hidden = ['answers', 'signature', 'token_hash'];
 
     protected function casts(): array
     {
@@ -42,13 +42,14 @@ class Consent extends Model
             'photo_consent' => 'boolean',
             'sent_at' => 'datetime',
             'signed_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 
     /** ⛔ স্বাস্থ্যের উত্তর, সই আর লিংকের চাবি অডিটের সারিতে যায় না — কেবল "সই হলো" (signed_at) যায় */
     public function auditIgnores(): array
     {
-        return ['answers', 'signature', 'token'];
+        return ['answers', 'signature', 'token_hash'];
     }
 
     public function isSigned(): bool
