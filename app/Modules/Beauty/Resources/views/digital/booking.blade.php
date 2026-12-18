@@ -22,6 +22,11 @@
                 <x-ui.field name="code" :label="__('beauty::booking.code')" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" :hint="__('beauty::booking.code_hint')" />
                 <x-ui.button type="submit" tone="primary">{{ __($requestOnly ? 'beauty::booking.send_request' : 'beauty::booking.confirm') }}</x-ui.button>
             </form>
+        @elseif ($appointment->state === 'requested' && $appointment->customer_id !== null && $depositOwed && ! $requestOnly)
+            <p class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-(--color-badge-warning-ink)" data-deposit-owed>{{ __('beauty::pay.deposit_note', ['amount' => $profile->currency.' '.\App\Core\Support\Money::format($appointment->deposit_due, 2)]) }}</p>
+            @if (is_string($payToken))
+                <p><a href="{{ route('beauty.public.pay', $payToken) }}" class="font-semibold underline" data-pay-deposit>{{ __('beauty::pay.pay_now') }}</a></p>
+            @endif
         @elseif ($appointment->state === 'requested' && $appointment->customer_id !== null)
             <p class="rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)" data-requested>{{ __('beauty::booking.requested_note') }}</p>
         @elseif ($appointment->state === 'confirmed')

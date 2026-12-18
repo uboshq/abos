@@ -596,7 +596,7 @@ final class OnlinePayments
      * @param  array<string, mixed>  $raw
      * @return array<string, mixed>
      */
-    private function clean(array $raw): array
+    public function clean(array $raw): array
     {
         $drop = ['store_passwd', 'store_password', 'id_token', 'refresh_token', 'app_secret', 'password', 'card_no', 'card_number', 'verify_sign', 'verify_sign_sha2', 'cus_email'];
 
