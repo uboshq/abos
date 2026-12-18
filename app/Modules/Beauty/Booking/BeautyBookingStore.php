@@ -16,6 +16,10 @@ use App\Modules\Beauty\Models\Resource;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\ServiceVariant;
 use Carbon\CarbonImmutable;
+use App\Core\Support\CompanyContext;
+use App\Modules\Beauty\Models\ServiceNeed;
+use App\Modules\Beauty\Models\ServiceSkill;
+use App\Modules\Beauty\Models\SlotHold;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -51,7 +55,7 @@ final class BeautyBookingStore implements BookingStore
 
         $segments[] = [$offset, $cleanup, true];
 
-        $needs = DB::table('bw_service_needs')->where('service_id', $serviceId)->pluck('qty', 'resource_type_id')
+        $needs = ServiceNeed::query()->where('service_id', $serviceId)->pluck('qty', 'resource_type_id')
             ->map(fn ($q): int => (int) $q)->all();
 
         return [
@@ -64,7 +68,7 @@ final class BeautyBookingStore implements BookingStore
 
     public function candidates(int $branchId, int $serviceId, CarbonImmutable $day): array
     {
-        $needs = DB::table('bw_service_skills')->where('service_id', $serviceId)->pluck('min_level', 'skill_id')->all();
+        $needs = ServiceSkill::query()->where('service_id', $serviceId)->pluck('min_level', 'skill_id')->all();
 
         $query = Professional::query()->where('active', true)
             ->where(fn ($q) => $q->where('home_branch_id', $branchId)
@@ -96,7 +100,7 @@ final class BeautyBookingStore implements BookingStore
             return [];
         }
 
-        $rows = DB::table('bw_slot_holds')->where('holder', $holder)->whereIn('holder_id', $ids)
+        $rows = SlotHold::query()->where('holder', $holder)->whereIn('holder_id', $ids)
             ->where('slot_minute', '>=', $from->utc()->toDateTimeString())->where('slot_minute', '<', $to->utc()->toDateTimeString())
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()->utc()))
             ->get(['holder_id', 'slot_minute']);
@@ -119,7 +123,7 @@ final class BeautyBookingStore implements BookingStore
 
     public function lockBranch(int $branchId): void
     {
-        DB::table('branches')->where('id', $branchId)->lockForUpdate()->first(['id']);
+        DB::table('branches')->where('company_id', CompanyContext::id())->where('id', $branchId)->lockForUpdate()->first(['id']);
     }
 
     public function persist(BookingRequest $request, array $lines, string $idempotencyKey): int
@@ -166,7 +170,7 @@ final class BeautyBookingStore implements BookingStore
 
             // ⛔ ঘরের unique সূচি এখানে ভাঙলে ইঞ্জিন SlotTaken ছোড়ে — দেয়ালের দ্বিতীয় স্তর
             foreach (array_chunk($holds, 500) as $chunk) {
-                DB::table('bw_slot_holds')->insert($chunk);
+                SlotHold::query()->insert($chunk);
             }
         }
 
@@ -190,12 +194,12 @@ final class BeautyBookingStore implements BookingStore
 
     public function releaseHolds(int $bookingId): void
     {
-        DB::table('bw_slot_holds')->whereIn('appointment_line_id', AppointmentLine::query()->where('appointment_id', $bookingId)->select('id'))->delete();
+        SlotHold::query()->whereIn('appointment_line_id', AppointmentLine::query()->where('appointment_id', $bookingId)->select('id'))->delete();
     }
 
     public function confirmHolds(int $bookingId): void
     {
-        DB::table('bw_slot_holds')->whereIn('appointment_line_id', AppointmentLine::query()->where('appointment_id', $bookingId)->select('id'))
+        SlotHold::query()->whereIn('appointment_line_id', AppointmentLine::query()->where('appointment_id', $bookingId)->select('id'))
             ->update(['expires_at' => null]);
     }
 
