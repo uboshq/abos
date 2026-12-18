@@ -97,7 +97,7 @@
                         @else
                             @foreach ($answers as $n => $answer)
                                 <button type="button" class="{{ $n === 0 ? 'is-y' : 'is-n' }}" @click="setCheck(@js($key), @js($answer))"
-                                        :aria-pressed="buy.checks.{{ $key }} === @js($answer) ? 'true' : 'false'">{{ __('sales::trade_in.answer.'.$answer) }}</button>
+                                        :aria-pressed="buy.checks.{{ $key }} === @js($answer) ? 'true' : 'false'">{{ \App\Modules\Sales\Support\BuyBackChecks::answerLabel($key, $answer) }}</button>
                             @endforeach
                         @endif
                     </span>

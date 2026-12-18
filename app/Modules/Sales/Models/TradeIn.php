@@ -192,9 +192,7 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
             ],
             'rows' => collect($answers)->map(fn ($answer, $key) => [
                 'check' => (string) __('sales::trade_in.check.'.$key),
-                'answer' => is_string($answer) && __('sales::trade_in.answer.'.$answer) !== 'sales::trade_in.answer.'.$answer
-                    ? (string) __('sales::trade_in.answer.'.$answer)
-                    : (string) $answer,
+                'answer' => \App\Modules\Sales\Support\BuyBackChecks::answerLabel((string) $key, is_scalar($answer) ? (string) $answer : ''),
             ])->values()->all(),
             'party' => ['type' => 'customer', 'id' => (int) $this->customer_id],
         ];

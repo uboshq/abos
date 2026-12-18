@@ -84,4 +84,18 @@ final class BuyBackChecks
 
         return $ok;
     }
+
+    /**
+     * একটা উত্তরের লেখা — প্রশ্নের নিজের লেখা থাকলে সেটা (নমুনা s4: বাক্স "আছে/নেই"), নইলে সাধারণ উত্তর, তাও না থাকলে যা লেখা হয়েছে।
+     */
+    public static function answerLabel(string $key, string $answer): string
+    {
+        foreach (['sales::trade_in.answer_'.$key.'.'.$answer, 'sales::trade_in.answer.'.$answer] as $line) {
+            if (trans()->has($line)) {
+                return (string) __($line);
+            }
+        }
+
+        return $answer;
+    }
 }

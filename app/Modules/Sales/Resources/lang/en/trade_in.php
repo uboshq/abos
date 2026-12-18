@@ -51,6 +51,7 @@ return [
         'ok' => 'OK', 'no' => 'No', 'marks' => 'Marks', 'broken' => 'Broken', 'dent' => 'Dent', 'fault' => 'Fault',
         'none' => 'None', 'signs' => 'Signs', 'yes' => 'Yes', 'full' => 'Full', 'cable' => 'Cable only',
     ],
+    'answer_box' => ['yes' => 'In box', 'no' => 'No box'],
     // ⭐ Buy-back signed from the manager's phone (CO, 19 Dec 2026)
     'approval' => 'Used phone buy-back',
     'no_phone_flow' => 'No approval flow is set for phone sign-off — pick a manager and enter their PIN.',
