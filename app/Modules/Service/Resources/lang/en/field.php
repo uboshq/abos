@@ -1458,4 +1458,5 @@ return [
     'lost_penalty' => 'Penalty',
     'equipment_history_pdf' => 'History sheet (PDF)',
     'equipment_area' => 'Area / route',
+    'contract_equipment' => 'Equipment under this contract (:n)',
 ];

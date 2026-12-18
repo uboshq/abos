@@ -1476,4 +1476,5 @@ return [
     'lost_penalty' => 'জরিমানা',
     'equipment_history_pdf' => 'ইতিহাসের কাগজ (PDF)', // ⭐ ফাঁক ২৭৫
     'equipment_area' => 'এলাকা / রুট',
+    'contract_equipment' => 'চুক্তির আওতার যন্ত্র (:n)',
 ];

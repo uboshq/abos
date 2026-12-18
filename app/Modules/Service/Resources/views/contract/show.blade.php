@@ -106,4 +106,19 @@
             </ul>
         </section>
     @endif
+
+    {{-- ⭐ ফাঁক ২৭৮ — চুক্তির আওতার যন্ত্র: কোনটা চালু, কবে সার্ভিস বাকি --}}
+    @if ($equipment->isNotEmpty())
+        <section data-boxed class="{{ $box }} mt-4" data-contract-equipment>
+            <h2 class="mb-2 font-semibold">{{ __('service::field.contract_equipment', ['n' => $equipment->count()]) }}</h2>
+            <ul class="grid gap-1 text-sm">
+                @foreach ($equipment as $e)
+                    <li><a class="text-(--color-link) hover:underline" href="{{ route('service.equipment.show', ['equipment' => $e->id]) }}">{{ $e->tagNo() }}</a>
+                        · {{ $e->name }} {{ $e->serial_no }} · {{ $e->location ?? '—' }}
+                        · {{ __('service::field.equipment_dates', ['last' => $e->last_service_on?->format('d/m/Y') ?? '—', 'next' => $e->next_service_on?->format('d/m/Y') ?? '—']) }}
+                        @unless ($e->is_active) <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge> @endunless</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-layouts.app>

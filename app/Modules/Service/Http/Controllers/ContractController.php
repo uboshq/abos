@@ -88,6 +88,7 @@ class ContractController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'contract' => $contract->load(['customer', 'items', 'visits.job', 'invoice']),
             'jobs' => JobCard::query()->where('contract_id', $contract->id)->latest('received_at')->limit(30)->get(),
+            'equipment' => $contract->equipment()->orderByDesc('is_active')->orderBy('next_service_on')->limit(200)->get(),
             'warehouses' => Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
         ]);
     }

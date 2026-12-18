@@ -80,6 +80,12 @@ class Contract extends Model
     }
 
     /** ⭐ ফাঁক ১০৩ — এই চুক্তির নবায়ন (নতুন চুক্তি) */
+    /** ⭐ ফাঁক ২৭৮ — এই চুক্তির আওতায় বসানো যন্ত্র */
+    public function equipment(): HasMany
+    {
+        return $this->hasMany(Equipment::class);
+    }
+
     public function renewedBy(): BelongsTo
     {
         return $this->belongsTo(self::class, 'renewed_by_id');
