@@ -68,9 +68,9 @@ class NewBookingController extends Controller implements HasMiddleware
             }
         }
 
-        return view('beauty::booking.create', [
+        return view('beauty::desk.create', [
             'menu' => $this->menu->forUser($request->user()),
-            'services' => $services->mapWithKeys(fn ($s) => [$s->id => ($bn ? ($s->name_bn ?: $s->name_en) : $s->name_en).' · '.$s->duration_min.' '.__('beauty::booking.min')])->all(),
+            'services' => $services->mapWithKeys(fn ($s) => [$s->id => ($bn ? ($s->name_bn ?: $s->name_en) : $s->name_en).' · '.$s->duration_min.' '.__('beauty::desk.min')])->all(),
             'pros' => $pros,
             'serviceId' => $serviceId,
             'proId' => $proId,
@@ -113,12 +113,12 @@ class NewBookingController extends Controller implements HasMiddleware
                 notes: $data['notes'] ?? null,
             ), 'desk:'.$data['form_key']);
         } catch (SlotTaken) {
-            throw ValidationException::withMessages(['starts_at' => __('beauty::booking.slot_taken')]);
+            throw ValidationException::withMessages(['starts_at' => __('beauty::desk.slot_taken')]);
         }
 
         $day = CarbonImmutable::parse($data['starts_at'])->setTimezone($this->tz($branchId))->toDateString();
 
-        return redirect()->route('beauty.calendar', ['date' => $day])->with('saved', __('beauty::booking.saved'));
+        return redirect()->route('beauty.calendar', ['date' => $day])->with('saved', __('beauty::desk.saved'));
     }
 
     private function tz(int $branchId): string
