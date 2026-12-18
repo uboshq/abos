@@ -318,6 +318,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/import', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'import'])->name('import.store'); // ⭐ ফাঁক ২৫৩
         Route::get('/{equipment}/tag', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'tag'])->whereNumber('equipment')->name('tag'); // ⭐ ফাঁক ২৫৪
         Route::get('/{equipment}', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'show'])->whereNumber('equipment')->name('show'); // ⭐ ফাঁক ২৫৯
+        Route::put('/{equipment}', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'update'])->whereNumber('equipment')->name('update'); // ⭐ ফাঁক ২৮৬
         Route::post('/{equipment}/readings', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'reading'])->whereNumber('equipment')->name('reading'); // ⭐ ফাঁক ২৬১
         Route::post('/{equipment}/retire', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'retire'])->whereNumber('equipment')->name('retire'); // ⭐ ফাঁক ২৬৪
         Route::post('/{equipment}/move', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'move'])->whereNumber('equipment')->name('move'); // ⭐ ফাঁক ২৬৫

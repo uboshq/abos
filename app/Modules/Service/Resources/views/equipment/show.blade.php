@@ -35,6 +35,30 @@
                 </details>
             @endcan
         @endif
+        {{-- ⭐ ফাঁক ২৮৬ — খুঁটিনাটি ঠিক করা (ঠিকানা/মালিক বদলায় নিচের "সরানো" দিয়ে) --}}
+        @can('service.field.manage')
+            <details class="mt-2" data-equipment-edit>
+                <summary class="cursor-pointer">{{ __('service::field.equipment_edit') }}</summary>
+                <form method="POST" action="{{ route('service.equipment.update', ['equipment' => $equipment->id]) }}" class="mt-2 grid gap-3 sm:grid-cols-4">
+                    @csrf
+                    @method('PUT')
+                    <x-ui.field name="name" :label="__('service::field.equipment_name')" :value="$equipment->name" required />
+                    <x-ui.field name="brand" :label="__('service::field.brand')" :value="$equipment->brand" />
+                    <x-ui.field name="model" :label="__('service::field.model')" :value="$equipment->model" />
+                    <x-ui.field name="serial_no" :label="__('service::field.serial_no')" :value="$equipment->serial_no" />
+                    <x-ui.field name="area" :label="__('service::field.equipment_area')" :value="$equipment->area" />
+                    <x-ui.field name="interval_months" type="number" min="1" max="120" :label="__('service::field.equipment_interval')" :value="$equipment->interval_months" />
+                    <x-ui.field name="interval_reading" inputmode="decimal" :label="__('service::field.equipment_interval_reading')" :value="$equipment->interval_reading" />
+                    <label class="flex flex-col gap-1">
+                        <span class="text-sm font-medium">{{ __('service::field.equipment_warranty_until') }}</span>
+                        <x-ui.date name="warranty_until" :value="$equipment->warranty_until?->toDateString()" />
+                    </label>
+                    <x-ui.select name="contract_id" :label="__('service::field.equipment_contract')" :options="$contracts" :selected="$equipment->contract_id" placeholder="—" />
+                    <x-ui.field name="note" :label="__('service::field.note')" :value="$equipment->note" />
+                    <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.stop_save') }}</x-ui.button></div>
+                </form>
+            </details>
+        @endcan
     </section>
 
     {{-- ⭐ ফাঁক ২৬৫ — সরানো বা হাতবদল --}}

@@ -1472,4 +1472,5 @@ return [
     'site_serviced_ticked' => 'Ticked ones serviced today',
     'portal_equipment' => 'Your equipment',
     'portal_equipment_next' => 'Next service :date',
+    'equipment_edit' => 'Edit details',
 ];

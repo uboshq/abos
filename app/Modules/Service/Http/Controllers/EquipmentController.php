@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf']),
-            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
+            new Middleware('can:service.field.manage', only: ['store', 'update', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
 
@@ -262,6 +262,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'readings' => $equipment->readings()->limit(30)->get(), // ⭐ ফাঁক ২৬১
             'services' => $equipment->services()->with('doer')->limit(50)->get(), // ⭐ ফাঁক ২৬২
             'moves' => $equipment->moves()->limit(50)->get(), // ⭐ ফাঁক ২৬৫
+            'contracts' => $this->contracts(), // ⭐ ফাঁক ২৮৬
             'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
         ]);
     }
@@ -359,5 +360,37 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return Equipment::query()->whereNotNull('area')->where('area', '!=', '')->distinct()->orderBy('area')->limit(300)->pluck('area')
             ->mapWithKeys(fn ($a) => [(string) $a => (string) $a])->all();
+    }
+
+    /**
+     * ⭐ ফাঁক ২৮৬ — যন্ত্রের খুঁটিনাটি ঠিক করা: নাম, ব্র্যান্ড, মডেল, ক্রমিক নম্বর (অন্য যন্ত্রের সাথে মিলবে না), এলাকা, সার্ভিসের ব্যবধান,
+     *   ওয়ারেন্টি, চুক্তি, টীকা। ⓘ ঠিকানা আর মালিক বদলায় "সরানো" দিয়ে (ফাঁক ২৬৫), যাতে খাতায় থাকে। ব্যবধান বদলালে পরের দিন নতুন করে।
+     */
+    public function update(Request $request, Equipment $equipment): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'brand' => ['nullable', 'string', 'max:60'],
+            'model' => ['nullable', 'string', 'max:80'],
+            'serial_no' => ['nullable', 'string', 'max:80', function (string $attr, mixed $v, \Closure $fail) use ($equipment): void {
+                if (is_string($v) && trim($v) !== '' && Equipment::query()->where('serial_no', trim($v))->whereKeyNot($equipment->id)->exists()) {
+                    $fail(__('service::validation.equipment_serial_taken'));
+                }
+            }],
+            'area' => ['nullable', 'string', 'max:80'],
+            'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'interval_reading' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'warranty_until' => ['nullable', 'date'],
+            'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+        $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;
+        $fill = [...$data, 'interval_months' => $months, 'interval_reading' => ($data['interval_reading'] ?? '') === '' ? null : (string) $data['interval_reading']];
+        if ($months !== $equipment->interval_months) {
+            $fill['next_service_on'] = Equipment::nextFrom($equipment->last_service_on ?? $equipment->installed_on ?? Carbon::today(), $months);
+        }
+        $equipment->forceFill($fill)->save();
+
+        return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_saved'));
     }
 }
