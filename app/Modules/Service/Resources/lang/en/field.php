@@ -1465,4 +1465,8 @@ return [
     'handover_to' => 'Hand to',
     'handover_go' => 'Hand over the day',
     'tool_csv' => ['code' => 'Code', 'name' => 'Name', 'active' => 'Active', 'holder' => 'Held by', 'out_at' => 'Out since', 'calibrated_on' => 'Last calibrated', 'calibration_due' => 'Calibration due', 'note' => 'Note'],
+    'overtime_hint' => 'Days where the work clock ran past :h hours',
+    'overtime_days' => 'Days',
+    'overtime_minutes' => 'Minutes over',
+    'overtime_worked' => 'Minutes worked',
 ];

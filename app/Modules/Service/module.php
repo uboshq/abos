@@ -103,6 +103,7 @@ $menu = [
         ['label' => 'service::menu.aging', 'icon' => 'reports', 'route' => 'service.report.aging', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৬
         ['label' => 'service::menu.parts_by_model', 'icon' => 'reports', 'route' => 'service.report.parts_by_model', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৮
         ['label' => 'service::menu.lost_visits', 'icon' => 'reports', 'route' => 'service.report.lost_visits', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৭৪
+        ['label' => 'service::menu.overtime', 'icon' => 'reports', 'route' => 'service.report.overtime', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৮৩
         ['label' => 'service::menu.utilisation', 'icon' => 'reports', 'route' => 'service.report.utilisation', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৩০
         ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬

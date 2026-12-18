@@ -105,4 +105,31 @@ final class OpsReports
                 ->sortByDesc(fn ($r) => $r['failed'] + $r['cancelled'])->values(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২৮৩ — বাড়তি সময় (ServiceTitan-এর "overtime / timesheet"): দেখার শাখার টেকনিশিয়ানের বন্ধ হওয়া কাজের ঘড়ি দিন ধরে যোগ,
+     *   দিনের কাজের ঘণ্টা (`service.work_hours_per_day`) ছাড়ালে যত মিনিট বেশি — দিনওয়ারি সারি আর টেকনিশিয়ানের মোট।
+     *
+     * @return array{limit: int, rows: \Illuminate\Support\Collection<int, array{technician: string, day: string, minutes: int, over: int}>, techs: \Illuminate\Support\Collection<int, array{technician: string, days: int, over: int}>, over: int}
+     */
+    public function overtime(Carbon $from, Carbon $to): array
+    {
+        $limit = max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.work_hours_per_day', 8)) * 60;
+        $techs = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->get()->keyBy('id');
+        $rows = \App\Modules\Service\Models\WorkSession::query()->whereIn('technician_id', $techs->keys()->all())->whereNotNull('ended_at')
+            ->whereBetween('started_at', [$from, $to])->get(['id', 'technician_id', 'started_at', 'minutes'])
+            ->groupBy(fn ($w) => $w->technician_id.'|'.$w->started_at->toDateString())
+            ->map(fn ($g) => ['technician_id' => (int) $g->first()->technician_id, 'technician' => $techs->get($g->first()->technician_id)?->name() ?? '—',
+                'day' => $g->first()->started_at->toDateString(), 'minutes' => (int) $g->sum('minutes')])
+            ->filter(fn (array $r) => $r['minutes'] > $limit)->map(fn (array $r) => $r + ['over' => $r['minutes'] - $limit])
+            ->sortByDesc('day')->values();
+
+        return [
+            'limit' => $limit,
+            'rows' => $rows,
+            'techs' => $rows->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()['technician'], 'days' => $g->count(), 'over' => (int) $g->sum('over')])
+                ->sortByDesc('over')->values(),
+            'over' => (int) $rows->sum('over'),
+        ];
+    }
 }

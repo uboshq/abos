@@ -1483,4 +1483,8 @@ return [
     'handover_to' => 'যার হাতে যাবে',
     'handover_go' => 'দিনের ভিজিট হাতবদল',
     'tool_csv' => ['code' => 'কোড', 'name' => 'নাম', 'active' => 'চালু', 'holder' => 'এখন কার হাতে', 'out_at' => 'কবে থেকে', 'calibrated_on' => 'শেষ ক্যালিব্রেশন', 'calibration_due' => 'পরের ক্যালিব্রেশন', 'note' => 'টীকা'],
+    'overtime_hint' => 'দিনে :h ঘণ্টার বেশি কাজের ঘড়ি চলা দিনগুলো',
+    'overtime_days' => 'দিন',
+    'overtime_minutes' => 'বাড়তি মিনিট',
+    'overtime_worked' => 'কাজের মিনিট',
 ];

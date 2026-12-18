@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
             new Middleware('can:service.field.manage', only: ['handover']),
@@ -129,5 +129,14 @@ final class OpsReportController extends Controller implements HasMiddleware
         }
 
         return redirect()->route('service.field.day_sheet', ['date' => $day->toDateString()])->with('saved', __('service::message.day_handover_done', ['n' => $moved]));
+    }
+
+    /** ⭐ ফাঁক ২৮৩ — বাড়তি সময় */
+    public function overtime(Request $request, OpsReports $reports): View
+    {
+        [$from, $to] = KpiController::span($request);
+
+        return view('service::report.overtime', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
+            'ot' => $reports->overtime($from, $to)]);
     }
 }
