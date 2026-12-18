@@ -1335,3 +1335,11 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-co .pos-top-logo.is-bg-white { background: #fff; }
 .pos-top-co .pos-top-logo.is-bg-dark { background: #0b2e25; }
 .pos-top-co .pos-top-logo.is-bg-none { background: transparent; }
+/* ⭐ কাউন্টারের দুই বারের রং চেহারার সাথে মেলে — রূপের মূল রং (brand-700), চিকন বার এক ধাপ গাঢ়; "নিজের রং" হলে টপবার --pos-bar বসায়
+   (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+.pos-top { --pos-bar-look: var(--color-brand-700, #155e4b); }
+.pos-top-r1 { background: var(--pos-bar, var(--pos-bar-look)); }
+.pos-top-r2 { background: color-mix(in srgb, var(--pos-bar, var(--pos-bar-look)) 72%, #000); }
+.pos-top[data-pos-bar-light] .pos-top-r1, .pos-top[data-pos-bar-light] .pos-top-r2 { color: #111827; }
+.pos-top[data-pos-bar-light] .pos-top-r2 { background: color-mix(in srgb, var(--pos-bar) 85%, #000); }
+.pos-top[data-pos-bar-light] :is(.pos-top-r1, .pos-top-r2) :is(b, small, span) { color: #111827; }

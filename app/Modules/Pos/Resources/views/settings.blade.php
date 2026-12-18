@@ -46,6 +46,13 @@
                                             <option value="{{ $value }}" @selected((string) $field['value'] === (string) $value)>{{ $name }}</option>
                                         @endforeach
                                     </select>
+                                @elseif ($field['key'] === 'pos.bar.colour')
+                                    {{-- ⭐ যেকোনো রং — বাক্সে কড়া রঙের সারি সাজেশনে (ব্রাউজারের রং-বাছাই) --}}
+                                    <input type="color" id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
+                                           value="{{ $field['value'] }}" list="pos-bar-strong" class="h-10 w-24 cursor-pointer rounded-(--radius-field) border border-(--color-border)">
+                                    <datalist id="pos-bar-strong">
+                                        @foreach ($strongColours as $strongColour)<option value="{{ $strongColour }}"></option>@endforeach
+                                    </datalist>
                                 @else
                                     <input id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
                                            value="{{ $field['value'] }}" @if (in_array($field['type'], ['integer', 'number'], true)) inputmode="numeric" @endif

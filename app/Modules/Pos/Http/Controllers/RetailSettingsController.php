@@ -29,11 +29,18 @@ final class RetailSettingsController implements HasMiddleware
     /** ভাগ => তার ঘরগুলো (নমুনার ক্রমে) */
     public const SECTIONS = [
         'receipt' => ['pos.receipt.paper'],
-        'look' => ['pos.logo.background'],
+        'look' => ['pos.logo.background', 'pos.bar.mode', 'pos.bar.colour'],
         'labels' => ['pos.label.paper', 'pos.label.price'],
         'display' => ['pos.display.hours', 'pos.display.wifi', 'pos.display.paid_seconds'],
         'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
         'scale' => ['pos.scale.port', 'pos.scale.baud', 'pos.scale.prefix', 'pos.scale.code_digits', 'pos.scale.value', 'pos.scale.decimals'],
+    ];
+
+    /** ⭐ বারের রঙের ঘরে সাজেশনের কড়া রং (রংধনুর ক্রমে) — বাক্স থেকে যেকোনো রংও বাছা যায় */
+    public const STRONG_COLOURS = [
+        '#b91c1c', '#dc2626', '#be123c', '#db2777', '#c026d3', '#9333ea', '#7c3aed', '#6d28d9', '#4338ca', '#1d4ed8',
+        '#1e3a8a', '#0b1628', '#0369a1', '#0891b2', '#0f766e', '#0d9488', '#047857', '#155e4b', '#15803d', '#4d7c0f',
+        '#a16207', '#b45309', '#c2410c', '#ea580c', '#9a3412', '#78350f', '#57534e', '#334155', '#1f2937', '#000000',
     ];
 
     /** ⓘ তৈরি হয়নি — কেবল নাম আর "আসছে" */
@@ -72,6 +79,7 @@ final class RetailSettingsController implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'sections' => $sections,
             'planned' => self::PLANNED,
+            'strongColours' => self::STRONG_COLOURS,
         ]);
     }
 
