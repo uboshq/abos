@@ -39,9 +39,44 @@ final class BeautyPrepaidBooks implements PrepaidBooks
             __('beauty::prepaid.narration_breakage', ['what' => $memo]));
     }
 
+    /**
+     * ⭐ বিক্রির দিন — ডেবিট গ্রাহকের পাওনা (মোট, গ্রাহকের নামে) / ক্রেডিট দায় (net) আর ভ্যাট (পরিকল্পনার করের খাত, না থাকলে ২১২০)।
+     *   রসিদ আগেই গ্রাহকের অগ্রিমে (ক্রেডিট পাওনা) — এই ডেবিট সেটা মেলায়।
+     */
+    public function sold(string $kind, int $customerId, int $branchId, array $quote, string $memo): ?int
+    {
+        if (bccomp($quote['total'], '0', 4) <= 0) {
+            return null;
+        }
+        $narration = __('beauty::prepaid.narration_sold', ['what' => $memo]);
+        $lines = [
+            ['account_id' => (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id, 'debit' => $quote['total'], 'credit' => '0', 'narration' => $narration],
+            ['account_id' => (int) StandardChart::accountFor($this->liabilityOf($kind))->id, 'debit' => '0', 'credit' => $quote['net'], 'narration' => $narration],
+        ];
+        if (bccomp($quote['vat'], '0', 4) > 0) {
+            $lines[] = ['account_id' => $quote['vat_account_id'] ?? (int) StandardChart::accountFor(StandardChart::VAT_PAYABLE)->id,
+                'debit' => '0', 'credit' => $quote['vat'], 'narration' => $narration];
+        }
+
+        return (int) $this->vouchers->post($this->vouchers->create([
+            'type' => Voucher::JOURNAL,
+            'trx_date' => Carbon::now()->toDateString(),
+            'branch_id' => $branchId,
+            'narration' => $narration,
+            'origin' => Voucher::ORIGIN_COUNTER,
+            'party_type' => 'customer',
+            'party_id' => $customerId,
+        ], $lines))->id;
+    }
+
     private function liability(Holding $holding): string
     {
-        return $holding->kind === Holding::WALLET ? StandardChart::GIFT_CARD_LIABILITY : StandardChart::SERVICE_PACKAGES;
+        return $this->liabilityOf($holding->kind);
+    }
+
+    private function liabilityOf(string $kind): string
+    {
+        return $kind === Holding::WALLET ? StandardChart::GIFT_CARD_LIABILITY : StandardChart::SERVICE_PACKAGES;
     }
 
     /** ⓘ ডেবিট `$debitCode` / ক্রেডিট `$creditCode` — সাথে সাথে খাতায়, শাখায় (সার্ভিস-প্যাকেজের ছাঁচ)। শূন্য হলে ভাউচার নয়। */

@@ -125,6 +125,7 @@ final class ServiceController extends Controller
                 'product_id' => ['required', 'integer', self::mine(Product::class)],
                 'qty' => ['required', 'numeric', 'gt:0', 'max:99999'],
                 'unit' => ['nullable', 'string', 'max:20'],
+                'role' => ['nullable', Rule::in(['colour', 'developer'])],
             ]),
             'need' => $request->validate([
                 'resource_type_id' => ['required', 'integer', self::mine(ResourceType::class)],

@@ -98,7 +98,7 @@
                         '৳'.Money::format((string) $p->price),
                         $p->valid_from ? __('beauty::master.service.from').' '.\Illuminate\Support\Carbon::parse((string) $p->valid_from)->format('d/m/Y') : null,
                     ]))]),
-                    'recipe' => $recipe->map(fn ($r) => [$r, ($productNames->get($r->product_id)?->code ?? '#'.$r->product_id).' · '.($productNames->get($r->product_id)?->name_en ?? '').' · '.Money::format((string) $r->qty, 2).' '.($r->unit ?? '')]),
+                    'recipe' => $recipe->map(fn ($r) => [$r, ($productNames->get($r->product_id)?->code ?? '#'.$r->product_id).' · '.($productNames->get($r->product_id)?->name_en ?? '').' · '.Money::format((string) $r->qty, 2).' '.($r->unit ?? '').($r->role ? ' · '.__('beauty::master.service.role.'.$r->role) : '')]),
                     'need' => $needs->map(fn ($n) => [$n, ($typeNames->get($n->resource_type_id)?->name ?? '').' × '.$n->qty]),
                     'skill' => $serviceSkills->map(fn ($k) => [$k, ($skillNames->get($k->skill_id)?->name ?? '').' · '.__('beauty::master.level').' '.$k->min_level]),
                 };
@@ -141,6 +141,8 @@
                             <x-ui.select name="product_id" :label="__('beauty::master.service.recipe_product')" :options="$opt($stock)" placeholder="—" required />
                             <x-ui.field name="qty" type="number" numeric :label="__('beauty::master.qty')" required />
                             <x-ui.field name="unit" :label="__('beauty::master.unit')" />
+                            <x-ui.select name="role" :label="__('beauty::master.service.role_label')" :options="['colour' => __('beauty::master.service.role.colour'), 'developer' => __('beauty::master.service.role.developer')]"
+                                placeholder="—" :hint="__('beauty::master.service.role_hint')" />
                             @break
                         @case('need')
                             <x-ui.select name="resource_type_id" :label="__('beauty::master.resource.type')" :options="$types->mapWithKeys(fn ($t) => [$t->id => $t->name])->all()" placeholder="—" required />

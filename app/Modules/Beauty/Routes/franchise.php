@@ -47,3 +47,23 @@ Route::middleware('auth')->prefix('beauty/rota')->name('rota.')->group(function 
     Route::post('/shift/remove', [$c, 'remove'])->name('remove');
     Route::post('/copy', [$c, 'copy'])->name('copy');
 });
+
+/*
+ * ⭐ বিউটি — একাডেমি: ব্যাচ, কোর্স, ভর্তি, কিস্তি, হাজিরা, সার্টিফিকেট ([[EnrolmentEngine]])।
+ */
+Route::middleware('auth')->prefix('beauty/academy')->name('academy.')->group(function () {
+    $c = \App\Modules\Beauty\Http\Controllers\Academy\AcademyController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::get('/courses', [$c, 'courses'])->name('courses');
+    Route::post('/courses', [$c, 'storeCourse'])->name('courses.store');
+    Route::post('/batches', [$c, 'storeBatch'])->name('batches.store');
+    Route::get('/batches/{batch}', [$c, 'batch'])->whereNumber('batch')->name('batch');
+    Route::post('/batches/{batch}/enrol', [$c, 'enrol'])->whereNumber('batch')->name('enrol');
+    Route::post('/batches/{batch}/attendance', [$c, 'attendance'])->whereNumber('batch')->name('attendance');
+    Route::post('/batches/{batch}/start', [$c, 'start'])->whereNumber('batch')->name('start');
+    Route::post('/batches/{batch}/close', [$c, 'close'])->whereNumber('batch')->name('close');
+    Route::post('/batches/{batch}/enrolments/{enrolment}/pay', [$c, 'pay'])->whereNumber(['batch', 'enrolment'])->name('pay');
+    Route::post('/batches/{batch}/enrolments/{enrolment}/certify', [$c, 'certify'])->whereNumber(['batch', 'enrolment'])->name('certify');
+    Route::post('/batches/{batch}/enrolments/{enrolment}/drop', [$c, 'drop'])->whereNumber(['batch', 'enrolment'])->name('drop');
+    Route::get('/batches/{batch}/enrolments/{enrolment}/certificate', [$c, 'certificate'])->whereNumber(['batch', 'enrolment'])->name('certificate');
+});

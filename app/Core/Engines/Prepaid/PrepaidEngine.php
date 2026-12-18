@@ -11,6 +11,7 @@ use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
 use App\Core\Events\PrepaidUseReversed;
 use App\Core\Support\CompanyContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -34,7 +35,7 @@ final class PrepaidEngine
     public const BATCH = 500;
 
     public const REASONS = ['not_active', 'expired', 'not_yours', 'not_covered', 'wrong_branch', 'nothing_left',
-        'too_much', 'already_reversed', 'not_a_use', 'bad_amount', 'wrong_kind', 'reason_needed'];
+        'too_much', 'already_reversed', 'not_a_use', 'bad_amount', 'wrong_kind', 'reason_needed', 'no_plan', 'price_changed'];
 
     public function __construct(
         private readonly PrepaidStore $store,
@@ -80,6 +81,64 @@ final class PrepaidEngine
                 voucherId: $voucher, by: $by,
             ));
         });
+    }
+
+    /**
+     * ⭐ বিক্রির আগের দাম (Commerce-এর অনলাইন বিক্রি আর ডেস্ক — দুই পথে একই) — গ্রাহকের কাছ থেকে নেওয়া হবে `total`।
+     * ওয়ালেটে পরিকল্পনা নেই: `$amount` ভরা হয়, ভ্যাট নয় (বহু-কাজের স্টোর-ক্রেডিট — ভ্যাট সেবা দেওয়ার দিনে)।
+     *
+     * @return array{net: string, vat: string, total: string, vat_account_id: ?int}
+     */
+    public function quote(string $kind, ?int $planId, int $branchId, ?string $amount = null): array
+    {
+        $this->mustBe(in_array($kind, [Holding::PACKAGE, Holding::MEMBERSHIP, Holding::WALLET], true), 'wrong_kind');
+
+        if ($kind === Holding::WALLET) {
+            $this->mustBe($amount !== null && is_numeric($amount) && bccomp($amount, '0', 4) > 0, 'bad_amount');
+            $amount = bcadd($amount, '0', 4);
+
+            return ['net' => $amount, 'vat' => '0.0000', 'total' => $amount, 'vat_account_id' => null];
+        }
+
+        $quote = $planId === null ? null : $this->store->quote($kind, $planId, $branchId);
+        $this->mustBe($quote !== null, 'no_plan');
+
+        return $quote;
+    }
+
+    /**
+     * ⭐ বিক্রি — প্যাকেজ বা সদস্যপদ বসে (ওয়ালেটে জের বাড়ে), দায় আর ভ্যাট বিক্রির দিনেই খাতায় (IFRS 15: আগাম টাকা = চুক্তির দায়)।
+     *   একই `$idempotencyKey` দুবার এলে প্রথম জিনিসের id ফেরে, নতুন কিছু নয়।
+     * ⓘ টাকা আগেই রসিদে গ্রাহকের অগ্রিমে (অনলাইনে পে-লিংক, ডেস্কে রসিদ) — এখানে পাওনা ডেবিট হয়ে সেটা মেলে।
+     * ⛔ `$total` পর্দায় যা দেখানো হয়েছিল; এর মধ্যে দাম বদলালে থামে (price_changed) — কম টাকায় বেচা হয় না।
+     *
+     * @return int জিনিসের id
+     */
+    public function issue(string $kind, ?int $planId, int $customerId, int $branchId, string $total, string $sourceType, int $sourceId,
+        string $idempotencyKey, ?int $by = null, ?CarbonImmutable $today = null): int
+    {
+        $today ??= CarbonImmutable::today();
+
+        try {
+            return DB::transaction(function () use ($kind, $planId, $customerId, $branchId, $total, $sourceType, $sourceId, $idempotencyKey, $by, $today): int {
+                if (($done = $this->store->findSale($idempotencyKey)) !== null) {
+                    return $done;
+                }
+
+                $quote = $this->quote($kind, $planId, $branchId, $kind === Holding::WALLET ? $total : null);
+                $this->mustBe(is_numeric($total) && bccomp($quote['total'], $total, 4) === 0, 'price_changed');
+
+                $holdingId = $this->store->issueHolding($kind, $planId, $customerId, $branchId, $quote['net'], $today, $by);
+                $voucher = $this->books->sold($kind, $customerId, $branchId, $quote, $kind.' #'.$holdingId);
+                $this->store->insertSale(new Sale($kind, $planId, $holdingId, $customerId, $branchId, $quote['net'], $quote['vat'],
+                    $quote['total'], $sourceType, $sourceId, $idempotencyKey, $voucher, $by));
+
+                return $holdingId;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // ⓘ একই চাবি একই মুহূর্তে দুবার — দ্বিতীয়টা পুরোটা ফিরেছে, প্রথমটার জিনিস ফেরে
+            return $this->store->findSale($idempotencyKey) ?? throw $e;
+        }
     }
 
     /**

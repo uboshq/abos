@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Http\Controllers\Academy;
+
+use App\Core\Engines\Enrolment\EnrolmentEngine;
+use App\Core\Engines\Enrolment\EnrolmentRefused;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Services\VoucherService;
+use App\Modules\Beauty\Models\Academy\Batch;
+use App\Modules\Beauty\Models\Academy\Course;
+use App\Modules\Beauty\Models\Academy\Enrolment;
+use App\Modules\Beauty\Models\Academy\Student;
+use App\Modules\Beauty\Models\Professional;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/**
+ * ⭐ বিউটি একাডেমি — পর্দা ([[EnrolmentEngine]] দিয়ে লেখে): ব্যাচের তালিকা, কোর্স, ব্যাচের পাতা (ভর্তি, কিস্তি আদায়, হাজিরা,
+ *   সার্টিফিকেট, বাদ, শুরু/শেষ), সার্টিফিকেট ছাপা।
+ */
+final class AcademyController extends Controller implements HasMiddleware
+{
+    use \App\Core\Concerns\GrandTotals;
+
+    private const MONEY = ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/'];
+
+    public function __construct(private readonly MenuBuilder $menu, private readonly EnrolmentEngine $engine) {}
+
+    public static function middleware(): array
+    {
+        return [new Middleware('can:beauty.academy.manage')];
+    }
+
+    public function index(Request $request): View
+    {
+        $state = (string) $request->query('state', '');
+        $rows = Batch::query()->with('course')->withCount(['enrolments as students' => fn ($q) => $q->where('state', '!=', 'dropped')])
+            ->when(in_array($state, Batch::STATES, true), fn ($q) => $q->where('state', $state))->orderByDesc('starts_on')->orderByDesc('id');
+
+        return view('beauty::academy.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state,
+            'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'courses' => Course::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
+            'branches' => \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
+            'trainers' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all()]);
+    }
+
+    public function courses(Request $request): View
+    {
+        return view('beauty::academy.courses', ['menu' => $this->menu->forUser($request->user()), 'courses' => Course::query()->orderBy('name')->get()]);
+    }
+
+    public function storeCourse(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('bw_courses', 'code')->where('company_id', CompanyContext::id())],
+            'name' => ['required', 'string', 'max:150'], 'hours' => ['nullable', 'integer', 'min:1', 'max:5000'],
+            'fee' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'installments' => ['required', 'integer', 'min:1', 'max:24'],
+            'min_attendance' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+        Course::query()->create($data + ['active' => true]);
+
+        return redirect()->route('beauty.academy.courses')->with('saved', __('beauty::academy.m.course_saved'));
+    }
+
+    public function storeBatch(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'course_id' => ['required', 'integer', Rule::exists('bw_courses', 'id')->where('company_id', CompanyContext::id())],
+            'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('company_id', CompanyContext::id())],
+            'name' => ['required', 'string', 'max:120'], 'starts_on' => ['required', 'date_format:Y-m-d'], 'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:500'],
+            'trainer_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
+        ]);
+        $batch = Batch::query()->create($data + ['state' => 'open']);
+
+        return redirect()->route('beauty.academy.batch', ['batch' => $batch->id])->with('saved', __('beauty::academy.m.batch_saved'));
+    }
+
+    public function batch(Request $request, Batch $batch): View
+    {
+        $batch->load('course');
+        $rows = Enrolment::query()->with('student')->where('batch_id', $batch->id)
+            ->withSum('payments as paid', 'amount')
+            ->withCount(['attendances as days' => fn ($q) => $q, 'attendances as present_days' => fn ($q) => $q->where('present', true)])
+            ->orderBy('id');
+
+        return view('beauty::academy.batch', ['menu' => $this->menu->forUser($request->user()), 'batch' => $batch,
+            'rows' => $rows->get(), 'accounts' => app(VoucherService::class)->moneyAccounts(), 'today' => now()->toDateString()]);
+    }
+
+    public function enrol(Request $request, Batch $batch): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'phone' => ['nullable', 'string', 'max:30'], 'discount' => self::MONEY]);
+        $student = filled($data['phone'] ?? null) ? Student::query()->where('phone', $data['phone'])->first() : null;
+        $student ??= Student::query()->create(['name' => $data['name'], 'phone' => $data['phone'] ?? null]);
+        $this->engine(fn () => $this->engine->enrol((int) $batch->id, (int) $student->id, (string) ($data['discount'] ?? '0') ?: '0', $request->user()?->id));
+
+        return $this->back($batch, 'enrolled');
+    }
+
+    public function pay(Request $request, Batch $batch, Enrolment $enrolment): RedirectResponse
+    {
+        abort_unless((int) $enrolment->batch_id === (int) $batch->id, 404);
+        $data = $request->validate(['amount' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/'], 'money_account_id' => ['required', 'integer']]);
+        $this->engine(fn () => $this->engine->pay((int) $enrolment->id, (string) $data['amount'], (int) $data['money_account_id'], $request->user()?->id));
+
+        return $this->back($batch, 'paid');
+    }
+
+    public function attendance(Request $request, Batch $batch): RedirectResponse
+    {
+        $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'present' => ['nullable', 'array'], 'present.*' => ['integer']]);
+        $n = $this->engine(fn () => $this->engine->mark((int) $batch->id, $data['date'], array_map('intval', $data['present'] ?? [])));
+
+        return redirect()->route('beauty.academy.batch', ['batch' => $batch->id])->with('saved', __('beauty::academy.m.marked', ['n' => $n]));
+    }
+
+    public function certify(Request $request, Batch $batch, Enrolment $enrolment): RedirectResponse
+    {
+        abort_unless((int) $enrolment->batch_id === (int) $batch->id, 404);
+        $no = $this->engine(fn () => $this->engine->certify((int) $enrolment->id));
+
+        return redirect()->route('beauty.academy.batch', ['batch' => $batch->id])->with('saved', __('beauty::academy.m.certified', ['no' => $no]));
+    }
+
+    public function drop(Request $request, Batch $batch, Enrolment $enrolment): RedirectResponse
+    {
+        abort_unless((int) $enrolment->batch_id === (int) $batch->id, 404);
+        $this->engine(fn () => $this->engine->drop((int) $enrolment->id));
+
+        return $this->back($batch, 'dropped');
+    }
+
+    public function start(Request $request, Batch $batch): RedirectResponse
+    {
+        $this->engine(fn () => $this->engine->start((int) $batch->id));
+
+        return $this->back($batch, 'started');
+    }
+
+    public function close(Request $request, Batch $batch): RedirectResponse
+    {
+        $total = $this->engine(fn () => $this->engine->close((int) $batch->id));
+
+        return redirect()->route('beauty.academy.batch', ['batch' => $batch->id])->with('saved', __('beauty::academy.m.closed', ['amount' => \App\Core\Support\Money::format($total)]));
+    }
+
+    public function certificate(Request $request, Batch $batch, Enrolment $enrolment): View
+    {
+        abort_unless((int) $enrolment->batch_id === (int) $batch->id && $enrolment->certificate_no !== null, 404);
+        $batch->load('course');
+
+        return view('beauty::academy.certificate', ['batch' => $batch, 'enrolment' => $enrolment->load('student'),
+            'company' => \App\Models\Company::query()->find(CompanyContext::id())]);
+    }
+
+    private function back(Batch $batch, string $message): RedirectResponse
+    {
+        return redirect()->route('beauty.academy.batch', ['batch' => $batch->id])->with('saved', __('beauty::academy.m.'.$message));
+    }
+
+    /** ভর্তি ইঞ্জিনের "না" — কারণের কোড বিউটির ভাষায় */
+    private function engine(callable $call): mixed
+    {
+        try {
+            return $call();
+        } catch (EnrolmentRefused $e) {
+            throw ValidationException::withMessages(['academy' => __('beauty::academy.v.'.$e->reason, $e->params)]);
+        }
+    }
+}

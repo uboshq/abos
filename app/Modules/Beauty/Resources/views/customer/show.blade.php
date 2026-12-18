@@ -37,6 +37,9 @@
                 @empty
                     <li class="text-(--color-ink-muted)">{{ __('beauty::guest.no_prepaid') }}</li>
                 @endforelse
+                @if (auth()->user()->can('beauty.package.sell') || auth()->user()->can('beauty.membership.sell'))
+                    <li><x-ui.button :href="route('beauty.prepaid.sell', $customer)" icon="plus">{{ __('beauty::prepaid.sell_title') }}</x-ui.button></li>
+                @endif
                 <li>{{ __('beauty::guest.gift_cards') }}: <b data-guest-gift>{{ \App\Core\Support\Money::format($card['prepaid']['gift_cards']) }}</b></li>
                 <li>{{ __('beauty::guest.points') }}: <b data-guest-points>{{ $card['prepaid']['points'] }}</b> <span class="text-xs text-(--color-ink-muted)">({{ \App\Core\Support\Money::format($card['prepaid']['points_worth']) }})</span></li>
             </ul>

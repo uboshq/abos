@@ -9,6 +9,7 @@ use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
 use App\Core\Engines\Prepaid\Holding;
 use App\Core\Engines\Prepaid\PrepaidEngine;
 use App\Core\Engines\Prepaid\PrepaidRefused;
+use App\Core\Engines\Prepaid\Sale;
 use App\Core\Engines\Prepaid\UseLine;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -161,11 +162,68 @@ final class PrepaidEngineSpendsReleasesAndExpiresTest extends TestCase
         $this->expectExceptionObject(new PrepaidRefused('wrong_kind'));
         $this->engine->use(Holding::MEMBERSHIP, 4, 7, 3, 10, 'm', today: CarbonImmutable::parse('2027-01-05'));
     }
+
+    public function test_a_sale_books_the_liability_and_vat_once_and_never_below_the_quoted_price(): void
+    {
+        $this->store->plans[9] = ['net' => '2608.6957', 'vat' => '391.3043', 'total' => '3000.0000', 'vat_account_id' => null];
+
+        $quote = $this->engine->quote(Holding::PACKAGE, 9, 3);
+        $this->assertSame('3000.0000', $quote['total']);
+
+        $first = $this->engine->issue(Holding::PACKAGE, 9, 7, 3, '3000', 'bw_web_order', 55, 'web:55');
+        $this->assertSame($first, $this->engine->issue(Holding::PACKAGE, 9, 7, 3, '3000', 'bw_web_order', 55, 'web:55'), 'same key, same item');
+        $this->assertCount(1, $this->store->sales);
+        $this->assertSame([['type' => 'sold', 'branch' => 3, 'amount' => '2608.6957'], ['type' => 'vat', 'branch' => 3, 'amount' => '391.3043']],
+            array_values(array_filter($this->books->moves, fn ($m) => in_array($m['type'], ['sold', 'vat'], true))));
+
+        try {
+            $this->engine->issue(Holding::PACKAGE, 9, 7, 3, '2500', 'bw_web_order', 56, 'web:56');
+            $this->fail('a lower total than the quote must stop');
+        } catch (PrepaidRefused $e) {
+            $this->assertSame('price_changed', $e->reason);
+        }
+
+        $wallet = $this->engine->quote(Holding::WALLET, null, 3, '500');
+        $this->assertSame(['net' => '500.0000', 'vat' => '0.0000', 'total' => '500.0000', 'vat_account_id' => null], $wallet, 'a wallet load has no VAT');
+
+        $this->expectExceptionObject(new PrepaidRefused('no_plan'));
+        $this->engine->quote(Holding::MEMBERSHIP, 404, 3);
+    }
 }
 
 /** স্মৃতির দোকান — ইঞ্জিনের নিয়ম পরখের জন্য, টেবিল ছাড়া। */
 final class MemoryPrepaidStore implements PrepaidStore
 {
+    /** @var array<int, array{net: string, vat: string, total: string, vat_account_id: ?int}> পরিকল্পনা => দাম */
+    public array $plans = [];
+
+    /** @var array<string, Sale> */
+    public array $sales = [];
+
+    public function quote(string $kind, int $planId, int $branchId): ?array
+    {
+        return $this->plans[$planId] ?? null;
+    }
+
+    public function issueHolding(string $kind, ?int $planId, int $customerId, int $branchId, string $net, CarbonImmutable $today, ?int $by): int
+    {
+        $id = 100 + count($this->holdings);
+        $this->holdings[$kind.':'.$id] = new Holding($kind, $id, $customerId, $branchId, $net, '0.0000',
+            $kind === Holding::PACKAGE ? 3 : 0, $kind === Holding::PACKAGE ? 3 : 0, Holding::ACTIVE, $today, null);
+
+        return $id;
+    }
+
+    public function findSale(string $idempotencyKey): ?int
+    {
+        return isset($this->sales[$idempotencyKey]) ? $this->sales[$idempotencyKey]->holdingId : null;
+    }
+
+    public function insertSale(Sale $sale): void
+    {
+        $this->sales[$sale->idempotencyKey] = $sale;
+    }
+
     /** @var array<string, Holding> */
     public array $holdings = [];
 
@@ -283,6 +341,14 @@ final class MemoryPrepaidStore implements PrepaidStore
 /** স্মৃতির খাতা — কোন শাখায় কত গেল। */
 final class MemoryPrepaidBooks implements PrepaidBooks
 {
+    public function sold(string $kind, int $customerId, int $branchId, array $quote, string $memo): ?int
+    {
+        $this->moves[] = ['type' => 'sold', 'branch' => $branchId, 'amount' => $quote['net']];
+        $this->moves[] = ['type' => 'vat', 'branch' => $branchId, 'amount' => $quote['vat']];
+
+        return count($this->moves);
+    }
+
     /** @var list<array{type: string, branch: ?int, amount: string}> */
     public array $moves = [];
 

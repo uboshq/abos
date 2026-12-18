@@ -6,13 +6,18 @@ namespace App\Modules\Beauty\Prepaid;
 
 use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
 use App\Core\Engines\Prepaid\Holding;
+use App\Core\Engines\Prepaid\Sale;
 use App\Core\Engines\Prepaid\UseLine;
 use App\Core\Services\SettingsService;
 use App\Modules\Beauty\Models\FamilyMember;
 use App\Modules\Beauty\Models\Membership;
+use App\Modules\Beauty\Models\MembershipPlan;
 use App\Modules\Beauty\Models\Package;
+use App\Modules\Beauty\Models\PackagePlan;
+use App\Modules\Beauty\Models\PrepaidSale;
 use App\Modules\Beauty\Models\PrepaidUse;
 use App\Modules\Beauty\Models\Wallet;
+use App\Modules\MasterData\Models\Tax;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -182,6 +187,88 @@ final class BeautyPrepaidStore implements PrepaidStore
             Holding::MEMBERSHIP => Membership::class,
             Holding::WALLET => Wallet::class,
         };
+    }
+
+    /** ⓘ সদস্যপদের মেয়াদ — পরিকল্পনার `period` থেকে মাস */
+    public const PERIOD_MONTHS = ['month' => 1, 'quarter' => 3, 'half' => 6, 'year' => 12];
+
+    public function quote(string $kind, int $planId, int $branchId): ?array
+    {
+        $plan = match ($kind) {
+            Holding::PACKAGE => PackagePlan::query()->find($planId),
+            Holding::MEMBERSHIP => MembershipPlan::query()->find($planId),
+            default => null,
+        };
+        if ($plan === null || ! $plan->is_active || ($kind === Holding::MEMBERSHIP && ! isset(self::PERIOD_MONTHS[(string) $plan->period]))) {
+            return null;
+        }
+        // ⓘ শাখার সীমা থাকলে এই শাখায় বিক্রি
+        if ($kind === Holding::PACKAGE && is_array($plan->branches) && $plan->branches !== [] && ! in_array($branchId, array_map('intval', $plan->branches), true)) {
+            return null;
+        }
+
+        $price = bcadd((string) $plan->price, '0', 4);
+        $tax = $plan->vat_rate_id !== null ? Tax::query()->find((int) $plan->vat_rate_id) : null;
+        if ($tax === null || bccomp((string) $tax->rate, '0', 4) <= 0) {
+            return ['net' => $price, 'vat' => '0.0000', 'total' => $price, 'vat_account_id' => null];
+        }
+        $vat = bcadd($tax->amountOn($price), '0', 4);
+        // ⓘ ভ্যাট দামের ভেতরে হলে মোট = দাম; বাইরে হলে মোট = দাম + ভ্যাট
+        $total = $tax->is_inclusive ? $price : bcadd($price, $vat, 4);
+
+        return ['net' => bcsub($total, $vat, 4), 'vat' => $vat, 'total' => $total,
+            'vat_account_id' => $tax->account_id !== null ? (int) $tax->account_id : null];
+    }
+
+    public function issueHolding(string $kind, ?int $planId, int $customerId, int $branchId, string $net, CarbonImmutable $today, ?int $by): int
+    {
+        if ($kind === Holding::WALLET) {
+            $wallet = Wallet::query()->where('customer_id', $customerId)->lockForUpdate()->first()
+                ?? Wallet::query()->create(['customer_id' => $customerId, 'sold_branch_id' => $branchId, 'loaded' => '0', 'released' => '0', 'state' => Holding::ACTIVE]);
+            $wallet->loaded = bcadd((string) $wallet->loaded, $net, 4);
+            $wallet->save();
+
+            return (int) $wallet->id;
+        }
+
+        if ($kind === Holding::PACKAGE) {
+            $plan = PackagePlan::query()->findOrFail($planId);
+            $lines = array_map('intval', (array) $plan->lines);
+
+            return (int) Package::query()->create([
+                'plan_id' => $plan->id, 'customer_id' => $customerId, 'sold_branch_id' => $branchId, 'price' => $net,
+                'units_total' => array_sum($lines), 'units_left' => array_sum($lines), 'lines' => $lines, 'branches' => $plan->branches,
+                'starts_on' => $today->toDateString(),
+                'expires_on' => $plan->validity_days ? $today->addDays((int) $plan->validity_days)->toDateString() : null,
+                'state' => Holding::ACTIVE, 'created_by' => $by,
+            ])->id;
+        }
+
+        $plan = MembershipPlan::query()->findOrFail($planId);
+
+        return (int) Membership::query()->create([
+            'plan_id' => $plan->id, 'customer_id' => $customerId, 'sold_branch_id' => $branchId, 'price' => $net,
+            'starts_on' => $today->toDateString(),
+            'ends_on' => $today->addMonthsNoOverflow(self::PERIOD_MONTHS[(string) $plan->period])->subDay()->toDateString(),
+            'state' => Holding::ACTIVE, 'created_by' => $by,
+        ])->id;
+    }
+
+    public function findSale(string $idempotencyKey): ?int
+    {
+        $id = PrepaidSale::query()->withoutGlobalScope('user-branch')->where('idempotency_key', $idempotencyKey)->value('holding_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function insertSale(Sale $sale): void
+    {
+        PrepaidSale::query()->create([
+            'branch_id' => $sale->branchId, 'kind' => $sale->kind, 'plan_id' => $sale->planId, 'holding_id' => $sale->holdingId,
+            'customer_id' => $sale->customerId, 'net' => $sale->net, 'vat' => $sale->vat, 'total' => $sale->total,
+            'source_type' => $sale->sourceType, 'source_id' => $sale->sourceId, 'idempotency_key' => $sale->idempotencyKey,
+            'voucher_id' => $sale->voucherId, 'created_by' => $sale->by,
+        ]);
     }
 
     private function toHolding(string $kind, Model $row): Holding

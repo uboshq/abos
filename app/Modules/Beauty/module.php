@@ -31,7 +31,10 @@ $menu = [
         ['label' => 'beauty::menu.branches', 'icon' => 'home', 'route' => 'beauty.branch.index', 'permission' => 'beauty.settings'],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
         ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
+        ['label' => 'beauty::menu.academy', 'icon' => 'book', 'route' => 'beauty.academy.index', 'permission' => 'beauty.academy.manage'],
         ['label' => 'beauty::menu.rota', 'icon' => 'calendar', 'route' => 'beauty.rota.index', 'permission' => 'beauty.rota.view'],
+        // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
+        ['label' => 'beauty::menu.prepaid_plans', 'icon' => 'wallet', 'route' => 'beauty.prepaid.plans', 'permission' => 'beauty.price.manage'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
@@ -124,7 +127,9 @@ return [
     ],
     'listeners' => [
         \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
+        \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class, \App\Modules\Beauty\Listeners\GiveTheBackbarBackWhenTheBillComesBack::class],
         \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class],
+        \App\Core\Events\PrepaidUseReversed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenASessionIsReversed::class],
     ],
 
     'bindings' => [
@@ -140,11 +145,14 @@ return [
         \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
         \App\Core\Engines\Booking\Contracts\StartCheck::class => \App\Modules\Beauty\Booking\BeautyStartCheck::class,
         \App\Core\Engines\Waitlist\Contracts\WaitlistStore::class => \App\Modules\Beauty\Waitlist\BeautyWaitlistStore::class, // abos-64 — অপেক্ষার তালিকা
+        \App\Core\Engines\Backbar\Contracts\BackbarStore::class => \App\Modules\Beauty\Backbar\BeautyBackbarStore::class, // abos-64 — সেবায় মাল খরচ
+        \App\Core\Engines\Booking\Contracts\ServiceDone::class => \App\Modules\Beauty\Backbar\BeautyServiceDone::class,
         \App\Core\Engines\Booking\Contracts\SlotFreed::class => \App\Modules\Beauty\Waitlist\BeautySlotFreed::class, // বাতিল/না-আসা → অপেক্ষার প্রথম জনকে SMS
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
         \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
         \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
         \App\Core\Engines\Rota\Contracts\RotaStore::class => \App\Modules\Beauty\Rota\BeautyRotaStore::class, // Service Mgt — রোস্টার, বদলি
+        \App\Core\Engines\Enrolment\Contracts\EnrolmentStore::class => \App\Modules\Beauty\Academy\BeautyEnrolmentStore::class, // Service Mgt — একাডেমি
         // Beauty digital — one customer per company by phone (CRM extends it)
         \App\Core\Contracts\CustomerByPhone::class => \App\Modules\Beauty\Customers\CustomerByPhoneLookup::class,
     ],

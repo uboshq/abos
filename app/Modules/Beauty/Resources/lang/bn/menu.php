@@ -18,6 +18,8 @@ return [
     'franchise' => 'ফ্র্যাঞ্চাইজ',
     'customers' => 'গ্রাহক',
     'rota' => 'রোস্টার',
+    'academy' => 'একাডেমি',
     'commission' => 'কমিশন ও টিপ',
     'commission_plans' => 'কমিশনের পরিকল্পনা',
+    'prepaid_plans' => 'প্যাকেজ আর সদস্যপদ',
 ];

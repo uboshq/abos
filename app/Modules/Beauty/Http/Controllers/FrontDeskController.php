@@ -46,6 +46,10 @@ final class FrontDeskController extends Controller
         return view('beauty::foh.today.index', [
             'menu' => $this->menu->forUser($request->user()),
             ...$this->day($this->branch(), $this->dayOf($request)),
+            // ⚠️ ব্যাকবারের মাল কম ছিল — সেবা থামেনি, মজুদ থেকে বেরোয়নি; গুদামে খোঁজ নিতে (abos-64)
+            'shortages' => \App\Modules\Beauty\Models\BackbarUse::query()->where('branch_id', $this->branch())
+                ->where('state', \App\Modules\Beauty\Models\BackbarUse::SHORT)->where('created_at', '>=', now()->subDays(7))
+                ->orderByDesc('id')->limit(20)->get(),
         ]);
     }
 
