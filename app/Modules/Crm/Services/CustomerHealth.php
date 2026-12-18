@@ -48,7 +48,9 @@ final class CustomerHealth
     {
         $now ??= CarbonImmutable::now();
 
-        return $this->signals(collect([(int) $customer->id]), (int) $customer->company_id, $now)->map(fn (array $s) => $this->score($s))->first()
+        $overdue = $this->overdue($now, [(int) $customer->id]);
+
+        return $this->signals(collect([(int) $customer->id]), (int) $customer->company_id, $now, $overdue)->map(fn (array $s) => $this->score($s))->first()
             ?? $this->score([]);
     }
 
@@ -59,15 +61,19 @@ final class CustomerHealth
         $ids = Customer::query()->withoutGlobalScopes()->where('customers.company_id', $companyId)->where('customers.is_active', true)
             ->where(function ($q) use ($year, $now) {
                 $q->whereExists(fn ($t) => $t->from('crm_tickets')->whereColumn('crm_tickets.customer_id', 'customers.id')->whereIn('crm_tickets.status', ['open', 'in_progress']))
-                    ->orWhere(fn ($w) => $this->sales->boughtBetween($w, $year, $now->toDateString()));
+                    ->orWhere(fn ($w) => $this->sales->boughtBetween($w, $year, $now->toDateString()))
+                    /* ⓘ আগে সারি হয়েছে যাঁর — দুটোর কোনোটা না থাকলেও হালনাগাদ, নইলে পুরনো দলে আটকে থাকতেন (abos-64) */
+                    ->orWhereExists(fn ($t) => $t->from('crm_customer_health as hh')->whereColumn('hh.customer_id', 'customers.id')->where('hh.company_id', $companyId));
             })
             ->leftJoin('crm_customer_health as h', fn ($j) => $j->on('h.customer_id', '=', 'customers.id')->where('h.company_id', $companyId))
             ->orderByRaw('h.computed_at IS NOT NULL')->orderBy('h.computed_at')->orderBy('customers.id')
             ->limit(self::NIGHTLY_MOST)->pluck('customers.id')->map(fn ($v) => (int) $v);
 
         $done = 0;
+        /* ⓘ বকেয়া একবারই — আগে প্রতিটা টুকরোয় গোটা কোম্পানির বকেয়া মেলানো হত (abos-64) */
+        $overdue = $this->overdue($now);
         foreach ($ids->chunk(self::CHUNK) as $chunk) {
-            foreach ($this->signals($chunk->values(), $companyId, $now) as $customerId => $signals) {
+            foreach ($this->signals($chunk->values(), $companyId, $now, $overdue) as $customerId => $signals) {
                 $this->keep($companyId, $customerId, $signals['branch_id'] ?? null, $this->score($signals), $now);
                 $done++;
             }
@@ -142,7 +148,17 @@ final class CustomerHealth
      * @param  Collection<int, int>  $ids
      * @return Collection<int, array<string, mixed>>
      */
-    private function signals(Collection $ids, int $companyId, CarbonImmutable $now): Collection
+    /**
+     * @param  list<int>|null  $customerIds
+     * @return Collection<int, array{customer_id: int, bills: int, amount: string}>
+     */
+    private function overdue(CarbonImmutable $now, ?array $customerIds = null): Collection
+    {
+        return collect($this->sales->overdueByCustomer($now->toDateString(), $customerIds) ?? [])->keyBy('customer_id');
+    }
+
+    /** @param Collection<int, array{customer_id: int, bills: int, amount: string}> $overdue */
+    private function signals(Collection $ids, int $companyId, CarbonImmutable $now, Collection $overdue): Collection
     {
         if ($ids->isEmpty()) {
             return collect();
@@ -164,7 +180,6 @@ final class CustomerHealth
         }
         $rows = $q->get()->keyBy('id');
 
-        $overdue = collect($this->sales->overdueByCustomer($today) ?? [])->keyBy('customer_id');
         $tickets = Ticket::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereIn('customer_id', $ids->all())
             ->whereIn('status', ['open', 'in_progress'])
             ->selectRaw('customer_id, COUNT(*) as n, SUM(CASE WHEN resolve_due IS NOT NULL AND resolve_due < ? THEN 1 ELSE 0 END) as late', [$now->toDateTimeString()])

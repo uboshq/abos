@@ -100,4 +100,15 @@ final class TheChatAnswersAfterHoursTest extends TestCase
         $chat->send($widget, $key, 'human again please', null, CarbonImmutable::parse('2026-12-21 11:01'));
         $this->assertCount(1, $this->botSaid($widget, $key));
     }
+
+    public function test_hours_may_run_past_midnight(): void
+    {
+        $widget = new \App\Modules\Crm\Models\ChatWidget(['open_from' => '20:00', 'open_to' => '02:00', 'open_days' => []]);
+        $bot = app(\App\Modules\Crm\Services\ChatBot::class);
+        $day = \Carbon\CarbonImmutable::parse('2027-01-05');
+
+        $this->assertTrue($bot->isOpen($widget, $day->setTime(23, 30)));
+        $this->assertTrue($bot->isOpen($widget, $day->setTime(1, 15)));
+        $this->assertFalse($bot->isOpen($widget, $day->setTime(12, 0)));
+    }
 }

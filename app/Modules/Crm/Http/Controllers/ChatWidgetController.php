@@ -98,7 +98,7 @@ class ChatWidgetController extends Controller implements HasMiddleware
             'bot_kb' => ['nullable', 'boolean'],
             'bot_asks_phone' => ['nullable', 'boolean'],
             'open_from' => ['nullable', 'date_format:H:i', 'required_with:open_to'],
-            'open_to' => ['nullable', 'date_format:H:i', 'required_with:open_from', 'after:open_from'],
+            'open_to' => ['nullable', 'date_format:H:i', 'required_with:open_from', 'different:open_from'],
             'open_days' => ['nullable', 'array'],
             'open_days.*' => ['integer', 'between:1,7'],
             'away_text' => ['nullable', 'string', 'max:500'],

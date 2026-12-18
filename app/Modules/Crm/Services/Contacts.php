@@ -96,7 +96,21 @@ final class Contacts
 
         return DB::transaction(function () use ($actor, $customer, $lead, $data, $contact, $phone, $email) {
             $key = $customer !== null ? ['customer_id' => $customer->id] : ['lead_id' => $lead->id];
-            $siblings = Contact::query()->where('company_id', CompanyContext::id())->where($key)
+            /*
+             * ⛔ abos-64-এর রিভিউ (১৯ ডিসেম্বর ২০২৬): প্রথম মানুষের বেলায় ভাইবোনের তালা ফাঁকা সেটে পড়ত — দুজন একসাথে যোগ
+             *   করলে দুজনেই "প্রধান"। ⇒ আগে মালিক-সারিতে (গ্রাহক, নইলে লিড) তালা। আর গ্রাহক-হওয়া লিডের মানুষ গ্রাহকের
+             *   পাতায় দেখায় ([[ofCustomer()]]), তাই দ্বিগুণ আর "প্রধান"-এর হিসাব সেই পুরো দলে।
+             */
+            $customerId = $customer?->id ?? ($lead?->customer_id !== null ? (int) $lead->customer_id : null);
+            if ($customerId !== null) {
+                Customer::query()->withoutGlobalScopes()->whereKey($customerId)->lockForUpdate()->first();
+            } else {
+                $lead->newQuery()->withoutGlobalScopes()->whereKey($lead->id)->lockForUpdate()->first();
+            }
+            $siblings = Contact::query()->where('company_id', CompanyContext::id())
+                ->where(fn ($q) => $customerId !== null
+                    ? $q->where('customer_id', $customerId)->orWhereIn('lead_id', Lead::query()->withoutGlobalScopes()->where('customer_id', $customerId)->select('id'))
+                    : $q->where('lead_id', $lead->id))
                 ->when($contact !== null, fn ($q) => $q->whereKeyNot($contact->id))->lockForUpdate()->get();
             foreach ($siblings as $other) {
                 $otherPhone = ConsentRegister::phone($other->phone);

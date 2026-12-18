@@ -122,10 +122,18 @@ final class ActivityGoals
         $this->mustBe($target >= 0 && $target <= 100000, 'A goal is between 0 and 100000.');
         $this->mustBe($month->startOfMonth()->greaterThanOrEqualTo($today->startOfMonth()), 'A past month’s goal stays as it was.');
 
-        return DB::transaction(fn () => ActivityGoal::query()->withoutGlobalScopes()->updateOrCreate(
-            ['company_id' => $companyId, 'user_id' => $userId, 'month' => $month->startOfMonth()->toDateString(), 'metric' => $metric],
-            ['target' => $target, 'set_by' => $actor->id],
-        ));
+        /*
+         * ⛔ "সবার" লক্ষ্যে user_id NULL — MySQL-এর unique NULL আটকায় না, একসাথে দুজন বসালে দুই সারি হত (abos-64-এর রিভিউ)।
+         *   ⇒ কোম্পানির সারিতে তালা দিয়ে খোঁজা, তারপর লেখা: লক্ষ্য বসানো এক কোম্পানিতে এক এক করে।
+         */
+        return DB::transaction(function () use ($actor, $companyId, $month, $userId, $metric, $target): ActivityGoal {
+            \App\Models\Company::query()->withoutGlobalScopes()->whereKey($companyId)->lockForUpdate()->first();
+
+            return ActivityGoal::query()->withoutGlobalScopes()->updateOrCreate(
+                ['company_id' => $companyId, 'user_id' => $userId, 'month' => $month->startOfMonth()->toDateString(), 'metric' => $metric],
+                ['target' => $target, 'set_by' => $actor->id],
+            );
+        });
     }
 
     private function mustBe(bool $ok, string $message): void

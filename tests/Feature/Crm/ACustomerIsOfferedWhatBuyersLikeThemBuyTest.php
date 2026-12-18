@@ -77,7 +77,7 @@ final class ACustomerIsOfferedWhatBuyersLikeThemBuyTest extends TestCase
 
             public function topBuyers(string $from, string $to, int $limit): ?array { return null; }
 
-            public function overdueByCustomer(string $today): ?array { return null; }
+            public function overdueByCustomer(string $today, ?array $customerIds = null): ?array { return null; }
 
             public function categoriesBought(string $from, string $to, array $customerIds = []): ?array { return $this->rows; }
         });

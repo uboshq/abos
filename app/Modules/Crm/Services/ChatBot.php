@@ -51,8 +51,11 @@ final class ChatBot
 
         /* ⓘ বাংলাদেশের মোবাইল — ফাঁকা, ড্যাশ, +880 বাদ দিয়ে ০১৩–০১৯-এর ১১ অঙ্ক; এজেন্টের নোট ঘণ্টার সীমার বাইরে */
         $phone = preg_match('/(?:880|0)(1[3-9]\d{8})/', preg_replace('/[\s\-+().]/', '', $this->latin($body)) ?? '', $m) === 1 ? '0'.$m[1] : null;
-        if ($phone !== null) {
-            $this->note($conversation, __('crm::chat.bot_phone_note', ['phone' => $phone]), $now);
+        /* ⓘ একই নম্বর একবারই — বারবার লিখলে নোট বারবার নয় (abos-64) */
+        $note = $phone === null ? null : __('crm::chat.bot_phone_note', ['phone' => $phone]);
+        if ($note !== null && ! ConversationMessage::query()->withoutGlobalScopes()->where('conversation_id', $conversation->id)
+            ->where('direction', 'note')->where('kind', 'bot')->where('body', $note)->exists()) {
+            $this->note($conversation, $note, $now);
         }
 
         if ($said()->where('direction', 'out')->where('at', '>=', $now->subHour())->count() >= self::MOST_PER_HOUR) {
@@ -99,8 +102,11 @@ final class ChatBot
             return true;
         }
         $t = $now->format('H:i:s');
+        $from = (string) $widget->open_from;
+        $to = (string) $widget->open_to;
 
-        return $t >= (string) $widget->open_from && $t <= (string) $widget->open_to;
+        /* ⓘ রাত পেরোনো সময় (২০:০০–০২:০০) — শুরু শেষের পরে হলে দুই ভাগ (abos-64) */
+        return $from <= $to ? ($t >= $from && $t <= $to) : ($t >= $from || $t <= $to);
     }
 
     private function awayText(ChatWidget $widget): string
@@ -128,7 +134,14 @@ final class ChatBot
     private function has(string $lower, array $words): bool
     {
         foreach ($words as $word) {
-            if (str_contains($lower, $word)) {
+            /*
+             * ⓘ ইংরেজি পুরো শব্দ — "personal" বা "agents"-এ "person"/"agent" মেলে না (abos-64)।
+             *   বাংলায় বিভক্তি শব্দের গায়ে লাগে ("মানুষের", "এজেন্টকে"), তাই সেখানে অংশ মিললেই।
+             */
+            $hit = preg_match('/^[a-z ]+$/', $word) === 1
+                ? preg_match('/(?<![a-z])'.preg_quote($word, '/').'(?![a-z])/', $lower) === 1
+                : str_contains($lower, $word);
+            if ($hit) {
                 return true;
             }
         }

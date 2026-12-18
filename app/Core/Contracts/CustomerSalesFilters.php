@@ -49,9 +49,11 @@ interface CustomerSalesFilters
     /**
      * মেয়াদ (বিলের `due_on`, না থাকলে বিলের দিন) `$today`-র আগে পেরিয়েছে অথচ শোধ হয়নি — গ্রাহক ধরে, বড়টা আগে
      *
+     * @param  list<int>|null  $customerIds
      * @return list<array{customer_id: int, bills: int, amount: string}>|null
      */
-    public function overdueByCustomer(string $today): ?array;
+    /* ⓘ `$customerIds` দিলে কেবল তাঁদের (গ্রাহকের পাতা — গোটা কোম্পানির বকেয়া মেলাতে হয় না; abos-64, ১৯ ডিসেম্বর ২০২৬) */
+    public function overdueByCustomer(string $today, ?array $customerIds = null): ?array;
 
     /**
      * ⭐ CRM তৃতীয় ফাঁক ১৫ — কে কোন পণ্য-শ্রেণিতে কত কিনেছেন (ক্রস-সেলের ফাঁকা ঘর): পাকা বিলের সারি, দুই তারিখের মধ্যে,

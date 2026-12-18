@@ -105,7 +105,7 @@ final class SalesCustomerFilters implements CustomerSalesFilters
      * মেয়াদ `due_on`, না লেখা থাকলে বিলের দিন, আর আজকের **আগে** (আজ পড়লে এখনো পেরোয়নি)।
      * ⓘ আজকের দিনটা PHP থেকে আসে — ডাটাবেজের ঘড়ি নয়।
      */
-    public function overdueByCustomer(string $today): ?array
+    public function overdueByCustomer(string $today, ?array $customerIds = null): ?array
     {
         $bills = ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')->withCollected()->toBase();
         $due = SalesInvoice::dueSql('i');
@@ -115,6 +115,7 @@ final class SalesCustomerFilters implements CustomerSalesFilters
             ->where('i.company_id', CompanyContext::id())
             ->whereRaw("{$due} > 0.0001")
             ->whereRaw('COALESCE(i.due_on, i.trx_date) < ?', [$today])
+            ->when($customerIds !== null, fn ($q) => $q->whereIn('i.customer_id', $customerIds ?: [0]))
             ->groupBy('i.customer_id')
             ->orderByRaw("SUM({$due}) desc")
             ->orderBy('i.customer_id')
