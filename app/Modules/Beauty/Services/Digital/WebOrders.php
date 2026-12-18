@@ -176,7 +176,7 @@ final class WebOrders
 
         $order->update(['state' => WebOrder::FULFILLED, 'gift_card_id' => $card['card_id'], 'fulfilled_at' => now(), 'failed_reason' => null]);
 
-        $to = $order->recipient_phone ?: (string) DB::table('customers')->where('id', $order->customer_id)->value('phone');
+        $to = $order->recipient_phone ?: (string) DB::table('customers')->where('company_id', $order->company_id)->where('id', $order->customer_id)->value('phone');
         $this->sms->queue($to, __('beauty::shop.sms_gift_card', [
             'amount' => bcadd((string) $order->total, '0', 2), 'code' => $card['code'], 'pin' => $card['pin'],
             'message' => (string) ($order->message ?? ''),

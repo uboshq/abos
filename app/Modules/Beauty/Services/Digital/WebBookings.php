@@ -209,7 +209,7 @@ final class WebBookings
      * @param  list<Service>  $services
      * @return list<array{service_id: int, variant_id: null, professional_id: ?int}>
      */
-    private function lines(array $services, ?int $professionalId): array
+    public function lines(array $services, ?int $professionalId): array
     {
         // owner decision 19 Dec: "anyone" = the first one free (the engine's own pick when no professional is asked)
         return array_map(fn (Service $s) => ['service_id' => (int) $s->id, 'variant_id' => null, 'professional_id' => $professionalId], array_slice($services, 0, self::MAX_SERVICES));

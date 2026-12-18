@@ -30,7 +30,8 @@ class CompanyApiKey extends Model
         return ['token_hash'];
     }
 
-    public const SCOPES = ['read', 'scim', 'commerce'];
+    // Beauty digital D7 (19 Dec 2026): 'beauty' - the salon booking API (/api/v1/beauty/...)
+    public const SCOPES = ['read', 'scim', 'commerce', 'beauty'];
 
     protected $fillable = ['company_id', 'name', 'prefix', 'token_hash', 'scopes', 'per_minute', 'created_by'];
 

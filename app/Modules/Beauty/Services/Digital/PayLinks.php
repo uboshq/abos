@@ -390,7 +390,9 @@ final class PayLinks
         $orderId = PayLink::query()->whereKey($payment->pay_link_id)->value('web_order_id');
 
         if ($orderId !== null && $payment->failed_reason !== 'link_already_paid') {
-            app(WebOrders::class)->fulfil(WebOrder::query()->findOrFail($orderId));
+            $order = WebOrder::query()->findOrFail($orderId);
+            BeautyWebhooks::orderPaid($order);
+            app(WebOrders::class)->fulfil($order);
         }
     }
 

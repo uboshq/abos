@@ -66,7 +66,7 @@ final class BookNowLinks
      */
     public function counts(Brand $brand, int $days = 30): array
     {
-        $branchIds = DB::table('bw_branch_profiles')->where('brand_id', $brand->id)->pluck('branch_id');
+        $branchIds = DB::table('bw_branch_profiles')->where('company_id', $brand->company_id)->where('brand_id', $brand->id)->pluck('branch_id');
 
         $rows = Appointment::query()->whereIn('branch_id', $branchIds)->where('channel', 'web')
             ->where('created_at', '>=', now()->subDays($days))
