@@ -55,7 +55,12 @@ final class EquipmentController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:120'],
             'brand' => ['nullable', 'string', 'max:60'],
             'model' => ['nullable', 'string', 'max:80'],
-            'serial_no' => ['nullable', 'string', 'max:80'],
+            // ⭐ ফাঁক ২৭৬ — একই ক্রমিক নম্বরের যন্ত্র দুবার খাতায় নয় (CSV আমদানি আগেই বাদ দিত, হাতে যোগে এখন আটকায়)
+            'serial_no' => ['nullable', 'string', 'max:80', function (string $attr, mixed $v, \Closure $fail): void {
+                if (is_string($v) && trim($v) !== '' && Equipment::query()->where('serial_no', trim($v))->exists()) {
+                    $fail(__('service::validation.equipment_serial_taken'));
+                }
+            }],
             'location' => ['nullable', 'string', 'max:300'],
             'installed_on' => ['nullable', 'date', 'before_or_equal:today'],
             'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],

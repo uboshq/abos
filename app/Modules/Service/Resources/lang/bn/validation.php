@@ -239,4 +239,5 @@ return [
     'equipment_import_empty' => 'ফাইলে মাথার পরে কোনো সারি নেই।',
     'equipment_import_too_many' => 'একবারে :nটার বেশি সারি নয়।',
     'reading_went_down' => 'রিডিং আগের :last-এর চেয়ে কম হতে পারে না।', // ⭐ ফাঁক ২৬১
+    'equipment_serial_taken' => 'এই ক্রমিক নম্বরের যন্ত্র আগেই খাতায় আছে।',
 ];
