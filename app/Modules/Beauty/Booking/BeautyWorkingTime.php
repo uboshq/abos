@@ -6,7 +6,9 @@ namespace App\Modules\Beauty\Booking;
 
 use App\Core\Engines\Schedule\Contracts\WorkingTimeSource;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
+use App\Modules\Beauty\Models\BranchProfile;
+use App\Modules\Beauty\Models\BranchClosure;
+use App\Modules\Beauty\Models\Shift;
 
 /**
  * ⭐ বিউটির টেবিলে সময়সূচি ইঞ্জিনের দরজা ([[WorkingTimeSource]])।
@@ -19,7 +21,7 @@ final class BeautyWorkingTime implements WorkingTimeSource
 {
     public function branchOpen(int $branchId, CarbonImmutable $day): array
     {
-        $profile = DB::table('bw_branch_profiles')->where('branch_id', $branchId)->first(['opens', 'timezone']);
+        $profile = BranchProfile::query()->where('branch_id', $branchId)->first(['opens', 'timezone']);
 
         if ($profile === null) {
             return [];
@@ -28,7 +30,7 @@ final class BeautyWorkingTime implements WorkingTimeSource
         $tz = (string) ($profile->timezone ?: 'Asia/Dhaka');
         $local = CarbonImmutable::parse($day->toDateString(), $tz);
 
-        if (DB::table('bw_branch_closures')->where('branch_id', $branchId)->whereDate('date', $local->toDateString())->exists()) {
+        if (BranchClosure::query()->where('branch_id', $branchId)->whereDate('date', $local->toDateString())->exists()) {
             return [];
         }
 
@@ -39,11 +41,11 @@ final class BeautyWorkingTime implements WorkingTimeSource
 
     public function professionalWindows(int $professionalId, int $branchId, CarbonImmutable $day): array
     {
-        $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        $tz = (string) (BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
         $local = CarbonImmutable::parse($day->toDateString(), $tz);
 
         $out = [];
-        $shifts = DB::table('bw_shifts')->where('professional_id', $professionalId)->where('branch_id', $branchId)
+        $shifts = Shift::query()->where('professional_id', $professionalId)->where('branch_id', $branchId)
             ->whereDate('date', $local->toDateString())->get(['start', 'end', 'breaks']);
 
         foreach ($shifts as $s) {
