@@ -17,4 +17,5 @@ return [
     'min' => 'min',
     'slot_taken' => 'That time was just taken. Please pick another.',
     'saved' => 'Booked.',
+    'reminder_sms' => 'Reminder: your booking at :branch on :when. Please let us know if you cannot come.',
 ];

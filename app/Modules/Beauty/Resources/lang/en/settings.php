@@ -8,6 +8,7 @@ return [
     'breakage' => 'Unused prepaid balance on expiry',
     'slot_minutes' => 'Booking grid (minutes)',
     'hold_minutes' => 'Online slot hold (minutes)',
+    'remind_hours' => 'Reminder SMS this many hours before a booking (0 = off)',
     'queue_token' => 'Queue TV / QR key',
     'queue_avg_min' => 'Average service minutes (walk-in wait estimate)',
     'queue_chairs' => 'Chairs for walk-ins',

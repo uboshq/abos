@@ -134,6 +134,32 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertSame(['60.00', '40.00'], array_column($line->shares(), 'share_percent'));
     }
 
+    public function test_a_confirmed_booking_gets_one_reminder_sms_and_never_a_second(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2028-03-06 00:00:00', 'UTC'));
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        $guest = \App\Modules\Customer\Models\Customer::query()->create(['code' => 'BW-R1', 'name_en' => 'Nila', 'phone' => '01711000000', 'is_active' => true]);
+
+        // ⓘ সকাল ১১টা ঢাকা = ০৫:০০ UTC — ২৪ ঘণ্টার ভেতরে
+        $id = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'remind-me');
+        \App\Modules\Beauty\Models\Appointment::query()->whereKey($id)->update(['customer_id' => $guest->id]);
+
+        $this->artisan('booking:remind')->assertSuccessful();
+        $this->artisan('booking:remind')->assertSuccessful();
+
+        $sms = \App\Models\SmsOutbox::query()->where('source', 'booking_reminder')->get();
+        $this->assertCount(1, $sms, '⛔ মনে-করানো দুবার গেল');
+        $this->assertSame('01711000000', $sms[0]->phone);
+        $this->assertStringContainsString('11:00 AM', (string) $sms[0]->body, '⛔ সময় শাখার টাইমজোনে নয়');
+
+        // ⓘ ০ = বন্ধ
+        app(\App\Core\Services\SettingsService::class)->set('beauty.remind_hours', 0);
+        $this->assertSame([], app(\App\Core\Engines\Booking\Contracts\ReminderSource::class)->due(CarbonImmutable::now('UTC')));
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
     public function test_the_same_key_twice_gives_the_same_booking_not_two(): void
     {
         $pro = $this->pro('Rumana');
