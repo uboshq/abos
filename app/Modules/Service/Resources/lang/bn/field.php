@@ -1482,7 +1482,7 @@ return [
     'handover_from' => 'যার ভিজিট',
     'handover_to' => 'যার হাতে যাবে',
     'handover_go' => 'দিনের ভিজিট হাতবদল',
-    'tool_csv' => ['code' => 'কোড', 'name' => 'নাম', 'active' => 'চালু', 'holder' => 'এখন কার হাতে', 'out_at' => 'কবে থেকে', 'calibrated_on' => 'শেষ ক্যালিব্রেশন', 'calibration_due' => 'পরের ক্যালিব্রেশন', 'note' => 'টীকা'],
+    'tool_csv' => ['code' => 'কোড', 'name' => 'নাম', 'active' => 'চালু', 'holder' => 'এখন কার হাতে', 'out_at' => 'কবে থেকে', 'calibrated_on' => 'শেষ ক্যালিব্রেশন', 'calibration_due' => 'পরের ক্যালিব্রেশন', 'note' => 'টীকা', 'loans' => 'কতবার ধার', 'damaged' => 'কতবার ভাঙা ফিরল'],
     'overtime_hint' => 'দিনে :h ঘণ্টার বেশি কাজের ঘড়ি চলা দিনগুলো',
     'overtime_days' => 'দিন',
     'overtime_minutes' => 'বাড়তি মিনিট',
@@ -1493,4 +1493,5 @@ return [
     'equipment_edit' => 'খুঁটিনাটি ঠিক করুন',
     'travel_claims_csv' => 'যাতায়াতের দাবি (CSV)',
     'ops_csv' => ['day' => 'দিন', 'technician' => 'টেকনিশিয়ান', 'job' => 'কাজ', 'minutes' => 'মিনিট', 'km' => 'কিমি', 'allowance' => 'কিমি-ভাতা', 'expense' => 'পথের খরচ', 'expense_note' => 'কী বাবদ', 'worked' => 'কাজের মিনিট', 'over' => 'বাড়তি মিনিট'],
+    'tool_damaged_count' => ':all বারে :n বার ভাঙা ফিরেছে',
 ];

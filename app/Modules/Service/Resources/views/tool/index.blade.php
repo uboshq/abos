@@ -38,6 +38,7 @@
                         @else
                             <x-ui.badge tone="success">{{ __('service::field.tool_free') }}</x-ui.badge>
                         @endif
+                        @if ($t->damaged_count > 0)<x-ui.badge tone="danger" data-tool-damaged-count>{{ __('service::field.tool_damaged_count', ['n' => $t->damaged_count, 'all' => $t->loans_count]) }}</x-ui.badge>@endif
                         @if ($t->note) <div class="text-xs text-(--color-ink-muted)">{{ $t->note }}</div> @endif
                         {{-- ⭐ ফাঁক ২৬৬ — ক্যালিব্রেশন --}}
                         @if ($t->calibration_due)

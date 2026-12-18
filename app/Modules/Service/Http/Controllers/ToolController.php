@@ -108,6 +108,8 @@ final class ToolController extends Controller implements HasMiddleware
     private function filtered(bool $late): \Illuminate\Database\Eloquent\Builder
     {
         return Tool::query()->with(['openLoan.technician.user'])
+            // ⭐ ফাঁক ২৮৮ — কতবার ধার গেল আর কতবার ভাঙা ফিরল
+            ->withCount(['loans', 'loans as damaged_count' => fn ($l) => $l->where('damaged', true)])
             // ⭐ ফাঁক ২৬৭ — "?late=1": কেবল বেশি দিন বাইরে থাকা
             ->when($late, fn ($q) => $q->whereHas('loans', fn ($l) => $l->whereNull('back_at')->where('out_at', '<', now()->subDays($this->loanDays()))))
             ->orderByDesc('is_active')->orderBy('code');
@@ -126,10 +128,10 @@ final class ToolController extends Controller implements HasMiddleware
         return response()->streamDownload(function () use ($query, $safe): void {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.tool_csv.'.$k), ['code', 'name', 'active', 'holder', 'out_at', 'calibrated_on', 'calibration_due', 'note']));
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.tool_csv.'.$k), ['code', 'name', 'active', 'holder', 'out_at', 'calibrated_on', 'calibration_due', 'note', 'loans', 'damaged']));
             foreach ($query->lazy(500) as $t) {
                 fputcsv($out, array_map($safe, [$t->code, $t->name, $t->is_active ? '1' : '0', $t->openLoan?->technician?->name(),
-                    $t->openLoan?->out_at?->format('Y-m-d'), $t->calibrated_on?->format('Y-m-d'), $t->calibration_due?->format('Y-m-d'), $t->note]));
+                    $t->openLoan?->out_at?->format('Y-m-d'), $t->calibrated_on?->format('Y-m-d'), $t->calibration_due?->format('Y-m-d'), $t->note, $t->loans_count, $t->damaged_count]));
             }
             fclose($out);
         }, 'tools-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

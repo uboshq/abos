@@ -1464,7 +1464,7 @@ return [
     'handover_from' => 'Visits of',
     'handover_to' => 'Hand to',
     'handover_go' => 'Hand over the day',
-    'tool_csv' => ['code' => 'Code', 'name' => 'Name', 'active' => 'Active', 'holder' => 'Held by', 'out_at' => 'Out since', 'calibrated_on' => 'Last calibrated', 'calibration_due' => 'Calibration due', 'note' => 'Note'],
+    'tool_csv' => ['code' => 'Code', 'name' => 'Name', 'active' => 'Active', 'holder' => 'Held by', 'out_at' => 'Out since', 'calibrated_on' => 'Last calibrated', 'calibration_due' => 'Calibration due', 'note' => 'Note', 'loans' => 'Times lent', 'damaged' => 'Times back damaged'],
     'overtime_hint' => 'Days where the work clock ran past :h hours',
     'overtime_days' => 'Days',
     'overtime_minutes' => 'Minutes over',
@@ -1475,4 +1475,5 @@ return [
     'equipment_edit' => 'Edit details',
     'travel_claims_csv' => 'Travel claims (CSV)',
     'ops_csv' => ['day' => 'Day', 'technician' => 'Technician', 'job' => 'Job', 'minutes' => 'Minutes', 'km' => 'Km', 'allowance' => 'Km allowance', 'expense' => 'Road costs', 'expense_note' => 'For what', 'worked' => 'Minutes worked', 'over' => 'Minutes over'],
+    'tool_damaged_count' => 'Back damaged :n of :all times',
 ];
