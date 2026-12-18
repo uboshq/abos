@@ -49,7 +49,7 @@
                 <x-slot:actions>
                     @can('commerce.shop.manage')
                         {{-- ⭐ D3 — অনলাইন পেমেন্ট গেটওয়ে (SSLCommerz, bKash) --}}
-                        <x-ui.button tone="secondary" icon="credit-card" :href="route('commerce.gateway.index')">
+                        <x-ui.button tone="secondary" icon="card" :href="route('commerce.gateway.index')">
                             {{ __('commerce::payment.gateways') }}
                         </x-ui.button>
                         {{-- ⭐ D4 — কুরিয়ার (Pathao, Steadfast, RedX) আর ডেলিভারির জোন --}}

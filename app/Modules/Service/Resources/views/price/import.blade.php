@@ -18,22 +18,22 @@
         @php($bad = collect($rows)->filter(fn ($r) => $r['errors'] !== [])->count())
         <section data-boxed data-import-preview class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <p class="mb-2 text-sm">{{ __('service::field.import_summary', ['rows' => count($rows), 'new' => collect($rows)->whereNull('match')->count(), 'bad' => $bad]) }}</p>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-(--color-ink-muted)">
-                    <th class="px-2 py-1 text-start">#</th>
-                    <th class="px-2 py-1 text-start">{{ __('service::field.device') }}</th>
-                    <th class="px-2 py-1 text-start">{{ __('service::field.price_name') }}</th>
-                    <th class="px-2 py-1 text-end">{{ __('service::field.labour_price') }}</th>
-                    <th class="px-2 py-1 text-start"></th>
+                    <th class="text-start">#</th>
+                    <th class="text-start">{{ __('service::field.device') }}</th>
+                    <th class="text-start">{{ __('service::field.price_name') }}</th>
+                    <th class="text-end">{{ __('service::field.labour_price') }}</th>
+                    <th class="text-start"></th>
                 </tr></thead>
                 <tbody>
                     @foreach ($rows as $r)
                         <tr class="border-t border-(--color-border)" data-import-row="{{ $r['errors'] === [] ? 'ok' : 'bad' }}">
-                            <td class="px-2 py-1">{{ $r['line'] }}</td>
-                            <td class="px-2 py-1">{{ trim(implode(' · ', array_filter([$r['data']['device_type'], $r['data']['brand'], $r['data']['model']]))) ?: '—' }}</td>
-                            <td class="px-2 py-1">{{ $r['data']['name'] }}</td>
-                            <td class="px-2 py-1 text-end tabular-nums">{{ $r['data']['labour_price'] }}</td>
-                            <td class="px-2 py-1">
+                            <td>{{ $r['line'] }}</td>
+                            <td>{{ trim(implode(' · ', array_filter([$r['data']['device_type'], $r['data']['brand'], $r['data']['model']]))) ?: '—' }}</td>
+                            <td>{{ $r['data']['name'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['data']['labour_price'] }}</td>
+                            <td>
                                 @if ($r['errors'] !== [])
                                     <span class="text-(--color-danger)">{{ implode(' ', $r['errors']) }}</span>
                                 @else

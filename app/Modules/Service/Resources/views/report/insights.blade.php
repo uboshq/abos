@@ -16,7 +16,7 @@
         @if ($sublets->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.sublet_vendor') }}</th>
                     <th class="text-end">{{ __('service::field.insight_sent') }}</th>
@@ -58,7 +58,7 @@
             <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.insight_returning_pct') }}</div><div class="text-lg font-semibold tabular-nums">{{ $customers['returning_pct'] === null ? '—' : $customers['returning_pct'].'%' }}</div></div>
         </div>
         @if ($customers['top']->isNotEmpty())
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.customer') }}</th>
                     <th class="text-start">{{ __('service::field.customer_phone') }}</th>
@@ -89,7 +89,7 @@
         @if ($loaners->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.insight_loaner') }}</th>
                     <th class="text-end">{{ __('service::field.insight_issues') }}</th>
@@ -125,7 +125,7 @@
     {{-- ⭐ ফাঁক ১৭৬ — বুকিং থেকে কাজ --}}
     <section data-boxed data-insight-bookings class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.insight_bookings') }}</h2>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)">
                 <th class="text-start">{{ __('service::field.insight_channel') }}</th>
                 <th class="text-end">{{ __('service::field.insight_booked') }}</th>
@@ -176,7 +176,7 @@
         @if ($brands->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.brand') }}</th>
                     <th class="text-end">{{ __('service::field.insight_jobs') }}</th>
@@ -212,7 +212,7 @@
     {{-- ⭐ ফাঁক ১৭৯ — কখন কাজ জমা পড়ে: দিন × দুই ঘণ্টা; ঘন রং = বেশি --}}
     <section data-boxed data-insight-heat class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.insight_heat') }} <span class="text-sm font-normal text-(--color-ink-muted)">· {{ $heat['total'] }}</span></h2>
-        <table class="w-full text-xs">
+        <table class="ui-list">
             <thead><tr class="text-(--color-ink-muted)">
                 <th class="text-start"></th>
                 @foreach ($heat['bands'] as $h)<th class="text-center tabular-nums">{{ sprintf('%02d', $h) }}</th>@endforeach
@@ -241,7 +241,7 @@
         @if ($contracts->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.contract_no') }}</th>
                     <th class="text-start">{{ __('service::field.customer') }}</th>
@@ -283,7 +283,7 @@
         @if ($liability->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.insight_package') }}</th>
                     <th class="text-end">{{ __('service::field.insight_active_sales') }}</th>
@@ -319,7 +319,7 @@
         @if ($warranty->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.brand') }}</th>
                     <th class="text-end">{{ __('service::field.insight_jobs') }}</th>
@@ -358,7 +358,7 @@
         @if ($skills['rows']->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-xs">
+            <table class="ui-list">
                 <thead><tr class="text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.insight_technician') }}</th>
                     @foreach ($skills['skills'] as $skill)<th class="text-center">{{ __('service::field.skill_is.'.$skill) }}</th>@endforeach
@@ -391,7 +391,7 @@
         @if ($lost['total'] === 0)
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.insight_lost_to') }}</th><th class="text-start">{{ __('service::field.insight_lost_from') }}</th><th class="text-end">{{ __('service::field.insight_jobs') }}</th>
                 </tr></thead>
@@ -404,7 +404,7 @@
                 </tbody>
                 <tfoot><tr class="border-t border-(--color-border) font-semibold"><td colspan="2">{{ __('service::field.insight_total') }}</td><td class="text-end tabular-nums">{{ $lost['total'] }}</td></tr></tfoot>
             </table>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.insight_lost_to') }}</th><th class="text-start">{{ __('service::field.insight_reason') }}</th><th class="text-end">{{ __('service::field.insight_jobs') }}</th>
                 </tr></thead>
@@ -425,7 +425,7 @@
         @if ($stops->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.stop_reason') }}</th>
                     <th class="text-end">{{ __('service::field.insight_stops_count') }}</th>

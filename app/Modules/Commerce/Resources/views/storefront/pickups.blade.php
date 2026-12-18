@@ -5,7 +5,7 @@
 
 @section('page')
     <article data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h1 class="text-xl font-semibold">{{ __('commerce::pickup.title') }}</h1>
+        <h1 data-page-title class="text-xl font-semibold">{{ __('commerce::pickup.title') }}</h1>
         <h2 class="text-lg font-semibold">{{ $shop->name() }}</h2>
         <dl class="grid grid-cols-3 gap-2 text-sm">
             @php($address = app()->getLocale() === 'bn' && filled($branch?->address_bn) ? $branch?->address_bn : $branch?->address_en)

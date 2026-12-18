@@ -56,7 +56,7 @@
         @if ($techs->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.technician') }}</th>
                     <th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th>
@@ -130,7 +130,7 @@
                 @endforeach
             </dl>
         </div>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-end">{{ __('service::field.kpi_variance_is.estimate') }}</th><th class="text-end">{{ __('service::field.kpi_variance_is.actual') }}</th><th class="text-end">{{ __('service::field.kpi_variance_is.pct') }}</th></tr></thead>
             <tbody>
                 @forelse ($variance['rows'] as $r)
@@ -146,7 +146,7 @@
     {{-- ⭐ ফাঁক ২৪১ — মাঠের যাওয়া-আসা --}}
     <section data-boxed data-kpi-travel class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_travel', ['logged' => $travel['logged'], 'visits' => $travel['visits']]) }}</h2>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.travel_minutes') }}</th><th class="text-end">{{ __('service::field.travel_km') }}</th><th class="text-end">{{ __('service::field.kpi_travel_avg') }}</th>@if (bccomp($travel['rate'], '0', 4) > 0)<th class="text-end">{{ __('service::field.kpi_travel_allowance') }}</th>@endif</tr></thead>
             <tbody>
                 @forelse ($travel['techs'] as $t)
@@ -162,7 +162,7 @@
     {{-- ⭐ ফাঁক ২৪২ — আবার যাওয়ার হার --}}
     <section data-boxed data-kpi-revisit class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_revisit', ['rate' => $revisit['rate'] ?? '—', 'n' => $revisit['revisited'], 'all' => $revisit['visits']]) }}</h2>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.kpi_revisit_n') }}</th><th class="text-end">%</th></tr></thead>
             <tbody>
                 @forelse ($revisit['techs'] as $t)
@@ -177,7 +177,7 @@
     {{-- ⭐ ফাঁক ২৪৯ — ভিজিটে আসল সময় বনাম ধরা সময় --}}
     <section data-boxed data-kpi-duration class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_duration', ['a' => $duration['actual_avg'] ?? '—', 'p' => $duration['planned_avg'] ?? '—', 'n' => $duration['overran'], 'all' => $duration['visits']]) }}</h2>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.kpi_duration_actual') }}</th><th class="text-end">{{ __('service::field.kpi_duration_planned') }}</th><th class="text-end">{{ __('service::field.kpi_duration_over') }}</th></tr></thead>
             <tbody>
                 @forelse ($duration['techs'] as $t)
@@ -212,7 +212,7 @@
                 @endforeach
             </dl>
         </div>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.brand') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.kpi_wait_is.avg_hours') }}</th></tr></thead>
             <tbody>
                 @forelse ($partsWait['brands'] as $b)
@@ -230,7 +230,7 @@
         @if ($sla->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.kpi_sla_none') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.kpi_sla_stage') }}</th>
                     <th class="text-end">{{ __('service::field.kpi_sla_limit') }}</th>
@@ -265,7 +265,7 @@
     <section data-boxed data-kpi-backlog class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_backlog') }}</h2>
         @php($peak = max(1, collect($backlog)->max('open')))
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)">
                 <th class="text-start">{{ __('service::field.kpi_backlog_week') }}</th>
                 <th class="text-end">{{ __('service::field.kpi_backlog_open') }}</th>

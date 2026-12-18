@@ -232,8 +232,4 @@ return [
     // ⓘ এই দুই ভূমিকা কমার্সের নিজের — কেবল যে কোম্পানিতে কমার্স লাইসেন্সে আর চালু, সেখানেই বসে ([[PermissionSyncer]])
     'own_roles' => ['Commerce Manager', 'Commerce Staff'],
 
-    // ⓘ একই নামের দুই দোকান — তালিকায় আর অর্ডারে কোনটা কোনটা বোঝা যেত না (DuplicationEngine)
-    'duplicates' => [
-        ['model' => \App\Modules\Commerce\Models\Storefront::class, 'name' => ['name_en', 'name_bn']],
-    ],
 ];

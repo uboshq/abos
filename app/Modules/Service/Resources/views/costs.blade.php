@@ -23,7 +23,7 @@
                 <form method="POST" action="{{ route('service.costs.book') }}">
                     @csrf
                     <input type="hidden" name="kind" value="{{ $kind }}">
-                    <table class="w-full text-sm">
+                    <table class="ui-list">
                         <thead><tr class="text-xs text-(--color-ink-muted)">
                             <th class="w-8"></th>
                             <th class="text-start">{{ __('service::field.costs_what') }}</th>

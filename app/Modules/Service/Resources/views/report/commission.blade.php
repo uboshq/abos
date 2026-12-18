@@ -38,22 +38,22 @@
 
     @if ($chosen !== null)
         <section data-boxed data-commission-statement class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-(--color-ink-muted)">
-                    <th class="px-2 py-1 text-start">{{ __('service::field.job_no') }}</th>
-                    <th class="px-2 py-1 text-start">{{ __('service::field.device') }}</th>
-                    <th class="px-2 py-1 text-start">{{ __('service::field.commission_delivered') }}</th>
-                    <th class="px-2 py-1 text-end">{{ __('service::field.rep_labour') }}</th>
-                    <th class="px-2 py-1 text-end">{{ __('service::field.rep_incentive') }}</th>
+                    <th class="text-start">{{ __('service::field.job_no') }}</th>
+                    <th class="text-start">{{ __('service::field.device') }}</th>
+                    <th class="text-start">{{ __('service::field.commission_delivered') }}</th>
+                    <th class="text-end">{{ __('service::field.rep_labour') }}</th>
+                    <th class="text-end">{{ __('service::field.rep_incentive') }}</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($rows as $r)
                         <tr class="border-t border-(--color-border)" data-commission-job="{{ $r['id'] }}">
-                            <td class="px-2 py-1"><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r['id']]) }}">{{ $r['no'] }}</a></td>
-                            <td class="px-2 py-1">{{ $r['device'] }}</td>
-                            <td class="px-2 py-1">{{ $r['delivered_at'] }}</td>
-                            <td class="px-2 py-1 text-end tabular-nums">{{ Money::format($r['labour']) }}</td>
-                            <td class="px-2 py-1 text-end tabular-nums">
+                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r['id']]) }}">{{ $r['no'] }}</a></td>
+                            <td>{{ $r['device'] }}</td>
+                            <td>{{ $r['delivered_at'] }}</td>
+                            <td class="text-end tabular-nums">{{ Money::format($r['labour']) }}</td>
+                            <td class="text-end tabular-nums">
                                 {{ Money::format($r['incentive']) }}
                                 @if ($r['comeback'])
                                     <x-ui.badge tone="pending">{{ __('service::field.commission_comeback') }}</x-ui.badge>
@@ -61,12 +61,12 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                     @endforelse
                 </tbody>
                 <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="4" class="px-2 py-1 text-end">{{ __('service::field.total') }}</td>
-                    <td class="px-2 py-1 text-end tabular-nums" data-commission-total>{{ Money::format($total) }}</td>
+                    <td colspan="4" class="text-end">{{ __('service::field.total') }}</td>
+                    <td class="text-end tabular-nums" data-commission-total>{{ Money::format($total) }}</td>
                 </tr></tfoot>
             </table>
             @can('service.commission.pay')

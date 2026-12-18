@@ -5,7 +5,7 @@
     <x-ui.page-header :title="__('service::field.month_end_title')" :subtitle="__('service::field.month_end_hint')" />
 
     <section data-boxed data-month-end class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr class="text-xs text-(--color-ink-muted)">
                 <th class="text-start">{{ __('service::field.month_end_item') }}</th>
                 <th class="text-end">{{ __('service::field.month_end_count') }}</th>

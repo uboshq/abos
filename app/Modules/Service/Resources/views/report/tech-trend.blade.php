@@ -28,7 +28,7 @@
     </form>
 
     <section data-boxed data-tech-trend="{{ $metric }}" class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr>
                 <th class="{{ $th }}">{{ __('service::field.technician') }}</th>
                 @foreach ($trend['months'] as $m)
@@ -38,13 +38,13 @@
             <tbody>
                 @forelse ($trend['rows'] as $r)
                     <tr class="border-t border-(--color-border)" data-tech-trend-row="{{ $r['technician'] }}">
-                        <td class="px-2 py-1.5">{{ $r['technician'] }}</td>
+                        <td>{{ $r['technician'] }}</td>
                         @foreach ($trend['months'] as $m)
                             <td class="{{ $td }} text-end" data-month="{{ $m }}">{{ $show($r['months'][$m] ?? null, $metric) }}</td>
                         @endforeach
                     </tr>
                 @empty
-                    <tr><td colspan="{{ count($trend['months']) + 1 }}" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    <tr><td colspan="{{ count($trend['months']) + 1 }}" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -53,7 +53,7 @@
     {{-- ⭐ ফাঁক ১৬৮ — মাসে মাসে কী আসছে (জমা নেওয়া কাজ) --}}
     <section data-boxed data-intake-mix="{{ $by }}" class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.mix_title') }}</h2>
-        <table class="w-full text-sm">
+        <table class="ui-list">
             <thead><tr>
                 <th class="{{ $th }}">{{ __('service::field.mix_by_is.'.$by) }}</th>
                 @foreach ($mix['months'] as $m)
@@ -64,14 +64,14 @@
             <tbody>
                 @forelse ($mix['rows'] as $r)
                     <tr class="border-t border-(--color-border)" data-mix-row="{{ $r['key'] }}">
-                        <td class="px-2 py-1.5">{{ $by === 'device_type' && $r['key'] !== '…' ? __('service::field.device_type_is.'.$r['key']) : $r['key'] }}</td>
+                        <td>{{ $by === 'device_type' && $r['key'] !== '…' ? __('service::field.device_type_is.'.$r['key']) : $r['key'] }}</td>
                         @foreach ($mix['months'] as $m)
                             <td class="{{ $td }} text-end" data-mix-month="{{ $m }}">{{ $r['months'][$m] ?: '' }}</td>
                         @endforeach
                         <td class="{{ $td }} text-end font-semibold">{{ $r['total'] }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ count($mix['months']) + 2 }}" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    <tr><td colspan="{{ count($mix['months']) + 2 }}" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

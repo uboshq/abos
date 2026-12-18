@@ -61,7 +61,7 @@
                 <form method="POST" action="{{ route('service.job.progress', ['job' => $job->id]) }}" enctype="multipart/form-data" class="mt-1 grid gap-2">
                     @csrf
                     <x-ui.field name="progress_note" :label="__('service::field.progress_note')" required maxlength="500" list="svc-canned-note" />
-                    <input type="file" name="progress_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple class="text-sm">
+                    <x-ui.file-input name="progress_photos" accept="image/jpeg,image/png,image/webp" capture="environment" multiple />
                     @error('progress_photos')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @error('progress_photos.*')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     <label class="flex items-center gap-2"><input type="checkbox" name="for_customer" value="1" class="size-4"> {{ __('service::field.note_for_customer') }}</label>
@@ -77,7 +77,7 @@
                         @if (! empty($u->photo_ids))
                             <span class="mt-1 flex flex-wrap gap-2">
                                 @foreach (\App\Models\Attachment::query()->whereKey($u->photo_ids)->get() as $photo)
-                                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener"><img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy" class="h-16 w-16 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
+                                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener"><img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy" class="size-16 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
                                 @endforeach
                             </span>
                         @endif
