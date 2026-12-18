@@ -77,8 +77,8 @@ final class CompanyIntegrationsController extends Controller
             'events.*' => ['in:'.implode(',', CompanyWebhook::EVENTS)],
         ]);
 
-        // ⛔ ভিতরের ঠিকানায় পাঠানো নয় (SSRF) — localhost আর ব্যক্তিগত IP ফেরে
-        abort_if(CompanyWebhook::isPrivateHost((string) parse_url($data['url'], PHP_URL_HOST)), 422, __('platform.int.private_url'));
+        // ⛔ ভিতরের ঠিকানায় পাঠানো নয় (SSRF) — পাঠানোর একই নিয়ম: শুধু https, ঠিকানায় লগইন নয়, নাম মেলে আর সব IP সাধারণ
+        abort_if(CompanyWebhook::pinnedAddress((string) $data['url']) === null, 422, __('platform.int.private_url'));
 
         $secret = 'whsec_'.Str::random(32);
         CompanyWebhook::query()->create([

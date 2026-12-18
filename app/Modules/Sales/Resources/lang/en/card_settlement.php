@@ -26,6 +26,8 @@ return [
     'bank_date_before_sale' => 'The bank date cannot be before the sale date.',
     'bank_date_in_future' => 'The bank date cannot be after today.',
     'bad_date' => 'The bank date could not be read.',
+    'refunds' => 'Refunds this day',
+    'refund_not_waiting' => 'This refund is no longer waiting — reopen the page.',
     'approval_word' => ':no — :method, :n receipts, net :net to the bank',
     'narration' => ':no — card or MFS money from clearing to the bank',
 ];

@@ -97,6 +97,8 @@ return [
     'over_receipt' => 'The order was for :ordered but :total would be received in total. Raise the allowance in the Control Panel to take more.',
     'order_required' => 'Receiving without an order is switched off — change it in the Control Panel.',
     'order_not_open' => ':no is not confirmed.',
+    // Commerce gap 29 — an online order on hold
+    'order_held' => ':no is on hold (:reason) — release it on the online order page first.',
     'receipt_already_billed' => ':no has already been billed — cancel the bill first, then the receipt.',
     'receipt_not_confirmed' => ':no is not confirmed yet, so it cannot be billed.',
     'receipt_other_supplier' => 'That receipt belongs to another supplier.',

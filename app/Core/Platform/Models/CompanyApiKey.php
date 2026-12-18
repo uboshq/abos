@@ -30,7 +30,7 @@ class CompanyApiKey extends Model
         return ['token_hash'];
     }
 
-    public const SCOPES = ['read', 'scim'];
+    public const SCOPES = ['read', 'scim', 'commerce'];
 
     protected $fillable = ['company_id', 'name', 'prefix', 'token_hash', 'scopes', 'per_minute', 'created_by'];
 

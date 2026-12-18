@@ -36,6 +36,9 @@ final class ACustomerNameAlwaysCarriesItsPlaceTest extends TestCase
         "app/Modules/Customer/Resources/views/form.blade.php::old('name_bn', \$customer->name_bn)" => 'ফর্মের ঘরের মান — নাম লেখার ঘর, দেখানো নয়',
         'app/Modules/Customer/Resources/views/show.blade.php::<x-ui.page-header :title="$customer->name()"' => 'গ্রাহকের নিজের পাতা — পরিচয়ের বাক্সে পয়েন্ট আর শাখা আলাদা ঘরে',
         'app/Modules/Customer/Resources/views/partials/state-badge.blade.php::$customer->name()" />' => 'স্ক্রিন-রিডারের সুইচের নাম — সারির পয়েন্ট/এরিয়া/শাখার কলাম পাশেই',
+        // ⓘ দোকানের ক্রেতার নিজের অ্যাকাউন্ট — পোর্টালের মতোই পাঠক নিজেই গ্রাহক
+        "app/Modules/Commerce/Resources/views/storefront/account.blade.php::['name' => \$customer->name()]" => 'দোকানের ক্রেতার নিজের অ্যাকাউন্টে স্বাগত — পাঠক নিজেই গ্রাহক',
+        'app/Modules/Commerce/Resources/views/storefront/account.blade.php:::value="$customer->name()"' => 'ফর্মের ঘরের মান — ক্রেতার নিজের নাম লেখার ঘর, দেখানো নয়',
         'app/Modules/Sales/Resources/views/components/portal/layout.blade.php::{{ $customer->name_bn ?: $customer->name_en }}' => 'গ্রাহকের নিজের পোর্টাল — পাঠক নিজেই গ্রাহক',
         "app/Modules/Sales/Resources/views/delivery/partials/actions.blade.php::old('receiver_name', \$challan->customer?->name())" => 'গ্রহীতার নামের ঘরের আগে-ভরা মান — লেখার ঘর, দেখানো নয়',
         'app/Modules/Sales/Resources/views/delivery/partials/row-action.blade.php::value="{{ $challan->customer?->name() }}"' => 'গ্রহীতার নামের ঘরের আগে-ভরা মান — লেখার ঘর, দেখানো নয়',

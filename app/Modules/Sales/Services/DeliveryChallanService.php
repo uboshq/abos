@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Contracts\SalesOrderHolds;
 use App\Core\Engines\Approval\DocumentApproval;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
@@ -130,6 +131,8 @@ final class DeliveryChallanService
             $year = $this->resolveFinancialYear($trxDate);
 
             $order = $this->resolveOrder($data['sales_order_id'] ?? null);
+            // ⛔ আটকানো (অনলাইন) আদেশ থেকে চালান নয় ([[SalesOrderHolds]])
+            $this->assertNotHeld($order === null ? [] : [(int) $order->id]);
             $warehouse = $this->resolveWarehouse($data['warehouse_id'] ?? $order?->warehouse_id);
 
             /*
@@ -444,6 +447,9 @@ final class DeliveryChallanService
                     'status' => __('sales::validation.only_draft_confirms', ['no' => $challan->document_no]),
                 ]);
             }
+
+            // ⛔ খসড়ার পরে আদেশ আটকানো হলে — মাল বেরোনোর ঠিক আগে, তালার ভেতরে ([[SalesOrderHolds]])
+            $this->assertNotHeld($this->ordersOf($challan));
 
             // ⭐ আসল নম্বর এখন — মাল আর খাতা নিচে এই নম্বরেই লেখা হয়
             $this->giveTheSaleItsNumber($challan);
@@ -1022,6 +1028,27 @@ final class DeliveryChallanService
         }
 
         return $orderLine;
+    }
+
+    /**
+     * ⛔ আটকানো আদেশ (যেমন কর্মী আটকে রাখা অনলাইন অর্ডার) — কারণসহ ফেরত ([[SalesOrderHolds]]; Sales কমার্স চেনে না)।
+     *
+     * @param  list<int>  $orderIds
+     */
+    private function assertNotHeld(array $orderIds): void
+    {
+        foreach (array_unique($orderIds) as $orderId) {
+            $reason = app(SalesOrderHolds::class)->heldReason((int) $orderId);
+
+            if ($reason !== null) {
+                throw ValidationException::withMessages([
+                    'sales_order_id' => __('sales::validation.order_held', [
+                        'no' => (string) SalesOrder::acrossBranches()->whereKey($orderId)->value('document_no'),
+                        'reason' => $reason,
+                    ]),
+                ]);
+            }
+        }
     }
 
     private function resolveOrder(mixed $orderId): ?SalesOrder

@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Commerce;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlinePayment;
+use App\Modules\Commerce\Models\OnlineRefund;
+use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Support\PaymentStatus;
+use App\Modules\Commerce\Support\StorefrontStatus;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\MasterData\Models\PriceList;
+use App\Modules\Sales\Models\CardSettlement;
+use App\Modules\Sales\Models\PriceListItem;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\HasABankLeaf;
+use Tests\TestCase;
+
+/**
+ * ⭐ D3-২ (17 Dec 2026): অনলাইনে নেওয়া টাকার ফেরত — পাওয়ার বেশি নয়; গেটওয়ে নিজে না পারলে (নগদ) পোর্টালের নম্বর ছাড়া কিছুই নয়;
+ *    হিসাব চালু থাকলে পরিশোধ ভাউচার রসিদের উল্টো খাতে (clearing ক্রেডিট, পাওনা ডেবিট); আলাদা চাবি `commerce.payment.refund`।
+ */
+final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestCase
+{
+    use HasABankLeaf;
+    use RefreshDatabase;
+
+    private Storefront $shop;
+
+    private Product $tea;
+
+    private PaymentMethod $method;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        Queue::fake();
+
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
+        CompanyContext::set($company->id, $branch->id);
+        app(SettingsService::class)->set('commerce.enabled', true);
+
+        $warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
+        $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
+        $list = PriceList::query()->create(['code' => 'TWEB7', 'name_en' => 'Web', 'is_active' => true]);
+        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
+        $this->shop = Storefront::query()->create(['code' => 'WEBR', 'name_en' => 'Web Refund', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'bn', 'currency' => 'BDT']);
+        $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
+        StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
+
+        $bank = $this->aBankLeaf();
+        $this->method = PaymentMethod::query()->create(['code' => 'WEBRF', 'name_en' => 'Web wallet', 'kind' => 'mfs', 'account_id' => $bank->id, 'is_active' => true]);
+
+        PaymentGateway::query()->create(['gateway' => 'bkash', 'payment_method_id' => $this->method->id, 'sandbox' => true, 'is_active' => true,
+            'credentials' => ['username' => 'u', 'password' => 'p', 'app_key' => 'k', 'app_secret' => 's']]);
+        PaymentGateway::query()->create(['gateway' => 'nagad', 'payment_method_id' => $this->method->id, 'sandbox' => true, 'is_active' => true,
+            'credentials' => ['merchant_id' => 'm', 'merchant_private_key' => 'x', 'nagad_public_key' => 'y']]);
+
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+    }
+
+    public function test_bkash_refunds_part_then_the_rest_and_each_goes_through_the_books(): void
+    {
+        [$order, $payment] = $this->paid('bkash');
+        $receipt = Voucher::query()->findOrFail($payment->receipt_voucher_id);
+        $total = (string) $payment->amount;
+        $half = bcdiv($total, '2', 2);
+        $calls = 0;
+
+        Http::fake([
+            'tokenized.sandbox.bka.sh/*/token/grant' => Http::response(['id_token' => 'T1']),
+            'tokenized.sandbox.bka.sh/*/payment/refund' => function () use (&$calls) {
+                $calls++;
+
+                return Http::response(['transactionStatus' => 'Completed', 'refundTrxID' => 'RF'.$calls]);
+            },
+        ]);
+
+        // ⛔ পাওয়ার বেশি নয় — গেটওয়েকে জিজ্ঞেসও করা হয় না
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => bcadd($total, '1', 2), 'reason' => 'too much'])->assertSessionHasErrors('amount');
+        $this->assertSame(0, $calls);
+
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => $half, 'reason' => 'one broken'])->assertSessionHasNoErrors();
+        $this->assertSame(PaymentStatus::PAID, $payment->fresh()?->status);
+        $this->assertSame('unpaid', $order->fresh()?->payment_state);
+
+        $refund = OnlineRefund::query()->latest('id')->firstOrFail();
+        $this->assertTrue($refund->by_gateway);
+        $this->assertSame('RF1', $refund->ref);
+        $voucher = Voucher::query()->with('lines')->findOrFail($refund->voucher_id);
+        $clearing = (int) $receipt->lines->first(fn ($l) => bccomp((string) $l->debit, '0', 4) > 0)?->account_id;
+        $this->assertSame(Voucher::PAYMENT, $voucher->type);
+        $this->assertSame(0, bccomp((string) $voucher->lines->firstWhere('account_id', $clearing)?->credit, $half, 2), 'ফেরত রসিদের খাত থেকে বেরোল না');
+
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => bcsub($total, $half, 2), 'reason' => 'rest'])->assertSessionHasNoErrors();
+        $this->assertSame(PaymentStatus::REFUNDED, $payment->fresh()?->status);
+        $this->assertSame('refunded', $order->fresh()?->payment_state);
+        $this->assertSame(2, OnlineRefund::query()->whereNotNull('voucher_id')->count());
+
+        // ⛔ পুরো ফেরতের পরে আর নয়
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => '1', 'reason' => 'again'])->assertSessionHasErrors('amount');
+        $this->assertSame(2, $calls);
+    }
+
+    public function test_nagad_needs_the_portal_number_and_writes_nothing_without_it(): void
+    {
+        [, $payment] = $this->paid('nagad');
+
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'late'])->assertSessionHasErrors('refund_ref');
+        $this->assertSame(0, OnlineRefund::query()->count());
+
+        $this->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'late', 'refund_ref' => 'NGR-55'])->assertSessionHasNoErrors();
+        $refund = OnlineRefund::query()->firstOrFail();
+        $this->assertFalse($refund->by_gateway);
+        $this->assertSame('NGR-55', $refund->ref);
+        $this->assertNotNull($refund->voucher_id);
+    }
+
+    public function test_handling_orders_is_not_the_key_to_give_money_back(): void
+    {
+        [, $payment] = $this->paid('nagad');
+        $company = (int) CompanyContext::id();
+        $staff = User::factory()->create(['is_active' => true, 'current_company_id' => $company]);
+        $staff->companies()->attach($company, ['is_active' => true]);
+        CompanyContext::forCompany($company, fn () => $staff->givePermissionTo([
+            Permission::findOrCreate('commerce.view', 'web'), Permission::findOrCreate('commerce.order.manage', 'web')]));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($staff->fresh())->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'x', 'refund_ref' => 'R'])->assertForbidden();
+        $this->assertSame(0, OnlineRefund::query()->count());
+    }
+
+    /** ⭐ মিলানো: গেটওয়ের রিপোর্ট পেস্ট → মেলে → এক settlement কাগজ (কাউন্টারের কার্ডের একই ইঞ্জিন) */
+    public function test_the_gateway_report_is_matched_and_raised_as_one_settlement_paper(): void
+    {
+        [, $payment] = $this->paid('bkash');
+        $amount = \App\Core\Support\Money::round($payment->amount, 2);
+
+        $this->get(route('commerce.payment.index'))->assertOk()->assertSee('G-bkash');
+
+        $this->post(route('commerce.payment.compare'), [
+            'payment_method_id' => $this->method->id,
+            'report' => "trxID,amount\nG-bkash,{$amount}\nSTRANGER,5.00",
+        ])->assertOk()->assertSee(__('commerce::payment.matched', ['n' => 1]))->assertSee(__('commerce::payment.gateway_only', ['n' => 1]));
+
+        $this->post(route('commerce.payment.submit'), [
+            'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'fee' => '1.50', 'bank_date' => today()->toDateString(),
+        ])->assertSessionHasNoErrors()->assertRedirect(route('commerce.payment.index'));
+
+        $doc = CardSettlement::query()->with('lines')->firstOrFail();
+        $this->assertSame((int) $payment->receipt_voucher_id, (int) $doc->lines->first()?->receipt_id);
+        $this->assertSame(0, bccomp((string) $doc->fee, '1.5', 2));
+    }
+
+    /** @return array{0: OnlineOrder, 1: OnlinePayment} */
+    private function paid(string $gateway): array
+    {
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'Refund Buyer', 'phone' => '01999-424242', 'fulfilment' => 'pickup', 'pay_mode' => 'prepaid', 'qty' => [$this->tea->id => '2'],
+        ])->assertSessionHasNoErrors();
+        $order = OnlineOrder::query()->with('salesOrder')->latest('id')->firstOrFail();
+
+        $payment = OnlinePayment::query()->create([
+            'company_id' => $order->company_id, 'online_order_id' => $order->id, 'gateway' => $gateway,
+            'gateway_id' => PaymentGateway::query()->where('gateway', $gateway)->value('id'), 'amount' => (string) $order->salesOrder?->total,
+            'currency' => 'BDT', 'status' => PaymentStatus::PAID, 'tran_id' => 'C'.now()->format('ymd').strtoupper(substr(md5($gateway), 0, 14)),
+            'session_ref' => 'S1', 'gateway_ref' => 'G-'.$gateway, 'paid_at' => now(),
+        ]);
+        $order->update(['payment_state' => 'paid']);
+
+        $this->assertNotNull(app(OnlinePayments::class)->book($payment), 'পাওয়া টাকা খাতায় উঠল না');
+
+        return [$order->fresh(), $payment->fresh()];
+    }
+}
