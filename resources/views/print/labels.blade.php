@@ -35,10 +35,10 @@
     * { box-sizing: border-box; }
     body { font-family: hindsiliguri, sans-serif; color: #000; font-size: {{ $paper->fontSize }}pt; }
     div.sticker { text-align: center; overflow: hidden; }
-    .name { font-weight: bold; line-height: 1.1; overflow: hidden; }
+    .name { font-weight: bold; line-height: 1.1; overflow: hidden; font-size: {{ $paper->fontSize + 3 }}pt; }
     /* ⓘ নম্বরটা নামের সমান বড় — ছোট হলে দোকানে পড়া যায় না (মালিক, ১৮ ডিসেম্বর ২০২৬, ৩৮×২৫ স্টিকার) */
     .code { font-size: {{ max(7, $paper->fontSize + 1.5) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
-    .price { font-weight: bold; font-size: {{ $paper->fontSize + 7 }}pt; line-height: 1; }
+    .price { font-weight: bold; font-size: {{ $paper->fontSize + 5 }}pt; line-height: 1; }
     .bars { line-height: 0; }
 </style>
 
@@ -49,7 +49,7 @@
     <div class="sticker">
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
         @unless ($small)
-            <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / ($paper->fontSize * 0.22)) * ($sh >= 40 ? 2 : 1))) }}</div>
+            <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / (($paper->fontSize + 3) * 0.22)) * ($sh >= 40 ? 2 : 1))) }}</div>
         @endunless
 
         {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
