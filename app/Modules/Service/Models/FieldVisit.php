@@ -36,12 +36,15 @@ class FieldVisit extends Model
 
     public const OPEN = [self::PLANNED, self::ON_THE_WAY, self::ARRIVED];
 
+    /** ⭐ ফাঁক ৩০৭ — ব্যর্থ/বাতিলের কারণ-কোড (Salesforce FSM-এর "cannot complete reason") */
+    public const FAIL_CODES = ['not_home', 'no_access', 'part_missing', 'wrong_address', 'weather', 'customer_cancelled', 'other'];
+
     public const STATES = [self::PLANNED, self::ON_THE_WAY, self::ARRIVED, self::DONE, self::FAILED, self::CANCELLED];
 
     protected $table = 'svc_field_visits';
 
     protected $fillable = ['company_id', 'branch_id', 'job_card_id', 'technician_id', 'address', 'contact_phone', 'latitude', 'longitude',
-        'scheduled_at', 'duration_minutes', 'state', 'purpose', 'created_by', 'surcharge', 'surcharge_reason', 'penalty', 'penalty_reason', 'travel_minutes', 'travel_km', 'stop_no', 'trip_expense', 'trip_expense_note', 'reschedule_count', 'reschedule_reason'];
+        'scheduled_at', 'duration_minutes', 'state', 'purpose', 'created_by', 'surcharge', 'surcharge_reason', 'penalty', 'penalty_reason', 'travel_minutes', 'travel_km', 'stop_no', 'trip_expense', 'trip_expense_note', 'reschedule_count', 'reschedule_reason', 'fail_code'];
 
     /** ⓘ সইয়ের ছবি বড় — তালিকা/অডিটে লাগে না */
     protected $hidden = ['signature'];

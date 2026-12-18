@@ -306,16 +306,20 @@ class FieldVisitController extends Controller implements HasMiddleware
 
     public function fail(Request $request, FieldVisit $visit): RedirectResponse
     {
-        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean']]);
+        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean'],
+            'fail_code' => ['nullable', 'string', \Illuminate\Validation\Rule::in(FieldVisit::FAIL_CODES)]]); // ⭐ ফাঁক ৩০৭
         $this->field->fail($visit, $data['fail_reason'], false, (bool) ($data['customer_fault'] ?? false));
+        FieldVisit::query()->find($visit->id)?->forceFill(['fail_code' => $data['fail_code'] ?? null])->save();
 
         return $this->back($visit, 'visit_failed');
     }
 
     public function cancel(Request $request, FieldVisit $visit): RedirectResponse
     {
-        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean']]);
+        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean'],
+            'fail_code' => ['nullable', 'string', \Illuminate\Validation\Rule::in(FieldVisit::FAIL_CODES)]]); // ⭐ ফাঁক ৩০৭
         $this->field->fail($visit, $data['fail_reason'], true, (bool) ($data['customer_fault'] ?? false));
+        FieldVisit::query()->find($visit->id)?->forceFill(['fail_code' => $data['fail_code'] ?? null])->save();
 
         return $this->back($visit, 'visit_cancelled');
     }

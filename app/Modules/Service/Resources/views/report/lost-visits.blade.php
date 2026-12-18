@@ -10,6 +10,14 @@
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
     </form>
 
+    @if ($lost['codes'] !== [])
+        <p class="mb-3 flex flex-wrap gap-2 text-sm" data-lost-codes>
+            @foreach ($lost['codes'] as $code => $n)
+                <x-ui.badge tone="pending">{{ __('service::field.fail_code_is.'.$code) }} · {{ $n }}</x-ui.badge>
+            @endforeach
+        </p>
+    @endif
+
     <section data-boxed data-lost-techs class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <table class="ui-grid w-full">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.lost_failed') }}</th><th class="text-end">{{ __('service::field.lost_cancelled') }}</th></tr></thead>

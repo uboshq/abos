@@ -1519,4 +1519,6 @@ return [
     'visit_move' => 'অন্য সময়ে সরান',
     'visit_moved_times' => ':n বার সরানো হয়েছে — শেষবার: :why',
     'visit_moved_note' => 'ভিজিট :from থেকে :to-এ সরানো — :why',
+    'fail_code' => 'কারণের ধরন',
+    'fail_code_is' => ['not_home' => 'গ্রাহক বাসায় নেই', 'no_access' => 'ঢুকতে দেয়নি', 'part_missing' => 'যন্ত্রাংশ নেই', 'wrong_address' => 'ঠিকানা ভুল', 'weather' => 'আবহাওয়া', 'customer_cancelled' => 'গ্রাহক বাতিল করেছেন', 'other' => 'অন্য'],
 ];

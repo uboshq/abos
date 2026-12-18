@@ -100,6 +100,8 @@ final class OpsReports
             'cancelled' => $rows->where('state', $FV::CANCELLED)->count(),
             'charged' => $charged->count(),
             'penalty' => (string) $charged->reduce(fn (string $s, $v) => bcadd($s, (string) $v->penalty, 4), '0'),
+            // ⭐ ফাঁক ৩০৭ — কারণ-কোড ধরে কয়টা (কোড না থাকলে "other")
+            'codes' => $rows->countBy(fn ($v) => $v->fail_code ?: 'other')->sortDesc()->all(),
             'techs' => $rows->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—',
                 'failed' => $g->where('state', $FV::FAILED)->count(), 'cancelled' => $g->where('state', $FV::CANCELLED)->count()])
                 ->sortByDesc(fn ($r) => $r['failed'] + $r['cancelled'])->values(),

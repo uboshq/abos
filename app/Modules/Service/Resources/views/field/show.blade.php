@@ -113,6 +113,7 @@
             @endif
             <form method="POST" action="{{ route('service.field.fail', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
                 @csrf
+                <x-ui.select name="fail_code" id="fail_code" :label="__('service::field.fail_code')" :options="collect(FieldVisit::FAIL_CODES)->mapWithKeys(fn ($c) => [$c => __('service::field.fail_code_is.'.$c)])->all()" placeholder="—" />
                 <div class="grow"><x-ui.field name="fail_reason" id="fail_reason" :label="__('service::field.fail_reason')" required /></div>
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="customer_fault" value="1" class="size-4"> {{ __('service::field.customer_fault') }}</label>
                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_fail') }}</x-ui.button>
@@ -121,6 +122,7 @@
         @can('cancel', $visit)
             <form method="POST" action="{{ route('service.field.cancel', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
                 @csrf
+                <x-ui.select name="fail_code" id="cancel_code" :label="__('service::field.fail_code')" :options="collect(FieldVisit::FAIL_CODES)->mapWithKeys(fn ($c) => [$c => __('service::field.fail_code_is.'.$c)])->all()" placeholder="—" />
                 <div class="grow"><x-ui.field name="fail_reason" id="cancel_reason" :label="__('service::field.fail_reason')" required /></div>
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="customer_fault" id="cancel_customer_fault" value="1" class="size-4"> {{ __('service::field.customer_fault') }}</label>
                 <x-ui.button type="submit" tone="danger">{{ __('service::field.visit_cancel') }}</x-ui.button>
@@ -209,7 +211,7 @@
                 @endif
             </section>
         @elseif ($visit->fail_reason)
-            <p class="text-sm"><span class="text-(--color-ink-muted)">{{ __('service::field.fail_reason') }}:</span> {{ $visit->fail_reason }}</p>
+            <p class="text-sm"><span class="text-(--color-ink-muted)">{{ __('service::field.fail_reason') }}:</span> @if ($visit->fail_code)<x-ui.badge tone="pending">{{ __('service::field.fail_code_is.'.$visit->fail_code) }}</x-ui.badge>@endif {{ $visit->fail_reason }}</p>
             @if ($visit->penalty_reason)
                 <p class="text-sm" data-visit-penalty>{{ __('service::field.penalty_line.'.$visit->penalty_reason, ['date' => $visit->scheduled_at->format('d/m/Y H:i')]) }} — ৳{{ \App\Core\Support\Money::format((string) $visit->penalty) }}</p>
             @endif
