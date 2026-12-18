@@ -175,7 +175,7 @@ final class WebBookings
             if (bccomp($deposit, '0', 2) > 0) {
                 // the deposit link lives as long as the hold; the paid deposit confirms the booking
                 $appointment->forceFill(['deposit_due' => $deposit])->save();
-                $until = SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('appointment_id', $appointment->id)->pluck('id'))
+                $until = SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('company_id', $appointment->company_id)->where('appointment_id', $appointment->id)->pluck('id'))
                     ->whereNotNull('expires_at')->min('expires_at');
                 [, $token] = $this->payLinks->open($appointment, PayLink::DEPOSIT, $deposit, $until !== null ? CarbonImmutable::parse((string) $until, 'UTC') : null);
                 $this->sms->queue((string) $kept['phone'], __('beauty::pay.sms_deposit', ['amount' => $deposit, 'url' => route('beauty.public.pay', $token)]), 'beauty_pay_link', (int) $appointment->id);
@@ -197,7 +197,7 @@ final class WebBookings
     public function requestOnly(Appointment $appointment): bool
     {
         return DB::table('bw_appointment_lines as l')->join('bw_services as s', 's.id', '=', 'l.service_id')
-            ->where('l.appointment_id', $appointment->id)->where('s.clinical', true)->exists();
+            ->where('l.company_id', $appointment->company_id)->where('l.appointment_id', $appointment->id)->where('s.clinical', true)->exists();
     }
 
     public function timezone(Appointment $appointment): string

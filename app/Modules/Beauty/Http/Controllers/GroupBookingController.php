@@ -136,6 +136,6 @@ final class GroupBookingController extends Controller
 
     private function tz(int $branchId): string
     {
-        return (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        return (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
     }
 }

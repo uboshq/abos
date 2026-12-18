@@ -81,7 +81,7 @@ final class PayLinks
 
     public function priceOf(Appointment $appointment): string
     {
-        return (string) (DB::table('bw_appointment_lines')->where('appointment_id', $appointment->id)->selectRaw('COALESCE(SUM(price), 0) as s')->value('s') ?? '0');
+        return (string) (DB::table('bw_appointment_lines')->where('company_id', $appointment->company_id)->where('appointment_id', $appointment->id)->selectRaw('COALESCE(SUM(price), 0) as s')->value('s') ?? '0');
     }
 
     /** What is still owed on the appointment (price - deposits and links paid) */
@@ -207,7 +207,7 @@ final class PayLinks
             ]);
         });
 
-        $customer = $link->customer_id !== null ? DB::table('customers')->where('id', $link->customer_id)->first(['name_en', 'phone']) : null;
+        $customer = $link->customer_id !== null ? DB::table('customers')->where('company_id', $link->company_id)->where('id', $link->customer_id)->first(['name_en', 'phone']) : null;
         $what = $link->appointment_id !== null
             ? 'Booking '.Str::upper(Str::substr((string) Appointment::query()->whereKey($link->appointment_id)->value('public_id'), 0, 8))
             : 'Order '.Str::upper(Str::substr((string) WebOrder::query()->whereKey($link->web_order_id)->value('public_id'), 0, 8));
@@ -361,7 +361,7 @@ final class PayLinks
 
     public function holdLapsed(Appointment $appointment): bool
     {
-        return SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('appointment_id', $appointment->id)->pluck('id'))
+        return SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('company_id', $appointment->company_id)->where('appointment_id', $appointment->id)->pluck('id'))
             ->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc())->exists();
     }
 

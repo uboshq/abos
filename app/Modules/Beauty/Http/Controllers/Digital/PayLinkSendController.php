@@ -27,7 +27,7 @@ final class PayLinkSendController extends Controller
             'purpose' => ['required', Rule::in(PayLink::PURPOSES)],
             'amount' => ['nullable', 'numeric', 'gt:0', 'lte:'.$owed],
         ]);
-        $phone = $row->customer_id !== null ? (string) DB::table('customers')->where('id', $row->customer_id)->value('phone') : '';
+        $phone = $row->customer_id !== null ? (string) DB::table('customers')->where('company_id', $row->company_id)->where('id', $row->customer_id)->value('phone') : '';
 
         if ($phone === '') {
             return back()->withErrors(['amount' => __('beauty::pay.refuse.no_phone')]);
