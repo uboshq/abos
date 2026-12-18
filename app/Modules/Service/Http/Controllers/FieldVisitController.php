@@ -332,10 +332,21 @@ class FieldVisitController extends Controller implements HasMiddleware
 
     public function fail(Request $request, FieldVisit $visit): RedirectResponse
     {
+        // ⭐ ফাঁক ৩৫০ — "বাড়িতে নেই / ঢোকা গেল না" বললে দরজার ছবি লাগবে (সেটিং; ServiceTitan/Salesforce FSM-এর "proof of visit")
+        $proof = (bool) app(\App\Core\Services\SettingsService::class)->get('service.field.no_access_photo', false);
         $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean'],
-            'fail_code' => ['nullable', 'string', \Illuminate\Validation\Rule::in(FieldVisit::FAIL_CODES)]]); // ⭐ ফাঁক ৩০৭
+            'fail_code' => ['nullable', 'string', \Illuminate\Validation\Rule::in(FieldVisit::FAIL_CODES)], // ⭐ ফাঁক ৩০৭
+            'proof_photo' => [$proof ? 'required_if:fail_code,not_home,no_access' : 'nullable', 'nullable', 'image', 'max:10240']]);
         $this->field->fail($visit, $data['fail_reason'], false, (bool) ($data['customer_fault'] ?? false));
         FieldVisit::query()->find($visit->id)?->forceFill(['fail_code' => $data['fail_code'] ?? null])->save();
+        if ($request->hasFile('proof_photo')) {
+            $drill = app(\App\Core\Engines\Drill\DrillResolver::class);
+            $stored = app(\App\Core\Engines\Attachment\AttachmentEngine::class)->store(file: $request->file('proof_photo'), module: (string) $drill->moduleFor(JobCard::drillSourceType()),
+                entity: JobCard::drillSourceType(), entityId: (int) $visit->job_card_id);
+            \App\Models\Attachment::query()->whereKey($stored->id)
+                ->update(['original_name' => mb_substr(FieldService::photoPrefix($visit, 'proof').$stored->original_name, 0, 250)]);
+            $this->field->keepPhoto($visit, 'proof', (int) $stored->id);
+        }
 
         return $this->back($visit, 'visit_failed');
     }

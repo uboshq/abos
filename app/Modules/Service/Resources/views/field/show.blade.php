@@ -145,10 +145,11 @@
                     <div><x-ui.button type="submit" tone="primary">{{ __('service::field.visit_finish') }}</x-ui.button></div>
                 </form>
             @endif
-            <form method="POST" action="{{ route('service.field.fail', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
+            <form method="POST" action="{{ route('service.field.fail', ['visit' => $visit->id]) }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">
                 @csrf
                 <x-ui.select name="fail_code" id="fail_code" :label="__('service::field.fail_code')" :options="collect(FieldVisit::FAIL_CODES)->mapWithKeys(fn ($c) => [$c => __('service::field.fail_code_is.'.$c)])->all()" placeholder="—" />
                 <div class="grow"><x-ui.field name="fail_reason" id="fail_reason" :label="__('service::field.fail_reason')" required /></div>
+                <label class="flex flex-col gap-1 text-sm" data-proof-photo><span class="font-medium">{{ __('service::field.proof_photo') }}</span><x-ui.file-input id="proof_photo" name="proof_photo" accept="image/*" /></label>{{-- ⭐ ফাঁক ৩৫০ --}}
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="customer_fault" value="1" class="size-4"> {{ __('service::field.customer_fault') }}</label>
                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_fail') }}</x-ui.button>
             </form>

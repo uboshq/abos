@@ -169,4 +169,5 @@ return [
     'field_holidays' => 'Company holidays — no visits except emergencies (one YYYY-MM-DD per line)', // ⭐ gap 338
     'equipment_down_notice' => 'Tell field managers at once when a machine is marked down', // ⭐ gap 342
     'field_low_rating_notice' => 'Tell field managers when a visit is rated this or lower (0 = off)', // ⭐ gap 347
+    'field_no_access_photo' => 'A failed visit marked "not home" or "no access" needs a photo at the door', // ⭐ gap 350
 ];

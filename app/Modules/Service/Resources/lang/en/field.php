@@ -1567,4 +1567,5 @@ return [
     'avail_next' => 'Next week',
     'avail_booked' => 'Visits booked',
     'avail_state' => ['day_off' => 'Day off', 'holiday' => 'Holiday', 'leave' => 'On leave'],
+    'proof_photo' => 'Photo at the door (proof of visit)', // ⭐ gap 350
 ];
