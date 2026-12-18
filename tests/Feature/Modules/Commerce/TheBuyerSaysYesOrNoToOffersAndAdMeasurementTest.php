@@ -141,7 +141,7 @@ final class TheBuyerSaysYesOrNoToOffersAndAdMeasurementTest extends TestCase
                 return true;
             }
 
-            public function record(int $customerId, string $channel, bool $yes, string $proof): void
+            public function record(int $customerId, string $channel, bool $yes, string $proof, bool $byStaff = false): void
             {
                 $this->said[] = [$customerId, $channel, $yes, $proof];
             }

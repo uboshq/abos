@@ -42,6 +42,8 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
                 ->where('company_id', \App\Core\Support\CompanyContext::id())->whereIn('applies_to', ['customer', 'both'])],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'email' => ['nullable', 'email', 'max:191'],
+            // ⭐ নমুনা v2 s1c — "SMS-এ রসিদ আর অফার পাঠাতে রাজি" (গ্রাহক মুখে বললে কর্মী টিক দেন)
+            'sms_consent' => ['sometimes', 'boolean'],
         ]);
 
         $phone = trim($data['phone']);
@@ -54,6 +56,10 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
             ->first(fn (Customer $c) => preg_replace('/\D/', '', (string) $c->phone) === $digits);
 
         if ($existing !== null) {
+            if ((bool) ($data['sms_consent'] ?? false)) {
+                app(\App\Core\Contracts\ConsentRecorder::class)->record((int) $existing->id, 'sms', true, 'counter: known customer', byStaff: true);
+            }
+
             return response()->json(['id' => $existing->id, 'name' => $existing->nameWithPoint(), 'existing' => true]);
         }
 
@@ -66,6 +72,11 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
             'birth_date' => $data['birth_date'] ?? null,
             'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
         ], fn ($v) => $v !== null));
+
+        // ⓘ টিক থাকলে তবেই "হ্যাঁ" লেখা — টিক না থাকা মানে "জানা নেই", "না" নয়; CRM না থাকলে কিছুই লেখা হয় না
+        if ((bool) ($data['sms_consent'] ?? false)) {
+            app(\App\Core\Contracts\ConsentRecorder::class)->record((int) $customer->id, 'sms', true, 'counter: new customer', byStaff: true);
+        }
 
         return response()->json(['id' => $customer->id, 'name' => $customer->nameWithPoint(), 'existing' => false], 201);
     }

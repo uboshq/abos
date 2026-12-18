@@ -14,5 +14,5 @@ final class NoConsentRecorder implements ConsentRecorder
         return false;
     }
 
-    public function record(int $customerId, string $channel, bool $yes, string $proof): void {}
+    public function record(int $customerId, string $channel, bool $yes, string $proof, bool $byStaff = false): void {}
 }

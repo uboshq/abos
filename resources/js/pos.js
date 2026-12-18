@@ -1085,6 +1085,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         custNewOpen: false,
         custNewBirth: '',
         custNewEmail: '',
+        custNewSms: false,
         custNewAddress: '',
         custNewError: '',
         custNewBusy: false,
@@ -1210,7 +1211,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     credentials: 'same-origin',
                     // ⛔ শাখার ছাপ (`_branch`) — নইলে "এই ফর্মটা পুরনো পাতার" বলে থামে ([[KeepsAFormInItsOwnBranch]]; মালিক, ১৭ ডিসেম্বর)
                     body: JSON.stringify({ _branch: branchStamp(), phone: this.custNewPhoneFull, name: this.custNewName, address: this.custNewAddress || null,
-                        party_type_id: this.custNewType || null, birth_date: this.custNewBirth || null, email: this.custNewEmail || null }),
+                        party_type_id: this.custNewType || null, birth_date: this.custNewBirth || null, email: this.custNewEmail || null, sms_consent: this.custNewSms === true }),
                 });
                 const body = await response.json().catch(() => ({}));
                 if (!response.ok) {
@@ -1227,7 +1228,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 // ⓘ বিলে নিজে বসে না — তালিকায় নতুন নামটা বাছা থাকে, Enter বা চাপে বিলে (মালিক: "ওইখান থেকে সিলেক্ট করলে তখনই হবে")
                 this.custQ = this.custNewPhoneFull;
                 this.custSel = 0;
-                this.custNewPhone = '01'; this.custNewCc = '+88'; this.custNewName = ''; this.custNewType = Number(custNew.type) || 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
+                this.custNewPhone = '01'; this.custNewCc = '+88'; this.custNewName = ''; this.custNewType = Number(custNew.type) || 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewSms = false; this.custNewAddress = '';
                 this.custNewOpen = false;
                 this.$nextTick?.(() => this.$refs.custQ?.focus());
             } catch {

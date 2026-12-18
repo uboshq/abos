@@ -32,7 +32,7 @@ final class CrmConsentRecorder implements ConsentRecorder
         return $this->modules->on('crm');
     }
 
-    public function record(int $customerId, string $channel, bool $yes, string $proof): void
+    public function record(int $customerId, string $channel, bool $yes, string $proof, bool $byStaff = false): void
     {
         $road = match ($channel) {
             'sms' => ConsentChannel::SMS,
@@ -52,10 +52,10 @@ final class CrmConsentRecorder implements ConsentRecorder
         $this->register->record(
             channel: $road,
             state: $yes ? ConsentState::OPT_IN : ConsentState::OPT_OUT,
-            source: ConsentSource::FORM,
+            source: $byStaff ? ConsentSource::BY_HAND : ConsentSource::FORM,
             customer: $customer,
             proof: mb_substr(trim($proof), 0, 1000) ?: null,
-            saidByTheCustomer: true,
+            saidByTheCustomer: ! $byStaff,
         );
     }
 }

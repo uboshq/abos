@@ -494,6 +494,7 @@ return [
     'cust_f_email' => 'ইমেইল',
     'cust_f_address' => 'ঠিকানা',
     'cust_f_address_hint' => '(হোম ডেলিভারির জন্য)',
+    'cust_f_sms' => 'SMS-এ রসিদ আর অফার পাঠাতে রাজি',
     'cust_new_save' => 'সেভ করুন',
     'cust_today' => 'আজ',
     'cust_days_ago' => ':n দিন আগে',

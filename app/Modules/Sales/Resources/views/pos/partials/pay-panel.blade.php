@@ -97,6 +97,10 @@
                         </div>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_address') }} <small>{{ __('sales::counter.cust_f_address_hint') }}</small></span>
                             <input type="text" x-model="custNewAddress" maxlength="500" autocomplete="off"></label>
+                        {{-- ⭐ নমুনা v2 s1c — গ্রাহক মুখে রাজি হলে টিক; CRM-এর সম্মতির খাতায় "হ্যাঁ" (কর্মীর হাতে লেখা) --}}
+                        @if (app(\App\Core\Contracts\ConsentRecorder::class)->canRecord())
+                            <label class="pos-cf pos-csms" data-pos-cust-sms><input type="checkbox" x-model="custNewSms"> {{ __('sales::counter.cust_f_sms') }}</label>
+                        @endif
                         <p class="pos-cerr" role="alert" x-show="custNewError" x-text="custNewError"></p>
                         <button type="button" class="pos-cgo" @click="saveNewCustomer()" :disabled="custNewBusy">{{ __('sales::counter.cust_new_save') }} <kbd>Ctrl+Enter</kbd></button>
                     </div>

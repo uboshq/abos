@@ -492,6 +492,7 @@ return [
     'cust_f_email' => 'Email',
     'cust_f_address' => 'Address',
     'cust_f_address_hint' => '(for home delivery)',
+    'cust_f_sms' => 'Agrees to receipts and offers by SMS',
     'cust_new_save' => 'Save',
     'cust_today' => 'Today',
     'cust_days_ago' => ':n days ago',

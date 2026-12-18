@@ -16,5 +16,6 @@ interface ConsentRecorder
     public function canRecord(): bool;
 
     /** @param string $proof কোথায় বলেছিলেন (যেমন "web checkout SHOP1") */
-    public function record(int $customerId, string $channel, bool $yes, string $proof): void;
+    /** ⓘ $byStaff — কর্মী গ্রাহকের মুখের কথা লিখলেন (কাউন্টার): লেখক সেই কর্মী, উৎস "হাতে লেখা" */
+    public function record(int $customerId, string $channel, bool $yes, string $proof, bool $byStaff = false): void;
 }
