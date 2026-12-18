@@ -325,10 +325,12 @@
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 @include('commerce::storefront.partials.gift-options')
                 {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}
-                <label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
-                    <span>{{ __('commerce::cart.remind') }}</span>
-                </label>
+                @if ($shop->cart_reminders)
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
+                        <span>{{ __('commerce::cart.remind') }}</span>
+                    </label>
+                @endif
                 {{-- ⭐ D6 কনসেন্ট — অফারের খবর: শুরুতে খালি, টিক দিলে তবেই "হ্যাঁ" (খাতা থাকলে কেবল) --}}
                 @if ($offersAsk ?? false)
                     <label class="flex items-start gap-2 text-sm">

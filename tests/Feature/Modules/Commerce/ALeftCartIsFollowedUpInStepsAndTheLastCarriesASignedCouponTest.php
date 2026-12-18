@@ -70,6 +70,7 @@ final class ALeftCartIsFollowedUpInStepsAndTheLastCarriesASignedCouponTest exten
         PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $this->tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
         $this->shop = Storefront::query()->create(['code' => 'WEB6', 'name_en' => 'Web Steps', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
             'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $this->shop->forceFill(['cart_reminders' => true])->save();
         $this->shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
         StorefrontProduct::query()->create(['storefront_id' => $this->shop->id, 'product_id' => $this->tea->id, 'published' => true]);
     }

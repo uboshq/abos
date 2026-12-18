@@ -170,6 +170,12 @@
                         <input type="checkbox" name="order_sms" value="1" class="size-4" @checked(old('order_sms', $shop->order_sms))>
                         {{ __('commerce::order_texts.field') }}
                     </label>
+                    {{-- Gap 76: left-cart reminders, per shop, default off --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="cart_reminders" value="0">
+                        <input type="checkbox" name="cart_reminders" value="1" class="size-4" @checked(old('cart_reminders', $shop->cart_reminders))>
+                        {{ __('commerce::cart.shop_field') }}
+                    </label>
                     {{-- ⭐ গ্যাপ ৬৭ — ফিডে কেবল মজুদে থাকা পণ্য --}}
                     <label class="flex items-center gap-2 text-sm">
                         <input type="hidden" name="feed_in_stock_only" value="0">

@@ -603,7 +603,7 @@ final class StorefrontController extends Controller
 
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);
-        $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false), $buyer?->id);
+        $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false) && $shop->cart_reminders, $buyer?->id);
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
         try {

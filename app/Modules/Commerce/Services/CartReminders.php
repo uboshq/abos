@@ -26,6 +26,7 @@ use Throwable;
  * - ক্রেতার নিজের টিক ("অর্ডার না হলে মনে করিয়ে দিন", শুরুতে খালি) ছাড়া কিছুই যায় না।
  * - সম্মতির খাতা (CRM, [[CustomerConsent]]) "না" বললে কিছুই যায় না — টিক থাকলেও।
  * - প্রতিটা বার্তায় থামানোর লিংক; থামালে আর নয়।
+ * - Gap 76: the shop's own switch (`cart_reminders`, default off) — off sends nothing, the tick is not even asked.
  *
  * ── ⛔ কতবার ───────────────────────────────────────────────────
  * - দিনে একবার (`last_reminded_on`), সব মিলিয়ে [[Cart::MAX_REMINDERS]] বার, কার্ট [[Cart::KEEP_DAYS]] দিন পর্যন্ত।
@@ -103,7 +104,9 @@ final class CartReminders
         $closed += Cart::query()->where('status', Cart::OPEN)->where('created_at', '<', now()->subDays(Cart::KEEP_DAYS))->update(['status' => Cart::EXPIRED]);
 
         // ⓘ দোকানভেদে ধাপ আলাদা (E6) — এখানে মোটা ছাঁকনি, কোনটা আজ ঠিক পাওনা তা [[remindOne()]] দেখে
-        $ids = Cart::query()->where('status', Cart::OPEN)->where('consent', true)->where('reminders', '<', max(Cart::MAX_REMINDERS, Cart::MAX_STEPS))
+        // ⛔ Gap 76: only shops that turned reminders on (default off)
+        $ids = Cart::query()->where('status', Cart::OPEN)->where('consent', true)
+            ->whereHas('storefront', fn ($q) => $q->where('cart_reminders', true))->where('reminders', '<', max(Cart::MAX_REMINDERS, Cart::MAX_STEPS))
             ->where('updated_at', '<=', now()->subHour())
             ->orderBy('updated_at')->orderBy('id')->limit(1000)->pluck('id');
 
@@ -124,7 +127,7 @@ final class CartReminders
         $result = DB::transaction(function () use ($id, &$mail): string {
             $cart = Cart::query()->with('storefront')->lockForUpdate()->find($id);
 
-            if ($cart === null || $cart->status !== Cart::OPEN || ! $cart->consent || $cart->storefront === null || ! $this->due($cart)) {
+            if ($cart === null || $cart->status !== Cart::OPEN || ! $cart->consent || $cart->storefront === null || ! $cart->storefront->cart_reminders || ! $this->due($cart)) {
                 return 'skip';
             }
 
