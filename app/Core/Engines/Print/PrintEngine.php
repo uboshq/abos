@@ -210,8 +210,10 @@ final class PrintEngine
 
         // ⛔ not $company->name: Company::name() is a method, and reading it as a property threw (voucher sample 500 on demo, 7 Dec)
         $title = $data['doc']->title ?? $data['title'] ?? null;
+        // ⓘ নমুনার ছবিও কাগজের মতো মোটা — পর্দায় যা দেখা, রোলে তা-ই আসে
+        $html = $this->inkedForRoll($html, $size);
 
-        return self::named($html, $locale, is_string($title) && $title !== '' ? $title : (string) config('app.name'));
+        return self::named($html,$locale, is_string($title) && $title !== '' ? $title : (string) config('app.name'));
     }
 
     /**
