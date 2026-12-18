@@ -1469,4 +1469,5 @@ return [
     'overtime_days' => 'Days',
     'overtime_minutes' => 'Minutes over',
     'overtime_worked' => 'Minutes worked',
+    'site_serviced_ticked' => 'Ticked ones serviced today',
 ];

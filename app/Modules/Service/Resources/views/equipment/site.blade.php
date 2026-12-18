@@ -10,13 +10,24 @@
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
     </form>
 
+    {{-- ⭐ ফাঁক ২৮৪ — টিক দেওয়া যন্ত্রগুলোর আজ একসাথে সার্ভিস --}}
+    @can('service.field.manage')
+        @if ($items->isNotEmpty())
+            <form method="POST" id="site-serviced" action="{{ route('service.equipment.serviced_many.store') }}" class="print-hide mb-4 flex flex-wrap items-end gap-2" data-site-serviced>
+                @csrf
+                <x-ui.field name="service_note" :label="__('service::field.equipment_service_note')" />
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.site_serviced_ticked') }}</x-ui.button>
+            </form>
+        @endif
+    @endcan
+
     <section data-boxed data-site-report class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <table class="ui-list w-full">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.equipment_name') }}</th><th class="text-start">{{ __('service::field.serial_no') }}</th><th class="text-start">{{ __('service::field.equipment_location') }}</th><th class="text-start">{{ __('service::field.equipment_csv.last_service_on') }}</th><th class="text-start">{{ __('service::field.equipment_csv.next_service_on') }}</th><th class="text-start">{{ __('service::field.equipment_warranty_until') }}</th><th class="text-start">{{ __('service::field.equipment_contract') }}</th></tr></thead>
             <tbody>
                 @forelse ($items as $e)
                     <tr class="border-t border-(--color-border)" data-site-item="{{ $e->id }}">
-                        <td>{{ $e->tagNo() }} · {{ $e->name }} {{ trim($e->brand.' '.$e->model) }}</td>
+                        <td>@can('service.field.manage')<input type="checkbox" form="site-serviced" name="ids[]" value="{{ $e->id }}" class="print-hide size-4" aria-label="{{ $e->tagNo() }}"> @endcan{{ $e->tagNo() }} · {{ $e->name }} {{ trim($e->brand.' '.$e->model) }}</td>
                         <td>{{ $e->serial_no }}</td>
                         <td>{{ $e->location }}</td>
                         <td>{{ $e->last_service_on?->format('d/m/Y') ?? '—' }}</td>

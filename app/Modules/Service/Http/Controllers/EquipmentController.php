@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf']),
-            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading', 'retire', 'move']),
+            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
 
@@ -86,15 +86,34 @@ final class EquipmentController extends Controller implements HasMiddleware
         abort_unless($equipment->is_active, 422);
         // ⭐ ফাঁক ২৬২ — কী করা হলো আর তখনকার রিডিং (ঐচ্ছিক); প্রতিটা সার্ভিস খাতায়, কবে বাকি ছিল তাসহ
         $data = $request->validate(['service_note' => ['nullable', 'string', 'max:300'], 'service_reading' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/']]);
-        $today = Carbon::today();
-        \Illuminate\Support\Facades\DB::transaction(function () use ($equipment, $data, $today, $request): void {
-            $locked = Equipment::query()->lockForUpdate()->findOrFail($equipment->id);
-            \App\Modules\Service\Models\EquipmentService::query()->create(['equipment_id' => $locked->id, 'done_on' => $today, 'was_due_on' => $locked->next_service_on,
-                'reading' => ($data['service_reading'] ?? '') === '' ? null : (string) $data['service_reading'], 'note' => $data['service_note'] ?? null, 'done_by' => $request->user()?->id]);
-            $locked->forceFill(['last_service_on' => $today, 'next_service_on' => Equipment::nextFrom($today, $locked->interval_months)])->save();
-        });
+        $this->markServiced((int) $equipment->id, $data['service_note'] ?? null, ($data['service_reading'] ?? '') === '' ? null : (string) $data['service_reading'], $request->user()?->id);
 
         return back()->with('saved', __('service::message.equipment_serviced'));
+    }
+
+    /**
+     * ⭐ ফাঁক ২৮৪ — সাইটে একবারে অনেক যন্ত্রের সার্ভিস (Zoho FSM-এর "bulk complete"): সাইটের রিপোর্টে টিক দেওয়া চালু যন্ত্রগুলো
+     *   আজ সার্ভিস হলো, একটাই টীকা; প্রতিটা আলাদা করে সার্ভিসের খাতায় (ফাঁক ২৬২)। বন্ধ যন্ত্র বাদ।
+     */
+    public function servicedMany(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer'], 'service_note' => ['nullable', 'string', 'max:300']]);
+        $ids = Equipment::query()->whereIn('id', array_map('intval', $data['ids']))->where('is_active', true)->pluck('id');
+        $ids->each(fn ($id) => $this->markServiced((int) $id, $data['service_note'] ?? null, null, $request->user()?->id));
+
+        return back()->with('saved', __('service::message.equipment_serviced_many', ['n' => $ids->count()]));
+    }
+
+    /** ⓘ একটা যন্ত্রের সার্ভিস লেখা: খাতায় সারি (কবে বাকি ছিল তাসহ) আর পরের দিন */
+    private function markServiced(int $id, ?string $note, ?string $reading, ?int $by): void
+    {
+        $today = Carbon::today();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id, $note, $reading, $by, $today): void {
+            $locked = Equipment::query()->lockForUpdate()->findOrFail($id);
+            \App\Modules\Service\Models\EquipmentService::query()->create(['equipment_id' => $locked->id, 'done_on' => $today, 'was_due_on' => $locked->next_service_on,
+                'reading' => $reading, 'note' => $note, 'done_by' => $by]);
+            $locked->forceFill(['last_service_on' => $today, 'next_service_on' => Equipment::nextFrom($today, $locked->interval_months)])->save();
+        });
     }
 
     public function toggle(Equipment $equipment): RedirectResponse
