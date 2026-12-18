@@ -3707,3 +3707,6 @@ a[data-menu-cta]:focus-visible { outline: 2px solid rgb(var(--accent-600, 8 127 
    ব্র্যান্ড ফুটারে। ⓘ ঘরটা DOM-এ থাকে, কারণ রূপের সাজানোর নিয়মগুলো `:has([data-managio-wordmark])` দিয়ে Managio চেনে। */
 header[data-topbar] [data-managio-wordmark] { display: none !important; }
 
+/* ⭐ বিক্রয় ড্যাশবোর্ড — লক্ষ্যের বাক্স (দ্বিতীয় বাক্স) কড়া সবুজ জমিন, সাদা লেখা স্পষ্ট — সব চেহারায় (মালিক, ১৮ ডিসেম্বর ২০২৬: "সাদা কালারটা দেখা যাচ্ছে না … কড়া সবুজ") */
+main#main section[data-sales-target] { background: #065f46 !important; background-image: none !important; color: #fff !important; }
+main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div, dt, dd) { color: #fff !important; }

@@ -1317,3 +1317,10 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r2 .pos-top-src { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 700; }
 .pos-top-r2 .pos-top-src select { height: 22px; border: 1px solid rgb(255 255 255 / .45); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 0 8px; cursor: pointer; }
 .pos-top-r2 .pos-top-src select option { color: #0f172a; }
+
+/* ⭐ মালিক, ১৮ ডিসেম্বর: লোগো = উপরের মোটা বারের সমান বর্গ; নাম আরও বড়-মোটা; শাখা নিচে */
+.pos-top-r1:has(.pos-top-logo) { padding-block: 0; padding-inline-start: 0; }
+.pos-top-co .pos-top-logo { width: 62px; height: 62px; min-width: 62px; max-width: 62px; border-radius: 0; padding: 0; background: transparent; object-fit: contain; }
+.pos-top-co .pos-top-logo.is-text { background: #fff; font-size: 28px; }
+.pos-top-co b { font-size: 27px; font-weight: 900; letter-spacing: .2px; line-height: 1.05; }
+.pos-top-co small.pos-top-branch { margin-top: 7px; }

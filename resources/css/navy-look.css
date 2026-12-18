@@ -572,7 +572,9 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-f
 
 /* ⭐ UBOS রূপ (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬: মেনু লুকানো-খোলার ছোট তীর রেলের মাথায়, রেলের লেখার রঙে (আলাদা জমিন নেই) */
 :root[data-ui='navy'] nav[data-rail]:has([data-rail-menu-toggle]) { position: relative; }
-:root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle] { color: var(--rail-label-ink, currentColor); opacity: .85; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle] { color: var(--rail-label-ink, currentColor); opacity: 1; }
+/* ⓘ গাঢ় রেলে (Managio) একদম সাদা, স্পষ্ট (মালিক, ১৮ ডিসেম্বর ২০২৬: "একদম সাদা … আর একটু বড় … বোল্ড") */
+:root[data-ui='navy']:has([data-managio-wordmark]) nav[data-rail] [data-rail-menu-toggle] { color: #fff !important; filter: drop-shadow(0 0 1px rgb(0 0 0 / .45)); }
 :root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle]:hover { opacity: 1; }
 /* ⭐ Managio · UBOS: বারে কোম্পানির লোগো একদম বাঁ কিনারায় (রেলের উপরে), তারপর নাম-শাখা; ফুটারের MANAGIO একদম বাঁ থেকে */
 @media (min-width: 768px) {
