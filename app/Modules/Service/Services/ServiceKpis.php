@@ -162,4 +162,36 @@ final class ServiceKpis
                 ->sortByDesc('avg_hours')->take(10)->values(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২২০ — SLA লঙ্ঘন, ধাপ ধরে (Salesforce FSM-এর "SLA violations"): সময়কালে যে ধাপগুলো শেষ হলো, যেখানে সময়সীমা ঠিক করা
+     *   (`service.sla.<ধাপ>` ঘণ্টা; জরুরি কাজে অর্ধেক — [[ServiceReports::benchKpis()]]-এর একই নিয়ম) — কয়টা, কয়টা সময় পেরিয়েছে, হার,
+     *   আর পেরোনোগুলোর গড় বাড়তি ঘণ্টা। সবচেয়ে বেশি লঙ্ঘনের ধাপ আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, array{stage: string, limit_hours: int, timed: int, breached: int, rate: float, over_hours: ?float}>
+     */
+    public function slaBreaches(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $rows = [];
+        foreach ($this->stageExits($from, $to)->with('job:id,express')->get(['job_card_id', 'from_state', 'minutes_in_stage']) as $e) {
+            $limit = (int) $settings->get('service.sla.'.$e->from_state, 0);
+            if ($limit <= 0) {
+                continue;
+            }
+            $limit = $e->job?->express ? max(1, intdiv($limit, 2)) : $limit;
+            $r = $rows[$e->from_state] ??= ['stage' => (string) $e->from_state, 'limit_hours' => (int) $settings->get('service.sla.'.$e->from_state, 0), 'timed' => 0, 'breached' => 0, 'over' => 0];
+            $r['timed']++;
+            $over = (int) $e->minutes_in_stage - $limit * 60;
+            if ($over > 0) {
+                $r['breached']++;
+                $r['over'] += $over;
+            }
+            $rows[$e->from_state] = $r;
+        }
+
+        return collect($rows)->map(fn (array $r) => ['stage' => $r['stage'], 'limit_hours' => $r['limit_hours'], 'timed' => $r['timed'], 'breached' => $r['breached'],
+            'rate' => round($r['breached'] * 100 / max(1, $r['timed']), 1), 'over_hours' => $r['breached'] === 0 ? null : round($r['over'] / $r['breached'] / 60, 1)])
+            ->sortByDesc('breached')->values();
+    }
 }

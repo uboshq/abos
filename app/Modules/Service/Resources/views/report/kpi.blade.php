@@ -122,4 +122,41 @@
             </tbody>
         </table>
     </section>
+
+    {{-- ⭐ ফাঁক ২২০ — SLA লঙ্ঘন, ধাপ ধরে --}}
+    <section data-boxed data-kpi-sla class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_sla') }}</h2>
+        @if ($sla->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.kpi_sla_none') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.kpi_sla_stage') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_limit') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_timed') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_breached') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_rate') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_over') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($sla as $r)
+                        <tr class="border-t border-(--color-border)" data-sla-stage="{{ $r['stage'] }}">
+                            <td>{{ __('service::field.state_is.'.$r['stage']) }}</td>
+                            <td class="text-end tabular-nums">{{ __('service::field.kpi_hours', ['n' => $r['limit_hours']]) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['timed'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['breached'] }}</td>
+                            <td class="text-end"><x-ui.badge :tone="$r['breached'] === 0 ? 'success' : 'danger'">{{ $r['rate'] }}%</x-ui.badge></td>
+                            <td class="text-end tabular-nums">{{ $r['over_hours'] === null ? '—' : __('service::field.kpi_hours', ['n' => $r['over_hours']]) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td colspan="2">{{ __('service::field.total') }}</td>
+                    <td class="text-end tabular-nums">{{ $sla->sum('timed') }}</td>
+                    <td class="text-end tabular-nums" data-sla-breached-total>{{ $sla->sum('breached') }}</td>
+                    <td></td><td></td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

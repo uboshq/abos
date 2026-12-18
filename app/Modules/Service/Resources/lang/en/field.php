@@ -1269,4 +1269,12 @@ return [
         'rate' => 'Approval rate', 'diagnose_hours' => 'Intake to quote', 'decide_hours' => 'Quote to approval'],
     'kpi_parts_wait' => 'Parts wait',
     'kpi_wait_is' => ['count' => 'Jobs that stopped waiting', 'avg_hours' => 'Average wait', 'median_hours' => 'Median wait', 'max_hours' => 'Longest', 'waiting_now' => 'Waiting now'],
+    'kpi_sla' => 'SLA breaches by stage',
+    'kpi_sla_none' => 'No stage with a time limit ended in this period (set stage hours in settings).',
+    'kpi_sla_stage' => 'Stage',
+    'kpi_sla_limit' => 'Limit',
+    'kpi_sla_timed' => 'Ended',
+    'kpi_sla_breached' => 'Over time',
+    'kpi_sla_rate' => 'Breach rate',
+    'kpi_sla_over' => 'Average overrun',
 ];
