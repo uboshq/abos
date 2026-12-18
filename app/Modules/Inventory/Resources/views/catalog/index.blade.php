@@ -89,9 +89,9 @@
                     <span class="ms-auto hidden text-lg leading-none text-(--color-ink-muted) group-open:inline" aria-hidden="true">−</span>
                 </summary>
                 <div class="flex items-center gap-1.5 pb-3">
-                    <input type="number" min="0" step="1" form="list-form" name="min" value="{{ $more['min'] }}" placeholder="{{ __('inventory::catalog.min') }}" aria-label="{{ __('inventory::catalog.min') }}" class="w-full min-w-0 tabular-nums">
+                    <input type="number" min="0" step="1" form="list-form" name="min" value="{{ $more['min'] }}" placeholder="{{ __('inventory::catalog.min') }}" aria-label="{{ __('inventory::catalog.min') }}" class="w-full min-w-0 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 text-sm tabular-nums">
                     <span class="text-(--color-ink-muted)">–</span>
-                    <input type="number" min="0" step="1" form="list-form" name="max" value="{{ $more['max'] }}" placeholder="{{ __('inventory::catalog.max') }}" aria-label="{{ __('inventory::catalog.max') }}" class="w-full min-w-0 tabular-nums">
+                    <input type="number" min="0" step="1" form="list-form" name="max" value="{{ $more['max'] }}" placeholder="{{ __('inventory::catalog.max') }}" aria-label="{{ __('inventory::catalog.max') }}" class="w-full min-w-0 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 text-sm tabular-nums">
                     <x-ui.button type="submit" form="list-form" class="shrink-0">{{ __('inventory::catalog.show') }}</x-ui.button>
                 </div>
             </details>
