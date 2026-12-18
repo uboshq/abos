@@ -188,6 +188,9 @@
             </div>
         </section>
 
+        {{-- ⓘ অন্য মডিউলের অংশ এই কোটেশনের পাতায় — কে কী দেয়, পাতা জানে না ([[PanelRegistry]]) --}}
+        <x-ui.record-panels entity="sales_quotation" :record="$quotation" />
+
         {{-- ডিলারের উত্তর — "না"-র কারণ বাধ্যতামূলক, পরের দরটা ওখান থেকেই আসে --}}
         @can('advance', $quotation)
             @if (in_array($status, [Q::APPROVED, Q::SENT], true))

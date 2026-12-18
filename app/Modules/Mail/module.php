@@ -64,6 +64,10 @@ return [
     'bindings' => [
         \App\Modules\Mail\Services\MailServer::class => \App\Modules\Mail\Services\ImapMailServer::class,
         \App\Modules\Mail\Services\MailHost::class => \App\Modules\Mail\Services\CpanelMailHost::class,
+        // ⭐ অন্য মডিউলের মেইলে উত্তর (CRM-এর ইনবক্স) — এই দরজা দিয়েই ([[CustomerMailbox]])
+        \App\Core\Contracts\CustomerMailbox::class => \App\Modules\Mail\Services\MailCustomerMailbox::class,
+        // ⭐ গ্রাহকের পাতায় রাখা মেইল অন্যের চোখে (CRM-এর টাইমলাইন) — এই দরজা দিয়েই ([[CustomerMailHistory]])
+        \App\Core\Contracts\CustomerMailHistory::class => \App\Modules\Mail\Services\MailCustomerMailHistory::class,
     ],
 
     'moves_money' => [],

@@ -45,7 +45,7 @@ return [
     ],
 
     'list_sort' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'amount_high' => 'Largest amount first', 'amount_low' => 'Smallest amount first',
-        'name_az' => 'Name A → Z', 'name_za' => 'Name Z → A', 'code' => 'By code', 'due_soon' => 'Due soonest first'],
+        'name_az' => 'Name A → Z', 'name_za' => 'Name Z → A', 'code' => 'By code', 'due_soon' => 'Due soonest first', 'waiting_long' => 'Waiting longest first'],
     'source' => [
         'voucher' => 'Voucher',
         'sales_invoice' => 'Sales Invoice',
@@ -1749,6 +1749,12 @@ return [
             'documents_renewal_required_note' => '30, 15, 7 and 1 days before a document expires',
             'documents_updated' => 'Document updated',
             'documents_updated_note' => 'When a new version of your document is uploaded',
+            'team_added' => 'When you are added to a deal or customer team',
+            'handover' => 'When someone\'s open leads and opportunities are handed to you',
+            'partner_deal' => 'When a partner you look after registers a deal',
+            'doc_viewed' => 'When a customer opens a quote or document you sent',
+            'email_opened' => 'When a customer opens an email you sent from a record',
+            'deal_stale' => 'When a deal sits too long in a stage or has no next step',
             'documents_permission_changed' => 'Document access changed',
             'documents_permission_changed_note' => 'When your access to a document is given or removed',
             'notification_scheduled' => 'Scheduled notices',

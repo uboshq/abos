@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\Location;
@@ -31,6 +32,8 @@ class Lead extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    /* ⛔ শাখার দেয়াল (১৯ ডিসেম্বর ২০২৬) — হেডারের শাখা আর নিজের নাগাল; তালিকা, পাতা, রূপান্তর, API সবই এই দেয়ালের ভেতরে */
+    use ScopedToUserBranch;
 
     protected $table = 'sal_leads';
 
@@ -59,18 +62,26 @@ class Lead extends Model
     public const STATUSES = [self::NEW, self::CONTACTED, self::QUALIFIED, self::LOST, self::CONVERTED];
 
     /** @var list<string> */
-    public const SOURCES = ['field_visit', 'referral', 'phone_call', 'walk_in', 'other'];
+    public const SOURCES = ['field_visit', 'referral', 'phone_call', 'walk_in', 'web_form', 'business_card', 'other'];
 
     protected $fillable = [
-        'company_id', 'document_no', 'name', 'contact_person', 'phone', 'address',
+        'company_id', 'branch_id', 'document_no', 'name', 'contact_person', 'phone', 'address',
         'location_id', 'source', 'owner_user_id', 'status', 'lost_reason', 'notes',
         'customer_id', 'converted_at', 'converted_by', 'created_by',
+        /* ⓘ CRM C2: লিড কতটা তৈরি, আর তার স্কোর (স্কোর লেখে কেবল CRM-এর LeadScoring) */
+        'email', 'expected_value', 'has_budget', 'is_decision_maker', 'has_need', 'buying_within_days', 'score', 'assigned_by_rule_id',
     ];
 
     protected function casts(): array
     {
         return [
             'converted_at' => 'datetime',
+            'expected_value' => 'decimal:4',
+            'has_budget' => 'boolean',
+            'is_decision_maker' => 'boolean',
+            'has_need' => 'boolean',
+            'buying_within_days' => 'integer',
+            'score' => 'integer',
         ];
     }
 

@@ -28,5 +28,9 @@ return [
         'stock_on_hand' => 'চিনি কত আছে?',
         'stock_summary' => 'সব স্টক দেখাও',
         'credit_overdue' => 'কার কাছে সবচেয়ে বেশি বাকি?',
+        'crm_my_day' => 'আজ আমার কী কাজ?',
+        'crm_hot_leads' => 'কোন লিড আগে ধরব?',
+        'crm_open_tickets' => 'কয়টা অভিযোগ দেরিতে?',
+        'crm_satisfaction' => 'এ মাসে গ্রাহক কতটা খুশি?',
     ],
 ];

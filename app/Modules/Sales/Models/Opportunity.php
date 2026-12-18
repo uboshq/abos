@@ -37,7 +37,7 @@ class Opportunity extends Model
     protected $fillable = [
         'company_id', 'document_no', 'title', 'customer_id', 'lead_id',
         'salesperson_user_id', 'stage_id', 'estimated_value', 'probability',
-        'expected_close_date', 'competitor', 'remarks', 'sales_quotation_id',
+        'expected_close_date', 'competitor', 'remarks', 'lost_reason', 'sales_quotation_id',
         'closed_at', 'created_by',
     ];
 
@@ -114,6 +114,10 @@ class Opportunity extends Model
             return $query;
         }
 
-        return $query->where('salesperson_user_id', $user->id);
+        /* ⭐ দলের সূত্রে দেখা — সুযোগ বা তার গ্রাহকের দলে থাকলে (CRM দ্বিতীয় ফাঁক ১০; [[DealTeams]]) */
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('salesperson_user_id', $user->id);
+            app(\App\Core\Contracts\DealTeams::class)->widen($q, $user);
+        });
     }
 }

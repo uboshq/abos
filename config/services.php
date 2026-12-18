@@ -73,6 +73,16 @@ return [
     /*
      * ⭐ কোপাইলটের ভাষার মডেল — NEXUS-এর সার্ভারের চাবি (ঠিকানা কন্ট্রোল প্যানেলে, চাবি কেবল এখানে; [[ModelClient]])
      */
+    /* ⭐ CRM "আমার দিন" নিজের ক্যালেন্ডারে (CalendarSync) — কোম্পানির OAuth অ্যাপ; ফাঁকা = জোড়ার বোতাম নেই */
+    'google_calendar' => [
+        'client_id' => env('GOOGLE_CALENDAR_CLIENT_ID', ''),
+        'client_secret' => env('GOOGLE_CALENDAR_CLIENT_SECRET', ''),
+    ],
+    'microsoft_calendar' => [
+        'client_id' => env('MICROSOFT_CALENDAR_CLIENT_ID', ''),
+        'client_secret' => env('MICROSOFT_CALENDAR_CLIENT_SECRET', ''),
+    ],
+
     'assistant' => [
         'key' => env('ASSISTANT_MODEL_KEY', ''),
     ],

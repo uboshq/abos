@@ -123,6 +123,7 @@ class OpportunityController extends Controller implements HasMiddleware
         return view('sales::crm.opportunity.show', [
             'menu' => $this->menu->forUser($request->user()),
             'opportunity' => $record->load(['customer', 'lead', 'stage', 'salesperson', 'lines.product']),
+            'canEdit' => $this->opportunities->mayEdit($record, $request->user()),
 
             /*
              * ⏳ কোটেশনের দরজা — আরেকটা কাজে তৈরি হচ্ছে।
@@ -132,6 +133,7 @@ class OpportunityController extends Controller implements HasMiddleware
              */
             // ⛔ চাবি ছাড়া বাটন দেখালে চাপলেই ৪০৩ — সেটাও মরা লিংক
             'quotationUrl' => $record->isWon() && $record->sales_quotation_id === null
+                && $this->opportunities->mayEdit($record, $request->user())
                 && Route::has('sales.quotation.create')
                 && $request->user()->can('sales.quotation.create')
                     ? route('sales.quotation.create', ['opportunity' => $record->id])
@@ -144,6 +146,7 @@ class OpportunityController extends Controller implements HasMiddleware
         $record = $this->opportunities->find($opportunity, $request->user());
 
         abort_if($record->sales_quotation_id !== null, 404);
+        abort_unless($this->opportunities->mayEdit($record, $request->user()), 403);
 
         return view('sales::crm.opportunity.form', [
             'menu' => $this->menu->forUser($request->user()),
@@ -155,6 +158,7 @@ class OpportunityController extends Controller implements HasMiddleware
     public function update(Request $request, int $opportunity): RedirectResponse
     {
         $record = $this->opportunities->find($opportunity, $request->user());
+        abort_unless($this->opportunities->mayEdit($record, $request->user()), 403);
 
         [$data, $lines] = $this->validated($request);
 
@@ -182,6 +186,7 @@ class OpportunityController extends Controller implements HasMiddleware
             'expected_close_date' => ['nullable', 'date'],
             'competitor' => ['nullable', 'string', 'max:191'],
             'remarks' => ['nullable', 'string', 'max:5000'],
+            'lost_reason' => ['nullable', 'string', 'max:500'],
 
             'lines' => ['nullable', 'array', 'max:'.self::LINE_ROWS],
             'lines.*.product_id' => ['nullable', 'integer',
