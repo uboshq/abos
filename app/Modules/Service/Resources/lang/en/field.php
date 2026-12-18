@@ -1337,4 +1337,8 @@ return [
     'equipment_dates' => 'Last service :last · next service :next',
     'equipment_serviced' => 'Serviced',
     'ready_remind_all' => 'Remind everyone waiting',
+    // gap 239
+    'kpi_variance' => 'Estimate vs actual bill',
+    'kpi_variance_job' => 'Job',
+    'kpi_variance_is' => ['jobs' => 'Jobs', 'estimate' => 'Estimate', 'actual' => 'Actual bill', 'diff' => 'Difference', 'pct' => 'Difference %', 'over' => 'Went over', 'under' => 'Came under', 'same' => 'Same'],
 ];

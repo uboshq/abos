@@ -119,6 +119,30 @@
         </dl>
     </section>
 
+    {{-- ⭐ ফাঁক ২৩৯ — আনুমানিক বনাম আসল বিল --}}
+    <section data-boxed data-kpi-variance class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
+        <div>
+            <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_variance') }}</h2>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                @foreach (['jobs', 'estimate', 'actual', 'diff', 'pct', 'over', 'under', 'same'] as $k)
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.kpi_variance_is.'.$k) }}</dt>
+                    <dd class="text-end tabular-nums" data-variance="{{ $k }}">{{ $variance[$k] === null ? '—' : (in_array($k, ['estimate', 'actual', 'diff'], true) ? '৳'.\App\Core\Support\Money::format($variance[$k]) : ($k === 'pct' ? $variance[$k].'%' : $variance[$k])) }}</dd>
+                @endforeach
+            </dl>
+        </div>
+        <table class="w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-end">{{ __('service::field.kpi_variance_is.estimate') }}</th><th class="text-end">{{ __('service::field.kpi_variance_is.actual') }}</th><th class="text-end">{{ __('service::field.kpi_variance_is.pct') }}</th></tr></thead>
+            <tbody>
+                @forelse ($variance['rows'] as $r)
+                    <tr class="border-t border-(--color-border)"><td><a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $r['id']]) }}">{{ $r['no'] }}</a></td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['estimate']) }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['actual']) }}</td><td class="text-end tabular-nums">{{ $r['pct'] }}%</td></tr>
+                @empty
+                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+            <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_variance_is.jobs') }}: {{ $variance['jobs'] }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($variance['estimate']) }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($variance['actual']) }}</td><td class="text-end tabular-nums">{{ $variance['pct'] === null ? '—' : $variance['pct'].'%' }}</td></tr></tfoot>
+        </table>
+    </section>
+
     {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
     <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
         <div>

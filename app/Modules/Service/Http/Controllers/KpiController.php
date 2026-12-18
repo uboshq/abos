@@ -48,6 +48,7 @@ final class KpiController extends Controller implements HasMiddleware
             'quotes' => $kpis->quoteFunnel($from, $to), // ⭐ ফাঁক ২১৮
             'partsWait' => $kpis->partsWait($from, $to), // ⭐ ফাঁক ২১৯
             'firstResponse' => $kpis->firstResponse($from, $to), // ⭐ ফাঁক ২৩৫
+            'variance' => $kpis->estimateVariance($from, $to), // ⭐ ফাঁক ২৩৯
             'sla' => $kpis->slaBreaches($from, $to), // ⭐ ফাঁক ২২০
             'backlog' => $kpis->backlogTrend(), // ⭐ ফাঁক ২২১
             'ticket' => $kpis->ticketMix($from, $to), // ⭐ ফাঁক ২২২

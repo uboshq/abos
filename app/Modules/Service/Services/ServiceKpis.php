@@ -412,4 +412,38 @@ final class ServiceKpis
             'revenue' => bcadd($revenue, '0', 2),
             'pct' => bccomp($revenue, '0', 4) <= 0 ? null : bcdiv(bcmul($net, '100', 4), $revenue, 1)];
     }
+
+    /**
+     * ⭐ ফাঁক ২৩৯ — আনুমানিক বনাম আসল বিল (ServiceTitan-এর "estimate vs actual"): সময়ে দেওয়া কাজ, যাতে জমার সময় আনুমানিক খরচ লেখা আর
+     *   বিল হয়েছে — আনুমানিকের যোগ, বিলের যোগ, ফারাক আর শতাংশ (bcmath), কয়টা বেশি / কম / সমান; সবচেয়ে বেশি ফারাকের ১০টা কাজ।
+     *
+     * @return array{jobs: int, estimate: string, actual: string, diff: string, pct: ?string, over: int, under: int, same: int, rows: \Illuminate\Support\Collection<int, array{id: int, no: string, estimate: string, actual: string, diff: string, pct: string}>}
+     */
+    public function estimateVariance(Carbon $from, Carbon $to): array
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->where('estimate_amount', '>', 0)->whereNotNull('sales_invoice_id')
+            ->with('invoice:id,total')->get(['id', 'document_no', 'estimate_amount', 'sales_invoice_id'])
+            ->filter(fn (JobCard $j) => $j->invoice !== null)->values();
+        $rows = $jobs->map(function (JobCard $j): array {
+            $est = (string) $j->estimate_amount;
+            $act = (string) $j->invoice->total;
+            $diff = bcsub($act, $est, 4);
+
+            return ['id' => (int) $j->id, 'no' => (string) $j->document_no, 'estimate' => bcadd($est, '0', 2), 'actual' => bcadd($act, '0', 2),
+                'diff' => bcadd($diff, '0', 2), 'pct' => bcdiv(bcmul($diff, '100', 4), $est, 1)];
+        });
+        $est = (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['estimate'], 2), '0');
+        $act = (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['actual'], 2), '0');
+        $diff = bcsub($act, $est, 2);
+
+        return [
+            'jobs' => $rows->count(), 'estimate' => $est, 'actual' => $act, 'diff' => $diff,
+            'pct' => bccomp($est, '0', 2) <= 0 ? null : bcdiv(bcmul($diff, '100', 4), $est, 1),
+            'over' => $rows->filter(fn (array $r) => bccomp($r['diff'], '0', 2) > 0)->count(),
+            'under' => $rows->filter(fn (array $r) => bccomp($r['diff'], '0', 2) < 0)->count(),
+            'same' => $rows->filter(fn (array $r) => bccomp($r['diff'], '0', 2) === 0)->count(),
+            'rows' => $rows->sort(fn (array $a, array $b) => bccomp(ltrim($b['pct'], '-'), ltrim($a['pct'], '-'), 1))->take(10)->values(),
+        ];
+    }
 }

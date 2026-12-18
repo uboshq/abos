@@ -1355,4 +1355,8 @@ return [
     'equipment_dates' => 'শেষ সার্ভিস :last · পরের সার্ভিস :next',
     'equipment_serviced' => 'সার্ভিস হলো',
     'ready_remind_all' => 'পড়ে থাকা সবাইকে আবার SMS', // ⭐ ফাঁক ২৩৮
+    // ⭐ ফাঁক ২৩৯
+    'kpi_variance' => 'আনুমানিক বনাম আসল বিল',
+    'kpi_variance_job' => 'কাজ',
+    'kpi_variance_is' => ['jobs' => 'কাজ', 'estimate' => 'আনুমানিক', 'actual' => 'আসল বিল', 'diff' => 'ফারাক', 'pct' => 'ফারাক %', 'over' => 'বেশি হলো', 'under' => 'কম হলো', 'same' => 'সমান'],
 ];
