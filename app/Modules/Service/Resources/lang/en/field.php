@@ -1492,4 +1492,5 @@ return [
     'area_set_ticked' => 'Put ticked ones in this area',
     'route_sheet' => 'Route sheet',
     'route_sheet_sign' => 'Customer signature',
+    'contract_machines' => 'Machines',
 ];

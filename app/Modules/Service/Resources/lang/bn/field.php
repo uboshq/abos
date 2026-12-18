@@ -1510,4 +1510,5 @@ return [
     'area_set_ticked' => 'টিক দেওয়াগুলো এই এলাকায়',
     'route_sheet' => 'রুট-কাগজ',
     'route_sheet_sign' => 'গ্রাহকের সই',
+    'contract_machines' => 'বসানো যন্ত্র',
 ];

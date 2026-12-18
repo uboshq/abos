@@ -49,6 +49,7 @@ class ContractController extends Controller implements HasMiddleware
         $ending = $request->boolean('ending');
         $days = (int) app(\App\Core\Services\SettingsService::class)->get('service.contract_remind_days', 0);
         $contracts = Contract::query()->with(['customer', 'items', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
+            ->withCount(['equipment' => fn ($q) => $q->where('is_active', true)]) // ⭐ ফাঁক ৩০৩ — আওতার চালু যন্ত্র
             ->when($ending, fn ($w) => $w->where('status', Contract::ACTIVE)->whereNull('renewed_by_id')
                 ->whereDate('ends_on', '<=', today()->addDays($days > 0 ? $days : 30)))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', "%{$q}%")->orWhere('title', 'like', "%{$q}%")

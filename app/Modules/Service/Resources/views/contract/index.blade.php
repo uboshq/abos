@@ -10,6 +10,7 @@
         ['key' => 'customer', 'label' => __('service::field.customer'), 'width' => '12rem', 'render' => fn ($c) => $c->customer?->nameWithPoint()],
         ['key' => 'kind', 'label' => __('service::field.contract_kind'), 'width' => '9rem', 'render' => fn ($c) => __('service::field.contract_kind_is.'.$c->kind)],
         ['key' => 'items', 'label' => __('service::field.devices'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($c) => (string) $c->items->count()],
+        ['key' => 'equipment_count', 'label' => __('service::field.contract_machines'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($c) => (string) ($c->equipment_count ?? 0)], // ⭐ ফাঁক ৩০৩
         ['key' => 'ends_on', 'label' => __('service::field.contract_period'), 'width' => '12rem', 'render' => fn ($c) => $c->starts_on->format('d/m/Y').' – '.$c->ends_on->format('d/m/Y')],
         ['key' => 'price', 'label' => __('service::field.price'), 'width' => '8rem', 'align' => 'end', 'total' => 'money', 'render' => fn ($c) => \App\Core\Support\Money::format((string) $c->price)],
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '8rem',
