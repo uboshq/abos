@@ -68,7 +68,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
         'catalog_version_id',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
         // ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — ঐচ্ছিক
-        'sub_category_id', 'manufacturer_id',
+        'sub_category_id', 'manufacturer_id', 'importer_id', 'dosage_form_id',
         // ⭐ HS কোড আর উৎপত্তির দেশ — আমদানি, শুল্ক, ভ্যাটের কাগজে (আন্তর্জাতিক মাস্টার ডাটা, ১৬ ডিসেম্বর ২০২৬)
         'hs_code_id', 'origin_country_id',
 

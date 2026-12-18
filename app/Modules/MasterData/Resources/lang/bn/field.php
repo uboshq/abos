@@ -94,6 +94,8 @@ return [
     'responsibility' => 'দায়িত্ব',
     'responsible_from' => ':name (:date থেকে)',
     'country' => 'দেশ',
+    'import_license' => 'আমদানি লাইসেন্স নং',
+    'drug_class' => 'ওষুধের শ্রেণি',
     'customs_duty' => 'শুল্ক (%)',
     'vat_rate' => 'ভ্যাট (%)',
     'attribute_values' => 'মানগুলো',

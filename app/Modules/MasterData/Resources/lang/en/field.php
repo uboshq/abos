@@ -79,6 +79,8 @@ return [
     'responsibility' => 'Responsibility',
     'responsible_from' => ':name (from :date)',
     'country' => 'Country',
+    'import_license' => 'Import licence no.',
+    'drug_class' => 'Drug class',
     'customs_duty' => 'Customs duty (%)',
     'vat_rate' => 'VAT (%)',
     'attribute_values' => 'Values',

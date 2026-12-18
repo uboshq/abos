@@ -134,6 +134,12 @@ final class CatalogCopy
                         // ⓘ "খালি" = ০ — ঘরটা NOT NULL, ডিফল্ট ০ (দাম না বসা পর্যন্ত কাউন্টার বেচে না)
                         'sale_price' => $mrpAsPrice && $version->mrp !== null ? (string) $version->mrp : '0',
                         'catalog_version_id' => $version->id,
+                        // ⭐ ওষুধ — জেনেরিক/শক্তি/পাতা/প্রেসক্রিপশন/MRP পণ্যের ফার্মেসি ঘরে (জেনেরিক বোতাম, পাতা-খুচরা বিক্রি)
+                        ...($model->isMedicine() ? [
+                            'generic_name' => $model->generic_name, 'strength' => $model->strength, 'pack_size' => $model->pack_size,
+                            'rx_required' => $model->rx_required, 'mrp' => $version->mrp !== null ? (string) $version->mrp : null,
+                            ...$this->medicineRows($model),
+                        ] : []),
                         // ⓘ নামের পাহারা ওপরে নিজে করা ([[existing()]]): "A15 6/128" আর "A15 8/256" কাছাকাছি নাম, কিন্তু আলাদা পণ্য
                         'allow_duplicate' => true,
                     ]);
@@ -243,12 +249,12 @@ final class CatalogCopy
      * ⓘ নামটা হুবহু নেই বলেই এখানে আসা ([[brandHere()]]); কাছাকাছি নামের সতর্কতা ("Xiaomi" আর "Xiaomi Mi") তাই ফিরে যায় না —
      *   আলাদা সারি হয়, আর জোর-করে-বসানোর চিহ্ন অডিটে থাকে।
      *
-     * @template T of Brand|ProductCategory
+     * @template T of \Illuminate\Database\Eloquent\Model
      *
      * @param  class-string<T>  $class
      * @return T
      */
-    private function masterCalled(string $class, string $kind, string $nameEn, ?string $nameBn): Brand|ProductCategory
+    private function masterCalled(string $class, string $kind, string $nameEn, ?string $nameBn): \Illuminate\Database\Eloquent\Model
     {
         $data = ['name_en' => $nameEn, 'name_bn' => $nameBn];
 
@@ -260,6 +266,34 @@ final class CatalogCopy
 
         /** @var T $row */
         return $row;
+    }
+
+    /**
+     * ⭐ ওষুধের মাস্টার সারি — প্রস্তুতকারক, ফর্ম, জেনেরিক, শক্তি দোকানের মাস্টার ডাটায় (মালিক, ১৮ ডিসেম্বর ২০২৬: "সবগুলো মাস্টার ডাটাতে");
+     *   নামে মিললে সেটাই, নাহলে সাধারণ দরজায় নতুন।
+     *
+     * @return array<string, mixed>
+     */
+    private function medicineRows(CatalogModel $model): array
+    {
+        $find = function (string $class, string $kind, ?string $nameEn, ?string $nameBn = null): ?int {
+            if ($nameEn === null || trim($nameEn) === '') {
+                return null;
+            }
+            $row = $class::query()->whereRaw('LOWER(name_en) = ?', [mb_strtolower($nameEn)])->first()
+                ?? $this->masterCalled($class, $kind, $nameEn, $nameBn);
+
+            return (int) $row->getKey();
+        };
+
+        $find(\App\Modules\MasterData\Models\Generic::class, 'generics', $model->generic_name);
+        $find(\App\Modules\MasterData\Models\Strength::class, 'strengths', $model->strength);
+
+        return [
+            'manufacturer_id' => $find(\App\Modules\MasterData\Models\Manufacturer::class, 'manufacturers', $model->brand->name),
+            'dosage_form_id' => $find(\App\Modules\MasterData\Models\DosageForm::class, 'dosage-forms', $model->dosage_form,
+                $model->dosage_form !== null ? \App\Core\Platform\Catalog\StartingPharmacyList::formBn($model->dosage_form) : null),
+        ];
     }
 
     /** ⓘ গ্যাজেট গোনা হয় পিসে — কোম্পানির "PCS" একক; না থাকলে থামে (একক ছাড়া পণ্য নয় — [[ProductRequest]]) */

@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class PlatformCatalogSeed extends Command
 {
-    protected $signature = 'platform:catalog-seed {--publish : Publish the new models at once}';
+    protected $signature = 'platform:catalog-seed {--publish : Publish the new models at once} {--pharmacy : Load the starting medicine list instead of gadgets}';
 
     protected $description = 'Load the starting gadget catalog (categories, brands, model names)';
 
@@ -38,6 +38,10 @@ final class PlatformCatalogSeed extends Command
         }
 
         $publish = (bool) $this->option('publish');
+
+        if ((bool) $this->option('pharmacy')) {
+            return $this->pharmacy($publish);
+        }
 
         $added = DB::transaction(function () use ($publish): array {
             $count = ['categories' => 0, 'brands' => 0, 'models' => 0, 'variants' => 0];
@@ -103,6 +107,55 @@ final class PlatformCatalogSeed extends Command
 
         PlatformEvent::write(null, null, 'catalog', 'seed', null, implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
         $this->info(sprintf('Added: %d categories, %d brands, %d models, %d variants%s.', $added['categories'], $added['brands'], $added['models'], $added['variants'], $publish ? ' (published)' : ' (draft)'));
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * ⭐ ফার্মেসির শুরুর তালিকা ([[StartingPharmacyList]]; মালিক, ১৮ ডিসেম্বর ২০২৬) — শ্রেণি ফার্মেসি দলে, কোম্পানি = ব্র্যান্ড
+     *   (দেশি/আমদানি সহ), প্রতিটা ওষুধ একটা মডেল আর একটা খালি সংস্করণ (MRP পরে)।
+     */
+    private function pharmacy(bool $publish): int
+    {
+        $group = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', 'pharmacy')->value('id');
+        if ($group === null) {
+            $this->error('The pharmacy group is missing — run the migrations first.');
+
+            return self::FAILURE;
+        }
+
+        $added = DB::transaction(function () use ($publish, $group): array {
+            $count = ['categories' => 0, 'brands' => 0, 'models' => 0, 'variants' => 0];
+            $categories = [];
+            foreach (\App\Core\Platform\Catalog\StartingPharmacyList::CATEGORIES as $sort => [$en, $bn]) {
+                $row = CatalogCategory::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'sort' => 200 + $sort, 'group_id' => $group]);
+                $count['categories'] += $row->wasRecentlyCreated ? 1 : 0;
+                $categories[$en] = $row;
+            }
+            $brands = [];
+            foreach (\App\Core\Platform\Catalog\StartingPharmacyList::COMPANIES as $sort => [$name, $origin, $country]) {
+                $row = CatalogBrand::query()->firstOrCreate(['name' => $name], ['origin' => $origin, 'country' => $country, 'sort' => 200 + $sort]);
+                $count['brands'] += $row->wasRecentlyCreated ? 1 : 0;
+                $brands[$name] = $row;
+            }
+            foreach (\App\Core\Platform\Catalog\StartingPharmacyList::MEDICINES as [$company, $category, $brand, $generic, $strength, $form, $pack, $rx]) {
+                $model = CatalogModel::query()->firstOrCreate(
+                    ['brand_id' => $brands[$company]->id, 'name' => \App\Core\Platform\Catalog\StartingPharmacyList::modelName($brand, $strength, $form)],
+                    ['category_id' => $categories[$category]->id, 'track_serial' => false,
+                        'generic_name' => $generic, 'strength' => $strength, 'dosage_form' => $form, 'pack_size' => $pack, 'rx_required' => $rx,
+                        'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],
+                );
+                if ($model->wasRecentlyCreated) {
+                    CatalogVersion::query()->create(['model_id' => $model->id, 'label' => '', 'mrp' => null, 'sort' => 0]);
+                    $count['models']++;
+                }
+            }
+
+            return $count;
+        });
+
+        PlatformEvent::write(null, null, 'catalog', 'seed', null, 'pharmacy · '.implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
+        $this->info(sprintf('Added: %d categories, %d companies, %d medicines%s.', $added['categories'], $added['brands'], $added['models'], $publish ? ' (published)' : ' (draft)'));
 
         return self::SUCCESS;
     }

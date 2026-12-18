@@ -107,6 +107,11 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'master_data.manufacturer.install' => 'installs default master lists, no paper',
         'master_data.product_attribute.install' => 'installs default master lists, no paper',
         'master_data.sub_category.install' => 'installs default master lists, no paper',
+        'master_data.importer.install' => 'installs default master lists, no paper',
+        'master_data.drug_class.install' => 'installs default master lists, no paper',
+        'master_data.generic.install' => 'installs default master lists, no paper',
+        'master_data.dosage_form.install' => 'installs default master lists, no paper',
+        'master_data.strength.install' => 'installs default master lists, no paper',
         // ⓘ abos-64 (Mac run fc20) — ১৬–১৮ ডিসেম্বরের নতুন দরজা
         'pos.memberships.tiers' => 'names a member tier (company-wide list, like a master); no paper, no money, no branch',
         'pos.memberships.recalculate' => 'recomputes every customer\'s tier from the last 12 months; company-wide, no paper, no money',

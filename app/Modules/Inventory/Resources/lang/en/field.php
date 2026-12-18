@@ -198,6 +198,8 @@ return [
     // ⓘ ওষুধের তথ্য (18 Dec 2026)
     'medicine' => 'Medicine details',
     'generic_name' => 'Generic name',
+    'importer' => 'Importer',
+    'dosage_form' => 'Dosage form',
     'strength' => 'Strength (e.g. 500 mg)',
     'mrp' => 'MRP (printed price)',
     'pack_size' => 'Units per strip',

@@ -326,6 +326,11 @@ class ProductController extends Controller implements HasMiddleware
             'categories' => ProductCategory::query()->active()->orderBy('name_en')->get(),
             'subCategories' => \App\Modules\MasterData\Models\SubCategory::query()->active()->orderBy('name_en')->get(),
             'manufacturers' => \App\Modules\MasterData\Models\Manufacturer::query()->active()->orderBy('name_en')->get(),
+            // ⭐ ফার্মেসির তালিকা — মাস্টার ডাটা থেকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
+            'importers' => \App\Modules\MasterData\Models\Importer::query()->active()->orderBy('name_en')->get(),
+            'dosageForms' => \App\Modules\MasterData\Models\DosageForm::query()->active()->orderBy('name_en')->get(),
+            'genericList' => \App\Modules\MasterData\Models\Generic::query()->active()->orderBy('name_en')->pluck('name_en'),
+            'strengthList' => \App\Modules\MasterData\Models\Strength::query()->active()->orderBy('name_en')->pluck('name_en'),
             'hsCodes' => \App\Modules\MasterData\Models\HsCode::query()->active()->orderBy('code')->get(),
             'countries' => \App\Modules\MasterData\Models\Country::query()->active()->orderBy('name_en')->get(),
             // ⭐ কোন শাখায় বিক্রি হয় (৩০ সেপ্টেম্বর ২০২৬) — এক শাখার কোম্পানিতে ঘরটাই দেখায় না
