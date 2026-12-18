@@ -125,6 +125,8 @@ class TechnicianController extends Controller implements HasMiddleware
             'grade' => ['nullable', Rule::in(Technician::GRADES)], // ⭐ ফাঁক ১২২
             'daily_target' => ['nullable', 'integer', 'min:1', 'max:200'], // ⭐ ফাঁক ১৫২
             'max_visits_per_day' => ['nullable', 'integer', 'min:1', 'max:30'], // ⭐ ফাঁক ৩৩৬
+            'work_days' => ['nullable', 'array'], // ⭐ ফাঁক ৩৩৭
+            'work_days.*' => ['integer', 'between:1,7'],
             // ⭐ ফাঁক ৯৮ — দক্ষতার সনদের শেষ দিন
             'skill_valid_until' => ['nullable', 'array'],
             'skill_valid_until.*' => ['nullable', 'date_format:Y-m-d'],
@@ -132,6 +134,9 @@ class TechnicianController extends Controller implements HasMiddleware
         $skills = array_values($data['skills'] ?? []);
         $until = collect($data['skill_valid_until'] ?? [])->only($skills)->filter(fn ($d) => is_string($d) && $d !== '')->all();
 
-        return [...$data, 'grade' => $data['grade'] ?? 'standard', 'skills' => $skills, 'skill_valid_until' => $until === [] ? null : $until, 'is_active' => $request->boolean('is_active')];
+        $days = array_values(array_unique(array_map('intval', $data['work_days'] ?? [])));
+        sort($days);
+
+        return [...$data, 'work_days' => $days === [] || count($days) === 7 ? null : $days, 'grade' => $data['grade'] ?? 'standard', 'skills' => $skills, 'skill_valid_until' => $until === [] ? null : $until, 'is_active' => $request->boolean('is_active')];
     }
 }

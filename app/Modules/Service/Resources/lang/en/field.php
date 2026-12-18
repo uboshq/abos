@@ -1546,4 +1546,6 @@ return [
     'kpi_safety_more' => ':hazards with a hazard noted · :crew with two technicians',
     'tools_held' => 'Tools held', // ⭐ gap 335
     'max_visits_per_day' => 'Most visits a day', // ⭐ gap 336
+    'work_days' => 'Work days (none ticked = every day)', // ⭐ gap 337
+    'weekday_is' => [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'],
 ];

@@ -352,6 +352,10 @@ final class FieldService
     /** ⭐ ফাঁক ৩৩৬ — সেদিন তাঁর (প্রধান বা সহকারী) চালু ভিজিট সীমায় পৌঁছালে আর নয় */
     private function assertRoom(Technician $technician, Carbon $start, string $field): void
     {
+        // ⭐ ফাঁক ৩৩৭ — কাজের দিন নয়
+        if (! $technician->worksOn($start)) {
+            throw ValidationException::withMessages([$field => __('service::validation.technician_day_off', ['day' => __('service::field.weekday_is.'.$start->dayOfWeekIso)])]);
+        }
         $cap = (int) ($technician->max_visits_per_day ?? 0);
         if ($cap < 1) {
             return;

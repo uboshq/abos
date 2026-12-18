@@ -243,4 +243,5 @@ return [
     'visit_helper_invalid' => 'Choose an active technician other than the lead.', // ⭐ gap 329
     'equipment_parent_has_children' => 'This machine has parts under it, so it cannot go under another.', // ⭐ gap 330
     'technician_day_full' => 'This technician already has :n visits on :date.', // ⭐ gap 336
+    'technician_day_off' => 'This technician does not work on :day.', // ⭐ gap 337
 ];

@@ -25,6 +25,15 @@
                 <x-ui.field name="daily_target" type="number" min="1" max="200" :label="__('service::field.daily_target')" :value="old('daily_target', $technician->daily_target ?? '')" />
                 <x-ui.field name="max_visits_per_day" type="number" min="1" max="30" :label="__('service::field.max_visits_per_day')" :value="old('max_visits_per_day', $technician->max_visits_per_day ?? '')" />{{-- ⭐ ফাঁক ৩৩৬ --}}
             </div>
+            {{-- ⭐ ফাঁক ৩৩৭ — কাজের দিন; কোনোটা না বাছলে সব দিন --}}
+            <fieldset class="mt-3" data-work-days>
+                <legend class="text-sm font-medium">{{ __('service::field.work_days') }}</legend>
+                <div class="flex flex-wrap gap-3">
+                    @foreach (range(1, 7) as $d)
+                        <label class="flex min-h-(--spacing-touch) items-center gap-1 text-sm"><input type="checkbox" name="work_days[]" value="{{ $d }}" class="size-4" @checked(in_array($d, array_map('intval', (array) old('work_days', $technician->work_days ?? [])), true))> {{ __('service::field.weekday_is.'.$d) }}</label>
+                    @endforeach
+                </div>
+            </fieldset>
 
             <fieldset class="mt-3">
                 <legend class="mb-1 font-semibold">{{ __('service::field.skills') }}</legend>
