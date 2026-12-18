@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Modules\Beauty\Http\Controllers\CheckoutController;
+use App\Modules\Beauty\Http\Controllers\ConsentController;
+use App\Modules\Beauty\Http\Controllers\ConsentFillController;
+use App\Modules\Beauty\Http\Controllers\FrontDeskController;
+use App\Modules\Beauty\Http\Controllers\QueueController;
+use App\Modules\Beauty\Http\Controllers\QueueScreenController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * ⭐ বিউটি — সামনের ডেস্ক (abos-64-এর ভাগ; B0 নকশা ৫)। ⓘ CO-র `Routes/web.php` এটা `require` করে —
+ * ModuleServiceProvider কেবল web.php পড়ে, তাই নামের উপসর্গ "beauty." সেখান থেকেই বসে।
+ */
+Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/queue')->name('queue.')->group(function () {
+    Route::get('/', [QueueController::class, 'index'])->name('index');
+    Route::post('/', [QueueController::class, 'store'])->middleware('throttle:60,1,beauty-queue-issue')->name('store');
+    Route::get('/screen/{what?}', [QueueController::class, 'screen'])->whereIn('what', ['tv', 'join'])->name('screen');
+    Route::post('/{ticket}/call', [QueueController::class, 'call'])->whereNumber('ticket')->name('call');
+    Route::post('/{ticket}/serve', [QueueController::class, 'serve'])->whereNumber('ticket')->name('serve');
+    Route::post('/{ticket}/finish', [QueueController::class, 'finish'])->whereNumber('ticket')->name('finish');
+    Route::post('/{ticket}/leave', [QueueController::class, 'leave'])->whereNumber('ticket')->name('leave');
+});
+
+// ⭐ সেবা শেষে বিল (নমুনা ট্যাব ৫) — কাউন্টারে ধরে রাখা বিল + টিপ
+Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->name('checkout.')->group(function () {
+    Route::get('/queue/{ticket}', [CheckoutController::class, 'create'])->whereNumber('ticket')->name('create');
+    Route::post('/queue/{ticket}', [CheckoutController::class, 'store'])->whereNumber('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
+    Route::get('/booking/{appointment}', [CheckoutController::class, 'createBooking'])->whereNumber('appointment')->name('booking');
+    Route::post('/booking/{appointment}', [CheckoutController::class, 'storeBooking'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-checkout-booking')->name('booking.store');
+});
+
+// ⭐ রিসেপশনের আজকের দিন — চেক-ইন, সেবা শুরু, আসেননি/বাতিল, দিনের তালিকা ছাপা (অবস্থা কেবল BookingFlow দিয়ে)
+Route::middleware(['auth', 'can:beauty.appointment.update'])->prefix('beauty/today')->group(function () {
+    Route::get('/', [FrontDeskController::class, 'today'])->name('today');
+    Route::get('/print', [FrontDeskController::class, 'print'])->name('today.print');
+    Route::post('/{appointment}/move', [FrontDeskController::class, 'move'])->whereNumber('appointment')->middleware('throttle:60,1,beauty-today-move')->name('today.move');
+});
+
+// ⭐ সম্মতি ফর্ম (নমুনা ট্যাব ৮) — পাঠানো লাইনের ডেস্ক থেকে; ছাঁচ বদল আর গোপন উত্তর দেখা নিজের চাবিতে (কন্ট্রোলারে)
+Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/consent')->name('consent.')->group(function () {
+    Route::get('/', [ConsentController::class, 'index'])->name('index');
+    Route::post('/forms', [ConsentController::class, 'saveForm'])->name('form.save');
+    Route::post('/send', [ConsentController::class, 'send'])->middleware('throttle:30,1,beauty-consent-send')->name('send');
+    Route::get('/{consent}', [ConsentController::class, 'show'])->whereNumber('consent')->name('show');
+});
+
+// ⭐ গ্রাহকের ফোনে পূরণ — লগইন ছাড়া, চাবির লিংক
+Route::group(['prefix' => 'salon/consent', 'as' => 'consent.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/{company}/{token}', [ConsentFillController::class, 'show'])->middleware('throttle:30,1,beauty-public-consent-view')->name('fill');
+    Route::post('/{company}/{token}', [ConsentFillController::class, 'store'])->middleware('throttle:10,1,beauty-public-consent')->name('fill.store');
+});
+
+// ⭐ লগইন ছাড়া — টিভি, দরজার QR, নিজের টোকেন। ⛔ throttle-এ নিজের নাম (খালি throttle:N,M সব রুটে এক গুনতি)
+Route::group(['prefix' => 'salon/queue', 'as' => 'queue.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/{company}/{branch}/{token}', [QueueScreenController::class, 'tv'])->whereNumber('branch')->middleware('throttle:20,1,beauty-public-tv')->name('tv');
+    Route::get('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'joinForm'])->whereNumber('branch')->middleware('throttle:30,1,beauty-public-join-view')->name('join');
+    Route::post('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'join'])->whereNumber('branch')->middleware('throttle:5,1,beauty-public-join')->name('join.store');
+    Route::get('/{company}/mine/{ticket}', [QueueScreenController::class, 'mine'])->middleware('throttle:30,1,beauty-public-mine')->name('mine');
+});

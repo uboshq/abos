@@ -102,4 +102,5 @@ return [
     'pf_not_eligible' => 'This employee cannot join the fund — already a member, or not a year of service on that date.',
     // ⭐ গ্র্যাচুইটি — BLA ধারা 2(10), IAS 19 (fe, ২১ অক্টোবর ২০২৬, দফা ৮; [[Gratuity]])
     'gratuity_accounts_missing' => 'The gratuity accounts (5227 expense, 2134 payable) are missing — run `php artisan abos:hr-law-accounts`.',
+    'payroll_extra_account' => 'Account :code is missing from the chart — add it before building the payroll.',
 ];

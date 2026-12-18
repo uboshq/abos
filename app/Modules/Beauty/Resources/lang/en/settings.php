@@ -11,6 +11,8 @@ return [
     'queue_token' => 'Queue TV / QR key',
     'queue_avg_min' => 'Average service minutes (walk-in wait estimate)',
     'queue_chairs' => 'Chairs for walk-ins',
+    'service_charge_percent' => 'Service charge (%)',
+    'service_charge_code' => 'Service charge product code',
     'franchise_cooling_days' => 'Franchise: days between disclosure and signing',
     'franchise_vat_percent' => 'Franchise: VAT on royalty (%)',
     'franchise_wht_percent' => 'Franchise: withholding tax on royalty (%)',

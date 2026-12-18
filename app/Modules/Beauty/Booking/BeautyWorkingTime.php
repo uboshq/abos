@@ -42,6 +42,11 @@ final class BeautyWorkingTime implements WorkingTimeSource
         $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
         $local = CarbonImmutable::parse($day->toDateString(), $tz);
 
+        // ⭐ HR-এর ছুটি (Service Mgt): অনুমোদিত ছুটির দিনে কোনো কাজের সময় নেই — শিফট থাকলেও। কর্মীর HR কর্মচারী না থাকলে বাদ নেই।
+        if (self::onLeave($professionalId, $local->toDateString())) {
+            return [];
+        }
+
         $out = [];
         $shifts = DB::table('bw_shifts')->where('professional_id', $professionalId)->where('branch_id', $branchId)
             ->whereDate('date', $local->toDateString())->get(['start', 'end', 'breaks']);
@@ -96,5 +101,17 @@ final class BeautyWorkingTime implements WorkingTimeSource
         }
 
         return $work;
+    }
+
+    /** কর্মীর HR কর্মচারীর সেই দিনটা অনুমোদিত ছুটির ভেতরে কি না (hr_leave_applications, শুরু আর শেষ দুই দিনই ধরে) */
+    public static function onLeave(int $professionalId, string $date): bool
+    {
+        $employee = DB::table('bw_professionals')->where('id', $professionalId)->value('employee_id');
+        if ($employee === null) {
+            return false;
+        }
+
+        return DB::table('hr_leave_applications')->where('employee_id', (int) $employee)->where('status', \App\Modules\Hr\Models\LeaveApplication::APPROVED)
+            ->whereDate('from_date', '<=', $date)->whereDate('to_date', '>=', $date)->exists();
     }
 }

@@ -16,12 +16,15 @@ $menu = [
     'transactions' => [
         ['label' => 'beauty::menu.new_booking', 'icon' => 'plus', 'route' => 'beauty.booking.create', 'permission' => 'beauty.appointment.create', 'cta' => true],
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
-        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage', 'planned' => true],
+        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
+        ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
         ['label' => 'beauty::menu.professionals', 'icon' => 'users', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view', 'planned' => true],
         ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage', 'planned' => true],
+        // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
+        ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
     ],
     'reports' => [
         ['label' => 'beauty::menu.reports', 'icon' => 'chart', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view', 'planned' => true],
@@ -109,6 +112,13 @@ return [
         // ⭐ আগাম-ইঞ্জিন (CRM-এর অংশ, নকশা §6) — প্যাকেজ/সদস্যপদ/ওয়ালেট বিউটির টেবিলে, দায় হিসাবের খাতে
         \App\Core\Engines\Prepaid\Contracts\PrepaidStore::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidStore::class,
         \App\Core\Engines\Prepaid\Contracts\PrepaidBooks::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidBooks::class,
+        // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
+        \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
+        \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
+        \App\Core\Engines\Booking\Contracts\StartCheck::class => \App\Modules\Beauty\Booking\BeautyStartCheck::class,
+        \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
+        \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
+        \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
     ],
 
     /*
@@ -126,6 +136,9 @@ return [
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],
         ['key' => 'beauty.queue_chairs', 'label' => 'beauty::settings.queue_chairs', 'type' => 'integer', 'default' => 1, 'group' => 'beauty'],
+        // ⭐ সেবা শেষে বিল (abos-64) — সার্ভিস চার্জ সেবার লাইনের ওপর শতাংশে (০ = নেই); কোডটা প্রথম বিলে নিজে বসে
+        ['key' => 'beauty.service_charge_percent', 'label' => 'beauty::settings.service_charge_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty', 'super_admin_only' => true],
+        ['key' => 'beauty.service_charge_code', 'label' => 'beauty::settings.service_charge_code', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt, fe/beauty-ops) — দাম বেঁধে দেওয়া আইনে ঝুঁকি (EU 2022/720, প্রতিযোগিতা আইন ২০১২), তাই ডিফল্ট বন্ধ
         ['key' => 'beauty.franchise.cooling_days', 'label' => 'beauty::settings.franchise_cooling_days', 'type' => 'integer', 'default' => 14, 'group' => 'beauty'],
         ['key' => 'beauty.franchise.vat_percent', 'label' => 'beauty::settings.franchise_vat_percent', 'type' => 'string', 'default' => '15', 'group' => 'beauty'],
