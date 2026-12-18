@@ -164,6 +164,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/flash-sales/{flashSale}', [FlashSaleController::class, 'update'])->name('flash.update');
     Route::post('/flash-sales/{flashSale}/submit', [FlashSaleController::class, 'submit'])->name('flash.submit');
     Route::post('/flash-sales/{flashSale}/stop', [FlashSaleController::class, 'stop'])->name('flash.stop');
+    // ⭐ গ্যাপ ৪৯ — ছেড়ে যাওয়া চেকআউট, কেবল দেখা
+    Route::get('/abandoned-checkouts', [\App\Modules\Commerce\Http\Controllers\AbandonedCartController::class, 'index'])->name('abandoned.index');
     // ⭐ ফ্রি ডেলিভারির নিয়ম ([[FreeDelivery]])
     Route::get('/free-delivery', [\App\Modules\Commerce\Http\Controllers\FreeDeliveryController::class, 'index'])->name('free_delivery.index');
     Route::post('/free-delivery', [\App\Modules\Commerce\Http\Controllers\FreeDeliveryController::class, 'store'])->middleware('throttle:20,1')->name('free_delivery.store');

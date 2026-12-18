@@ -19,6 +19,7 @@ return [
     'aisle' => 'Endless aisle',
     'payments' => 'Online payments',
     'shipments' => 'Courier parcels',
+    'abandoned' => 'Abandoned checkouts',
     'returns' => 'Online returns',
     'free_delivery' => 'Free delivery',
     'flash_sales' => 'Flash sales',

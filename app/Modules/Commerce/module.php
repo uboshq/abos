@@ -67,6 +67,8 @@ return [
             // ⭐ D4 (20 Dec 2026) — কুরিয়ারের পার্সেল, ধাপ আর কুরিয়ারের কাছে পড়ে থাকা COD
             ['label' => 'commerce::menu.shipments', 'icon' => 'truck', 'route' => 'commerce.shipment.index', 'permission' => 'commerce.view'],
             // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA)
+            // ⭐ গ্যাপ ৪৯ — ছেড়ে যাওয়া চেকআউট (Shopify abandoned checkouts)
+            ['label' => 'commerce::menu.abandoned', 'icon' => 'receipt', 'route' => 'commerce.abandoned.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.returns', 'icon' => 'receipt', 'route' => 'commerce.return.index', 'permission' => 'commerce.view'],
             // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন (নিয়মিত অর্ডার)
             // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল

@@ -59,6 +59,12 @@ class Cart extends Model
     }
 
     /** @return BelongsTo<Storefront, $this> */
+    /** @return BelongsTo<\App\Modules\Customer\Models\Customer, $this> ⭐ গ্যাপ ৪৯ — কর্মীর তালিকায় নাম আর শাখা */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Customer\Models\Customer::class, 'customer_id');
+    }
+
     public function storefront(): BelongsTo
     {
         return $this->belongsTo(Storefront::class, 'storefront_id');
