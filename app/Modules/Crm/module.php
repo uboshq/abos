@@ -70,21 +70,12 @@ return [
             /* ⭐ গ্রাহকের ব্যক্তিগত তথ্যের অনুরোধ */
             ['label' => 'crm::privacy.title', 'icon' => 'documents', 'route' => 'crm.privacy.index',
                 'permission' => 'crm.privacy.manage'],
-            /* ⭐ C6 — বিক্রির পূর্বাভাস */
-            ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
-                'permission' => 'crm.forecast.view'],
             /* ⭐ চতুর্থ ফাঁক ৩০ — রপ্তানির খাতা */
             ['label' => 'crm::exports.menu', 'icon' => 'reports', 'route' => 'crm.exports.index',
                 'permission' => 'crm.export.log'],
-            /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
-            ['label' => 'crm::duplicates.menu', 'icon' => 'reports', 'route' => 'crm.duplicates.index',
-                'permission' => 'crm.duplicates.view'],
             /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি */
             ['label' => 'crm::fields.menu', 'icon' => 'settings', 'route' => 'crm.fields.index',
                 'permission' => 'crm.fields.manage'],
-            /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
-            ['label' => 'crm::quality.title', 'icon' => 'reports', 'route' => 'crm.quality.index',
-                'permission' => 'crm.quality.view'],
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
@@ -97,24 +88,12 @@ return [
             /* ⭐ পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম */
             ['label' => 'crm::sharing.title', 'icon' => 'people', 'route' => 'crm.sharing.index',
                 'permission' => 'crm.sharing.manage'],
-            /* ⭐ পঞ্চম ফাঁক ৩৫ — মালিকের সকালের পাতা */
-            ['label' => 'crm::morning.title', 'icon' => 'reports', 'route' => 'crm.morning.index',
-                'permission' => 'crm.morning.view'],
-            /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
-            ['label' => 'crm::cohort.title', 'icon' => 'reports', 'route' => 'crm.cohort.index',
-                'permission' => 'crm.cohort.view'],
             /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
             ['label' => 'crm::outlet.title', 'icon' => 'people', 'route' => 'crm.outlet.index',
                 'permission' => 'crm.outlet.view'],
             /* ⭐ পঞ্চম ফাঁক ৩২ — আবার কেনার মনে করানো */
             ['label' => 'crm::repurchase.title', 'icon' => 'calendar', 'route' => 'crm.repurchase.index',
                 'permission' => 'crm.repurchase.manage'],
-            /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
-            ['label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
-                'permission' => 'crm.speed.view'],
-            /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
-            ['label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
-                'permission' => 'crm.pipeline.inspect'],
             /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর ডিল রেজিস্ট্রেশন */
             ['label' => 'crm::partners.title', 'icon' => 'people', 'route' => 'crm.partners.index',
                 'permission' => 'crm.partners.manage'],
@@ -124,9 +103,6 @@ return [
             /* ⭐ তৃতীয় ফাঁক ১৮ — ওয়েবসাইটের পাতা-দেখা */
             ['label' => 'crm::visits.title', 'icon' => 'people', 'route' => 'crm.visits.index',
                 'permission' => 'crm.visits.view'],
-            /* ⭐ তৃতীয় ফাঁক ১৭ — আয়ের কিস্তি */
-            ['label' => 'crm::revenue.title', 'icon' => 'reports', 'route' => 'crm.revenue.index',
-                'permission' => 'crm.revenue.view'],
             /* ⭐ তৃতীয় ফাঁক ১৬ — লিড আর সুযোগের হাতবদল */
             ['label' => 'crm::handover.title', 'icon' => 'people', 'route' => 'crm.handover.index',
                 'permission' => 'crm.handover.manage'],
@@ -136,18 +112,12 @@ return [
             /* ⭐ তৃতীয় ফাঁক ১৩ — কাজের লক্ষ্য */
             ['label' => 'crm::goal.title', 'icon' => 'star', 'route' => 'crm.goal.index',
                 'permission' => 'crm.goal.view'],
-            /* ⭐ তৃতীয় ফাঁক ১২ — গ্রাহকের স্বাস্থ্য */
-            ['label' => 'crm::health.title', 'icon' => 'alert-triangle', 'route' => 'crm.health.index',
-                'permission' => 'crm.health.view'],
             /* ⭐ তৃতীয় ফাঁক ১১ — গ্রাহক আর লিডের মানুষেরা */
             ['label' => 'crm::contact.title', 'icon' => 'people', 'route' => 'crm.contact.index',
                 'permission' => 'crm.contact.view'],
             /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
             ['label' => 'crm::card.title', 'icon' => 'documents', 'route' => 'crm.card.create',
                 'permission' => 'crm.card.scan'],
-            /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
-            ['label' => 'crm::builder.title', 'icon' => 'reports', 'route' => 'crm.builder.index',
-                'permission' => 'crm.report.build'],
             /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক */
             ['label' => 'crm::playbook.title', 'icon' => 'documents', 'route' => 'crm.playbook.index',
                 'permission' => 'crm.playbook.manage'],
@@ -164,6 +134,39 @@ return [
                 'permission' => 'crm.campaign.view'],
             ['label' => 'crm::webform.forms', 'icon' => 'mail', 'route' => 'crm.webform.index',
                 'permission' => 'crm.campaign.view'],
+        ],
+        /* ⭐ সপ্তম তালিকা ২ — CRM-এর রিপোর্টগুলো রিপোর্ট সেন্টারে ([[ReportCenterController]] 'reports' দল পড়ে) */
+        'reports' => [
+            /* ⭐ C6 — বিক্রির পূর্বাভাস */
+            ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
+                'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
+            ['label' => 'crm::duplicates.menu', 'icon' => 'reports', 'route' => 'crm.duplicates.index',
+                'permission' => 'crm.duplicates.view'],
+            /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
+            ['label' => 'crm::quality.title', 'icon' => 'reports', 'route' => 'crm.quality.index',
+                'permission' => 'crm.quality.view'],
+            /* ⭐ পঞ্চম ফাঁক ৩৫ — মালিকের সকালের পাতা */
+            ['label' => 'crm::morning.title', 'icon' => 'reports', 'route' => 'crm.morning.index',
+                'permission' => 'crm.morning.view'],
+            /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
+            ['label' => 'crm::cohort.title', 'icon' => 'reports', 'route' => 'crm.cohort.index',
+                'permission' => 'crm.cohort.view'],
+            /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
+            ['label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
+                'permission' => 'crm.speed.view'],
+            /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
+            ['label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
+                'permission' => 'crm.pipeline.inspect'],
+            /* ⭐ তৃতীয় ফাঁক ১৭ — আয়ের কিস্তি */
+            ['label' => 'crm::revenue.title', 'icon' => 'reports', 'route' => 'crm.revenue.index',
+                'permission' => 'crm.revenue.view'],
+            /* ⭐ তৃতীয় ফাঁক ১২ — গ্রাহকের স্বাস্থ্য */
+            ['label' => 'crm::health.title', 'icon' => 'alert-triangle', 'route' => 'crm.health.index',
+                'permission' => 'crm.health.view'],
+            /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
+            ['label' => 'crm::builder.title', 'icon' => 'reports', 'route' => 'crm.builder.index',
+                'permission' => 'crm.report.build'],
             /* ⭐ দ্বিতীয় ফাঁক ১ — হার-জিত (সেখান থেকে ধাপের শর্ত) */
             ['label' => 'crm::stage.win_loss', 'icon' => 'reports', 'route' => 'crm.deal_stage.win_loss',
                 'permission' => 'crm.win_loss.view'],
