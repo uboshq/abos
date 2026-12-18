@@ -19,6 +19,9 @@ use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
 use App\Modules\Service\Http\Controllers\TrackController;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Http\Middleware\TokenDoor;
+use App\Modules\Service\TokenDoors\BookingLinkDoor;
+use App\Modules\Service\TokenDoors\JobLinkDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -302,9 +305,9 @@ Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScree
     // ⭐ ফাঁক ৫৭ — দোকানের QR থেকে গ্রাহকের নিজে ভরা খসড়া (শাখা ধরে)
     Route::get('/{company}/here/{branch}', [BookingController::class, 'here'])->middleware('throttle:30,1,service-book-view')->name('here');
     Route::post('/{company}/here/{branch}', [BookingController::class, 'hereStore'])->middleware('throttle:20,1,service-book-here')->name('here.store');
-    Route::get('/{company}/my/{token}', [BookingController::class, 'mine'])->middleware('throttle:30,1,service-book-view')->name('mine');
-    Route::post('/{company}/my/{token}/change', [BookingController::class, 'change'])->middleware('throttle:10,1,service-book')->name('change');
-    Route::post('/{company}/my/{token}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:10,1,service-book')->name('cancel');
+    Route::get('/{company}/my/{token}', [BookingController::class, 'mine'])->middleware(['throttle:30,1,service-book-view', TokenDoor::for(BookingLinkDoor::class)])->name('mine');
+    Route::post('/{company}/my/{token}/change', [BookingController::class, 'change'])->middleware(['throttle:10,1,service-book', TokenDoor::for(BookingLinkDoor::class)])->name('change');
+    Route::post('/{company}/my/{token}/cancel', [BookingController::class, 'cancel'])->middleware(['throttle:10,1,service-book', TokenDoor::for(BookingLinkDoor::class)])->name('cancel');
 });
 
 // ⭐ ফাঁক ৩৭ — মেরামতের দামের খোলা তালিকা (সেটিং `service.price_list_public`); ⛔ throttle
@@ -330,9 +333,12 @@ Route::group(['prefix' => 'repair/my', 'as' => 'portal.', RefuseSwitchedOffScree
 Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');
-    Route::get('/{code}', [TrackController::class, 'show'])->name('show');
-    Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
-    Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
-    Route::post('/{code}/pickup', [TrackController::class, 'pickup'])->name('pickup'); // ⭐ ফাঁক ১৪৫
-    Route::get('/{code}/photo/{photo}', [TrackController::class, 'photo'])->whereNumber('photo')->name('photo'); // ⭐ ফাঁক ১১৮
+    // ⭐ ১৯ ডিসেম্বর — কার্ডের লিংক টোকেন-দরজার পেছনে ([[JobLinkDoor]]): মরা লিংক, বন্ধ কোম্পানি/শাখা, বন্ধ মডিউল = 404
+    Route::middleware(TokenDoor::for(JobLinkDoor::class))->group(function () {
+        Route::get('/{code}', [TrackController::class, 'show'])->name('show');
+        Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
+        Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
+        Route::post('/{code}/pickup', [TrackController::class, 'pickup'])->name('pickup'); // ⭐ ফাঁক ১৪৫
+        Route::get('/{code}/photo/{photo}', [TrackController::class, 'photo'])->whereNumber('photo')->name('photo'); // ⭐ ফাঁক ১১৮
+    });
 });
