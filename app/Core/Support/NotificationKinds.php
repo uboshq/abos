@@ -162,7 +162,7 @@ final class NotificationKinds
             // ⭐ আপনার দেখভালের পার্টনার একটা ডিল রেজিস্টার করলেন ([[PartnerDesk]], তৃতীয় ফাঁক ২০)
             'crm.partner_deal' => 'core.notify.kind.partner_deal',
             // ⭐ নিজের নেওয়া রিপোর্ট নিজে থেকে এল ([[ReportSubscriptions]], চতুর্থ ফাঁক ২৩)
-            'crm.report_ready' => 'core.notify.kind.report_ready',
+            'crm.report_ready' => 'core.notify.kind.crm_report_ready',
         ];
     }
 
