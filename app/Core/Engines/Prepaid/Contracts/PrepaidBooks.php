@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Engines\Prepaid\Contracts;
+
+use App\Core\Engines\Prepaid\Holding;
+
+/**
+ * ⭐ আগাম-ইঞ্জিনের খাতা-দরজা — দায় থেকে আয়ে যাওয়া আর মেয়াদের breakage (IFRS 15 "contract liability")।
+ *
+ * ⓘ ইঞ্জিন কোনো খাত বা ভাউচার চেনে না; মডিউল নিজের খাতে বসায় (প্যাকেজ/সদস্যপদ → আগাম প্যাকেজের দায়, ওয়ালেট → গিফট/স্টোর
+ * ক্রেডিটের দায়)। প্রতিটা ফেরত দেয় ভাউচারের id, অঙ্ক শূন্য হলে null।
+ */
+interface PrepaidBooks
+{
+    /** দায় → আয়, এই শাখায়। */
+    public function release(Holding $holding, int $branchId, string $amount, string $memo): ?int;
+
+    /** উল্টো: আয় → দায় (ভুল ব্যবহার ফেরানো)। */
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo): ?int;
+
+    /** মেয়াদ পেরোনো বাকি দায় → অন্যান্য আয়, বেচা শাখায়। */
+    public function breakage(Holding $holding, string $amount, string $memo): ?int;
+}
