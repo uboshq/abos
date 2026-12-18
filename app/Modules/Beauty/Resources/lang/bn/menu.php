@@ -18,4 +18,5 @@ return [
     'customers' => 'গ্রাহক',
     'commission' => 'কমিশন ও টিপ',
     'commission_plans' => 'কমিশনের পরিকল্পনা',
+    'prepaid_plans' => 'প্যাকেজ আর সদস্যপদ',
 ];

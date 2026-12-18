@@ -30,6 +30,8 @@ $menu = [
         ['label' => 'beauty::menu.branches', 'icon' => 'home', 'route' => 'beauty.branch.index', 'permission' => 'beauty.settings'],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
         ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
+        // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
+        ['label' => 'beauty::menu.prepaid_plans', 'icon' => 'wallet', 'route' => 'beauty.prepaid.plans', 'permission' => 'beauty.price.manage'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],

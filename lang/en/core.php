@@ -2195,5 +2195,7 @@ return [
         'bad_amount' => 'Enter an amount above zero.',
         'wrong_kind' => 'This kind of prepaid item cannot be used this way.',
         'reason_needed' => 'Write why it is being reversed.',
+        'no_plan' => 'Pick a plan that is still on sale.',
+        'price_changed' => 'The price changed meanwhile. Open the sale again.',
     ],
 ];
