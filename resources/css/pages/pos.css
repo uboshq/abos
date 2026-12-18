@@ -1324,3 +1324,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-co .pos-top-logo.is-text { background: #fff; font-size: 28px; }
 .pos-top-co b { font-size: 27px; font-weight: 900; letter-spacing: .2px; line-height: 1.05; }
 .pos-top-co small.pos-top-branch { margin-top: 7px; }
+/* ⭐ মালিক, ১৮ ডিসেম্বর: ডানের ব্যবহারকারীর ছবি বারের সমান বড়, একদম ডান কিনারায় */
+.pos-top-r1 { padding-inline-end: 2px; }
+.pos-top-r1 .pos-top-mewrap { margin-inline-start: auto; }
+.pos-top-r1 .pos-top-me { padding: 0; border-width: 2px; }
+.pos-top-r1 .pos-top-ph { width: 56px; height: 56px; font-size: 20px; }
