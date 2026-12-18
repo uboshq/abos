@@ -360,6 +360,12 @@ final class ShopController implements HasMiddleware
             }
         }
 
+        // ⭐ গ্যাপ ৩০-এর রিভিউ — সুইচ চালুর মুহূর্ত থেকে গোনা; চালু থাকা অবস্থায় ঘণ্টা বদলালে মুহূর্ত একই; বন্ধ করলে মোছে
+        if (array_key_exists('unpaid_cancel_hours', $data)) {
+            $data['unpaid_cancel_since'] = $data['unpaid_cancel_hours'] === null ? null
+                : ($shop?->unpaid_cancel_hours !== null && $shop?->unpaid_cancel_since !== null ? $shop->unpaid_cancel_since : now());
+        }
+
         // ⛔ চালু দোকানের শাখা বদলানো যায় না — গুদামগুলো সেই শাখার ধরে যোগ হয়েছিল
         if ($shop?->exists && $shop->status === StorefrontStatus::LIVE) {
             unset($data['branch_id']);

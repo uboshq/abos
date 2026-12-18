@@ -12,6 +12,7 @@ use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\PaymentStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,8 +24,11 @@ use Illuminate\Validation\ValidationException;
  *    IPN আগে টাকার চেষ্টায়, তারপর অর্ডারে তালা দেয় ([[OnlinePayments]]), আর অর্ডারে তালা পাওয়ার পরেই "পেয়েছি" লেখে।
  *    তাই এখানে অর্ডারের তালা ধরা থাকলে IPN হয় আগেই শেষ (তখন টাকা দেখা যায়) নয়তো অপেক্ষায় (তখন চেষ্টাটা এখনো "শুরু")।
  *    দুই ক্ষেত্রেই বাতিল হয় না — খোলা চেষ্টা থাকলে কখনো নয়।
- * ⛔ বাদ: গেটওয়েতে খোলা চেষ্টা, কিছু টাকা এসেছে (আংশিক), গিফট কার্ড বসানো, আটকানো অর্ডার ([[OrderHolds]])।
- * ⓘ ক্রেতাকে SMS কেবল স্পষ্ট সম্মতিতে (CustomerConsent = true)।
+ * ⛔ বাদ: গেটওয়েতে খোলা চেষ্টা ([[STALE_MINUTES]]-এর ভেতরে শুরু), কিছু টাকা এসেছে (আংশিক), গিফট কার্ড বসানো,
+ *    আটকানো অর্ডার ([[OrderHolds]]), সুইচ চালুর আগের অর্ডার। ⓘ সব বাদ কোয়েরিতেই — বাদ পড়া পুরনো অর্ডারে দফা আটকে থাকে না।
+ * ⓘ ছেড়ে যাওয়া চেষ্টা (ক্রেতা গেটওয়ে খুলে চলে গেলেন) [[STALE_MINUTES]] পরে আর "খোলা" নয়; পরে সত্যি টাকা এলে
+ *    [[OnlinePayments::complete()]] বাতিল অর্ডারে পুরোটা বাড়তি (ফেরতের দাগ) লেখে — চুপচাপ বসে না।
+ * ⓘ ক্রেতাকে SMS কেবল স্পষ্ট সম্মতিতে (CustomerConsent = true), যাঁর সম্মতি তাঁর নিজের ফোনে — পাঠানোর ঠিকানার ফোনে নয়।
  */
 final class UnpaidOrderCancels
 {
@@ -32,6 +36,9 @@ final class UnpaidOrderCancels
     public const BATCH = 200;
 
     public const MAX_HOURS = 168;
+
+    /** ⓘ এর বেশি পুরনো "শুরু" চেষ্টা ছেড়ে যাওয়া ধরা হয় */
+    public const STALE_MINUTES = 60;
 
     public function __construct(
         private readonly OnlineOrders $orders,
@@ -48,34 +55,26 @@ final class UnpaidOrderCancels
         $shops = Storefront::query()->whereNotNull('unpaid_cancel_hours')->where('unpaid_cancel_hours', '>', 0)->get();
 
         foreach ($shops as $shop) {
-            $hours = min((int) $shop->unpaid_cancel_hours, self::MAX_HOURS);
-            $ids = $this->dueQuery($shop->id, $hours)->orderBy('id')->limit(self::BATCH)->pluck('id');
+            $ids = $this->dueQuery($shop)->orderBy('id')->limit(self::BATCH)->pluck('id');
 
             foreach ($ids as $id) {
-                $this->cancelOne((int) $id, $hours) ? $cancelled++ : $skipped++;
+                $this->cancelOne((int) $id, $shop) ? $cancelled++ : $skipped++;
             }
         }
 
         return [$cancelled, $skipped];
     }
 
-    public function cancelOne(int $id, int $hours): bool
+    public function cancelOne(int $id, Storefront $shop): bool
     {
+        $hours = min((int) $shop->unpaid_cancel_hours, self::MAX_HOURS);
+
         try {
-            $order = DB::transaction(function () use ($id, $hours): ?OnlineOrder {
+            $order = DB::transaction(function () use ($id, $shop, $hours): ?OnlineOrder {
                 $fresh = OnlineOrder::query()->lockForUpdate()->find($id);
 
-                // ⛔ তালার ভেতরে সব আবার — তালিকা নেওয়ার পরে টাকা এসে থাকতে পারে
-                if ($fresh === null || ! $this->dueQuery((int) $fresh->storefront_id, $hours)->whereKey($fresh->id)->exists()) {
-                    return null;
-                }
-
-                if (OnlinePayment::query()->where('online_order_id', $fresh->id)
-                    ->whereIn('status', [PaymentStatus::STARTED->value, PaymentStatus::PAID->value, PaymentStatus::REFUNDED->value])->exists()) {
-                    return null;
-                }
-
-                if (OrderGiftCard::query()->where('online_order_id', $fresh->id)->whereNull('restore_move_id')->exists()) {
+                // ⛔ তালার ভেতরে সব আবার (টাকা, চেষ্টা, কার্ড, আটকানো) — তালিকা নেওয়ার পরে টাকা এসে থাকতে পারে
+                if ($fresh === null || (int) $fresh->storefront_id !== (int) $shop->id || ! $this->dueQuery($shop)->whereKey($fresh->id)->exists()) {
                     return null;
                 }
 
@@ -95,20 +94,33 @@ final class UnpaidOrderCancels
         return true;
     }
 
-    private function dueQuery(int $shopId, int $hours): \Illuminate\Database\Eloquent\Builder
+    private function dueQuery(Storefront $shop): Builder
     {
+        $hours = min((int) $shop->unpaid_cancel_hours, self::MAX_HOURS);
+
         return OnlineOrder::query()
-            ->where('storefront_id', $shopId)
+            ->where('storefront_id', $shop->id)
             ->where('status', OnlineOrderStatus::PLACED->value)
             ->where('pay_mode', OnlineOrder::PREPAID)
             ->where('payment_state', 'unpaid')
             ->whereNull('held_at')
-            ->where('created_at', '<=', now()->subHours($hours));
+            ->where('created_at', '<=', now()->subHours($hours))
+            // ⓘ সুইচ চালুর আগের অর্ডার নয় (চালু-মুহূর্ত না থাকলে — পুরনো সারি — কিছুই নয়)
+            ->when($shop->unpaid_cancel_since !== null,
+                fn (Builder $q) => $q->where('created_at', '>=', $shop->unpaid_cancel_since),
+                fn (Builder $q) => $q->whereRaw('1 = 0'))
+            // ⛔ টাকা এসেছে, ফেরত হয়েছে, বা গেটওয়েতে খোলা (সদ্য শুরু) চেষ্টা
+            ->whereNotIn('id', OnlinePayment::query()->select('online_order_id')->where(fn (Builder $q) => $q
+                ->whereIn('status', [PaymentStatus::PAID->value, PaymentStatus::REFUNDED->value])
+                ->orWhere(fn (Builder $s) => $s->where('status', PaymentStatus::STARTED->value)->where('created_at', '>', now()->subMinutes(self::STALE_MINUTES)))))
+            // ⛔ গিফট কার্ড বা স্টোর ক্রেডিট বসানো, ফেরত যায়নি
+            ->whereNotIn('id', OrderGiftCard::query()->select('online_order_id')->whereNull('restore_move_id'));
     }
 
     private function tellBuyer(OnlineOrder $order): void
     {
-        $phone = (string) ($order->ship_phone ?: $order->customer?->phone);
+        // ⓘ রিভিউ — সম্মতি যাঁর, তাঁর নিজের ফোনে (পাঠানোর ঠিকানার ফোন উপহারের প্রাপকের হতে পারে)
+        $phone = (string) $order->customer?->phone;
 
         if ($order->customer_id === null || $phone === '' || $this->consent->allows((int) $order->customer_id, 'sms') !== true) {
             return;

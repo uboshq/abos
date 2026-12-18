@@ -32,7 +32,8 @@ use Tests\TestCase;
 
 /**
  * ⭐ গ্যাপ ৩০ — আগাম টাকার অর্ডারে দোকানের ঠিক করা ঘণ্টায় টাকা না এলে নিজে বাতিল; সুইচ বন্ধ থাকলে কিছুই নয়।
- * ⛔ বাদ: সময় না পেরোনো, গেটওয়েতে খোলা চেষ্টা, কিছু টাকা আসা, আটকানো অর্ডার; ⓘ SMS কেবল সম্মতিতে, একবারই।
+ * ⛔ বাদ: সময় না পেরোনো, সদ্য শুরু গেটওয়ে চেষ্টা, কিছু টাকা আসা, আটকানো, সুইচ চালুর আগের অর্ডার;
+ *    ⓘ ছেড়ে যাওয়া (পুরনো) চেষ্টা আটকায় না; SMS কেবল সম্মতিতে, একবারই।
  */
 final class AnUnpaidOrderIsCancelledAfterTheShopsHoursTest extends TestCase
 {
@@ -70,43 +71,51 @@ final class AnUnpaidOrderIsCancelledAfterTheShopsHoursTest extends TestCase
             }
         });
 
-        foreach (['01719900031', '01719900032', '01719900033', '01719900034', '01719900035'] as $phone) {
+        foreach (['01719900031', '01719900032', '01719900033', '01719900034', '01719900035', '01719900036', '01719900037'] as $phone) {
             $this->post(route('commerce.storefront.checkout', $shop->public_id),
                 ['name' => 'Unpaid Buyer', 'phone' => $phone, 'fulfilment' => 'pickup', 'pay_mode' => 'prepaid', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
         }
-        [$old, $fresh, $pending, $partly, $held] = OnlineOrder::query()->orderBy('id')->get()->all();
+        [$old, $fresh, $pending, $partly, $held, $left, $before] = OnlineOrder::query()->orderBy('id')->get()->all();
         $this->assertSame(OnlineOrder::PREPAID, $old->pay_mode);
 
-        OnlineOrder::query()->whereKey([$old->id, $pending->id, $partly->id, $held->id])->update(['created_at' => now()->subHours(5)]);
+        OnlineOrder::query()->whereKey([$old->id, $pending->id, $partly->id, $held->id, $left->id])->update(['created_at' => now()->subHours(5)]);
+        // ⓘ সুইচ চালুর আগের অর্ডার
+        OnlineOrder::query()->whereKey($before->id)->update(['created_at' => now()->subDays(3)]);
         OnlinePayment::query()->create(['company_id' => $company->id, 'online_order_id' => $pending->id, 'gateway_id' => $gateway->id, 'gateway' => 'sslcommerz',
             'amount' => '170', 'currency' => 'BDT', 'status' => PaymentStatus::STARTED, 'tran_id' => 'UC-PENDING']);
         OnlinePayment::query()->create(['company_id' => $company->id, 'online_order_id' => $partly->id, 'gateway_id' => $gateway->id, 'gateway' => 'sslcommerz',
             'amount' => '50', 'currency' => 'BDT', 'status' => PaymentStatus::PAID, 'tran_id' => 'UC-PARTLY']);
         $held->forceFill(['held_at' => now(), 'hold_reason' => 'Checking the address'])->save();
+        // ⓘ ক্রেতা গেটওয়ে খুলে চলে গেছেন — দুই ঘণ্টা আগের "শুরু" চেষ্টা আর খোলা নয়
+        $abandoned = OnlinePayment::query()->create(['company_id' => $company->id, 'online_order_id' => $left->id, 'gateway_id' => $gateway->id, 'gateway' => 'sslcommerz',
+            'amount' => '170', 'currency' => 'BDT', 'status' => PaymentStatus::STARTED, 'tran_id' => 'UC-LEFT']);
+        OnlinePayment::query()->whereKey($abandoned->id)->update(['created_at' => now()->subHours(2)]);
 
         // ⛔ সুইচ বন্ধ (ডিফল্ট) — কিছুই বাতিল নয়
         $this->artisan('commerce:unpaid-cancels')->assertSuccessful();
         $this->assertSame(0, OnlineOrder::query()->where('status', OnlineOrderStatus::CANCELLED->value)->count());
 
-        $shop->update(['unpaid_cancel_hours' => 2]);
+        $shop->update(['unpaid_cancel_hours' => 2, 'unpaid_cancel_since' => now()->subDay()]);
         $this->artisan('commerce:unpaid-cancels')->assertSuccessful();
 
         $this->assertSame(OnlineOrderStatus::CANCELLED, $old->fresh()->status);
+        $this->assertSame(OnlineOrderStatus::CANCELLED, $left->fresh()->status, 'ছেড়ে যাওয়া চেষ্টা অর্ডার চিরকাল ধরে রাখে না');
         $this->assertNotNull($old->fresh()->cancel_reason);
-        foreach ([$fresh, $pending, $partly, $held] as $kept) {
+        foreach ([$fresh, $pending, $partly, $held, $before] as $kept) {
             $this->assertSame(OnlineOrderStatus::PLACED, $kept->fresh()->status);
         }
-        $this->assertSame(1, SmsOutbox::query()->where('source', 'commerce_unpaid_cancel')->count());
+        $this->assertSame(2, SmsOutbox::query()->where('source', 'commerce_unpaid_cancel')->count());
 
         // ⓘ আবার চললেও কিছু বদলায় না — দ্বিতীয় SMS নয়
         $this->artisan('commerce:unpaid-cancels')->assertSuccessful();
-        $this->assertSame(1, SmsOutbox::query()->where('source', 'commerce_unpaid_cancel')->count());
-        $this->assertSame(1, OnlineOrder::query()->where('status', OnlineOrderStatus::CANCELLED->value)->count());
+        $this->assertSame(2, SmsOutbox::query()->where('source', 'commerce_unpaid_cancel')->count());
+        $this->assertSame(2, OnlineOrder::query()->where('status', OnlineOrderStatus::CANCELLED->value)->count());
     }
 
-    public function test_the_shop_form_keeps_the_hours_and_empty_means_off(): void
+    public function test_no_shop_starts_with_it_on(): void
     {
         $this->seed(DemoSeeder::class);
         $this->assertSame(0, Storefront::query()->whereNotNull('unpaid_cancel_hours')->count(), 'নতুন বা পুরনো কোনো দোকানে নিজে থেকে চালু নয়');
+        $this->assertSame(0, Storefront::query()->whereNotNull('unpaid_cancel_since')->count());
     }
 }

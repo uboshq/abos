@@ -140,7 +140,8 @@ Schedule::command('service:sla-due')
 Schedule::command('commerce:unpaid-cancels')
     ->everyFifteenMinutes()
     ->between('08:00', '21:00')
-    ->withoutOverlapping();
+    // ⓘ রিভিউ — মাঝপথে মরলে তালা ৩০ মিনিটে ছাড়ে (ডিফল্ট ২৪ ঘণ্টা কাজ বন্ধ রাখত)
+    ->withoutOverlapping(30);
 
 /*
  * ⭐ দিনশেষে কোম্পানিতে — ডিস্ট্রিবিউটরের ABOS থেকে কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5; ৫ ডিসেম্বর ২০২৬)।
