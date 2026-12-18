@@ -14,11 +14,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('svc_job_cards', function (Blueprint $table) {
-            $table->json('qc_checks')->nullable();
-            $table->unsignedBigInteger('qc_by')->nullable();
-            $table->timestamp('qc_at')->nullable();
-        });
+        if (! Schema::hasColumn('svc_job_cards', 'qc_checks')) {
+            Schema::table('svc_job_cards', function (Blueprint $table) {
+                $table->json('qc_checks')->nullable();
+                $table->unsignedBigInteger('qc_by')->nullable();
+                $table->timestamp('qc_at')->nullable();
+            });
+        }
     }
 
     public function down(): void

@@ -16,10 +16,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_trade_ins', function (Blueprint $t): void {
-            // ⓘ {imei, imei2, till_account_id} — শেষ হলে খালি হয়
-            $t->json('held_input')->nullable()->after('pay_ref');
-        });
+        if (! Schema::hasColumn('sal_trade_ins', 'held_input')) {
+            Schema::table('sal_trade_ins', function (Blueprint $t): void {
+                // ⓘ {imei, imei2, till_account_id} — শেষ হলে খালি হয়
+                $t->json('held_input')->nullable()->after('pay_ref');
+            });
+        }
     }
 
     public function down(): void

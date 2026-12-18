@@ -14,15 +14,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('sal_invoice_rx', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies');
-            $table->foreignId('invoice_id')->unique()->constrained('sal_invoices')->cascadeOnDelete();
-            $table->string('doctor', 120)->nullable();
-            $table->string('patient', 120)->nullable();
-            $table->boolean('has_photo')->default(false);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('sal_invoice_rx')) {
+            Schema::create('sal_invoice_rx', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies');
+                $table->foreignId('invoice_id')->unique()->constrained('sal_invoices')->cascadeOnDelete();
+                $table->string('doctor', 120)->nullable();
+                $table->string('patient', 120)->nullable();
+                $table->boolean('has_photo')->default(false);
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

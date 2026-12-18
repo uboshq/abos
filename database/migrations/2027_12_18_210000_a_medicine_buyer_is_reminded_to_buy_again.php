@@ -14,19 +14,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('sal_refill_reminders', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies');
-            $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
-            $table->foreignId('invoice_id')->unique()->constrained('sal_invoices')->cascadeOnDelete();
-            $table->unsignedBigInteger('customer_id')->nullable();
-            $table->string('name', 120)->nullable();
-            $table->string('phone', 20);
-            $table->date('due_on')->index();
-            $table->string('status', 12)->default('waiting')->index();
-            $table->unsignedBigInteger('party_message_id')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('sal_refill_reminders')) {
+            Schema::create('sal_refill_reminders', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies');
+                $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
+                $table->foreignId('invoice_id')->unique()->constrained('sal_invoices')->cascadeOnDelete();
+                $table->unsignedBigInteger('customer_id')->nullable();
+                $table->string('name', 120)->nullable();
+                $table->string('phone', 20);
+                $table->date('due_on')->index();
+                $table->string('status', 12)->default('waiting')->index();
+                $table->unsignedBigInteger('party_message_id')->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

@@ -16,12 +16,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('svc_job_cards', function (Blueprint $t): void {
-            $t->longText('consent_signature')->nullable();
-            $t->string('consent_signer', 120)->nullable();
-            $t->string('consent_ip', 45)->nullable();
-            $t->string('consent_hash', 64)->nullable();
-        });
+        if (! Schema::hasColumn('svc_job_cards', 'consent_signature')) {
+            Schema::table('svc_job_cards', function (Blueprint $t): void {
+                $t->longText('consent_signature')->nullable();
+                $t->string('consent_signer', 120)->nullable();
+                $t->string('consent_ip', 45)->nullable();
+                $t->string('consent_hash', 64)->nullable();
+            });
+        }
     }
 
     public function down(): void

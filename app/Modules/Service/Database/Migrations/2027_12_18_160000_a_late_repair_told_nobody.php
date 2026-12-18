@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('svc_job_cards', function (Blueprint $table) {
-            $table->unsignedTinyInteger('sla_alert')->default(0);
-        });
+        if (! Schema::hasColumn('svc_job_cards', 'sla_alert')) {
+            Schema::table('svc_job_cards', function (Blueprint $table) {
+                $table->unsignedTinyInteger('sla_alert')->default(0);
+            });
+        }
     }
 
     public function down(): void

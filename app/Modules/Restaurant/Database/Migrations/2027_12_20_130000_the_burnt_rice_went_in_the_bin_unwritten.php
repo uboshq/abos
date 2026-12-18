@@ -15,26 +15,28 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('rest_wastage', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
-            $table->string('waste_no', 20)->nullable();
-            $table->date('trx_date');
-            $table->foreignId('product_id')->constrained('inv_products')->restrictOnDelete();
-            $table->decimal('qty', 18, 4);
-            $table->string('cause', 16);
-            $table->foreignId('reason_code_id')->constrained('mdm_reason_codes')->restrictOnDelete();
-            $table->foreignId('warehouse_id')->constrained('inv_warehouses')->restrictOnDelete();
-            $table->decimal('cost', 18, 4)->default(0);
-            $table->boolean('by_recipe')->default(false);
-            $table->foreignId('order_line_id')->nullable()->constrained('rest_order_lines')->nullOnDelete();
-            $table->string('note', 300)->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('rest_wastage')) {
+            Schema::create('rest_wastage', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
+                $table->string('waste_no', 20)->nullable();
+                $table->date('trx_date');
+                $table->foreignId('product_id')->constrained('inv_products')->restrictOnDelete();
+                $table->decimal('qty', 18, 4);
+                $table->string('cause', 16);
+                $table->foreignId('reason_code_id')->constrained('mdm_reason_codes')->restrictOnDelete();
+                $table->foreignId('warehouse_id')->constrained('inv_warehouses')->restrictOnDelete();
+                $table->decimal('cost', 18, 4)->default(0);
+                $table->boolean('by_recipe')->default(false);
+                $table->foreignId('order_line_id')->nullable()->constrained('rest_order_lines')->nullOnDelete();
+                $table->string('note', 300)->nullable();
+                $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['company_id', 'trx_date'], 'rest_wastage_date_idx');
-        });
+                $table->index(['company_id', 'trx_date'], 'rest_wastage_date_idx');
+            });
+        }
     }
 
     public function down(): void

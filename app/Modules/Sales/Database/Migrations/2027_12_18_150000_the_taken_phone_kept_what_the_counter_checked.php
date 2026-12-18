@@ -15,9 +15,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_trade_ins', function (Blueprint $t): void {
-            $t->string('origin_bill_no', 40)->nullable()->after('accessories');
-        });
+        if (! Schema::hasColumn('sal_trade_ins', 'origin_bill_no')) {
+            Schema::table('sal_trade_ins', function (Blueprint $t): void {
+                $t->string('origin_bill_no', 40)->nullable()->after('accessories');
+            });
+        }
     }
 
     public function down(): void

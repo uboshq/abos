@@ -14,25 +14,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('rest_bookings', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('branch_id')->constrained('branches')->cascadeOnDelete();
-            $table->foreignId('table_id')->nullable()->constrained('rest_tables')->nullOnDelete();
-            $table->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
-            $table->string('guest_name', 80);
-            $table->string('guest_phone', 30);
-            $table->unsignedSmallInteger('party_size')->default(2);
-            $table->dateTime('starts_at');
-            $table->unsignedSmallInteger('minutes')->default(90);
-            $table->string('status', 10)->default('booked');
-            $table->string('note', 300)->nullable();
-            $table->foreignId('order_id')->nullable()->constrained('rest_orders')->nullOnDelete();
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('rest_bookings')) {
+            Schema::create('rest_bookings', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches')->cascadeOnDelete();
+                $table->foreignId('table_id')->nullable()->constrained('rest_tables')->nullOnDelete();
+                $table->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+                $table->string('guest_name', 80);
+                $table->string('guest_phone', 30);
+                $table->unsignedSmallInteger('party_size')->default(2);
+                $table->dateTime('starts_at');
+                $table->unsignedSmallInteger('minutes')->default(90);
+                $table->string('status', 10)->default('booked');
+                $table->string('note', 300)->nullable();
+                $table->foreignId('order_id')->nullable()->constrained('rest_orders')->nullOnDelete();
+                $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['company_id', 'branch_id', 'starts_at'], 'rest_bookings_when_idx');
-        });
+                $table->index(['company_id', 'branch_id', 'starts_at'], 'rest_bookings_when_idx');
+            });
+        }
     }
 
     public function down(): void

@@ -15,10 +15,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_invoices', function (Blueprint $table): void {
-            $table->timestamp('to_counter_at')->nullable()->after('parked_at');
-            $table->foreignId('to_counter_by')->nullable()->after('to_counter_at')->constrained('users')->nullOnDelete();
-        });
+        if (! Schema::hasColumn('sal_invoices', 'to_counter_at')) {
+            Schema::table('sal_invoices', function (Blueprint $table): void {
+                $table->timestamp('to_counter_at')->nullable()->after('parked_at');
+                $table->foreignId('to_counter_by')->nullable()->after('to_counter_at')->constrained('users')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void

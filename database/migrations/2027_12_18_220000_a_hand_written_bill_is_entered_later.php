@@ -15,10 +15,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_invoices', function (Blueprint $table): void {
-            $table->string('manual_no', 40)->nullable()->after('to_counter_by');
-            $table->unique(['company_id', 'manual_no']);
-        });
+        if (! Schema::hasColumn('sal_invoices', 'manual_no')) {
+            Schema::table('sal_invoices', function (Blueprint $table): void {
+                $table->string('manual_no', 40)->nullable()->after('to_counter_by');
+                $table->unique(['company_id', 'manual_no']);
+            });
+        }
     }
 
     public function down(): void

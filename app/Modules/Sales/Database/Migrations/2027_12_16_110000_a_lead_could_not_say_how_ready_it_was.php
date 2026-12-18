@@ -16,17 +16,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_leads', function (Blueprint $table) {
-            $table->string('email', 200)->nullable()->after('phone');
-            $table->decimal('expected_value', 18, 4)->nullable()->after('source');
-            $table->boolean('has_budget')->default(false)->after('expected_value');
-            $table->boolean('is_decision_maker')->default(false)->after('has_budget');
-            $table->boolean('has_need')->default(false)->after('is_decision_maker');
-            $table->unsignedSmallInteger('buying_within_days')->nullable()->after('has_need');
-            $table->integer('score')->default(0)->after('buying_within_days');
-            $table->unsignedBigInteger('assigned_by_rule_id')->nullable()->after('owner_user_id');
-            $table->index(['company_id', 'score'], 'sal_leads_score_ix');
-        });
+        if (! Schema::hasColumn('sal_leads', 'email')) {
+            Schema::table('sal_leads', function (Blueprint $table) {
+                $table->string('email', 200)->nullable()->after('phone');
+                $table->decimal('expected_value', 18, 4)->nullable()->after('source');
+                $table->boolean('has_budget')->default(false)->after('expected_value');
+                $table->boolean('is_decision_maker')->default(false)->after('has_budget');
+                $table->boolean('has_need')->default(false)->after('is_decision_maker');
+                $table->unsignedSmallInteger('buying_within_days')->nullable()->after('has_need');
+                $table->integer('score')->default(0)->after('buying_within_days');
+                $table->unsignedBigInteger('assigned_by_rule_id')->nullable()->after('owner_user_id');
+                $table->index(['company_id', 'score'], 'sal_leads_score_ix');
+            });
+        }
     }
 
     public function down(): void

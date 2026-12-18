@@ -15,9 +15,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_invoices', function (Blueprint $table): void {
-            $table->json('parked_serials')->nullable()->after('parked_at');
-        });
+        if (! Schema::hasColumn('sal_invoices', 'parked_serials')) {
+            Schema::table('sal_invoices', function (Blueprint $table): void {
+                $table->json('parked_serials')->nullable()->after('parked_at');
+            });
+        }
     }
 
     public function down(): void

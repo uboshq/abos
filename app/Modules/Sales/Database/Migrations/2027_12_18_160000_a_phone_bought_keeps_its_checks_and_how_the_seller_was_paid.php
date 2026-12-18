@@ -17,15 +17,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_trade_ins', function (Blueprint $t): void {
-            $t->decimal('asked_price', 18, 4)->nullable()->after('price');
-            // ⓘ প্রশ্নের চাবি => উত্তর ([[BuyBackChecks]]); বদলের কাগজে এখনো খালি
-            $t->json('checks')->nullable()->after('accessories');
-            // ⓘ cash · mfs · bank · credit — বদলে খালি (টাকা যায় না, বিলে কাটা)
-            $t->string('pay_by', 12)->nullable()->after('voucher_id');
-            $t->foreignId('pay_method_id')->nullable()->after('pay_by')->constrained('mdm_payment_methods')->nullOnDelete();
-            $t->string('pay_ref', 60)->nullable()->after('pay_method_id');
-        });
+        if (! Schema::hasColumn('sal_trade_ins', 'asked_price')) {
+            Schema::table('sal_trade_ins', function (Blueprint $t): void {
+                $t->decimal('asked_price', 18, 4)->nullable()->after('price');
+                // ⓘ প্রশ্নের চাবি => উত্তর ([[BuyBackChecks]]); বদলের কাগজে এখনো খালি
+                $t->json('checks')->nullable()->after('accessories');
+                // ⓘ cash · mfs · bank · credit — বদলে খালি (টাকা যায় না, বিলে কাটা)
+                $t->string('pay_by', 12)->nullable()->after('voucher_id');
+                $t->foreignId('pay_method_id')->nullable()->after('pay_by')->constrained('mdm_payment_methods')->nullOnDelete();
+                $t->string('pay_ref', 60)->nullable()->after('pay_method_id');
+            });
+        }
     }
 
     public function down(): void

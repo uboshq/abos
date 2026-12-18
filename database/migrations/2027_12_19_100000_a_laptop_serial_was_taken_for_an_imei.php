@@ -16,9 +16,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('inv_products', function (Blueprint $table): void {
-            $table->string('serial_kind', 8)->default('imei')->after('track_serial');
-        });
+        if (! Schema::hasColumn('inv_products', 'serial_kind')) {
+            Schema::table('inv_products', function (Blueprint $table): void {
+                $table->string('serial_kind', 8)->default('imei')->after('track_serial');
+            });
+        }
 
         DB::table('inv_products as p')->where('p.track_serial', true)
             ->whereExists(fn ($q) => $q->from('inv_serial_numbers as s')->whereColumn('s.product_id', 'p.id'))

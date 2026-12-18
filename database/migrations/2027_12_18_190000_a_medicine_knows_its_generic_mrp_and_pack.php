@@ -18,15 +18,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('inv_products', function (Blueprint $table): void {
-            $table->string('generic_name', 160)->nullable()->after('name_bn')->index();
-            $table->string('strength', 60)->nullable()->after('generic_name');
-            $table->decimal('mrp', 18, 4)->nullable()->after('strength');
-            $table->decimal('old_mrp', 18, 4)->nullable()->after('mrp');
-            $table->date('mrp_changed_on')->nullable()->after('old_mrp');
-            $table->boolean('rx_required')->default(false)->after('mrp_changed_on');
-            $table->unsignedSmallInteger('pack_size')->nullable()->after('rx_required');
-        });
+        if (! Schema::hasColumn('inv_products', 'generic_name')) {
+            Schema::table('inv_products', function (Blueprint $table): void {
+                $table->string('generic_name', 160)->nullable()->after('name_bn')->index();
+                $table->string('strength', 60)->nullable()->after('generic_name');
+                $table->decimal('mrp', 18, 4)->nullable()->after('strength');
+                $table->decimal('old_mrp', 18, 4)->nullable()->after('mrp');
+                $table->date('mrp_changed_on')->nullable()->after('old_mrp');
+                $table->boolean('rx_required')->default(false)->after('mrp_changed_on');
+                $table->unsignedSmallInteger('pack_size')->nullable()->after('rx_required');
+            });
+        }
     }
 
     public function down(): void

@@ -15,9 +15,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('svc_job_cards', function (Blueprint $table) {
-            $table->unsignedBigInteger('rework_of_id')->nullable()->index('svc_job_rework_of');
-        });
+        if (! Schema::hasColumn('svc_job_cards', 'rework_of_id')) {
+            Schema::table('svc_job_cards', function (Blueprint $table) {
+                $table->unsignedBigInteger('rework_of_id')->nullable()->index('svc_job_rework_of');
+            });
+        }
     }
 
     public function down(): void

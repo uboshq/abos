@@ -16,16 +16,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('sal_invoice_billed_for', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies');
-            $table->foreignId('invoice_id')->unique()->constrained('sal_invoices')->cascadeOnDelete();
-            $table->string('name', 120);
-            $table->string('phone', 20)->nullable();
-            $table->string('ref', 60)->nullable();
-            $table->decimal('company_share', 18, 4)->default(0);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('sal_invoice_billed_for')) {
+            Schema::create('sal_invoice_billed_for', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies');
+                $table->foreignId('invoice_id')->unique()->constrained('sal_invoices')->cascadeOnDelete();
+                $table->string('name', 120);
+                $table->string('phone', 20)->nullable();
+                $table->string('ref', 60)->nullable();
+                $table->decimal('company_share', 18, 4)->default(0);
+                $table->timestamps();
+            });
+        }
     }
 
     public function down(): void

@@ -15,9 +15,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('promotion_combo_items', function (Blueprint $table): void {
-            $table->boolean('fitted')->default(false)->after('min_qty');
-        });
+        if (! Schema::hasColumn('promotion_combo_items', 'fitted')) {
+            Schema::table('promotion_combo_items', function (Blueprint $table): void {
+                $table->boolean('fitted')->default(false)->after('min_qty');
+            });
+        }
     }
 
     public function down(): void
