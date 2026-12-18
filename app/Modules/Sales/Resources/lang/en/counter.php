@@ -84,6 +84,7 @@ return [
     'col_disc' => 'Discount',
     'col_total' => 'Total',
     'empty_bill' => 'The bill is empty — scan or pick a product on the left',
+    'empty_bill_swap' => 'The bill is empty — press F2 to add the new product, then scan or pick it',
     'foot_rows' => ':rows rows · :pieces in all',
     'foot_tip' => 'On a row: qty · discount · remove ✕',
     'customer' => 'Customer',

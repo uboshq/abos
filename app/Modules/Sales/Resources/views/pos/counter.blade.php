@@ -607,7 +607,8 @@
                             </tbody>
                         </template>
                     </table>
-                    <p x-show="lines.length === 0 && voided.length === 0 && gotRows === 0" x-cloak class="pos-empty">{{ __('sales::counter.empty_bill') }}</p>
+                    <p x-show="lines.length === 0 && voided.length === 0 && gotRows === 0" x-cloak class="pos-empty">
+                        <span x-show="scanRowShown">{{ __('sales::counter.empty_bill') }}</span><span x-show="! scanRowShown">{{ __('sales::counter.empty_bill_swap') }}</span></p>
                     {{-- ⭐ বদল — পুরনো ফোনের দাম টাকা নয়, বিলের পরিশোধ (নমুনা s3, সবুজাভ নীল) --}}
                     <div class="pos-note is-t pos-swapnote" x-show="mode === 'swap'" x-cloak>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
