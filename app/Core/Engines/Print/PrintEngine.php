@@ -310,12 +310,28 @@ final class PrintEngine
             return $html;
         }
 
-        $html = (string) preg_replace_callback(
-            '/(?<![\w.])(\d+(?:\.\d+)?)pt\b/',
-            fn ($m) => round(max((float) $m[1] * 1.15, 7.5), 1).'pt',
-            $html,
-        );
-        $html = (string) preg_replace('/font-weight:\s*(normal|300|400|500)/i', 'font-weight: bold', $html);
+        /*
+         * ⛔ কেবল নকশার ভেতরে — `style="…"` আর `<style>…</style>`। গোটা HTML-এ চালালে লেখা ("12pt" নামের পণ্য)
+         *   আর base64 ছবিও (QR, EFD-এর ভ্যাট QR: base64-এ "+12pt/" থাকতে পারে) বদলে যেত — ছবি ভাঙত।
+         * ⓘ সরু রোলে (≤৬০মিমি, ছাপার জায়গা ~৪৮মিমি) বড় অঙ্ক nowrap — ×১.১৫-এ টাকার ঘর কাগজ ছাড়াত।
+         *   তাই সেখানে ১৬pt-এর উপরে বাড়ে না (আগে যা ১৬pt-এর বেশি ছিল, তা যেমন ছিল); ৮০মিমি আর চওড়ায় পুরো ×১.১৫।
+         */
+        $narrow = (int) $size->name <= 60;
+        $scale = function (string $css) use ($narrow): string {
+            $css = (string) preg_replace_callback('/(?<![\w.])(\d+(?:\.\d+)?)pt\b/', function ($m) use ($narrow) {
+                $was = (float) $m[1];
+                $now = max($was * 1.15, 7.5);
+                if ($narrow) {
+                    $now = min($now, max($was, 16.0));
+                }
+
+                return round($now, 1).'pt';
+            }, $css);
+
+            return (string) preg_replace('/font-weight:\s*(normal|300|400|500)\b/i', 'font-weight: bold', $css);
+        };
+        $html = (string) preg_replace_callback('/(<style\b[^>]*>)(.*?)(<\/style>)/is', fn ($m) => $m[1].$scale($m[2]).$m[3], $html);
+        $html = (string) preg_replace_callback('/(\sstyle=)(["\'])(.*?)\2/is', fn ($m) => $m[1].$m[2].$scale($m[3]).$m[2], $html);
         $ink = '<style>body, div, p, span, table, th, td, li, b, strong, small { font-weight: bold; }</style>';
 
         return str_contains($html, '</head>') ? str_replace('</head>', $ink.'</head>', $html) : $ink.$html;
