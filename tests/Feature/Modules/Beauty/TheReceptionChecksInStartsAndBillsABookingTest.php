@@ -12,7 +12,9 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BillLine;
 use App\Modules\Beauty\Models\Consent;
+use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -28,6 +30,7 @@ use Tests\TestCase;
  * দাবি:
  * - সেবার বাধ্যতামূলক সম্মতি ফর্ম সই না হলে "সেবা শুরু" থামে ([[BeautyStartCheck]] → StartCheck); সই হলে যায়।
  * - "শেষ ও বিল": বুকিংয়ের লাইন নিজে বসে (সেবার পণ্য, বুকিংয়ের দাম), বিল কাউন্টারে ধরে রাখা, বুকিং completed, দ্বিতীয়বার নয়।
+ * - বিলের লাইনে কর্মীর id থাকে ([[BillLine]]) — সেবার লাইনে বুকিংয়ের কর্মী, চেয়ারে বেচা পণ্যে যিনি বেচলেন (Commission এখান থেকে ধরে)।
  * - আসেননি/বাতিল কারণ ছাড়া হয় না; দিনের তালিকা ছাপার পাতায় ফোন নম্বর যায় না।
  */
 final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
@@ -39,6 +42,8 @@ final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
     private int $form;
 
     private Appointment $booking;
+
+    private Professional $pro;
 
     protected function setUp(): void
     {
@@ -58,6 +63,11 @@ final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
             'company_id' => $company->id, 'code' => 'COLOUR', 'name_en' => 'Hair colour', 'duration_min' => 90, 'price' => '3500',
             'product_id' => $product->id, 'consent_form_id' => $this->form,
         ]);
+        Product::query()->create([
+            'code' => 'BW-SHAMPOO', 'name_en' => 'Shampoo', 'is_service' => false, 'sale_price' => '800',
+            'status' => DocumentStatus::CONFIRMED, 'is_active' => true,
+        ]);
+        $this->pro = Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Dipa', 'home_branch_id' => $this->branch]);
         $at = Carbon::today()->setTime(11, 0);
         $this->booking = Appointment::query()->forceCreate([
             'company_id' => $company->id, 'branch_id' => $this->branch, 'channel' => 'desk', 'state' => BookingFlow::CONFIRMED,
@@ -65,7 +75,7 @@ final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
         ]);
         AppointmentLine::query()->forceCreate([
             'company_id' => $company->id, 'appointment_id' => $this->booking->id, 'service_id' => $service->id,
-            'starts_at' => $at, 'ends_at' => $at->copy()->addMinutes(90), 'price' => '3200',
+            'starts_at' => $at, 'ends_at' => $at->copy()->addMinutes(90), 'price' => '3200', 'professional_id' => $this->pro->id,
         ]);
     }
 
@@ -93,13 +103,19 @@ final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
 
         $this->get(route('beauty.checkout.booking', $this->booking->id))->assertOk()->assertSee('data-checkout-booking-lines', false);
         $warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
-        $this->post(route('beauty.checkout.booking.store', $this->booking->id), ['warehouse_id' => $warehouse])->assertSessionHasNoErrors();
+        $this->post(route('beauty.checkout.booking.store', $this->booking->id), [
+            'warehouse_id' => $warehouse, 'products' => [['code' => 'BW-SHAMPOO', 'qty' => '1', 'professional_id' => $this->pro->id]],
+        ])->assertSessionHasNoErrors();
 
         $booking = $this->booking->fresh();
         $this->assertSame(BookingFlow::COMPLETED, $booking->state);
         $invoice = SalesInvoice::query()->findOrFail($booking->sales_invoice_id);
         $this->assertNotNull($invoice->parked_at);
-        $this->assertSame(['3200.00'], $invoice->lines->map(fn ($l) => bcadd((string) $l->rate, '0', 2))->all(), 'বুকিংয়ের দাম');
+        $this->assertSame(['3200.00', '800.00'], $invoice->lines->map(fn ($l) => bcadd((string) $l->rate, '0', 2))->all(), 'বুকিংয়ের দাম, তারপর শ্যাম্পু');
+        $who = BillLine::query()->where('sales_invoice_id', $invoice->id)->orderBy('id')->get();
+        $this->assertSame([BillLine::SERVICE, BillLine::PRODUCT], $who->pluck('kind')->all());
+        $this->assertSame([(int) $this->pro->id, (int) $this->pro->id], $who->map(fn ($w) => (int) $w->professional_id)->all(), 'দুই লাইনেই কর্মীর id');
+        $this->assertSame($invoice->lines->pluck('id')->map(fn ($id) => (int) $id)->all(), $who->map(fn ($w) => (int) $w->sales_invoice_line_id)->all());
 
         $this->post(route('beauty.checkout.booking.store', $this->booking->id), ['warehouse_id' => $warehouse])->assertSessionHasErrors('state');
     }

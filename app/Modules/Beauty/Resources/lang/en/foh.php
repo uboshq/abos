@@ -50,6 +50,7 @@ return [
         'mine_closed' => 'This token is closed.',
     ],
     'checkout' => [
+        'no_professional' => 'That professional is not on the list.',
         'title' => 'Bill: service done',
         'hint' => '"Done and bill" puts the bill on hold at the counter. Payment is taken at the counter, split tenders included. There is no separate book.',
         'open' => 'Done and bill',
