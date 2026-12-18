@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\ListFilter\Columns;
-use App\Core\Support\Money;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -29,6 +30,7 @@ use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -45,6 +47,8 @@ use Illuminate\View\View;
  */
 final class OrderController implements HasMiddleware
 {
+    use GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu, private readonly OnlineOrders $orders) {}
 
     public static function middleware(): array
@@ -113,7 +117,7 @@ final class OrderController implements HasMiddleware
     {
         return view('commerce::order.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', 'warehouse', 'pickupBranch']),
+            'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', ...Customer::placeVia('customer'), 'warehouse', 'pickupBranch']),
             // ⓘ ক্রেতাকে পাঠানোর লিংক — পুরনো অর্ডারে না থাকলে বোতাম দিয়ে বানানো হয় ([[payLink()]])
             'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
             // ⭐ D3 — এই অর্ডারের অনলাইন টাকার চেষ্টা (মিলানোর জন্য গেটওয়ের নম্বর আর খাতার রসিদসহ)
@@ -213,7 +217,7 @@ final class OrderController implements HasMiddleware
 
     private function list(Request $request, ?Fulfilment $only): View
     {
-        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch'])->inViewedBranch()
+        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', ...Customer::placeVia('customer'), 'pickupBranch'])->inViewedBranch()
             ->when($only, fn ($q, Fulfilment $f) => $q->where('fulfilment', $f->value))
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
                 ->where('ship_phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%')
@@ -232,9 +236,18 @@ final class OrderController implements HasMiddleware
         $whole = clone $list;
         $filters->apply($list, $request);
 
+        /*
+         * ⭐ সর্বমোট — গোটা ছাঁকা তালিকার অর্ডারের মোট, বাতিল বাদ ([[GrandTotals]]; sv23 লাল)।
+         * ⓘ মোট বিক্রয় আদেশে থাকে — সারিপিছু একটা ছোট প্রশ্ন, শাখার দেয়াল ছাড়া (অর্ডার তালিকা নিজেই দেখা শাখার)।
+         */
+        $grand = $this->grandTotals((clone $list)->select(['commerce_orders.id', 'commerce_orders.status'])
+            ->addSelect(['so_total' => SalesOrder::acrossBranches()->select('total')->whereColumn('sal_orders.id', 'commerce_orders.sales_order_id')]),
+            ['total' => "CASE WHEN t.status <> '".OnlineOrderStatus::CANCELLED->value."' THEN t.so_total ELSE 0 END"]);
+
         return view('commerce::order.index', [
             'menu' => $this->menu->forUser($request->user()),
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'grand' => $grand,
             'orders' => $list->paginate(PerPage::of())->withQueryString(),
             'only' => $only,
             'q' => $request->query('q'),
@@ -257,7 +270,8 @@ final class OrderController implements HasMiddleware
             'shop' => $shop,
             'products' => Product::query()->whereIn('id', $productIds)->where('is_active', true)->orderBy('code')->limit(2000)->get()
                 ->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
-            'customers' => Customer::query()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
+            // ⛔ হেডারের শাখার গ্রাহক — একই মানুষ প্রতি শাখায় আলাদা গ্রাহক (sv23 লাল)
+            'customers' => Customer::query()->inViewedBranch()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
             'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
             'payModes' => [OnlineOrder::COD => __('commerce::order.pay_mode.cod'), OnlineOrder::PREPAID => __('commerce::order.pay_mode.prepaid')],
             'fulfilments' => collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all(),

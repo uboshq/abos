@@ -22,14 +22,16 @@
         ['key' => 'date', 'label' => __('commerce::order.field.date'), 'width' => '8rem',
          'render' => fn ($o) => $o->created_at?->format('d M Y H:i') ?? '—'],
         ['key' => 'customer', 'label' => __('commerce::order.field.customer'),
-         'render' => fn ($o) => trim(($o->customer?->code ?? '').' · '.($o->ship_name ?: $o->customer?->name_en ?? ''), ' ·')],
+         // ⓘ নাম · পয়েন্ট · শাখা (মালিক: "সব জায়গায়"); গ্রাহক না থাকলে পাঠানোর নাম
+         'render' => fn ($o) => trim(($o->customer?->code ?? '').' · '.($o->customer?->nameWithPoint() ?? (string) $o->ship_name), ' ·')],
         ['key' => 'phone', 'label' => __('commerce::order.field.ship_phone'), 'width' => '9rem',
          'render' => fn ($o) => $o->ship_phone ?: '—'],
         ['key' => 'shop', 'label' => __('commerce::order.field.shop'), 'width' => '8rem',
          'render' => fn ($o) => $o->storefront?->code ?? '—'],
         ['key' => 'fulfilment', 'label' => __('commerce::order.field.fulfilment'), 'width' => '9rem',
          'render' => fn ($o) => __('commerce::order.fulfilment.'.$o->fulfilment->value)],
-        ['key' => 'total', 'label' => __('commerce::order.field.total'), 'numeric' => true, 'width' => '8rem',
+        ['key' => 'total', 'label' => __('commerce::order.field.total'), 'numeric' => true, 'width' => '8rem', 'total' => 'money',
+         'raw' => fn ($o) => $o->status->value === 'cancelled' ? '0' : (string) ($o->salesOrder?->total ?? '0'),
          'render' => fn ($o) => \App\Core\Support\Money::format((string) ($o->salesOrder?->total ?? '0'))],
         ['key' => 'risk', 'label' => __('commerce::order.field.risk'), 'numeric' => true, 'width' => '6rem',
          'render' => fn ($o) => $o->risk_score >= $risky
@@ -111,8 +113,10 @@
             :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('commerce::order.none')"
             :rows="$orders"
+            :grand="$grand ?? []"
             :columns="$columns" />
 
+        <x-ui.list-totals :rows="$orders" :grand="$grand ?? []" :columns="$columns" />
         <x-ui.pager :rows="$orders" />
     </div>
     </x-ui.filter-layout>

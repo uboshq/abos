@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Support\ViewedBranch;
 use App\Models\Branch;
 use App\Modules\Commerce\Support\Fulfilment;
@@ -37,6 +38,8 @@ class OnlineOrder extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    // ⛔ ডিলারের দেয়াল — বিক্রয়কর্মী কেবল নিজের ডিলারের অনলাইন অর্ডার দেখেন, বিক্রয় আদেশের মতোই (sv23 লাল)
+    use ScopedToUserDealers;
 
     protected $table = 'commerce_orders';
 
