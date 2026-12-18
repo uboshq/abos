@@ -24,6 +24,10 @@ class PayLink extends Model
 
     public const BALANCE = 'balance';
 
+    /** D5 - a web order (package, membership, wallet, gift card) */
+    public const ORDER = 'order';
+
+    /** what staff may send by SMS */
     public const PURPOSES = [self::DEPOSIT, self::BALANCE];
 
     protected $table = 'bw_pay_links';

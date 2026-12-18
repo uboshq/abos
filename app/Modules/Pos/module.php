@@ -299,6 +299,8 @@ return [
         \App\Core\Contracts\CustomerGiftCards::class => \App\Modules\Pos\Services\PosCustomerGiftCards::class,
         // ⭐ অনলাইন অর্ডারের গিফট কার্ড — কমার্স Pos চেনে না ([[PosOnlineGiftCards]])
         \App\Core\Contracts\OnlineGiftCards::class => \App\Modules\Pos\Services\PosOnlineGiftCards::class,
+        // gift cards sold online by other modules from the buyer's advance (Beauty D5, 19 Dec 2026)
+        \App\Core\Contracts\GiftCardIssuer::class => \App\Modules\Pos\Services\PosGiftCardIssuer::class,
     ],
 
     'listeners' => [

@@ -15,6 +15,7 @@ use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\PayLink;
 use App\Modules\Beauty\Models\SlotHold;
+use App\Modules\Beauty\Models\WebOrder;
 use App\Modules\Beauty\Models\WebPayment;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,8 @@ use Throwable;
  * - every try is a [[WebPayment]]; the amount is ours, never the browser's; it counts only when the gateway's answer is verified
  *   and the amount and currency match; (gateway, gateway_ref) is booked once; return and IPN together still book once.
  * - books on: a receipt voucher from the customer (an advance against the appointment), like Commerce's online payments.
+ * - D5: a link may belong to a web order instead (package, membership, wallet, gift card - [[WebOrders]]); the paid order is
+ *   fulfilled right after its receipt, from that advance.
  */
 final class PayLinks
 {
@@ -125,6 +128,34 @@ final class PayLinks
         return [$link, $token];
     }
 
+    /**
+     * D5 - the link for a web order (the order's total, ours); returns it with the plain token (shown once).
+     *
+     * @return array{0: PayLink, 1: string}
+     */
+    public function openForOrder(WebOrder $order): array
+    {
+        if ($this->gateways->choices() === []) {
+            throw ValidationException::withMessages(['amount' => __('beauty::pay.refuse.no_gateway')]);
+        }
+
+        $token = Str::random(40);
+        $link = PayLink::query()->create([
+            'company_id' => $order->company_id,
+            'branch_id' => $order->branch_id,
+            'appointment_id' => null,
+            'web_order_id' => $order->id,
+            'customer_id' => $order->customer_id,
+            'purpose' => PayLink::ORDER,
+            'amount' => bcadd((string) $order->total, '0', 2),
+            'currency' => $this->currencyFor((int) $order->branch_id),
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => CarbonImmutable::now()->addDays(2),
+        ]);
+
+        return [$link, $token];
+    }
+
     /** Staff send a link by SMS (deposit or balance); returns the URL */
     public function send(Appointment $appointment, string $purpose, string $amount, string $phone, ?int $by): string
     {
@@ -176,12 +207,14 @@ final class PayLinks
             ]);
         });
 
-        $appointment = Appointment::query()->findOrFail($link->appointment_id);
-        $customer = $appointment->customer_id !== null ? DB::table('customers')->where('id', $appointment->customer_id)->first(['name_en', 'phone']) : null;
+        $customer = $link->customer_id !== null ? DB::table('customers')->where('id', $link->customer_id)->first(['name_en', 'phone']) : null;
+        $what = $link->appointment_id !== null
+            ? 'Booking '.Str::upper(Str::substr((string) Appointment::query()->whereKey($link->appointment_id)->value('public_id'), 0, 8))
+            : 'Order '.Str::upper(Str::substr((string) WebOrder::query()->whereKey($link->web_order_id)->value('public_id'), 0, 8));
         $started = $this->gateways->start($gatewayId, ['tran_id' => $payment->tran_id, 'amount' => (string) $payment->amount, 'currency' => (string) $payment->currency], [
             'name' => (string) ($customer->name_en ?? ''),
             'phone' => (string) ($customer->phone ?? ''),
-            'order_no' => 'Booking '.Str::upper(Str::substr((string) $appointment->public_id, 0, 8)),
+            'order_no' => $what,
         ], array_map(fn (string $u) => str_replace(self::TRAN_SLOT, $payment->tran_id, $u), $urls));
 
         $payment->forceFill(['session_ref' => $started['session_ref']])->save();
@@ -245,7 +278,7 @@ final class PayLinks
             }
 
             $link = PayLink::query()->lockForUpdate()->findOrFail($fresh->pay_link_id);
-            $appointment = Appointment::query()->lockForUpdate()->findOrFail($link->appointment_id);
+            $appointment = $link->appointment_id !== null ? Appointment::query()->lockForUpdate()->findOrFail($link->appointment_id) : null;
 
             $fresh->update([
                 'status' => WebPayment::PAID,
@@ -258,7 +291,11 @@ final class PayLinks
 
             if ($link->paid_at === null) {
                 $link->update(['paid_at' => now()]);
-                $appointment->forceFill(['deposit_paid' => bcadd((string) $appointment->deposit_paid, (string) $fresh->amount, 4)])->save();
+                $appointment?->forceFill(['deposit_paid' => bcadd((string) $appointment->deposit_paid, (string) $fresh->amount, 4)])->save();
+
+                if ($link->web_order_id !== null) {
+                    WebOrder::query()->whereKey($link->web_order_id)->whereNull('paid_at')->update(['state' => WebOrder::PAID, 'paid_at' => now()]);
+                }
             }
 
             return [$fresh, true];
@@ -267,6 +304,7 @@ final class PayLinks
         if ($newlyPaid) {
             $this->book($fresh);
             $this->confirmIfDue($fresh);
+            $this->fulfilIfOrder($fresh);
         }
 
         return $fresh;
@@ -331,6 +369,11 @@ final class PayLinks
     private function confirmIfDue(WebPayment $payment): void
     {
         $link = PayLink::query()->findOrFail($payment->pay_link_id);
+
+        if ($link->appointment_id === null) {
+            return;
+        }
+
         $appointment = Appointment::query()->findOrFail($link->appointment_id);
 
         if ($link->purpose !== PayLink::DEPOSIT || $appointment->state !== BookingFlow::REQUESTED || $appointment->customer_id === null
@@ -339,6 +382,16 @@ final class PayLinks
         }
 
         $this->flow->move((int) $appointment->id, BookingFlow::CONFIRMED, null, 'web: deposit paid');
+    }
+
+    /** D5 - a paid web order is fulfilled from the advance its receipt just made (failures stay on the order for staff) */
+    private function fulfilIfOrder(WebPayment $payment): void
+    {
+        $orderId = PayLink::query()->whereKey($payment->pay_link_id)->value('web_order_id');
+
+        if ($orderId !== null && $payment->failed_reason !== 'link_already_paid') {
+            app(WebOrders::class)->fulfil(WebOrder::query()->findOrFail($orderId));
+        }
     }
 
     /** @param array{amount: ?string, currency: ?string} $answer */
@@ -352,7 +405,12 @@ final class PayLinks
 
     private function currencyOf(Appointment $appointment): string
     {
-        $currency = (string) (BranchProfile::query()->where('branch_id', $appointment->branch_id)->value('currency') ?: 'BDT');
+        return $this->currencyFor((int) $appointment->branch_id);
+    }
+
+    private function currencyFor(int $branchId): string
+    {
+        $currency = (string) (BranchProfile::query()->where('branch_id', $branchId)->value('currency') ?: 'BDT');
 
         return preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : 'BDT';
     }

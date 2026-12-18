@@ -414,7 +414,8 @@ class EveryRouteIsGuardedTest extends TestCase
             .'brand slug (pattern checked); an unknown or inactive brand, a closed or suspended company, Beauty off or not licensed = 404; '
             .'the company comes from the brand; shows only what the brand sells online; holds need the phone code; named throttles; '
             .'the customer\'s own page (/me) also needs a phone-code session of this company (RequiresTheProvedPhone) and finds every row by '
-            .'that customer\'s id (another\'s booking = 404); the sign-in code goes only to a known phone, with the same answer either way',
+            .'that customer\'s id (another\'s booking = 404); the sign-in code goes only to a known phone, with the same answer either way; '
+            .'the shop (/me/shop) only places an order for that customer, priced by us, paid at the company gateway through a pay link',
             \Tests\Feature\Modules\Beauty\ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest::class,
             404,
         ],
