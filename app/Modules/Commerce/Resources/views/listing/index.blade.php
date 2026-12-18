@@ -110,9 +110,12 @@
                 :compact="\App\Core\Support\Ui::compact()"
                 :empty="$q ? __('core.empty.no_results') : __('commerce::listing.none')"
                 :rows="$products"
-                :columns="$columns" />
+                :columns="$columns"
+                :grand="$grand ?? []"
+                :view-url="fn ($p) => route('commerce.listing.page.edit', $p)" />
 
-            <x-ui.list-totals :rows="$products" />
+            {{-- ⭐ fc22a — সর্বমোট বিক্রয়যোগ্য মজুদ (দামের যোগ অর্থহীন); সারির "দেখুন" = পণ্যের অনলাইন পাতা --}}
+            <x-ui.list-totals :rows="$products" :grand="$grand ?? []" :columns="$columns" />
             <x-ui.pager :rows="$products" />
         </div>
     @endif
