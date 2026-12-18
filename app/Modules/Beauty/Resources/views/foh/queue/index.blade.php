@@ -8,6 +8,8 @@
             ['label' => __('beauty::foh.queue.door_qr'), 'url' => route('beauty.queue.screen', ['what' => 'join'])],
         ]" />
 
+    @include('beauty::foh._receipt-link')
+
     {{-- ⓘ শাখার চেক-ইন ট্যাবলেট — নতুন চাবি দিলে পুরোনো ট্যাবলেট আর খোলে না ([[KioskController::key()]]) --}}
     <form method="POST" action="{{ route('beauty.kiosk.key') }}" data-kiosk-key class="mb-3 flex flex-wrap items-center gap-2 text-sm">
         @csrf
