@@ -6,7 +6,17 @@ declare(strict_types=1);
 return [
     'payout_narration' => 'Freelance fees paid — :name',
     'accrual_narration' => 'Freelance fees earned — :period',
+    'rent_narration' => 'Chair rent charged for :period',
+    'rent_receipt_narration' => 'Chair rent received — :name',
+    'rent_due' => 'Rent due',
+    'rent_collect' => 'Collect rent',
+    'rent_into' => 'Into',
+    'rent_amount' => 'Amount',
     'v' => [
+        'not_chair_rental' => 'Only a chair renter pays rent.',
+        'bad_amount' => 'Give an amount above zero.',
+        'too_much' => 'More than the rent due (:due).',
+        'money_account_in' => 'Pick the cash or bank account the money comes into.',
         'percent_over' => 'A percent cannot be above 100.',
         'bad_period' => 'Pick a month (YYYY-MM).',
         'bad_shares' => 'The shares of one job must add up to 100%.',
@@ -56,6 +66,7 @@ return [
     'source' => ['service' => 'Service', 'product' => 'Product', 'tip' => 'Tip', 'tier' => 'Tier top-up', 'target' => 'Target bonus', 'rebook' => 'Rebooking', 'rent' => 'Chair rent', 'freelance' => 'Freelance job'],
     'state' => ['open' => 'Open', 'approved' => 'Approved', 'paid' => 'Paid'],
     'm' => [
+        'rent_collected' => 'Rent received :amount — still due :due.',
         'closed' => 'Month closed — :n new line(s).',
         'approved' => ':n line(s) approved.',
         'settled' => 'Settled — paid :net, tax at source :wht.',

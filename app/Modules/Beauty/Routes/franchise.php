@@ -45,6 +45,7 @@ Route::middleware('auth')->prefix('beauty/commission')->name('commission.')->gro
     Route::post('/approve', [$c, 'approve'])->name('approve');
     Route::get('/people/{professional}', [$c, 'statement'])->whereNumber('professional')->name('statement');
     Route::post('/people/{professional}/settle', [$c, 'settle'])->whereNumber('professional')->name('settle');
+    Route::post('/people/{professional}/rent', [$c, 'collectRent'])->whereNumber('professional')->name('rent');
     Route::get('/plans', [$c, 'plans'])->name('plans');
     Route::post('/plans', [$c, 'storePlan'])->name('plans.store');
     Route::post('/plans/{plan}', [$c, 'updatePlan'])->whereNumber('plan')->name('plans.update');

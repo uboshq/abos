@@ -83,4 +83,16 @@ interface CommissionStore
 
     /** মাসের পাওনা খাতায় (ডেবিট ফি / ক্রেডিট প্রাপ্য; ঋণাত্মক হলে উল্টো) আর সারিতে সূত্র। @param list<int> $ids */
     public function postAccrual(string $period, string $total, array $ids): void;
+
+    /** মাসের খাতায় না তোলা চেয়ার-ভাড়ার সারি (তালা দিয়ে); total ঋণাত্মক। @return array{ids: list<int>, total: string} */
+    public function unaccruedRent(string $period): array;
+
+    /** @param list<int> $ids ভাড়ার পাওনা খাতায় (ডেবিট ভাড়া প্রাপ্য / ক্রেডিট ভাড়া আয়) */
+    public function postRentCharge(string $period, string $owed, array $ids): void;
+
+    /** খাতায় তোলা ভাড়ার যা এখনো আদায় হয়নি (তালা দিয়ে) — ধনাত্মক মানে পাওনা */
+    public function lockRentDue(int $professionalId): string;
+
+    /** আদায়ের রসিদ আর আদায়ের সারি। @return string সূত্র */
+    public function rentReceipt(int $professionalId, string $amount, int $moneyAccountId, ?int $by): string;
 }

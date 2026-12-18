@@ -164,6 +164,8 @@ final class CommissionEngine
 
         // ⓘ ফ্রিল্যান্সের পাওনা খাতায়: ডেবিট ফি / ক্রেডিট প্রাপ্য (আবার ডাকলে কেবল নতুন সারি)
         $this->accrueFreelance($period);
+        // ⓘ চেয়ার-ভাড়া খাতায়: ডেবিট ১১২৫ ভাড়া প্রাপ্য / ক্রেডিট ৪৩২০ ভাড়া আয় (আবার ডাকলে কেবল নতুন সারি)
+        $this->accrueRent($period);
 
         return $made;
     }
@@ -211,6 +213,51 @@ final class CommissionEngine
             $ref = $this->store->payout($professionalId, $gross, $wht, $net, $moneyAccountId, $ids, $by);
 
             return ['gross' => $gross, 'wht' => $wht, 'net' => $net, 'ref' => $ref, 'lines' => count($ids)];
+        });
+    }
+
+    /** মাসের চেয়ার-ভাড়া খাতায় তোলা (এখনো না তোলা ভাড়ার সারি)। @return string যোগ (ধনাত্মক — পাওনা) */
+    public function accrueRent(string $period): string
+    {
+        self::month($period);
+
+        return DB::transaction(function () use ($period): string {
+            ['ids' => $ids, 'total' => $total] = $this->store->unaccruedRent($period);
+            $owed = bcmul('-1', $total, self::SCALE);
+            if ($ids !== [] && bccomp($owed, '0', self::SCALE) > 0) {
+                $this->store->postRentCharge($period, $owed, $ids);
+            }
+
+            return $ids === [] ? '0' : $owed;
+        });
+    }
+
+    /**
+     * চেয়ার-ভাড়াটের কাছ থেকে ভাড়া আদায় — খাতায় তোলা বাকির বেশি নয় (ভাগে ভাগেও)।
+     *
+     * @return array{amount: string, due_after: string, ref: string}
+     */
+    public function collectRent(int $professionalId, string $amount, int $moneyAccountId, ?int $by): array
+    {
+        $terms = $this->store->terms($professionalId);
+        if ($terms === null || $terms['model'] !== 'chair_rental') {
+            throw new CommissionRefused('not_chair_rental');
+        }
+        if (! is_numeric($amount) || bccomp($amount, '0', self::SCALE) <= 0) {
+            throw new CommissionRefused('bad_amount');
+        }
+
+        return DB::transaction(function () use ($professionalId, $amount, $moneyAccountId, $by): array {
+            $due = $this->store->lockRentDue($professionalId);
+            if (bccomp($due, '0', self::SCALE) <= 0) {
+                throw new CommissionRefused('nothing_due');
+            }
+            if (bccomp($amount, $due, self::SCALE) > 0) {
+                throw new CommissionRefused('too_much', ['due' => $due]);
+            }
+            $ref = $this->store->rentReceipt($professionalId, bcadd($amount, '0', self::SCALE), $moneyAccountId, $by);
+
+            return ['amount' => bcadd($amount, '0', self::SCALE), 'due_after' => bcsub($due, $amount, self::SCALE), 'ref' => $ref];
         });
     }
 
