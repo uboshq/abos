@@ -720,6 +720,7 @@ return [
             'beauty::menu.calendar' => ['orders', 'calendar-days'],
             'beauty::menu.today' => ['orders', 'calendar-clock'],
             'beauty::menu.waitlist' => ['orders', 'hourglass'],
+            'beauty::menu.group' => ['orders', 'users'],
             'beauty::menu.queue' => ['counter', 'list-ordered'],
             'beauty::menu.consent' => ['counter', 'clipboard-check'],
             'beauty::menu.customers' => ['counter', 'contact'],

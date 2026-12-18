@@ -148,17 +148,21 @@ final class BeautyBackbarStore implements BackbarStore
         if ($return?->sales_invoice_id === null) {
             return [];
         }
-        // ⓘ সেবা-পণ্য → সেই সেবার লাইনগুলো (বুকিংয়ের, নইলে টোকেনের), ক্রমে; ফেরত-লাইনের পরিমাণ যতটা, ততগুলো
+        // ⓘ সেবা-পণ্য → সেই সেবার লাইনগুলো, ক্রমে; ফেরত-লাইনের পরিমাণ যতটা, ততগুলো।
+        //   ভাগ করা বিলে (দলের বুকিং) লাইন নিজের বিল জানে; না হলে বুকিংয়ের বিল; না হলে ওয়াক-ইন টোকেনের বিল
         $byProduct = [];
-        $booking = Appointment::query()->where('sales_invoice_id', $return->sales_invoice_id)->first(['id']);
-        if ($booking !== null) {
-            foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->orderBy('id')->get(['id', 'service_id']) as $l) {
-                $productId = Service::query()->whereKey($l->service_id)->value('product_id');
-                if ($productId !== null) {
-                    $byProduct[(int) $productId][] = ['line_id' => (int) $l->id, 'ticket_id' => null, 'seq' => null];
-                }
+        $lines = AppointmentLine::query()->where('sales_invoice_id', $return->sales_invoice_id)->orderBy('starts_at')->orderBy('id')->get(['id', 'service_id']);
+        if ($lines->isEmpty()) {
+            $booking = Appointment::query()->where('sales_invoice_id', $return->sales_invoice_id)->first(['id']);
+            $lines = $booking === null ? collect() : AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->orderBy('id')->get(['id', 'service_id']);
+        }
+        foreach ($lines as $l) {
+            $productId = Service::query()->whereKey($l->service_id)->value('product_id');
+            if ($productId !== null) {
+                $byProduct[(int) $productId][] = ['line_id' => (int) $l->id, 'ticket_id' => null, 'seq' => null];
             }
-        } else {
+        }
+        if ($lines->isEmpty()) {
             $ticket = QueueTicket::query()->withoutGlobalScope('user-branch')->where('sales_invoice_id', $return->sales_invoice_id)->first(['id']);
             foreach ($ticket === null ? [] : $this->ticketLines((int) $ticket->id) as $l) {
                 $productId = Service::query()->whereKey($l['service_id'])->value('product_id');
