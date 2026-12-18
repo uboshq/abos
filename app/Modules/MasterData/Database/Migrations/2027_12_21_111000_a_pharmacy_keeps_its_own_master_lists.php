@@ -39,7 +39,7 @@ return new class extends Migration
 
         Schema::table('inv_products', function (Blueprint $t): void {
             $t->foreignId('importer_id')->nullable()->after('manufacturer_id')->constrained('mdm_importers')->nullOnDelete();
-            $t->foreignId('dosage_form_id')->nullable()->after('strength')->constrained('mdm_dosage_forms')->nullOnDelete();
+            $t->foreignId('dosage_form_id')->nullable()->constrained('mdm_dosage_forms')->nullOnDelete();
         });
     }
 
