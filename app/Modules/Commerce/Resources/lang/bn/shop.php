@@ -63,6 +63,7 @@ return [
         'show_currencies' => 'দাম আর কোন মুদ্রায় দেখানো যাবে',
         'show_sold_out' => 'শেষ হয়ে যাওয়া পণ্যও দেখাবে',
         'phone_code_required' => 'অর্ডারে ফোনের কোড লাগবে',
+        'pickup_code_required' => 'দোকান থেকে নিতে ক্রেতার কোড লাগবে',
         'sign_in_google' => 'Google দিয়ে ঢোকা',
         'sign_in_microsoft' => 'Microsoft দিয়ে ঢোকা',
     ],

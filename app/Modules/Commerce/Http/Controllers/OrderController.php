@@ -200,9 +200,11 @@ final class OrderController implements HasMiddleware
         return back()->with('saved', __('commerce::order.now_ready'));
     }
 
-    public function handOver(OnlineOrder $order): RedirectResponse
+    public function handOver(Request $request, OnlineOrder $order): RedirectResponse
     {
-        $this->orders->handOver($order);
+        // ⭐ গ্যাপ ৩২ — ক্রেতার বলা নেওয়ার কোড (লাগলে)
+        $data = $request->validate(['pickup_code' => ['nullable', 'string', 'max:12']]);
+        $this->orders->handOver($order, $data['pickup_code'] ?? null);
 
         return back()->with('saved', __('commerce::order.now_handed_over'));
     }

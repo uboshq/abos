@@ -214,15 +214,28 @@ final class OnlineOrders
 
     public function markReady(OnlineOrder $order): OnlineOrder
     {
-        return $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY, ['ready_at' => now()]);
+        // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়া আর দোকানের সুইচ চালু হলে নেওয়ার কোড, তৈরির মুহূর্তেই ([[PickupCodes]])
+        $codes = app(PickupCodes::class);
+        $code = $codes->issueFor($order);
+        $ready = $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY,
+            ['ready_at' => now()] + ($code !== null ? ['pickup_code' => $code, 'pickup_code_misses' => 0] : []));
+
+        if ($code !== null) {
+            $codes->tell($ready);
+        }
+
+        return $ready;
     }
 
     /**
      * ⓘ হাতে দেওয়া — দোকান থেকে নিলে ক্রেতার হাতে, বাড়িতে পাঠালে কুরিয়ারের হাতে (কুরিয়ারের জোড়া D4-এ)।
      * ⛔ চালান আর বিল বিক্রয় আদেশ থেকে বিক্রয়ের পর্দায় — এখানে নতুন চালান বা বিল তৈরি হয় না।
      */
-    public function handOver(OnlineOrder $order): OnlineOrder
+    public function handOver(OnlineOrder $order, ?string $pickupCode = null): OnlineOrder
     {
+        // ⛔ গ্যাপ ৩২ — নেওয়ার কোড লাগলে আগে মেলানো (সারির তালায়, ভুল গোনা থাকে)
+        app(PickupCodes::class)->check($order, $pickupCode);
+
         return $this->move($order, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()]);
     }
 

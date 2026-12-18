@@ -232,8 +232,12 @@
                             {{-- ⭐ গ্যাপ ১২ — পাঠানোর আগে পরিমাণ কমানো --}}
                             <x-ui.button tone="secondary" :href="route('commerce.order.edit_lines', $order)">{{ __('commerce::order_edit.open') }}</x-ui.button>
                         @else
-                            <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}">
+                            <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}" class="flex flex-wrap items-end gap-2">
                                 @csrf
+                                {{-- ⭐ গ্যাপ ৩২ — নেওয়ার কোড লাগলে ক্রেতার মুখ থেকে; কোডটা এখানে দেখায় না --}}
+                                @if (app(\App\Modules\Commerce\Services\PickupCodes::class)->needed($order))
+                                    <x-ui.field name="pickup_code" :label="__('commerce::pickup_code.ask')" required inputmode="numeric" maxlength="6" autocomplete="off" />
+                                @endif
                                 <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.hand_over') }}</x-ui.button>
                             </form>
                         @endif

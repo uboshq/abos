@@ -27,6 +27,12 @@
             @endif
         </dl>
         @include('commerce::storefront.partials.gift-message')
+        {{-- ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ার কোড: কেবল তৈরি অবস্থায়, ক্রেতার নিজের লিংকে --}}
+        @if ($order->status->value === 'ready' && app(\App\Modules\Commerce\Services\PickupCodes::class)->needed($order))
+            <p class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-pickup-code>
+                {{ __('commerce::pickup_code.show') }} <span class="font-mono text-lg font-semibold tracking-widest">{{ $order->pickup_code }}</span>
+            </p>
+        @endif
         {{-- ⭐ গ্যাপ ৩১ — পার্সেল কোথায় --}}
         @include('commerce::storefront.partials.parcel', ['parcels' => $parcels ?? collect()])
 

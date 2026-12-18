@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\PickupCodes;
 use App\Modules\Commerce\Support\Fulfilment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,13 @@ final class OrderBulkController extends Controller implements HasMiddleware
             // ⛔ রিভিউ — বাড়িতে পাঠানোর অর্ডার কুরিয়ারের পথে হাতে যায়; একসাথে "হাতে দেওয়া" কেবল দোকান থেকে নেওয়ার
             if ($data['action'] === 'hand_over' && $order->fulfilment !== Fulfilment::PICKUP) {
                 $failed[] = ($order->salesOrder?->document_no ?? '#'.$order->id).' — '.__('commerce::order_bulk.pickup_only');
+
+                continue;
+            }
+
+            // ⛔ গ্যাপ ৩২ — নেওয়ার কোড লাগা অর্ডার একসাথে নয়, ক্রেতার কোড নিয়ে একটা করে
+            if ($data['action'] === 'hand_over' && app(PickupCodes::class)->needed($order)) {
+                $failed[] = ($order->salesOrder?->document_no ?? '#'.$order->id).' — '.__('commerce::pickup_code.not_in_bulk');
 
                 continue;
             }
