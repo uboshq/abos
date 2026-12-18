@@ -88,6 +88,32 @@ final class ALeadSkipsWhoIsAwayOrFullTest extends TestCase
         $this->assertSame($this->team[0]->id, (int) $this->lead('01811000711')->owner_user_id);
     }
 
+    /** ⛔ CO: কোম্পানি-জোড়া নিয়ম লিডের শাখায় নাগাল নেই এমন সদস্যকে লিড দেয় না */
+    public function test_a_member_who_cannot_reach_the_leads_branch_is_passed_over(): void
+    {
+        $home = (int) $this->company->defaultBranch()?->id;
+        $other = (int) (\App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('id', '!=', $home)->value('id')
+            ?? \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'B-AWAY', 'name_en' => 'Other branch', 'type' => 'branch'])->id);
+        $fence = fn (User $u) => \App\Models\UserDataScope::query()->create(['company_id' => $this->company->id, 'user_id' => $u->id,
+            'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $other]);
+        $fence($this->team[0]);
+        app(\App\Core\Services\DataScope::class)->forget();
+
+        $lead = $this->lead('01811000731');
+        $this->assertSame($home, (int) $lead->branch_id);
+        $this->assertSame($this->team[1]->id, (int) $lead->owner_user_id, 'Ana reaches only the other branch — the turn moves on');
+
+        $fence($this->team[1]);
+        $fence($this->team[2]);
+        app(\App\Core\Services\DataScope::class)->forget();
+        $assign = app(\App\Modules\Crm\Services\LeadAssignment::class);
+        $stays = $this->lead('01811000732');
+        $this->assertSame($this->actor->id, (int) $stays->owner_user_id, 'nobody reaches the branch — the lead stays with its writer');
+        $this->assertNull($stays->assigned_by_rule_id);
+        $this->assertFalse($assign->place($stays));
+        $this->assertSame('no_member_reaches_branch', $assign->why);
+    }
+
     public function test_a_full_hand_is_passed_over_and_when_all_are_full_the_lead_stays_with_its_writer(): void
     {
         AssignmentMember::query()->where('rule_id', $this->rule->id)->update(['max_open' => 1]);

@@ -23,12 +23,19 @@ use Illuminate\Support\Facades\DB;
  *  - কোনো নিয়ম না মিললে লিড যেমন ছিল তেমনই থাকে (লেখকের হাতে)।
  *  - ⭐ পঞ্চম ফাঁক ৩৭ (Salesforce Omni-Channel capacity): আজ ছুটিতে থাকা সদস্য বাদ ([[PeopleOnLeave]] — HR বন্ধ থাকলে কেউ ছুটিতে নেই,
  *    বণ্টন ভাঙে না); হাতে খোলা লিড নিজের সীমায় (max_open) পৌঁছালে তিনিও বাদ — লিড পালার পরের জনের কাছে যায়; সবাই বাদ পড়লে পরের নিয়ম।
+ *  - ⛔ শাখার দেয়াল (CO, মালিকের "শাখা আলাদা"): নিয়ম কোম্পানি-জোড়া, কিন্তু যে সদস্যের শাখার নাগালে লিডের শাখা নেই
+ *    ([[DataScope::idsFor()]], BRANCH) তিনি বাদ। কেউ না থাকলে লিড আগের হাতে থাকে, আর কারণ [[$why]]-এ।
  */
 final class LeadAssignment
 {
+    /** শেষ ডাকে কোনো নিয়ম বসাতে না পারার কারণ: no_rule | no_member_free | no_member_reaches_branch; বসালে null */
+    public ?string $why = null;
+
     /** ⭐ লিডে মালিক বসায়; ফেরত দেয় কোনো নিয়ম বসাল কিনা। */
     public function place(Lead $lead): bool
     {
+        $this->why = 'no_rule';
+
         return DB::transaction(function () use ($lead) {
             $rules = AssignmentRule::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
             foreach ($rules as $candidate) {
@@ -36,11 +43,20 @@ final class LeadAssignment
                     continue;
                 }
                 $rule = AssignmentRule::query()->lockForUpdate()->find($candidate->getKey()) ?? $candidate;
-                $all = $this->liveMembers($rule);
-                $members = $this->free($rule, $all);
-                if ($members === []) {
+                $live = $this->liveMembers($rule);
+                $all = $this->reaching($live, $lead->branch_id !== null ? (int) $lead->branch_id : null);
+                if ($all === [] && $live !== []) {
+                    $this->why = 'no_member_reaches_branch';
+
                     continue;
                 }
+                $members = $this->free($rule, $all);
+                if ($members === []) {
+                    $this->why = $this->why === 'no_rule' ? 'no_member_free' : $this->why;
+
+                    continue;
+                }
+                $this->why = null;
                 $chosen = match ($rule->method) {
                     'round_robin' => self::nextInTurn($members, $this->lastAmong($all, $members, $rule->last_assigned_user_id)),
                     'least_loaded' => $this->leastLoaded($members),
@@ -102,6 +118,26 @@ final class LeadAssignment
         $live = User::query()->whereIn('id', $ordered)->where('is_active', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         return array_values(array_filter($ordered, fn (int $id) => in_array($id, $live, true)));
+    }
+
+    /**
+     * ⛔ যাঁর শাখার নাগালে লিডের শাখা আছে, কেবল তাঁরা (সীমা নেই = সব শাখা); লিডের শাখা না থাকলে সবাই
+     *
+     * @param  list<int>  $members
+     * @return list<int>
+     */
+    private function reaching(array $members, ?int $branchId): array
+    {
+        if ($branchId === null) {
+            return $members;
+        }
+        $scope = app(\App\Core\Services\DataScope::class);
+
+        return array_values(array_filter($members, function (int $id) use ($scope, $branchId): bool {
+            $reach = $scope->idsFor($id, \App\Models\UserDataScope::BRANCH);
+
+            return $reach === null || in_array($branchId, $reach, true);
+        }));
     }
 
     /**
