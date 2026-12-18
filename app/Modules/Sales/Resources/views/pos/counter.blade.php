@@ -167,7 +167,9 @@
 
         {{-- ── বাঁয়ে: বারকোডের ঘর · পণ্যের পপআপ · বিল (নমুনা s1/s1b: দুই ভাগ, বাঁয়ের পণ্যতালিকা নেই) ── --}}
         <div class="pos-main">
-            <div class="pos-scanrow">
+            {{-- ⓘ নমুনা-v2 s3: বদলে মাঝের কলাম সরাসরি "বদলের বিল" দিয়ে শুরু — খোঁজার সারি (ABV, সব মুছুন সহ) লুকানো;
+                 নতুন পণ্য তুলতে F2 চাপলে সারিটা ফিরে আসে আর পপআপ খোলে, তাই স্ক্যানারও কাজ করে --}}
+            <div class="pos-scanrow" x-show="scanRowShown" data-pos-scanrow>
             <label class="pos-search" :class="popOpen ? 'is-on' : ''">
                 <x-ui.icon name="scan" :size="22" />
                 <span class="sr-only">{{ __('sales::counter.scan_box') }}</span>
