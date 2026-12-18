@@ -44,7 +44,8 @@ final class APrincipalIsTheFactoryAndASupplierIsAServiceTest extends TestCase
 
         $this->assertSame(['Principal', 'প্রিন্সিপাল'], [$principal->name_en, $principal->name_bn], '⛔ VENDOR এখনো "Vendor" নামে।');
         $this->assertNotNull($general, '⛔ সাধারণ সরবরাহকারীর ধরন নেই।');
-        $this->assertSame(['Supplier', 'সরবরাহকারী', PartyType::SUPPLIER], [$general->name_en, $general->name_bn, $general->applies_to]);
+        // ⓘ মালিক ১৬ ডিসেম্বর: দোকানের ডিফল্ট সরবরাহকারীর নাম "সরাসরি সরবরাহকারী" (fe/party-menus)
+        $this->assertSame(['Direct Supplier', 'সরাসরি সরবরাহকারী', PartyType::SUPPLIER], [$general->name_en, $general->name_bn, $general->applies_to]);
 
         $factory = Supplier::query()->create(['code' => 'PRN-T1', 'name_en' => 'Factory One', 'party_type_id' => $principal->id, 'is_active' => true]);
         $shop = Supplier::query()->create(['code' => 'GEN-T1', 'name_en' => 'Packet Shop', 'party_type_id' => $general->id, 'is_active' => true]);
@@ -58,7 +59,9 @@ final class APrincipalIsTheFactoryAndASupplierIsAServiceTest extends TestCase
         $main = $mainPage->viewData('partyTypes')->pluck('code')->all();
         $this->assertSame([Supplier::VENDOR_CODE], $main, '⛔ নতুন সরবরাহকারীর ফর্মে প্রিন্সিপাল ছাড়া অন্য ধরন।');
         // ⓘ মালিক, ৬ অক্টোবর ২০২৬ (ছবিতে দাগ): মূল তালিকার মেনু, শিরোনাম আর নামের ঘর — "প্রিন্সিপাল"
-        $mainPage->assertSee('নতুন প্রিন্সিপাল')->assertSee('প্রিন্সিপালের নাম (ইংরেজি)')->assertSee('প্রিন্সিপাল তালিকা')
+        // ⓘ মালিক, ১৬ ডিসেম্বর ২০২৬ (66f20f634): মেনুর "প্রিন্সিপাল তালিকা" এখন ধরনের সারি "প্রিন্সিপাল" (supplier.index?kind=VENDOR) (fc20)
+        $mainPage->assertSee('নতুন প্রিন্সিপাল')->assertSee('প্রিন্সিপালের নাম (ইংরেজি)')
+            ->assertSee(e(route('supplier.index', ['kind' => Supplier::VENDOR_CODE])), false)
             ->assertDontSee('সরবরাহকারীর নাম (ইংরেজি)');
 
         $servicePage = $this->get(route('supplier.create', ['kind' => 'service']))->assertOk();

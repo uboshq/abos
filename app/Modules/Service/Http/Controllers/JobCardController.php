@@ -40,7 +40,7 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return [
             ...static::resourcePermissions(JobCard::class, 'job'),
-            new Middleware('can:view,job', only: ['slip', 'tag']),
+            new Middleware('can:view,job', only: ['slip', 'tag', 'report']),
             new Middleware('can:passcode,job', only: ['passcode']),
         ];
     }
@@ -126,8 +126,8 @@ class JobCardController extends Controller implements HasMiddleware
             'passcode' => session('service.passcode.'.$job->id),
             // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়
             'next' => $workflow->nextFor($job),
-            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()
-                ->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all(),
+            // ⭐ ফাঁক ১১ — হাতে কত কাজ, দক্ষতা মেলে কিনা ([[Technician::choicesFor()]])
+            'technicians' => \App\Modules\Service\Models\Technician::choicesFor($job),
             // ⭐ S4 — ব্র্যান্ডে পাঠানোর সময় পিস কোন গুদামে থাকবে
             'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
         ]);
@@ -154,6 +154,29 @@ class JobCardController extends Controller implements HasMiddleware
         );
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'.pdf"']);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৯ (১৮ ডিসেম্বর ২০২৬) — মেরামতের প্রতিবেদন, যন্ত্র হাতে দেওয়ার সময় (RepairDesk / Zoho FSM-এর "service report"):
+     *   কী পাওয়া গেল, কী করা হলো, কোন যন্ত্রাংশ বদলাল, পরীক্ষার ফল আর কে পরীক্ষা করলেন, মেরামতের ওয়ারেন্টি কবে পর্যন্ত — আর গ্রাহকের
+     *   "ঠিকঠাক বুঝে পেলাম" সই। ⓘ টাকার রসিদ কাউন্টারের বিল; এটা কাজের কাগজ। কাজ প্রস্তুত বা হাতে দেওয়া না হলে পাতা নেই (404)।
+     */
+    public function report(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
+    {
+        abort_unless(in_array($job->status, [JobCard::READY, JobCard::DELIVERED], true), 404);
+        $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80));
+
+        $pdf = $print->render(
+            template: 'service::print.report',
+            data: [
+                'title' => __('service::field.repair_report').' '.$job->document_no,
+                'job' => $job->load(['branch', 'lines', 'technician.user']),
+                'tester' => $job->qc_by === null ? null : \App\Models\User::query()->whereKey($job->qc_by)->value('name'),
+            ],
+            paper: $paper,
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-report.pdf"']);
     }
 
     /** ⓘ যন্ত্রের গায়ে লাগানোর ট্যাগ — লেবেল প্রিন্টারে এক স্টিকার: জব নম্বরের বারকোড আর অবস্থা দেখার QR */

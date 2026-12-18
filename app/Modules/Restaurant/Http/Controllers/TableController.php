@@ -6,7 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
-use App\Models\Branch;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\DiningTable;
 use App\Modules\Restaurant\Services\FloorBoard;
 use Illuminate\Http\RedirectResponse;
@@ -35,11 +35,12 @@ final class TableController implements HasMiddleware
 
     public function index(Request $request, FloorBoard $floor): View
     {
-        $branchId = (int) ($request->query('branch') ?: CompanyContext::branchId());
+        $asked = (int) $request->query('branch');
+        $branchId = $asked > 0 && RestaurantBranch::allowed($asked) ? $asked : (RestaurantBranch::current() ?? 0);
 
         return view('restaurant::tables.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'branches' => Branch::query()->where('company_id', CompanyContext::id())->orderBy('id')->get(),
+            'branches' => RestaurantBranch::reachable(),
             'branchId' => $branchId,
             'tables' => DiningTable::query()->where('branch_id', $branchId)->orderBy('area')->orderBy('sort')->orderBy('code')->get(),
             'states' => $floor->statesFor($branchId),
@@ -58,7 +59,7 @@ final class TableController implements HasMiddleware
 
     public function update(Request $request, int $table): RedirectResponse
     {
-        $row = DiningTable::query()->findOrFail($table);
+        $row = DiningTable::query()->inViewedBranch()->findOrFail($table);
         $data = $this->validated($request, $row);
         $row->update($data + ['is_active' => $request->boolean('is_active')]);
 
@@ -67,7 +68,7 @@ final class TableController implements HasMiddleware
 
     public function cleaned(int $table): RedirectResponse
     {
-        DiningTable::query()->findOrFail($table)->update(['needs_cleaning' => false]);
+        DiningTable::query()->inViewedBranch()->findOrFail($table)->update(['needs_cleaning' => false]);
 
         return back()->with('status', __('restaurant::tables.cleaned'));
     }
@@ -79,7 +80,12 @@ final class TableController implements HasMiddleware
         $branchId = $row?->branch_id ?? (int) $request->input('branch_id');
 
         $data = $request->validate([
-            'branch_id' => [$row ? 'nullable' : 'required', 'integer', Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'branch_id' => [$row ? 'nullable' : 'required', 'integer', Rule::exists('branches', 'id')->where('company_id', $companyId),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (filled($value) && ! RestaurantBranch::allowed((int) $value)) {
+                        $fail(__('restaurant::orders.no_branch'));
+                    }
+                }],
             'code' => ['required', 'string', 'max:20',
                 Rule::unique('rest_tables', 'code')->where('company_id', $companyId)->where('branch_id', $branchId)->ignore($row?->id)],
             'area' => ['nullable', 'string', 'max:40'],

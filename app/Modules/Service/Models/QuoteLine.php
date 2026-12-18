@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⓘ প্রস্তাবের এক সারি — যন্ত্রাংশ (মজুদের পণ্য) বা মজুরি। ⛔ মজুদ কাটে না (S4-এ Inventory দিয়ে)। */
 class QuoteLine extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 
@@ -24,15 +25,26 @@ class QuoteLine extends Model
 
     public const KINDS = [self::PART, self::LABOUR];
 
-    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no'];
+    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty'];
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4'];
+        return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4', 'used_qty' => 'decimal:4'];
     }
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /** ⭐ ফাঁক ১৪ — বিলে আর মজুদে যা যায়: সত্যিই লাগা সংখ্যা, না বলা থাকলে কোটেশনের */
+    public function billedQty(): string
+    {
+        return $this->used_qty === null ? (string) $this->qty : (string) $this->used_qty;
+    }
+
+    public function billedAmount(): string
+    {
+        return $this->used_qty === null ? (string) $this->amount : bcmul((string) $this->used_qty, (string) $this->unit_price, 4);
     }
 }

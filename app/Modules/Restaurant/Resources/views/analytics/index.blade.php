@@ -30,7 +30,7 @@
         <div class="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
             @foreach ($tiles as [$label, $value])
                 <div data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-                    <div class="text-xs text-(--color-text-muted)">{{ $label }}</div>
+                    <div class="text-xs text-(--color-ink-muted)">{{ $label }}</div>
                     <div class="mt-1 text-2xl font-semibold tabular-nums">{{ $value }}</div>
                 </div>
             @endforeach
@@ -41,7 +41,7 @@
                 <h2 class="mb-3 font-semibold">{{ __('restaurant::screen.an_top') }}</h2>
                 <ol class="space-y-2 text-sm">
                     @foreach ($top as $row)
-                        <li class="flex justify-between gap-3"><span>{{ $loop->iteration }}. {{ $row['name'] }}</span><span class="tabular-nums">{{ rtrim(rtrim(number_format($row['qty'], 2, '.', ''), '0'), '.') }}</span></li>
+                        <li class="flex justify-between gap-3"><span>{{ $loop->iteration }}. {{ $row['name'] }}</span><span class="tabular-nums">{{ \App\Core\Support\Money::quantity($row['qty'], 2) }}</span></li>
                     @endforeach
                 </ol>
             </section>

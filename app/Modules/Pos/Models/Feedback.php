@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Feedback extends Model
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
     use HasPublicId;
     use ListedInViewedBranch;

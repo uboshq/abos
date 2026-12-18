@@ -53,7 +53,7 @@ final class ProductNeedTool implements AssistantTool
         $f = app(ForecastEngine::class)->forecast('sales.product_qty', $user, $days, ['product_id' => $product->id]);
         $have = app(StockService::class)->availableQty($product);
         $buy = bcsub($f['total'], $have, 4);
-        $n = fn (string $v): string => number_format((float) $v, 0, '.', ',');
+        $n = fn (string $v): string => \App\Core\Support\Money::format($v, 0);
 
         return [
             'rows' => [

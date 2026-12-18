@@ -418,7 +418,7 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertFalse($before->viewData('tenderMethods')->contains('group', 'card'), 'প্রস্তুতিটাই ভুল — কার্ডের উপায় আগেই আছে।');
         $this->assertStringContainsString('title="'.e(__('sales::counter.tender_none')).'"', (string) $before->getContent(),
             '⛔ কার্ডের সারি নেই, তবু বোতাম চাপা যায়।');
-        $this->assertStringNotContainsString("chooseGroup('card')", (string) $before->getContent());
+        $this->assertStringNotContainsString("openTender('card')", (string) $before->getContent());
 
         $make = fn (string $code, string $en, string $bn, string $kind) => \App\Modules\MasterData\Models\PaymentMethod::query()->create(
             ['code' => $code, 'name_en' => $en, 'name_bn' => $bn, 'kind' => $kind, 'needs_reference' => true, 'is_active' => true]);
@@ -434,10 +434,18 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
 
         $html = (string) $page->getContent();
         foreach (['cash', 'card', 'mfs', 'credit'] as $g) {
-            $this->assertStringContainsString("chooseGroup('{$g}')", $html, "⛔ {$g} বোতাম চাপা যায় না।");
+            $this->assertStringContainsString("openTender('{$g}')", $html, "⛔ {$g} বোতাম চাপা যায় না।");
         }
         $this->assertStringContainsString(e(__('sales::counter.tender_mfs_sub')), $html, '⛔ MFS-এর নিচে "মোবাইল ব্যাংকিং" নেই।');
-        $this->assertMatchesRegularExpression('/aria-disabled="true"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*EMI/su', $html, '⛔ EMI চাপা যায় — হিসাব এখনো নেই।');
+        /*
+         * ⓘ EMI নিজের পপআপে, অন্য টাকার বোতামের মতো (মালিক, ১৯ ডিসেম্বর ২০২৬): প্ল্যান না থাকলেও বোতাম খোলে —
+         *   পপআপ কারণ বলে আর প্ল্যান যোগের পাতার লিংক দেয়; প্ল্যানের সারি আর পরিশোধের ঘরে নেই, পপআপে।
+         */
+        $this->assertMatchesRegularExpression('/data-pos-emi[^>]*@click="openTender\(\'emi\'\)"/su', $html, '⛔ EMI-র বোতাম পপআপ খোলে না।');
+        $this->assertDoesNotMatchRegularExpression('/data-pos-emi[^>]*:aria-disabled="hasEmi/su', $html, '⛔ প্ল্যান না থাকলে EMI-র বোতাম এখনো নেভানো।');
+        $this->assertStringContainsString(e(__('sales::counter.emi_none')), $html, '⛔ প্ল্যান না থাকলে কারণ বলা হয় না।');
+        $this->assertStringContainsString(e(route('pos.emi_plans')), $html, '⛔ প্ল্যান যোগের পাতার লিংক নেই।');
+        $this->assertSame(1, substr_count($html, 'data-pos-emi-plans'), '⛔ EMI-র প্ল্যানের সারি পপআপ ছাড়াও পরিশোধের ঘরে।');
     }
 
     /**

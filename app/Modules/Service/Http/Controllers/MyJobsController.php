@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Core\Engines\Attachment\AttachmentEngine;
+use App\Core\Engines\Drill\DrillResolver;
+use App\Core\Services\MenuBuilder;
+use App\Core\Services\NotificationService;
+use App\Core\Support\CompanyContext;
+use App\Http\Controllers\Controller;
+use App\Models\Attachment;
+use App\Models\User;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobEvent;
+use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Services\JobWorkflow;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+/**
+ * ⭐ সার্ভিস — টেকনিশিয়ানের হাতের পর্দা (১৯ ডিসেম্বর ২০২৬): ফোনে এক হাতে, ৩৬০px চওড়ায়
+ *   (Zoho FSM / RepairDesk-এর technician mobile view)। নিজের হাতের কাজ, ধাপ বদল, আগে/পরের ছবি, যন্ত্রাংশ চাওয়া।
+ *
+ * ⓘ নতুন নিয়ম নেই — ধাপ বদল সেই [[JobWorkflow::move()]]-এ (একই পাহারা), ছবি সেই সাধারণ কাগজের দরজায় ([[AttachmentEngine]])।
+ *   "প্রস্তুত" এখানে নেই: তাতে ফলাফল আর মেরামতের পরের পরীক্ষা লাগে — পুরো পাতায়।
+ */
+class MyJobsController extends Controller implements HasMiddleware
+{
+    public const WHEN = ['before', 'after'];
+
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:viewAny,'.JobCard::class, only: ['index']),
+            new Middleware('can:update,job', only: ['photo', 'askPart']),
+        ];
+    }
+
+    public function index(Request $request, JobWorkflow $workflow): View
+    {
+        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        $jobs = $tech === null ? collect() : JobCard::query()
+            ->where('technician_id', $tech->id)
+            ->whereIn('status', array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])))
+            ->orderByDesc('express')->orderBy('stage_since')->orderBy('id')
+            ->limit(50)->get();
+
+        return view('service::my.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'tech' => $tech,
+            'jobs' => $jobs,
+            'next' => $jobs->mapWithKeys(fn (JobCard $j) => [$j->id => array_values(array_diff($workflow->nextFor($j), [JobCard::READY]))])->all(),
+        ]);
+    }
+
+    /** ⓘ ছবির নামের আগে "before-"/"after-" — কাজের পাতার কাগজের তালিকায় কোনটা আগের, কোনটা পরের বোঝা যায় */
+    public function photo(Request $request, JobCard $job, AttachmentEngine $attachments, DrillResolver $drill): RedirectResponse
+    {
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'max:10240'],
+            'when' => ['required', 'in:'.implode(',', self::WHEN)],
+        ]);
+
+        $stored = $attachments->store(file: $request->file('photo'), module: (string) $drill->moduleFor(JobCard::drillSourceType()), entity: JobCard::drillSourceType(), entityId: (int) $job->id);
+        Attachment::query()->whereKey($stored->id)->update(['original_name' => mb_substr($data['when'].'-'.$stored->original_name, 0, 250)]);
+
+        return redirect()->route('service.my.index')->with('saved', __('service::message.photo_kept'));
+    }
+
+    /** ⓘ যন্ত্রাংশ চাওয়া — কাজের ইতিহাসে লেখা থাকে (ধাপ বদলায় না), আর কাজ ভাগ করেন যাঁরা তাঁদের কাছে খবর */
+    public function askPart(Request $request, JobCard $job, NotificationService $notify): RedirectResponse
+    {
+        $data = $request->validate([
+            'part' => ['required', 'string', 'max:120'],
+            'qty' => ['required', 'integer', 'between:1,99'],
+        ]);
+        $note = __('service::message.part_asked', ['part' => $data['part'], 'qty' => $data['qty']]);
+
+        JobEvent::query()->create([
+            'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status, 'note' => mb_substr($note, 0, 300),
+            'technician_id' => $job->technician_id, 'user_id' => $request->user()->id, 'happened_at' => Carbon::now(),
+            // ⭐ ফাঁক ১৮ — ডেস্কের চাহিদার পাতায় ওঠে, "দেওয়া হলো" পর্যন্ত
+            'part_ask' => mb_substr($data['part'], 0, 120), 'part_qty' => (int) $data['qty'],
+        ]);
+
+        $title = $job->document_no.' — '.$note;
+        User::query()->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
+            ->get()->filter(fn (User $u): bool => $u->id !== $request->user()->id && $u->can('service.job.assign'))
+            ->each(fn (User $u) => $notify->send($u, 'service.part_asked', $title, null, route('service.job.show', ['job' => $job->id]),
+                priority: 'normal', key: 'svc-part:'.$job->id.':'.md5($note).':'.Carbon::now()->format('YmdHi'), about: $job));
+
+        return redirect()->route('service.my.index')->with('saved', __('service::message.part_asked_saved'));
+    }
+}

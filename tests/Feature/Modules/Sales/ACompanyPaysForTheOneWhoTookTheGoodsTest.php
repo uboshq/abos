@@ -89,9 +89,8 @@ final class ACompanyPaysForTheOneWhoTookTheGoodsTest extends TestCase
     public function test_a_walk_in_buyer_cannot_be_the_company(): void
     {
         $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0);
-        if ($walkIn === 0) {
-            $this->markTestSkipped('ⓘ ডেমোর বীজে হাঁটা খদ্দের বসানো নেই।');
-        }
+        // ⓘ ডেমোর বীজ হাঁটা খদ্দের বসায় (DemoSeeder, sales.walkin_customer_id) — না থাকলে থামা, এড়িয়ে যাওয়া নয় (fc20)
+        $this->assertNotSame(0, $walkIn, '⛔ ডেমোর বীজে হাঁটা খদ্দের বসানো নেই — দাবিটা মাপার কিছু নেই।');
 
         $this->checkout($walkIn, '500', 'cb-2')->assertSessionHasErrors('company_bill');
         $this->assertSame(0, InvoiceBilledFor::query()->count());

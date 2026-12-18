@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class GuestProfile extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\ScopedToUserDealers;
     use BelongsToCompany;
     use IsAudited;
 

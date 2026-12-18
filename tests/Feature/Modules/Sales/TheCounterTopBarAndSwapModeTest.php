@@ -64,6 +64,8 @@ final class TheCounterTopBarAndSwapModeTest extends TestCase
         $till = app(CashTillService::class)->create(['name_en' => 'Counter T', 'name_bn' => 'কাউন্টার T', 'holder_id' => $this->owner->id]);
         app(ShiftService::class)->open($till, '0');
         $this->putMoneyIn(Account::query()->findOrFail(app(CashTillService::class)->ensurePrimaryTill()->account_id), '100000');
+        // ⓘ কেনার টাকা যায় খোলা শিফটের নিজের ড্রয়ার থেকে ([[PosService::tillAccount()]]) — হাতের টাকা শূন্যের নিচে নামে না, তাই ওটাতেও টাকা
+        $this->putMoneyIn(Account::query()->findOrFail($till->account_id), '100000');
 
         $this->phone = Product::query()->firstOrFail();
         $this->phone->forceFill(['track_serial' => true])->save();

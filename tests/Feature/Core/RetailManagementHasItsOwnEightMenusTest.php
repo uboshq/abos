@@ -27,21 +27,43 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** ⓘ ৮ ভাগ (মেনু), প্রতিটার প্রথম সারি — ভাগ একা হলে সারিটাই মেনু, নইলে চাপলে ভিতরের মেনু খোলে */
-    private const EIGHT = [
-        'dashboard' => 'pos.dashboard', 'pos' => 'sales.pos.index', 'buying' => 'pos.purchase',
-        'suppliers' => 'supplier.index', 'customers' => 'customer.index', 'products' => 'inventory.product.index',
-        'reports' => 'pos.reports', 'settings' => 'pos.settings',
+    /*
+     * ⓘ ১৬ ডিসেম্বর ২০২৬ রাত (be529ce11, লাইভে) — আন্তর্জাতিক রিটেইলের কর্মসূচি আর নিয়ন্ত্রণে রিটেইল ম্যানেজমেন্ট ৮ থেকে ১৫ ভাগে;
+     *    আর ১৫ ডিসেম্বরের নিয়মে (brand = শুধু চেহারা) ABOS/আদিও একই মেনু, একই ভাগ (CO-র সিদ্ধান্ত ক, fc20, ১৯ ডিসেম্বর ২০২৬)।
+     *    আগের ৮ ভাগ আর ABOS-এর ৫ সারির মেনু b21b205be-এর।
+     */
+    /** ⓘ ভাগ (মেনু), প্রতিটার প্রথম সারি — ভাগ একা হলে সারিটাই মেনু, নইলে চাপলে ভিতরের মেনু খোলে */
+    private const SECTIONS = [
+        'dashboard' => 'pos.dashboard',
+        'pos' => 'sales.pos.index',
+        'selling' => 'pos.receipts',
+        'buying' => 'purchase.bill.index',
+        'store_stock' => 'inventory.count.index',
+        'shift' => 'sales.shift.index',
+        'loyalty' => 'promotion.loyalty.index',
+        'pricing' => 'sales.price_change.create',
+        'omnichannel' => 'commerce.order.pickup',
+        'compliance' => 'pos.mushak_63',
+        'control' => 'pos.void_audit',
+        'staff' => 'pos.cashiers',
+        'devices' => 'pos.registers',
+        'reports' => 'pos.reports',
+        'settings' => 'pos.kinds',
     ];
 
-    /** ⓘ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে") */
+    /** ⓘ ভিতরের মেনু — একাধিক সারির ভাগ */
     private const INSIDE = [
-        'buying' => ['pos.purchase', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
-        // ⓘ ধরন ধরে তালিকা — মালিক, ১৬ ডিসেম্বর ২০২৬ (ডেমোতে সব ধরন চালু)
-        'suppliers' => ['supplier.index', 'supplier.index', 'supplier.service.index', 'supplier.service.index', 'supplier.service.index', 'supplier.service.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
-        'products' => ['inventory.product.index', 'inventory.label.index', 'inventory.warehouse.index', 'promotion.index', 'sales.price_change.create'],
-        // ⓘ পয়েন্ট খাতা — মালিক, ১৫ ডিসেম্বর ২০২৬
-        'customers' => ['customer.index', 'customer.index', 'customer.index', 'customer.index', 'customer.index', 'customer.index', 'customer.index', 'promotion.loyalty.index'],
+        'selling' => ['pos.receipts', 'sales.return.index', 'pos.held_bills', 'pos.layaway', 'pos.preorders', 'pos.gift_cards', 'pos.store_credit', 'customer.report.show', 'pos.installments', 'pos.e_receipts', 'sales.doctor.index', 'inventory.serial.index', 'pos.warranty'],
+        'store_stock' => ['inventory.count.index', 'inventory.transfer.index', 'pos.reorder'],
+        'shift' => ['sales.shift.index', 'pos.cash_in_out'],
+        'loyalty' => ['promotion.loyalty.index', 'promotion.index', 'promotion.coupon.index', 'pos.memberships', 'promotion.gift.index', 'pos.stamp_cards', 'pos.cashback', 'pos.referrals', 'pos.birthday_rewards', 'pos.bundles', 'pos.happy_hours', 'pos.special_discounts', 'pos.feedback'],
+        'pricing' => ['sales.price_change.create', 'inventory.label.index', 'pos.markdowns'],
+        'omnichannel' => ['commerce.order.pickup', 'commerce.order.delivery', 'commerce.order.index', 'commerce.aisle.create'],
+        'compliance' => ['pos.mushak_63', 'pos.efd_link', 'pos.tax_free'],
+        'control' => ['pos.void_audit', 'pos.manager_override', 'pos.cash_variance', 'pos.loss_prevention'],
+        'staff' => ['pos.cashiers', 'sales.commission.index', 'sales.target.index'],
+        'devices' => ['pos.registers', 'pos.settings', 'pos.display'],
+        'settings' => ['pos.kinds', 'pos.emi_plans', 'pos.settings'],
     ];
 
     private function posIn(string $edition): ModuleDefinition
@@ -69,18 +91,19 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
     public function test_managio_shows_the_eight_retail_menus_in_the_samples_order(): void
     {
         $module = $this->posIn('managio');
-        $this->assertSame(array_keys(self::EIGHT), $module->nav['panel_sections']);
-        $this->assertTrue($module->nav['lone_rows_plain']);
+        $this->assertSame(array_keys(self::SECTIONS), $module->nav['panel_sections']);
+        // ⓘ be529ce11 থেকে এক সারির ভাগও ভাঁজের মাথাসহ আঁকা হয় — `lone_rows_plain` আর বসে না (fc20)
+        $this->assertArrayNotHasKey('lone_rows_plain', $module->nav);
 
         $bySection = [];
         foreach ($module->menu as $rows) {
             foreach ($rows as $row) {
-                $this->assertArrayHasKey($row['section'] ?? '', self::EIGHT, "ভাগ ছাড়া সারি: {$row['route']}");
+                $this->assertArrayHasKey($row['section'] ?? '', self::SECTIONS, "ভাগ ছাড়া সারি: {$row['route']}");
                 $bySection[$row['section']][] = (string) $row['route'];
             }
         }
 
-        foreach (self::EIGHT as $section => $first) {
+        foreach (self::SECTIONS as $section => $first) {
             $expected = self::INSIDE[$section] ?? [$first];
             sort($expected);
             $got = $bySection[$section] ?? [];
@@ -92,8 +115,9 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
     public function test_abos_and_adi_keep_the_pos_menu_without_sections(): void
     {
-        $this->assertArrayNotHasKey('panel_sections', $this->posIn('abos')->nav);
-        $this->assertArrayNotHasKey('lone_rows_plain', $this->posIn('abos')->nav);
+        // ⓘ brand = শুধু চেহারা (১৫ ডিসেম্বর ২০২৬) — ABOS/আদিতেও রিটেইলের একই ভাগ (be529ce11, fc20)
+        $this->assertSame(array_keys(self::SECTIONS), $this->posIn('abos')->nav['panel_sections'] ?? null);
+        $this->assertSame($this->posIn('managio')->nav['panel_sections'], $this->posIn('abos')->nav['panel_sections']);
     }
 
     public function test_sections_without_a_brand_menu_stop_the_boot(): void
@@ -119,7 +143,68 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         // ⓘ সেটিং-এর পর্দা তৈরি (১২ ডিসেম্বর ২০২৬) — ABOS/আদির POS মেনুতেও "শীঘ্রই"-এর জায়গায় আসল পর্দা
         // ⓘ রিটেইল ক্রয় কাউন্টার (১২ ডিসেম্বর ২০২৬, নমুনার পর্দা ২) — কাউন্টার আর শিফটের মাঝে আসল পর্দা
         // ⭐ কাউন্টার আর শিফট এখন আসল পর্দা (মালিক, ১৩ ডিসেম্বর ২০২৬ রাত: "পজ কাউন্টারটা খুলতেছে না" — ওরা "শীঘ্রই"-তে যেত)
-        $this->assertSame(['sales.pos.index', 'pos.purchase', 'sales.shift.index', 'pos.soon', 'pos.settings'], $routes);
+        // ⓘ be529ce11 (১৬ ডিসেম্বর ২০২৬ রাত, লাইভে) — রিটেইলের পুরো মেনু, Managio-র সাথে এক (fc20)
+        $this->assertSame([
+            'pos.dashboard',
+            'sales.pos.index',
+            'pos.receipts',
+            'sales.return.index',
+            'pos.held_bills',
+            'pos.layaway',
+            'pos.preorders',
+            'pos.gift_cards',
+            'pos.store_credit',
+            'customer.report.show',
+            'pos.installments',
+            'pos.e_receipts',
+            'sales.doctor.index',
+            'inventory.serial.index',
+            'pos.warranty',
+            'purchase.bill.index',
+            'sales.shift.index',
+            'pos.cash_in_out',
+            'inventory.count.index',
+            'inventory.transfer.index',
+            'pos.reorder',
+            'promotion.loyalty.index',
+            'promotion.index',
+            'promotion.coupon.index',
+            'pos.memberships',
+            'promotion.gift.index',
+            'pos.stamp_cards',
+            'pos.cashback',
+            'pos.referrals',
+            'pos.birthday_rewards',
+            'pos.bundles',
+            'pos.happy_hours',
+            'pos.special_discounts',
+            'pos.feedback',
+            'sales.price_change.create',
+            'inventory.label.index',
+            'pos.markdowns',
+            'commerce.order.pickup',
+            'commerce.order.delivery',
+            'commerce.order.index',
+            'commerce.aisle.create',
+            'pos.mushak_63',
+            'pos.efd_link',
+            'pos.tax_free',
+            'pos.void_audit',
+            'pos.manager_override',
+            'pos.cash_variance',
+            'pos.loss_prevention',
+            'pos.cashiers',
+            'sales.commission.index',
+            'sales.target.index',
+            'pos.registers',
+            'pos.settings',
+            'pos.display',
+            'pos.reports',
+            'pos.kinds',
+            'pos.emi_plans',
+            'pos.settings',
+        ], $routes);
+        $this->assertSame($this->routes($this->posIn('managio')), $routes);
 
         // ⛔ প্রতিটা সারির নাম মেনুর দলে আছে — না থাকলে সারিটা দল ছাড়া নিচে আলগা পড়ে ("POS"/"শিফট", ১৩ ডিসেম্বর ২০২৬ রাত)
         $placed = (require resource_path('menu-look.php'))['modules']['pos'] ?? null;

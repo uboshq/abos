@@ -13,6 +13,7 @@
     };
 @endphp
 <x-auth.plain :title="__('service::field.track_title')" :lead="($company?->name() ?? '').' · '.$job->document_no">
+    <x-ui.errors />
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
@@ -33,6 +34,19 @@
         </ol>
     @endif
 
+    {{-- ⭐ সার্ভিসের ফাঁক ১২ — কবে কোন ধাপে গেল, আর কর্মী যে টীকা গ্রাহককে দেখাতে বেছেছেন। ⛔ কে করলেন বা ভেতরের টীকা নয় --}}
+    @if ($job->events->isNotEmpty())
+        <section data-track-history class="mt-4">
+            <h2 class="mb-1 text-sm font-semibold">{{ __('service::field.track_history') }}</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($job->events->reverse() as $event)
+                    <li>{{ $event->happened_at?->format('d/m/Y H:i') }} · {{ __('service::field.state_is.'.$event->to_state) }}
+                        @if ($event->for_customer && $event->note)<span class="block text-(--color-ink-muted)">{{ $event->note }}</span>@endif</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($job->status === JobCard::AWAITING_CONSENT)
         <section class="mt-4 rounded-(--radius-field) border border-(--color-border) p-3">
             <h2 class="font-semibold">{{ __('service::field.track_quote') }}</h2>
@@ -40,10 +54,10 @@
             <ul class="mt-2 text-sm">
                 @foreach ($job->lines as $l)
                     <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif</span>
-                        <span class="tabular-nums">{{ number_format((float) $l->amount, 2) }}</span></li>
+                        <span class="tabular-nums">{{ \App\Core\Support\Money::format((string) $l->amount) }}</span></li>
                 @endforeach
             </ul>
-            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ number_format((float) $job->quote_total, 2) }}</span></p>
+            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $job->quote_total) }}</span></p>
             <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" x-data="signaturePad" class="mt-3 grid grid-cols-2 gap-2">
                 @csrf
                 <div class="col-span-2">
@@ -54,7 +68,7 @@
                         aria-label="{{ __('service::field.signature') }}"
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="signature" x-ref="out">
-                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear()">{{ __('service::field.signature_clear') }}</button>
                     @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @error('signer_name')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                 </div>
@@ -65,7 +79,7 @@
     @endif
 
     @if ($job->status === JobCard::READY && bccomp((string) $billTotal, '0', 4) > 0)
-        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ number_format((float) $billTotal, 2) }}</b></p>
+        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $billTotal) }}</b></p>
     @endif
 
     @if ($job->status === JobCard::DELIVERED)

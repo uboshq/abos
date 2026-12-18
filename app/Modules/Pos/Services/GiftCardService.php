@@ -12,6 +12,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Pos\Models\GiftCard;
 use App\Modules\Pos\Models\GiftCardMove;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -236,9 +237,72 @@ final class GiftCardService
      * ⭐ কাউন্টারে কার্ডে কেনা — যাচাই কেবল পড়ে, বিলের খসড়া বসার আগে (কিছু লেখে না)।
      * ⛔ মেয়াদ শেষ, বন্ধ, ব্যালান্সের বেশি, বা স্টোর ক্রেডিট অন্য ক্রেতার — চলে না।
      */
-    public function assertCanRedeem(string $code, string $amount, ?Customer $customer): void
+    public function assertCanRedeem(string $code, string $amount, ?Customer $customer, ?string $pin = null): void
     {
-        $this->usable($this->find($code), $this->amountFor('gift_card.amount', $amount), $customer);
+        $card = $this->find($code);
+        $this->usable($card, $this->amountFor('gift_card.amount', $amount), $customer);
+
+        $said = $this->pinCheck($card, $pin);
+        if ($said !== self::PIN_OK) {
+            throw ValidationException::withMessages(['gift_card.pin' => __($said === self::PIN_LOCKED ? 'pos::gift.pin_locked' : 'pos::gift.pin_wrong')]);
+        }
+    }
+
+    public const PIN_OK = 'ok';
+
+    public const PIN_WRONG = 'wrong';
+
+    public const PIN_LOCKED = 'locked';
+
+    /** ⓘ কার্ডপ্রতি ভুলের সীমা — এতবার ভুলে তালা, এত সেকেন্ড */
+    public const PIN_TRIES = 5;
+
+    public const PIN_LOCK_SECONDS = 900;
+
+    /**
+     * ⭐ গোপন কোড মেলানো, কার্ডপ্রতি গোনা (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) — ৫ বার ভুলে ১৫ মিনিট তালা,
+     * কাউন্টারের খোঁজা আর বিল দুই পথেই একই গোনা; তালার সময় ঠিক কোডও চলে না। মিললে গোনা মোছে।
+     * ⓘ কোড ছাড়া পুরনো কার্ড — গোনার কিছু নেই।
+     */
+    public function pinCheck(GiftCard $card, ?string $pin): string
+    {
+        if ((string) ($card->getAttribute('pin_hash') ?? '') === '') {
+            return self::PIN_OK;
+        }
+
+        $key = 'pos.gift_pin.'.$card->id;
+        if (RateLimiter::tooManyAttempts($key, self::PIN_TRIES)) {
+            return self::PIN_LOCKED;
+        }
+
+        if ($this->pinMatches($card, $pin)) {
+            RateLimiter::clear($key);
+
+            return self::PIN_OK;
+        }
+
+        RateLimiter::hit($key, self::PIN_LOCK_SECONDS);
+
+        return RateLimiter::tooManyAttempts($key, self::PIN_TRIES) ? self::PIN_LOCKED : self::PIN_WRONG;
+    }
+
+    /**
+     * ⭐ নতুন কার্ডের গোপন কোড (মালিক, ১৯ ডিসেম্বর ২০২৬) — ছয় অঙ্ক, কেবল হ্যাশ রাখা; আসল কোডটা একবারই ফেরে, ক্রেতাকে দিতে।
+     */
+    public function issuePin(GiftCard $card): string
+    {
+        $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $card->forceFill(['pin_hash' => \Illuminate\Support\Facades\Hash::make($pin)])->save();
+
+        return $pin;
+    }
+
+    /** ⓘ গোপন কোড ছাড়া পুরনো কার্ড — কেবল নম্বরেই চলে */
+    public function pinMatches(GiftCard $card, ?string $pin): bool
+    {
+        $hash = (string) ($card->getAttribute('pin_hash') ?? '');
+
+        return $hash === '' || \Illuminate\Support\Facades\Hash::check(trim((string) $pin), $hash);
     }
 
     /**

@@ -13,11 +13,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class InvoiceRx extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     protected $table = 'sal_invoice_rx';
 
-    protected $fillable = ['company_id', 'invoice_id', 'doctor', 'patient', 'has_photo'];
+    protected $fillable = ['company_id', 'invoice_id', 'doctor_id', 'doctor', 'patient', 'has_photo'];
 
     protected function casts(): array
     {
@@ -27,5 +29,16 @@ class InvoiceRx extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(SalesInvoice::class, 'invoice_id');
+    }
+
+    /**
+     * তালিকার ডাক্তার — বাছা হলে। ⛔ `$rx->doctor` (property) লেখা নামের ঘরটাই দেয়;
+     * সারিটা চাইলে `$rx->doctor()->first()` বা `$rx->getRelation('doctor')` (with('doctor')-এর পরে)।
+     *
+     * @return BelongsTo<Doctor, $this>
+     */
+    public function doctor(): BelongsTo
+    {
+        return $this->belongsTo(Doctor::class, 'doctor_id');
     }
 }

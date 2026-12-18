@@ -50,10 +50,18 @@
                         @else
                             <x-ui.badge tone="pending">{{ __('service::field.out_of_warranty') }}</x-ui.badge>
                         @endif
-                        <span class="text-(--color-text-muted)">{{ __('service::field.voids_hint') }}</span>
+                        <span class="text-(--color-ink-muted)">{{ __('service::field.voids_hint') }}</span>
                     </p>
                 @else
                     <p><x-ui.badge tone="draft">{{ __('service::field.not_own_sale') }}</x-ui.badge></p>
+                @endif
+                {{-- ⭐ ফাঁক ৭ — আমাদের আগের মেরামতের ওয়ারেন্টিতে ফেরত --}}
+                @if (($v['rework_of'] ?? null) !== null)
+                    <p data-rework>
+                        <x-ui.badge :tone="$v['rework_void'] ? 'pending' : 'success'">{{ __('service::field.rework_of') }}</x-ui.badge>
+                        {{ $v['rework_of']->document_no }} · {{ __('service::field.repair_warranty_to') }} {{ $v['rework_of']->repair_warranty_to?->format('d/m/Y') }}
+                        @if ($v['rework_void']) · <span class="text-(--color-ink-muted)">{{ __('service::field.rework_void') }}</span> @endif
+                    </p>
                 @endif
             </div>
         @endif
@@ -115,7 +123,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <p class="mt-1 text-xs text-(--color-text-muted)">{{ __('service::field.voids_hint') }}</p>
+                    <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.voids_hint') }}</p>
                 </fieldset>
             </div>
             <label for="condition_note" class="mt-3 block text-sm font-medium">{{ __('service::field.condition_note') }}</label>
@@ -163,7 +171,7 @@
         {{-- ৭ · শর্তাবলি --}}
         <section data-boxed class="{{ $box }}">
             <h2 class="mb-2 font-semibold">{{ __('service::field.terms') }}</h2>
-            <p class="whitespace-pre-line text-sm text-(--color-text-muted)">{{ $terms }}</p>
+            <p class="whitespace-pre-line text-sm text-(--color-ink-muted)">{{ $terms }}</p>
             <label class="mt-2 flex min-h-(--spacing-touch) items-center gap-2 text-sm font-medium">
                 <input type="checkbox" name="terms_accepted" value="1" required @checked(old('terms_accepted'))
                        class="size-4 rounded-(--radius-field) border-(--color-border)">

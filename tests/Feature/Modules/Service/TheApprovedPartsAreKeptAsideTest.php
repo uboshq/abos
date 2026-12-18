@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Service;
 
 use App\Core\Services\SettingsService;
-use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -19,7 +17,6 @@ use App\Modules\Service\Services\JobParts;
 use App\Modules\Service\Services\JobWorkflow;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -49,10 +46,6 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $settings->set('service.sms.stages', '');
         $settings->set('service.quote_signature', false);
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
-        });
 
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
         $this->product = Product::query()->where('track_batch', false)->where('is_service', false)->where('is_active', true)->orderBy('id')->firstOrFail();
@@ -93,7 +86,8 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $job = app(JobWorkflow::class)->consent($this->quoted('1'), true, 'phone', null);
         $this->assertNotSame([], $this->held($job));
 
-        app(JobWorkflow::class)->move($job, JobCard::CANCELLED, 'customer left');
+        // ⓘ মেরামত চলার পরে বাতিলের পথ নেই (JobWorkflow::NEXT) — সারাই ছাড়াই প্রস্তুত হলে মাল ছাড়ে (ম্যাক ts19)
+        app(JobWorkflow::class)->move($job, JobCard::READY, 'customer left', JobCard::UNREPAIRABLE);
 
         $this->assertSame([], $this->held($job), '⛔ বাতিলের পরেও মাল ধরা রয়ে গেল।');
     }

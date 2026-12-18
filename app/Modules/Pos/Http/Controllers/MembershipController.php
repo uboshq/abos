@@ -104,7 +104,7 @@ final class MembershipController implements HasMiddleware
         ]);
 
         $key = trim((string) $data['customer']);
-        $customer = Customer::query()->where(fn ($w) => $w->where('code', $key)->orWhere('phone', $key))->first();
+        $customer = Customer::query()->inViewedBranch()->where(fn ($w) => $w->where('code', $key)->orWhere('phone', $key))->first();
         if ($customer === null) {
             throw ValidationException::withMessages(['customer' => __('validation.exists', ['attribute' => __('promotion::tiers.change_customer')])]);
         }

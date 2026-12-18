@@ -25,4 +25,28 @@
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.table :empty="__('service::message.no_parts')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
+
+    {{-- ⭐ ফাঁক ১৮ — টেকনিশিয়ানের চাওয়া (ফোনের পর্দা থেকে), "দেওয়া হলো" পর্যন্ত --}}
+    <section data-part-asks class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.part_asks') }} ({{ $asks->count() }})</h2>
+        @if ($asks->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_part_asks') }}</p>
+        @else
+            <ul class="ui-list text-sm">
+                @foreach ($asks as $ask)
+                    <li data-part-ask="{{ $ask->id }}" class="flex flex-wrap items-center gap-2">
+                        <span class="grow"><b>{{ $ask->part_ask }}</b> × {{ $ask->part_qty }}
+                            · <a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $ask->job_card_id]) }}">{{ $ask->job?->document_no }}</a>
+                            · {{ $ask->user?->name ?? '—' }} · {{ $ask->happened_at?->format('d/m H:i') }}</span>
+                        @can('service.job.assign')
+                            <form method="POST" action="{{ route('service.parts.ask.done', ['event' => $ask->id]) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.part_given') }}</x-ui.button>
+                            </form>
+                        @endcan
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 </x-layouts.app>

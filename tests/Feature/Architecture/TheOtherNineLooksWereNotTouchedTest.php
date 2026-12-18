@@ -260,10 +260,12 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $this->assertFalse(Ui::wearsAbosShell('apps'), '⛔ অন্য রূপও ABOS-এর খোলস পরছে।');
         $this->assertFalse(Ui::changesArrangement('blue'), '⛔ নীল প্যানেল চেহারার পাতায় Rose-এর দলে নয়।');
         $this->assertTrue(Ui::changesArrangement('rose'), '⛔ নতুন "ABOS" রেল তুলে মডিউল-তালিকা বসায় — সাজই বদলায়।');
-        $this->assertSame(['#2563eb', 'blue'], [$blue['swatch'], $blue['accent']]);
-        $this->assertSame('#2160d8', $light['--color-topbar'], '⛔ উপরের বার মালিকের নীল নয়।');
-        $this->assertSame('#2160d8', $light['--color-sidebar'], '⛔ রেল মালিকের নীল নয়।');
-        $this->assertSame('#eef3fc', $light['--color-surface-app'], '⛔ কাজের জায়গা মালিকের হালকা নীল নয়।');
+        // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬ (3bbe65957): বাছা রংই পুরো ফ্রেম রাঙায় — বার আর রেল অ্যাকসেন্টের রং পরে;
+        //    প্রথম রং "Univer teal" #02b8cb, ডিফল্ট। আগে এখানে মালিকের ১৮ নভেম্বরের নীল #2160d8 বাঁধা ছিল।
+        $this->assertSame(['#02b8cb', 'univer'], [$blue['swatch'], $blue['accent']]);
+        $this->assertSame('rgb(var(--accent-chrome))', $light['--color-topbar'], '⛔ উপরের বার বাছা রঙের পিছু নেয় না।');
+        $this->assertSame('rgb(var(--accent-chrome))', $light['--color-sidebar'], '⛔ রেল বাছা রঙের পিছু নেয় না।');
+        $this->assertSame('#eef8f7', $light['--color-surface-app'], '⛔ কাজের জায়গা Univer teal-এর হালকা রং নয়।');
         $this->assertSame('22px', $light['--radius-card'], '⛔ কার্ডের কোণ স্পষ্ট গোল নয়।');
         // ⓘ বাইরের নীল ফ্রেম মালিক নিজেই তুলে দিয়েছেন (২৩ নভেম্বর ২০২৬) — [[TheBlueLookHasNoOuterFrameTest]]
         $this->assertStringNotContainsString('--blue-frame', (string) file_get_contents(resource_path('css/blue-look.css')),
@@ -288,8 +290,9 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ১৪ ডিসেম্বরের তালিকা নয়।');
         $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
         // ⓘ দেখানো নাম "ABOS স্মার্ট" / "ABOS Smart" (মালিক, ২০ নভেম্বর ২০২৬) — চাবি `rose` আগের মতো
-        $this->assertSame('ABOS স্মার্ট', __('core.ui.rose', [], 'bn'));
-        $this->assertSame('ABOS Smart', __('core.ui.rose', [], 'en'));
+        // ⓘ ১৪ ডিসেম্বর ২০২৬ (55666274d): রূপের নাম ABOS → UBOS
+        $this->assertSame('UBOS স্মার্ট', __('core.ui.rose', [], 'bn'));
+        $this->assertSame('UBOS Smart', __('core.ui.rose', [], 'en'));
 
         // ── স্বাধীন: নিজের ফাইল, নিজের পরিবার ──
         $this->assertSame('rose', Ui::family('rose'), '⛔ "ABOS" অন্য রূপের গড়নে দাঁড়িয়েছে।');
@@ -311,9 +314,13 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $this->assertStringNotContainsString('chrome.blue', $chrome);
 
         // ── ABOS Blue-র রং, মেনু সমতল ফ্রেমের নীলে ──
-        foreach (['--color-topbar', '--color-surface-app', '--color-surface-card', '--color-ink', '--color-ink-muted', '--color-border', '--color-link', '--radius-card'] as $token) {
+        foreach (['--color-surface-card', '--color-ink', '--color-ink-muted', '--color-border', '--radius-card'] as $token) {
             $this->assertSame($blueLight[$token], $light[$token], "⛔ \"ABOS\"-এর {$token} ABOS Blue-র রং নয়।");
         }
+        // ⓘ ১৬ ডিসেম্বর ২০২৬ (3bbe65957) মালিক কেবল Blue-র ফ্রেম বাছা রঙে দিলেন; "ABOS" (rose) নিজের লেখা নীলেই থাকে —
+        //   আগে এই তিনটা Blue-র সমান ছিল, এখন Blue-র আগের মানের সমান
+        $this->assertSame(['#2160d8', '#eef3fc', '#2563eb'], [$light['--color-topbar'], $light['--color-surface-app'], $light['--color-link']],
+            '⛔ "ABOS"-এর বার, কাজের জায়গা বা লিংকের নীল বদলেছে।');
         $this->assertSame('#2160d8', $light['--color-sidebar-panel'], '⛔ মেনু ফ্রেমের হুবহু নীল নয় (সমতল)।');
         $this->assertSame('#2160d8', $light['--color-sidebar']);
         $this->assertSame(['#ffffff', '#2160d8'], [$light['--rail-item-on-bg'], $light['--rail-item-on-ink']], '⛔ বাছা সারি সাদা বড়িতে নীল লেখা নয়।');

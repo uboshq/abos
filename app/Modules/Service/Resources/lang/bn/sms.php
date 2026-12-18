@@ -13,4 +13,7 @@ return [
     'stage' => ':company: জব :no — আপনার :device এখন: :stage। :link',
     'booking_received' => ':company: ধন্যবাদ :name, আপনার মেরামতের অনুরোধ পেয়েছি। শিগগির ফোন করব।',
     'booking_declined' => ':company: দুঃখিত :name, আপনার অনুরোধ নিতে পারছি না: :reason',
+    'batch_received' => ':company: আপনার :count টা যন্ত্র জমা হলো — জব :first থেকে :last। প্রতিটার খবর আলাদা আসবে।',
+    'warranty_ending' => ':company: জব :no — আপনার :device-এর মেরামতের ওয়ারেন্টি :date-এ শেষ। সমস্যা থাকলে এর আগে আনুন, বিনা খরচে দেখা হবে। :link',
+    'quote_waiting' => ':company: জব :no — আপনার :device-এর মেরামতের খরচ ৳:total, আপনার উত্তরের অপেক্ষায় আছি। হ্যাঁ বা না জানাতে: :link',
 ];

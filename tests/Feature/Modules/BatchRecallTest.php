@@ -147,9 +147,8 @@ class BatchRecallTest extends TestCase
     {
         $other = Customer::query()->where('id', '!=', $this->customer->id)->first();
 
-        if ($other === null) {
-            $this->markTestSkipped('ডেমোতে দ্বিতীয় গ্রাহক নেই।');
-        }
+        // ⓘ ডেমোর বীজে অনেক গ্রাহক — না থাকলে থামা, এড়িয়ে যাওয়া নয় (fc20)
+        $this->assertNotNull($other, '⛔ ডেমোতে দ্বিতীয় গ্রাহক নেই।');
 
         $this->sell('4');
         $this->sell('6', $other);

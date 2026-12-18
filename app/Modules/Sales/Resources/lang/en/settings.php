@@ -200,4 +200,5 @@ return [
         'loose' => 'Medicine: strip/loose sale',
         'refill' => 'Medicine: refill reminder SMS',
     ],
+    'points_otp' => 'Points redemption needs a code on the customer\'s mobile',
 ];

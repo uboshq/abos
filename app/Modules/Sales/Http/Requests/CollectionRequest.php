@@ -113,7 +113,7 @@ class CollectionRequest extends FormRequest
         return array_values(array_filter(
             $this->validated()['lines'] ?? [],
             fn (array $line) => filled($line['sales_invoice_id'] ?? null)
-                && (float) ($line['amount'] ?? 0) > 0,
+                && bccomp(\App\Core\Support\PlainNumber::from($line['amount'] ?? 0) ?? '0', '0', 6) === 1,
         ));
     }
 }

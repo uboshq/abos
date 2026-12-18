@@ -112,7 +112,7 @@ final class ServiceReachesTheCustomerTest extends TestCase
             $this->assertArrayHasKey('scheduled_at', $e->errors());
         }
 
-        $field->arrive($visit, 23.78, 90.4);
+        $field->arrive($visit, '23.78', '90.4');
         try {
             $field->finish($visit, 'Fixed the fan', 'Mr Rahim', 'data:image/svg+xml;base64,PHN2Zz4=');
             $this->fail('সই ছাড়া কাজ শেষ হলো।');

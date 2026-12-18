@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class TierChange extends Model implements ShowsItselfForSigning
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

@@ -69,7 +69,7 @@ class HygieneController extends Controller implements HasMiddleware
             if (! isset($data['reading']) || $data['reading'] === '') {
                 throw ValidationException::withMessages(['reading' => __('restaurant::validation.reading_needed')]);
             }
-            $passed = HygieneCheck::passes($data['area'], (float) $data['reading']);
+            $passed = HygieneCheck::passes($data['area'], (string) $data['reading']);
         } else {
             $data['reading'] = null;
             $passed = $request->boolean('passed');

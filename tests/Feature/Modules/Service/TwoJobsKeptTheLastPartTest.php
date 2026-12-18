@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Service;
 
 use App\Core\Services\SettingsService;
-use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -22,7 +20,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -63,10 +60,6 @@ final class TwoJobsKeptTheLastPartTest extends TestCase
         $settings->set('service.quote_signature', false);
         $settings->set('service.parts.reserve', true);
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
-        });
 
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
         $this->product = Product::query()->where('track_batch', false)->where('is_service', false)->where('is_active', true)->orderBy('id')->firstOrFail();

@@ -228,7 +228,7 @@ final class PromotionSalesOffers implements SalesOffers
         }
 
         // ⓘ সদস্যপদের স্তর — কাউন্টারের "সদস্য:" ঘর ([[MemberTiers]])
-        return ['points' => $points, 'worth' => $ledger->worthOf($points), 'tier' => app(MemberTiers::class)->nameOf($customerId)];
+        return ['points' => $points, 'worth' => $ledger->worthOf($points), 'tier' => app(MemberTiers::class)->nameOf($customerId), 'tier_days' => app(MemberTiers::class)->daysLeftOf($customerId)];
     }
 
     public function pointsWorth(string $points): string
@@ -347,5 +347,27 @@ final class PromotionSalesOffers implements SalesOffers
                 'summary' => $offer->summary !== null && $offer->summary !== '' ? (string) $offer->summary : null,
                 'ends_on' => $offer->ends_on?->toDateString() ?? '',
             ])->values()->all();
+    }
+
+    public function pointsOfMany(array $customerIds): array
+    {
+        if ($customerIds === []) {
+            return [];
+        }
+
+        return \App\Modules\Promotion\Models\LoyaltyEntry::query()->whereIn('customer_id', $customerIds)
+            ->groupBy('customer_id')->selectRaw('customer_id, COALESCE(SUM(points), 0) as pts')->pluck('pts', 'customer_id')
+            ->map(fn ($pts) => (string) $pts)->all();
+    }
+
+    public function fittedItems(array $promotionIds): array
+    {
+        if ($promotionIds === []) {
+            return [];
+        }
+
+        return \App\Modules\Promotion\Models\ComboItem::query()->whereIn('promotion_id', $promotionIds)->where('fitted', true)
+            ->get(['promotion_id', 'product_id'])->groupBy('promotion_id')
+            ->map(fn ($items) => $items->pluck('product_id')->map(fn ($id) => (int) $id)->values()->all())->all();
     }
 }

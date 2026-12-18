@@ -17,12 +17,15 @@
         $row(__('service::field.sold_on'), $job->sold_on?->format('d/m/Y')),
         $row(__('service::field.warranty'), $job->warranty_kind ? __('service::field.warranty_kind_is.'.$job->warranty_kind) : null),
         $row(__('service::field.warranty_to'), $job->warranty_to?->format('d/m/Y')),
+        // ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত
+        ...($job->rework_of_id !== null ? [$row(__('service::field.rework_of'), $job->reworkOf?->document_no)] : []),
     ];
     $checks = collect($job->pre_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ');
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::doc.job') }} {{ $job->document_no }}</x-slot:title>
+    <x-ui.errors />
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
@@ -36,6 +39,9 @@
             <x-ui.print-menu :documents="[
                 ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],
                 ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
+                // ⭐ ফাঁক ৯ — হাতে দেওয়ার সময় মেরামতের প্রতিবেদন
+                ...(in_array($job->status, [\App\Modules\Service\Models\JobCard::READY, \App\Modules\Service\Models\JobCard::DELIVERED], true)
+                    ? [['label' => __('service::field.print_report'), 'url' => route('service.job.report', ['job' => $job->id])]] : []),
             ]" />
         </x-slot:actions>
     </x-ui.page-header>
@@ -48,7 +54,7 @@
         @elseif ($job->warranty_void)
             <x-ui.badge tone="danger">{{ __('service::field.warranty_void') }}</x-ui.badge>
         @endif
-        <span class="text-(--color-text-muted)">
+        <span class="text-(--color-ink-muted)">
             {{ __('service::field.received_at') }}: {{ $job->received_at?->format('d/m/Y H:i') }}
             · {{ __('service::field.received_by') }}: {{ $job->receiver?->name ?? '—' }}
             @if ($job->branch) · {{ $job->branch->name() }} @endif
@@ -61,7 +67,7 @@
             <h2 class="mb-2 font-semibold">{{ __('service::field.device') }}</h2>
             <dl class="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
                 @foreach ($device as $r)
-                    <dt class="text-(--color-text-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
                 @endforeach
             </dl>
         </section>
@@ -70,9 +76,9 @@
             <h2 class="mb-2 font-semibold">{{ __('service::field.warranty') }}</h2>
             <dl class="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
                 @foreach ($warranty as $r)
-                    <dt class="text-(--color-text-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
                 @endforeach
-                <dt class="text-(--color-text-muted)">{{ __('service::field.estimate_amount') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.estimate_amount') }}</dt>
                 <dd>{{ $job->estimate_amount !== null ? \App\Core\Support\Money::format((string) $job->estimate_amount) : '—' }}</dd>
             </dl>
         </section>
@@ -82,21 +88,29 @@
             <p class="whitespace-pre-line text-sm">{{ $job->problem }}</p>
 
             <dl class="mt-3 grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
-                <dt class="text-(--color-text-muted)">{{ __('service::field.accessories') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.accessories') }}</dt>
                 <dd>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.conditions') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.conditions') }}</dt>
                 <dd>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.condition_note') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.condition_note') }}</dt>
                 <dd class="whitespace-pre-line">{{ $job->condition_note ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.pre_checks') }}</dt>
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.pre_checks') }}</dt>
                 <dd>{{ $checks ?: '—' }}</dd>
-                <dt class="text-(--color-text-muted)">{{ __('service::field.passcode') }}</dt>
+                @if ($job->qc_at)
+                    {{-- ⭐ মেরামতের পরের পরীক্ষা (ফাঁক ৪) --}}
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.qc_checks') }}</dt>
+                    <dd data-qc-done>
+                        {{ collect($job->qc_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ') }}
+                        <span class="block text-xs text-(--color-ink-muted)">{{ __('service::field.qc_done_by', ['name' => \App\Models\User::query()->whereKey($job->qc_by)->value('name') ?? '—', 'at' => $job->qc_at->format('d/m/Y H:i')]) }}</span>
+                    </dd>
+                @endif
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.passcode') }}</dt>
                 <dd>
                     @if (! $job->hasPasscode())
                         {{ __('service::field.passcode_none') }}
                     @elseif ($passcode !== null)
                         <span class="font-mono">{{ $passcode }}</span>
-                        <span class="block text-xs text-(--color-text-muted)">{{ __('service::message.passcode_shown') }}</span>
+                        <span class="block text-xs text-(--color-ink-muted)">{{ __('service::message.passcode_shown') }}</span>
                     @else
                         {{ __('service::field.passcode_set') }} ({{ __('service::field.passcode_kind_is.'.($job->passcode_kind ?? 'pin')) }})
                         @can('passcode', $job)
@@ -114,5 +128,31 @@
     @include('service::job.partials.workflow')
     @include('service::job.partials.rma')
     @include('service::job.partials.logistics')
+    @include('service::job.partials.used')
     @include('service::job.partials.billing')
+
+    {{-- ⭐ সার্ভিসের ফাঁক ৬ (১৮ ডিসেম্বর ২০২৬) — জমার সময়ের যন্ত্রের ছবি, দাগ-ফাটলের প্রমাণ, মেরামতের পরের ছবি, ব্র্যান্ডের কাগজ
+         (RepairDesk / Zoho FSM-এর "job photos")। ⓘ সাধারণ কাগজের দরজা দিয়েই — বাইট দেখে ধরন, শাখার দেয়াল, কে সরাতে পারেন --}}
+    {{-- ⭐ সার্ভিসের ফাঁক ৮ — এই যন্ত্র আগে কবে এসেছিল ([[JobCard::earlierJobs()]]) --}}
+    @php($earlier = $job->earlierJobs())
+    @if ($earlier->isNotEmpty())
+        <section data-device-history class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.device_history') }} ({{ $earlier->count() }})</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($earlier as $old)
+                    <li data-earlier-job="{{ $old->id }}">
+                        <a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $old->id]) }}">{{ $old->document_no }}</a>
+                        · {{ $old->received_at?->format('d/m/Y') }}
+                        · {{ __('service::field.state_is.'.$old->status) }}@if ($old->outcome) · {{ __('service::field.outcome_is.'.$old->outcome) }}@endif
+                        @if ($old->technician) · {{ $old->technician->name() }}@endif
+                        @if ($old->problem)<span class="block text-(--color-ink-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    <div data-job-photos>
+        <x-ui.attachments :document="$job" />
+    </div>
 </x-layouts.app>

@@ -37,7 +37,7 @@ final class CounterBatchController extends Controller
 
         $empty = ['list' => [], 'expired' => '0'];
 
-        if (! $features->on('batch_guard', ViewedBranch::one())) {
+        if (! $features->on('batch_guard', ViewedBranch::one() ?? CompanyContext::branchId())) {
             return response()->json($empty);
         }
 
@@ -63,19 +63,19 @@ final class CounterBatchController extends Controller
         $batches = Batch::query()->whereIn('id', $rows->keys())->get();
 
         $list = $batches->filter(fn (Batch $b): bool => ! $b->hasExpired() && bccomp((string) $rows[$b->id]->qty, '0', 4) > 0)
-            ->sortBy(fn (Batch $b): string => ($b->expiry_date === null ? '1' : '0').($b->expiry_date?->format('Ymd') ?? '').str_pad((string) $b->id, 10, '0', STR_PAD_LEFT))
+            ->sortBy(fn (Batch $b): string => ($b->expiry_date === null ? '1' : '0').($b->expiry_date?->format('Ymd') ?? '').str_pad((string) $b->id, 10, '0', STR_PAD_LEFT), SORT_STRING)
             ->values()
             ->map(fn (Batch $b): array => [
                 'id' => (int) $b->id,
                 'no' => (string) $b->batch_no,
                 'expiry' => $b->expiry_date?->format('m/Y') ?? '',
                 'days' => $b->daysLeft(),
-                'qty' => (string) (0 + (float) $rows[$b->id]->qty),
+                'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $rows[$b->id]->qty, 3)),
             ])->all();
 
         $expired = $batches->filter(fn (Batch $b): bool => $b->hasExpired())
             ->reduce(fn (string $sum, Batch $b): string => bccomp((string) $rows[$b->id]->floor, '0', 4) > 0 ? bcadd($sum, (string) $rows[$b->id]->floor, 4) : $sum, '0');
 
-        return response()->json(['list' => $list, 'expired' => (string) (0 + (float) $expired)]);
+        return response()->json(['list' => $list, 'expired' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $expired, 3))]);
     }
 }

@@ -73,9 +73,13 @@ final class JobCardService
                 'color' => $data['color'] ?? null,
                 'serial_number_id' => $verdict['piece']?->id,
                 'sold_on' => $verdict['sold_on'],
-                'warranty_kind' => $verdict['warranty_kind'],
-                'warranty_to' => $verdict['warranty_to'],
-                'under_warranty' => $verdict['under_warranty'],
+                // ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত: আগের কাজের সাথে বাঁধা, দোকানের ওয়ারেন্টি সেই কাজের দিন পর্যন্ত
+                'rework_of_id' => $kind === JobCard::OWN_REPAIR ? $verdict['rework_of']?->id : null,
+                'warranty_kind' => $kind === JobCard::OWN_REPAIR && ! $verdict['under_warranty'] && $verdict['rework_of'] !== null
+                    ? JobCard::SHOP_WARRANTY : $verdict['warranty_kind'],
+                'warranty_to' => $kind === JobCard::OWN_REPAIR && ! $verdict['under_warranty'] && $verdict['rework_of'] !== null
+                    ? $verdict['rework_of']->repair_warranty_to : $verdict['warranty_to'],
+                'under_warranty' => $verdict['under_warranty'] || ($kind === JobCard::OWN_REPAIR && $verdict['rework_of'] !== null),
                 'warranty_void' => $verdict['void'],
                 'accessories' => array_values($data['accessories'] ?? []),
                 'conditions' => array_values($data['conditions'] ?? []),
@@ -116,6 +120,10 @@ final class JobCardService
      */
     private function tellTheCustomer(JobCard $job): void
     {
+        // ⭐ ফাঁক ১৫ — দলে জমা: যন্ত্র-প্রতি SMS নয়, দলের একটাই ([[tellTheBatch()]])
+        if ($job->source === JobCard::FROM_BATCH) {
+            return;
+        }
         $phone = PartyMessages::phone($job->customer_phone);
         if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
             return;
@@ -127,6 +135,20 @@ final class JobCardService
             'device' => $job->deviceName(),
             'date' => $job->promised_on?->format('d/m/Y') ?? '—',
             'link' => $job->trackUrl(),
+        ]), SmsOutbox::PARTY);
+    }
+
+    /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */
+    public function tellTheBatch(string $customerPhone, int $count, string $firstNo, string $lastNo): void
+    {
+        $phone = PartyMessages::phone($customerPhone);
+        if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
+            return;
+        }
+
+        $this->sms->queue($phone, __('service::sms.batch_received', [
+            'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
+            'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
         ]), SmsOutbox::PARTY);
     }
 }

@@ -30,7 +30,7 @@
                 : ''));
         }],
         ['key' => 'act', 'label' => '', 'width' => '9rem', 'render' => fn ($e) => $canEdit && $e->status !== Equipment::RETIRED
-            ? new HtmlString('<form method="POST" action="'.e(route('restaurant.equipment.serviced', ['equipment' => $e->id])).'">'.csrf_field()
+            ? new HtmlString('<form method="POST" action="'.e(route('restaurant.equipment.serviced', ['equipment' => $e->id])).'">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                 .'<button type="submit" class="text-sm text-(--color-link) hover:underline">'.e(__('restaurant::screen.eq_serviced')).'</button></form>')
             : null],
     ];

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class GiftCard extends Model
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
@@ -35,6 +36,9 @@ class GiftCard extends Model
     protected $table = 'pos_gift_cards';
 
     protected $fillable = ['company_id', 'branch_id', 'kind', 'code', 'customer_id', 'amount', 'balance', 'status', 'expires_on', 'note', 'created_by'];
+
+    /** ⛔ গোপন কোডের হ্যাশ কখনো JSON/অ্যারেতে নয় */
+    protected $hidden = ['pin_hash'];
 
     protected function casts(): array
     {

@@ -136,6 +136,20 @@ final class ProductService
         }
 
         /*
+         * ⛔ নম্বরের ধরন বদল — এই পণ্যের পিস মজুদে/খাতায় থাকলে আর নয় (মালিক, ১৭ ডিসেম্বর ২০২৬)।
+         * ⓘ পুরনো পিসগুলো IMEI বা সিরিয়ালে বসানো; ধরন বদলালে কেনা, কাউন্টার আর রসিদ পুরনোগুলোকে ভুল নামে ডাকত।
+         */
+        if (array_key_exists('serial_kind', $data) && $data['serial_kind'] !== null
+            && (string) $data['serial_kind'] !== (string) ($product->serial_kind ?? 'imei')) {
+            $pieces = \App\Modules\Inventory\Models\SerialNumber::query()->withoutGlobalScopes()->where('product_id', $product->id)->count();
+            if ($pieces > 0) {
+                throw ValidationException::withMessages([
+                    'serial_kind' => __('inventory::message.serial_kind_locked', ['n' => $pieces]),
+                ]);
+            }
+        }
+
+        /*
          * ⛔ base বদলানো — মজুদ বা কাগজ হয়ে গেলে আর নয় (মালিকের নিয়ম,
          * ১৯ সেপ্টেম্বর ২০২৬)। কারণ [[ProductPackService::assertBaseCanChange()]]-এ।
          * ⓘ একক ছিলই না এমন পণ্যে প্রথমবার একক বসানো সবসময় চলে।
@@ -367,11 +381,14 @@ final class ProductService
     private function assertKindCanChange(Product $product): void
     {
         $moved = StockMovement::query()->withoutGlobalScopes()->where('product_id', $product->id)->exists();
-        $sold = false;
-
-        foreach (['sal_invoice_lines', 'sal_order_lines'] as $table) {
-            $sold = $sold || (Schema::hasTable($table) && DB::table($table)->where('product_id', $product->id)->exists());
-        }
+        // ⓘ abos-64 (fc20) — টেবিলের নাম লেখা, চলক নয়, আর কোম্পানি বিলের/আদেশের সারি ধরে (EveryRawQueryNamesItsCompanyTest)
+        $company = (int) $product->company_id;
+        $sold = (Schema::hasTable('sal_invoice_lines') && DB::table('sal_invoice_lines')
+            ->join('sal_invoices', 'sal_invoices.id', '=', 'sal_invoice_lines.sales_invoice_id')
+            ->where('sal_invoices.company_id', $company)->where('sal_invoice_lines.product_id', $product->id)->exists())
+            || (Schema::hasTable('sal_order_lines') && DB::table('sal_order_lines')
+                ->join('sal_orders', 'sal_orders.id', '=', 'sal_order_lines.sales_order_id')
+                ->where('sal_orders.company_id', $company)->where('sal_order_lines.product_id', $product->id)->exists());
 
         if ($moved || $sold) {
             throw ValidationException::withMessages([

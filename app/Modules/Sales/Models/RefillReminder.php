@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RefillReminder extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\ScopedToUserDealers;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     public const WAITING = 'waiting';
@@ -23,7 +26,7 @@ class RefillReminder extends Model
 
     protected $table = 'sal_refill_reminders';
 
-    protected $fillable = ['company_id', 'branch_id', 'invoice_id', 'customer_id', 'name', 'phone', 'due_on', 'status', 'party_message_id'];
+    protected $fillable = ['company_id', 'branch_id', 'invoice_id', 'customer_id', 'product_id', 'name', 'phone', 'due_on', 'status', 'party_message_id'];
 
     protected function casts(): array
     {

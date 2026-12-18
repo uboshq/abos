@@ -66,4 +66,12 @@ return [
     'booking_accepted' => 'Online request taken in as job :no',
     'booking_declined' => 'Request declined; the customer gets an SMS.',
     'no_bookings' => 'No requests here.',
+    'photo_kept' => 'Photo kept with the job.',
+    'part_asked' => 'Part needed: :part × :qty',
+    'part_asked_saved' => 'Part asked for — the desk has been told.',
+    'used_saved' => 'Parts actually used are kept — the bill follows them.',
+    'batch_received' => ':count devices received together.',
+    'part_given' => ':part asked for :no has been given.',
+    'part_given_saved' => 'Marked as given — the technician has been told.',
+    'no_part_asks' => 'No part asks from technicians are waiting.',
 ];

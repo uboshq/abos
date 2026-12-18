@@ -54,7 +54,10 @@ final class RefillReminders extends Command
                 $gone = $invoice === null || $invoice->cancelled_at !== null
                     || ! in_array((string) $invoice->status, \App\Core\Support\DocumentStatus::POSTED, true)
                     || \App\Modules\Sales\Models\SalesReturn::query()->where('sales_invoice_id', $invoice->id)->whereIn('status', \App\Core\Support\DocumentStatus::POSTED)->exists();
-                if ($gone || ! $dispatcher->smsOn() || ! PartyMessageDispatcher::isBangladeshMobile($row->phone)) {
+                // ⛔ কাউন্টার নম্বরটা যেমন লেখা তেমন রাখে (01711000000); অফিসের ফোনের পাহারা চায় দেশের কোডসহ (8801…) — না মেলালে
+                //   ঠিকঠাক বিলও বাদ পড়ত (Mac fa20)
+                $phone = (string) (\App\Core\Services\PartyMessages::phone((string) $row->phone) ?? '');
+                if ($gone || ! $dispatcher->smsOn() || ! PartyMessageDispatcher::isBangladeshMobile($phone)) {
                     $row->forceFill(['status' => RefillReminder::SKIPPED])->save();
 
                     return;
@@ -70,7 +73,7 @@ final class RefillReminders extends Command
                     'party_type' => 'customer',
                     'party_id' => $row->customer_id,
                     'party_name' => $row->name,
-                    'phone' => $row->phone,
+                    'phone' => $phone,
                     'locale' => 'bn',
                     'body' => (string) __('sales::counter.refill_sms', [
                         'shop' => (string) ($company?->name_bn ?: $company?->name_en),

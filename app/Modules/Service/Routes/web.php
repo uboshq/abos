@@ -18,6 +18,7 @@ use App\Modules\Service\Http\Controllers\SettingsController;
 use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
 use App\Modules\Service\Http\Controllers\TrackController;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,9 +40,12 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/passcode', [JobCardController::class, 'passcode'])->whereNumber('job')->name('passcode');
         Route::get('/{job}/slip', [JobCardController::class, 'slip'])->whereNumber('job')->name('slip');
         Route::get('/{job}/tag', [JobCardController::class, 'tag'])->whereNumber('job')->name('tag');
+        // ⭐ ফাঁক ৯ — মেরামতের প্রতিবেদন (প্রস্তুত বা হাতে দেওয়া কাজের)
+        Route::get('/{job}/report', [JobCardController::class, 'report'])->whereNumber('job')->name('report');
 
         // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
         Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');
+        Route::post('/{job}/used', [JobActionController::class, 'used'])->whereNumber('job')->name('used');
         Route::post('/{job}/assign', [JobActionController::class, 'assign'])->whereNumber('job')->name('assign');
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
@@ -65,11 +69,20 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
     Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
     Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
+    Route::post('/parts/asks/{event}/done', [RmaController::class, 'askDone'])->whereNumber('event')->name('parts.ask.done');
     // ⭐ S5 — পড়ে থাকা যন্ত্র
     Route::get('/abandoned', [AbandonedController::class, 'index'])->name('abandoned.index');
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+    // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
+    Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
+    Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');
+    Route::get('/batch/{ref}', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'show'])->name('batch.show');
+    // ⭐ টেকনিশিয়ানের হাতের পর্দা — ফোনে ([[MyJobsController]])
+    Route::get('/my', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'index'])->name('my.index');
+    Route::post('/my/{job}/photo', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'photo'])->whereNumber('job')->name('my.photo');
+    Route::post('/my/{job}/part', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'askPart'])->whereNumber('job')->name('my.part');
 
     // ⭐ S6 — সেবা চুক্তি (AMC), বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচি
     // ⭐ S6 ধাপ ৩ — মাঠের সেবা
@@ -137,12 +150,13 @@ Route::middleware('auth')->prefix('service')->group(function () {
  * ⭐ S5 — গ্রাহকের অবস্থা পাতা, লগইন ছাড়া ([[TrackController]])। ⛔ ধীর করা (throttle) — জব নম্বর আর ফোন আন্দাজে খোঁজা ঠেকাতে।
  */
 /* ⭐ ১৮ ডিসেম্বর — অনলাইনে মেরামতের অনুরোধ, লগইন ছাড়া; ⛔ জমা মিনিটে ৫টা (ফোনে দিনে ৩টা খোলা — [[BookingDesk]]) */
-Route::prefix('repair/book')->name('book.')->group(function () {
+// ⓘ `picks_its_company` — অতিথির কোম্পানি ঠিকানা থেকে; সার্ভিস আর অনুরোধের সুইচ নিয়ন্ত্রক দেখে ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]])
+Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}', [BookingController::class, 'form'])->middleware('throttle:30,1,service-book-view')->name('form');
     Route::post('/{company}', [BookingController::class, 'store'])->middleware('throttle:5,1,service-book')->name('store');
 });
 
-Route::prefix('repair')->name('track.')->middleware('throttle:20,1,service-track')->group(function () {
+Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');
     Route::get('/{code}', [TrackController::class, 'show'])->name('show');

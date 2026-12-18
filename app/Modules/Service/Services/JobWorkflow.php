@@ -64,11 +64,12 @@ final class JobWorkflow
         return array_values($next);
     }
 
-    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null): JobCard
+    /** @param  array<string, string>|null  $checks  মেরামতের পরের পরীক্ষা — "প্রস্তুত (মেরামত হয়েছে)"-তে লাগে (ফাঁক ৪) */
+    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null, ?array $checks = null, bool $forCustomer = false): JobCard
     {
-        return DB::transaction(function () use ($job, $to, $note, $outcome): JobCard {
+        return DB::transaction(function () use ($job, $to, $note, $outcome, $checks, $forCustomer): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
 
             if (! in_array($to, $this->nextFor($locked), true)) {
                 throw ValidationException::withMessages(['to' => __('service::validation.move_not_allowed', [
@@ -82,6 +83,9 @@ final class JobWorkflow
                     throw ValidationException::withMessages(['outcome' => __('service::validation.outcome_needed')]);
                 }
                 $locked->outcome = $outcome;
+                if ($outcome === JobCard::REPAIRED) {
+                    $this->afterRepairTest($locked, $checks);
+                }
             }
 
             if ($to === JobCard::CANCELLED && trim((string) $note) === '') {
@@ -92,12 +96,15 @@ final class JobWorkflow
             if ($to === JobCard::IN_REPAIR && $locked->status === JobCard::AWAITING_PARTS) {
                 $this->parts->reserve($locked);
             }
-            if ($to === JobCard::CANCELLED) {
+            // ⛔ যন্ত্রাংশ আর লাগবে না — বাতিল, বা সারাই ছাড়াই প্রস্তুত (মেরামত সম্ভব নয় / গ্রাহক না বললেন): ধরা মাল ছেড়ে দেওয়া।
+            //   ⓘ সারাই হলে মাল ছাড়ে কাউন্টারের বিল ([[JobBilling::bill()]])। (ম্যাক ts19: মেরামত চলার পরে বাতিলের পথই নেই, তাই
+            //   আটকে থাকা মাল কখনো ফিরত না)
+            if ($to === JobCard::CANCELLED || ($to === JobCard::READY && $locked->outcome !== JobCard::REPAIRED)) {
                 $this->parts->release($locked);
             }
 
             $this->stopClock($locked);
-            $this->record($locked, $to, $note);
+            $this->record($locked, $to, $note, $forCustomer);
             $locked->hold_reason = null;
             if ($to === JobCard::CANCELLED) {
                 $locked->closed_at = Carbon::now();
@@ -121,7 +128,7 @@ final class JobWorkflow
 
         return DB::transaction(function () use ($job, $technician): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages(['technician_id' => __('service::validation.job_closed')]);
             }
@@ -146,7 +153,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $diagnosis, $fee, $lines): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
                 throw ValidationException::withMessages(['diagnosis' => __('service::validation.quote_wrong_stage')]);
             }
@@ -230,7 +237,7 @@ final class JobWorkflow
 
         return DB::transaction(function () use ($job, $approved, $via, $note, $png, $signer, $sign): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->status !== JobCard::AWAITING_CONSENT) {
                 throw ValidationException::withMessages(['via' => __('service::validation.not_awaiting_consent')]);
             }
@@ -265,6 +272,37 @@ final class JobWorkflow
         });
     }
 
+    /**
+     * ⭐ মেরামতের পরের পরীক্ষা (ফাঁক ৪, ১৮ ডিসেম্বর ২০২৬; ServiceTitan/Zoho FSM-এর checklist) — জমার সময়ের একই তালিকা।
+     * ⛔ সেটিং চালু থাকলে প্রতিটা ঘর লাগে; কোনোটা "সমস্যা" হলে যন্ত্র "মেরামত হয়েছে" বলে ফেরত যায় না — আবার মেরামতে,
+     *   বা "মেরামত সম্ভব নয়"। ⓘ বন্ধ থাকলে দেওয়া পরীক্ষাটা কেবল লেখা থাকে।
+     *
+     * @param  array<string, string>|null  $checks
+     */
+    private function afterRepairTest(JobCard $locked, ?array $checks): void
+    {
+        $checks = array_intersect_key((array) $checks, array_flip(JobCard::PRE_CHECKS));
+        $on = (bool) $this->settings->get('service.qc.checklist', true);
+        if ($on) {
+            foreach (JobCard::PRE_CHECKS as $check) {
+                if (! in_array($checks[$check] ?? null, JobCard::CHECK_RESULTS, true)) {
+                    throw ValidationException::withMessages(["qc_checks.$check" => __('service::validation.qc_needed')]);
+                }
+            }
+            $failed = array_keys(array_filter($checks, fn ($r): bool => $r === 'fault'));
+            if ($failed !== []) {
+                throw ValidationException::withMessages(['qc_checks' => __('service::validation.qc_failed', [
+                    'list' => implode(', ', array_map(fn (string $c): string => __('service::field.check_is.'.$c), $failed)),
+                ])]);
+            }
+        }
+        if ($checks !== []) {
+            $locked->qc_checks = $checks;
+            $locked->qc_by = Actor::userId();
+            $locked->qc_at = Carbon::now();
+        }
+    }
+
     /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
     public function hold(JobCard $job, ?string $reason): JobCard
     {
@@ -279,7 +317,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $start): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($start) {
                 if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true)) {
                     throw ValidationException::withMessages(['clock' => __('service::validation.clock_wrong_stage')]);
@@ -321,16 +359,19 @@ final class JobWorkflow
     }
 
     /** ⓘ ধাপ বদল লেখা — আগের ধাপে কত মিনিট, তারপর নতুন ধাপের ঘড়ি (SLA) শুরু */
-    private function record(JobCard $job, string $to, ?string $note): void
+    /** ⭐ ফাঁক ১২ — `$forCustomer`: টীকাটা গ্রাহকের অবস্থা-পাতায় দেখানো যায় (কর্মী বাছলে) */
+    private function record(JobCard $job, string $to, ?string $note, bool $forCustomer = false): void
     {
         $now = Carbon::now();
         JobEvent::query()->create([
             'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $to, 'note' => $note === null ? null : mb_substr($note, 0, 300),
             'minutes_in_stage' => $job->stage_since === null ? null : max(0, (int) $job->stage_since->diffInMinutes($now)),
             'technician_id' => $job->technician_id, 'user_id' => Actor::userId(), 'happened_at' => $now,
+            'for_customer' => $forCustomer && $note !== null && trim($note) !== '',
         ]);
         $job->status = $to;
         $job->stage_since = $now;
+        $job->sla_alert = 0; // ⓘ নতুন ধাপ, নতুন SLA — খবর আবার শূন্য থেকে ([[SlaWatch]])
 
         // ⭐ ধাপে ঢুকলেই গ্রাহককে খবর — সেটিংয়ে যে ধাপগুলো (১৮ ডিসেম্বর ২০২৬)। ⓘ জমা, কোটেশন আর প্রস্তুত নিজের আলাদা SMS পাঠায়
         if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {

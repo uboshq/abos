@@ -34,7 +34,7 @@ final class GiftCardController extends Controller
         return view('pos::gift-cards', [
             'menu' => $this->menu->forUser($request->user()),
             'kind' => $kind,
-            'cards' => GiftCard::query()->inViewedBranch()->with('customer')->where('kind', $kind)->latest('id')->limit(300)->get(),
+            'cards' => GiftCard::query()->inViewedBranch()->with('customer')->where('kind', $kind)->latest('id')->paginate(50)->withQueryString(),
             'liability' => (string) GiftCard::query()->inViewedBranch()->where('kind', $kind)->sum('balance'),
             'found' => $found,
             'searched' => filled($request->query('code')),
@@ -62,8 +62,10 @@ final class GiftCardController extends Controller
         ]);
 
         $card = $cards->sell((string) $data['amount'], (int) $data['money_account_id'], null, $data['expires_on'] ?? null, $data['note'] ?? null);
+        // ⭐ গোপন কোড একবারই দেখানো — ক্রেতাকে দিন; পরে কেউ দেখতে পায় না
+        $pin = $cards->issuePin($card);
 
-        return redirect()->route('pos.gift_cards', ['code' => $card->code])->with('status', __('pos::gift.sold', ['code' => $card->code]));
+        return redirect()->route('pos.gift_cards', ['code' => $card->code])->with('status', __('pos::gift.sold_pin', ['code' => $card->code, 'pin' => $pin]));
     }
 
     public function credit(Request $request, GiftCardService $cards): RedirectResponse
@@ -77,7 +79,7 @@ final class GiftCardController extends Controller
             'note' => ['required', 'string', 'max:300'],
         ]);
 
-        $card = $cards->credit(Customer::query()->findOrFail((int) $data['customer_id']), (string) $data['amount'], $data['expires_on'] ?? null, (string) $data['note']);
+        $card = $cards->credit(Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']), (string) $data['amount'], $data['expires_on'] ?? null, (string) $data['note']);
 
         return redirect()->route('pos.store_credit', ['code' => $card->code])->with('status', __('pos::gift.credited', ['code' => $card->code]));
     }

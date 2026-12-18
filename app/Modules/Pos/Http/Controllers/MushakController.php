@@ -28,20 +28,20 @@ final class MushakController
         $q = trim((string) $request->input('q', ''));
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
-            ->latest('id')->limit(300)->get();
+            ->latest('id')->paginate(50)->withQueryString();
 
         return view('pos::book', [
             'menu' => $this->menu->forUser($request->user()),
             'page' => 'mushak_63',
             'columns' => ['no', 'date', 'customer', 'total', ''],
-            'rows' => $bills->map(fn (SalesInvoice $i) => [
+            'rows' => collect($bills->items())->map(fn (SalesInvoice $i) => [
                 $i->document_no,
                 $i->trx_date?->format('d-m-Y'),
                 $i->customer?->name(),
-                ['text' => number_format((float) $i->total, 2), 'num' => true],
+                ['text' => \App\Core\Support\Money::format((string) $i->total), 'num' => true],
                 ['text' => __('pos::books.mushak_print'), 'href' => route('pos.mushak_63.show', $i), 'blank' => true],
             ]),
-            'from' => null, 'to' => null, 'action' => null, 'limit' => 300, 'search' => $q,
+            'from' => null, 'to' => null, 'action' => null, 'limit' => null, 'search' => $q, 'pager' => $bills,
         ]);
     }
 
@@ -60,12 +60,13 @@ final class MushakController
                 'n' => $i + 1,
                 'name' => $line->product?->name() ?? (string) ($line->description ?? ''),
                 'unit' => (string) ($line->product?->unit?->code ?? ''),
-                'qty' => rtrim(rtrim(number_format((float) $line->qty, 3, '.', ''), '0'), '.'),
-                'rate' => (float) $line->rate,
-                'net' => (float) $net,
-                'vat_rate' => bccomp($net, '0', 4) > 0 ? round((float) bcdiv(bcmul($tax, '100', 4), $net, 4), 2) : 0.0,
-                'vat' => (float) $tax,
-                'gross' => (float) $gross,
+                // ⓘ abos-64 (fc20) — সব সংখ্যা bcmath স্ট্রিং; পাতায় কেবল Money::format (float নয় — MoneyIsNeverAFloatTest)
+                'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $line->qty, 3)),
+                'unit_price' => bccomp((string) $line->qty, '0', 4) > 0 ? bcdiv($net, (string) $line->qty, 4) : (string) $line->rate,
+                'net' => $net,
+                'vat_rate' => bccomp($net, '0', 4) > 0 ? \App\Core\Support\Money::quantity(bcdiv(bcmul($tax, '100', 4), $net, 4), 2) : '0',
+                'vat' => bcadd($tax, '0', 4),
+                'gross' => bcadd($gross, '0', 4),
             ];
         });
 
@@ -73,7 +74,8 @@ final class MushakController
             'invoice' => $invoice,
             'company' => $company,
             'lines' => $lines,
-            'totals' => ['net' => $lines->sum('net'), 'vat' => $lines->sum('vat'), 'gross' => $lines->sum('gross')],
+            'totals' => ['net' => \App\Core\Support\Money::sumOf($lines, fn (array $l) => $l['net']), 'vat' => \App\Core\Support\Money::sumOf($lines, fn (array $l) => $l['vat']),
+                'gross' => \App\Core\Support\Money::sumOf($lines, fn (array $l) => $l['gross'])],
         ]);
     }
 }

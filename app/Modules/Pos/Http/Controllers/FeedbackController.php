@@ -25,13 +25,14 @@ final class FeedbackController extends Controller
     public function index(Request $request): View
     {
         $rows = Feedback::query()->inViewedBranch()->with(['invoice:id,document_no', 'customer', 'creator:id,name'])
-            ->latest('id')->limit(300)->get();
+            ->latest('id')->paginate(50)->withQueryString();
         $base = Feedback::query()->inViewedBranch()->where('created_at', '>=', now()->subDays(30));
 
         return view('pos::feedback', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
-            'average' => (float) (clone $base)->avg('rating'),
+            // ⓘ abos-64 (fc20) — গড় তারা bcmath-এ, এক দশমিকে (float নয়)
+            'average' => ($n = (clone $base)->count()) > 0 ? bcdiv((string) (clone $base)->sum('rating'), (string) $n, 1) : '0',
             'count' => (clone $base)->count(),
             'stars' => (clone $base)->selectRaw('rating, count(*) as n')->groupBy('rating')->pluck('n', 'rating')->all(),
         ]);

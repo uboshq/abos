@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Service;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Service\Models\JobCard;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * ⭐ ১৮ ডিসেম্বর ২০২৬ — সার্ভিসের ফাঁক ৮: কাজের পাতায় এই যন্ত্রের আগের আসা-যাওয়া (একই IMEI বা সিরিয়াল)।
+ *
+ * ⓘ যা ধরে: একই IMEI-র (প্রথম বা দ্বিতীয় ঘরে) বা একই সিরিয়ালের আগের কাজ দেখায়, নতুন আগে; অন্য যন্ত্রের কাজ বা নিজেকে নয়;
+ *   কোনো কোড না থাকলে তালিকা খালি আর ঘরটাই আসে না।
+ */
+final class TheDeviceShowsItsEarlierVisitsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(SettingsService::class)->set('service.enabled', true);
+    }
+
+    public function test_the_same_imei_or_serial_brings_the_earlier_jobs_newest_first(): void
+    {
+        $first = $this->job(['imei1' => '356938035643809', 'received_at' => now()->subMonths(3), 'problem' => 'charging port loose']);
+        $second = $this->job(['imei2' => '356938035643809', 'received_at' => now()->subMonth()]);
+        $bySerial = $this->job(['serial_no' => 'SN-HIST-1', 'received_at' => now()->subWeeks(2)]);
+        $other = $this->job(['imei1' => '490154203237518', 'received_at' => now()->subDays(5)]);
+        $now = $this->job(['imei1' => '356938035643809', 'serial_no' => 'SN-HIST-1']);
+
+        $this->assertSame([$bySerial->id, $second->id, $first->id], $now->earlierJobs()->pluck('id')->all(),
+            '⛔ একই যন্ত্রের আগের কাজ (নতুন আগে) আসেনি, বা অন্য যন্ত্রের/নিজের কাজ ঢুকেছে।');
+        $this->assertNotContains($other->id, $now->earlierJobs()->pluck('id')->all());
+
+        $this->get(route('service.job.show', ['job' => $now->id]))->assertOk()
+            ->assertSee('data-device-history', false)
+            ->assertSee($first->document_no)->assertSee('charging port loose')
+            ->assertDontSee($other->document_no);
+    }
+
+    public function test_the_repair_report_prints_only_for_a_ready_or_delivered_job(): void
+    {
+        $open = $this->job([]);
+        $this->get(route('service.job.report', ['job' => $open->id]))->assertNotFound();
+        $this->get(route('service.job.show', ['job' => $open->id]))->assertOk()->assertDontSee(__('service::field.print_report'));
+
+        $ready = $this->job(['status' => JobCard::READY, 'outcome' => JobCard::REPAIRED, 'diagnosis' => 'charging IC replaced',
+            'qc_checks' => ['charging' => 'ok'], 'repair_warranty_to' => now()->addMonths(3)]);
+        $this->get(route('service.job.show', ['job' => $ready->id]))->assertOk()->assertSee(__('service::field.print_report'));
+        $this->get(route('service.job.report', ['job' => $ready->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_a_device_without_codes_has_no_history(): void
+    {
+        $this->job([]);
+        $now = $this->job([]);
+
+        $this->assertTrue($now->earlierJobs()->isEmpty(), '⛔ IMEI/সিরিয়াল ছাড়া যন্ত্রে অন্য কাজ জুড়ে গেছে।');
+        $this->get(route('service.job.show', ['job' => $now->id]))->assertOk()->assertDontSee('data-device-history', false);
+    }
+
+    /** @param array<string, mixed> $with */
+    private function job(array $with): JobCard
+    {
+        return JobCard::query()->create($with + [
+            'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-H-'.uniqid(), 'received_at' => now(),
+            'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::RECEIVED, 'customer_name' => 'Test', 'customer_phone' => '01700000000',
+            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
+        ])->fresh();
+    }
+}

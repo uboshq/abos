@@ -337,8 +337,8 @@ final class RetailBooksController
             'cancels' => $count((int) $u, ['cancelled', 'cancelled_by_cxl']),
             'short' => $short->where('user_id', $u)->reduce(fn (string $s, CounterShift $x) => bcadd($s, bcsub((string) $x->closing_expected, (string) $x->closing_counted, 4), 4), '0'),
         ])->values();
-        $avg = fn (string $k): float => $table->count() > 0 ? (float) $table->avg($k) : 0.0;
-        $flag = fn (int $n, string $k): array => ['text' => (string) $n, 'num' => true, 'tone' => $n > 0 && $n > 2 * $avg($k) ? 'bad' : null];
+        // ⓘ abos-64 (fc20) — "গড়ের দ্বিগুণের বেশি" পূর্ণসংখ্যায়: n > 2·(যোগ/সংখ্যা) ⇔ n·সংখ্যা > 2·যোগ (float নয়)
+        $flag = fn (int $n, string $k): array => ['text' => (string) $n, 'num' => true, 'tone' => $n > 0 && $n * $table->count() > 2 * (int) $table->sum($k) ? 'bad' : null];
         $rows = $table->map(fn (array $r) => [
             $names[$r['user']] ?? '—',
             $flag($r['voids'], 'voids'),
@@ -419,7 +419,7 @@ final class RetailBooksController
      */
     private function names($ids): array
     {
-        return User::query()->whereIn('id', $ids->filter()->unique()->values())->pluck('name', 'id')->all();
+        return User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $ids->filter()->unique()->values())->pluck('name', 'id')->all();
     }
 
     private function control(Request $request): void
@@ -429,11 +429,11 @@ final class RetailBooksController
 
     private function money(mixed $value): string
     {
-        return $value === null ? '—' : number_format((float) $value, 2);
+        return $value === null ? '—' : \App\Core\Support\Money::format((string) $value);
     }
 
     private function qty(string $value): string
     {
-        return rtrim(rtrim(number_format((float) $value, 3, '.', ','), '0'), '.');
+        return \App\Core\Support\Money::quantity($value, 3);
     }
 }

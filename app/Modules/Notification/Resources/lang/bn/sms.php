@@ -46,6 +46,7 @@ return [
     'sources' => [
         'notification' => 'বিজ্ঞপ্তি',
         'party' => 'পার্টিকে বার্তা',
+        'points_otp' => 'পয়েন্টের কোড',
     ],
     'text' => 'লেখা',
     'parts' => 'ভাগ',

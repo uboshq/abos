@@ -247,7 +247,7 @@
                  ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
                  ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
             {{-- ⭐ ওষুধের তথ্য — কেবল ফার্মেসি-ধরন চালু থাকলে, বা পণ্যে আগে থেকেই থাকলে (18 Dec 2026; [[CounterFeatures]]) --}}
-            @if (app(\App\Modules\Sales\Services\CounterFeatures::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
+            @if (app(\App\Core\Contracts\CounterKinds::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
                 <fieldset class="mt-3 rounded-lg border border-(--color-line) p-3" data-medicine-fields>
                     <legend class="px-1 text-sm font-semibold">{{ __('inventory::field.medicine') }}</legend>
                     <div class="grid gap-3 sm:grid-cols-2">
@@ -316,9 +316,10 @@
 
                  ⚠️ ডিফল্ট বন্ধ। ⛔ সব পণ্যে চাইলে চাল-ডালের প্রতিটা
                  বস্তার নম্বর বসাতে হত, আর গুদাম থেমে যেত। --}}
+            <div x-data="{ s: @js((bool) old('track_serial', $product->track_serial ?? false)) }">
             <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
                 <input type="hidden" name="track_serial" value="0">
-                <input type="checkbox" name="track_serial" value="1" class="mt-0.5 size-4"
+                <input type="checkbox" name="track_serial" value="1" class="mt-0.5 size-4" x-model="s"
                        @checked(old('track_serial', $product->track_serial ?? false))>
                 <span>
                     {{ __('inventory::field.track_serial') }}
@@ -327,6 +328,22 @@
                     </span>
                 </span>
             </label>
+            {{-- ⭐ নম্বরের ধরন — IMEI না সিরিয়াল; কেনার পর্দা, কাউন্টার আর রসিদ কেবল বাছাটাই চায় (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
+            @php
+                $serialKind = (string) old('serial_kind', $product->serial_kind ?? 'imei');
+            @endphp
+            <fieldset class="ms-6 mt-2 grid gap-1 text-sm" x-show="s" x-cloak data-serial-kind>
+                <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::field.serial_kind') }}</legend>
+                @foreach (\App\Modules\Inventory\Models\Product::SERIAL_KINDS as $kind)
+                    <label class="flex min-h-(--spacing-touch) items-start gap-2">
+                        <input type="radio" name="serial_kind" value="{{ $kind }}" class="mt-0.5 size-4" @checked($serialKind === $kind)>
+                        <span>{{ __('inventory::field.serial_kind_'.$kind) }}
+                            <span class="block text-2xs text-(--color-ink-muted)">{{ __('inventory::message.serial_kind_'.$kind.'_hint') }}</span></span>
+                    </label>
+                @endforeach
+                @error('serial_kind')<p class="text-xs text-(--color-danger)" role="alert">{{ $message }}</p>@enderror
+            </fieldset>
+            </div>
 
             {{-- ⭐ সেবা পণ্য — মজুদ নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)। ⛔ চলাচল বা বিক্রি হয়ে গেলে সার্ভার বদল আটকায়। --}}
             <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">

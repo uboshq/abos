@@ -69,7 +69,13 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
          * ⓘ রুট ধরে মাপা — ভাঁজের নাম পাতার অন্য জায়গায় আঁকা হয়, তাই নামের অবস্থান ক্রম বলে না।
          */
         // ⓘ পুরো লিংক, শেষের উদ্ধৃতিসহ — `/sales/direct` নিজেই `/sales/direct/drafts`-এর শুরু, তাই কেবল ঠিকানা খুঁজলে খসড়ার লিংক মিলত
-        $at = fn (string $url) => strpos($html, 'href="'.e($url).'"');
+        // ⓘ ১৬ ডিসেম্বর ২০২৬ থেকে দুই মডিউলের মেনুতে থাকা পাতার ঠিকানায় `_via=<মডিউল>` বসে ([[MenuBuilder::keepTheHost()]]; বিক্রয় ফেরত
+        //   বিক্রয় আর রিটেইল দুই ঘরেই) — তাই ঠিকানার পরে কেবল ঐ একটা প্যারামিটার মানা হয়, আর কিছু নয়
+        $at = function (string $url) use ($html) {
+            $found = preg_match('/href="'.preg_quote(e($url), '/').'(?:(?:\?|&amp;)_via=sales)?"/u', $html, $m, PREG_OFFSET_CAPTURE);
+
+            return $found === 1 ? $m[0][1] : false;
+        };
         /*
          * ⭐ ২ অক্টোবর ২০২৬, মালিক: "নতুন DO"-র জায়গায় "Delivery Order (DO)" ভাঁজ — অর্ডার (DO) তালিকা, অপেক্ষমাণ,
          * আংশিক, ব্যাক, ইতিহাস; আর "DO তালিকা"-র জায়গায় "ডেলিভারি ট্র্যাকিং"।

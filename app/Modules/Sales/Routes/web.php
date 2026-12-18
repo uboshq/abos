@@ -80,13 +80,15 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
+        // ⭐ কাউন্টার খোলা থাকলে সেশন জাগিয়ে রাখা আর নতুন CSRF চাবি — কিছু পড়ে না, কিছু লেখে না
+        Route::get('/alive', [PosController::class, 'alive'])->middleware('throttle:30,1')->name('alive');
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
         // ⓘ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, করযোগ্য, ভ্যাট; কেবল জিজ্ঞেস ([[CounterSplitController]], অ্যাপোলো ১১)
-        Route::get('/split', \App\Modules\Sales\Http\Controllers\CounterSplitController::class)->name('split');
+        Route::get('/split', \App\Modules\Sales\Http\Controllers\CounterSplitController::class)->middleware('can:sales.pos')->name('split');
         // ⓘ ওষুধ: এই গুদামের ব্যাচ আর মেয়াদ, FEFO ক্রমে — কেবল পড়া ([[CounterBatchController]], ১৮ ডিসেম্বর ২০২৬)
-        Route::get('/batches', \App\Modules\Sales\Http\Controllers\CounterBatchController::class)->name('batches');
+        Route::get('/batches', \App\Modules\Sales\Http\Controllers\CounterBatchController::class)->middleware('can:sales.pos')->name('batches');
         // ⓘ খুঁজে না-পাওয়া, মজুদ-শূন্য পণ্য + অন্য শাখার মজুদ ([[PosController::outOfStock()]], ১৮ ডিসেম্বর ২০২৬)
         // ⓘ হাতে লেখা বিলের তালিকা ([[PosController::manualBills()]], ১৮ ডিসেম্বর ২০২৬)
         Route::get('/manual-bills', [PosController::class, 'manualBills'])->name('manual_bills');
@@ -119,6 +121,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
 
         Route::post('/{invoice}/resume', [PosController::class, 'resume'])
             ->whereNumber('invoice')->name('resume');
+        // ⭐ ম্যানেজারের মোবাইলে অনুমোদন — কাউন্টার কয়েক সেকেন্ড পরপর অবস্থা দেখে (নমুনা v2 অমিল ৯৪); কেবল পড়া
+        Route::get('/{invoice}/approval', [PosController::class, 'approvalState'])
+            ->whereNumber('invoice')->middleware('throttle:120,1')->name('approval_state');
 
         /*
          * কাউন্টার থেকেই ফেরত।
@@ -131,8 +136,16 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⭐ পুরনো কেনা (BB-…) — টাকা ড্রয়ার থেকে; ভুল PIN-এর গোনা থামাতে ধীর ([[TradeInService::buyBack()]])
         // ⭐ বদলের পর্দা (s3) — গ্রাহকের ফোনের IMEI আমাদের খাতায়: মূল বিল, মডেল; কেবল পড়া
         Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1')->name('trade_lookup');
-        Route::get('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
+        Route::post('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
+        // ⭐ পয়েন্ট ভাঙানোর সম্মতি — গ্রাহকের মোবাইলে কোড, তারপর মেলানো ([[PointsOtp]]); ধীর, কোড আন্দাজ ঠেকাতে
+        Route::post('/points-otp', [PosController::class, 'pointsOtp'])->middleware('throttle:6,1,pos-points-otp')->name('points_otp');
+        Route::post('/points-verify', [PosController::class, 'pointsVerify'])->middleware('throttle:20,1,pos-points-verify')->name('points_verify');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
+        // ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে — কাউন্টার অবস্থা দেখে (কেবল পড়া), সই এলে শেষ করে
+        Route::get('/buy-back/{trade}/approval', [PosController::class, 'buyApprovalState'])
+            ->whereNumber('trade')->middleware('throttle:120,1')->name('buy_approval_state');
+        Route::post('/buy-back/{trade}/finish', [PosController::class, 'buyFinish'])
+            ->whereNumber('trade')->middleware('throttle:30,1,pos-buy-back')->name('buy_finish');
     });
 
     /*
@@ -202,6 +215,16 @@ Route::middleware('auth')->prefix('sales')->group(function () {
      * ⭐ আসল DO কাগজের ডেস্ক — "DO Create & List" (মালিক, ২ অক্টোবর ২০২৬; [[DeliveryOrderDeskController]])।
      * ⓘ মেনুর "ডেলিভারি অর্ডার (DO)" ভাঁজ এখানে আসে; উপরের পুরনো `/do` কাউন্টারের চালানের ধাপ।
      */
+    // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬); quick = কাউন্টার থেকে এক ধাপে নতুন ডাক্তার (JSON)
+    Route::prefix('doctors')->name('doctor.')->group(function () {
+        Route::get('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'index'])->name('index');
+        Route::get('/create', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'create'])->name('create');
+        Route::post('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'store'])->name('store');
+        Route::post('/quick', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'quick'])->middleware('throttle:60,1')->name('quick');
+        Route::get('/{doctor}/edit', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'edit'])->whereNumber('doctor')->name('edit');
+        Route::put('/{doctor}', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'update'])->whereNumber('doctor')->name('update');
+    });
+
     Route::prefix('delivery-orders')->name('delivery_order.')->group(function () {
         Route::get('/', [\App\Modules\Sales\Http\Controllers\DeliveryOrderDeskController::class, 'index'])->name('index');
         Route::get('/create', [\App\Modules\Sales\Http\Controllers\DeliveryOrderDeskController::class, 'create'])->name('create');

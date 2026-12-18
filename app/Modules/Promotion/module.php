@@ -256,6 +256,8 @@ return [
      */
     'duplicates' => [
         ['model' => Promotion::class, 'name' => ['name_en', 'name_bn']],
+        // ⓘ দুইটা "গোল্ড" স্তর থাকলে কাউন্টারে কোনটা কোনটা বোঝা যেত না
+        ['model' => \App\Modules\Promotion\Models\MemberTier::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'dashboard' => PromotionDashboard::class,

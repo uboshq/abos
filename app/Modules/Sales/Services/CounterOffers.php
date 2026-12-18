@@ -306,7 +306,7 @@ final class CounterOffers
         }
 
         if (bccomp($cashback, '0', 4) > 0 && $invoice->customer !== null) {
-            app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($invoice->customer, $cashback, $invoice);
+            app(\App\Core\Contracts\CounterGiftCards::class)->cashback($invoice->customer, $cashback, $invoice);
         }
 
         // ⭐ স্ট্যাম্প কার্ড আর রেফারেলের পুরস্কার (Retail-এর লয়্যালটি, ১৮ ডিসেম্বর ২০২৬; [[CustomerGates]])
@@ -314,7 +314,7 @@ final class CounterOffers
         $referrer = $invoice->customer?->referred_by_id !== null ? Customer::query()->find((int) $invoice->customer->referred_by_id) : null;
         if ($referrer !== null) {
             foreach ($this->offers->referralRewards(SalesInvoice::drillSourceType(), (int) $invoice->id) as $reward) {
-                app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($referrer, $reward['amount'], $invoice, 'referral');
+                app(\App\Core\Contracts\CounterGiftCards::class)->cashback($referrer, $reward['amount'], $invoice, 'referral');
             }
         }
 
@@ -456,7 +456,9 @@ final class CounterOffers
      * ⭐ কাউন্টারের পর্দার জন্য — এই কার্টে কোন বান্ডল খাটে (কেবল টাকার ছাড়), কত, কোন সারিতে কত।
      *
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{id: int, name: string, worth: string, spread: array<int|string, string>}>
+     * ⓘ `fitted` — [আনুষাঙ্গিকের সারি, ফোনের সারি] জোড়া, সারির ক্রম `$lines`-এর (নমুনা v2 অমিল ২৯)।
+     *
+     * @return list<array{id: int, name: string, worth: string, spread: array<int|string, string>, fitted: list<array{0: int, 1: int}>}>
      */
     public function bundlesForScreen(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): array
     {
@@ -464,10 +466,33 @@ final class CounterOffers
             return [];
         }
 
-        return collect($this->offers->billSuggest($this->billContexts($customer, $branchId, $warehouseId, $lines)))
-            ->where('billable', true)
-            ->map(fn (array $row) => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'worth' => (string) $row['worth'], 'spread' => $row['spread']])
-            ->values()->all();
+        $rows = collect($this->offers->billSuggest($this->billContexts($customer, $branchId, $warehouseId, $lines)))->where('billable', true);
+
+        // ⭐ "ফোনে লাগিয়ে দেওয়া" আনুষাঙ্গিক — কম্বোর উপাদানে চিহ্ন দেওয়া পণ্য ([[ComboItem]] `fitted`)
+        // ⓘ কম্বোর উপাদান Promotion-এর — চুক্তির ভিতর দিয়ে ([[SalesOffers::fittedItems()]], fc20)
+        $fitted = collect($this->offers->fittedItems($rows->pluck('id')->map(fn ($id) => (int) $id)->values()->all()));
+        $values = array_values($lines);
+        $phones = $fitted->isEmpty() ? collect() : Product::query()->whereKey(array_map(fn ($l) => (int) ($l['product_id'] ?? 0), $values))
+            ->where('track_serial', true)->pluck('id')->map(fn ($id) => (int) $id);
+
+        return $rows->map(function (array $row) use ($fitted, $values, $phones): array {
+            $fits = $fitted->get((int) $row['id'], []);
+            $pairs = [];
+
+            if ($fits !== []) {
+                $covered = array_map('intval', array_keys((array) $row['spread']));
+                // ⓘ কম্বোর ফোন = কম্বোর সারিগুলোর প্রথম নম্বর-রাখা পণ্য
+                $host = collect($covered)->first(fn (int $i) => $phones->contains((int) ($values[$i]['product_id'] ?? 0)));
+
+                foreach ($covered as $i) {
+                    if ($host !== null && $i !== $host && in_array((int) ($values[$i]['product_id'] ?? 0), $fits, true)) {
+                        $pairs[] = [$i, (int) $host];
+                    }
+                }
+            }
+
+            return ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'worth' => (string) $row['worth'], 'spread' => $row['spread'], 'fitted' => $pairs];
+        })->values()->all();
     }
 
     /**

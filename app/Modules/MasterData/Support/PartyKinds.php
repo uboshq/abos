@@ -63,7 +63,7 @@ final class PartyKinds
     /** ডিপো (পরিবেশক ব্যবসা) — গ্রাহক পরিবেশক, সরবরাহকারী প্রিন্সিপাল; বাকি সব দোকান — সাধারণ গ্রাহক, সরাসরি সরবরাহকারী */
     public const DEPOT_TYPES = ['distributor'];
 
-    /** @var array<int, list<string>> কোম্পানি => চালু কোড, এক অনুরোধে একবার পড়া */
+    /** @var array<string, list<string>> app:কোম্পানি => চালু কোড, এক অনুরোধে একবার পড়া */
     private static array $active = [];
 
     /** @return array{customer: string, supplier: string} */
@@ -97,7 +97,8 @@ final class PartyKinds
     /** @return list<string> চলতি কোম্পানির চালু ধরনের কোড */
     public static function activeCodes(): array
     {
-        $company = (int) CompanyContext::id();
+        // ⓘ চাবিতে app-এর পরিচয়ও — static থেকে যায় এক প্রক্রিয়ায়, তাই আগের টেস্টের (বা আগের কাজের) ধরন পরের জনের মেনু লুকাত (fb21)
+        $company = spl_object_id(app()).':'.(int) CompanyContext::id();
 
         return self::$active[$company] ??= PartyType::query()->where('is_active', true)->pluck('code')->map(fn ($c): string => (string) $c)->values()->all();
     }

@@ -109,7 +109,14 @@ export function takeCartBack(key, store = globalThis.sessionStorage, now = Date.
     return saved.cart;
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '' } = {}) {
+/** ⓘ পাতার নিজের শাখার ছাপ — `@csrf` যে লুকানো `_branch` ঘর বসায়, সেটাই (বিলের ফর্মে থাকে) */
+function branchStamp() {
+    const el = typeof document !== 'undefined' ? document.querySelector('input[name="_branch"]') : null;
+
+    return el ? String(el.value || '') : '';
+}
+
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -281,6 +288,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             serial: !! l.serial,
             serials: [],
             warranty: '',
+            vat: Number(l.vat) || 0,
         })),
 
         term: '',
@@ -522,10 +530,18 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 net.classList.toggle('is-off', ! on);
                 net.querySelector('[data-on]').hidden = ! on;
                 net.querySelector('[data-off]').hidden = on;
+                this.netOn = on;
             };
             showNet();
             window.addEventListener('online', showNet);
             window.addEventListener('offline', showNet);
+
+            // ⭐ কাউন্টার সারাদিন খোলা থাকে — ৫ মিনিট পরপর সার্ভারকে "আছি" বলে, যাতে সেশন (১২০ মিনিট) ফুরিয়ে নতুন গ্রাহক বা
+            //   বিল জমায় ৪১৯ না আসে; সাথে নতুন CSRF চাবিটা সব ফর্মে বসে (মালিকের ছবি, ১৭ ডিসেম্বর ২০২৬: "গ্রাহক বানানো গেল না")
+            if (urls.alive) {
+                setInterval(() => this.stayAlive(), 5 * 60 * 1000);
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.stayAlive(); });
+            }
 
             if (urls.offers) {
                 this.$watch?.('lines', () => this.queueOffers());
@@ -744,13 +760,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.giftInfo = null;
             this.giftMsg = '';
             if (!urls.giftCard || String(this.giftCode).trim() === '') return;
+            // ⓘ বিলের যা বাকি — বান্ডল আর খরচসহ; giftInfo এইমাত্র খালি, তাই total-এ পুরনো গিফট নেই
+            const due = Math.max(0, this.total);
             try {
-                const r = await fetch(urls.giftCard + '?code=' + encodeURIComponent(String(this.giftCode).trim()), { headers: { Accept: 'application/json' } });
+                // ⛔ PIN ঠিকানায় নয় — POST-এর দেহে, CSRF সহ; নইলে নম্বর+PIN সার্ভারের access log আর ইতিহাসে থাকত (লাইভ-পূর্ব রিভিউ)
+                const r = await fetch(urls.giftCard, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ code: String(this.giftCode).trim(), pin: String(this.giftPin || '').trim() }),
+                });
                 const j = await r.json();
                 this.giftInfo = j;
                 this.giftMsg = j.message || '';
                 if (j.ok) {
-                    const due = Math.max(0, this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit);
                     this.giftAmount = String(Math.min(Number(j.balance) || 0, due).toFixed(2));
                 }
             } catch (e) {
@@ -759,6 +781,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearGift() {
+            this.giftPin = '';
             this.giftCode = '';
             this.giftAmount = '';
             this.giftInfo = null;
@@ -775,6 +798,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⛔ নিয়ম সার্ভারে ([[TradeInService::assertBuyBackEvidence()]]) — এখানে কেবল আগেভাগে বোতাম নেভানো।
          */
         buy: {
+            // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে (TradeInService::waitForThePhone)
+            ask_phone: false,
             asked: '',
             checks: { power: '', screen: '', body: '', battery: '', camera: '', biometric: '', ports: '', network: '', water: '', opened: '', box: '', charger: '' },
             pay_by: 'cash',
@@ -876,6 +901,20 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
         },
 
+        /** নমুনা s4 ওপরের বার — এবারেরটা এই বিক্রেতার কততম পুরনো বিক্রি (আগের পুরনো কেনা + ১); বিক্রেতা বাছা না হলে "—" */
+        get buySoldNth() {
+            if (this.tradeWalkin || !this.custId) return '—';
+            const seen = trade && trade.sold_before ? trade.sold_before[String(this.custId)] : null;
+            const n = (seen ? Number(seen.n) || 0 : 0) + 1;
+            const list = Array.isArray(texts.soldNth) ? texts.soldNth : [];
+            return list[n - 1] || (texts.soldNthMore || '').replace(':n', String(n));
+        },
+
+        /** নমুনা s4 r2 "সদস্য: যাচাই করা আইডি" — কেবল NID নম্বর আর NID-র ছবি পাওয়ার পরে (বিক্রেতার ধাপ হয়ে গেলে); তার আগে "—" */
+        get buyIdShown() {
+            return !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid ? (texts.idVerified || '') : '—';
+        },
+
         /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
         buyPriceKey() {
             document.querySelector('.pos-buy .pos-grade button')?.focus();
@@ -906,6 +945,59 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.mode === 'buy' && this.tradeNeedsPin && (this.trade.approver_id === '' || String(this.trade.approver_pin).trim() === '');
         },
 
+        /** ⭐ মোবাইলে পাঠানো যায় — PIN ছাড়া বাকি সব ঘর ঠিক (যাচাই, NID-র ছবি, টাকার পথ) */
+        get buyPhoneReady() {
+            return this.buyWaitsApproval && this.tradeReady && this.buyChecksDone && this.buy.photos.nid && this.buyPayOk;
+        },
+
+        /** ⭐ ম্যানেজারের মোবাইলে পাঠানো — কাগজ অপেক্ষায় বসে, কিছুই নড়ে না; সই এলে "টাকা দিন" */
+        buyToPhone() {
+            if (!this.buyPhoneReady) return;
+            this.buy.ask_phone = true;
+            this.$nextTick(() => document.getElementById('pos-buyform')?.requestSubmit());
+        },
+
+        bwState: 'waiting',
+        bwText: '',
+
+        /** ⭐ মোবাইলে পাঠানো পুরনো কেনার অবস্থা — ৩ সেকেন্ড পরপর, ৫ মিনিট; লেখা পাতার data-* থেকে */
+        watchBuyApproval(el) {
+            const url = el?.dataset?.url;
+            if (!url) return;
+            const t = el.dataset;
+            const started = Date.now();
+            this.bwText = t.waiting || '';
+            const tick = async () => {
+                let body = null;
+                try {
+                    const r = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                    body = r.ok ? await r.json() : null;
+                } catch {
+                    body = null;
+                }
+                const secs = Math.floor((Date.now() - started) / 1000);
+                const clock = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+                this.bwState = body ? body.state : this.bwState;
+                if (this.bwState === 'waiting') {
+                    const who = body && body.signers && body.signers.length ? body.signers.join(', ') : '';
+                    this.bwText = (t.waitingTo || '').replace(':who', who).replace(':t', clock);
+                } else if (this.bwState === 'ready') {
+                    this.bwText = t.ready || '';
+                    return;
+                } else if (this.bwState === 'rejected' || this.bwState === 'done') {
+                    this.bwText = body && body.text ? body.text : '';
+                    return;
+                }
+                if (secs < 300) {
+                    setTimeout(tick, 3000);
+                } else {
+                    this.bwState = 'late';
+                    this.bwText = t.late || '';
+                }
+            };
+            tick();
+        },
+
         /** ⓘ পুরনো কেনা — বিক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */
         buyNow() {
             if (this.buyWaitsApproval) {
@@ -922,6 +1014,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const id = select ? String(select.value) : '';
             this.custName = this.customerLabel() || '';
             this.custPhone = (id !== '' && id !== String(this.walkinId)) ? (custPhones[id] || '') : '';
+            // ⛔ গ্রাহক বদলালে আগের গ্রাহকের পয়েন্ট-সংখ্যা নতুনজনের খাতায় বসে না (বিলের বাক্স রিভিউ, ২০ ডিসেম্বর)
+            // ⓘ প্রথম মেলানো (custId '') বাদ — ফেরত আসা বিলের (cart-back) পয়েন্ট থাকে
+            if (this.custId !== '' && id !== this.custId) {
+                this.pointsInput = '';
+                this.ptsFor = '';
+                this.ptsOtp = '';
+                this.ptsSent = false;
+            }
             this.custId = id;
             this.custLimit = Number(custLimits[id] || 0);
         },
@@ -953,7 +1053,28 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         custQ: '',
         custSel: 0,
-        custNewPhone: '',
+        custNewPhone: '01',
+        custNewCc: '+88',
+
+        /** ⓘ বাংলাদেশ ছাড়া অন্য দেশে পতাকার জায়গায় দেশের দুই অক্ষর */
+        get custCcFlag() {
+            return { '+91': 'IN', '+966': 'SA', '+971': 'AE', '+974': 'QA', '+965': 'KW', '+968': 'OM', '+60': 'MY', '+65': 'SG', '+44': 'GB', '+1': 'US' }[this.custNewCc] || '';
+        },
+
+        /** ⓘ বাংলাদেশে ফিরলে ঘরে "01"; অন্য দেশে "01" থাকলে সরে যায় */
+        custCcChanged() {
+            const v = String(this.custNewPhone || '').trim();
+            if (this.custNewCc === '+88' && v === '') this.custNewPhone = '01';
+            if (this.custNewCc !== '+88' && v === '01') this.custNewPhone = '';
+        },
+
+        /** ⓘ সার্ভারে যা যায় — বাংলাদেশে আগের মতো "01…" (পুরনো গ্রাহকদের সাথে মেলে), অন্য দেশে "+কোড নম্বর" */
+        get custNewPhoneFull() {
+            const v = String(this.custNewPhone || '').trim();
+            if (this.custNewCc === '+88') return v.replace(/^\+?88/, '');
+
+            return this.custNewCc + v.replace(/^0+/, '');
+        },
         custNewName: '',
         custNewType: Number(custNew.type) || 0,
         // ⭐ নতুন গ্রাহকের ঘর — বোতামে খোলে, সেভে বন্ধ; নতুন নাম তালিকায় বাছা থাকে, বিলে বসে বাছলে তবেই (মালিক, ১৮ ডিসেম্বর ২০২৬)
@@ -989,7 +1110,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (this.custNewOpen) {
                 // ⓘ খোঁজায় লেখা নম্বরটাই ফোনের ঘরে — আবার লিখতে হয় না
                 const q = String(this.custQ || '').trim();
-                if (this.custNewPhone === '' && /^\+?[0-9][0-9\-\s]{5,}$/.test(q)) this.custNewPhone = q;
+                if (['', '01'].includes(String(this.custNewPhone)) && /^\+?[0-9][0-9\-\s]{5,}$/.test(q)) this.custNewPhone = q.replace(/^\+?88(?=01)/, '');
+                if (this.custNewCc === '+88' && String(this.custNewPhone) === '') this.custNewPhone = '01';
                 this.$nextTick?.(() => this.$refs.custNewPhone?.focus());
             } else {
                 this.$nextTick?.(() => this.$refs.custQ?.focus());
@@ -1024,6 +1146,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         setCustomer(id, label) {
+            this.custDue = 0;
             const input = document.querySelector('[data-pos-customer-input]');
             if (!input) return;
             input.value = String(id || '');
@@ -1033,6 +1156,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         pickCustomer(c) {
             this.setCustomer(c.id, c.name);
+            this.custDue = Number(c.due || 0) || 0;
             this.custQ = '';
         },
 
@@ -1046,8 +1170,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ এই শাখার তালিকায় একই নম্বর থাকলে বলে দেয় (শাখা ধরে আলাদা গ্রাহক — মালিক, ১২ ডিসেম্বর); সার্ভার আবারও দেখে।
          */
         get custPhoneNote() {
-            let d = String(this.custNewPhone || '').replace(/\D/g, '');
-            if (d === '') return { text: '', bad: false };
+            let d = String(this.custNewPhoneFull || '').replace(/\D/g, '');
+            if (d.length <= 2) return { text: '', bad: false };
+            if (this.custNewCc !== '+88') return { text: '', bad: d.length < 8 };
             if (d.startsWith('880')) d = d.slice(2);
             if (d.length !== 11 || ! d.startsWith('01')) return { text: texts.custPhoneBad || '', bad: true };
             const taken = custList.some((c) => String(c.phone || '').replace(/\D/g, '').endsWith(d));
@@ -1057,8 +1182,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         async saveNewCustomer() {
             if (this.custNewBusy) return;
-            if (String(this.custNewPhone).trim() === '' || String(this.custNewName).trim() === '') {
+            if (['', '01'].includes(String(this.custNewPhone).trim()) || String(this.custNewName).trim() === '') {
                 this.custNewError = texts.custNewRequired || '';
+                return;
+            }
+            // ⭐ নাম আর ফোন উল্টো ঘরে লেখা হলে (ফোনের ঘরে অক্ষর, নামের ঘরে নম্বর) — নিজেই অদলবদল করে নেয় (মালিকের ছবি, ১৭ ডিসেম্বর ২০২৬)
+            const looksPhone = (v) => /^\+?[0-9][0-9\-\s]{5,30}$/.test(String(v || '').trim());
+            if (! looksPhone(this.custNewPhone) && looksPhone(this.custNewName)) {
+                const p = this.custNewName;
+                this.custNewName = String(this.custNewPhone).replace(/^01(?=\D)/, '');
+                this.custNewPhone = p.replace(/^\+?88(?=01)/, '');
+            }
+            if (this.custPhoneNote.bad && ! looksPhone(this.custNewPhone)) {
+                this.custNewError = texts.custPhoneBad || '';
                 return;
             }
             this.custNewBusy = true;
@@ -1068,23 +1204,26 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     method: 'POST',
                     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': urls.csrf || '' },
                     credentials: 'same-origin',
-                    body: JSON.stringify({ phone: this.custNewPhone, name: this.custNewName, address: this.custNewAddress || null,
+                    // ⛔ শাখার ছাপ (`_branch`) — নইলে "এই ফর্মটা পুরনো পাতার" বলে থামে ([[KeepsAFormInItsOwnBranch]]; মালিক, ১৭ ডিসেম্বর)
+                    body: JSON.stringify({ _branch: branchStamp(), phone: this.custNewPhoneFull, name: this.custNewName, address: this.custNewAddress || null,
                         party_type_id: this.custNewType || null, birth_date: this.custNewBirth || null, email: this.custNewEmail || null }),
                 });
                 const body = await response.json().catch(() => ({}));
                 if (!response.ok) {
                     const errors = body.errors ? Object.values(body.errors).flat() : [];
-                    this.custNewError = errors[0] || texts.custNewFailed || '';
+                    // ⓘ কেন হলো না তা বলা — পাতা পুরনো (419), অনুমতি নেই (403), বেশি চেষ্টা (429), নয়তো সার্ভারের কথা
+                    const why = response.status === 419 ? texts.custNewExpired : (response.status === 403 ? texts.custNewDenied : (response.status === 429 ? texts.custNewTooMany : ''));
+                    this.custNewError = errors[0] || why || body.message || texts.custNewFailed || '';
                     return;
                 }
                 if (!custList.some((c) => String(c.id) === String(body.id))) {
-                    custList.unshift({ id: body.id, name: body.name, phone: this.custNewPhone, find: String(body.name + ' ' + this.custNewPhone).toLowerCase(), points: '0', due: '0', last: null, code: '', type: '' });
+                    custList.unshift({ id: body.id, name: body.name, phone: this.custNewPhoneFull, find: String(body.name + ' ' + this.custNewPhoneFull).toLowerCase(), points: '0', due: '0', last: null, code: '', type: '' });
                 }
-                custPhones[String(body.id)] = this.custNewPhone;
+                custPhones[String(body.id)] = this.custNewPhoneFull;
                 // ⓘ বিলে নিজে বসে না — তালিকায় নতুন নামটা বাছা থাকে, Enter বা চাপে বিলে (মালিক: "ওইখান থেকে সিলেক্ট করলে তখনই হবে")
-                this.custQ = this.custNewPhone;
+                this.custQ = this.custNewPhoneFull;
                 this.custSel = 0;
-                this.custNewPhone = ''; this.custNewName = ''; this.custNewType = Number(custNew.type) || 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
+                this.custNewPhone = '01'; this.custNewCc = '+88'; this.custNewName = ''; this.custNewType = Number(custNew.type) || 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
                 this.custNewOpen = false;
                 this.$nextTick?.(() => this.$refs.custQ?.focus());
             } catch {
@@ -1132,7 +1271,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.offerChoices = choices;
                 this.pointsInfo = body.points || null;
                 // ⭐ বান্ডল/কম্বো — কার্ট বদলালে যে বান্ডল আর খাটে না, সেটা বাছাই থেকেও যায়
-                this.bundleChoices = body.bundles || [];
+                // ⓘ "ফোনে লাগিয়ে দেওয়া" জোড়া — সার্ভারের সারির ক্রম (asked) থেকে কার্টের সারির id-তে (নমুনা v2 অমিল ২৯)
+                this.bundleChoices = (body.bundles || []).map((b) => ({
+                    ...b,
+                    fit: (b.fitted || []).map(([a, h]) => [asked[a] ? asked[a].id : null, asked[h] ? asked[h].id : null]),
+                }));
                 this.bundlesChosen = this.bundlesChosen.filter((id) => this.bundleChoices.some((b) => b.id === id));
             } catch {
                 // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
@@ -1469,6 +1612,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.filterOpen = false;
         },
 
+        /* ⭐ পপআপ থেকে পণ্যে চাপ — বিলে যোগ, পপআপ বন্ধ, লেখা মুছে স্ক্যানের ঘরে ফেরা (মালিক, ১৯ ডিসেম্বর ২০২৬: "সিলেক্টের পরে চলে যাবে") */
+        pickFromPop(p) {
+            this.add(p);
+            this.closePop();
+            this.term = '';
+            this.$nextTick?.(() => this.$refs.search?.focus());
+        },
+
         get visible() {
             return this.matching.slice(0, 60);
         },
@@ -1626,8 +1777,285 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
          *   পাহারা ব্যাচ-পাহারার (১৪, `batch_guard`, [[rxNeeded]])।
          */
+        /** ⭐ নেট আছে কি না — নেই হলে পরিশোধের উপরে সতর্কবার্তা ([[init()]]-এর showNet বসায়) */
+        netOn: true,
+
         rxDoctor: '',
+        rxDoctorId: '',
         rxPhoto: false,
+        rxPatient: '',
+
+        /*
+         * ⭐ ডাক্তারের পপআপ — গ্রাহকের পপআপের মতো: খোঁজা (নাম/BMDC/ফোন/বিশেষজ্ঞতা), বাছা, নতুন যোগ (মালিক, ১৮ ডিসেম্বর ২০২৬)।
+         * ⓘ বিলে "নাম, পদবি" যায় (`rx[doctor]`), সাথে তালিকার id (`rx[doctor_id]`)। তালিকায় না থাকলে খোঁজার লেখাই নাম।
+         */
+        docOpen: false,
+        docTerm: '',
+        docList: doctors.slice(),
+        docNew: { open: false, name: '', designation: '', specialty: '', bmdc: '', chamber: '', phone: '', error: '', busy: false },
+
+        get doctorShown() {
+            return this.rxDoctor !== '' ? this.rxDoctor : (texts.docPick || '—');
+        },
+
+        get docFound() {
+            const t = String(this.docTerm).trim().toLowerCase();
+            const list = t === '' ? this.docList : this.docList.filter((d) => String(d.find || '').includes(t));
+
+            return list.slice(0, 30);
+        },
+
+        get docNoneFound() {
+            return this.docFound.length === 0;
+        },
+
+        docLabel(d) {
+            return d.designation ? d.name + ', ' + d.designation : d.name;
+        },
+
+        docSub(d) {
+            return [d.specialty, d.bmdc ? 'BMDC ' + d.bmdc : '', d.phone].filter(Boolean).join(' · ');
+        },
+
+        openDoctor() {
+            this.docTerm = '';
+            this.docNew.open = false;
+            this.docNew.error = '';
+            this.docOpen = true;
+        },
+
+        pickDoctor(d) {
+            this.rxDoctor = this.docLabel(d);
+            this.rxDoctorId = String(d.id);
+            this.docOpen = false;
+        },
+
+        /** ⓘ তালিকায় নেই, তবু লেখা নামেই বিল — পরে তালিকায় তোলা যায় */
+        useDoctorTyped() {
+            const t = String(this.docTerm).trim();
+            if (t === '') return;
+            this.rxDoctor = t.slice(0, 120);
+            this.rxDoctorId = '';
+            this.docOpen = false;
+        },
+
+        clearDoctor() {
+            this.rxDoctor = '';
+            this.rxDoctorId = '';
+        },
+
+        clearDoctorClose() {
+            this.clearDoctor();
+            this.docOpen = false;
+        },
+
+        get docTyped() {
+            return String(this.docTerm).trim() !== '';
+        },
+
+        /** ⓘ Enter — তালিকার প্রথম ডাক্তার; কেউ না মিললে লেখা নামটাই */
+        docEnter() {
+            if (this.docNoneFound) {
+                this.useDoctorTyped();
+            } else {
+                this.pickDoctor(this.docFound[0]);
+            }
+        },
+
+        startDoctorNew() {
+            this.docNew = { open: true, name: String(this.docTerm).trim(), designation: '', specialty: '', bmdc: '', chamber: '', phone: '', error: '', busy: false };
+        },
+
+        async saveDoctor() {
+            const n = this.docNew;
+            if (String(n.name).trim() === '') {
+                n.error = texts.docNeedName || '';
+
+                return;
+            }
+            if (! urls.doctorQuick) {
+                n.error = texts.docSaveFail || '';
+
+                return;
+            }
+            n.busy = true;
+            n.error = '';
+            try {
+                const body = new FormData();
+                ['name', 'designation', 'specialty', 'chamber', 'phone'].forEach((k) => body.append(k, String(n[k] || '').trim()));
+                body.append('bmdc_no', String(n.bmdc || '').trim());
+                const r = await fetch(urls.doctorQuick, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || '' }, body });
+                const j = await r.json().catch(() => ({}));
+                if (! r.ok || ! j.id) {
+                    n.error = (j && j.message) || texts.docSaveFail || '';
+
+                    return;
+                }
+                const d = { id: j.id, name: j.name, designation: j.designation || '', specialty: j.specialty || '', phone: j.phone || '', bmdc: j.bmdc_no || n.bmdc || '',
+                    find: [j.name, j.designation, j.specialty, j.phone, j.bmdc_no].filter(Boolean).join(' ').toLowerCase() };
+                if (! this.docList.some((x) => String(x.id) === String(d.id))) this.docList.unshift(d);
+                this.pickDoctor(d);
+            } catch (e) {
+                n.error = texts.docSaveFail || '';
+            } finally {
+                n.busy = false;
+            }
+        },
+
+        /*
+         * ⭐ বিল কোথা থেকে (অ্যাপোলোর Tracking Ref) আর হোম ডেলিভারির ঠিকানা (নিচের ঠিকানার পট্টি) — ১৮ ডিসেম্বর ২০২৬।
+         */
+        billSource: 'walkin',
+        deliverTo: oldDelivery.address || '',
+        deliverPhone: oldDelivery.phone || '',
+
+        /** ⓘ ডেলিভারি বাছলে গ্রাহকের জানা ঠিকানা আর ফোন আগে থেকে বসে — বদলানো যায় */
+        chooseDelivery() {
+            this.fulfil = 'delivery';
+            if (this.deliverTo === '') this.deliverTo = custAddresses[String(this.custId)] || '';
+            if (this.deliverPhone === '') this.deliverPhone = this.custPhone || '';
+        },
+
+        /** ⓘ সদস্যপদ কত দিন বাকি — পয়েন্টের তথ্যে `tier_days` থাকলে */
+        get tierDaysText() {
+            const d = this.pointsInfo && this.pointsInfo.tier_days !== undefined && this.pointsInfo.tier_days !== null ? Number(this.pointsInfo.tier_days) : null;
+            if (d === null || Number.isNaN(d)) return '';
+
+            return ' · ' + String(texts.tierDays || ':d').replace(':d', String(d));
+        },
+
+        /*
+         * ⭐ টাকার উপায়ের পপআপ — প্রতিটা বোতামে নিজের ঘর (মালিকের ok করা পরিকল্পনা, ১৮ ডিসেম্বর ২০২৬):
+         *   নগদ: কত দিলেন + ৫০০/১০০০/ঠিক + ফেরত · কার্ড: মেশিন/ব্যাংক, অঙ্ক, শেষ ৪ সংখ্যা, অনুমোদন কোড ·
+         *   MFS: বিকাশ/নগদ/রকেট, অঙ্ক, পাঠানো নম্বর, লেনদেন নং · ব্যাংক: ব্যাংক, অঙ্ক, রেফারেন্স ·
+         *   বাকি: সীমা, কত বাকি থাকবে, শোধের তারিখ · EMI: ব্যাংক × মেয়াদ · গিফট কার্ড: কোড, ব্যালান্স, কত।
+         * ⓘ কার্ড/MFS/ব্যাংকে অঙ্ক মোটের কম দিলে বাকিটা নগদে (ভাগে পরিশোধ) — সার্ভার ভাগের যোগ = যা দিলেন ধরে ([[PosService::split()]])।
+         */
+        tp: { open: false, group: '', amount: '', last4: '', code: '', sender: '', txn: '', ref: '' },
+        creditDue: '',
+
+        openTender(group) {
+            if (group === 'gift') {
+                this.tp = { open: true, group: 'gift', amount: '', last4: '', code: '', sender: '', txn: '', ref: '' };
+
+                return;
+            }
+            if (['card', 'mfs', 'bank'].includes(group) && this.groupMethods(group).length === 0) return;
+            // ⓘ EMI প্ল্যান না থাকলেও পপআপ খোলে — কোথায় যোগ করতে হয় বলে (মালিক, ১৯ ডিসেম্বর ২০২৬)
+            this.chooseGroup(group);
+            const amt = group === 'cash' ? (String(this.paid).trim() !== '' && Number(this.paid) > 0 ? String(this.paid) : '') : (group === 'credit' ? '0' : this.total.toFixed(2));
+            this.tp = { open: true, group, amount: amt, last4: '', code: '', sender: '', txn: '', ref: '' };
+        },
+
+        tpIs(group) {
+            return this.tp.group === group;
+        },
+
+        get tpTitle() {
+            return (texts.tpTitles || {})[this.tp.group] || '';
+        },
+
+        get tpChange() {
+            return Math.max(0, (Number(this.tp.amount) || 0) - this.total);
+        },
+
+        get tpRest() {
+            return Math.max(0, this.total - (Number(this.tp.amount) || 0));
+        },
+
+        get tpCreditRoom() {
+            return Math.max(0, (Number(this.custLimit) || 0));
+        },
+
+        get tpCreditOver() {
+            return this.tp.group === 'credit' && this.tpRest > this.tpCreditRoom && this.tpCreditRoom > 0;
+        },
+
+        get tpCreditWalkin() {
+            return this.tp.group === 'credit' && String(this.custId) === String(walkinId);
+        },
+
+        tpQuick(n) {
+            this.tp.amount = n === 0 ? this.total.toFixed(2) : String((Number(this.tp.amount) || 0) + n);
+        },
+
+        get tpQuickNotes() {
+            return [500, 1000];
+        },
+
+        tpApply() {
+            const g = this.tp.group;
+            const amount = Math.max(0, Number(this.tp.amount) || 0);
+
+            if (g === 'cash') {
+                this.paid = (amount > 0 ? amount : this.total).toFixed(2);
+            } else if (g === 'credit') {
+                this.paid = Math.min(amount, this.total).toFixed(2);
+            } else if (g === 'gift') {
+                if (this.giftCredit <= 0) {
+                    this.giftMsg = this.giftMsg || texts.giftFail || '';
+
+                    return;
+                }
+            } else if (g === 'emi') {
+                // ⛔ প্ল্যান ছাড়া OK নয় — পপআপ খোলা থাকে, কারণসহ
+                if (this.emiChosen === null || this.payments.length === 0) return;
+                const ref = [this.tp.last4 ? '****' + this.tp.last4 : '', this.tp.code].map((b) => String(b || '').trim()).filter(Boolean).join(' · ');
+                if (ref !== '') this.payments[0].reference = ref.slice(0, 100);
+            } else if (['card', 'mfs', 'bank'].includes(g) && this.payments.length > 0) {
+                const part = this.payments[0];
+                // ⛔ পয়সায় গোনা — আধা পয়সার মোটে দুই ভাগের যোগ "যা দিলেন" থেকে ০.০১ সরে ৪২২ দিত (abos-64 রিভিউ)
+                const total100 = Math.round(this.total * 100);
+                const take100 = Math.min(Math.round((amount > 0 ? amount : this.total) * 100), total100);
+                // ⛔ অঙ্ক বদলালে মেশিনের পুরনো অনুমোদন খাটে না — নতুন অনুমোদন চাইবে (s10)
+                if (part.amount !== (take100 / 100).toFixed(2)) part.card_charge_id = '';
+                const bits = g === 'card' ? [this.tp.last4 ? '****' + this.tp.last4 : '', this.tp.code]
+                    : (g === 'mfs' ? [this.tp.txn, this.tp.sender] : [this.tp.ref]);
+                const ref = bits.map((b) => String(b || '').trim()).filter(Boolean).join(' · ');
+                if (ref !== '') part.reference = ref.slice(0, 100);
+                part.amount = (take100 / 100).toFixed(2);
+                this.payments = [part];
+                if (total100 - take100 > 0) {
+                    // ⓘ বাকিটা নগদের ভাগে — পদ্ধতি ফাঁকা = নগদ ([[PosService::paymentMethod()]])
+                    this.payments.push({ method_id: '', amount: ((total100 - take100) / 100).toFixed(2), reference: '' });
+                }
+                this.paid = (total100 / 100).toFixed(2);
+            }
+            this.tp.open = false;
+            this.$nextTick(() => this.$refs.checkout && this.$refs.checkout.focus());
+        },
+
+        tpClose() {
+            this.tp.open = false;
+        },
+
+        /** ⓘ ভাগের পট্টির নাম — পদ্ধতি ফাঁকা = নগদ */
+        partLabel(part) {
+            const m = this.methods.find((x) => String(x.id) === String(part.method_id));
+
+            return m ? m.label : ((texts.tpTitles || {}).cash || '');
+        },
+
+        async stayAlive() {
+            if (! urls.alive || navigator.onLine === false) return;
+            try {
+                const r = await fetch(urls.alive, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (! r.ok) return;
+                const j = await r.json();
+                if (j && j.csrf) {
+                    urls.csrf = j.csrf;
+                    document.querySelectorAll('input[name="_token"]').forEach((el) => { el.value = j.csrf; });
+                    document.querySelector('meta[name="csrf-token"]')?.setAttribute('content', j.csrf);
+                }
+            } catch (e) {
+                // ⓘ নেট নেই — পরের বার আবার
+            }
+        },
+
+        giftRemove() {
+            this.clearGift();
+            this.tp.open = false;
+        },
         rxPhotoName: '',
 
         rxPicked(event) {
@@ -1884,6 +2312,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     // ⓘ ক্রেতার ডিসপ্লের জন্য — কোড আর রং ([[pos-display.js]])
                     code: product.code || '',
                     colour: product.colour || null,
+                    // ⓘ নম্বরের ধরন (মালিক, ১৭ ডিসেম্বর): 'serial' হলে শুধু সিরিয়াল — IMEI-2/লুন নেই
+                    snkind: product.snkind || null,
                     // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
                     //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
                     rate: String(piece?.price ?? product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
@@ -1919,6 +2349,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     serial: !! product.serial,
                     serials: piece ? [piece] : [],
                     warranty: '',
+                    // ⭐ দামের বাইরের ভ্যাট % — মোটে যোগ, যাতে পর্দা আর চালান এক ([[vatTaka]]); ভিতরের ভ্যাট = 0
+                    vat: Number(product.vat ?? this.catalogueItem(product.id).vat) || 0,
                 });
             }
 
@@ -2022,7 +2454,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (! v) return;
 
             this.voided.splice(k, 1);
-            this.lines.push(v.line ?? { id: v.product_id, name: v.name, rate: v.rate, qty: Number(v.qty), discount: '', serial: false, serials: [], warranty: '' });
+            this.lines.push(v.line ?? { id: v.product_id, name: v.name, rate: v.rate, qty: Number(v.qty), discount: '', serial: false, serials: [], warranty: '', vat: Number(this.catalogueItem(v.product_id).vat) || 0 });
         },
 
         voidRibbon(v) {
@@ -2155,9 +2587,21 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get rxGiven() {
             const rx = this.rx || {};
 
-            return String(rx.doctor || '').trim() !== '' || !! rx.photo;
+            // ⓘ মালিক, ১৭ ডিসেম্বর: প্রেসক্রিপশনের ছবি, নয়তো রোগীর নাম — যেকোনো একটা থাকলেই চলে
+            return String(rx.doctor || '').trim() !== '' || !! rx.photo || String(this.rxPatient || '').trim() !== '';
         },
 
+        // ⭐ ডাক্তার/প্রেসক্রিপশন/রোগী কেবল বিক্রিতে — বদল আর পুরনো কেনায় ওষুধের ঘর লাগে না (মালিক, ১৯ ডিসেম্বর ২০২৬)
+        get rxShown() {
+            return !! this.features.doctor && this.mode === 'sale';
+        },
+        get genericShown() {
+            return !! this.features.generic && this.mode === 'sale';
+        },
+        // ⭐ আবার কেনার SMS — বিলে পণ্য উঠলে তবেই; খালি কাউন্টার নমুনা v3-এর মতো
+        get refillShown() {
+            return !! this.features.doctor && !! this.features.refill && this.mode === 'sale' && this.lines.length > 0;
+        },
         get rxNeeded() {
             return !! this.features.batch_guard && this.lines.some((l) => l.rx) && ! this.rxGiven;
         },
@@ -2254,8 +2698,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const from = this.editBefore.filter((n) => ! now.includes(n));
             const to = now.filter((n) => ! this.editBefore.includes(n));
 
+            // ⓘ নমুনা v2 s2b: "354812 116 6612 / 6620" — IMEI-1, তারপর IMEI-2-এর শেষ চার অঙ্ক (তালিকায় থাকলে)
+            const named = (n) => {
+                const p = this.pieceList.find((x) => x.number === n);
+
+                return p && p.imei2 ? n + ' / ' + String(p.imei2).slice(-4) : n;
+            };
+
             return from.length || to.length
-                ? (texts.swapNote || '').replace(':from', from.join(', ') || '—').replace(':to', to.join(', ') || '—')
+                ? (texts.swapNote || '').replace(':from', from.map(named).join(', ') || '—').replace(':to', to.map(named).join(', ') || '—')
                 : '';
         },
 
@@ -2396,11 +2847,35 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.isGroup('credit') ? Math.max(0, this.total - (Number(this.paid) || 0)) : 0;
         },
 
+        /** ⓘ প্ল্যান নিভে থাকার কারণ — বিলের অঙ্ক ন্যূনতমের নিচে */
+        emiWhyNot(plan) {
+            return this.emiFits(plan) ? '' : (texts.emiMin || '').replace(':min', this.money(Number(plan.min) || 0));
+        },
+
+        /** ⭐ মাসে কত — বিলের মোট ÷ মেয়াদ; গ্রাহক মোটের বেশি দেন না, চার্জ দোকানের */
+        get emiPerMonthText() {
+            const plan = this.emiChosen;
+
+            if (! plan || ! plan.months) return '';
+
+            return (texts.emiPerMonth || '').replace(':amount', this.money(this.total / plan.months)).replace(':months', plan.months);
+        },
+
+        get emiChargeText() {
+            const plan = this.emiChosen;
+
+            if (! plan) return '';
+
+            return (texts.emiChargeShop || '').replace(':rate', plan.rate).replace(':charge', this.money(this.total * (Number(plan.rate) || 0) / 100));
+        },
+
         get emiNote() {
             const plan = this.emiPlans.find((p) => String(p.id) === this.emiPlanId);
 
             if (! plan) {
-                return this.emiPlans.some((p) => this.emiFits(p)) ? '' : (texts.emiTooSmall || '');
+                if (! this.hasEmi) return '';
+
+                return this.emiPlans.some((p) => this.emiFits(p)) ? (this.tpIs('emi') ? (texts.emiPickFirst || '') : '') : (texts.emiTooSmall || '');
             }
 
             const charge = (this.total * (Number(plan.rate) || 0) / 100).toFixed(2);
@@ -3132,7 +3607,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return p && p.imei2 ? String(p.imei2) : '';
         },
 
+        get pieceIsSerial() {
+            return (this.pieceLineNow?.snkind ?? null) === 'serial';
+        },
+
+        get pieceNoLabel() {
+            return this.pieceIsSerial ? (texts.kindSerialNo || '') : 'IMEI-1';
+        },
+
         get pieceLuhn() {
+            if (this.pieceIsSerial) return '';
             const d = this.pieceImei1.replace(/\D/g, '');
             if (d.length !== 15) return '';
             let sum = 0;
@@ -3172,7 +3656,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         pieceTagClass(piece) {
-            return piece.sellable ? 'is-ok' : (piece.status === 'in_qc' ? 'is-warn' : 'is-bad');
+            // ⓘ হলুদ: QC বাকি, বা অন্য রাখা বিলে (নমুনা v2 অমিল ৩৬); লাল: মেরামত ইত্যাদি
+            return piece.sellable ? 'is-ok' : (piece.status === 'in_qc' || piece.held_on ? 'is-warn' : 'is-bad');
         },
 
         pieceRowClass(piece) {
@@ -3295,6 +3780,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.paid = this.total.toFixed(2);
             }
 
+            // ⭐ কার্ড/MFS/ব্যাংকে অংশ + বাকিটা নগদ (টাকার পপআপ) — কার্ট বদলালে নগদের ভাগ এখনকার মোট ধরে
+            if (this.splitting && this.payments.length === 2 && String(this.payments[1].method_id) === '') {
+                const total100 = Math.round(this.total * 100);
+                const first100 = Math.min(Math.round((Number(this.payments[0].amount) || 0) * 100), total100);
+                if (this.payments[0].amount !== (first100 / 100).toFixed(2)) this.payments[0].card_charge_id = '';
+                this.payments[0].amount = (first100 / 100).toFixed(2);
+                this.payments[1].amount = ((total100 - first100) / 100).toFixed(2);
+                this.paid = (total100 / 100).toFixed(2);
+            }
+
             // ⭐ s10 — মেশিনের চার্জ বা QR-এর রেফারেন্স বাকি থাকলে আগে সেই পর্দা; সেখানে শেষ হলে এখানে আবার আসে
             const waiting = this.payments.findIndex((part) => this.s10Needs(part) !== '');
             if (waiting >= 0) {
@@ -3332,6 +3827,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            if (this.tp.open || this.docOpen) {
+                this.tp.open = false;
+                this.docOpen = false;
+
+                return;
+            }
+
             if (this.term) {
                 this.term = '';
 
@@ -3358,12 +3860,92 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            this.clearAll();
+        },
+
+        /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Esc একই কাজ: জিজ্ঞেস করে পুরো বিল খালি (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+        clearAll() {
             if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
                 this.lines = [];
                 this.paid = '';
+                this.billDiscInput = '';
+                this.chargeInput = '';
+                this.chargeNote = '';
                 this.useTender('cash');
                 this.cbReset();
+                this.rxReset();
+                this.rxDoctorId = '';
+                this.billSource = 'walkin';
+                this.fulfil = 'pickup';
+                this.deliverTo = '';
+                this.deliverPhone = '';
+                this.creditDue = '';
+                this.clearGift();
             }
+        },
+
+        /** ⓘ সব মুছুন = আগের রোগীর ডাক্তার, নাম আর প্রেসক্রিপশনের ছবিও যায় — পরের গ্রাহকের বিলে আগেরজনের কাগজ না ঢোকে */
+        rxReset() {
+            this.rxDoctor = '';
+            this.rxPatient = '';
+            this.rxPhoto = false;
+            this.rxPhotoName = '';
+            const root = this.$root;
+            if (! root) return;
+            const photo = root.querySelector('input[name="rx_photo"]');
+            if (photo) photo.value = '';
+            const patient = root.querySelector('input[name="rx[patient]"]');
+            if (patient) patient.value = '';
+        },
+
+        /*
+         * ⭐ ম্যানেজারের মোবাইলে অনুমোদন — অপেক্ষার ফিতা (নমুনা v2 অমিল ৯৪, মালিক ১৭ ডিসেম্বর ২০২৬)।
+         * ⓘ অনুরোধ জন্মানোর মুহূর্তেই সইকারীর ফোনে খবর গেছে ([[ApprovalEngine::tellSigners()]]); এখানে কেবল দেখা —
+         *   ৩ সেকেন্ড পরপর, ৫ মিনিট পর্যন্ত। সই হলে "F9 চাপুন", ফেরত দিলে কারণ, বিল পাকা হয়ে গেলে নম্বর।
+         */
+        apState: 'waiting',
+        apText: '',
+        apStarted: 0,
+
+        watchApproval(url) {
+            if (! url) {
+                return;
+            }
+            this.apStarted = Date.now();
+            this.apText = texts.apWaiting || '';
+            const tick = async () => {
+                let body = null;
+                try {
+                    const r = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                    body = r.ok ? await r.json() : null;
+                } catch {
+                    body = null;
+                }
+                const secs = Math.floor((Date.now() - this.apStarted) / 1000);
+                const clock = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+                const state = body ? body.state : this.apState;
+                this.apState = state;
+                if (state === 'waiting') {
+                    const who = body && body.signers && body.signers.length ? body.signers.join(', ') : '';
+                    this.apText = (texts.apWaitingTo || '').replace(':who', who).replace(':t', clock);
+                } else if (state === 'ready') {
+                    this.apText = texts.apReady || '';
+                    return;
+                } else if (state === 'done') {
+                    this.apText = body.text || '';
+                    return;
+                } else if (state === 'rejected') {
+                    this.apText = (texts.apRejected || '') + (body && body.text ? ' — ' + body.text : '');
+                    return;
+                }
+                if (secs < 300) {
+                    setTimeout(tick, 3000);
+                } else {
+                    this.apState = 'late';
+                    this.apText = texts.apLate || '';
+                }
+            };
+            tick();
         },
 
         toggleHeld() {
@@ -3528,10 +4110,36 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         /* সার্ভারে চিহ্নসহ একটাই সংখ্যা যায় — দুইটা ঘর কেবল চোখের */
-        get roundingValue() {
-            const size = Math.abs(Number(this.roundingInput || 0));
+        /*
+         * ⭐ রাউন্ডিং নিজে থেকে (মালিক, ১৯ ডিসেম্বর ২০২৬): ৫০ পয়সা বা বেশি হলে ওপরের টাকায়, কম হলে নিচে।
+         * ⓘ হাতের +/− নেই — বাড়তি কমাতে চাইলে বিলের ছাড়। হিসাব পয়সায়, float-এর ভুল এড়াতে।
+         */
+        /*
+         * ⭐ দামের বাইরের ভ্যাট (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) — বিলের নিয়মে: সারির নিট (পয়েন্ট আর বান্ডল সারিতে
+         * ভাগ হয়ে ছাড় হয়, তাই অনুপাতে বাদ) × হার, সারিপ্রতি পয়সায় গোল। ⓘ খাতার হিসাবই চূড়ান্ত — রাউন্ডিং সার্ভার কষে।
+         */
+        get vatTaka() {
+            const sum = this.lineSum;
+            const off = this.pointsTaka + this.bundleTaka;
+            let paisa = 0;
+            for (const l of this.lines) {
+                const rate = Number(l.vat) || 0;
+                if (rate <= 0) continue;
+                const net = this.lineTotal(l);
+                const share = sum > 0 ? off * net / sum : 0;
+                paisa += Math.round(Math.max(0, net - share) * rate);
+            }
 
-            return this.roundingSign === '-' ? -size : size;
+            return paisa / 100;
+        },
+
+        /* ⓘ রাউন্ডিং চালানের মোটে — বদল আর গিফট পরিশোধ, মোট কমায় না (খাতাও তাই কষে: [[SalesInvoiceService::wholeTaka()]]) */
+        get roundingValue() {
+            const base = this.lineSum - this.pointsTaka - this.bundleTaka + this.vatTaka + this.chargeTaka;
+            const paisa = Math.round(base * 100);
+            const off = Math.round(paisa / 100) * 100 - paisa;
+
+            return off / 100;
         },
 
         get rounding() {
@@ -3539,7 +4147,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka - this.bundleTaka + this.rounding - this.tradeCredit - this.giftCredit;
+            // ⓘ পয়সায় গোল — float-এর 100.00000000000001 যেন "বাকি" বা তুলনায় না ঢোকে
+            const t = this.lineSum - this.pointsTaka - this.bundleTaka + this.vatTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
+
+            return Math.round(t * 100) / 100;
         },
 
         /*
@@ -3548,6 +4159,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         bundleChoices: [],
         bundlesChosen: [],
+
+        /** ⭐ "লাগিয়ে দেওয়া — সারি n-এর ফোনে" — বাছা কম্বোর আনুষাঙ্গিক যে ফোনে লাগে (নমুনা v2 অমিল ২৯); না হলে '' */
+        fittedTo(line) {
+            for (const b of this.bundleChoices) {
+                if (! this.bundlesChosen.includes(b.id)) {
+                    continue;
+                }
+                const pair = (b.fit || []).find(([a]) => a === line.id);
+                const at = pair ? this.lines.findIndex((l) => l.id === pair[1]) : -1;
+                if (at >= 0) {
+                    return (texts.fittedTo || '').replace(':n', String(at + 1));
+                }
+            }
+
+            return '';
+        },
 
         get bundleTaka() {
             return this.bundleChoices
@@ -3603,7 +4230,251 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get pointsTaka() {
             const asked = Math.min(Number(this.pointsInput) || 0, this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0);
 
-            return Math.min(Math.round(asked * this.pointsRate * 100) / 100, this.lineSum);
+            // ⓘ বান্ডলের পরে যা থাকে তার বেশি নয় — নইলে মোট শূন্যের নিচে নামে
+            return Math.min(Math.round(asked * this.pointsRate * 100) / 100, Math.max(0, this.lineSum - this.bundleTaka));
+        },
+
+        /*
+         * ⭐ বিলের হিসাবের বাক্স (নমুনা v3, মালিক ১৭ ডিসেম্বর) — কেবল দেখানো; হিসাব আগের getter-গুলোই।
+         * গিফট কার্ড আর পয়েন্ট পরিশোধের মতো: "মোট দেয়" কমায় না, "বাকি দিতে হবে" (= total) কমায়।
+         */
+        pointsOpen: false,
+        bundlesOpen: false,
+        custDue: 0,
+
+        get discountOnly() {
+            return Math.max(0, this.discountSum - this.offersOff);
+        },
+
+        get billDue() {
+            return this.total + this.giftCredit + this.pointsTaka;
+        },
+
+        get collected() {
+            if (this.payments.length > 0) {
+                return this.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            }
+
+            return Math.min(Number(this.paid) || 0, Math.max(0, this.total));
+        },
+
+        get paidIn() {
+            return this.collected + this.giftCredit + this.pointsTaka;
+        },
+
+        get billLeft() {
+            return Math.max(0, Math.round((this.total - this.collected) * 100) / 100);
+        },
+
+        get totalOwed() {
+            return this.custDue + this.billLeft;
+        },
+
+        get bsLinesText() {
+            return String(texts.bsLines || '').replace(':n', String(this.lines.length));
+        },
+
+        get bsVatSaveText() {
+            const vat = this.split ? taka(this.split.vat) : '—';
+
+            return String(texts.bsVatSave || '').replace(':vat', vat).replace(':save', taka(this.saving));
+        },
+
+        // ── নমুনা v3-এর হুবহু ঘর (মালিক, ১৭ ডিসেম্বর: "১০০% মিলাইবা") ──
+        billDiscInput: '',
+        /* ⭐ খরচ — গ্রাহকের বিলে যোগ (ডেলিভারি, সার্ভিস চার্জ …): "টাকা বা %", কারণসহ; সার্ভারে `freight_charge` (মালিক, ১৯ ডিসেম্বর ২০২৬) */
+        chargeInput: '',
+        chargeNote: '',
+        chargeDraft: '',
+        chargeNoteDraft: '',
+
+        get chargeTaka() {
+            const raw = String(this.chargeInput || '').trim();
+            if (raw === '' || this.lines.length === 0) return 0;
+            const pct = raw.endsWith('%');
+            // ⓘ "1,000" — কমা বাদ, বিলের ছাড়ের মতোই
+            const n = Number(raw.replace('%', '').replace(/,/g, '').trim());
+            if (! Number.isFinite(n) || n <= 0) return 0;
+            const t = pct ? (this.lineSum * n) / 100 : n;
+
+            return Math.round(t * 100) / 100;
+        },
+
+        bsChargeOk() {
+            this.chargeInput = this.chargeDraft;
+            this.chargeNote = this.chargeNoteDraft;
+            this.bsClose();
+        },
+
+
+        /** বিলের ছাড় — "500" টাকা বা "5%"; সারির ভাগে পয়সায় ছড়ায় (অফারের পরের টাকা ধরে), শেষ সারি বাকিটা নেয়। অনুমোদন সার্ভারে আগের মতো। */
+        applyBillDiscount() {
+            const raw = String(this.billDiscInput || '').trim();
+            const rows = this.lines.filter((l) => ! l.void);
+            const bases = rows.map((l) => Math.max(0, Math.round((this.lineBase(l) - this.offerOff(l)) * 100)));
+            const all = bases.reduce((a, b) => a + b, 0);
+            if (all <= 0) return;
+            let want = 0;
+            if (raw !== '') {
+                const pct = raw.endsWith('%');
+                const n = Number(raw.replace('%', '').replace(/,/g, '')) || 0;
+                want = Math.min(all, Math.max(0, Math.round(pct ? all * n / 100 : n * 100)));
+            }
+            let left = want;
+            rows.forEach((l, k) => {
+                const share = k === rows.length - 1 ? left : Math.floor(want * bases[k] / all);
+                left -= share;
+                l.discount = share > 0 ? (share / 100).toFixed(2) : '';
+            });
+        },
+
+        bsMinus(v) {
+            return v > 0 ? '−৳' + taka(v) : '—';
+        },
+
+        bsSigned(v) {
+            return v === 0 ? '—' : (v > 0 ? '+৳' : '−৳') + taka(Math.abs(v));
+        },
+
+        get bsOfferText() {
+            return this.offerLines > 0 ? String(texts.bsOfferLines || '').replace(':n', String(this.offerLines)) : '';
+        },
+
+        get bsGiftNote() {
+            if (this.giftCredit <= 0) return this.giftMsg || '';
+
+            return String(texts.bsGiftNote || '').replace(':had', taka(this.giftBalance)).replace(':took', taka(this.giftCredit)).replace(':rest', taka(Math.max(0, this.giftBalance - this.giftCredit)));
+        },
+
+        get bsPointsNote() {
+            const have = this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0;
+            const used = Math.min(Number(this.pointsInput) || 0, have);
+
+            return String(texts.bsPointsNote || '').replace(':p', String(have)).replace(':r', taka(this.pointsRate)).replace(':after', String(have - used));
+        },
+
+        /* ⭐ বিলের বাক্সের পপআপ (মালিক, ১৯ ডিসেম্বর ২০২৬) — সারিতে চাপলে খোলে, OK দিলে অঙ্ক বাক্সে বসে */
+        bsDlg: '',
+        bsDiscDraft: '',
+        giftPin: '',
+        ptsPhone: '',
+        ptsOtp: '',
+        ptsSent: false,
+        ptsFor: '',
+        ptsBusy: false,
+        ptsMsg: '',
+
+        get ptsOk() {
+            // ⓘ কোডের সুইচ বন্ধ (শুরুতে তাই) — ক্যাশিয়ার নিজেই ভাঙান
+            if (! this.features.points_otp) return true;
+
+            return this.ptsFor !== '' && this.ptsFor === String(this.custId || '');
+        },
+
+        get bsDlgTitle() {
+            return ({ disc: texts.bsDlgDisc, chg: texts.bsDlgChg, gift: texts.bsDlgGift, pts: texts.bsDlgPts })[this.bsDlg] || '';
+        },
+
+        bsOpen(kind) {
+            this.bsDlg = kind;
+            if (kind === 'disc') this.bsDiscDraft = this.billDiscInput;
+            if (kind === 'chg') {
+                this.chargeDraft = this.chargeInput;
+                this.chargeNoteDraft = this.chargeNote;
+            }
+            if (kind === 'pts') {
+                this.ptsMsg = '';
+                if (! this.ptsOk) {
+                    this.ptsPhone = this.custPhone || '';
+                    this.ptsOtp = '';
+                    this.ptsSent = false;
+                }
+            }
+        },
+
+        bsClose() {
+            this.bsDlg = '';
+        },
+
+        bsDiscOk() {
+            // ⛔ বিলের ছাড় আগেও ফাঁকা, এখনও ফাঁকা — সারির হাতের ছাড় মুছে দেবে না
+            const was = String(this.billDiscInput || '').trim();
+            this.billDiscInput = this.bsDiscDraft;
+            if (was !== '' || String(this.bsDiscDraft || '').trim() !== '') this.applyBillDiscount();
+            this.bsClose();
+        },
+
+        bsLineDisc() {
+            this.bsClose();
+            this.focusDiscount();
+        },
+
+        async bsGiftOk() {
+            await this.checkGift();
+            if (this.giftCredit > 0) this.bsClose();
+        },
+
+        bsGiftClear() {
+            this.clearGift();
+        },
+
+        async ptsPost(url, body) {
+            const r = await fetch(url, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(Object.assign({ _branch: branchStamp(), customer_id: String(this.custId || '') }, body)),
+            });
+
+            return r.json().catch(() => ({}));
+        },
+
+        async ptsSendOtp() {
+            if (! urls.pointsOtp || this.ptsBusy) return;
+            this.ptsBusy = true;
+            this.ptsMsg = '';
+            try {
+                const j = await this.ptsPost(urls.pointsOtp, { phone: String(this.ptsPhone || '').trim() });
+                this.ptsSent = !! j.ok;
+                this.ptsMsg = j.message || '';
+            } catch (e) {
+                this.ptsMsg = texts.giftFail || '';
+            }
+            this.ptsBusy = false;
+        },
+
+        async ptsCheckOtp() {
+            if (! urls.pointsVerify || this.ptsBusy) return;
+            this.ptsBusy = true;
+            this.ptsMsg = '';
+            try {
+                const j = await this.ptsPost(urls.pointsVerify, { code: String(this.ptsOtp || '').trim() });
+                if (j.ok) {
+                    this.ptsFor = String(this.custId || '');
+                    this.pointsAll();
+                }
+                this.ptsMsg = j.message || '';
+            } catch (e) {
+                this.ptsMsg = texts.giftFail || '';
+            }
+            this.ptsBusy = false;
+        },
+
+        pointsAll() {
+            this.pointsInput = this.pointsInfo ? String(this.pointsInfo.points) : '';
+        },
+
+        get bsPaidText() {
+            const parts = [];
+            if (this.giftCredit > 0) parts.push((texts.bsGiftShort || '') + ' ৳' + taka(this.giftCredit));
+            if (this.pointsTaka > 0) parts.push((texts.bsPointsShort || '') + ' ৳' + taka(this.pointsTaka));
+            this.payments.forEach((p) => { if (Number(p.amount) > 0) parts.push(this.partLabel(p) + ' ৳' + taka(Number(p.amount))); });
+            if (this.payments.length === 0 && this.collected > 0) parts.push(((texts.tpTitles || {}).cash || '') + ' ৳' + taka(this.collected));
+
+            return parts.join(' + ');
+        },
+
+        get bsPointsHaveText() {
+            return String(texts.bsPointsHave || '').replace(':p', this.pointsInfo ? String(this.pointsInfo.points) : '0');
         },
 
         money(v) {

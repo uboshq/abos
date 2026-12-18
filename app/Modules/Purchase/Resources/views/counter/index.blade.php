@@ -380,7 +380,7 @@
             <div class="pc-veil" @click.self="im = null">
                 <div class="pc-modal is-im" role="dialog" aria-modal="true" aria-labelledby="pc-im-title">
                     <div class="pc-mh">
-                        <h2 id="pc-im-title" x-text="@js($t('im_title', ['name' => '__N__'])).replace('__N__', imLine.name)"></h2>
+                        <h2 id="pc-im-title" x-text="(imLine.kind === 'serial' ? @js($t('im_title_serial', ['name' => '__N__'])) : @js($t('im_title', ['name' => '__N__']))).replace('__N__', imLine.name)"></h2>
                         <span class="pc-tag pc-num" :class="goodPieces(imLine).length === qty(imLine) ? 'pc-t-g' : 'pc-t-a'" x-text="pieceTag(imLine)"></span>
                         <span class="pc-sp"></span>
                         <button type="button" class="pc-btn" @click="im = null">{{ $t('close') }} <kbd class="pc-kbd">Esc</kbd></button>
@@ -389,8 +389,8 @@
                         <div class="pc-ileft">
                             <label class="pc-iscan">
                                 <x-ui.licon name="scan-barcode" :size="20" />
-                                <span class="sr-only">{{ $t('im_scan') }}</span>
-                                <input type="text" x-ref="imScan" x-model="im.scan" @keydown.enter.prevent="imScan()" placeholder="{{ $t('im_scan') }}" autocomplete="off" spellcheck="false">
+                                <span class="sr-only" x-text="imLine.kind === 'serial' ? @js($t('im_scan_serial')) : @js($t('im_scan'))"></span>
+                                <input type="text" x-ref="imScan" x-model="im.scan" @keydown.enter.prevent="imScan()" :placeholder="imLine.kind === 'serial' ? @js($t('im_scan_serial')) : @js($t('im_scan'))" autocomplete="off" spellcheck="false">
                             </label>
                             <p class="pc-note" role="status" x-show="im.note" x-text="im.note" style="margin: 0"></p>
                             <div class="pc-bulk">
@@ -428,8 +428,8 @@
                             </div>
                             <h3 class="pc-ih">{{ $t('im_rules') }}</h3>
                             <ul class="pc-rules">
-                                <li>✓ {{ $t('im_rule_luhn') }}</li>
-                                <li>✓ {{ $t('im_rule_dup') }}</li>
+                                <li x-show="imLine.kind !== 'serial'">✓ {{ $t('im_rule_luhn') }}</li>
+                                <li x-text="'✓ ' + (imLine.kind === 'serial' ? @js($t('im_rule_dup_serial')) : @js($t('im_rule_dup')))"></li>
                                 <li>✓ {{ $t('im_rule_stock') }}</li>
                                 <li>✓ {{ $t('im_rule_colour') }}</li>
                             </ul>
@@ -462,8 +462,8 @@
                                         <tr>
                                             <th scope="col" style="width: 30px"><span class="sr-only">{{ $t('im_picked', ['n' => '']) }}</span></th>
                                             <th scope="col" style="width: 44px">#</th>
-                                            <th scope="col">{{ $t('col_imei1') }}</th>
-                                            <th scope="col">{{ $t('col_imei2') }}</th>
+                                            <th scope="col" x-text="imLine.kind === 'serial' ? @js($t('col_serial')) : @js($t('col_imei1'))"></th>
+                                            <th scope="col" x-show="imLine.kind !== 'serial'">{{ $t('col_imei2') }}</th>
                                             <th scope="col">{{ $t('colour') }}</th>
                                             <th scope="col">{{ $t('col_state') }}</th>
                                             <th scope="col" style="width: 40px"><span class="sr-only">{{ $t('piece_remove') }}</span></th>
@@ -475,7 +475,7 @@
                                                 <td><input type="checkbox" x-show="r.p" :checked="r.p && im.picked.includes(r.p)" @change="togglePick(r.p)" :aria-label="r.p ? r.p.no : ''"></td>
                                                 <td x-text="(imPage().page - 1) * 50 + n + 1"></td>
                                                 <td class="pc-mono" x-text="r.p ? r.p.no : '—'"></td>
-                                                <td class="pc-mono" x-text="r.p && r.p.no2 ? r.p.no2 : '—'"></td>
+                                                <td class="pc-mono" x-show="imLine.kind !== 'serial'" x-text="r.p && r.p.no2 ? r.p.no2 : '—'"></td>
                                                 <td>
                                                     <template x-if="r.p">
                                                         <select :value="r.p.colourId" @change="setPieceColour(imLine, r.p, $event.target.value)" aria-label="{{ $t('colour') }}" :aria-label="@js($t('colour')) + ' — ' + r.p.no">

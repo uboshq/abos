@@ -49,7 +49,7 @@ class FieldVisit extends Model
     protected function casts(): array
     {
         return ['scheduled_at' => 'datetime', 'started_at' => 'datetime', 'arrived_at' => 'datetime', 'finished_at' => 'datetime',
-            'duration_minutes' => 'integer'];
+            'duration_minutes' => 'integer', 'latitude' => 'decimal:7', 'longitude' => 'decimal:7'];
     }
 
     public function job(): BelongsTo

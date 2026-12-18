@@ -31,7 +31,7 @@ final class RmaDesk
     {
         return DB::transaction(function () use ($job, $data): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
 
             if ($locked->serial_number_id === null || ! $locked->under_warranty || $locked->warranty_void) {
                 throw ValidationException::withMessages(['sent_to_name' => __('service::validation.rma_needs_warranty')]);
@@ -66,7 +66,7 @@ final class RmaDesk
     {
         return DB::transaction(function () use ($job, $note, $replacement): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $case = $locked->rma_case_id === null ? null : RmaCase::query()->find($locked->rma_case_id);
             if ($case === null || $locked->status !== JobCard::SENT_TO_BRAND) {
                 throw ValidationException::withMessages(['note' => __('service::validation.rma_not_out')]);
