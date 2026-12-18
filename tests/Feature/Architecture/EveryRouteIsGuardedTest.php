@@ -39,17 +39,6 @@ class EveryRouteIsGuardedTest extends TestCase
      * সিদ্ধান্তের কারণ পাশেই লেখা থাকে।
      */
     private const OPEN_TO_THE_WORLD = [
-        'api.open.company' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.customers' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.products' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.sales_invoices' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.config' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.destroy' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.patch' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.replace' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.show' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.store' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
         // ⭐ দোকানের কার্ড মেশিন (ECR) নিজে ডাকে — মানুষের লগইন নয় (মালিক, ১২ ডিসেম্বর ২০২৬: "সবভাবেই"; [[CardChargeService::asTerminal()]])
         'api.sales.api.card-terminals.next' => 'কার্ড মেশিন জিজ্ঞেস করে কোন অঙ্ক নেবে — ঠিকানার কোম্পানি আর চালু, সই-করা মেশিন মিললে, মেশিনের নিজের গোপন চাবিতে HMAC-SHA256 (X-ABOS-Signature, hash_equals) আর ৩০০ সেকেন্ডের সময়-সীমা, নইলে ৪০১/৪০৪; ফেরে কেবল সেই মেশিনের ১২০ সেকেন্ডের ভেতরের অঙ্ক আর বিল নম্বর, throttle:120,1',
         'api.sales.api.card-terminals.result' => 'কার্ড মেশিনের ফল (অনুমোদিত/বাতিল) — একই সই আর সময়-সীমা, বডি ৪ KB-র কম, অঙ্ক চার্জের সাথে ২ ঘরে মিলতে হবে, কেবল সেই মেশিনের নিজের অপেক্ষমাণ চার্জ বদলায়; টাকা খাতায় ওঠে না (তা ওঠে কাউন্টারের বিক্রিতে, can:sales.pos), throttle:120,1',
@@ -326,6 +315,29 @@ class EveryRouteIsGuardedTest extends TestCase
      * ফোনের ও সার্ভারের দুইটা রূপই থাকে, তাই ওটার দরজায় সত্যিই একটা
      * চাবি আছে (`governance.audit.view`)।
      */
+    /**
+     * ⭐ নিজের চাবি নিজে মেলায় এমন দরজা — রুটপ্রতি নয়, দরজাপ্রতি একটা সারি (১৯ ডিসেম্বর ২০২৬, CO-র কাজ "ক-১")।
+     *
+     * ⓘ আগে প্রতিটা রুট OPEN_TO_THE_WORLD-এ আলাদা সারি হত, একই কারণ এগারোবার (`api.open.*` ৪, `api.scim.*` ৭), আর CRM-এর
+     *   খোলা API এলে আরও পাঁচ। অথচ পাহারা একটাই: middleware চাবি না মিললে ৪০১, ক্ষমতা না থাকলে ৪০৩, কোম্পানি বন্ধে ৪০৩,
+     *   তারপর প্রসঙ্গ চাবি থেকে। সারি গুনলে দরজার সংখ্যা নয়, রুটের সংখ্যা বাড়ত।
+     *
+     * ⛔ নিয়ম ঢিলা নয়, জায়গা বদল: দরজাটা এখানে থাকলে তবেই রুটটা ছাড় পায়, আর পাশের টেস্টটা (দ্বিতীয় ঘর) দরজা খুলে
+     *   প্রমাণ করে যে চাবি ছাড়া, অচেনা চাবি, বাতিল চাবি, ভুল ক্ষমতা আর বন্ধ কোম্পানিতে পরের ধাপে যাওয়া হয় না — আর
+     *   দরজার পেছনের **প্রতিটা** রুট চাবি ছাড়া সত্যিই ৪০১ দেয়। সেই টেস্ট না থাকলে বা দরজার নাম না ধরলে এখানেই লাল
+     *   ([[test_every_key_door_is_proved_by_its_own_test()]])। দরজার রুট অন্য কোনো ছাড়ের তালিকায় থাকলেও লাল।
+     *
+     * @var array<class-string, array{0: string, 1: class-string}> দরজা => [কারণ, যে টেস্ট প্রমাণ করে]
+     */
+    private const DOORS_THAT_CHECK_THEIR_OWN_KEY = [
+        \App\Http\Middleware\AuthenticatesCompanyKey::class => [
+            'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (Bearer mgo_…, ডাটাবেজে কেবল sha256) — মানুষের লগইন নয়; '
+            .'চাবি না মিললে বা বাতিল হলে ৪০১, ক্ষমতা (read/scim) না থাকলে বা কোম্পানি বন্ধে ৪০৩, প্ল্যাটফর্ম বন্ধে ৪০৪; '
+            .'প্রসঙ্গ চাবি থেকেই, চাবিপ্রতি মিনিটের সীমা',
+            \Tests\Feature\Core\ACompanyKeyDoorRefusesWithoutItsKeyTest::class,
+        ],
+    ];
+
     private const TOKEN_SYNC = [
         'api.sync.capabilities' => 'এই সার্ভার কী সিঙ্ক করে — তালিকাটাই, কোনো ব্যবসার ডেটা নয়',
         'api.sync.push' => 'ছাঁকনি হ্যান্ডলারে: acceptsPush() আর মডিউলের নিজের নিয়ম',
@@ -809,7 +821,7 @@ class EveryRouteIsGuardedTest extends TestCase
         foreach ($this->ourRoutes() as $route) {
             $name = $route->getName() ?? $route->uri();
 
-            if (array_key_exists($name, self::OPEN_TO_THE_WORLD)) {
+            if (array_key_exists($name, self::OPEN_TO_THE_WORLD) || $this->doorOf($route) !== null) {
                 continue;
             }
 
@@ -857,7 +869,8 @@ class EveryRouteIsGuardedTest extends TestCase
                 || array_key_exists($name, self::ANY_SIGNED_IN_USER)
                 || array_key_exists($name, self::CUSTOMER_PORTAL)
                 || array_key_exists($name, self::TOKEN_SYNC)
-                || array_key_exists($name, self::GUARDED_INSIDE_THE_METHOD)) {
+                || array_key_exists($name, self::GUARDED_INSIDE_THE_METHOD)
+                || $this->doorOf($route) !== null) {
                 continue;
             }
 
@@ -1030,6 +1043,81 @@ class EveryRouteIsGuardedTest extends TestCase
             'রুট লোডই হয়নি — এই ফাইলের পাহারাগুলো তখন কিছুই দেখছে না।');
 
         return $ours;
+    }
+
+    /**
+     * ⭐ দরজার পেছনের রুট আর কোনো ছাড়ের তালিকায় নয় — নইলে একই রুট দুবার গোনা হত, আর দরজা সরালেও পুরনো সারিটা
+     *   রুটটাকে নিঃশব্দে খোলা রাখত।
+     */
+    public function test_a_route_behind_a_key_door_is_on_no_other_list(): void
+    {
+        $twice = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            $name = $route->getName() ?? $route->uri();
+
+            if ($this->doorOf($route) === null) {
+                continue;
+            }
+
+            foreach (['OPEN_TO_THE_WORLD' => self::OPEN_TO_THE_WORLD, 'ANY_SIGNED_IN_USER' => self::ANY_SIGNED_IN_USER,
+                'CUSTOMER_PORTAL' => self::CUSTOMER_PORTAL, 'TOKEN_SYNC' => self::TOKEN_SYNC,
+                'GUARDED_INSIDE_THE_METHOD' => self::GUARDED_INSIDE_THE_METHOD] as $list => $rows) {
+                if (array_key_exists($name, $rows)) {
+                    $twice[] = $list.' → '.$name;
+                }
+            }
+        }
+
+        $this->assertSame([], $twice, implode("\n", [
+            'এই রুটগুলো নিজের চাবির দরজার পেছনে (DOORS_THAT_CHECK_THEIR_OWN_KEY), তবু ছাড়ের তালিকাতেও আছে — সারিটা মুছুন:',
+            ...$twice,
+        ]));
+    }
+
+    /**
+     * ⭐ দরজাপ্রতি একটা প্রমাণের টেস্ট — ছাড়টা দরজার ওপর ভরসা, তাই দরজা কাজ করে কি না সেটা টেস্টেই দেখা চাই।
+     *   টেস্টটা থাকতে হবে, দরজার নাম ধরতে হবে, আর ৪০১ দেখতে হবে; দরজার পেছনে অন্তত একটা রুট থাকতে হবে (মরা সারি নয়)।
+     */
+    public function test_every_key_door_is_proved_by_its_own_test(): void
+    {
+        $used = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            $door = $this->doorOf($route);
+            if ($door !== null) {
+                $used[$door] = true;
+            }
+        }
+
+        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => [$why, $proof]) {
+            $this->assertTrue(class_exists($door), "{$door} — দরজার ক্লাসটাই নেই");
+            $this->assertNotSame('', trim($why), "{$door} — কারণ লেখা নেই");
+            $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+
+            $file = base_path('tests/'.str_replace('\\', '/', substr($proof, strlen('Tests\\'))).'.php');
+            $this->assertFileExists($file, "{$door} — প্রমাণের টেস্ট {$proof} নেই");
+            $source = (string) file_get_contents($file);
+            $this->assertStringContainsString(class_basename($door), $source, "{$proof} দরজাটার নামই ধরে না");
+            $this->assertStringContainsString('401', $source, "{$proof} চাবি ছাড়া ৪০১ দেখে না");
+        }
+    }
+
+    /** রুটটা কোন নিজের-চাবির দরজার পেছনে — `Class` বা `Class:scope` */
+    private function doorOf(Route $route): ?string
+    {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+            foreach (array_keys(self::DOORS_THAT_CHECK_THEIR_OWN_KEY) as $door) {
+                if ($middleware === $door || str_starts_with($middleware, $door.':')) {
+                    return $door;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function hasCanMiddleware(Route $route): bool
