@@ -65,4 +65,5 @@ return [
     'aging' => 'Open job aging',
     'day_sheet' => 'Technician day sheet',
     'parts_by_model' => 'Parts usage by model',
+    'skills_matrix' => 'Skills matrix',
 ];

@@ -1389,4 +1389,8 @@ return [
     'equipment_import' => 'Import equipment from CSV',
     'equipment_import_go' => 'Import',
     'equipment_import_hint' => 'Columns in this order: customer, mobile, equipment, brand, model, serial, location, installed on (YYYY-MM-DD), interval (months), warranty ends (YYYY-MM-DD). First row is the header.',
+    // gap 256
+    'skills_matrix_hint' => 'Who has which skill, whose certificate ends soon or has ended',
+    'skills_state' => ['ok' => 'Yes', 'soon' => 'Ends in 30 days', 'expired' => 'Expired'],
+    'skills_able' => 'Able to take work',
 ];

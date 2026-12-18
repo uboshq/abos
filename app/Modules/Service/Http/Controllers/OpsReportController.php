@@ -21,6 +21,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.report.view', only: ['aging', 'partsByModel']),
+            new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
         ];
     }
@@ -58,5 +59,32 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::report.parts-by-model', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
             'usage' => $reports->partsByModel($from, $to)]);
+    }
+
+    /**
+     * ⭐ ফাঁক ২৫৬ — দক্ষতার ছক (ServiceTitan / Zoho FSM-এর "skills matrix"): দেখার শাখার চালু টেকনিশিয়ান × দক্ষতা — আছে, সনদ
+     *   শিগগির শেষ (৩০ দিনের মধ্যে), শেষ হয়ে গেছে; প্রতিটা দক্ষতায় কয়জন কাজ পাওয়ার মতো (নিচের সারি)।
+     */
+    public function skills(Request $request): View
+    {
+        $techs = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->where('is_active', true)->get()
+            ->sortBy(fn ($t) => $t->name())->values();
+        $soon = today()->addDays(30);
+        $cell = function ($t, string $skill) use ($soon): string {
+            if (! in_array($skill, $t->skills ?? [], true)) {
+                return 'none';
+            }
+            if ($t->skillExpired($skill)) {
+                return 'expired';
+            }
+            $until = $t->skillUntil($skill);
+
+            return $until !== null && $until->lte($soon) ? 'soon' : 'ok';
+        };
+        $grid = $techs->map(fn ($t) => ['technician' => $t, 'cells' => collect(\App\Modules\Service\Models\Technician::SKILLS)
+            ->mapWithKeys(fn (string $s) => [$s => $cell($t, $s)])->all()]);
+
+        return view('service::report.skills', ['menu' => $this->menu->forUser($request->user()), 'grid' => $grid,
+            'able' => collect(\App\Modules\Service\Models\Technician::SKILLS)->mapWithKeys(fn (string $s) => [$s => $grid->filter(fn ($r) => in_array($r['cells'][$s], ['ok', 'soon'], true))->count()])->all()]);
     }
 }
