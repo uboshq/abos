@@ -52,10 +52,10 @@
          * ⭐ সরাসরি বিক্রয়ের অনুমতি `sales.challan.create` (চালান+বিল এক চাপে); সরাসরি
          * ক্রয়ের `purchase.bill.create` — মেনুর সারি দুটো ঠিক এই চাবিই চায়।
          */
-        ['route' => 'sales.direct.create', 'label' => 'core.create.direct_sale', 'group' => 'sales', 'icon' => 'sales', 'can' => 'sales.challan.create'],
+        ['route' => 'sales.direct.create', 'label' => 'core.create.direct_sale', 'group' => 'sales', 'icon' => 'sales', 'can' => 'sales.challan.create', 'setting' => 'sales.screen_direct'],
         // ⭐ টাকা জমার খবর — ওয়েবের শর্টকাট (মালিক, ১৬ নভেম্বর ২০২৬); এসআর থেকে হেড অফ সেলস, যার চাবি আছে
         ['route' => 'sales.claim.request.create', 'label' => 'sales::menu.deposit_report', 'group' => 'sales', 'icon' => 'wallet', 'can' => 'sales.claim.submit'],
-        ['route' => 'purchase.direct.create', 'label' => 'purchase::menu.direct', 'group' => 'purchase', 'icon' => 'purchase', 'can' => 'purchase.bill.create'],
+        ['route' => 'purchase.direct.create', 'label' => 'purchase::menu.direct', 'group' => 'purchase', 'icon' => 'purchase', 'can' => 'purchase.bill.create', 'setting' => 'purchase.screen_direct'],
         ['route' => 'accounts.voucher.create', 'params' => ['type' => 'receipt'], 'label' => 'accounts::approval.receipt', 'group' => 'accounts', 'icon' => 'inbox', 'can' => 'accounts.voucher.create'],
         ['route' => 'accounts.voucher.create', 'params' => ['type' => 'payment'], 'label' => 'accounts::approval.payment', 'group' => 'accounts', 'icon' => 'outbox', 'can' => 'accounts.voucher.create'],
         ['route' => 'accounts.voucher.create', 'params' => ['type' => 'expense'], 'label' => 'accounts::approval.expense', 'group' => 'accounts', 'icon' => 'wallet', 'can' => 'accounts.voucher.create'],
@@ -80,6 +80,8 @@
           ['route' => 'sales.pos.index', 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos'],
       ))
       ->filter(fn ($e) => ! ($e['can'] ?? null) || auth()->user()?->can($e['can']))
+      // ⭐ মেনুর সুইচে বন্ধ পর্দা "+ নতুন"-এও নেই (মালিক, ১৮ ডিসেম্বর ২০২৬: MRG-তে সরাসরি ক্রয় কেন)
+      ->filter(fn ($e) => ! ($e['setting'] ?? null) || (bool) app(\App\Core\Services\SettingsService::class)->get($e['setting'], true))
 
       /*
        * ⚠️ ঠিকানাটা এখানেই বানানো হয়, আর **বানাতে না পারলে সারিটা বাদ**।
