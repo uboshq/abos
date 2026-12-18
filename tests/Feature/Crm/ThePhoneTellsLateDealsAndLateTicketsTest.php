@@ -41,14 +41,14 @@ final class ThePhoneTellsLateDealsAndLateTicketsTest extends TestCase
         $open = (int) (clone $stages)->where('is_won', false)->where('is_lost', false)->orderBy('id')->value('id');
         $won = (int) (clone $stages)->where('is_won', true)->value('id');
         $customer = (int) Customer::query()->value('id');
-        foreach ([['P-1', $open, now()->subDay(), null], ['P-2', $open, now()->subDays(9), null], ['P-3', $won, now()->subDay(), now()]] as [$no, $stage, $close, $closed]) {
+        foreach ([['DLZ-ALPHA', $open, now()->subDay(), null], ['DLZ-BRAVO', $open, now()->subDays(9), null], ['DLZ-CHARLIE', $won, now()->subDay(), now()]] as [$no, $stage, $close, $closed]) {
             Opportunity::query()->forceCreate([
                 'company_id' => $company->id, 'document_no' => $no, 'title' => $no, 'customer_id' => $customer,
                 'salesperson_user_id' => $boss->id, 'stage_id' => $stage, 'estimated_value' => '2500.0000', 'probability' => 50,
                 'expected_close_date' => $close->toDateString(), 'closed_at' => $closed, 'created_by' => $boss->id,
             ]);
         }
-        foreach ([['T-1', now()->subHour()], ['T-2', now()->addDay()]] as [$no, $due]) {
+        foreach ([['TKZ-ALPHA', now()->subHour()], ['TKZ-BRAVO', now()->addDay()]] as [$no, $due]) {
             Ticket::query()->forceCreate([
                 'company_id' => $company->id, 'branch_id' => $company->defaultBranch()?->id, 'ticket_no' => $no, 'subject' => $no,
                 'priority' => 'normal', 'status' => 'open', 'resolve_due' => $due, 'created_by' => $boss->id,
@@ -68,7 +68,7 @@ final class ThePhoneTellsLateDealsAndLateTicketsTest extends TestCase
         $this->assertSame((string) $deals['won_month'], $home[__('crm::dashboard.deals_won_month')]);
         $this->assertSame((string) $tickets['late'], $home[__('crm::dashboard.tickets_late')]);
 
-        $this->get($deals['overdue_link'])->assertOk()->assertSee('P-1')->assertSee('P-2')->assertDontSee('P-3');
-        $this->get($tickets['late_link'])->assertOk()->assertSee('T-1')->assertDontSee('T-2');
+        $this->get($deals['overdue_link'])->assertOk()->assertSee('DLZ-ALPHA')->assertSee('DLZ-BRAVO')->assertDontSee('DLZ-CHARLIE');
+        $this->get($tickets['late_link'])->assertOk()->assertSee('TKZ-ALPHA')->assertDontSee('TKZ-BRAVO');
     }
 }
