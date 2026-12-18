@@ -286,6 +286,7 @@ final class PrintEngine
      */
     private function toThermalPdf(string $html, PaperSize $size, string $title): string
     {
+        $html = $this->inkedForRoll($html, $size);
         $measure = $this->newMpdf($size, $size->format[1]);
         $measure->WriteHTML($html);
 
@@ -293,6 +294,29 @@ final class PrintEngine
         $used = $measure->y + $size->margin + 4;
 
         return $this->write($this->newMpdf($size, max($used, 40)), $html, $title);
+    }
+
+    /**
+     * ⭐ মালিক, ১৮ ডিসেম্বর ২০২৬: থার্মালের লেখা চিকন, প্রিন্টারে স্পষ্ট আসে না — সব নকশায় মোটা আর একটু বড়।
+     *
+     * ⓘ এক জায়গায়, তাই রসিদ/বিল/চালান/ভাউচার/অর্ডারের প্রতিটা থার্মাল নকশা একসাথে বদলায়। কেবল রসিদের রোল (৩৮–১১২মিমি) —
+     * স্টিকার (৩৮x২৫ ইত্যাদি) মালিক আলাদা করে মাপ ঠিক করেছেন, ওগুলো ছোঁয়া হয় না।
+     */
+    private function inkedForRoll(string $html, PaperSize $size): string
+    {
+        if (! in_array($size->name, PaperSize::receiptRolls(), true)) {
+            return $html;
+        }
+
+        $html = (string) preg_replace_callback(
+            '/(?<![\w.])(\d+(?:\.\d+)?)pt\b/',
+            fn ($m) => round(max((float) $m[1] * 1.15, 7.5), 1).'pt',
+            $html,
+        );
+        $html = (string) preg_replace('/font-weight:\s*(normal|300|400|500)/i', 'font-weight: bold', $html);
+        $ink = '<style>body, div, p, span, table, th, td, li, b, strong, small { font-weight: bold; }</style>';
+
+        return str_contains($html, '</head>') ? str_replace('</head>', $ink.'</head>', $html) : $ink.$html;
     }
 
     private function toPdf(string $html, PaperSize $size, string $title, ?string $watermark = null, ?int $scale = null): string
