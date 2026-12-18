@@ -97,4 +97,74 @@
             </table>
         @endif
     </section>
+
+    {{-- ২১৩ --}}
+    <section data-boxed data-loose-stuck class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_stuck') }}</h2>
+        @if ($stuck->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::doc.job') }}</th>
+                    <th class="text-start">{{ __('service::field.status') }}</th>
+                    <th class="text-end">{{ __('service::field.loose_stuck_lines') }}</th>
+                    <th class="text-end">{{ __('service::field.qty') }}</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($stuck as $r)
+                        <tr class="border-t border-(--color-border)" data-stuck-row="{{ $r['job']->id }}">
+                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r['job']->id]) }}">{{ $r['job']->document_no }}</a></td>
+                            <td>{{ __('service::field.state_is.'.$r['job']->status) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['lines'] }}</td>
+                            <td class="text-end tabular-nums">{{ rtrim(rtrim($r['qty'], '0'), '.') }}</td>
+                            <td class="text-end">
+                                @can('update', $r['job'])
+                                    <form method="POST" action="{{ route('service.loose_ends.release', ['job' => $r['job']->id]) }}" data-stuck-release>
+                                        @csrf
+                                        <button type="submit" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.loose_stuck_release') }}</button>
+                                    </form>
+                                @endcan
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td colspan="5">{{ __('service::field.loose_rows', ['n' => $stuck->count()]) }}</td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
+
+    {{-- ২১৪ --}}
+    <section data-boxed data-loose-loaners class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_loaners') }}</h2>
+        @if ($loaners->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::doc.job') }}</th>
+                    <th class="text-start">{{ __('service::field.loose_loaner') }}</th>
+                    <th class="text-end">{{ __('service::field.loose_order_days') }}</th>
+                    <th class="text-end">{{ __('service::field.books_match_deposit') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($loaners as $i)
+                        <tr class="border-t border-(--color-border)" data-loaner-out="{{ $i->id }}">
+                            <td>@if ($i->job)<a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $i->job->id]) }}">{{ $i->job->document_no }}</a> · {{ $i->job->customer_phone }}@endif</td>
+                            <td>{{ $i->loaner?->name }}</td>
+                            <td class="text-end tabular-nums">{{ (int) $i->issued_at?->diffInDays(now()) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $i->deposit_amount) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td colspan="3">{{ __('service::field.loose_rows', ['n' => $loaners->count()]) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $loaners->reduce(fn (string $s, $i) => bcadd($s, (string) $i->deposit_amount, 4), '0')) }}</td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

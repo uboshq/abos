@@ -186,4 +186,5 @@ return [
     // ⭐ ফাঁক ২০৭, ২০৮
     'sublet_book_narration' => 'বাইরের মেরামতের খরচ — :no (:vendor)',
     'payout_book_narration' => 'টেকনিশিয়ানের কমিশন — :name (:from – :to)',
+    'stuck_released' => ':no-এর ধরা মাল ছাড়া হলো।', // ⭐ ফাঁক ২১৩
 ];

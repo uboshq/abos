@@ -220,4 +220,38 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
             ->assertSee('data-order-row="'.$waiting->id.'"', false)
             ->assertSee('data-order-state="asked"', false);
     }
+
+    /** ⭐ ফাঁক ২১৩, ২১৪ — বন্ধ কাজের নামে ধরা মাল (এক চাপে ছাড়া; খোলা কাজে নয়), আর বন্ধ কাজের ধার যন্ত্র */
+    public function test_stock_held_and_loaners_out_on_closed_jobs(): void
+    {
+        $part = Product::query()->where('track_batch', false)->where('track_serial', false)->orderBy('id')->get()->first(fn (Product $p) => ! $p->isService());
+        app(StockService::class)->move(product: $part, warehouse: $this->main, sourceType: 'test_opening', sourceId: 1, floor: '10', date: now());
+        $closed = $this->job(JobCard::OWN_PAID, JobCard::CANCELLED);
+        $open = $this->job(JobCard::OWN_PAID, JobCard::IN_REPAIR);
+        foreach ([$closed, $open] as $j) {
+            app(StockService::class)->hold(product: $part, warehouse: $this->main, qty: '1', sourceType: \App\Modules\Service\Services\JobParts::SOURCE, sourceId: (int) $j->id, documentNo: $j->document_no);
+        }
+        $stuck = \App\Modules\Service\Http\Controllers\LooseEndsController::stuckHolds();
+        $this->assertNotNull($stuck->first(fn (array $r) => (int) $r['job']->id === (int) $closed->id));
+        $this->assertNull($stuck->first(fn (array $r) => (int) $r['job']->id === (int) $open->id), '⛔ চলতি কাজের ধরা মাল আটকে থাকা বলে দেখাল।');
+        $this->post(route('service.loose_ends.release', ['job' => $open->id]))->assertStatus(422);
+        $this->post(route('service.loose_ends.release', ['job' => $closed->id]))->assertSessionHasNoErrors();
+        $this->assertSame([], app(\App\Modules\Service\Services\JobParts::class)->held($closed));
+        $this->assertNotSame([], app(\App\Modules\Service\Services\JobParts::class)->held($open));
+
+        $loaner = \App\Modules\Service\Models\Loaner::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'Loaner 214', 'status' => 'out']);
+        $issue = \App\Modules\Service\Models\LoanerIssue::query()->create(['loaner_id' => $loaner->id, 'job_card_id' => $closed->id, 'issued_at' => now()->subDays(4),
+            'deposit_amount' => '0', 'issued_by' => $this->owner->id]);
+        $this->get(route('service.loose_ends'))->assertOk()->assertSee('data-loaner-out="'.$issue->id.'"', false);
+    }
+
+    /** ⭐ ফাঁক ২১৫ — মাস শেষের তালিকা: সব মেলানো এক পাতায়, বাকি থাকলে গোনা */
+    public function test_the_month_end_checklist_counts_what_is_open(): void
+    {
+        $this->job(JobCard::OWN_PAID, JobCard::READY, ['outcome' => JobCard::DECLINED, 'diagnosis_fee' => '300']);
+        $items = collect(\App\Modules\Service\Http\Controllers\MonthEndController::items(app(\App\Modules\Accounts\Services\CashOnHand::class)))->keyBy('key');
+        $this->assertCount(10, $items);
+        $this->assertGreaterThanOrEqual(1, $items['unbilled']['count']);
+        $this->get(route('service.month_end'))->assertOk()->assertSee('data-month-end-item="unbilled"', false)->assertSee('data-month-end-item="packages"', false);
+    }
 }
