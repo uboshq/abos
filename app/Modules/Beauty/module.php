@@ -99,6 +99,15 @@ return [
     'menu' => $menu,
 
     /*
+     * ⭐ Core ইঞ্জিনের দরজা — ইঞ্জিন এক জায়গায় (Core), টেবিল এখানে (মালিক, ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি")।
+     */
+    'bindings' => [
+        \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
+        \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
+        \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
+    ],
+
+    /*
      * ⛔ ডিফল্টে বন্ধ (Service/Restaurant/Commerce-এর ছাঁচ) — Adi, Managio, MRG-এ নিজে আসে না; বিউটির ছয় ধরনের কোম্পানি খুললে চালু হয়ে আসে
      *    ([[PlatformModules::PRESETS]])।
      */
