@@ -108,4 +108,23 @@ final class CrmOpensItsDoorsToOtherSoftwareTest extends TestCase
         Bus::assertDispatched(SendCompanyWebhook::class, fn (SendCompanyWebhook $job) => $job->event === 'lead.created' && $job->data['source'] === 'web_form');
         Bus::assertDispatched(SendCompanyWebhook::class, fn (SendCompanyWebhook $job) => $job->event === 'ticket.created' && $job->data['subject'] === 'Hook test');
     }
+
+    /* ⛔ ঘরের পাহারা (চতুর্থ ফাঁক ২৬, রিভিউ abos-64 ৫) — চালু থাকলে API-র চাবি কোনো মানুষ নয়, তাই লিডের phone/email উত্তরে নেই */
+    public function test_with_the_field_guard_on_the_lead_door_leaves_out_phone_and_email(): void
+    {
+        $this->actingAs($this->owner);
+        app(\App\Modules\Sales\Services\LeadService::class)->create(['name' => 'Api Lead', 'phone' => '01711000777', 'email' => 'api@example.com',
+            'source' => 'other', 'status' => Lead::NEW, 'owner_user_id' => $this->owner->id, 'branch_id' => $this->branchId], $this->owner);
+        $plain = $this->key($this->company->id);
+
+        $row = collect($this->withToken($plain)->getJson('/api/open/v1/crm/leads?per_page=100')->assertOk()->json('data'))->firstWhere('name', 'Api Lead');
+        $this->assertSame('01711000777', $row['phone'] ?? null);
+
+        CompanyContext::set($this->company->id, $this->branchId);
+        app(SettingsService::class)->set('crm.fields.guard', true);
+        $row = collect($this->withToken($plain)->getJson('/api/open/v1/crm/leads?per_page=100')->assertOk()->json('data'))->firstWhere('name', 'Api Lead');
+        $this->assertNotNull($row);
+        $this->assertArrayNotHasKey('phone', $row);
+        $this->assertArrayNotHasKey('email', $row);
+    }
 }

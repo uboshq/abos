@@ -107,6 +107,10 @@ final class SalesPipelineBulk implements PipelineBulk
 
     public function changeDeals(User $user, array $ids, array $change): array
     {
+        /* ⛔ রিভিউ (abos-64): একার ফর্মের মতোই — বিক্রয়কর্মী বদলাতে sales.opportunity.manage ([[OpportunityService::salespersonFor()]]) */
+        if (! $user->can('sales.opportunity.manage')) {
+            throw ValidationException::withMessages(['owner_user_id' => __('sales::crm.bulk_deal_owner_needs_manage')]);
+        }
         $to = (int) $change['salesperson_user_id'];
         $member = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKey($to)->where('is_active', true)->exists();
         if (! $member) {
@@ -129,6 +133,13 @@ final class SalesPipelineBulk implements PipelineBulk
                 }
                 if ($deal->sales_quotation_id !== null) {
                     $skipped[(string) $deal->document_no] = __('sales::crm.locked_by_quotation');
+
+                    return;
+                }
+                /* ⛔ রিভিউ: হাতে পাঠানো id-তে জেতা/হারানো সুযোগ — কমিশন আর লক্ষ্যের হিসাব নড়ত; তালার পরে আবার দেখা */
+                $stage = $deal->stage()->withTrashed()->first();
+                if ($stage === null || $stage->is_won || $stage->is_lost) {
+                    $skipped[(string) $deal->document_no] = __('sales::crm.bulk_deal_closed');
 
                     return;
                 }

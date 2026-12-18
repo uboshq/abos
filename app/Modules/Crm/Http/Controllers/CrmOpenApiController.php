@@ -9,6 +9,7 @@ use App\Modules\Crm\Models\Campaign;
 use App\Modules\Crm\Models\Survey;
 use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Models\WonDeal;
+use App\Modules\Crm\Services\FieldGuard;
 use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Sales\Models\Lead;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,10 +22,15 @@ use Illuminate\Support\Carbon;
  * ⓘ চাবি, হারের সীমা, কোম্পানির প্রসঙ্গ — সব Platform-এর [[AuthenticatesCompanyKey]] (ইঞ্জিন একটাই);
  *   পাতা আর `updated_since` প্ল্যাটফর্মের [[OpenApiController]]-এর মতোই।
  * ⛔ CRM বন্ধ থাকলে 404 — বন্ধ মডিউলের খবর চাবি দিয়েও বের হয় না।
+ * ⛔ ঘরের পাহারা চালু থাকলে ([[FieldGuard]], চতুর্থ ফাঁক ২৬) API-র চাবি কোনো মানুষ নয়, তাই কারো চাবিও নেই — লিডের phone/email আর
+ *   জেতা ডিলের total উত্তর থেকে বাদ (রিভিউ abos-64)।
  */
 final class CrmOpenApiController extends Controller
 {
-    public function __construct(private readonly ModulesOn $modules) {}
+    public function __construct(
+        private readonly ModulesOn $modules,
+        private readonly FieldGuard $guard,
+    ) {}
 
     public function leads(Request $request): JsonResponse
     {
@@ -63,6 +69,9 @@ final class CrmOpenApiController extends Controller
      */
     private function list(Request $request, Builder $query, array $fields): JsonResponse
     {
+        if ($this->guard->on()) {
+            $fields = array_values(array_diff($fields, ['phone', 'email', 'total']));
+        }
         abort_unless($this->modules->guestDoorOpen(), 404);
         $request->validate([
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],

@@ -1,6 +1,7 @@
 {{--
     ওয়েব-ফর্মের পাতা — বসানোর ঠিকানা আর জমাগুলো ([[WebFormController::show()]])।
 --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $form->name }}</x-slot:title>
 
@@ -53,7 +54,7 @@
                     @foreach ($entries as $entry)
                         <tr>
                             <td>{{ $entry->at?->format('d M Y H:i') }}</td>
-                            <td>{{ collect([$entry->payload['name'] ?? null, $entry->payload['phone'] ?? null, $entry->payload['email'] ?? null])->filter()->implode(' · ') ?: '-' }}</td>
+                            <td>{{ collect([$entry->payload['name'] ?? null, $fieldGuard->phone($entry->payload['phone'] ?? null), $fieldGuard->email($entry->payload['email'] ?? null)])->filter()->implode(' · ') ?: '-' }}</td>
                             <td>{{ __('crm::webform.status.' . $entry->status) }}</td>
                             <td>
                                 @if ($entry->lead_id && \Illuminate\Support\Facades\Route::has('sales.lead.show'))

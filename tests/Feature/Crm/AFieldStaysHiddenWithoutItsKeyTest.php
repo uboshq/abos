@@ -114,4 +114,41 @@ final class AFieldStaysHiddenWithoutItsKeyTest extends TestCase
         $this->post(route('crm.fields.update'), ['on' => 1])->assertForbidden();
         $this->assertFalse(app(FieldGuard::class)->on());
     }
+
+    /* ⛔ রিভিউ (abos-64) ৪ — হার-জিত আর পার্টনারের যোগফলেও অঙ্ক ঢাকা; পূর্বাভাসের পাতা অঙ্কের চাবি ছাড়া বন্ধ */
+    public function test_win_loss_partner_totals_and_the_forecast_keep_amounts_behind_the_key(): void
+    {
+        foreach (['crm.forecast.view', 'crm.partners.manage', 'crm.stage.view', 'crm.stage.manage'] as $key) {
+            Permission::findOrCreate($key, 'web');
+        }
+        $this->owner->givePermissionTo(['crm.forecast.view', 'crm.partners.manage']);
+        $this->refreshKeys();
+        app(FieldGuard::class)->turn(true);
+
+        $this->get(route('crm.forecast.index'))->assertForbidden();
+        $partners = $this->get(route('crm.partners.registrations'));
+        $partners->assertOk()->assertSee(FieldGuard::HIDDEN);
+        $this->assertSame(FieldGuard::HIDDEN, app(FieldGuard::class)->money('2500', $this->owner));
+
+        $this->owner->givePermissionTo(FieldGuard::VALUE);
+        $this->refreshKeys();
+        $this->get(route('crm.forecast.index'))->assertOk();
+        $this->get(route('crm.partners.registrations'))->assertOk()->assertDontSee(FieldGuard::HIDDEN);
+    }
+
+    /* ⛔ রিভিউ ৩ — "আমার দিন"-এর সারিতে কলের লিংক নম্বর ফাঁস করে না */
+    public function test_the_call_link_on_my_day_needs_the_contact_key(): void
+    {
+        Permission::findOrCreate('crm.activity.view', 'web');
+        $this->owner->givePermissionTo('crm.activity.view');
+        $this->refreshKeys();
+        $lead = app(\App\Modules\Sales\Services\LeadService::class)->create(['name' => 'Call Lead', 'phone' => '01711000999', 'source' => 'other',
+            'status' => \App\Modules\Sales\Models\Lead::NEW, 'owner_user_id' => $this->owner->id, 'branch_id' => (int) $this->company->defaultBranch()?->id], $this->owner);
+        \App\Modules\Crm\Models\Activity::query()->create(['company_id' => $this->company->id, 'branch_id' => (int) $this->company->defaultBranch()?->id,
+            'kind' => 'call', 'subject' => 'Ring', 'due_at' => now(), 'owner_user_id' => $this->owner->id, 'lead_id' => $lead->id, 'status' => 'open',
+            'call_direction' => 'out', 'created_by' => $this->owner->id]);
+        app(FieldGuard::class)->turn(true);
+
+        $this->get(route('crm.activity.index'))->assertOk()->assertSee('Ring')->assertDontSee('01711000999');
+    }
 }

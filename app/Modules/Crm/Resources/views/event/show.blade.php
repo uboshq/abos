@@ -1,8 +1,9 @@
 {{-- একটা ইভেন্ট — লিংক, গোনা, দরজায় কোড, কে নাম লেখালেন ([[EventController::show()]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 @php
     $peopleColumns = [
         ['key' => 'name', 'label' => __('crm::event.name'), 'render' => fn ($p) => $p->name],
-        ['key' => 'contact', 'label' => __('crm::event.contact'), 'render' => fn ($p) => $p->phone ?? $p->email ?? '-'],
+        ['key' => 'contact', 'label' => __('crm::event.contact'), 'render' => fn ($p) => ($p->phone !== null ? $fieldGuard->phone($p->phone) : $fieldGuard->email($p->email)) ?: '-'],
         ['key' => 'status', 'label' => __('crm::event.state'), 'width' => '9rem', 'render' => fn ($p) => __('crm::event.status.' . $p->status)],
         ['key' => 'lead', 'label' => __('crm::event.lead'), 'width' => '7rem',
          'render' => fn ($p) => $p->lead_id && auth()->user()?->can('sales.lead.view')

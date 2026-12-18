@@ -28,6 +28,8 @@ use Throwable;
  */
 final class ReportSubscriptions
 {
+    public const FAILS_TO_STOP = 3;
+
     public function __construct(
         private readonly ReportBuilder $builder,
         private readonly NotificationService $notifications,
@@ -58,6 +60,7 @@ final class ReportSubscriptions
                 'hour' => 8,
                 'is_active' => true,
                 'stopped_because' => null,
+                'failures' => 0,
             ])->save();
 
             return $row;
@@ -68,12 +71,29 @@ final class ReportSubscriptions
     public function sendDue(int $companyId, CarbonImmutable $now): int
     {
         $sent = 0;
+        /*
+         * ⛔ রিভিউ (abos-64) — আগে প্রথম ৫০০ নিয়ে তারপর আজকের দিন ছাঁকা হত: অন্য দিনের সাপ্তাহিকেরা রোজ প্রথম ৫০০ ভরে রাখলে
+         *   ৫০১ থেকে কেউ কখনো পেত না। এখন দিন, সপ্তাহের দিন, মাসের দিন আর ঘণ্টা SQL-এ, তারপর সব খণ্ডে ঘোরা।
+         * ⛔ একজনের ভুল (খবর পাঠানোসহ) বাকিদের পালা থামায় না; পরপর FAILS_TO_STOP বার ভুলে খবরটা থামে, কারণসহ।
+         */
         ReportSubscription::query()->where('company_id', $companyId)->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('last_sent_on')->orWhere('last_sent_on', '<', $now->toDateString()))
-            ->orderBy('id')->limit(500)->get()
-            ->filter(fn (ReportSubscription $s) => $this->isDue($s, $now))
-            ->each(function (ReportSubscription $s) use ($now, &$sent): void {
-                $sent += $this->sendOne($s, $now) ? 1 : 0;
+            ->where('hour', '<=', $now->hour)
+            ->where(fn ($q) => $q->where('frequency', 'daily')
+                ->orWhere(fn ($w) => $w->where('frequency', 'weekly')->where('weekday', $now->dayOfWeekIso))
+                ->orWhere(fn ($m) => $m->where('frequency', 'monthly')->where('monthday', $now->day)))
+            ->chunkById(200, function ($rows) use ($now, &$sent): void {
+                foreach ($rows as $s) {
+                    if (! $this->isDue($s, $now)) {
+                        continue;
+                    }
+                    try {
+                        $sent += $this->sendOne($s, $now) ? 1 : 0;
+                    } catch (Throwable $e) {
+                        report($e);
+                        $this->failed($s);
+                    }
+                }
             });
 
         return $sent;
@@ -96,7 +116,8 @@ final class ReportSubscriptions
     private function sendOne(ReportSubscription $s, CarbonImmutable $now): bool
     {
         $user = User::query()->find($s->user_id);
-        if ($user === null || ! $user->is_active) {
+        /* ⛔ রিভিউ — কোম্পানি থেকে সরানো মানুষও "বন্ধ" */
+        if ($user === null || ! $user->is_active || ! $user->companies()->whereKey($s->company_id)->exists()) {
             return $this->stop($s, 'person_off');
         }
         $report = SavedReport::query()->whereKey($s->report_id)->first();
@@ -118,6 +139,7 @@ final class ReportSubscriptions
             $totals = $this->builder->totals($settings, $user);
         } catch (Throwable $e) {
             report($e);
+            $this->failed($s);
 
             return false;
         } finally {
@@ -137,9 +159,21 @@ final class ReportSubscriptions
         ]);
         $this->notifications->send($user, 'crm.report_ready', __('crm::builder.every_title', ['name' => $report->name]), trim($body),
             route('crm.builder.open', $report->id), key: 'crm.report:'.$s->id.':'.$now->toDateString());
-        $s->forceFill(['last_sent_on' => $now->toDateString(), 'last_count' => $count, 'last_total' => $total])->save();
+        $s->forceFill(['last_sent_on' => $now->toDateString(), 'last_count' => $count, 'last_total' => $total, 'failures' => 0])->save();
 
         return true;
+    }
+
+    /** পরপর ভুলের গোনা — FAILS_TO_STOP বারে থামে ('failing'), যাতে প্রতি পাঁচ মিনিটে একই ভুল লগে না জমে */
+    private function failed(ReportSubscription $s): void
+    {
+        $fails = (int) $s->failures + 1;
+        if ($fails >= self::FAILS_TO_STOP) {
+            $s->forceFill(['failures' => $fails, 'is_active' => false, 'stopped_because' => 'failing'])->save();
+
+            return;
+        }
+        $s->forceFill(['failures' => $fails])->save();
     }
 
     private function stop(ReportSubscription $s, string $why): bool

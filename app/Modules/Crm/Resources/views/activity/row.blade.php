@@ -1,9 +1,10 @@
 {{-- "আমার দিন"-এর এক সারি — কে, কখন, ফোনে কল (tel:), শেষ বা বাতিল ([[ActivityController]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 @php
     $lead = $a->lead_id ? ($leads[$a->lead_id] ?? null) : null;
     $customer = $a->customer_id ? ($customers[$a->customer_id] ?? null) : null;
     $phone = $lead?->phone ?: $customer?->phone;
-    $dial = $phone ? preg_replace('/[^0-9+]/', '', (string) $phone) : null;
+    $dial = $phone && $fieldGuard->seesContact() ? preg_replace('/[^0-9+]/', '', (string) $phone) : null;
     $late = $a->status === 'open' && $a->due_at->lt(now());
     $recording = $a->kind === 'call' ? ($recordings[$a->id] ?? null) : null;
 @endphp

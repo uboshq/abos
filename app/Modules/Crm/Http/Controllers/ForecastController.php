@@ -45,6 +45,12 @@ class ForecastController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:crm.forecast.view'),
+            /* ⛔ ঘরের পাহারা (চতুর্থ ফাঁক ২৬) — পূর্বাভাসের পাতা পুরোটাই টাকার অঙ্ক; অঙ্কের চাবি ছাড়া পাহারা চালু থাকলে বন্ধ, ভাগের নাম বাদে */
+            new Middleware(static function (Request $request, \Closure $next) {
+                abort_unless(app(\App\Modules\Crm\Services\FieldGuard::class)->seesValue($request->user()), 403, __('crm::fields.forecast_needs_value'));
+
+                return $next($request);
+            }, except: ['categories', 'saveCategories']),
             new Middleware('can:crm.forecast.manage', only: ['lock', 'categories', 'saveCategories']),
         ];
     }

@@ -1,6 +1,7 @@
 {{--
     হার-জিত — সময়ের ভিতরে বন্ধ হওয়া সুযোগ, হারের কারণ, ধাপে গড় দিন ([[StageGates]]); দেখার দেয়াল মেনে।
 --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::stage.win_loss') }}</x-slot:title>
 
@@ -22,11 +23,11 @@
     <section data-boxed data-win-loss class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-3">
         <div>
             <p class="text-xs text-(--color-ink-muted)">{{ __('crm::stage.won') }}</p>
-            <p class="font-semibold tabular-nums" data-won>{{ $report['won'] }} · {{ \App\Core\Support\Money::format($report['won_value']) }}</p>
+            <p class="font-semibold tabular-nums" data-won>{{ $report['won'] }} · {{ $fieldGuard->money($report['won_value']) }}</p>
         </div>
         <div>
             <p class="text-xs text-(--color-ink-muted)">{{ __('crm::stage.lost') }}</p>
-            <p class="font-semibold tabular-nums" data-lost>{{ $report['lost'] }} · {{ \App\Core\Support\Money::format($report['lost_value']) }}</p>
+            <p class="font-semibold tabular-nums" data-lost>{{ $report['lost'] }} · {{ $fieldGuard->money($report['lost_value']) }}</p>
         </div>
         <div>
             <p class="text-xs text-(--color-ink-muted)">{{ __('crm::stage.rate') }}</p>
@@ -52,7 +53,7 @@
                         <tr data-reason>
                             <td>{{ $row['reason'] }}</td>
                             <td class="text-right tabular-nums">{{ $row['count'] }}</td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row['value']) }}</td>
+                            <td class="text-right tabular-nums">{{ $fieldGuard->money($row['value']) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
