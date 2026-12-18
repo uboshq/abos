@@ -62,6 +62,15 @@
                     <x-ui.button tone="secondary" icon="download" :href="route('service.job.export', request()->only(['q', 'state', 'label']))" data-jobs-export>
                         {{ __('service::field.export_csv') }}
                     </x-ui.button>
+                    {{-- ⭐ ফাঁক ২৩৮ — "প্রস্তুত" তালিকায়: পড়ে থাকা সবাইকে আবার SMS --}}
+                    @if (request('state') === JobCard::READY)
+                        @can('service.job.update')
+                            <form method="POST" action="{{ route('service.ready_remind.store') }}" data-ready-remind-all class="inline">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.ready_remind_all') }}</x-ui.button>
+                            </form>
+                        @endcan
+                    @endif
                     @can('create', JobCard::class)
                         <x-ui.button tone="primary" icon="plus" :href="route('service.job.create')">
                             {{ __('service::menu.new_job') }}

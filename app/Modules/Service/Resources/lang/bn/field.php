@@ -1354,4 +1354,5 @@ return [
     'equipment_due_soon' => 'সার্ভিস শিগগির',
     'equipment_dates' => 'শেষ সার্ভিস :last · পরের সার্ভিস :next',
     'equipment_serviced' => 'সার্ভিস হলো',
+    'ready_remind_all' => 'পড়ে থাকা সবাইকে আবার SMS', // ⭐ ফাঁক ২৩৮
 ];

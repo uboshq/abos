@@ -297,6 +297,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'index'])->name('ewaste.index');
     Route::post('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'store'])->name('ewaste.store');
 
+    // ⭐ ফাঁক ২৩৮ — "প্রস্তুত" পড়ে থাকা সবাইকে আবার SMS
+    Route::post('/ready-reminders', [\App\Modules\Service\Http\Controllers\ReadyRemindController::class, 'store'])->name('ready_remind.store');
+
     // ⭐ ফাঁক ২৩৬ — গ্রাহকের জায়গার যন্ত্র
     Route::prefix('equipment')->name('equipment.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'index'])->name('index');

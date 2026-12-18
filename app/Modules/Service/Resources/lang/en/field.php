@@ -1336,4 +1336,5 @@ return [
     'equipment_due_soon' => 'Service due soon',
     'equipment_dates' => 'Last service :last · next service :next',
     'equipment_serviced' => 'Serviced',
+    'ready_remind_all' => 'Remind everyone waiting',
 ];
