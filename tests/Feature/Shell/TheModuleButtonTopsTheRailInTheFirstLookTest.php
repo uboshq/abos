@@ -45,13 +45,20 @@ final class TheModuleButtonTopsTheRailInTheFirstLookTest extends TestCase
 
     public function test_the_first_look_tops_the_rail_with_the_module_button_then_home_and_no_copilot(): void
     {
-        $nav = $this->rail($this->pageAs('navy'));
+        $page = $this->pageAs('navy');
+        $nav = $this->rail($page);
 
+        /*
+         * ⭐ UBOS রূপ (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬ (41c633919): রেলে হোম-টাইল (A) নেই, বারের কোম্পানি-লোগোই হোম।
+         *   তাই রেলের ক্রম ⊞ → মডিউল, আর হোমের দরজা বারে — দুটোই দাবি করা হয়, একটাও ছাড়া নয়।
+         */
         $launcher = strpos($nav, 'data-rail-launcher');
-        $home = strpos($nav, 'data-rail-home');
         $firstModule = strpos($nav, 'data-rail-module=');
-        $this->assertTrue($launcher !== false && $home !== false && $firstModule !== false && $launcher < $home && $home < $firstModule,
-            '⛔ রেলের ক্রম ⊞ → A (হোম) → মডিউল নয়।');
+        $this->assertTrue($launcher !== false && $firstModule !== false && $launcher < $firstModule,
+            '⛔ রেলের ক্রম ⊞ → মডিউল নয়।');
+        $this->assertStringNotContainsString('data-rail-home', $nav, '⛔ UBOS রূপে রেলে হোম-টাইল ফিরে এসেছে — বারের লোগোই হোম (মালিক, ১৮ ডিসেম্বর)।');
+        $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('dashboard'), '/').'" data-shell-logo\b/', $page,
+            '⛔ রেলে হোম নেই, বারের লোগোও হোমে নেয় না — হোমে ফেরার দরজাই হারাল।');
         $this->assertMatchesRegularExpression('/<button type="button" data-rail-launcher\s+@click="\$dispatch\(\'open-module-launcher\'\)"/', $nav,
             '⛔ রেলের ⊞ লঞ্চারের তালিকা ডাকে না।');
         $this->assertStringContainsString('aria-controls="module-launcher"', $nav);

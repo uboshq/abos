@@ -183,7 +183,12 @@ class ShellTest extends TestCase
 
     public function test_the_menu_is_built_from_module_files_and_is_translated(): void
     {
-        $response = $this->actingAs($this->owner())->get('/');
+        /*
+         * ⓘ হিসাবের নিজের পাতায় — রেলের রূপে (UBOS/navy, মালিক ১৮ ডিসেম্বর ২০২৬) মেনুর প্যানেলে কেবল চলতি
+         *   মডিউলের সারি বসে, হোমে (`/`) হিসাবের সারি থাকে না। দাবিটা একই: module.php-র সারি অনুবাদ হয়ে পাতায়।
+         */
+        $response = $this->actingAs($this->owner())->get(route('module.dashboard', ['module' => 'accounts']));
+        $response->assertOk();
 
         // মডিউলের নিজের module.php থেকে আসা সারি, কোরে লেখা নয়
         $response->assertSee('গ্রাহক', false);

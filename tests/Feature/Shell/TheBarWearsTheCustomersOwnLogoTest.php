@@ -87,19 +87,38 @@ final class TheBarWearsTheCustomersOwnLogoTest extends TestCase
     {
         $this->company->forceFill(['logo_path' => null, 'name_bn' => 'আল-আমিন কর্পোরেশন'])->save();
 
+        // ⭐ UBOS রূপ (navy) — বারের লোগোর ঘর চারকোনা (মালিক, ১৮ ডিসেম্বর ২০২৬, 959615a38); বাকি রেলের রূপে গোল-কোণা থাকে
         $mark = $this->mark($this->page());
 
         $this->assertStringNotContainsString('<img', $mark, '⛔ লোগো নেই, তবু চিহ্নে ছবি।');
-        $this->assertMatchesRegularExpression('/data-company-initials[^>]*class="[^"]*size-10[^"]*rounded-\\[10px\\][^"]*"[^>]*>আক</u', $mark,
-            '⛔ লোগো না থাকলে "আক" গোল-কোণা ঘরে নেই।');
+        $this->assertMatchesRegularExpression('/data-company-initials[^>]*class="[^"]*size-10[^"]*"[^>]*>আক</u', $mark,
+            '⛔ লোগো না থাকলে "আক" ঘরে নেই।');
+        $this->assertDoesNotMatchRegularExpression('/data-company-initials[^>]*class="[^"]*rounded-\\[10px\\]/u', $mark,
+            '⛔ UBOS রূপে লোগোর ঘর গোল-কোণা — মালিক চারকোনা বলেছেন।');
+        $blueMark = $this->mark($this->page('blue'));
+        $this->assertMatchesRegularExpression('/data-company-initials[^>]*class="[^"]*size-10[^"]*rounded-\\[10px\\][^"]*"[^>]*>আক</u', $blueMark,
+            '⛔ blue রূপে লোগো না থাকলে "আক" গোল-কোণা ঘরে নেই।');
         $this->assertMatchesRegularExpression('/data-company-initials[^>]*style="background: var\(--color-company-mark-[1-6]\)/', $mark,
             '⛔ ব্যাজ কোম্পানির রঙে নয়।');
         $this->assertStringContainsString('aria-label="আল-আমিন কর্পোরেশন"', $mark, '⛔ ব্যাজের লিংকে কোম্পানির নাম নেই।');
     }
 
+    public function test_in_the_ubos_look_the_rail_has_no_home_tile_and_the_bar_logo_is_home(): void
+    {
+        // ⭐ মালিক, ১৮ ডিসেম্বর ২০২৬ (41c633919): UBOS রূপে (navy) রেলে হোম-টাইল নেই, বারের কোম্পানি-লোগোই হোম
+        $html = $this->page();
+        $rail = $this->between($this->between($html, '<aside', '</aside>'), '<nav', '</nav>');
+
+        $this->assertStringNotContainsString('data-rail-home', $rail, '⛔ UBOS রূপে রেলে হোম-টাইল ফিরে এল।');
+        $this->assertSame(0, substr_count($rail, 'href="'.route('dashboard').'"'), '⛔ UBOS রূপে রেলে হোমের ঠিকানা।');
+        $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('dashboard'), '/').'" data-shell-logo\\b/', $html,
+            '⛔ বারের লোগো হোমে নেয় না — হোমে ফেরার দরজা হারাল।');
+    }
+
     public function test_the_rail_begins_with_the_abos_mark_and_it_is_the_only_home(): void
     {
-        $html = $this->page();
+        // ⓘ রেলের হোম-টাইল এখন রেলের অন্য রূপে (blue); UBOS রূপের নিয়ম উপরের পরীক্ষায়
+        $html = $this->page('blue');
         $rail = $this->between($this->between($html, '<aside', '</aside>'), '<nav', '</nav>');
 
         preg_match('/<a\b[^>]*>/', $rail, $first);
@@ -127,8 +146,11 @@ final class TheBarWearsTheCustomersOwnLogoTest extends TestCase
         return (string) $company->fresh()->logoUrl();
     }
 
-    private function page(): string
+    private function page(?string $look = null): string
     {
+        if ($look !== null) {
+            $this->owner->forceFill(['ui' => $look])->save();
+        }
         $this->app['auth']->forgetGuards();
 
         return (string) $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk()->getContent();
