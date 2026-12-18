@@ -1221,6 +1221,7 @@ return [
     ],
 
     'import' => [
+        'error_file' => 'Download the rows with problems (with the reason) to fix and send again',
         'title' => 'Bring in from the old books',
         'note' => 'Download the template, fill it in and send it back. You will see which rows are usable before anything is saved.',
         'what' => 'What to bring in',

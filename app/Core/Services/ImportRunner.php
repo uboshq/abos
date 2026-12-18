@@ -263,6 +263,38 @@ final class ImportRunner
     }
 
     /**
+     * ⭐ CRM ষষ্ঠ তালিকা ৫০ — ভুল সারিগুলোর ফাইল: আসল কলাম, তারপর `line` আর `error`। ঠিক করে আবার পাঠানোর জন্য।
+     * ⓘ শুধু যে সারির ভুল আছে; BOM সহ, যাতে Excel বাংলা ঠিক দেখায়। কোনো ভুল না থাকলে null।
+     *
+     * @param  array<int, string>  $errorsByLine  ফাইলের লাইন => ভুলের লেখা
+     */
+    public function errorRows(string $key, UploadedFile $file, array $errorsByLine): ?string
+    {
+        if ($errorsByLine === []) {
+            return null;
+        }
+        $columns = $this->importerFor($key)::columns();
+        $out = fopen('php://temp', 'r+');
+        fputcsv($out, [...array_keys($columns), 'line', 'error']);
+        foreach ($this->read($file, $columns)['rows'] as $line => $data) {
+            if (isset($errorsByLine[$line])) {
+                fputcsv($out, [...array_map(fn ($v) => self::safeCell((string) $v), array_values($data)), $line, self::safeCell($errorsByLine[$line])]);
+            }
+        }
+        rewind($out);
+        $csv = (string) stream_get_contents($out);
+        fclose($out);
+
+        return "\u{FEFF}".$csv;
+    }
+
+    /** ⛔ ফাইলটা Excel-এ খোলে — = + - @ দিয়ে শুরু ঘর সূত্র হয়ে চলত (CSV injection); সামনে ' বসে */
+    private static function safeCell(string $value): string
+    {
+        return $value !== '' && str_contains('=+-@', $value[0]) ? "'".$value : $value;
+    }
+
+    /**
      * নমুনা ফাইল — যে ক্রমে কলাম, সেই ক্রমেই।
      */
     public function template(string $key): string
