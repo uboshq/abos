@@ -163,8 +163,11 @@ return [
         \App\Core\Contracts\RecordRules::class => \App\Modules\Crm\Services\RecordRuleBook::class,
         /* ⭐ দোকানের চেকআউট/অ্যাকাউন্টে ক্রেতার হ্যাঁ/না একই খাতায় ([[CrmConsentRecorder]], কমার্স D6) */
         \App\Core\Contracts\ConsentRecorder::class => \App\Modules\Crm\Services\CrmConsentRecorder::class,
-        /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে আলাদা চাবি আর সারির সীমা ([[CrmExportRules]]) */
-        \App\Core\Contracts\ExportRules::class => \App\Modules\Crm\Services\CrmExportRules::class,
+    ],
+
+    /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে আলাদা চাবি আর সারির সীমা ([[CrmExportRules]]); bindings-এ নয়, [[ExportRuleBook]]-এ পাশাপাশি */
+    'export_rules' => [
+        \App\Modules\Crm\Services\CrmExportRules::class,
     ],
 
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */

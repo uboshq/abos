@@ -32,7 +32,8 @@ final class ListPaper
         $table = $export->captured() ?? ['columns' => [], 'values' => []];
         $values = $table['values'];
         $kinds = $export->kinds();
-        $truncated = count($values) > self::MAX_ROWS;
+        /* ⓘ মডিউলের নিয়মে আগেই কাটা ([[ListExport::cutAt()]]) — কাগজেও একই কথা */
+        $truncated = count($values) > self::MAX_ROWS || $export->cutAt() !== null;
 
         if ($truncated) {
             $values = array_slice($values, 0, self::MAX_ROWS);
