@@ -98,7 +98,7 @@
                     <input type="number" step="0.01" min="0" inputmode="decimal" x-model="tp.amount" autocomplete="off"></label>
                 <p class="pos-tpchg is-due"><span>{{ __('sales::counter.tp_stays_due') }}</span><b x-text="'৳' + money(tpRest)"></b></p>
                 <p class="pos-alert" role="alert" x-show="tpCreditOver">{{ __('sales::counter.tp_over_limit') }}</p>
-                <label class="pos-tpf"><span>{{ __('sales::counter.tp_due_on') }}</span><input type="date" x-model="creditDue" min="{{ now()->toDateString() }}"></label>
+                <label class="pos-tpf"><span>{{ __('sales::counter.tp_due_on') }}</span><x-ui.date name="" id="pos-credit-due" bind-iso="creditDue" bind-model="creditDue" :min="now()->toDateString()" dense /></label>
             </div>
         </template>
 

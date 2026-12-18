@@ -106,7 +106,7 @@
                     @if ($job->consent_ip) · {{ $job->consent_ip }} @endif
                     · <x-ui.badge :tone="$signed ? 'success' : 'warning'">{{ __($signed ? 'service::field.quote_unchanged' : 'service::field.quote_changed_since') }}</x-ui.badge></p>
                 @if ($job->getRawOriginal('consent_signature'))
-                    <img src="{{ $job->getRawOriginal('consent_signature') }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
+                    <img src="{{ $job->getRawOriginal('consent_signature') }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-(--spacing-thumb) rounded-(--radius-field) border border-(--color-border) bg-white">
                 @endif
             @endif
         @else
@@ -125,7 +125,7 @@
                     <x-ui.field name="signer_name" id="consent_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />
                     <p class="mt-2 text-sm font-medium">{{ __('service::field.signature') }}</p>
                     <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.quote_sign_hint') }}</p>
-                    <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                    <canvas x-ref="pad" class="mt-1 h-(--spacing-sign-pad) w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                         aria-label="{{ __('service::field.signature') }}"
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="signature" x-ref="out">

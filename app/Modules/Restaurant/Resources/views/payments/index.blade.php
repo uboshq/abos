@@ -16,7 +16,7 @@
             </div>
             <form method="GET" class="flex items-end gap-2">
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::payments.day') }}
-                    <input type="date" name="date" value="{{ $day->toDateString() }}" class="{{ $field }}">
+                    <x-ui.date name="date" :value="$day->toDateString()" />
                 </label>
                 <x-ui.button type="submit">{{ __('restaurant::payments.show') }}</x-ui.button>
             </form>

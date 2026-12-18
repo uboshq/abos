@@ -15,7 +15,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::menu.'.$page) }}</x-slot:title>
     <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <p class="max-w-3xl text-sm text-(--color-ink-muted)">{{ __('pos::promos.hint.'.$page) }}</p>
+        <p class="max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('pos::promos.hint.'.$page) }}</p>
         @if ($newUrl)
             @can('promotion.create')
                 <x-ui.button :href="$newUrl" tone="primary">{{ __('pos::promos.new') }}</x-ui.button>

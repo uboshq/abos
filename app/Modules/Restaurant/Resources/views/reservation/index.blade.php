@@ -3,7 +3,7 @@
     ⓘ Alpine নেই — CSP-নিরাপদ।
 --}}
 @php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
-@php($tone = ['booked' => 'info', 'seated' => 'success', 'no_show' => 'danger', 'cancelled' => 'draft'])
+@php($tone = ['booked' => 'info', 'seated' => 'success', 'no_show' => 'danger', 'cancelled' => 'danger'])
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.reservation') }}</x-slot:title>
 
@@ -15,7 +15,7 @@
             </div>
             <form method="GET" class="flex items-end gap-2">
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::bookings.day') }}
-                    <input type="date" name="date" value="{{ $day->toDateString() }}" class="{{ $field }}">
+                    <x-ui.date name="date" :value="$day->toDateString()" />
                 </label>
                 <x-ui.button type="submit">{{ __('restaurant::bookings.show') }}</x-ui.button>
             </form>
@@ -49,7 +49,7 @@
                     </select>
                 </label>
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::bookings.date') }}
-                    <input name="date" type="date" value="{{ old('date', $day->toDateString()) }}" required class="{{ $field }}">
+                    <x-ui.date name="date" :value="old('date', $day->toDateString())" :required="true" />
                 </label>
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::bookings.time') }}
                     <input name="time" type="time" value="{{ old('time', '19:30') }}" required class="{{ $field }}">

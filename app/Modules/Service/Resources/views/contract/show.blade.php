@@ -70,7 +70,7 @@
                             @can('manage', $contract)
                                 <form method="POST" action="{{ route('service.contract.visit', ['visit' => $v->id]) }}" class="flex flex-wrap items-center gap-1">
                                     @csrf
-                                    <input name="note" aria-label="{{ __('service::field.note') }}" placeholder="{{ __('service::field.note') }}" class="h-8 w-32 rounded-(--radius-field) border border-(--color-border) px-2 text-xs">
+                                    <input name="note" aria-label="{{ __('service::field.note') }}" placeholder="{{ __('service::field.note') }}" class="h-(--spacing-field-dense) w-32 rounded-(--radius-field) border border-(--color-border) px-2 text-xs">
                                     <button type="submit" name="state" value="done" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.visit_state_is.done') }}</button>
                                     <button type="submit" name="state" value="skipped" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.visit_state_is.skipped') }}</button>
                                 </form>
