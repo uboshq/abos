@@ -77,4 +77,56 @@ final class ServiceKpis
 
         return ['now' => $now, 'before' => $before, 'change' => $change, 'prev_from' => $prevFrom, 'prev_to' => $prevTo];
     }
+
+    /**
+     * ⭐ ফাঁক ২১৭ — টেকনিশিয়ানের স্কোরকার্ড (ServiceTitan-এর "revenue per technician hour"): হাতে দেওয়া কাজ, আয়, লাভ, ঘড়িতে কাজের ঘণ্টা,
+     *   ঘণ্টাপ্রতি আয় আর লাভ, ফেরত আসার হার, সন্তুষ্টি। ⓘ আয়-লাভ [[ServiceReports::profit()]], ঘণ্টা [[ServiceReports::benchKpis()]]-এর
+     *   কাজে লাগা সময়, ফেরত আর সন্তুষ্টি [[ServiceReports::technicians()]] — নাম ধরে জোড়া। ঘণ্টাপ্রতি আয় বেশি আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, array{name: string, jobs: int, revenue: string, profit: string, hours: ?float, per_hour: ?string, profit_per_hour: ?string, comeback_rate: ?float, csat: ?float}>
+     */
+    public function technicianScorecard(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        $money = collect($this->reports->profit($from, $to)['technicians'])->keyBy('name');
+        $hours = collect($this->reports->benchKpis($from, $to)['utilisation'])->keyBy('technician');
+        $people = $this->reports->technicians($from, $to)->keyBy('technician');
+        $names = $money->keys()->merge($hours->keys())->merge($people->keys())->unique()->reject(fn ($n) => $n === '—' || $n === '');
+
+        return $names->map(function (string $name) use ($money, $hours, $people): array {
+            $m = $money->get($name);
+            $h = $hours->get($name)['hours'] ?? null;
+            $revenue = (string) ($m['revenue'] ?? '0');
+            $profit = (string) ($m['profit'] ?? '0');
+            $per = $h === null || $h <= 0 ? null : bcdiv($revenue, (string) $h, 2);
+
+            return ['name' => $name, 'jobs' => (int) ($m['jobs'] ?? ($people->get($name)['done'] ?? 0)), 'revenue' => bcadd($revenue, '0', 2), 'profit' => bcadd($profit, '0', 2),
+                'hours' => $h, 'per_hour' => $per, 'profit_per_hour' => $h === null || $h <= 0 ? null : bcdiv($profit, (string) $h, 2),
+                'comeback_rate' => $people->get($name)['comeback_rate'] ?? null, 'csat' => $people->get($name)['csat'] ?? null];
+        })->sort(fn (array $a, array $b) => bccomp((string) ($b['per_hour'] ?? '-1'), (string) ($a['per_hour'] ?? '-1'), 2))->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ২১৮ — রোগনির্ণয় থেকে সম্মতি (Salesforce FSM-এর "quote conversion"): সময়কালে দাম জানানো কাজ — কয়টায় হ্যাঁ, কয়টায় না,
+     *   কয়টা এখনো অপেক্ষায়; হ্যাঁর হার (সিদ্ধান্ত হওয়াগুলোর মধ্যে); জমা থেকে দাম জানাতে গড় ঘণ্টা; দাম জানানো থেকে গ্রাহকের হ্যাঁ বলতে গড় ঘণ্টা।
+     *
+     * @return array{sent: int, approved: int, declined: int, waiting: int, rate: ?float, diagnose_hours: ?float, decide_hours: ?float}
+     */
+    public function quoteFunnel(Carbon $from, Carbon $to): array
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereBetween('quote_sent_at', [$from, $to])
+            ->get(['id', 'status', 'outcome', 'received_at', 'quote_sent_at', 'consent_at']);
+        $approved = $jobs->filter(fn (JobCard $j) => $j->consent_at !== null);
+        $declined = $jobs->filter(fn (JobCard $j) => $j->consent_at === null && ($j->status === JobCard::DECLINED || $j->outcome === JobCard::DECLINED));
+        $decided = $approved->count() + $declined->count();
+        $diag = $jobs->filter(fn (JobCard $j) => $j->received_at !== null);
+        $hours = fn ($rows, \Closure $start, \Closure $end) => $rows->isEmpty() ? null : round($rows->avg(fn (JobCard $j) => max(0, $start($j)->diffInMinutes($end($j))) / 60), 1);
+
+        return [
+            'sent' => $jobs->count(), 'approved' => $approved->count(), 'declined' => $declined->count(),
+            'waiting' => $jobs->count() - $decided,
+            'rate' => $decided === 0 ? null : round($approved->count() * 100 / $decided, 1),
+            'diagnose_hours' => $hours($diag, fn (JobCard $j) => $j->received_at, fn (JobCard $j) => $j->quote_sent_at),
+            'decide_hours' => $hours($approved, fn (JobCard $j) => $j->quote_sent_at, fn (JobCard $j) => $j->consent_at),
+        ];
+    }
 }
