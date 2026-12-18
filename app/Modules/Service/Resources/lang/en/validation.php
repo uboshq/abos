@@ -213,4 +213,5 @@ return [
     'steps_too_many' => 'No more than :max steps on one job.',
     'step_twice' => 'A step with this name is already there.',
     'steps_job_closed' => 'Steps of a ready or closed job cannot change.',
+    'insights_span' => 'The period is at most 366 days, and the start comes before the end.',
 ];

@@ -702,6 +702,11 @@ final class JobWorkflow
      */
     public function enter(JobCard $locked, string $to, ?string $note = null, ?string $outcome = null): void
     {
+        // ⭐ ফাঁক ১৭১ (abos-64-এর রিভিউ) — সব পথে একই নিয়ম: ব্র্যান্ড থেকে ফেরা (RmaDesk) বা অন্য যে পথই "মেরামত হয়েছে, প্রস্তুত" করুক,
+        //   খোলা ধাপ থাকলে নয় — নইলে প্রস্তুত কাজে ধাপ আর বদলানো যায় না, খোলাই থেকে যেত
+        if ($to === JobCard::READY && ($outcome ?? $locked->outcome) === JobCard::REPAIRED && ($open = JobSteps::openCount((int) $locked->id)) > 0) {
+            throw ValidationException::withMessages(['to' => __('service::validation.steps_open', ['count' => $open])]);
+        }
         $this->stopClock($locked);
         $this->record($locked, $to, $note);
         $locked->hold_reason = null;

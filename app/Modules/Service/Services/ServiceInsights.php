@@ -66,15 +66,24 @@ final class ServiceInsights
         $key = fn ($j) => $j->customer_id !== null ? 'c'.$j->customer_id : 'p'.preg_replace('/\D+/', '', (string) $j->customer_phone);
         $groups = $jobs->groupBy($key)->reject(fn ($g, $k) => $k === 'p');
 
+        // ⓘ ফোন মেলানো শেষের ১০ অঙ্কে — "01712-880044" আর "01712880044" একই; আগের কাজ customer_id-তে আর এখনকার কেবল ফোনে
+        //   (বা উল্টো) হলেও ফিরে আসা ধরা হয় — দুই চাবির যেকোনোটা মিললেই (abos-64)
+        $tail = fn ($phone): string => substr((string) preg_replace('/\D+/', '', (string) $phone), -10);
         $ids = $jobs->pluck('customer_id')->filter()->unique()->values();
-        $phones = $jobs->whereNull('customer_id')->pluck('customer_phone')->filter()->unique()->values();
-        $before = $this->jobs()->where('received_at', '<', $from)
-            ->where(fn (Builder $q) => $q->whereIn('customer_id', $ids)->orWhereIn('customer_phone', $phones))
-            ->get(['customer_id', 'customer_phone'])->map($key)->unique()->flip();
-        $returning = $groups->keys()->filter(fn ($k) => $before->has($k))->count();
+        $tails = $jobs->pluck('customer_phone')->map($tail)->filter(fn ($t) => strlen($t) === 10)->unique()->values();
+        $digits = "SUBSTR(REPLACE(REPLACE(REPLACE(REPLACE(customer_phone, '-', ''), ' ', ''), '+', ''), '.', ''), -10)";
+        $earlier = $this->jobs()->where('received_at', '<', $from)
+            ->where(fn (Builder $q) => $q->whereIn('customer_id', $ids)
+                ->when($tails->isNotEmpty(), fn ($w) => $w->orWhereRaw($digits.' IN ('.implode(',', array_fill(0, $tails->count(), '?')).')', $tails->all())))
+            ->get(['customer_id', 'customer_phone']);
+        $oldIds = $earlier->pluck('customer_id')->filter()->map(fn ($id) => (int) $id)->flip();
+        $oldTails = $earlier->pluck('customer_phone')->map($tail)->filter(fn ($t) => strlen($t) === 10)->flip();
+        $returning = $groups->filter(fn (Collection $g) => $g->contains(fn ($j) => ($j->customer_id !== null && $oldIds->has((int) $j->customer_id))
+            || (strlen($tail($j->customer_phone)) === 10 && $oldTails->has($tail($j->customer_phone)))))->count();
 
-        $billed = fn (Collection $g) => (string) $g->reduce(fn (string $s, JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true)
-            ? bcadd($s, (string) $j->invoice->total, 4) : $s, '0');
+        // ⓘ এক বিলে কয়েকটা কাজ (ব্যাচ) — বিল একবারই গোনা (abos-64)
+        $billed = fn (Collection $g) => (string) $g->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))
+            ->unique('sales_invoice_id')->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) $j->invoice->total, 4), '0');
 
         return [
             'customers' => $groups->count(),
@@ -239,7 +248,9 @@ final class ServiceInsights
      */
     public function packageLiability(): Collection
     {
+        // ⓘ মেয়াদ পেরোনো কিন্তু এখনো 'active' (মেয়াদ-শেষের কাজ চলেনি) বিক্রি দায় নয় (abos-64)
         $sales = ViewedBranch::narrow(PackageSale::query(), 'svc_package_sales.branch_id')->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('expires_on')->orWhereDate('expires_on', '>=', Carbon::today()->toDateString()))
             ->with(['package', 'uses' => fn ($q) => $q->whereNull('reversed_at')])->get();
 
         return $sales->groupBy('package_id')->map(function (Collection $g): array {
@@ -260,11 +271,15 @@ final class ServiceInsights
     public function warrantyCost(Carbon $from, Carbon $to): Collection
     {
         $rate = self::rate();
-        $jobs = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->withSum('sublets', 'cost')->get()
-            ->filter(fn (JobCard $j) => $j->isWarrantyLike());
+        // ⓘ ছাঁকনি SQL-এ ([[JobCard::isWarrantyLike()]]-এর একই নিয়ম), দরকারি কলামগুলোই (abos-64)
+        $jobs = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])
+            ->whereNotIn('intake_kind', [JobCard::OWN_PAID, JobCard::OUTSIDE])->withSum('sublets', 'cost')
+            ->get(['svc_job_cards.id', 'brand', 'intake_kind', 'parts_issue_cost', 'work_minutes', 'claim_amount', 'claim_received']);
 
-        return $jobs->groupBy(fn (JobCard $j) => trim((string) $j->brand) === '' ? '—' : mb_convert_case(trim((string) $j->brand), MB_CASE_TITLE))
-            ->map(function (Collection $g, string $brand) use ($rate): array {
+        // ⓘ দল ছোট হাতের অক্ষরে, দেখানো প্রথম আসল বানান ("iPhone", "HP" বদলায় না)
+        return $jobs->groupBy(fn (JobCard $j) => mb_strtolower(trim((string) $j->brand)))
+            ->map(function (Collection $g) use ($rate): array {
+                $brand = trim((string) $g->first()->brand) === '' ? '—' : trim((string) $g->first()->brand);
                 $cost = (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, self::jobCost($j, $rate), 4), '0');
                 $claimed = (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->claim_amount ?? '0'), 4), '0');
                 $received = (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->claim_received ?? '0'), 4), '0');

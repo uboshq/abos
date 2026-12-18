@@ -1114,4 +1114,5 @@ return [
     'insight_lost_to' => 'What happened',
     'insight_lost_from' => 'From stage',
     'insight_reason' => 'Reason',
+    'insight_top_total' => 'Total of the top 10',
 ];

@@ -31,6 +31,10 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
         $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
         $to = $request->filled('to') ? Carbon::parse((string) $request->query('to'))->endOfDay() : now()->endOfDay();
         $from = $request->filled('from') ? Carbon::parse((string) $request->query('from'))->startOfDay() : $to->copy()->subDays(29)->startOfDay();
+        // ⓘ শুরু শেষের পরে নয়, আর এক বছরের বেশি নয় — বহু বছরের সব কাজ একসাথে তোলা নয় (abos-64)
+        if ($from->gt($to) || $from->diffInDays($to) > 366) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['from' => __('service::validation.insights_span')]);
+        }
 
         return view('service::report.insights', [
             'menu' => $this->menu->forUser($request->user()),

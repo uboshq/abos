@@ -1114,4 +1114,5 @@ return [
     'insight_lost_to' => 'কী হলো',
     'insight_lost_from' => 'কোন ধাপ থেকে',
     'insight_reason' => 'কারণ',
+    'insight_top_total' => 'শীর্ষ ১০-এর মোট',
 ];

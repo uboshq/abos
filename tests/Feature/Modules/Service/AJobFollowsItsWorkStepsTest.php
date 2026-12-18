@@ -124,10 +124,13 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
         $make('01700000174', now()->subDays(3));
         $make('01700000174', now()->subDays(2));
         $make('01700000175', now()->subDays(1));
+        // ⓘ abos-64: আগে "01712-880044", এখন "01712880044" — একই গ্রাহক
+        $make('01712-880044', now()->subDays(60));
+        $make('01712880044', now()->subDays(1));
 
         $r = app(ServiceInsights::class)->customers(now()->subDays(10), now());
-        $this->assertSame(2, $r['customers']);
-        $this->assertSame(1, $r['returning'], '⛔ ৯০ দিন আগের কাজ দেখে ফিরে আসা গ্রাহক চেনা গেল না।');
+        $this->assertSame(3, $r['customers']);
+        $this->assertSame(2, $r['returning'], '⛔ ৯০ দিন আগের কাজ, বা ড্যাশ দেওয়া পুরনো নম্বর দেখে ফিরে আসা গ্রাহক চেনা গেল না।');
         $this->assertSame('01700000174', $r['top']->first()['phone']);
         $this->assertSame(2, $r['top']->first()['jobs']);
     }
@@ -219,11 +222,11 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
         $w = $this->job(JobCard::DELIVERED);
         $w->forceFill(['intake_kind' => JobCard::OWN_REPAIR, 'brand' => 'warrbrand', 'delivered_at' => now(), 'parts_issue_cost' => '400',
             'claim_amount' => '400', 'claim_received' => '100'])->save();
-        $brand = app(ServiceInsights::class)->warrantyCost(now()->subDay(), now()->addMinute())->firstWhere('brand', 'Warrbrand');
+        $brand = app(ServiceInsights::class)->warrantyCost(now()->subDay(), now()->addMinute())->firstWhere('brand', 'warrbrand'); // ⓘ আসল বানান থাকে
         $this->assertSame(1, $brand['jobs']);
         $this->assertSame(0, bccomp('300', $brand['net'], 4));
 
-        $this->get(route('service.report.insights'))->assertOk()->assertSee('Warrbrand');
+        $this->get(route('service.report.insights'))->assertOk()->assertSee('warrbrand');
     }
 
     /** ⭐ ফাঁক ১৮৩–১৮৫ — দক্ষতার ছক, বোর্ডের ধাপপ্রতি সীমা, কোথায় কাজ হারাই */
@@ -252,5 +255,28 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
         $this->assertNotNull($lost['reasons']->firstWhere('reason', 'Customer went abroad'));
 
         $this->get(route('service.report.insights'))->assertOk()->assertSee('Customer went abroad');
+    }
+
+    /** ⭐ ফাঁক ১৭১ (abos-64) — ব্র্যান্ড থেকে ফেরার পথও ([[JobWorkflow::enter()]]) খোলা ধাপ রেখে "মেরামত হয়েছে, প্রস্তুত" করে না */
+    public function test_the_brand_return_path_also_waits_for_open_steps(): void
+    {
+        $job = $this->job();
+        $this->post(route('service.job.step', ['job' => $job->id]), ['title' => 'Check the board'])->assertSessionHasNoErrors();
+        $job->forceFill(['status' => JobCard::SENT_TO_BRAND])->save();
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($job): void {
+                $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+                app(JobWorkflow::class)->enter($locked, JobCard::READY, 'back from the brand', JobCard::REPAIRED);
+            });
+            $this->fail('⛔ ব্র্যান্ড থেকে ফেরা কাজ খোলা ধাপ রেখে প্রস্তুত হলো।');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('to', $e->errors());
+        }
+        $this->assertSame(JobCard::SENT_TO_BRAND, $job->fresh()->status);
+
+        // ⓘ রিপোর্টের সময়কাল: শুরু শেষের পরে নয়, এক বছরের বেশি নয়
+        $this->get(route('service.report.insights', ['from' => now()->toDateString(), 'to' => now()->subDays(2)->toDateString()]))->assertSessionHasErrors();
+        $this->get(route('service.report.insights', ['from' => now()->subYears(3)->toDateString()]))->assertSessionHasErrors('from');
     }
 }

@@ -75,7 +75,7 @@
                     @endforeach
                 </tbody>
                 <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="2">{{ __('service::field.insight_total') }}</td>
+                    <td colspan="2">{{ __('service::field.insight_top_total') }}</td>
                     <td class="text-end tabular-nums">{{ $customers['top']->sum('jobs') }}</td>
                     <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($customers['top'], 'billed')) }}</td>
                 </tr></tfoot>
@@ -221,7 +221,7 @@
             <tbody>
                 @foreach ($heat['days'] as $d)
                     <tr data-heat-day="{{ $d }}">
-                        <td class="pe-2">{{ \Illuminate\Support\Carbon::now()->startOfWeek(\Illuminate\Support\Carbon::SATURDAY)->addDays(($d + 1) % 7)->translatedFormat('l') }}</td>
+                        <td><span class="pe-2">{{ \Illuminate\Support\Carbon::now()->startOfWeek(\Illuminate\Support\Carbon::SATURDAY)->addDays(($d + 1) % 7)->translatedFormat('l') }}</span></td>
                         @foreach ($heat['bands'] as $h)
                             @php($n = $heat['cells'][$d][$h])
                             <td @class(['text-center tabular-nums rounded', 'bg-(--color-surface-muted)' => $n === 0,
