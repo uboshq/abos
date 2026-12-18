@@ -112,3 +112,20 @@ API v1 (`/api/v1/beauty/…`, token scopes): branches, services, professionals, 
 | **Service Mgt** (when free) | Commission engine + tips → HR payroll, rota, resources/maintenance, franchise (agreements, royalty runs, cross-redemption settlement, inspections), academy |
 
 Order: skeleton + engine first (everyone builds on them), then parts in parallel. Each part: sample → owner OK → code → demo (mgo) → Mac green → live.
+
+## 6. Engines — everything runs through Core engines (owner, 19 Dec: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি সব কিছু ম্যানেজ করো")
+
+Rule: each job has ONE dedicated engine in `app/Core/Engines/<Name>/`. The engine holds the logic and never names a module. It reads/writes through a contract in `app/Core/Engines/<Name>/Contracts/`, which the Beauty module implements in `app/Modules/Beauty/<Area>/` and binds in `module.php` `bindings`. Screens, controllers and API call only the engine.
+
+| engine | folder | owner | public doors |
+|---|---|---|---|
+| Booking | `Core/Engines/Booking` | CO ✅ | `BookingEngine::freeStarts()`, `::book()` (SlotTaken), `::place()`; `BookingFlow::move()` (the only state changer) |
+| Schedule | `Core/Engines/Schedule` | CO ✅ (HR leave → Service Mgt) | `ScheduleEngine::workable()`, `::covers()`, `::branchOpen()` |
+| Pricing | `Core/Engines/Pricing` | CO ✅ (off-peak, service charge → here, B3) | `PricingEngine::servicePrice()` |
+| Queue | `Core/Engines/Queue` | abos-64 | issue token, call next (VIP → elder → normal), turn rotation, ETA (asks Schedule), left-with-reason |
+| Consent | `Core/Engines/Consent` | abos-64 | form versions, answer + signature, required-before-start check, sensitive-view log |
+| Prepaid | `Core/Engines/Prepaid` | CRM | package/membership/wallet/gift balances, insert-only use ledger, liability → revenue release, expiry breakage, family accounts |
+| Commission | `Core/Engines/Commission` | Service Mgt | rules fixed/percent/tier/target/split (net of discount, refund, VAT), tip pool, rebooking bonus, chair-rental/freelance payouts → HR |
+| Settlement | `Core/Engines/Settlement` | Service Mgt | royalty runs, intercompany invoices, cross-redemption settlement |
+
+Existing Core engines used as they are: Posting/Sales/POS (bills), Inventory (stock cut by recipe), Approval (signatures), Notifications/SMS outbox, Audit, Print, NumberSeries, Attachment, Duplication, Report.
