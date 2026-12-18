@@ -38,6 +38,10 @@
     <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
                       :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
         <x-slot:actions>
+            {{-- ⭐ ফাঁক ১৯০ — এই যন্ত্রের নতুন কাজ: গ্রাহক আর যন্ত্র আগে থেকে ভরা জমার ফর্ম (নম্বর থাকলে ওয়ারেন্টি যাচাইও) --}}
+            @can('create', \App\Modules\Service\Models\JobCard::class)
+                <x-ui.button :href="route('service.job.create', $job->againQuery())" data-job-again>{{ __('service::field.job_again') }}</x-ui.button>
+            @endcan
             {{-- ⭐ ফাঁক ৪৫ — WhatsApp-এ গ্রাহককে এখনকার অবস্থা (লেখা আগেই ভরা) --}}
             @if ($wa = $job->whatsappUrl(\App\Models\Company::query()->find($job->company_id)?->name()))
                 <x-ui.button :href="$wa" target="_blank" rel="noopener" data-job-whatsapp>{{ __('service::field.whatsapp') }}</x-ui.button>
@@ -164,6 +168,7 @@
     </datalist>
     @include('service::job.partials.workflow')
     @include('service::job.partials.flags')
+    @include('service::job.partials.watch')
     @include('service::job.partials.steps')
     @include('service::job.partials.contacts')
     @include('service::job.partials.remote')

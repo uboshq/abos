@@ -216,4 +216,5 @@ return [
     'insights_span' => 'The period is at most 366 days, and the start comes before the end.',
     'handoff_note_needed' => 'Write a handoff note to move the job — what is done, what is left.', // ⭐ gap 187
     'stop_reason_unknown' => 'This reason to stop the clock is not known.', // ⭐ gap 188
+    'watchers_full' => 'No more than :max people can watch one job.', // ⭐ gap 189
 ];

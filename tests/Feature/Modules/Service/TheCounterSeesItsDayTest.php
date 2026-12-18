@@ -101,4 +101,40 @@ final class TheCounterSeesItsDayTest extends TestCase
         app(JobWorkflow::class)->move($job->fresh(), JobCard::AWAITING_PARTS);
         $this->assertNull(WorkSession::query()->where('job_card_id', $job->id)->latest('id')->value('stop_reason'));
     }
+
+    /** ⭐ ফাঁক ১৮৯ — নজরে রাখা জবের ধাপ বদলালে নজরদার খবর পান, যিনি বদলালেন তিনি নন */
+    public function test_a_watcher_hears_when_the_job_moves(): void
+    {
+        $job = $this->job(JobCard::IN_REPAIR);
+        $other = User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()]);
+        $other->companies()->attach(CompanyContext::id(), ['is_active' => true]);
+        foreach (['service.view', 'service.job.view'] as $key) {
+            \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');
+        }
+        $other->givePermissionTo(['service.view', 'service.job.view']);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($other)->post(route('service.job.watch', ['job' => $job->id]))->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post(route('service.job.watch', ['job' => $job->id]))->assertSessionHasNoErrors();
+        $this->assertSame(2, \App\Modules\Service\Models\JobWatcher::query()->where('job_card_id', $job->id)->count());
+
+        app(JobWorkflow::class)->move($job->fresh(), JobCard::AWAITING_PARTS);
+        $this->assertTrue(\App\Models\Notification::query()->where('type', 'service.job_watched')->where('user_id', $other->id)->exists(), '⛔ নজরদার খবর পেলেন না।');
+        $this->assertFalse(\App\Models\Notification::query()->where('type', 'service.job_watched')->where('user_id', $this->owner->id)->exists(), '⛔ নিজের বদলের খবর নিজে পেলেন।');
+
+        $this->post(route('service.job.watch', ['job' => $job->id]))->assertSessionHasNoErrors();
+        $this->assertSame(1, \App\Modules\Service\Models\JobWatcher::query()->where('job_card_id', $job->id)->count(), '⛔ দ্বিতীয় চাপে নজর ছাড়া হলো না।');
+    }
+
+    /** ⭐ ফাঁক ১৯০, ১৯১ — এই যন্ত্রের নতুন কাজের ফর্ম ভরা আসে; যন্ত্রাংশ তোলার তালিকা খোলে */
+    public function test_a_new_job_for_the_same_device_and_the_pick_list(): void
+    {
+        $old = $this->job(JobCard::DELIVERED, ['brand' => 'Samsung', 'model' => 'A55', 'serial_no' => 'SN190190']);
+        $this->assertSame(['name' => $old->customer_name, 'phone' => '01700000186', 'device_type' => 'phone', 'brand' => 'Samsung', 'model' => 'A55', 'code' => 'SN190190'],
+            $old->againQuery());
+        $this->get(route('service.job.show', ['job' => $old->id]))->assertOk()->assertSee('data-job-again', false);
+        $this->get(route('service.job.create', $old->againQuery()))->assertOk()->assertSee($old->customer_name)->assertSee('A55');
+
+        $this->get(route('service.picklist'))->assertOk()->assertSee('data-picklist', false);
+    }
 }

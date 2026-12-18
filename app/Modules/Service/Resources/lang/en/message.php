@@ -168,4 +168,6 @@ return [
     'step_saved' => 'Work step saved.', // ⭐ gap 171
     'steps_loaded' => ':count step(s) added from the template.', // ⭐ gap 172
     'handoff_note' => 'Handoff :from → :to: :note', // ⭐ gap 187
+    'watching' => 'You are watching this job — you will hear when its stage changes.', // ⭐ gap 189
+    'not_watching' => 'You no longer watch this job.',
 ];

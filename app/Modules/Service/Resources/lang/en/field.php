@@ -1132,4 +1132,15 @@ return [
     'insight_stops' => 'Why work clocks stop',
     'insight_stops_count' => 'Times',
     'insight_minutes_before' => 'Work before the stop (minutes)',
+    'watchers' => 'Watched by', // ⭐ gap 189
+    'watch_start' => 'Watch this job',
+    'watch_stop' => 'Stop watching',
+    'job_again' => 'New job for this device', // ⭐ gap 190
+    // ⭐ gap 191
+    'picklist_title' => 'Parts pick list',
+    'picklist_empty' => 'No parts are held for jobs on the bench.',
+    'picklist_store' => 'Store',
+    'picklist_place' => 'Shelf',
+    'picklist_part' => 'Part',
+    'picklist_lines' => ':n lines for :jobs jobs',
 ];

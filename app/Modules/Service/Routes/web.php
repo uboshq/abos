@@ -112,6 +112,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/battery', [JobActionController::class, 'battery'])->whereNumber('job')->name('battery'); // ⭐ ফাঁক ১৩৮
         Route::post('/{job}/seal', [JobActionController::class, 'seal'])->whereNumber('job')->name('seal'); // ⭐ ফাঁক ১৩৬
         Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪
+        Route::post('/{job}/watch', [\App\Modules\Service\Http\Controllers\JobWatchController::class, 'toggle'])->whereNumber('job')->name('watch'); // ⭐ ফাঁক ১৮৯
         Route::post('/{job}/step', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'store'])->whereNumber('job')->name('step'); // ⭐ ফাঁক ১৭১
         Route::post('/{job}/step/{step}/toggle', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'toggle'])->whereNumber('job')->whereNumber('step')->name('step.toggle'); // ⭐ ফাঁক ১৭১
         Route::post('/{job}/steps/template', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'template'])->whereNumber('job')->name('step.template'); // ⭐ ফাঁক ১৭২
@@ -153,6 +154,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}/stock', [AbandonedController::class, 'stock'])->whereNumber('job')->name('abandoned.stock');
 
     Route::get('/board', BoardController::class)->name('board');
+    Route::get('/pick-list', \App\Modules\Service\Http\Controllers\PickListController::class)->name('picklist'); // ⭐ ফাঁক ১৯১
     Route::get('/today', \App\Modules\Service\Http\Controllers\TodayController::class)->name('today'); // ⭐ ফাঁক ১৮৬
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');

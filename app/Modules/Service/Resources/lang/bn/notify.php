@@ -16,4 +16,5 @@ return [
     'booking_walk_in' => 'দোকানে দাঁড়িয়ে QR থেকে জমার ফর্ম ভরেছেন: :name',
     'technician_leave' => ':name :date পর্যন্ত ছুটিতে, অথচ হাতে :jobsটি খোলা কাজ আর :visitsটি ভিজিট — আবার ভাগ করুন',
     'job_note' => ':who আপনাকে জব :no-এর নোটে উল্লেখ করেছেন',
+    'job_watched' => 'নজরে রাখা জব :no এখন: :state', // ⭐ ফাঁক ১৮৯
 ];

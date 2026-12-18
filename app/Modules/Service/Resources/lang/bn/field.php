@@ -1132,4 +1132,15 @@ return [
     'insight_stops' => 'কাজের ঘড়ি কেন থামে',
     'insight_stops_count' => 'কতবার',
     'insight_minutes_before' => 'থামার আগে কাজ (মিনিট)',
+    'watchers' => 'নজরে রেখেছেন', // ⭐ ফাঁক ১৮৯
+    'watch_start' => 'নজরে রাখুন',
+    'watch_stop' => 'নজর ছাড়ুন',
+    'job_again' => 'এই যন্ত্রের নতুন কাজ', // ⭐ ফাঁক ১৯০
+    // ⭐ ফাঁক ১৯১
+    'picklist_title' => 'যন্ত্রাংশ তোলার তালিকা',
+    'picklist_empty' => 'মেরামতে থাকা কোনো কাজের জন্য ধরা যন্ত্রাংশ নেই।',
+    'picklist_store' => 'গুদাম',
+    'picklist_place' => 'তাক',
+    'picklist_part' => 'যন্ত্রাংশ',
+    'picklist_lines' => ':jobsটা কাজের :nটা সারি',
 ];

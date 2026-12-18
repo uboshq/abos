@@ -492,6 +492,21 @@ class JobCard extends Model implements Drillable
      *   বদলি যন্ত্র, যন্ত্রাংশ ধরে রাখা আর ওয়ারেন্টির গোনা এটা দেখে, [[isChargeable()]] নয়।
      */
     /**
+     * ⭐ ফাঁক ১৯০ — এই যন্ত্রের নতুন কাজের ফর্মের ঘর ([[JobCardController::create()]]-এর `from` যা পড়ে): গ্রাহক, যন্ত্র, আর IMEI বা
+     *   ক্রমিক নম্বর থাকলে `code` — ফর্ম নিজেই ওয়ারেন্টি আর আমাদের বিক্রি যাচাই করে। সমস্যা আগের কাজের নয়, খালি।
+     *
+     * @return array<string, string>
+     */
+    public function againQuery(): array
+    {
+        return array_filter([
+            'name' => (string) $this->customer_name, 'phone' => (string) $this->customer_phone,
+            'device_type' => (string) $this->device_type, 'brand' => (string) $this->brand, 'model' => (string) $this->model,
+            'code' => (string) ($this->imei1 ?: $this->serial_no),
+        ], fn (string $v) => trim($v) !== '');
+    }
+
+    /**
      * ⭐ ফাঁক ১৮৪ — বোর্ডের ধাপপ্রতি কাজের সীমা (Kanban-এর WIP limit): সেটিং `service.board.wip_limits`, প্রতি লাইনে "ধাপ=সংখ্যা"
      *   (যেমন "in_repair=15")। অচেনা ধাপ, শূন্য বা ভুল সংখ্যা বাদ।
      *
