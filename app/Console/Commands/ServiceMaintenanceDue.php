@@ -61,7 +61,9 @@ final class ServiceMaintenanceDue extends Command
                                 $phone = PartyMessages::phone($job->customer_phone);
                                 $cameBack = $phone !== null && JobCard::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
                                     ->where('customer_phone', $job->customer_phone)->where('received_at', '>', $job->delivered_at)->exists();
-                                if ($phone !== null && ! $cameBack && ! isset($phonesToday[$phone])) {
+                                // ⭐ সার্ভিসের ফাঁক ২৫৫ — গ্রাহক বার্তা বন্ধ করে থাকলে এই মনে-করানো SMS নয় ([[PartyMessageOptout]])
+                                $optedOut = $job->customer_id !== null && \App\Models\PartyMessageOptout::covers('customer', (int) $job->customer_id);
+                                if ($phone !== null && ! $cameBack && ! $optedOut && ! isset($phonesToday[$phone])) {
                                     $sms->queue($phone, (string) __('service::sms.maintenance_due', [
                                         'company' => $company, 'device' => $job->deviceName(),
                                     ]), SmsOutbox::PARTY);

@@ -48,7 +48,8 @@ final class ServiceContractsEnding extends Command
                     ->chunkById(200, function ($contracts) use ($sms, $company, &$sent): void {
                         foreach ($contracts as $contract) {
                             $phone = PartyMessages::phone($contract->customer?->phone);
-                            if ($phone !== null) {
+                            // ⭐ সার্ভিসের ফাঁক ২৫৫ — গ্রাহক বার্তা বন্ধ করে থাকলে এই মনে-করানো SMS নয় ([[PartyMessageOptout]])
+                            if ($phone !== null && ! ($contract->customer_id !== null && \App\Models\PartyMessageOptout::covers('customer', (int) $contract->customer_id))) {
                                 $sms->queue($phone, (string) __('service::sms.contract_ending', [
                                     'company' => $company, 'no' => $contract->document_no, 'date' => $contract->ends_on->format('d/m/Y'),
                                 ]), SmsOutbox::PARTY);
