@@ -56,7 +56,6 @@ final class EveryRightWeHandOutStopsSomethingTest extends TestCase
         'supplier.manage' => 'ছাতা-অনুমতি, এখনো কোথাও যাচাই হয় না (২১ সেপ্টেম্বর ২০২৬)',
         'restaurant.view' => 'রেস্তোরাঁর পর্দাগুলো এখনো অন্য অনুমতিতে চলে (২১ সেপ্টেম্বর ২০২৬)',
         'restaurant.kitchen.manage' => 'একই — রান্নাঘরের পর্দা এখনো এটা মাপে না',
-        'hr.identity.view' => 'কর্মীর পরিচয়পত্রের ঘরগুলো এখনো আলাদা করে পাহারা পায়নি',
         'system_admin.audit.view' => 'অডিট পর্দা `governance.audit.view` মাপে; এই নামটা রয়ে গেছে',
     ];
 

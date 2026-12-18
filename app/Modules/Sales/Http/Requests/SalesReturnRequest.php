@@ -87,7 +87,7 @@ class SalesReturnRequest extends FormRequest
         return array_values(array_filter(
             $this->validated()['lines'] ?? [],
             fn (array $line) => filled($line['product_id'] ?? null)
-                && ((float) ($line['qty'] ?? 0) > 0 || (float) ($line['free_qty'] ?? 0) > 0),
+                && (bccomp(\App\Core\Support\PlainNumber::from($line['qty'] ?? 0) ?? '0', '0', 6) === 1 || bccomp(\App\Core\Support\PlainNumber::from($line['free_qty'] ?? 0) ?? '0', '0', 6) === 1),
         ));
     }
 }

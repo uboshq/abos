@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class GiftCardMove extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     public const ISSUE = 'issue';

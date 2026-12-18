@@ -15,7 +15,7 @@
         <section class="grid gap-3 sm:grid-cols-6" aria-label="{{ __('pos::feedback.summary') }}">
             <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:col-span-1">
                 <p class="text-sm text-(--color-ink-muted)">{{ __('pos::feedback.average') }}</p>
-                <p class="text-3xl font-bold tabular-nums">{{ $count > 0 ? number_format($average, 1) : '—' }} <span class="text-amber-500">★</span></p>
+                <p class="text-3xl font-bold tabular-nums">{{ $count > 0 ? $average : '—' }} <span class="text-amber-500">★</span></p>
                 <p class="text-xs text-(--color-ink-muted)">{{ __('pos::feedback.count', ['n' => $count]) }}</p>
             </div>
             @foreach ([5, 4, 3, 2, 1] as $star)
@@ -80,6 +80,7 @@
                 </table>
             @endif
         </section>
+        <x-ui.list-totals :rows="$rows" />
         <x-ui.pager :rows="$rows" />
     </div>
 </x-layouts.app>

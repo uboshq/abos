@@ -33,6 +33,7 @@
             </x-slot:actions>
         </x-ui.toolbar>
         <x-ui.table :empty="__('service::message.no_prices')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$items" />
         <x-ui.pager :rows="$items" />
     </div>
 </x-layouts.app>

@@ -58,9 +58,9 @@
                                     <td><input form="{{ $f }}" name="code" value="{{ $t->code }}" maxlength="20" required class="{{ $field }} w-24 uppercase" aria-label="{{ __('promotion::tiers.col_code') }}"></td>
                                     <td><input form="{{ $f }}" name="name_bn" value="{{ $t->name_bn }}" maxlength="60" class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_bn') }}"></td>
                                     <td><input form="{{ $f }}" name="name_en" value="{{ $t->name_en }}" maxlength="60" required class="{{ $field }} w-32" aria-label="{{ __('promotion::tiers.col_name_en') }}"></td>
-                                    <td class="text-right"><input form="{{ $f }}" name="min_spend" type="number" min="0" step="1" value="{{ (float) $t->min_spend }}" required class="{{ $field }} w-28 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_min') }}"></td>
-                                    <td class="text-right"><input form="{{ $f }}" name="points_multiplier" type="number" min="0" step="0.01" value="{{ (float) $t->points_multiplier }}" required class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_mult') }}"></td>
-                                    <td class="text-right"><input form="{{ $f }}" name="discount_percent" type="number" min="0" max="100" step="0.01" value="{{ (float) $t->discount_percent }}" class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_disc') }}"></td>
+                                    <td class="text-right"><input form="{{ $f }}" name="min_spend" type="number" min="0" step="1" value="{{ str_replace(',', '', \App\Core\Support\Money::quantity((string) $t->min_spend, 2)) }}" required class="{{ $field }} w-28 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_min') }}"></td>
+                                    <td class="text-right"><input form="{{ $f }}" name="points_multiplier" type="number" min="0" step="0.01" value="{{ str_replace(',', '', \App\Core\Support\Money::quantity((string) $t->points_multiplier, 2)) }}" required class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_mult') }}"></td>
+                                    <td class="text-right"><input form="{{ $f }}" name="discount_percent" type="number" min="0" max="100" step="0.01" value="{{ str_replace(',', '', \App\Core\Support\Money::quantity((string) $t->discount_percent, 2)) }}" class="{{ $field }} w-20 text-right tabular-nums" aria-label="{{ __('promotion::tiers.col_disc') }}"></td>
                                     <td><input form="{{ $f }}" name="colour" type="color" value="{{ $t->swatch() }}" class="h-8 w-10" aria-label="{{ __('promotion::tiers.col_colour') }}"></td>
                                     <td class="text-right tabular-nums">{{ (int) ($counts[$t->id] ?? 0) }}</td>
                                     <td><input form="{{ $f }}" type="checkbox" name="is_active" value="1" @checked($t->is_active) aria-label="{{ __('promotion::tiers.col_active') }}"></td>
@@ -70,8 +70,8 @@
                                     <td>{{ $t->name_bn }}</td>
                                     <td>{{ $t->name_en }}</td>
                                     <td class="text-right tabular-nums">{{ $money($t->min_spend) }}</td>
-                                    <td class="text-right tabular-nums">×{{ (float) $t->points_multiplier }}</td>
-                                    <td class="text-right tabular-nums">{{ (float) $t->discount_percent }}%</td>
+                                    <td class="text-right tabular-nums">×{{ \App\Core\Support\Money::quantity((string) $t->points_multiplier, 2) }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Core\Support\Money::quantity((string) $t->discount_percent, 2) }}%</td>
                                     <td></td>
                                     <td class="text-right tabular-nums">{{ (int) ($counts[$t->id] ?? 0) }}</td>
                                     <td>{{ $t->is_active ? '✓' : '—' }}</td>
@@ -137,6 +137,7 @@
                     </tbody>
                 </table>
             </div>
+            <x-ui.list-totals :rows="$members" />
             <div class="mt-3">{{ $members->links() }}</div>
         </section>
 

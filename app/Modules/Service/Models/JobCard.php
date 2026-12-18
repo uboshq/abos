@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class JobCard extends Model implements Drillable
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

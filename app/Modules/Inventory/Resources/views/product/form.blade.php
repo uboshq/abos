@@ -247,7 +247,7 @@
                  ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
                  ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
             {{-- ⭐ ওষুধের তথ্য — কেবল ফার্মেসি-ধরন চালু থাকলে, বা পণ্যে আগে থেকেই থাকলে (18 Dec 2026; [[CounterFeatures]]) --}}
-            @if (app(\App\Modules\Sales\Services\CounterFeatures::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
+            @if (app(\App\Core\Contracts\CounterKinds::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
                 <fieldset class="mt-3 rounded-lg border border-(--color-line) p-3" data-medicine-fields>
                     <legend class="px-1 text-sm font-semibold">{{ __('inventory::field.medicine') }}</legend>
                     <div class="grid gap-3 sm:grid-cols-2">

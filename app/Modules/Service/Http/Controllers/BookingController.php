@@ -108,7 +108,7 @@ class BookingController extends Controller implements HasMiddleware
         $state = in_array($request->query('state'), Booking::STATES, true) ? (string) $request->query('state') : Booking::NEW;
         // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে থাকা গ্রাহক আগে
         $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)
-            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->limit(200)->get();
+            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->paginate(50)->withQueryString();
         $code = strtolower((string) Company::query()->find(CompanyContext::id())?->code);
         $branch = CompanyContext::branchId() === null ? null : \App\Models\Branch::query()->find(CompanyContext::branchId());
         $here = (bool) app(SettingsService::class)->get('service.self_intake', false) && $branch !== null && preg_match('/^[A-Za-z0-9_-]{1,30}$/', (string) $branch->code) === 1

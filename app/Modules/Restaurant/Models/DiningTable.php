@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DiningTable extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use ListedInViewedBranch;
     use BelongsToCompany;
     use HasActiveState;

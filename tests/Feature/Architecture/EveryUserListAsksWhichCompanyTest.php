@@ -106,12 +106,6 @@ class EveryUserListAsksWhichCompanyTest extends TestCase
         'app/Http/Controllers/WorkspaceController.php' => 'কোম্পানি সুইচার — ব্যবহারকারীর **নিজের** কোম্পানিগুলো দেখায়, '
             .'আর `switchCompany()` নিজে অধিকার যাচাই করে',
 
-        'app/Modules/Approval/Http/Controllers/ApprovalInboxController.php' => 'একটাই `findOrFail($chosen)`, আর তার **আগেই** '
-            .'`abort_unless(isset($signers[$chosen]), 404)` — আর `theSigners()` '
-            .'কোম্পানি ধরে ছাঁকে (whereHas companies)। ⓘ অর্থাৎ id-টা একটা '
-            .'কোম্পানি-স্কোপড তালিকার সাথে মিলিয়ে দেখা হয়, তারপর তোলা হয়। '
-            .'⚠️ যাচাই করা হয়েছে কোড পড়ে, মন্তব্য পড়ে নয়।',
-
         'app/Modules/Inventory/Http/Controllers/StockPlacementController.php' => 'নামগুলো তোলা হয় `m.created_by` ধরে, আর '
             .'চলাচলের সারিগুলো **আগেই** `m.company_id` দিয়ে ছাঁকা — অর্থাৎ id-টা '
             .'কেবল সেই মানুষেরই হতে পারে যিনি এই কোম্পানির মাল ছুঁয়েছেন। '

@@ -86,7 +86,8 @@ class TheShopModuleIsNamedByItsBrandTest extends TestCase
     public function test_the_real_pos_module_is_pos_here_and_retail_management_in_managio(): void
     {
         config(['abos.edition' => 'abos']);
-        $this->assertSame('POS counter', app(ModuleRegistry::class)->get('pos')?->label('en'));
+        // ⓘ মালিক, ১৬ ডিসেম্বর ২০২৬ (b570c646f): "রিটেইল ম্যানেজমেন্ট" সব জায়গায় — ABOS, আদি, Managio; আগে ABOS-এ "POS counter" (fc20)
+        $this->assertSame('Retail Management', (new ModuleRegistry(app_path('Modules'), 'App\\Modules'))->get('pos')?->label('en'));
 
         config(['abos.edition' => 'managio']);
         $managio = new ModuleRegistry(app_path('Modules'), 'App\\Modules');

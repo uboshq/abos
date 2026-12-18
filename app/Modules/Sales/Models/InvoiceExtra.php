@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class InvoiceExtra extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     /** ⓘ টপ বারের হলুদ ঘরের "বিল কোথা থেকে" — প্রথমটা আগে থেকে বাছা */

@@ -138,9 +138,8 @@ class LabelsComeOutOfThePrinterTest extends TestCase
     {
         $stranger = User::query()->where('email', 'accounts@abos.test')->first();
 
-        if ($stranger === null) {
-            $this->markTestSkipped('ডেমোতে হিসাবরক্ষকের অ্যাকাউন্ট নেই।');
-        }
+        // ⓘ ডেমোর বীজে accounts@abos.test আছে — না থাকলে থামা, এড়িয়ে যাওয়া নয় (fc20)
+        $this->assertNotNull($stranger, '⛔ ডেমোতে হিসাবরক্ষকের অ্যাকাউন্ট নেই।');
 
         $this->actingAs($stranger)->get(route('inventory.label.index'))->assertForbidden();
     }

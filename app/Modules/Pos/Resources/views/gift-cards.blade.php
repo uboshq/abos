@@ -125,6 +125,7 @@
                 </table>
             @endif
         </section>
+        <x-ui.list-totals :rows="$cards" />
         <x-ui.pager :rows="$cards" />
     </div>
 </x-layouts.app>

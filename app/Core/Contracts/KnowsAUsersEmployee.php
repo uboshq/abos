@@ -14,4 +14,11 @@ interface KnowsAUsersEmployee
 {
     /** এই কোম্পানিতে ব্যবহারকারীর কর্মী-আইডি, না থাকলে null */
     public function employeeIdOf(int $userId): ?int;
+
+    /**
+     * ⭐ কাউন্টারের "নিজের ঘর" — পদের নাম আর কর্মী নম্বর; কর্মী না হলে দুটোই ফাঁকা (fc20: বিক্রয় HR-এর মডেল ছোঁয় না)।
+     *
+     * @return array{role: string, code: string}
+     */
+    public function badgeOf(int $userId): array;
 }

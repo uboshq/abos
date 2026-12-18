@@ -6,7 +6,7 @@ namespace App\Modules\Sales\Services;
 
 use App\Core\Services\BranchSettings;
 use App\Core\Support\CompanyContext;
-use App\Modules\Pos\Services\PackEngine;
+use App\Core\Contracts\CounterKinds;
 
 /**
  * কাউন্টারের কোন বাড়তি সুবিধা এই শাখায়/কাউন্টারে চালু (মালিক, ১৮ ডিসেম্বর ২০২৬ — অ্যাপোলোর ছবি)।
@@ -34,7 +34,7 @@ final class CounterFeatures
 
     public function __construct(
         private readonly BranchSettings $settings,
-        private readonly PackEngine $packs,
+        private readonly CounterKinds $kinds,
     ) {}
 
     public static function key(string $feature): string
@@ -69,7 +69,7 @@ final class CounterFeatures
 
     public function isPharmacy(?int $branchId, ?int $tillId = null): bool
     {
-        return $this->packs->enabledKinds(CompanyContext::id(), $branchId, $tillId)
-            ->contains(fn ($kind): bool => $kind->key === self::PHARMACY_KIND || $kind->group_key === self::PHARMACY_KIND);
+        // ⓘ ধরনগুলো Pos-এর প্যাকে — চুক্তির ভিতর দিয়ে ([[CounterKinds]], fc20)
+        return $this->kinds->isPharmacy($branchId, $tillId);
     }
 }

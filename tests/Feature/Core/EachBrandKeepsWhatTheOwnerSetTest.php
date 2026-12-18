@@ -43,7 +43,10 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertFileExists(public_path('brand/managio/managio-wordmark-white.png'));
 
         $launcher = substr($html, (int) strpos($html, 'aria-keyshortcuts="Alt+M"'), 1500);
-        $this->assertStringContainsString('brand/managio/favicon.svg', $launcher, '⛔ বারের ⊞-এ Managio-র চার বিন্দু নেই।');
+        // ⓘ মালিক, ১৪ ডিসেম্বর ২০২৬ রাত (fea31b470, এই পাহারার পরে): Univer-এ Managio-র ⊞ = Microsoft-এর মতো ৩×৩ ভরা সাদা বর্গ —
+        //   চার বিন্দু রইল Liquid Glass-এ (নিচের দাবি) আর ট্যাবের আইকনে (fc20)
+        $this->assertStringContainsString('data-univer-waffle', $launcher, '⛔ Univer-এ Managio-র ⊞-এ সাদা ৩×৩ বর্গ নেই।');
+        $this->assertStringContainsString('brand/managio/favicon.svg', $html, '⛔ Managio-র চার বিন্দু (ট্যাবের আইকন) নেই।');
         $this->assertStringContainsString('data-rail-launcher-dots', $html, '⛔ রেলের মডিউল বোতামে নয় ফোঁটা নেই।');
         $this->assertMatchesRegularExpression('/<title>[^<]*Managio<\/title>/u', $html);
         $this->assertStringContainsString('data-menu-toggle-arrow', $html, '⛔ মেনু লুকাও/খোলো বোতামে তীরসহ তিন দাগ নেই।');

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ রেস্টুরেন্টের যন্ত্রপাতি — চুলা, ফ্রিজ, ওভেন; কবে সার্ভিস হলো, পরেরটা কবে ([[EquipmentController]]) */
 class Equipment extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

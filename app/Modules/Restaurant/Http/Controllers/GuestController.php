@@ -72,7 +72,7 @@ class GuestController extends Controller implements HasMiddleware
 
     private function form(Request $request, GuestProfile $guest): View
     {
-        $customers = $guest->exists ? [] : Customer::query()->where('is_active', true)->orderBy('name_en')->limit(2000)->get()
+        $customers = $guest->exists ? [] : Customer::query()->inViewedBranch()->where('is_active', true)->orderBy('name_en')->limit(2000)->get()
             ->map(fn (Customer $c) => ['id' => $c->id, 'label' => $c->name(), 'hint' => (string) $c->phone, 'find' => mb_strtolower($c->name().' '.$c->phone.' '.$c->code)])
             ->all();
 
@@ -90,7 +90,7 @@ class GuestController extends Controller implements HasMiddleware
             'note' => ['nullable', 'string', 'max:500'],
         ];
         if ($guest === null) {
-            $rules['customer_id'] = ['required', 'integer', Rule::in(Customer::query()->pluck('id')->all())];
+            $rules['customer_id'] = ['required', 'integer', Rule::in(Customer::query()->inViewedBranch()->pluck('id')->all())];
         }
 
         return $request->validate($rules);

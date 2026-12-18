@@ -450,7 +450,7 @@
                         aria-label="{{ __('service::field.signature') }}"
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="signature" x-ref="out">
-                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear()">{{ __('service::field.signature_clear') }}</button>
                     @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @error('signer_name')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                 </div>

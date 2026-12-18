@@ -79,7 +79,7 @@ final class GiftCardController extends Controller
             'note' => ['required', 'string', 'max:300'],
         ]);
 
-        $card = $cards->credit(Customer::query()->findOrFail((int) $data['customer_id']), (string) $data['amount'], $data['expires_on'] ?? null, (string) $data['note']);
+        $card = $cards->credit(Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']), (string) $data['amount'], $data['expires_on'] ?? null, (string) $data['note']);
 
         return redirect()->route('pos.store_credit', ['code' => $card->code])->with('status', __('pos::gift.credited', ['code' => $card->code]));
     }

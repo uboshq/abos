@@ -244,9 +244,8 @@ class BatchTest extends TestCase
 
         $other = Company::query()->where('code', '!=', 'TDEPOT')->first();
 
-        if ($other === null) {
-            $this->markTestSkipped('ডেমোতে দ্বিতীয় কোম্পানি নেই।');
-        }
+        // ⓘ ডেমোর বীজে দ্বিতীয় কোম্পানি আছে (FMART) — না থাকলে থামা, এড়িয়ে যাওয়া নয় (fc20)
+        $this->assertNotNull($other, '⛔ ডেমোতে দ্বিতীয় কোম্পানি নেই — দেয়াল মাপার উপায় নেই।');
 
         CompanyContext::set($other->id, null);
 

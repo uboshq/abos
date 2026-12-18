@@ -39,9 +39,11 @@
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
     </form>
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.bookings')" :count="(string) $bookings->count()" :columns="$columns" />
+        <x-ui.toolbar :title="__('service::menu.bookings')" :count="(string) $bookings->total()" :columns="$columns" />
         <x-ui.table :empty="__('service::message.no_bookings')" :rows="$bookings" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
+    <x-ui.list-totals :rows="$bookings" />
+    <x-ui.pager :rows="$bookings" />
     @foreach ($bookings as $b)
         @can('handle', $b)
             <section data-boxed class="mt-3 grid gap-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3 sm:grid-cols-2">

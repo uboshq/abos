@@ -319,7 +319,7 @@ final class PosService
 
         // ⛔ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর, মেয়াদ, ব্যালান্স, কার মালিকানা — খসড়া বসার আগেই (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
         if (filled($data['gift_card']['code'] ?? null)) {
-            app(\App\Modules\Pos\Services\GiftCardService::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer, isset($data['gift_card']['pin']) ? (string) $data['gift_card']['pin'] : null);
+            app(\App\Core\Contracts\CounterGiftCards::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer, isset($data['gift_card']['pin']) ? (string) $data['gift_card']['pin'] : null);
         }
 
         /*
@@ -797,7 +797,7 @@ final class PosService
                 if (bccomp($credit, (string) $invoice->total, 4) > 0) {
                     throw ValidationException::withMessages(['gift_card.amount' => __('pos::gift.over_bill')]);
                 }
-                app(\App\Modules\Pos\Services\GiftCardService::class)->redeem((string) $gift['code'], (string) $gift['amount'], $customer, $invoice);
+                app(\App\Core\Contracts\CounterGiftCards::class)->redeem((string) $gift['code'], (string) $gift['amount'], $customer, $invoice);
             }
 
             /*
@@ -1105,7 +1105,7 @@ final class PosService
                 // ⛔ কেবল যতটা শোধ বাকির বেশি হয়ে গেছে — বাকির বিলের ফেরতে ড্রয়ার থেকে নগদ নয় ([[refundable()]])
                 $amount = $this->refundable($invoice->fresh(), (string) $return->total);
                 // ⭐ ক্যাশব্যাক আগেই খরচ হয়ে থাকলে ঘাটতিটা ফেরতের নগদ থেকে — পাওনায় লেখা ডেবিট এতে মেলে ([[GiftCardService::clawback()]])
-                $amount = bcsub($amount, \App\Modules\Pos\Services\GiftCardService::shortfallOf('return:'.$return->id), 4);
+                $amount = bcsub($amount, app(\App\Core\Contracts\CounterGiftCards::class)->shortfall('return:'.$return->id), 4);
 
                 if (bccomp($amount, '0', 4) > 0) {
                     $refund = $this->refund($return, $amount);

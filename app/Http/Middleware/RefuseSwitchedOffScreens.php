@@ -446,10 +446,31 @@ final class RefuseSwitchedOffScreens
         /** @var array<string, array<string, true>> উপসর্গ => যে সারির সুইচগুলো দাবি করে */
         $itemClaims = [];
 
+        /*
+         * ⓘ মালিকের নিজের সারি — অন্য মডিউলের অতিথি সারি (`'from'`) একই পর্দা দেখালে সুইচ মালিকেরটাই (fc20, abos-64)।
+         *    মাস্টার ডেটার "গ্রাহক" লিংক (99c25ee9a) চালু থাকায় গ্রাহক মডিউলের "মাস্টার" দল বন্ধ করলেও তালিকা খুলে যাচ্ছিল
+         *    ([[OneMenuGroupClosedTheWholeModuleTest]])। ⚠️ মালিক মডিউলটা নিজে সারিটা না রাখলে অতিথির সুইচই চলে, আগের মতো —
+         *    আর লাইসেন্সের ধার আলাদা পথে ([[lentByAModuleThatIsOn()]])।
+         */
+        $owned = [];
+
+        foreach ($this->registry->all() as $module) {
+            foreach ($module->menu as $items) {
+                foreach ($items as $item) {
+                    if (! isset($item['from'])) {
+                        $owned[$module->code][(string) $item['route']] = true;
+                    }
+                }
+            }
+        }
+
         foreach ($this->registry->all() as $module) {
             foreach ($module->menu as $group => $items) {
                 foreach ($items as $item) {
                     // ⓘ route সবসময় আছে — ModuleDefinition লোডের সময়ই না থাকলে থামে ("every menu item needs 'route'")
+                    if (isset($item['from']) && isset($owned[(string) $item['from']][(string) $item['route']])) {
+                        continue;
+                    }
 
                     /*
                      * ── কেন প্রতিটা সারির কী এখন নিয়ম ধরে, ৩০ আগস্ট ২০২৬ ──
@@ -507,6 +528,15 @@ final class RefuseSwitchedOffScreens
                         if (str_starts_with($prefix, $module->code.'.')) {
                             $groupClaims[$prefix][$groupKey] = true;
                         }
+                    }
+
+                    /*
+                     * ⓘ `also_closes` — সারিটা অন্য ঠিকানায় গেলেও যে পুরনো পর্দাগুলো তার সুইচেই বন্ধ হয় (রুটের নামের শুরু,
+                     *    শেষে বিন্দু)। "সরাসরি মাল গ্রহণ" এখন তালিকা খোলে (purchase.bill.index?channel=direct), অথচ কাউন্টারটা
+                     *    purchase.direct.* — সুইচ বন্ধ করলে কাউন্টার ঠিকানা লিখে খুলে যাচ্ছিল (fc20, SwitchedOffScreensTest)।
+                     */
+                    foreach ((array) ($item['also_closes'] ?? []) as $prefix) {
+                        $itemClaims[(string) $prefix][$setting] = true;
                     }
 
                     if ($params !== []) {
