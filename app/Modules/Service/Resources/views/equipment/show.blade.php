@@ -17,6 +17,22 @@
             <dd>@if ($equipment->contract)<a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $equipment->contract_id]) }}">{{ $equipment->contract->document_no }}</a>@else — @endif</dd>
         </dl>
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
+        {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
+        @if ($equipment->retired_on)
+            <p class="mt-2" data-equipment-retired><x-ui.badge tone="draft">{{ __('service::field.retired_is', ['date' => $equipment->retired_on->format('d/m/Y')]) }}</x-ui.badge> {{ $equipment->retire_reason }}</p>
+        @elseif ($equipment->is_active)
+            @can('service.field.manage')
+                <details class="mt-2">
+                    <summary class="cursor-pointer">{{ __('service::field.retire') }}</summary>
+                    <form method="POST" action="{{ route('service.equipment.retire', ['equipment' => $equipment->id]) }}" data-retire-form class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <label class="flex flex-col gap-1"><span class="font-medium">{{ __('service::field.retired_on') }}</span><x-ui.date name="retired_on" :value="today()->toDateString()" required /></label>
+                        <x-ui.field name="retire_reason" :label="__('service::field.retire_reason')" required />
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.retire') }}</x-ui.button>
+                    </form>
+                </details>
+            @endcan
+        @endif
     </section>
 
     {{-- ⭐ ফাঁক ২৬২ — সার্ভিসের খাতা --}}

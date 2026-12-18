@@ -1437,4 +1437,9 @@ return [
     'equipment_interval_reading' => 'কত রিডিং পরপর সার্ভিস',
     'meter_due' => 'মিটারে সার্ভিস বাকি',
     'meter_left' => 'সার্ভিসের আগে আর :n',
+    // ⭐ ফাঁক ২৬৪
+    'retire' => 'যন্ত্র বাতিল করুন',
+    'retired_on' => 'বাতিলের দিন',
+    'retire_reason' => 'কেন বাতিল',
+    'retired_is' => ':date থেকে বাতিল',
 ];

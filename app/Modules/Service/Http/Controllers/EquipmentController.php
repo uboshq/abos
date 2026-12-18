@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show']),
-            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading']),
+            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading', 'retire']),
         ];
     }
 
@@ -90,7 +90,8 @@ final class EquipmentController extends Controller implements HasMiddleware
 
     public function toggle(Equipment $equipment): RedirectResponse
     {
-        $equipment->forceFill(['is_active' => ! $equipment->is_active])->save();
+        // ⓘ ফাঁক ২৬৪ — আবার চালু করলে বাতিলের দিন আর কারণ মোছে
+        $equipment->forceFill(['is_active' => ! $equipment->is_active] + ($equipment->is_active ? [] : ['retired_on' => null, 'retire_reason' => null]))->save();
 
         return redirect()->route('service.equipment.index')->with('saved', __('service::message.equipment_saved'));
     }
@@ -258,5 +259,15 @@ final class EquipmentController extends Controller implements HasMiddleware
         });
 
         return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.reading_saved'));
+    }
+
+    /** ⭐ ফাঁক ২৬৪ — বাতিল: দিন আর কারণ বাধ্যতামূলক; বন্ধ হয়, পরের সার্ভিসের দিন মোছে (খবর আর আসে না) */
+    public function retire(Request $request, Equipment $equipment): RedirectResponse
+    {
+        $data = $request->validate(['retired_on' => ['required', 'date', 'before_or_equal:today'], 'retire_reason' => ['required', 'string', 'min:3', 'max:200']]);
+        abort_unless($equipment->is_active, 422);
+        $equipment->forceFill(['is_active' => false, 'retired_on' => $data['retired_on'], 'retire_reason' => $data['retire_reason'], 'next_service_on' => null])->save();
+
+        return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_retired'));
     }
 }

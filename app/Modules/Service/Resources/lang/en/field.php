@@ -1419,4 +1419,9 @@ return [
     'equipment_interval_reading' => 'Service every (reading)',
     'meter_due' => 'Service due by meter',
     'meter_left' => ':n left before service',
+    // gap 264
+    'retire' => 'Retire equipment',
+    'retired_on' => 'Retired on',
+    'retire_reason' => 'Why retired',
+    'retired_is' => 'Retired since :date',
 ];
