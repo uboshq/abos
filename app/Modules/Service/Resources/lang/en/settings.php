@@ -170,4 +170,5 @@ return [
     'equipment_down_notice' => 'Tell field managers at once when a machine is marked down', // ⭐ gap 342
     'field_low_rating_notice' => 'Tell field managers when a visit is rated this or lower (0 = off)', // ⭐ gap 347
     'field_no_access_photo' => 'A failed visit marked "not home" or "no access" needs a photo at the door', // ⭐ gap 350
+    'field_recommendation_notice' => 'Monday note to field managers about recommendations unsold after a week', // ⭐ gap 361
 ];
