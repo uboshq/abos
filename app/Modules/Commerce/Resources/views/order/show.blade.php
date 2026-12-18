@@ -149,7 +149,12 @@
                     @if (! empty($order->tags))
                         {{-- ⭐ D6 Flow — নিয়মের বসানো ট্যাগ --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::flow.tags') }}</dt>
-                        <dd class="col-span-2">{{ implode(', ', $order->tags) }}</dd>
+                        <dd class="col-span-2">
+                            {{-- ⭐ গ্যাপ ৪৪ — ট্যাগে চাপলে সেই ট্যাগের অর্ডারের তালিকা --}}
+                            @foreach ($order->tags as $t)
+                                <a href="{{ route('commerce.order.index', ['tag' => $t]) }}" class="underline">{{ $t }}</a>@if (! $loop->last), @endif
+                            @endforeach
+                        </dd>
                     @endif
                     @if ($order->note)
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.note') }}</dt>
@@ -265,6 +270,7 @@
                 @endif
 
                 @include('commerce::order.partials.hold')
+                @include('commerce::order.partials.tags')
                 @include('commerce::order.partials.shipment')
                 @include('commerce::order.partials.return')
                 @include('commerce::order.partials.gift')

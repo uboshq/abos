@@ -122,6 +122,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/notes', [OrderNoteController::class, 'store'])->middleware('throttle:60,1')->name('order.notes.store');
     Route::post('/orders/{order}/hold', [OrderHoldController::class, 'hold'])->middleware('throttle:30,1')->name('order.hold');
     Route::post('/orders/{order}/release', [OrderHoldController::class, 'release'])->middleware('throttle:30,1')->name('order.release');
+    // ⭐ গ্যাপ ৪৪ — কর্মীর অর্ডার-ট্যাগ
+    Route::put('/orders/{order}/tags', [\App\Modules\Commerce\Http\Controllers\OrderTagController::class, 'update'])->middleware('throttle:30,1')->name('order.tags');
     Route::post('/orders/{order}/lines/{line}/cut', [OrderEditController::class, 'cut'])->whereNumber('line')->middleware('throttle:30,1')->name('order.lines.cut');
     Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
 

@@ -84,6 +84,14 @@
                 </x-slot:actions>
             </x-ui.toolbar>
         </form>
+        {{-- ⭐ গ্যাপ ৪৪ — ট্যাগে ছাঁকা: খোঁজার সময়ও থাকে; মুছতে লিংক --}}
+        @if ($tag ?? null)
+            <input type="hidden" name="tag" value="{{ $tag }}" form="list-form">
+            <p class="border-b border-(--color-border) px-3 py-2 text-sm" data-tag-filter>
+                {{ __('commerce::order_tags.filtered', ['tag' => $tag]) }}
+                · <a href="{{ request()->fullUrlWithoutQuery(['tag', 'page']) }}" class="underline">{{ __('commerce::order_tags.clear') }}</a>
+            </p>
+        @endif
 
         @if (session('bulk_failed'))
             <div role="alert" class="border-b border-(--color-border) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">
