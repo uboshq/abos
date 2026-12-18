@@ -8,6 +8,7 @@ use App\Core\Engines\Commission\CommissionEngine;
 use App\Core\Engines\Commission\SaleFacts;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BillLine;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\ServiceRecipe;
@@ -21,7 +22,7 @@ use App\Modules\Sales\Models\SalesReturn;
  *   কে করলেন: বুকিংয়ের লাইন (সেবা ধরে, ক্রমে; দুজন হলে bw_appointment_line_staff-এর ভাগ) বা লাইনের টোকেনের কর্মী।
  *   ভিত্তি = লাইনের অঙ্ক (লাইনের ছাড়ের পরে) − ভ্যাট − পুরো বিলের ছাড়ের এই লাইনের ভাগ (ভ্যাটের আগের অঙ্কের অনুপাতে, শেষ লাইনে পয়সার বাকি);
  *   মালের খরচ = সেবার রেসিপি × পণ্যের ক্রয়মূল্য (পরিকল্পনায় চালু থাকলে ইঞ্জিন কাটে)।
- * ⓘ খুচরা পণ্যের লাইনে কর্মীর কেবল নাম লেখা থাকে (নম্বর নয়) — সেগুলো এখনো কমিশনে আসে না।
+ * ⓘ পণ্যের লাইনের কর্মী [[BillLine]] থেকে (abos-64, কাউন্টার লেখে) — পণ্যের কমিশনও বিল থেকে।
  */
 final class BeautyCommissionFeed
 {
@@ -48,7 +49,9 @@ final class BeautyCommissionFeed
     public function invoice(SalesInvoice $invoice): int
     {
         $who = $this->whoDidWhat((int) $invoice->id);
-        if ($who === []) {
+        // ⓘ বিলের লাইন → কর্মী (abos-64-এর [[BillLine]], কাউন্টার লেখে) — সেবা আর পণ্য দুটোই; না থাকলে (পুরনো বিল) বুকিং/টোকেন থেকে
+        $owners = BillLine::query()->where('sales_invoice_id', $invoice->id)->get()->keyBy('sales_invoice_line_id');
+        if ($who === [] && $owners->isEmpty()) {
             return 0;
         }
         $made = 0;
@@ -57,14 +60,30 @@ final class BeautyCommissionFeed
         $billCut = self::spread((string) ($invoice->bill_discount ?? '0'),
             $lines->mapWithKeys(fn (SalesInvoiceLine $l): array => [(int) $l->id => bcsub((string) $l->amount, (string) $l->tax, 4)])->all());
         foreach ($lines as $line) {
-            // ⓘ বিলের অন্য লাইন (খুচরা পণ্য, সার্ভিস চার্জ) — কারো কাজ নয়
-            $next = isset($who[(int) $line->product_id]) && $who[(int) $line->product_id] !== [] ? array_shift($who[(int) $line->product_id]) : null;
-            if ($next === null || $next['shares'] === []) {
+            // ⓘ বুকিংয়ের লাইন (সেবা ধরে, ক্রমে) — দুজনের ভাগ এখান থেকে
+            $booked = isset($who[(int) $line->product_id]) && $who[(int) $line->product_id] !== [] ? array_shift($who[(int) $line->product_id]) : null;
+            $owner = $owners->get($line->id);
+            if ($owner !== null && $owner->kind === BillLine::PRODUCT) {
+                if ($owner->professional_id !== null) {
+                    $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null,
+                        $period, 'product', (int) $line->product_id, bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4),
+                        [(int) $owner->professional_id => '100'], '0', bcadd((string) $line->qty, '0', 4))));
+                }
+
+                continue;
+            }
+            $shares = $booked['shares'] ?? [];
+            if ($shares === [] && $owner?->professional_id !== null) {
+                $shares = [(int) $owner->professional_id => '100'];
+            }
+            $serviceId = $booked['service_id'] ?? (int) (Service::query()->where('product_id', $line->product_id)->value('id') ?? 0);
+            // ⓘ সেবা নয় (সার্ভিস চার্জ) বা কারো কাজ নয় — কমিশন নেই
+            if ($shares === [] || $serviceId === 0) {
                 continue;
             }
             $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
-                'service', $next['service_id'], bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4),
-                $next['shares'], $this->materialCost($next['service_id'], (string) $line->qty), bcadd((string) $line->qty, '0', 4))));
+                'service', $serviceId, bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4),
+                $shares, $this->materialCost($serviceId, (string) $line->qty), bcadd((string) $line->qty, '0', 4))));
         }
 
         return $made;
