@@ -165,6 +165,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/costs', \App\Modules\Service\Http\Controllers\CostBookingController::class)->name('costs'); // ⭐ ফাঁক ২০৭, ২০৮
     Route::post('/costs/book', [\App\Modules\Service\Http\Controllers\CostBookingController::class, 'book'])->name('costs.book');
     Route::get('/van-shrinkage', \App\Modules\Service\Http\Controllers\VanShrinkageController::class)->name('van_shrinkage'); // ⭐ ফাঁক ২০৯
+    Route::get('/loose-ends', \App\Modules\Service\Http\Controllers\LooseEndsController::class)->name('loose_ends'); // ⭐ ফাঁক ২১০–২১২
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
     Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');

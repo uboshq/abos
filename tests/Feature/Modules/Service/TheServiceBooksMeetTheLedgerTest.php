@@ -205,4 +205,19 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $this->get(route('service.van_shrinkage'))->assertOk()->assertSee('data-shrink-row="'.$tech->id.'"', false)
             ->assertSee(\App\Core\Support\Money::format('600'));
     }
+
+    /** ⭐ ফাঁক ২১০–২১২ — দাবি না করা ওয়ারেন্টি খরচ (দাবি খোলা হলে বাদ), রাখার খরচের ভাগ, বিশেষ অর্ডারের কাজ */
+    public function test_money_and_parts_held_up_are_listed(): void
+    {
+        $unclaimed = $this->job(JobCard::OWN_REPAIR, JobCard::DELIVERED, ['parts_issue_cost' => '450', 'parts_issued_at' => now()]);
+        $claimed = $this->job(JobCard::OWN_REPAIR, JobCard::DELIVERED, ['parts_issue_cost' => '300', 'parts_issued_at' => now(), 'claim_state' => 'open', 'claim_amount' => '300']);
+        $waiting = $this->job(JobCard::OWN_PAID, JobCard::AWAITING_PARTS, ['special_order_id' => 99999999]);
+
+        $this->get(route('service.loose_ends'))->assertOk()
+            ->assertSee('data-unclaimed-row="'.$unclaimed->id.'"', false)
+            ->assertDontSee('data-unclaimed-row="'.$claimed->id.'"', false)
+            ->assertSee('data-loose-storage', false)
+            ->assertSee('data-order-row="'.$waiting->id.'"', false)
+            ->assertSee('data-order-state="asked"', false);
+    }
 }
