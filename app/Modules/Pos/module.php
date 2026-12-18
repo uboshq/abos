@@ -73,6 +73,9 @@ $retail = [
                 ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling'],
                 // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
                 // ⭐ "সরাসরি ক্রয়" — মেনু তালিকা খোলে, তালিকার "+ নতুন" দোকানের পুরনো কাউন্টার (pos.purchase) (মালিক, ১৬ ডিসেম্বর ২০২৬)
+                // ⭐ ক্রয় কাউন্টার (IMEI/সিরিয়াল সহ কেনা) রিটেইল মেনুতেই — মালিক, ১৮ ডিসেম্বর ২০২৬: "counter purches dite bolechilam"
+                ['label' => 'pos::menu.purchase_counter', 'icon' => 'purchase', 'route' => 'pos.purchase', 'permission' => 'pos.purchase', 'section' => 'buying',
+                    'shown_when' => [\App\Core\Support\Edition::class, 'is', ['managio']]],
                 ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
                     'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying',
                     'shown_when' => [\App\Core\Support\Edition::class, 'is', ['managio']]],

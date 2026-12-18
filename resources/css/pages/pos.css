@@ -1338,6 +1338,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 /* ⭐ কাউন্টারের দুই বারের রং চেহারার সাথে মেলে — রূপের মূল রং (brand-700), চিকন বার এক ধাপ গাঢ়; "নিজের রং" হলে টপবার --pos-bar বসায়
    (মালিক, ১৮ ডিসেম্বর ২০২৬) */
 .pos-top { --pos-bar-look: var(--color-brand-700, #155e4b); }
+/* ⭐ UBOS (নেভি) রূপে "চেহারার মতো" = সফটওয়্যারের রেলের নেভি, নীল নয় — মালিক, ১৮ ডিসেম্বর ২০২৬: "Pos counter e color sync hoyna" */
+html:root[data-ui='navy'] .pos-top { --pos-bar-look: #0b1628; }
+html:root[data-ui='navy'] .pos-top:not([style*='--pos-bar']) .pos-top-r2 { background: #16233b; }
 .pos-top-r1 { background: var(--pos-bar, var(--pos-bar-look)); }
 .pos-top-r2 { background: color-mix(in srgb, var(--pos-bar, var(--pos-bar-look)) 72%, #000); }
 .pos-top[data-pos-bar-light] .pos-top-r1, .pos-top[data-pos-bar-light] .pos-top-r2 { color: #111827; }
