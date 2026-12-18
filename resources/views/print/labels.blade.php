@@ -40,6 +40,7 @@
     .code { font-size: {{ max(7, $paper->fontSize + 1.5) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
     .price { font-weight: bold; font-size: {{ $paper->fontSize + 8 }}pt; line-height: 1; }
     .bars { line-height: 0; }
+    .shop { font-weight: bold; font-size: {{ max(5, $paper->fontSize - 1) }}pt; letter-spacing: 0.4mm; text-transform: uppercase; line-height: 1.1; }
 </style>
 
 @foreach ($labels as $label)
@@ -48,12 +49,16 @@
     @endif
     <div class="sticker">
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
+        {{-- ⓘ দোকানের নাম সবার উপরে, ছোট করে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+        @if (! $small && filled($company?->name))
+            <div class="shop">{{ \Illuminate\Support\Str::limit($company->name, 28, '') }}</div>
+        @endif
         @unless ($small)
             <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / (($paper->fontSize + 3) * 0.22)) * ($sh >= 40 ? 2 : 1))) }}</div>
         @endunless
 
         {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
-        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.30)), 1)) !!}</div>
+        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.26)), 1)) !!}</div>
 
         <div class="code">{{ $label['payload'] }}</div>
 
