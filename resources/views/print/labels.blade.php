@@ -37,8 +37,8 @@
     div.sticker { text-align: center; overflow: hidden; }
     .name { font-weight: bold; line-height: 1.1; overflow: hidden; }
     /* ⓘ নম্বরটা নামের সমান বড় — ছোট হলে দোকানে পড়া যায় না (মালিক, ১৮ ডিসেম্বর ২০২৬, ৩৮×২৫ স্টিকার) */
-    .code { font-size: {{ max(6, $paper->fontSize) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
-    .price { font-weight: bold; font-size: {{ $paper->fontSize + 1 }}pt; }
+    .code { font-size: {{ max(7, $paper->fontSize + 1.5) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
+    .price { font-weight: bold; font-size: {{ $paper->fontSize + 4 }}pt; line-height: 1.1; }
     .bars { line-height: 0; }
 </style>
 
@@ -53,7 +53,7 @@
         @endunless
 
         {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
-        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.35)), 1)) !!}</div>
+        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.30)), 1)) !!}</div>
 
         <div class="code">{{ $label['payload'] }}</div>
 
