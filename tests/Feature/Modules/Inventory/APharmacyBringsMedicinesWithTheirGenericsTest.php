@@ -147,6 +147,29 @@ final class APharmacyBringsMedicinesWithTheirGenericsTest extends TestCase
         }
     }
 
+    /** ⭐ কসমেটিক্সের শুরুর তালিকা — প্রতিটা পণ্যের ব্র্যান্ড আর ক্যাটাগরি ঘোষিত, নাম ব্র্যান্ডে একবারই, মাপ ৪০ অক্ষরের ভেতরে */
+    public function test_the_cosmetics_list_names_each_product_once_under_a_known_brand_and_category(): void
+    {
+        $brands = array_column(\App\Core\Platform\Catalog\StartingCosmeticsList::BRANDS, 0);
+        $categories = [];
+        foreach (\App\Core\Platform\Catalog\StartingCosmeticsList::PARENTS as [, , $children]) {
+            foreach ($children as [$en]) {
+                $categories[] = $en;
+            }
+        }
+        $this->assertSame(count($categories), count(array_unique($categories)));
+        $seen = [];
+        foreach (\App\Core\Platform\Catalog\StartingCosmeticsList::PRODUCTS as [$brand, $category, $name, $sizes]) {
+            $this->assertContains($brand, $brands, $name);
+            $this->assertContains($category, $categories, $name);
+            $this->assertArrayNotHasKey($brand.'|'.$name, $seen, $name);
+            $seen[$brand.'|'.$name] = true;
+            foreach ($sizes as $size) {
+                $this->assertLessThanOrEqual(40, mb_strlen($size), $name);
+            }
+        }
+    }
+
     private function medicine(CatalogBrand $brand, CatalogCategory $category, string $name, ?string $mrp): CatalogModel
     {
         $model = CatalogModel::query()->create(['brand_id' => $brand->id, 'category_id' => $category->id, 'name' => $name.' 500 mg Tablet',

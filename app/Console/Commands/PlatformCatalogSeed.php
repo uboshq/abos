@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class PlatformCatalogSeed extends Command
 {
-    protected $signature = 'platform:catalog-seed {--publish : Publish the new models at once} {--pharmacy : Load the starting medicine list instead of gadgets}';
+    protected $signature = 'platform:catalog-seed {--publish : Publish the new models at once} {--pharmacy : Load the starting medicine list instead of gadgets} {--cosmetics : Load the starting cosmetics and skin-care list}';
 
     protected $description = 'Load the starting gadget catalog (categories, brands, model names)';
 
@@ -41,6 +41,9 @@ final class PlatformCatalogSeed extends Command
 
         if ((bool) $this->option('pharmacy')) {
             return $this->pharmacy($publish);
+        }
+        if ((bool) $this->option('cosmetics')) {
+            return $this->cosmetics($publish);
         }
 
         $added = DB::transaction(function () use ($publish): array {
@@ -108,6 +111,58 @@ final class PlatformCatalogSeed extends Command
         $this->applyTypes();
         PlatformEvent::write(null, null, 'catalog', 'seed', null, implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
         $this->info(sprintf('Added: %d categories, %d brands, %d models, %d variants%s.', $added['categories'], $added['brands'], $added['models'], $added['variants'], $publish ? ' (published)' : ' (draft)'));
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * ⭐ কসমেটিক্স ও ত্বকের যত্ন ([[StartingCosmeticsList]]; মালিক, ১৮ ডিসেম্বর ২০২৬) — মাথার ক্যাটাগরি আর নিচেরগুলো কসমেটিক্স দলে,
+     *   ব্র্যান্ড (দেশি/আমদানি), প্রতিটা পণ্য একটা মডেল আর প্রতিটা মাপ একটা সংস্করণ (দাম পরে)।
+     */
+    private function cosmetics(bool $publish): int
+    {
+        $group = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', 'cosmetics')->value('id');
+        if ($group === null) {
+            $this->error('The cosmetics group is missing — run the migrations first.');
+
+            return self::FAILURE;
+        }
+
+        $added = DB::transaction(function () use ($publish, $group): array {
+            $count = ['categories' => 0, 'brands' => 0, 'models' => 0, 'variants' => 0];
+            $categories = [];
+            foreach (\App\Core\Platform\Catalog\StartingCosmeticsList::PARENTS as $sort => [$en, $bn, $children]) {
+                $parent = CatalogCategory::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'sort' => 300 + $sort * 10, 'group_id' => $group]);
+                $count['categories'] += $parent->wasRecentlyCreated ? 1 : 0;
+                foreach ($children as $i => [$cen, $cbn]) {
+                    $row = CatalogCategory::query()->firstOrCreate(['name_en' => $cen], ['name_bn' => $cbn, 'sort' => 300 + $sort * 10 + $i + 1, 'group_id' => $group, 'parent_id' => $parent->id]);
+                    $count['categories'] += $row->wasRecentlyCreated ? 1 : 0;
+                    $categories[$cen] = $row;
+                }
+            }
+            $brands = [];
+            foreach (\App\Core\Platform\Catalog\StartingCosmeticsList::BRANDS as $sort => [$name, $origin, $country]) {
+                $row = CatalogBrand::query()->firstOrCreate(['name' => $name], ['origin' => $origin, 'country' => $country, 'sort' => 400 + $sort]);
+                $count['brands'] += $row->wasRecentlyCreated ? 1 : 0;
+                $brands[$name] = $row;
+            }
+            foreach (\App\Core\Platform\Catalog\StartingCosmeticsList::PRODUCTS as [$brand, $category, $name, $sizes]) {
+                $model = CatalogModel::query()->firstOrCreate(
+                    ['brand_id' => $brands[$brand]->id, 'name' => $name],
+                    ['category_id' => $categories[$category]->id, 'track_serial' => false,
+                        'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],
+                );
+                $count['models'] += $model->wasRecentlyCreated ? 1 : 0;
+                foreach ($sizes as $i => $label) {
+                    $count['variants'] += CatalogVersion::query()->firstOrCreate(['model_id' => $model->id, 'label' => $label], ['mrp' => null, 'sort' => $i])->wasRecentlyCreated ? 1 : 0;
+                }
+            }
+
+            return $count;
+        });
+
+        PlatformEvent::write(null, null, 'catalog', 'seed', null, 'cosmetics · '.implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
+        $this->info(sprintf('Added: %d categories, %d brands, %d products, %d sizes%s.', $added['categories'], $added['brands'], $added['models'], $added['variants'], $publish ? ' (published)' : ' (draft)'));
 
         return self::SUCCESS;
     }
