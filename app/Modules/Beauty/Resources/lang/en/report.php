@@ -41,6 +41,7 @@ return [
     'professional' => 'Professional',
     'services_done' => 'Services',
     'retail_ratio' => 'Retail ratio',
+    'unknown_staff' => 'Professional unknown',
     'stars' => 'Average stars',
     'service_name' => 'Service',
     'avg_minutes' => 'Average time (min)',

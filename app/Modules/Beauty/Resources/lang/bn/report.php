@@ -41,6 +41,7 @@ return [
     'professional' => 'কর্মী',
     'services_done' => 'সেবা',
     'retail_ratio' => 'পণ্য-বিক্রির অনুপাত',
+    'unknown_staff' => 'কর্মী অজানা',
     'stars' => 'গড় তারা',
     'service_name' => 'সেবা',
     'avg_minutes' => 'গড় সময় (মিনিট)',

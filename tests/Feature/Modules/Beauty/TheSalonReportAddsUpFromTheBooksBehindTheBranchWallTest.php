@@ -22,6 +22,7 @@ use App\Modules\Beauty\Models\PackagePlan;
 use App\Modules\Beauty\Models\PrepaidSale;
 use App\Modules\Beauty\Models\PrepaidUse;
 use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Review;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\Shift;
@@ -205,6 +206,36 @@ final class TheSalonReportAddsUpFromTheBooksBehindTheBranchWallTest extends Test
         $this->assertStringContainsString('Mina RPT', $csv, 'Excel takes the open table');
         $this->assertStringNotContainsString('<html', $csv);
         $this->get(route('beauty.report.index', ['tab' => 'services', 'export' => 'print']))->assertOk()->assertSee('Haircut RPT');
+    }
+
+    public function test_a_walk_in_bill_counts_under_unknown_staff_and_the_bill_discount_is_spread_over_the_lines(): void
+    {
+        // ⓘ ওয়াক-ইন টোকেন, কর্মী বাছা নেই: ৬০০ টাকার সেবা আর ৪০০ টাকার পণ্য, বিলের মাথায় ১০০ টাকা ছাড়
+        $ticket = QueueTicket::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch,
+            'day' => CarbonImmutable::today()->toDateString(), 'number' => 1, 'name' => 'Walk RPT', 'state' => QueueTicket::SERVING]);
+        $retail = Product::query()->create(['code' => 'BW-OIL-RPT', 'name_en' => 'Hair oil RPT', 'sale_price' => '400',
+            'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
+        $bill = app(BeautyCheckout::class)->bill($ticket, (int) Warehouse::query()->where('is_default', true)->value('id'),
+            [['product_id' => $this->service->product_id, 'rate' => '600']], [['product_id' => $retail->id, 'qty' => '1', 'rate' => '400']]);
+        $this->cashierTakes((int) $bill['invoice']->id);
+        DB::table('sal_invoices')->where('id', $bill['invoice']->id)->update(['bill_discount' => '100']);
+
+        [$from, $to] = $this->range();
+        $kpi = app(BeautyReports::class)->overview($from, $to, null);
+        $this->assertSame(1, $kpi['bills'], 'the walk-in bill is a salon bill too');
+        $this->assertSame('540.0000', $kpi['service'], '600 less its 60 of the 100 discount');
+        $this->assertSame('360.0000', $kpi['product'], '400 less the 40 left of the discount');
+
+        // ⓘ Mina-র শিফট আছে বলে তাঁর সারিও আসে, শূন্য আয়ে
+        $staff = collect(app(BeautyReports::class)->staff($from, $to, null))->keyBy('id');
+        $this->assertTrue($staff->has(0), 'no professional on the lines — the unknown row');
+        $this->assertSame(__('beauty::report.unknown_staff'), $staff[0]['name']);
+        $this->assertSame('900.0000', $staff[0]['revenue']);
+        $this->assertSame('0.0000', $staff[$this->pro->id]['revenue']);
+        $this->assertSame('900.0000', $staff->reduce(fn (string $sum, array $r): string => bcadd($sum, $r['revenue'], 4), '0'), 'the staff rows add up to the whole revenue');
+
+        $services = collect(app(BeautyReports::class)->services($from, $to, null))->keyBy('id');
+        $this->assertSame('540.0000', $services[$this->service->id]['revenue']);
     }
 
     public function test_the_prepaid_tab_shows_what_is_still_owed_and_what_expired(): void

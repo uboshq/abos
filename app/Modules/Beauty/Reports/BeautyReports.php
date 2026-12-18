@@ -9,6 +9,7 @@ use App\Core\Engines\Prepaid\Holding;
 use App\Core\Engines\Prepaid\UseLine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Modules\Beauty\Commission\BeautyCommissionFeed;
 use App\Modules\Beauty\Models\BackbarUse;
 use App\Modules\Beauty\Models\BillLine;
 use Carbon\CarbonInterface;
@@ -18,14 +19,16 @@ use Illuminate\Support\Facades\DB;
 /**
  * ⭐ বিউটি B5 — রিপোর্টের সব অঙ্ক (CO, ১৯ ডিসেম্বর ২০২৬): ড্যাশবোর্ড, কর্মী ধরে, সেবা ধরে, প্যাকেজ/ওয়ালেটের দায় আর breakage।
  * ⛔ সব টাকা DB-র SUM দিয়ে, প্রতিটা প্রশ্নে company_id; শাখা = দেয়ালের ভেতরের তালিকা (`null` মানে কোম্পানির সব)।
- * ⓘ আয় = বিউটির বিল (বুকিং থেকে বিল [[\App\Modules\Beauty\Services\BeautyCheckout]] বা কর্মীসহ লাইন [[BillLine]]) — পাকা বিল
- *   (DocumentStatus::POSTED), লাইনের অঙ্ক থেকে ভ্যাট বাদ (amount − tax; ভেতরের ভ্যাটেও amount-এ ভ্যাট ভেতরে)। পণ্য/সেবা চেনা
- *   inv_products.is_service দিয়ে। প্যাকেজ-ওয়ালেট-সদস্যপদ থেকে যে আয় সেবার দিন স্বীকৃত হল ([[\App\Core\Engines\Prepaid\PrepaidEngine]]),
- *   তা আলাদা ঘরে — বিলে ওই লাইনের দর ০, তাই দুবার গোনা হয় না।
+ * ⓘ আয় = বিউটির পাকা বিল (DocumentStatus::POSTED) — বুকিং, দলের বুকিং, ওয়াক-ইন টোকেন বা কর্মীসহ লাইন, যেকোনো পথে ([[billed()]]);
+ *   লাইনের অঙ্ক থেকে ভ্যাট বাদ, বিলের মাথার ছাড় লাইনে ভাগ। প্যাকেজ-ওয়ালেট-সদস্যপদ থেকে যে আয় সেবার দিন স্বীকৃত হল
+ *   ([[\App\Core\Engines\Prepaid\PrepaidEngine]]), তা আলাদা ঘরে — বিলে ওই লাইনের দর ০, তাই দুবার গোনা হয় না।
  * ⓘ শতাংশগুলো (ব্যস্ততা, না-আসা ইত্যাদি) গোনার ভাগ, টাকা নয় — বিসিম্যাথে এক দশমিকে।
  */
 final class BeautyReports
 {
+    /** @var array<string, array<string, mixed>> একই অনুরোধে একবারই পড়া ([[billed()]]) */
+    private array $billedMemo = [];
+
     /** ⓘ অনলাইন বুকিং — ওয়েবসাইট, অ্যাপ, গুগল ([[\App\Modules\Beauty\Resources\lang]] calendar.channel) */
     public const ONLINE = ['web', 'app', 'google'];
 
@@ -59,11 +62,7 @@ final class BeautyReports
             [...self::NOT_BOOKED, BookingFlow::NO_SHOW, BookingFlow::RESCHEDULED, BookingFlow::RESCHEDULED, ...self::ONLINE],
         )->first();
 
-        $money = $this->billLines($from, $to, $branches)->selectRaw(
-            'COALESCE(SUM(CASE WHEN p.is_service = 1 THEN l.amount - l.tax ELSE 0 END), 0) AS service,'
-            .' COALESCE(SUM(CASE WHEN p.is_service = 1 THEN 0 ELSE l.amount - l.tax END), 0) AS product,'
-            .' COUNT(DISTINCT i.id) AS bills',
-        )->first();
+        $money = $this->billed($from, $to, $branches);
 
         $prepaid = (string) DB::table('bw_prepaid_uses')->where('company_id', $company)
             ->whereIn('reason', [UseLine::USE, UseLine::REVERSAL, UseLine::ACCRUAL])
@@ -92,10 +91,10 @@ final class BeautyReports
         $busy = $this->bookedMinutes($from, $to, $branches)->get()->sum(fn ($r) => (int) $r->minutes);
         $shift = array_sum($this->shiftMinutes($from, $to, $branches));
 
-        $service = bcadd((string) ($money->service ?? '0'), '0', 4);
-        $product = bcadd((string) ($money->product ?? '0'), '0', 4);
+        $service = $money['service'];
+        $product = $money['product'];
         $billed = bcadd($service, $product, 4);
-        $bills = (int) ($money->bills ?? 0);
+        $bills = $money['bills'];
         $guestCount = (int) ($guests->guests ?? 0);
         $newGuests = (int) ($guests->new_guests ?? 0);
 
@@ -135,14 +134,8 @@ final class BeautyReports
     {
         $company = $this->company();
 
-        $money = $this->billLines($from, $to, $branches)
-            ->join('bw_bill_lines as bl', 'bl.sales_invoice_line_id', '=', 'l.id')
-            ->where('bl.company_id', $company)
-            ->groupBy('bl.professional_id')
-            ->selectRaw('bl.professional_id AS pro,'
-                .' COALESCE(SUM(CASE WHEN bl.kind = ? THEN l.amount - l.tax ELSE 0 END), 0) AS product,'
-                .' COALESCE(SUM(CASE WHEN bl.kind = ? THEN 0 ELSE l.amount - l.tax END), 0) AS service', [BillLine::PRODUCT, BillLine::PRODUCT])
-            ->get()->keyBy('pro');
+        // ⓘ কর্মী ছাড়া লাইন (ওয়াক-ইন, সার্ভিস চার্জ) চাবি ০-তে — "কর্মী অজানা" সারি, যাতে কর্মীর সারিগুলোর যোগ পুরো আয় হয়
+        $money = $this->billed($from, $to, $branches)['staff'];
 
         $done = $this->lines($from, $to, $branches)->whereIn('a.state', self::SERVED)->whereNotNull('l.professional_id')
             ->groupBy('l.professional_id')->selectRaw('l.professional_id AS pro, COUNT(*) AS services')->pluck('services', 'pro');
@@ -160,19 +153,19 @@ final class BeautyReports
             ->selectRaw('l.professional_id AS pro, AVG(r.rating) AS stars, COUNT(DISTINCT r.id) AS reviews')
             ->get()->keyBy('pro');
 
-        $ids = collect([...$money->keys(), ...$done->keys(), ...$busy->keys(), ...array_keys($shift), ...$stars->keys()])
+        $ids = collect([...array_keys($money), ...$done->keys(), ...$busy->keys(), ...array_keys($shift), ...$stars->keys()])
             ->map(fn ($id) => (int) $id)->unique()->values()->all();
 
         $names = DB::table('bw_professionals')->where('company_id', $company)->whereIn('id', $ids)->pluck('display_name', 'id');
 
         $rows = [];
         foreach ($ids as $id) {
-            $service = bcadd((string) ($money[$id]->service ?? '0'), '0', 4);
-            $product = bcadd((string) ($money[$id]->product ?? '0'), '0', 4);
+            $service = $money[$id]['service'] ?? '0.0000';
+            $product = $money[$id]['product'] ?? '0.0000';
             $total = bcadd($service, $product, 4);
             $rows[] = [
                 'id' => $id,
-                'name' => (string) ($names[$id] ?? '#'.$id),
+                'name' => $id === 0 ? (string) __('beauty::report.unknown_staff') : (string) ($names[$id] ?? '#'.$id),
                 'service' => $service,
                 'product' => $product,
                 'revenue' => $total,
@@ -206,13 +199,15 @@ final class BeautyReports
             ->selectRaw('l.service_id AS service, COUNT(*) AS done, AVG(TIMESTAMPDIFF(MINUTE, l.starts_at, l.ends_at)) AS minutes')
             ->get()->keyBy('service');
 
-        $billed = $this->billLines($from, $to, $branches)
-            ->join('bw_services as s', function ($j) use ($company): void {
-                $j->on('s.product_id', '=', 'l.product_id')->where('s.company_id', '=', $company);
-            })
-            ->groupBy('s.id')
-            ->selectRaw('s.id AS service, COALESCE(SUM(l.amount - l.tax), 0) AS revenue')
-            ->pluck('revenue', 'service');
+        // ⓘ বিলের লাইন পণ্য ধরে (মাথার ছাড় ভাগ করে) → সেই পণ্যের সেবা
+        $byProduct = $this->billed($from, $to, $branches)['products'];
+        $serviceOf = DB::table('bw_services')->where('company_id', $company)->whereNotNull('product_id')
+            ->whereIn('product_id', array_keys($byProduct) ?: [0])->orderBy('id')->get(['id', 'product_id'])
+            ->unique('product_id')->pluck('id', 'product_id');
+        $billed = [];
+        foreach ($serviceOf as $productId => $serviceId) {
+            $billed[(int) $serviceId] = bcadd($billed[(int) $serviceId] ?? '0', $byProduct[(int) $productId], 4);
+        }
 
         $prepaid = DB::table('bw_prepaid_uses')->where('company_id', $company)
             ->whereIn('reason', [UseLine::USE, UseLine::REVERSAL])->whereNotNull('service_id')
@@ -230,7 +225,7 @@ final class BeautyReports
             ->selectRaw('l.service_id AS service, COALESCE(SUM(u.qty * u.unit_cost), 0) AS cost')
             ->pluck('cost', 'service');
 
-        $ids = collect([...$done->keys(), ...$billed->keys(), ...$prepaid->keys(), ...$cost->keys()])
+        $ids = collect([...$done->keys(), ...array_keys($billed), ...$prepaid->keys(), ...$cost->keys()])
             ->map(fn ($id) => (int) $id)->unique()->values()->all();
 
         $services = DB::table('bw_services')->where('company_id', $company)->whereIn('id', $ids)->get(['id', 'name_en', 'name_bn'])->keyBy('id');
@@ -317,19 +312,11 @@ final class BeautyReports
      */
     public function daily(CarbonInterface $from, CarbonInterface $to, ?array $branches): array
     {
-        $byDay = $this->billLines($from, $to, $branches)->groupBy('i.trx_date')
-            ->selectRaw('i.trx_date AS day,'
-                .' COALESCE(SUM(CASE WHEN p.is_service = 1 THEN l.amount - l.tax ELSE 0 END), 0) AS service,'
-                .' COALESCE(SUM(CASE WHEN p.is_service = 1 THEN 0 ELSE l.amount - l.tax END), 0) AS product')
-            ->get()->keyBy(fn ($r) => substr((string) $r->day, 0, 10));
+        $byDay = $this->billed($from, $to, $branches)['daily'];
 
         $out = [];
         for ($d = $from->copy()->startOfDay(); $d->lte($to); $d = $d->addDay()) {
-            $row = $byDay[$d->toDateString()] ?? null;
-            $out[$d->toDateString()] = [
-                'service' => bcadd((string) ($row->service ?? '0'), '0', 4),
-                'product' => bcadd((string) ($row->product ?? '0'), '0', 4),
-            ];
+            $out[$d->toDateString()] = $byDay[$d->toDateString()] ?? ['service' => '0.0000', 'product' => '0.0000'];
         }
 
         return $out;
@@ -426,24 +413,77 @@ final class BeautyReports
     }
 
     /**
-     * বিউটির বিলের লাইন — পাকা বিল, তারিখ আর শাখার ভেতরে; বিলটা বুকিং থেকে বা কর্মীসহ লাইনে বিউটির।
+     * বিউটির বিলের আয়, একবারে — সেবা/পণ্য, বিলের সংখ্যা, দিন, কর্মী আর পণ্য ধরে (CO, ১৯ ডিসেম্বর ২০২৬: রিপোর্ট পুরো আয় দেখাবে)।
+     * ⓘ বিউটির বিল = বুকিং থেকে, দলের বুকিংয়ের লাইন থেকে, ওয়াক-ইন টোকেন থেকে বা কর্মীসহ লাইন ([[BillLine]]) — কাউন্টারের
+     *   প্রতিটা পথ ([[\App\Modules\Beauty\Services\BeautyCheckout]]) এর কোনো একটায় বিল বাঁধে।
+     * ⓘ লাইনের আয় = amount − tax, তারপর বিলের মাথার ছাড় (`bill_discount`) লাইনে ভাগ — ভ্যাটের আগের অঙ্কের অনুপাতে, পয়সার বাকি
+     *   শেষ লাইনে ([[\App\Modules\Beauty\Commission\BeautyCommissionFeed::spread()]], কমিশনের একই ভাগ)। ভাগটা SQL-এ পয়সা মেলে না,
+     *   তাই লাইনগুলো DB থেকে বিল ধরে সারিতে পড়ে (cursor) bcmath-এ।
+     * ⓘ কর্মী = লাইনের [[BillLine]]; না থাকলে ০ ("কর্মী অজানা")। সেবা না পণ্য: BillLine-এর kind, না থাকলে inv_products.is_service।
      *
      * @param  list<int>|null  $branches
+     * @return array{service: string, product: string, bills: int, daily: array<string, array{service: string, product: string}>,
+     *               staff: array<int, array{service: string, product: string}>, products: array<int, string>}
      */
-    private function billLines(CarbonInterface $from, CarbonInterface $to, ?array $branches): Builder
+    private function billed(CarbonInterface $from, CarbonInterface $to, ?array $branches): array
     {
-        $company = $this->company();
-        // ⓘ UNION নয় — `IN ((…) UNION (…))` সব MySQL-এ চলে না; দুটো IN, OR দিয়ে
-        $fromBookings = DB::table('bw_appointments')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id');
-        $withStaff = DB::table('bw_bill_lines')->where('company_id', $company)->select('sales_invoice_id');
+        $key = $from->toDateTimeString().'|'.$to->toDateTimeString().'|'.json_encode($branches);
+        if (isset($this->billedMemo[$key])) {
+            return $this->billedMemo[$key];
+        }
 
-        return DB::table('sal_invoice_lines as l')
+        $company = $this->company();
+        $out = ['service' => '0.0000', 'product' => '0.0000', 'bills' => 0, 'daily' => [], 'staff' => [], 'products' => []];
+
+        $rows = DB::table('sal_invoice_lines as l')
             ->join('sal_invoices as i', 'i.id', '=', 'l.sales_invoice_id')
             ->join('inv_products as p', 'p.id', '=', 'l.product_id')
+            ->leftJoin('bw_bill_lines as bl', function ($j) use ($company): void {
+                $j->on('bl.sales_invoice_line_id', '=', 'l.id')->where('bl.company_id', '=', $company);
+            })
             ->where('i.company_id', $company)
             ->whereIn('i.status', DocumentStatus::POSTED)
             ->whereBetween('i.trx_date', [$from->toDateString(), $to->toDateString()])
-            ->where(fn ($q) => $q->whereIn('i.id', $fromBookings)->orWhereIn('i.id', $withStaff))
-            ->when($branches !== null, fn ($q) => $q->whereIn('i.branch_id', $branches));
+            ->where(fn ($q) => $q
+                ->whereIn('i.id', DB::table('bw_appointments')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))
+                ->orWhereIn('i.id', DB::table('bw_appointment_lines')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))
+                ->orWhereIn('i.id', DB::table('bw_queue_tickets')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))
+                ->orWhereIn('i.id', DB::table('bw_bill_lines')->where('company_id', $company)->select('sales_invoice_id')))
+            ->when($branches !== null, fn ($q) => $q->whereIn('i.branch_id', $branches))
+            ->orderBy('l.sales_invoice_id')->orderBy('l.id')
+            ->select(['l.id', 'l.sales_invoice_id', 'l.product_id', 'l.amount', 'l.tax', 'i.trx_date', 'i.bill_discount', 'p.is_service', 'bl.kind', 'bl.professional_id'])
+            ->cursor();
+
+        $bill = [];
+        $take = function (array $bill) use (&$out): void {
+            if ($bill === []) {
+                return;
+            }
+            $cut = BeautyCommissionFeed::spread(bcadd((string) ($bill[0]->bill_discount ?? '0'), '0', 4),
+                collect($bill)->mapWithKeys(fn ($l): array => [(int) $l->id => bcsub((string) $l->amount, (string) $l->tax, 4)])->all());
+            $out['bills']++;
+            foreach ($bill as $l) {
+                $net = bcsub(bcsub((string) $l->amount, (string) $l->tax, 4), $cut[(int) $l->id] ?? '0', 4);
+                $side = $l->kind === BillLine::PRODUCT ? 'product' : ($l->kind === BillLine::SERVICE ? 'service' : ((int) $l->is_service === 1 ? 'service' : 'product'));
+                $day = substr((string) $l->trx_date, 0, 10);
+                $pro = $l->professional_id !== null ? (int) $l->professional_id : 0;
+                $out[$side] = bcadd($out[$side], $net, 4);
+                $out['daily'][$day] ??= ['service' => '0.0000', 'product' => '0.0000'];
+                $out['daily'][$day][$side] = bcadd($out['daily'][$day][$side], $net, 4);
+                $out['staff'][$pro] ??= ['service' => '0.0000', 'product' => '0.0000'];
+                $out['staff'][$pro][$side] = bcadd($out['staff'][$pro][$side], $net, 4);
+                $out['products'][(int) $l->product_id] = bcadd($out['products'][(int) $l->product_id] ?? '0', $net, 4);
+            }
+        };
+        foreach ($rows as $row) {
+            if ($bill !== [] && (int) $bill[0]->sales_invoice_id !== (int) $row->sales_invoice_id) {
+                $take($bill);
+                $bill = [];
+            }
+            $bill[] = $row;
+        }
+        $take($bill);
+
+        return $this->billedMemo[$key] = $out;
     }
 }
