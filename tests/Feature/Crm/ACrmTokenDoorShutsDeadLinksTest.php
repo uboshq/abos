@@ -8,6 +8,7 @@ use App\Core\Contracts\OpensByToken;
 use App\Modules\Crm\TokenDoors\BookingCancelDoor;
 use App\Modules\Crm\TokenDoors\BookingPageDoor;
 use App\Modules\Crm\TokenDoors\CalendarFeedDoor;
+use App\Modules\Crm\TokenDoors\ChatWidgetDoor;
 use App\Modules\Crm\TokenDoors\EventCancelDoor;
 use App\Modules\Crm\TokenDoors\EventLinkDoor;
 use App\Modules\Crm\TokenDoors\MailTrackDoor;
@@ -19,9 +20,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * ⭐ ১৯ ডিসেম্বর ২০২৬ — CRM-এর ৯ টোকেন-দরজার প্রমাণ (CO-র কাজ "খ"; [[EveryRouteIsGuardedTest::test_every_token_door_kind_is_proved()]]).
+ * ⭐ ১৯ ডিসেম্বর ২০২৬ — CRM-এর ১০ টোকেন-দরজার প্রমাণ (CO-র কাজ "খ"; [[EveryRouteIsGuardedTest::test_every_token_door_kind_is_proved()]]).
  *
- * ⓘ যা ধরে: প্রতিটা ধরনের কারণ লেখা আর মডিউল crm; অচেনা চাবি আর ভুল আকার দরজার পেছনের ১৯টা পথের প্রতিটায় 404, আর ধরন নিজে
+ * ⓘ যা ধরে: প্রতিটা ধরনের কারণ লেখা আর মডিউল crm; অচেনা চাবি আর ভুল আকার দরজার পেছনের ২১টা পথের প্রতিটায় 404, আর ধরন নিজে
  *   কিছু খোলে না। চালু চাবি, বন্ধ বুকিং-পাতা, বাতিল কোটেশন-লিংক, শুরু হয়ে যাওয়া সাক্ষাৎ — মডিউলের নিজের টেস্টগুলো একই
  *   পথে দেখে (ACustomerPicksATimeToMeetTest, AnEventPeopleSignUpForTest, WhoOpenedTheMailAndWhatTheyClickedTest…)।
  */
@@ -33,7 +34,7 @@ final class ACrmTokenDoorShutsDeadLinksTest extends TestCase
     private const KINDS = [
         QuoteLinkDoor::class => 48, SurveyLinkDoor::class => 40, BookingPageDoor::class => 40, BookingCancelDoor::class => 40,
         EventLinkDoor::class => 40, EventCancelDoor::class => 40, SharedDocDoor::class => 40, MailTrackDoor::class => 40,
-        CalendarFeedDoor::class => 48,
+        CalendarFeedDoor::class => 48, ChatWidgetDoor::class => 40,
     ];
 
     protected function setUp(): void
@@ -84,5 +85,8 @@ final class ACrmTokenDoorShutsDeadLinksTest extends TestCase
         $this->get('/crm/t/c/'.$k.'/0')->assertNotFound();
         // CalendarFeedDoor
         $this->get('/crm/calendar/'.$q.'.ics')->assertNotFound();
+        // ChatWidgetDoor
+        $this->get('/crm/chat/'.$k.'?v='.$k)->assertNotFound();
+        $this->getJson('/api/v1/crm/chat/'.$k.'/messages?v='.$k)->assertStatus(404);
     }
 }

@@ -57,6 +57,7 @@ use App\Modules\Crm\Http\Controllers\WebFormController;
 use App\Modules\Crm\Http\Middleware\OpensTheSupportDeskForItsCustomer;
 use App\Modules\Crm\TokenDoors\BookingCancelDoor;
 use App\Modules\Crm\TokenDoors\BookingPageDoor;
+use App\Modules\Crm\TokenDoors\ChatWidgetDoor;
 use App\Modules\Crm\TokenDoors\CalendarFeedDoor;
 use App\Modules\Crm\TokenDoors\EventCancelDoor;
 use App\Modules\Crm\TokenDoors\EventLinkDoor;
@@ -405,7 +406,7 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
 
 /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাটের ছোট পাতা (iframe): লগইন নেই, উইজেটের টোকেনই চাবি ([[ChatPublicController]]) */
 Route::group(['prefix' => 'crm/chat', 'as' => 'chat.', 'middleware' => 'throttle:60,1,crm-chat-frame', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [ChatPublicController::class, 'frame'])->where('token', '[A-Za-z0-9]{40}')->name('frame');
+    Route::get('/{token}', [ChatPublicController::class, 'frame'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(ChatWidgetDoor::class))->name('frame');
 });
 
 /* ⭐ দ্বিতীয় ফাঁক ৭ — ভাগ করা PDF-এর পাতা: লগইন নেই, লিংকের ৪০ অক্ষরের চাবি (ডাটাবেজে কেবল sha256) ([[DocPublicController]]) */
