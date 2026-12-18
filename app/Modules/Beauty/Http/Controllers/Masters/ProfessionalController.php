@@ -135,7 +135,8 @@ final class ProfessionalController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'pro' => $pro,
             'tab' => in_array($request->query('tab'), self::PARTS, true) ? (string) $request->query('tab') : 'skill',
-            'employees' => Employee::query()->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en']),
+            // ⓘ HR বন্ধ থাকলে কর্মচারীর তালিকা নয় — ঘরটাই লুকায় ([[\App\Modules\Beauty\Support\OtherModules]])
+            'employees' => \App\Modules\Beauty\Support\OtherModules::on('hr') ? Employee::query()->orderBy('code')->limit(1000)->get(['id', 'code', 'name_en']) : null,
             'users' => User::query()->whereHas('companies', fn ($c) => $c->whereKey($cid))->orderBy('name')->limit(1000)->get(['id', 'name', 'email']),
             'branches' => Branch::query()->get(),
             'skills' => Skill::query()->orderBy('name')->get(['id', 'name']),
@@ -149,6 +150,10 @@ final class ProfessionalController extends Controller
     private function validated(Request $request, ?Professional $pro): array
     {
         $cid = CompanyContext::id();
+        // ⓘ HR বন্ধ: কর্মচারীর ঘর পাতায় নেই, আর পাঠালেও নেওয়া হয় না — আগের বাঁধন যেমন ছিল তেমন থাকে
+        if (! \App\Modules\Beauty\Support\OtherModules::on('hr')) {
+            $request->request->remove('employee_id');
+        }
         $data = $request->validate([
             'display_name' => ['required', 'string', 'max:120'],
             'employee_id' => ['nullable', 'integer', ServiceController::mine(Employee::class),

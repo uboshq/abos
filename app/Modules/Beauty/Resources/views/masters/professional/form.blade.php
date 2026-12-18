@@ -26,8 +26,10 @@
                     <x-ui.field name="display_name" :label="__('beauty::master.professional.name')" :value="old('display_name', $p->display_name)" required />
                     @include('beauty::masters._dup', ['field' => 'display_name'])
                 </div>
+                @if ($employees !== null)
                 <x-ui.select name="employee_id" :label="__('beauty::master.professional.employee')" :options="$employees->mapWithKeys(fn ($e) => [$e->id => $e->code.' · '.$e->name_en])->all()"
                     :selected="old('employee_id', $p->employee_id)" placeholder="—" :hint="__('beauty::master.professional.employee_hint')" />
+                @endif
                 <x-ui.select name="user_id" :label="__('beauty::master.professional.login')" :options="$users->mapWithKeys(fn ($u) => [$u->id => $u->name.' · '.$u->email])->all()"
                     :selected="old('user_id', $p->user_id)" placeholder="—" :hint="__('beauty::master.professional.login_hint')" />
                 <x-ui.select name="tier" :label="__('beauty::master.tier')" :options="$tiers" :selected="old('tier', $p->tier)" required />

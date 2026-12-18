@@ -120,8 +120,9 @@ final class BeautyWorkingTime implements WorkingTimeSource
     /** কর্মীর HR কর্মচারীর সেই দিনটা অনুমোদিত ছুটির ভেতরে কি না (hr_leave_applications, শুরু আর শেষ দুই দিনই ধরে) */
     public static function onLeave(int $professionalId, string $date): bool
     {
+        // ⓘ HR বন্ধ থাকলে তার ছুটির খাতা বুকিং আটকায় না ([[\App\Modules\Beauty\Support\OtherModules]])
         $employee = Professional::query()->whereKey($professionalId)->value('employee_id');
-        if ($employee === null) {
+        if ($employee === null || ! \App\Modules\Beauty\Support\OtherModules::on('hr')) {
             return false;
         }
 
