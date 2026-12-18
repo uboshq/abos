@@ -81,14 +81,16 @@ final class TheMenuButtonSitsOnTheRailsCentreTest extends TestCase
         // ── বোতাম ── ⓘ ১ নভেম্বর ২০২৬ থেকে রেলের ঘরে ⊞, আর "≡" ABOS লেখার পরে (মালিকের দেখানো NEXUS-এর বার) — মাপ আর কাজ একই
         $this->assertStringContainsString('data-module-launcher', $this->between($bar[2], '<div data-menu-cell', '</div>'),
             '⛔ রেলের ঘরে ⊞ নেই।');
-        $this->assertSame(1, preg_match('/<button\b(?:(?!<\/button>).)*?data-menu-toggle.*?<\/button>/s', $bar[2], $toggle), '⛔ বারে "≡" নেই।');
+        /*
+         * ⓘ মালিক, ১৮ ডিসেম্বর ২০২৬ (নেভি রূপ): মেনু লুকান/খুলুন বার থেকে রেলে — "গ্রাহকের উপরে … ছোট্ট একটা তীর চিহ্ন"
+         *   ([[shell/partials/rail-menu-toggle]])। তাই নেভিতে বারে "≡" নেই, আর রেলের তীরটাই একই কাজ করে।
+         */
+        $this->assertSame(0, preg_match('/<button\b(?:(?!<\/button>).)*?data-menu-toggle(?![-\w]).*?<\/button>/s', $bar[2]), '⛔ নেভিতে বারে আবার "≡" — তীরটা রেলে।');
+        $this->assertSame(1, preg_match('/<button\b(?:(?!<\/button>).)*?data-rail-menu-toggle.*?<\/button>/s', $aside, $toggle), '⛔ রেলে মেনুর তীর নেই।');
         $button = $toggle[0];
-        foreach (['size-[40px]', 'rounded-full', 'focus-visible:outline-2', 'hover:bg-(--color-topbar-hover)'] as $class) {
-            $this->assertStringContainsString($class, $button, "⛔ \"≡\" বোতামে {$class} নেই।");
-        }
-        $this->assertStringContainsString('aria-label="'.__('core.a11y.menu').'"', $button, '⛔ "≡"-এর নাম "মেনু" নয়।');
-        $this->assertStringContainsString('@click="$store.sidebar.toggle()"', $button, '⛔ "≡" রেল গুটানো-খোলার সুইচ নয়।');
-        $this->assertStringContainsString('--topbar-control-h: 40px', $button, '⛔ বারের ৩৬px নিয়ম বোতামটাকে ৪০px হতে দেয় না।');
+        $this->assertStringContainsString('aria-label="'.__('core.a11y.menu').'"', $button, '⛔ তীরের নাম "মেনু" নয়।');
+        $this->assertStringContainsString('@click="$store.sidebar.toggle()"', $button, '⛔ তীর রেল গুটানো-খোলার সুইচ নয়।');
+        $this->assertStringContainsString('focus-visible:outline-2', $button, '⛔ কিবোর্ডে তীরের ফোকাস দেখা যায় না।');
     }
 
     private function between(string $html, string $from, string $to): string
