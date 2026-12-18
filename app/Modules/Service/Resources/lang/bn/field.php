@@ -1504,4 +1504,5 @@ return [
     'equipment_manual' => 'ম্যানুয়াল / নকশার লিংক',
     'equipment_parts' => 'এই যন্ত্রে বসানো যন্ত্রাংশ',
     'equipment_part' => 'যন্ত্রাংশ',
+    'equipment_warranty_ending' => '৩০ দিনে ওয়ারেন্টি শেষ',
 ];

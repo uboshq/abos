@@ -39,6 +39,7 @@ final class EquipmentController extends Controller implements HasMiddleware
 
         return view('service::equipment.index', [
             'area' => $area,
+            'warranty' => $request->boolean('warranty'), // ⭐ ফাঁক ২৯৭
             'areas' => $this->areas(),
             'byArea' => $this->byArea($days), // ⭐ ফাঁক ২৮৯
             'menu' => $this->menu->forUser($request->user()),
@@ -46,7 +47,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'due' => $due,
             'days' => $days,
             'contracts' => $this->contracts(),
-            'equipment' => $this->filtered($term, $due, $days, $area)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
+            'equipment' => $this->filtered($term, $due, $days, $area, $request->boolean('warranty'))->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
                 ->paginate(50)->withQueryString(),
         ]);
     }
@@ -134,7 +135,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     }
 
     /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
-    private function filtered(string $term, bool $due, int $days, string $area = ''): \Illuminate\Database\Eloquent\Builder
+    private function filtered(string $term, bool $due, int $days, string $area = '', bool $warranty = false): \Illuminate\Database\Eloquent\Builder
     {
         // ⭐ ফাঁক ২৫৪ — স্টিকারের নম্বর স্ক্যান করলে ঠিক সেই যন্ত্র
         if (preg_match('/^EQ-(\d+)$/i', $term, $m) === 1) {
@@ -145,6 +146,8 @@ final class EquipmentController extends Controller implements HasMiddleware
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', '%'.$term.'%')->orWhere('customer_phone', 'like', '%'.$term.'%')
                 ->orWhere('serial_no', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')->orWhere('model', 'like', '%'.$term.'%')))
             ->when($area !== '', fn ($q) => $q->where('area', $area)) // ⭐ ফাঁক ২৭৭
+            // ⭐ ফাঁক ২৯৭ — ৩০ দিনের মধ্যে ওয়ারেন্টি শেষ: গ্রাহককে চুক্তির প্রস্তাব দেওয়ার তালিকা
+            ->when($warranty, fn ($q) => $q->where('is_active', true)->whereBetween('warranty_until', [Carbon::today()->toDateString(), Carbon::today()->addDays(30)->toDateString()]))
             ->when($due, fn ($q) => $q->where('is_active', true)->whereNotNull('next_service_on')->whereDate('next_service_on', '<=', Carbon::today()->addDays($days)))
             ->orderByDesc('is_active')->orderByRaw('next_service_on is null')->orderBy('next_service_on')->orderBy('id');
     }
@@ -155,7 +158,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
-        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days, trim((string) $request->query('area', '')))->with('contract');
+        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days, trim((string) $request->query('area', '')), $request->boolean('warranty'))->with('contract');
         app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
         $safe = fn (?string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
 

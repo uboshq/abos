@@ -1486,4 +1486,5 @@ return [
     'equipment_manual' => 'Manual / drawing link',
     'equipment_parts' => 'Parts fitted to this machine',
     'equipment_part' => 'Part',
+    'equipment_warranty_ending' => 'Warranty ends within 30 days',
 ];
