@@ -46,6 +46,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'areaTechs' => \App\Modules\Service\Models\AreaTechnician::query()->pluck('technician_id', 'area')->map(fn ($id) => (int) $id)->all(),
             'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(),
             'menu' => $this->menu->forUser($request->user()),
+            'defaultInterval' => (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.default_interval_months', 0), // ⭐ ফাঁক ৩১৫
             'q' => $term,
             'due' => $due,
             'days' => $days,
@@ -80,7 +81,9 @@ final class EquipmentController extends Controller implements HasMiddleware
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
         ]);
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;
-        $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;
+        // ⭐ ফাঁক ৩১৫ — ব্যবধান না দিলে কোম্পানির ডিফল্ট (`service.equipment.default_interval_months`, ০ = নেই)
+        $default = (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.default_interval_months', 0);
+        $months = isset($data['interval_months']) ? (int) $data['interval_months'] : ($default >= 1 && $default <= 120 ? $default : null);
         Equipment::query()->create([...$data, 'interval_months' => $months, 'next_service_on' => Equipment::nextFrom($installed ?? Carbon::today(), $months),
             'is_active' => true, 'created_by' => $request->user()?->id]);
 

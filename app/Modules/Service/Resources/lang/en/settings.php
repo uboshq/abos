@@ -161,4 +161,5 @@ return [
     'field_day_plan_notice' => 'Tell each technician their visits for the day each morning',
     'equipment_repeat_jobs' => 'Jobs in 12 months that mark a repeat failure',
     'equipment_warranty_sms' => 'Text owners before a machine warranty ends',
+    'equipment_default_interval' => 'Service interval for new machines (months, 0 = none)',
 ];
