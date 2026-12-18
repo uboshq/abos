@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv', 'repeatFailures']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
             new Middleware('can:service.field.manage', only: ['handover']),
@@ -190,5 +190,11 @@ final class OpsReportController extends Controller implements HasMiddleware
             }
             fclose($out);
         }, $name.'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** ⭐ ফাঁক ২৯২ — বারবার বিকল হওয়া যন্ত্র */
+    public function repeatFailures(Request $request, OpsReports $reports): View
+    {
+        return view('service::report.repeat-failures', ['menu' => $this->menu->forUser($request->user()), 'report' => $reports->repeatFailures()]);
     }
 }

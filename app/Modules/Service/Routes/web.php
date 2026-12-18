@@ -272,6 +272,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/reports/overtime', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'overtime'])->name('report.overtime'); // ⭐ ফাঁক ২৮৩
     Route::get('/reports/travel-claims.csv', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'travelClaims'])->name('report.travel_claims'); // ⭐ ফাঁক ২৮৭
     Route::get('/reports/overtime.csv', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'overtimeCsv'])->name('report.overtime_csv'); // ⭐ ফাঁক ২৯০
+    Route::get('/reports/repeat-failures', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'repeatFailures'])->name('report.repeat_failures'); // ⭐ ফাঁক ২৯২
     Route::get('/reports/retention', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'retention'])->name('report.retention'); // ⭐ ফাঁক ২২৯
     Route::get('/reports/utilisation', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'utilisation'])->name('report.utilisation'); // ⭐ ফাঁক ২৩০
     Route::get('/reports/technician-trend', \App\Modules\Service\Http\Controllers\TechTrendController::class)->name('report.tech_trend'); // ⭐ ফাঁক ১৬৬

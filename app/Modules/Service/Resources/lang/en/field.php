@@ -1481,4 +1481,6 @@ return [
     'equipment_mttr' => 'Mean time to repair',
     'days_n' => ':n days',
     'hours_n' => ':n hours',
+    'repeat_failures_hint' => 'Active machines with :n or more jobs in the last 12 months — consider replacing',
+    'repeat_failures_jobs' => 'Jobs in 12 months',
 ];

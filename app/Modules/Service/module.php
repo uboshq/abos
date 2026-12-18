@@ -104,6 +104,7 @@ $menu = [
         ['label' => 'service::menu.parts_by_model', 'icon' => 'reports', 'route' => 'service.report.parts_by_model', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৪৮
         ['label' => 'service::menu.lost_visits', 'icon' => 'reports', 'route' => 'service.report.lost_visits', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৭৪
         ['label' => 'service::menu.overtime', 'icon' => 'reports', 'route' => 'service.report.overtime', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৮৩
+        ['label' => 'service::menu.repeat_failures', 'icon' => 'reports', 'route' => 'service.report.repeat_failures', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৯২
         ['label' => 'service::menu.utilisation', 'icon' => 'reports', 'route' => 'service.report.utilisation', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৩০
         ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
@@ -371,6 +372,7 @@ return [
         ['key' => 'service.intake.warranty_proof', 'label' => 'service::settings.intake_warranty_proof', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৪৪
         ['key' => 'service.field.km_rate', 'label' => 'service::settings.field_km_rate', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৪৫
         ['key' => 'service.skills.expiry_notice', 'label' => 'service::settings.skills_expiry_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৬৮
+        ['key' => 'service.equipment.repeat_jobs', 'label' => 'service::settings.equipment_repeat_jobs', 'type' => 'integer', 'default' => 3, 'group' => 'service'], // ⭐ ফাঁক ২৯২
         ['key' => 'service.field.day_plan_notice', 'label' => 'service::settings.field_day_plan_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৮২
         ['key' => 'service.field.arrival_window_minutes', 'label' => 'service::settings.field_arrival_window', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৬৯
         ['key' => 'service.equipment.customer_sms', 'label' => 'service::settings.equipment_customer_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৭৩

@@ -132,4 +132,21 @@ final class OpsReports
             'over' => (int) $rows->sum('over'),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২৯২ — বারবার বিকল (রক্ষণাবেক্ষণের "bad actors / repeat failures"): গত ১২ মাসে কমপক্ষে `service.equipment.repeat_jobs`
+     *   (ডিফল্ট ৩)টা কাজ হওয়া চালু যন্ত্র — বদলানোর প্রস্তাবের তালিকা; বেশি কাজ আগে, বয়সসহ।
+     *
+     * @return array{min: int, rows: \Illuminate\Support\Collection<int, \App\Modules\Service\Models\Equipment>}
+     */
+    public function repeatFailures(): array
+    {
+        $min = max(2, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.repeat_jobs', 3));
+        $since = Carbon::now()->subYear();
+        $rows = \App\Modules\Service\Models\Equipment::query()->where('is_active', true)
+            ->withCount(['jobs as recent_jobs' => fn ($q) => $q->where('received_at', '>=', $since)])
+            ->having('recent_jobs', '>=', $min)->orderByDesc('recent_jobs')->orderBy('id')->limit(300)->get();
+
+        return ['min' => $min, 'rows' => $rows];
+    }
 }

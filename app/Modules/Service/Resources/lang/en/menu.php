@@ -68,4 +68,5 @@ return [
     'skills_matrix' => 'Skills matrix',
     'lost_visits' => 'Failed and cancelled visits',
     'overtime' => 'Overtime',
+    'repeat_failures' => 'Repeat failures',
 ];

@@ -159,4 +159,5 @@ return [
     'equipment_customer_sms' => 'Text equipment owners before maintenance',
     'equipment_customer_remind_days' => 'Days before the service date to text',
     'field_day_plan_notice' => 'Tell each technician their visits for the day each morning',
+    'equipment_repeat_jobs' => 'Jobs in 12 months that mark a repeat failure',
 ];
