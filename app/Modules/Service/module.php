@@ -78,10 +78,11 @@ $menu = [
         ['label' => 'service::menu.picklist', 'icon' => 'inbox', 'route' => 'service.picklist', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৯১
         ['label' => 'service::menu.unbilled', 'icon' => 'wallet', 'route' => 'service.unbilled', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২০২
         ['label' => 'service::menu.part_returns', 'icon' => 'swap', 'route' => 'service.part_returns', 'permission' => 'service.part_return'], // ⭐ ফাঁক ২০৪
-        ['label' => 'service::menu.books_match', 'icon' => 'wallet', 'route' => 'service.books', 'permission' => 'accounts.report'], // ⭐ ফাঁক ২০৫, ২০৬
+        ['label' => 'service::menu.books_match', 'icon' => 'wallet', 'route' => 'service.books', 'permission' => 'service.books.view'], // ⭐ ফাঁক ২০৫, ২০৬
         ['label' => 'service::menu.costs', 'icon' => 'outbox', 'route' => 'service.costs', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২০৭, ২০৮
         ['label' => 'service::menu.van_shrinkage', 'icon' => 'inbox', 'route' => 'service.van_shrinkage', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২০৯
         ['label' => 'service::menu.loose_ends', 'icon' => 'wallet', 'route' => 'service.loose_ends', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২১০–২১২
+        ['label' => 'service::menu.month_end', 'icon' => 'calendar', 'route' => 'service.month_end', 'permission' => 'service.books.view'], // ⭐ ফাঁক ২১৫
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.pickups', 'icon' => 'calendar', 'route' => 'service.pickup.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪৫
         // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
@@ -162,6 +163,8 @@ return [
         'service.abandoned.stock',
         // ⭐ ফাঁক ৭১ — নষ্ট/DOA যন্ত্রাংশ সরবরাহকারীর কাছে ফেরতের খসড়া (পাঠানো ক্রয়ের চাবিতে)
         'service.part_return',
+        // ⭐ ফাঁক ২০৫, ২০৬, ২১৫ — সার্ভিসের দায় খাতের সাথে মেলানো আর মাস শেষের তালিকা (খাতের বাকি দেখায়)
+        'service.books.view',
         // ⭐ ফাঁক ১০৮ — মডেল/সিরিয়াল ধরে গ্রাহকদের রিকল/প্রচারের SMS
         'service.recall.send',
         // ⭐ ফাঁক ১০৯ — প্যাকেজ বানানো/দাম; গ্রাহকের কাছে বিক্রি (ছাড় থাকলে সইয়ে)
@@ -178,7 +181,7 @@ return [
     ],
 
     'listeners' => [
-        \App\Modules\Service\Events\JobCardStatusChanged::class => [\App\Modules\Service\Listeners\TellTheJobWatchers::class], // ⭐ ফাঁক ১৮৯
+        \App\Modules\Service\Events\JobStageMoved::class => [\App\Modules\Service\Listeners\TellTheJobWatchers::class], // ⭐ ফাঁক ১৮৯ (DomainEvent — sv26b)
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\Service\Listeners\ActivateTheSignedPackage::class, \App\Modules\Service\Listeners\GrantTheSignedGoodwill::class],
     ],
 
@@ -195,7 +198,7 @@ return [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
             'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage', 'service.recall.send',
-            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return', 'service.package.manage', 'service.package.sell', 'service.commission.pay'],
+            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return', 'service.package.manage', 'service.package.sell', 'service.commission.pay', 'service.books.view'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
             'service.logistics.manage', 'service.field.manage', 'service.package.sell'],

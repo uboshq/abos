@@ -235,7 +235,7 @@ final class ServiceInsights
             $days = max(1, (int) $c->starts_on->diffInDays($c->ends_on));
             $gone = min($days, max(0, (int) $c->starts_on->diffInDays(Carbon::today(), false)));
 
-            return ['id' => (int) $c->id, 'no' => (string) $c->document_no, 'customer' => (string) ($c->customer?->name ?? '—'),
+            return ['id' => (int) $c->id, 'no' => (string) $c->document_no, 'customer' => (string) ($c->customer?->name() ?? '—'),
                 'price' => bcadd((string) $c->price, '0', 4), 'jobs' => $mine->count(), 'cost' => $cost,
                 'profit' => bcsub((string) $c->price, $cost, 4), 'time_pct' => round($gone * 100 / $days, 1)];
         })->sort(fn ($a, $b) => bccomp($a['profit'], $b['profit'], 4))->values();

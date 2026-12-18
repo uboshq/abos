@@ -29,7 +29,7 @@ final class BooksMatchController extends Controller implements HasMiddleware
 
     public static function middleware(): array
     {
-        return [new Middleware('can:service.job.bill'), new Middleware('can:accounts.report')];
+        return [new Middleware('can:service.books.view')];
     }
 
     public function __invoke(Request $request, CashOnHand $ledger): View

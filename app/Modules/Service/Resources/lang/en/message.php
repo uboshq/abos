@@ -183,4 +183,5 @@ return [
     'part_replacement_in' => 'Replacement marked as in.',
     'sublet_book_narration' => 'Outside repair cost — :no (:vendor)',
     'payout_book_narration' => 'Technician commission — :name (:from – :to)',
+    'stuck_released' => 'Stock held for :no released.',
 ];

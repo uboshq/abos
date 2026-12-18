@@ -32,7 +32,7 @@
 @foreach ($copies as $copy)
     <div class="copy">
         <div class="head">
-            <div class="shop">{{ $company?->name() }}</div>
+            <div class="shop">{{ ($company ?? null)?->name() }}</div>
             @if ($job->branch) <div>{{ $job->branch->name() }}</div> @endif
             <div>{{ __('service::doc.job') }} · <span class="tag">{{ $copy }}</span></div>
             <div class="no">{{ $job->document_no }}</div>
