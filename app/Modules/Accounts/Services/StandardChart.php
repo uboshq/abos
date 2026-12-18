@@ -421,6 +421,15 @@ final class StandardChart implements ProvisionsCompany
     /** ⭐ ফ্রিল্যান্স পেশাজীবীর ফি — কাজ ধরে পাওনা, বেতন-খরচ (৫২০১) থেকে আলাদা (বিউটি, ১৯ ডিসেম্বর ২০২৬) */
     public const FREELANCE_FEES = '5229';
 
+    /**
+     * ⭐ আগাম পাওয়া কোর্স ফি (বিউটি একাডেমি, ১৯ ডিসেম্বর ২০২৬) — কোর্স চলার আগে/চলাকালে পাওয়া কিস্তি দায়ে থাকে; ব্যাচ শেষ হলে আয়ে
+     *   ([[\App\Core\Engines\Enrolment\EnrolmentEngine::close()]]; IFRS 15 — সেবা দেওয়ার সঙ্গে আয়)।
+     */
+    public const COURSE_FEES_ADVANCE = '2161';
+
+    /** ⭐ প্রশিক্ষণ ও কোর্স ফি — একাডেমির আয় (ব্যাচ শেষে, বা শেষের পরে পাওয়া কিস্তি সরাসরি) */
+    public const COURSE_FEES = '4380';
+
     public const OTHER_INCOME = '4300';
 
     public const RENT_INCOME = '4320';
@@ -1386,6 +1395,7 @@ final class StandardChart implements ProvisionsCompany
             ['2157', 'Service Packages Paid in Advance', 'আগে কেনা সার্ভিস প্যাকেজের দায়', $L, '2100', false, []],
             ['2158', 'Tips Payable to Staff', 'কর্মীর প্রাপ্য টিপ', $L, '2100', false, []],
             ['2159', 'Freelancer Fees Payable', 'ফ্রিল্যান্সারের প্রাপ্য', $L, '2100', false, []],
+            ['2161', 'Course Fees Received in Advance', 'আগাম পাওয়া কোর্স ফি', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
             ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে
@@ -1585,6 +1595,7 @@ final class StandardChart implements ProvisionsCompany
             // ⭐ ক্রেতার কাছ থেকে আদায় করা গাড়িভাড়া — বিক্রয়ের পাশে, আলাদা ([[FREIGHT_INCOME]])
             ['4360', 'Freight Income', 'পরিবহন ভাড়া আদায়', $I, '4000', false, []],
             ['4370', 'Insurance Claim Recovery', 'বীমা দাবি আদায়', $I, '4000', false, []],
+            ['4380', 'Training & Course Fees', 'প্রশিক্ষণ ও কোর্স ফি', $I, '4000', false, []],
 
             // ── খরচ ───────────────────────────────────────────────────
             ['5000', 'Expenses', 'খরচ', $X, null, true, []],

@@ -17,6 +17,7 @@ return [
     'franchise' => 'Franchise',
     'customers' => 'Guests',
     'rota' => 'Rota',
+    'academy' => 'Academy',
     'commission' => 'Commission & tips',
     'commission_plans' => 'Commission plans',
 ];
