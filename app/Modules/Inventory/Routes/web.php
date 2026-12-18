@@ -45,6 +45,8 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
     Route::prefix('labels')->name('label.')->group(function () {
         Route::get('/', [LabelController::class, 'index'])->name('index');
         Route::get('/print', [LabelController::class, 'print'])->name('print');
+        // ⓘ স্টকের ট্যাবে শত শত পণ্যের সংখ্যা — GET-এর ঠিকানায় ধরে না
+        Route::post('/print', [LabelController::class, 'print'])->name('print.post');
     });
 
     Route::prefix('products')->name('product.')->group(function () {

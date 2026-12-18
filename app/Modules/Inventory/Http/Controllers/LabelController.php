@@ -70,15 +70,28 @@ class LabelController extends Controller implements HasMiddleware
      * কারণটা `EveryListScreenPaginatesTest`-এর ছাড়ের তালিকাতেও আছে।
      */
     /** ⓘ এক ছাপায় সর্বোচ্চ পণ্য আর সর্বোচ্চ লেবেল — একটা রোল বা এক বান্ডিল A4-এর মাপ (মজুদ ছ৫) */
-    private const MAX_PRODUCTS = 500;
+    private const MAX_PRODUCTS = 3000;
 
-    private const MAX_LABELS = 2000;
+    private const MAX_LABELS = 5000;
 
     public function index(Request $request): View
     {
+        /*
+         * ⭐ দুই ট্যাব — "স্টকে আছে" (ডিফল্ট) আর "সব পণ্য" (মালিক, ১৮ ডিসেম্বর ২০২৬, MRG): স্টকের ট্যাবে প্রতিটা পণ্যে
+         *   যতটা মজুদ ততটা স্টিকার আগে থেকে বসানো, সব টিক দেওয়া; সংখ্যা বাড়ানো-কমানো যায়।
+         */
+        $tab = $request->query('tab') === 'all' ? 'all' : 'stock';
+        $onHand = $this->onHand();
+        $products = Product::query()->soldInViewedBranch()->active()->with('unit')->orderBy('name_en')->get();
+        if ($tab === 'stock') {
+            $products = $products->filter(fn (Product $p) => ($onHand[$p->id] ?? 0) > 0)->values();
+        }
+
         return view('inventory::label.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'products' => Product::query()->soldInViewedBranch()->active()->with('unit')->orderBy('name_en')->get(),
+            'products' => $products,
+            'tab' => $tab,
+            'onHand' => $onHand,
             'defaultPaper' => $this->defaultPaper(),
             // ⭐ সব স্টিকার মাপ, A4 শীট, তারপর সব রোল — ছোট থেকে বড় (মালিক, ১৩ ডিসেম্বর ২০২৬)
             'papers' => collect([...PaperSize::labelSizes(), PaperSize::A4, ...PaperSize::receiptRolls()])
@@ -91,6 +104,18 @@ class LabelController extends Controller implements HasMiddleware
      * ⭐ দোকানের বাছা লেবেলের কাগজ — রিটেইল সেটিং (POS › সেটিং › বারকোড লেবেল; মালিক, ১২ ডিসেম্বর ২০২৬)।
      * ⓘ POS মডিউল বন্ধ বা ঘর না থাকলে আগের মতো A4 — `get()`-এর দ্বিতীয় মানে অচেনা চাবি থামে না।
      */
+    /** @return array<int, int> পণ্য → এই শাখার গুদামে হাতে থাকা গোটা পিস */
+    private function onHand(): array
+    {
+        $ids = \App\Modules\Inventory\Models\Warehouse::idsInViewedBranch();
+
+        return \Illuminate\Support\Facades\DB::table('inv_stock_movements')
+            ->where('company_id', \App\Core\Support\CompanyContext::id())
+            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids))
+            ->groupBy('product_id')->selectRaw('product_id, SUM(floor_change) AS q')->pluck('q', 'product_id')
+            ->map(fn ($q) => max(0, (int) floor((float) $q)))->all();
+    }
+
     private function defaultPaper(): string
     {
         $paper = (string) $this->settings->get('pos.label.paper', PaperSize::A4);
@@ -123,13 +148,18 @@ class LabelController extends Controller implements HasMiddleware
              * একটা ভুল সংখ্যায় গোটা রোল ছাপা হয়ে যেত।
              */
             'copies' => ['nullable', 'integer', 'min:1', 'max:200'],
+            // ⓘ পণ্য ধরে কয়টা — স্টকের ট্যাব থেকে ([[index()]])
+            'qty' => ['nullable', 'array'],
+            'qty.*' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'price' => ['nullable', 'boolean'],
             'paper' => ['nullable', 'string'],
         ]);
 
         $copies = (int) ($data['copies'] ?? 1);
 
-        if (count($data['products']) * $copies > self::MAX_LABELS) {
+        $perProduct = array_map('intval', $data['qty'] ?? []);
+        $total = array_sum(array_map(fn ($id) => $perProduct[$id] ?? $copies, $data['products']));
+        if ($total > self::MAX_LABELS) {
             throw ValidationException::withMessages([
                 'copies' => __('inventory::validation.too_many_labels', ['max' => self::MAX_LABELS]),
             ]);
@@ -140,7 +170,7 @@ class LabelController extends Controller implements HasMiddleware
             ? $data['paper']
             : $this->defaultPaper();
 
-        $labels = $this->labelsFor($data['products'], $copies, $withPrice);
+        $labels = $this->labelsFor($data['products'], $copies, $withPrice, $perProduct);
 
         abort_if($labels->isEmpty(), 404);
 
@@ -167,7 +197,7 @@ class LabelController extends Controller implements HasMiddleware
      * @param  list<int>  $ids
      * @return Collection<int, array{name: string, payload: string, price: ?string}>
      */
-    private function labelsFor(array $ids, int $copies, bool $withPrice): Collection
+    private function labelsFor(array $ids, int $copies, bool $withPrice, array $perProduct = []): Collection
     {
         $products = Product::query()->whereIn('id', $ids)->orderBy('name_en')->get();
 
@@ -180,7 +210,7 @@ class LabelController extends Controller implements HasMiddleware
                 continue;
             }
 
-            for ($copy = 0; $copy < $copies; $copy++) {
+            for ($copy = 0, $n = $perProduct[$product->id] ?? $copies; $copy < $n; $copy++) {
                 $labels->push([
                     'name' => $product->name(),
                     'payload' => $payload,

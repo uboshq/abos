@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 /** Label printing screen. Keys must match bn — rule 9. */
 return [
+    'tab_stock' => 'In stock',
+    'tab_all' => 'All products',
+    'in_stock' => 'Stock',
+    'stock_hint' => 'One sticker per piece in stock is filled in — change the number to print more or fewer.',
     'title' => 'Print labels',
     'subtitle' => 'Stickers for the goods — name, barcode, and price if you want it',
     'which_products' => 'Which products',
