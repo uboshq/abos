@@ -1372,4 +1372,5 @@ return [
     // ⭐ ফাঁক ২৪৩
     'equipment_jobs' => 'কাজ :nটা · শেষ কাজ :last',
     'equipment_open_job' => 'এই যন্ত্রের কাজ খুলুন',
+    'kpi_travel_allowance' => 'যাতায়াত ভাতা (৳)', // ⭐ ফাঁক ২৪৫
 ];

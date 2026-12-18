@@ -451,10 +451,14 @@ final class ServiceKpis
      * ⭐ ফাঁক ২৪১ — মাঠের যাওয়া-আসা, টেকনিশিয়ান ধরে ([[FieldVisit]]-এর ফাঁক ২৩১-এর লেখা): সময়ে শেষ হওয়া ভিজিট, কয়টায় লেখা আছে,
      *   মোট মিনিট, মোট কিমি (bcmath), ভিজিটপ্রতি গড় মিনিট। দেখার শাখার ভিজিট; সবচেয়ে বেশি কিমি আগে।
      *
-     * @return array{visits: int, logged: int, minutes: int, km: string, techs: \Illuminate\Support\Collection<int, array{technician: string, visits: int, minutes: int, km: string, avg_minutes: ?int}>}
+     *   ⭐ ফাঁক ২৪৫ — যাতায়াত ভাতা: কিমিপ্রতি টাকা (সেটিং `service.field.km_rate`, ০ = বন্ধ) × কিমি, bcmath-এ, টেকনিশিয়ান ধরে আর মোট।
+     *
+     * @return array{visits: int, logged: int, minutes: int, km: string, rate: string, allowance: string, techs: \Illuminate\Support\Collection<int, array{technician: string, visits: int, minutes: int, km: string, avg_minutes: ?int, allowance: string}>}
      */
     public function fieldTravel(Carbon $from, Carbon $to): array
     {
+        $rate = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.km_rate', '0');
+        $rate = is_numeric($rate) && bccomp($rate, '0', 4) > 0 ? bcadd($rate, '0', 4) : '0';
         $visits = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
             ->where('state', \App\Modules\Service\Models\FieldVisit::DONE)->whereBetween('finished_at', [$from, $to])->with('technician')
             ->get(['id', 'technician_id', 'travel_minutes', 'travel_km']);
@@ -466,8 +470,11 @@ final class ServiceKpis
             'logged' => $logged->count(),
             'minutes' => (int) $logged->sum('travel_minutes'),
             'km' => $km($logged),
+            'rate' => $rate,
+            'allowance' => bcmul($km($logged), $rate, 2),
             'techs' => $logged->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
-                'minutes' => (int) $g->sum('travel_minutes'), 'km' => $km($g), 'avg_minutes' => (int) round($g->sum('travel_minutes') / max(1, $g->count()))])
+                'minutes' => (int) $g->sum('travel_minutes'), 'km' => $km($g), 'avg_minutes' => (int) round($g->sum('travel_minutes') / max(1, $g->count())),
+                'allowance' => bcmul($km($g), $rate, 2)])
                 ->sort(fn (array $a, array $b) => bccomp($b['km'], $a['km'], 1))->values(),
         ];
     }

@@ -1354,4 +1354,5 @@ return [
     // gap 243
     'equipment_jobs' => ':n jobs · last job :last',
     'equipment_open_job' => 'Open a job for this equipment',
+    'kpi_travel_allowance' => 'Travel allowance (৳)',
 ];

@@ -147,15 +147,15 @@
     <section data-boxed data-kpi-travel class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_travel', ['logged' => $travel['logged'], 'visits' => $travel['visits']]) }}</h2>
         <table class="w-full text-sm">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.travel_minutes') }}</th><th class="text-end">{{ __('service::field.travel_km') }}</th><th class="text-end">{{ __('service::field.kpi_travel_avg') }}</th></tr></thead>
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.travel_minutes') }}</th><th class="text-end">{{ __('service::field.travel_km') }}</th><th class="text-end">{{ __('service::field.kpi_travel_avg') }}</th>@if (bccomp($travel['rate'], '0', 4) > 0)<th class="text-end">{{ __('service::field.kpi_travel_allowance') }}</th>@endif</tr></thead>
             <tbody>
                 @forelse ($travel['techs'] as $t)
-                    <tr class="border-t border-(--color-border)" data-travel-tech><td>{{ $t['technician'] }}</td><td class="text-end tabular-nums">{{ $t['visits'] }}</td><td class="text-end tabular-nums">{{ $t['minutes'] }}</td><td class="text-end tabular-nums">{{ $t['km'] }}</td><td class="text-end tabular-nums">{{ $t['avg_minutes'] }}</td></tr>
+                    <tr class="border-t border-(--color-border)" data-travel-tech><td>{{ $t['technician'] }}</td><td class="text-end tabular-nums">{{ $t['visits'] }}</td><td class="text-end tabular-nums">{{ $t['minutes'] }}</td><td class="text-end tabular-nums">{{ $t['km'] }}</td><td class="text-end tabular-nums">{{ $t['avg_minutes'] }}</td>@if (bccomp($travel['rate'], '0', 4) > 0)<td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($t['allowance']) }}</td>@endif</tr>
                 @empty
                     <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                 @endforelse
             </tbody>
-            <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_travel_total') }}</td><td class="text-end tabular-nums">{{ $travel['logged'] }}</td><td class="text-end tabular-nums">{{ $travel['minutes'] }}</td><td class="text-end tabular-nums" data-travel-km>{{ $travel['km'] }}</td><td></td></tr></tfoot>
+            <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_travel_total') }}</td><td class="text-end tabular-nums">{{ $travel['logged'] }}</td><td class="text-end tabular-nums">{{ $travel['minutes'] }}</td><td class="text-end tabular-nums" data-travel-km>{{ $travel['km'] }}</td><td></td>@if (bccomp($travel['rate'], '0', 4) > 0)<td class="text-end tabular-nums" data-travel-allowance>{{ \App\Core\Support\Money::format($travel['allowance']) }}</td>@endif</tr></tfoot>
         </table>
     </section>
 
