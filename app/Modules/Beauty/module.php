@@ -16,8 +16,10 @@ $menu = [
     'transactions' => [
         ['label' => 'beauty::menu.new_booking', 'icon' => 'plus', 'route' => 'beauty.booking.create', 'permission' => 'beauty.appointment.create', 'cta' => true],
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
+        ['label' => 'beauty::menu.today', 'icon' => 'clock', 'route' => 'beauty.today', 'permission' => 'beauty.appointment.update'],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
+        ['label' => 'beauty::menu.my_day', 'icon' => 'person', 'route' => 'beauty.my_day', 'permission' => 'beauty.commission.view_own'],
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
@@ -109,12 +111,13 @@ return [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
-        \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
-        \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
-        \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
         // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
         \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
         \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
+        \App\Core\Engines\Booking\Contracts\StartCheck::class => \App\Modules\Beauty\Booking\BeautyStartCheck::class,
+        \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
+        \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
+        \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
     ],
 
     /*

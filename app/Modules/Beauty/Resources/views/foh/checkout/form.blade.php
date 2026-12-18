@@ -2,10 +2,22 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::foh.checkout.title') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.$ticket->token()" :subtitle="__('beauty::foh.checkout.hint')" />
+    <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.($ticket ? $ticket->token() : __('beauty::foh.today.booking'))" :subtitle="__('beauty::foh.checkout.hint')" />
 
-    <form method="POST" action="{{ route('beauty.checkout.store', $ticket->id) }}" data-beauty-checkout class="space-y-4">
+    <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->id) : route('beauty.checkout.booking.store', $booking->id) }}" data-beauty-checkout class="space-y-4">
         @csrf
+        @if ($booking)
+            {{-- ⓘ বুকিংয়ের লাইন নিজে বসে — বদলানো যায় না; দাম বুকিংয়ের ([[BeautyCheckout::billBooking()]]) --}}
+            <section data-boxed data-checkout-booking-lines class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
+                <ul class="divide-y divide-(--color-border) text-sm">
+                    @foreach ($bookingLines as $l)
+                        <li class="flex justify-between gap-2 py-2"><span>{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></li>
+                    @endforeach
+                </ul>
+                @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            </section>
+        @else
         <section data-boxed data-checkout-services class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
             <div class="space-y-2">
@@ -21,6 +33,7 @@
             </div>
             @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
         </section>
+        @endif
 
         <section data-boxed data-checkout-products class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.products') }}</h2>
