@@ -38,7 +38,7 @@
     .name { font-weight: bold; line-height: 1.1; overflow: hidden; }
     /* ⓘ নম্বরটা নামের সমান বড় — ছোট হলে দোকানে পড়া যায় না (মালিক, ১৮ ডিসেম্বর ২০২৬, ৩৮×২৫ স্টিকার) */
     .code { font-size: {{ max(7, $paper->fontSize + 1.5) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
-    .price { font-weight: bold; font-size: {{ $paper->fontSize + 4 }}pt; line-height: 1.1; }
+    .price { font-weight: bold; font-size: {{ $paper->fontSize + 7 }}pt; line-height: 1; }
     .bars { line-height: 0; }
 </style>
 
