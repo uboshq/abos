@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Beauty;
+
+use App\Core\Engines\Booking\BookingEngine;
+use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Booking\BookingRequest;
+use App\Core\Engines\Booking\SlotTaken;
+use App\Core\Engines\Pricing\PricingEngine;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Models\Resource;
+use App\Modules\Beauty\Models\ResourceType;
+use App\Modules\Beauty\Models\Service;
+use App\Modules\Beauty\Models\Skill;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * ⭐ বুকিং ইঞ্জিন (Core) — দ্বৈত বুকিংয়ের দেয়াল, দক্ষতা আর রুমের দেয়াল, রং বসার সময়, একই চাবি দুবার, বাতিলে ঘর ছাড়া,
+ * আর দাম ইঞ্জিনের "সবচেয়ে নির্দিষ্টটা জেতে" (নকশার অংশ ৩; মালিক, ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু")।
+ */
+class TwoReceptionistsGaveTheSameChairTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $companyId;
+
+    private int $branchId;
+
+    private CarbonImmutable $day;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $this->companyId = (int) $company->id;
+        $this->branchId = (int) $company->defaultBranch()->id;
+        CompanyContext::set($this->companyId, $this->branchId);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+
+        // ⓘ শাখা রোজ সকাল ১০টা থেকে রাত ৮টা (ঢাকা = UTC+৬ → ০৪:০০–১৪:০০ UTC)
+        $opens = array_fill_keys(['0', '1', '2', '3', '4', '5', '6'], [['10:00', '20:00']]);
+        DB::table('bw_branch_profiles')->insert([
+            'company_id' => $this->companyId, 'branch_id' => $this->branchId, 'timezone' => 'Asia/Dhaka', 'currency' => 'BDT',
+            'opens' => json_encode($opens), 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->day = CarbonImmutable::parse('2028-03-06', 'UTC');
+    }
+
+    private function pro(string $name, array $skills = [], string $from = '10:00', string $to = '20:00', array $breaks = []): Professional
+    {
+        $pro = Professional::query()->create(['display_name' => $name, 'home_branch_id' => $this->branchId]);
+        foreach ($skills as $skillId => $level) {
+            DB::table('bw_professional_skills')->insert(['company_id' => $this->companyId, 'professional_id' => $pro->id, 'skill_id' => $skillId,
+                'level' => $level, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        DB::table('bw_shifts')->insert(['company_id' => $this->companyId, 'professional_id' => $pro->id, 'branch_id' => $this->branchId,
+            'date' => '2028-03-06', 'start' => $from, 'end' => $to, 'breaks' => json_encode($breaks),
+            'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+
+        return $pro;
+    }
+
+    private function service(string $code, int $minutes, ?array $processing = null, string $price = '1000'): Service
+    {
+        return Service::query()->create(['code' => $code, 'name_en' => $code, 'duration_min' => $minutes,
+            'processing' => $processing === null ? null : json_encode($processing), 'price' => $price]);
+    }
+
+    private function request(array $lines, string $atUtc, bool $parallel = false, string $channel = 'desk'): BookingRequest
+    {
+        return new BookingRequest($this->companyId, $this->branchId, null, $channel, CarbonImmutable::parse($atUtc, 'UTC'), $lines, $parallel);
+    }
+
+    private function engine(): BookingEngine
+    {
+        return app(BookingEngine::class);
+    }
+
+    public function test_the_last_free_minute_goes_to_one_receptionist_and_the_other_hears_slot_taken(): void
+    {
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'desk-a');
+
+        $this->expectException(SlotTaken::class);
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:15:00'), 'desk-b');
+    }
+
+    public function test_the_database_itself_refuses_a_second_row_for_the_same_five_minutes(): void
+    {
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'desk-a');
+
+        // ⛔ দেয়ালের দ্বিতীয় স্তর — ইঞ্জিনকে পাশ কাটিয়ে সরাসরি লিখলেও unique সূচি ফেরায়
+        $this->expectException(QueryException::class);
+        DB::table('bw_slot_holds')->insert(['company_id' => $this->companyId, 'branch_id' => $this->branchId, 'holder' => 'pro', 'holder_id' => $pro->id,
+            'slot_minute' => '2028-03-06 05:05:00', 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_the_same_key_twice_gives_the_same_booking_not_two(): void
+    {
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        $req = $this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00', channel: 'web');
+
+        $first = $this->engine()->book($req, 'tap-twice');
+        $second = $this->engine()->book($req, 'tap-twice');
+
+        $this->assertSame($first, $second);
+        $this->assertSame(1, DB::table('bw_appointments')->count());
+    }
+
+    public function test_while_the_colour_sets_the_stylist_takes_another_client_but_the_chair_stays_held(): void
+    {
+        $pro = $this->pro('Rumana');
+        $chairs = ResourceType::query()->create(['name' => 'Chair', 'kind' => 'chair']);
+        $chair = Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $chairs->id, 'name' => 'Chair 1']);
+        // ⓘ ৩০ কাজ + ৪০ রং বসা + ২০ কাজ, একটা চেয়ার লাগে
+        $colour = $this->service('COLOUR', 90, [['kind' => 'work', 'min' => 30], ['kind' => 'wait', 'min' => 40], ['kind' => 'work', 'min' => 20]]);
+        DB::table('bw_service_needs')->insert(['company_id' => $this->companyId, 'service_id' => $colour->id, 'resource_type_id' => $chairs->id,
+            'qty' => 1, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        $wash = $this->service('BLOWDRY', 30);
+
+        $this->engine()->book($this->request([['service_id' => $colour->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'colour');
+
+        // রং বসার ৪০ মিনিটে (০৫:৩০–০৬:১০) একই স্টাইলিস্ট আরেকজনের ৩০ মিনিটের কাজ নিতে পারেন (এটায় চেয়ার লাগে না)
+        $id = $this->engine()->book($this->request([['service_id' => $wash->id, 'professional_id' => $pro->id]], '2028-03-06 05:35:00'), 'blowdry');
+        $this->assertGreaterThan(0, $id);
+
+        // কিন্তু রঙের চেয়ার পুরো ৯০ মিনিট ধরা — আরেকটা রং ০৫:৪০-এ বসে না
+        $other = $this->pro('Liza');
+        $this->assertNull($this->engine()->place($this->branchId, [['service_id' => $colour->id, 'professional_id' => $other->id]], CarbonImmutable::parse('2028-03-06 05:40:00', 'UTC')));
+        $this->assertSame($chair->id, (int) DB::table('bw_slot_holds')->where('holder', 'resource')->value('holder_id'));
+    }
+
+    public function test_only_someone_with_the_skill_is_offered_and_a_break_is_never_booked(): void
+    {
+        $laser = Skill::query()->create(['name' => 'Laser']);
+        $junior = $this->pro('Junior');
+        $doctor = $this->pro('Dr Sabrina', [$laser->id => 3], breaks: [['13:00', '14:00']]);
+        $service = $this->service('LASER', 30);
+        DB::table('bw_service_skills')->insert(['company_id' => $this->companyId, 'service_id' => $service->id, 'skill_id' => $laser->id,
+            'min_level' => 2, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $placed = $this->engine()->place($this->branchId, [['service_id' => $service->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'));
+        $this->assertSame($doctor->id, $placed[0]->professionalId);
+        $this->assertNotSame($junior->id, $placed[0]->professionalId);
+
+        // ঢাকার দুপুর ১টা = ০৭:০০ UTC — বিরতি, তাই বসে না
+        $this->assertNull($this->engine()->place($this->branchId, [['service_id' => $service->id]], CarbonImmutable::parse('2028-03-06 07:00:00', 'UTC')));
+    }
+
+    public function test_manicure_and_pedicure_together_need_two_people_at_the_same_time(): void
+    {
+        $this->pro('Tania');
+        $mani = $this->service('MANI', 45);
+        $pedi = $this->service('PEDI', 45);
+
+        $placed = $this->engine()->place($this->branchId, [['service_id' => $mani->id], ['service_id' => $pedi->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'), parallel: true);
+        $this->assertNull($placed, 'একজন কর্মী একসাথে দুটো করতে পারেন না');
+
+        $this->pro('Liza');
+        $placed = $this->engine()->place($this->branchId, [['service_id' => $mani->id], ['service_id' => $pedi->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'), parallel: true);
+        $this->assertNotNull($placed);
+        $this->assertNotSame($placed[0]->professionalId, $placed[1]->professionalId);
+        $this->assertEquals($placed[0]->startsAt, $placed[1]->startsAt);
+    }
+
+    public function test_a_cancellation_frees_the_time_and_needs_a_reason(): void
+    {
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        $id = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'a');
+
+        try {
+            app(BookingFlow::class)->move($id, BookingFlow::CANCELLED);
+            $this->fail('কারণ ছাড়া বাতিল হলো');
+        } catch (\Illuminate\Validation\ValidationException) {
+        }
+
+        app(BookingFlow::class)->move($id, BookingFlow::CANCELLED, null, 'customer called');
+        $this->assertSame(0, DB::table('bw_slot_holds')->count());
+        $this->assertSame('cancelled', DB::table('bw_appointments')->where('id', $id)->value('state'));
+
+        $again = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'b');
+        $this->assertNotSame($id, $again);
+    }
+
+    public function test_the_free_times_stay_inside_opening_hours_and_skip_taken_ones(): void
+    {
+        $pro = $this->pro('Rumana', from: '10:00', to: '12:00');
+        $cut = $this->service('CUT', 60);
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 04:00:00'), 'a');
+
+        $starts = array_map(fn ($s) => $s['starts_at']->format('H:i'), $this->engine()->freeStarts($this->branchId, [['service_id' => $cut->id]], $this->day, step: 30));
+        $this->assertSame(['05:00'], $starts, 'শিফট ১০–১২টা, ১০–১১টা ধরা — বাকি থাকে শুধু ১১টা (০৫:০০ UTC)');
+    }
+
+    public function test_the_most_specific_price_wins(): void
+    {
+        $cut = $this->service('CUT', 30, price: '600');
+        $brand = DB::table('bw_brands')->insertGetId(['company_id' => $this->companyId, 'name_en' => 'Glow', 'booking_slug' => 'glow-test',
+            'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([[null, null, 'master', '1400'], [$brand, null, null, '700'], [$brand, $this->branchId, null, '800']] as [$b, $br, $tier, $p]) {
+            DB::table('bw_service_prices')->insert(['company_id' => $this->companyId, 'service_id' => $cut->id, 'brand_id' => $b, 'branch_id' => $br,
+                'tier' => $tier, 'price' => $p, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $pricing = app(PricingEngine::class);
+
+        $this->assertSame('600', rtrim(rtrim($pricing->servicePrice($cut->id), '0'), '.'));
+        $this->assertSame('700', rtrim(rtrim($pricing->servicePrice($cut->id, brandId: $brand), '0'), '.'));
+        $this->assertSame('800', rtrim(rtrim($pricing->servicePrice($cut->id, brandId: $brand, branchId: $this->branchId), '0'), '.'));
+        $this->assertSame('1400', rtrim(rtrim($pricing->servicePrice($cut->id, tier: 'master'), '0'), '.'));
+    }
+}
