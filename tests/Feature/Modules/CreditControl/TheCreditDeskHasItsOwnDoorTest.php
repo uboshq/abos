@@ -32,7 +32,8 @@ final class TheCreditDeskHasItsOwnDoorTest extends TestCase
         $this->assertNotNull($module, 'বাকি নিয়ন্ত্রণ মডিউল নিবন্ধিত নয়।');
         $this->assertSame('business', $module->nav['section']);
         $this->assertGreaterThan(app(ModuleRegistry::class)->get('customer')->nav['order'], $module->nav['order']);
-        $this->assertLessThan(app(ModuleRegistry::class)->get('sales')->nav['order'], $module->nav['order']);
+        // ⓘ মালিক ১৬ ডিসেম্বর: মডিউলের আন্তর্জাতিক ক্রম (b570c646f) — বাকি নিয়ন্ত্রণ বিক্রয়ের নিচে বসে ('under' => 'sales')
+        $this->assertSame('sales', $module->nav['under'] ?? null);
     }
 
     public function test_the_owner_opens_the_dashboard(): void

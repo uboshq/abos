@@ -29,6 +29,8 @@ final class TheCustomerSeesWhatWeChooseToTellTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        // ⓘ পাতার নিচে "Developed by" লেখায় মালিকের নাম থাকে — কর্মীর নাম ফাঁস ধরতে আলাদা একটা নাম
+        $owner->forceFill(['name' => 'Staff Kormi Uddin'])->save();
         $this->actingAs($owner);
         $settings = app(SettingsService::class);
         $settings->set('service.enabled', true);

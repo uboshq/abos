@@ -47,7 +47,7 @@ final class ABuyBackWaitsForTheManagersPhoneTest extends TestCase
     use PutsMoneyInTheTill;
     use RefreshDatabase;
 
-    private const OLD1 = '350000111144443';
+    private const OLD1 = '350000111144446';
 
     private Product $phone;
 
@@ -192,9 +192,9 @@ final class ABuyBackWaitsForTheManagersPhoneTest extends TestCase
     public function test_the_pin_way_still_works_beside_the_flow(): void
     {
         $this->aFlow();
-        app(\App\Modules\Sales\Services\CounterPins::class)->set($this->manager, '4321');
+        app(\App\Modules\Sales\Services\CounterPins::class)->set($this->manager, '4718');
 
-        $this->post($this->url(), $this->buy(['ask_phone' => '0', 'approver_id' => $this->manager->id, 'approver_pin' => '4321']))
+        $this->post($this->url(), $this->buy(['ask_phone' => '0', 'approver_id' => $this->manager->id, 'approver_pin' => '4718']))
             ->assertSessionHasNoErrors();
 
         $trade = TradeIn::query()->sole();

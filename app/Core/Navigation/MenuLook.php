@@ -210,7 +210,9 @@ final class MenuLook
             [$kind, $icon] = $entry;
 
             // ⭐ "সরাসরি" — দলের মাথা ছাড়া একা সারি, নিজের চিহ্নসহ (মালিক, ১৬ ডিসেম্বর ২০২৬: ড্যাশবোর্ড, ব্যক্তি গ্রাহক, সরবরাহকারীর ধরন)
-            if ($kind === 'direct') {
+            // ⛔ কেবল যে মডিউলের ক্রমে 'direct' নামে দল নেই — বিক্রয়ে 'direct' মানে "সরাসরি বিক্রয়" দল (২৭ নভেম্বরের ক্রম); সেখানে মাথা-ছাড়া
+            //   ধরলে দলটা ক্রম হারিয়ে বারের শেষে যেত (Mac fa20: সরাসরি বিক্রয়ের ভাঁজ ফেরতের পরে)
+            if ($kind === 'direct' && ! in_array('direct', self::data()['order'][$module] ?? [], true)) {
                 $out[] = ['kind' => null, 'name' => null, 'colour' => null, 'icon' => $icon, 'kind_icon' => null, 'starts' => false];
                 $previousKind = null;
 

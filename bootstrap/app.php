@@ -346,6 +346,8 @@ return Application::configure(basePath: dirname(__DIR__))
             RefuseInactiveAccounts::class,
             // ⛔ মেয়াদ শেষে ফোনও বন্ধ, কেবল ঢোকা-বেরোনো খোলা — ওয়েবের একই তালা (Api/Sync নিরীক্ষা, ১৪ অক্টোবর ২০২৬)
             RefuseWorkWithoutALicence::class,
+            // ⛔ অতিথির দরজায় (`picks_its_company`) ওয়েবের একই পাহারা — স্থগিত বা বন্ধ কোম্পানি ৪০৪ (১৯ ডিসেম্বর ২০২৬)
+            \App\Http\Middleware\GuardsGuestApiRoutes::class,
             // ⭐ ফোন থেকে লেখাও বাকি ফোনগুলোকে ডাকে ([[SyncNudge]])
             NudgePhonesAfterWrite::class,
             // ⛔ বন্ধ করা বিল্ডের লেখা ৪২৬ — ফোন তখন আপডেটের দেয়াল তোলে (পূর্ণ নিরীক্ষা §৯ ⚠️৯, ১৮ অক্টোবর ২০২৬)

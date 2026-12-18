@@ -47,14 +47,14 @@ class ASentBackBillKeepsItsCartTest extends TestCase
         app(SettingsService::class)->set('sales.walkin_customer_id', 0);
         $product = Product::query()->where('track_serial', false)->firstOrFail();
 
-        $this->from($counter)->post(route('sales.pos.checkout', ['counter' => 1]), [
+        // ⓘ ফেরত পাঠানোর পরের পাতা একই অনুরোধ-ধারায় (followingRedirects) — আলাদা get()-এ পরীক্ষার সেশন ফ্ল্যাশ হারায়
+        //   (Mac fa21-এ ধরা, ১৮ ডিসেম্বর: আসল ব্রাউজারে ফেরার পথ এটাই)
+        $page = (string) $this->followingRedirects()->from($counter)->post(route('sales.pos.checkout', ['counter' => 1]), [
             'idempotency_key' => self::KEY,
             'customer_id' => '',
             'lines' => [['product_id' => $product->id, 'qty' => '1', 'rate' => '100']],
             'paid' => '100',
-        ])->assertRedirect($counter)->assertSessionHasErrors();
-
-        $page = (string) $this->get($counter)->assertOk()->assertViewIs('sales::pos.counter')->getContent();
+        ])->assertOk()->assertViewIs('sales::pos.counter')->getContent();
 
         $this->assertStringContainsString(self::KEY, $page);
         $this->assertStringContainsString('data-pos-cart-back', $page);

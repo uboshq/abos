@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { pos } from './pos.js'
 
 // ⭐ বিলের হিসাবের বাক্স — মোট = সারি − পয়েন্ট − বান্ডল + খরচ + রাউন্ডিং − বদল − গিফট; রাউন্ডিং পয়সায়
 
 const counter = (rounding = true, features = {}) => {
     document.body.innerHTML = '<form id="pos-billform"></form><select name="customer_id"><option value="5">A</option><option value="6">B</option></select>'
-    const c = pos([], 0, [], true, [], rounding, { features, urls: {}, texts: {} })
+    const c = pos([], 0, [], true, [], rounding, { features, urls: { giftCard: '/pos/gift-card', csrf: 't0k' }, texts: {} })
     c.$nextTick = (fn) => fn()
     c.offerWorth = () => 0
     c.couponWorth = () => 0
@@ -128,5 +129,64 @@ describe('bill box', () => {
         expect(c.billDue).toBe(1000)
         expect(c.billLeft).toBe(600)
         expect(c.totalOwed).toBe(900)
+    })
+    it('vat outside the price joins the total, per line in paisa, and the rounding sits on that total', () => {
+        const c = counter(true)
+        c.lines = [{ ...line(1, 1, '99.99'), vat: 15 }]
+        expect(c.vatTaka).toBe(15)
+        expect(c.roundingValue).toBe(0.01)
+        expect(c.total).toBe(115)
+    })
+
+    it('vat is worked on the line after its share of points and bundle', () => {
+        const c = counter(false)
+        c.lines = [{ ...line(1, 1, '1000'), vat: 10 }, line(2, 1, '1000')]
+        c.bundleChoices = [{ id: 9, worth: '200' }]
+        c.bundlesChosen = [9]
+        // line 1 carries half the bundle: (1000 − 100) × 10% = 90
+        expect(c.vatTaka).toBe(90)
+        expect(c.total).toBe(1890)
+    })
+
+    it('trade and gift pay the bill but do not move the rounding', () => {
+        const c = counter(true)
+        c.lines = [line(1, 1, '100.30')]
+        expect(c.roundingValue).toBe(-0.3)
+        c.giftInfo = { ok: true, balance: '50.40' }
+        c.giftAmount = '50.40'
+        expect(c.roundingValue).toBe(-0.3)
+        expect(c.total).toBe(49.6)
+    })
+
+    it('the gift lookup posts the code and pin in the body, never in the address', async () => {
+        const c = counter(false)
+        const calls = []
+        globalThis.fetch = async (url, opts) => { calls.push([url, opts]); return { json: async () => ({ ok: true, balance: '10' }) } }
+        c.giftCode = '1111-2222-3333-4444'
+        c.giftPin = '123456'
+        c.lines = [line(1, 1, '500')]
+        await c.checkGift()
+        expect(calls).toHaveLength(1)
+        expect(calls[0][0]).not.toContain('123456')
+        expect(calls[0][1].method).toBe('POST')
+        expect(JSON.parse(calls[0][1].body)).toEqual({ code: '1111-2222-3333-4444', pin: '123456' })
+        expect(calls[0][1].headers['X-CSRF-TOKEN']).toBe('t0k')
+        expect(c.giftAmount).toBe('10.00')
+    })
+    it('the bill box shows a VAT row only when there is VAT outside the price, figures only, nothing to press', () => {
+        const blade = readFileSync('app/Modules/Sales/Resources/views/pos/partials/pay-panel.blade.php', 'utf8')
+        const row = blade.split('\n').find((l) => l.includes('data-pos-bs-vat'))
+        expect(row).toBeTruthy()
+        expect(row).toContain('<div class="pos-bs-row is-vat"')
+        expect(row).toContain('x-show="vatTaka > 0"')
+        expect(row).toContain('x-text="bsSigned(vatTaka)"')
+        expect(row).not.toMatch(/@click|<button|is-tap/)
+
+        const c = counter(false)
+        c.lines = [line(1, 1, '500')]
+        expect(c.vatTaka > 0).toBe(false)
+        c.lines = [{ ...line(1, 1, '500'), vat: 15 }]
+        expect(c.vatTaka > 0).toBe(true)
+        expect(c.bsSigned(c.vatTaka)).toBe('+৳' + '75.00')
     })
 })

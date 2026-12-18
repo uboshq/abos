@@ -96,23 +96,7 @@ final class RefuseSwitchedOffScreens
          *   ⛔ লাইসেন্সের দেয়াল তবুও এখানেই — সেটা কোম্পানির নয়, পুরো স্থাপনার।
          */
         if (CompanyContext::id() === null && $route->getAction(self::PICKS_ITS_COMPANY) === true) {
-            $module = $this->moduleFor($name, $route->parameters());
-            abort_if($module !== null && ! app(LicensedModules::class)->covers($module), 404, __('core.message.screen_switched_off'));
-
-            /*
-             * ⭐ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানির অতিথি পাতা নেই (৪০৪) — অবস্থা, অনুরোধ, দামের তালিকা, CRM-এর ফর্ম/ল্যান্ডিং/
-             *   ইভেন্ট/জরিপ, দোকান: সব পাতা। ⓘ কোম্পানি চেনা হয় কন্ট্রোলারে, তাই পাহারা বসে [[CompanyContext::set()]]-এ, এই
-             *   অনুরোধের জন্যই; শেষে তোলা হয় (পরের অনুরোধে বা কিউতে লেগে থাকে না)।
-             */
-            CompanyContext::gateGuestCompany(static function (int $companyId): void {
-                abort_unless(self::companyIsOpen($companyId), 404);
-            });
-
-            try {
-                return $next($request);
-            } finally {
-                CompanyContext::gateGuestCompany(null);
-            }
+            return $this->openGuestDoor($request, $next);
         }
 
         /*
@@ -139,6 +123,34 @@ final class RefuseSwitchedOffScreens
         }
 
         return $next($request);
+    }
+
+    /**
+     * ⭐ অতিথির দরজা (`picks_its_company`) — ওয়েব ([[handle()]]) আর api ([[GuardsGuestApiRoutes]]) দুই পথের একটাই পাহারা
+     *   (১৯ ডিসেম্বর ২০২৬, CO-র রিভিউ: api-র অতিথি পথে আগে কোনো পাহারাই বসত না — স্থগিত বা বন্ধ কোম্পানির দোকানের JSON,
+     *   CRM-এর ফর্ম আর চ্যাট খোলা থাকত)। ⛔ লাইসেন্সের দেয়ালও এখানে — সেটা কোম্পানির নয়, পুরো স্থাপনার।
+     */
+    public function openGuestDoor(Request $request, Closure $next): Response
+    {
+        $route = $request->route();
+        $name = $route?->getName();
+        $module = $name === null ? null : $this->moduleFor($name, $route->parameters());
+        abort_if($module !== null && ! app(LicensedModules::class)->covers($module), 404, __('core.message.screen_switched_off'));
+
+        /*
+         * ⭐ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানির অতিথি পাতা নেই (৪০৪) — অবস্থা, অনুরোধ, দামের তালিকা, CRM-এর ফর্ম/ল্যান্ডিং/
+         *   ইভেন্ট/জরিপ, দোকান: সব পাতা। ⓘ কোম্পানি চেনা হয় কন্ট্রোলারে, তাই পাহারা বসে [[CompanyContext::set()]]-এ, এই
+         *   অনুরোধের জন্যই; শেষে তোলা হয় (পরের অনুরোধে বা কিউতে লেগে থাকে না)।
+         */
+        CompanyContext::gateGuestCompany(static function (int $companyId): void {
+            abort_unless(self::companyIsOpen($companyId), 404);
+        });
+
+        try {
+            return $next($request);
+        } finally {
+            CompanyContext::gateGuestCompany(null);
+        }
     }
 
     /**

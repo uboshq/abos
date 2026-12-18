@@ -69,12 +69,18 @@ final class PointsOtp
         app(SmsOutboxService::class)->queue($own, $body, 'points_otp', (int) $customer->id);
 
         if (filled($customer->email)) {
-            try {
-                Mail::raw($body, fn ($m) => $m->to((string) $customer->email)->subject(__('sales::counter.pts_otp_subject')));
-            } catch (\Throwable $e) {
-                // ⓘ ইমেইল না গেলেও SMS-এর কোড চলে — বিক্রি আটকায় না
-                Log::warning('points otp mail failed', ['customer' => $customer->id, 'error' => $e->getMessage()]);
-            }
+            // ⭐ মেইল সারিতে — ধীর মেইল-সার্ভার কাউন্টার আটকায় না (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)
+            $to = (string) $customer->email;
+            $subject = (string) __('sales::counter.pts_otp_subject');
+            $customerId = (int) $customer->id;
+            dispatch(function () use ($to, $subject, $body, $customerId): void {
+                try {
+                    Mail::raw($body, fn ($m) => $m->to($to)->subject($subject));
+                } catch (\Throwable $e) {
+                    // ⓘ ইমেইল না গেলেও SMS-এর কোড চলে — বিক্রি আটকায় না; ⛔ লগে কোড বা লেখা নয়
+                    Log::warning('points otp mail failed', ['customer' => $customerId, 'error' => class_basename($e)]);
+                }
+            });
         }
     }
 

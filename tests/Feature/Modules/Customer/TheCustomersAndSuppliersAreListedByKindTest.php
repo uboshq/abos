@@ -126,6 +126,9 @@ final class TheCustomersAndSuppliersAreListedByKindTest extends TestCase
         $entry = collect(app(MenuBuilder::class)->forUser($this->owner->fresh()))->firstWhere('code', $module);
         $this->assertNotNull($entry, "⛔ মেনুতে {$module} নেই");
 
-        return collect($entry['groups'])->flatten(1)->pluck('url')->filter()->values()->all();
+        // ⓘ ১৬ ডিসেম্বর ২০২৬ থেকে দুই মডিউলের মেনুতে থাকা পাতার ঠিকানায় `_via=<মডিউল>` বসে ([[MenuBuilder::keepTheHost()]]; গ্রাহকের
+        //   তালিকা বিক্রয়ের মেনুতেও) — তুলনার আগে কেবল ঐ একটা প্যারামিটার বাদ, আর কিছু নয়
+        return collect($entry['groups'])->flatten(1)->pluck('url')->filter()
+            ->map(fn (string $url): string => (string) preg_replace('/[?&]_via=[a-z_]+$/', '', $url))->values()->all();
     }
 }
