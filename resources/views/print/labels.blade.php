@@ -36,7 +36,8 @@
     body { font-family: hindsiliguri, sans-serif; color: #000; font-size: {{ $paper->fontSize }}pt; }
     div.sticker { text-align: center; overflow: hidden; }
     .name { font-weight: bold; line-height: 1.1; overflow: hidden; }
-    .code { font-size: {{ max(4.5, $paper->fontSize - 1.5) }}pt; letter-spacing: 0.2mm; }
+    /* ⓘ নম্বরটা নামের সমান বড় — ছোট হলে দোকানে পড়া যায় না (মালিক, ১৮ ডিসেম্বর ২০২৬, ৩৮×২৫ স্টিকার) */
+    .code { font-size: {{ max(6, $paper->fontSize) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
     .price { font-weight: bold; font-size: {{ $paper->fontSize + 1 }}pt; }
     .bars { line-height: 0; }
 </style>
