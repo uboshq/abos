@@ -8,6 +8,7 @@
         <label class="flex flex-col gap-1"><span class="text-sm font-medium">{{ __('service::field.from') }}</span><x-ui.date name="from" :value="$from->toDateString()" /></label>
         <label class="flex flex-col gap-1"><span class="text-sm font-medium">{{ __('service::field.to') }}</span><x-ui.date name="to" :value="$to->toDateString()" /></label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.report.overtime_csv', ['from' => $from->toDateString(), 'to' => $to->toDateString()])" data-overtime-csv>{{ __('service::field.export_csv') }}</x-ui.button>
     </form>
 
     <section data-boxed data-overtime-techs class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

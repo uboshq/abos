@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
             new Middleware('can:service.field.manage', only: ['handover']),
