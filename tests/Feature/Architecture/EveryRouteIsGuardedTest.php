@@ -327,7 +327,7 @@ class EveryRouteIsGuardedTest extends TestCase
      *   দরজার পেছনের **প্রতিটা** রুট চাবি ছাড়া সত্যিই ৪০১ দেয়। সেই টেস্ট না থাকলে বা দরজার নাম না ধরলে এখানেই লাল
      *   ([[test_every_key_door_is_proved_by_its_own_test()]])। দরজার রুট অন্য কোনো ছাড়ের তালিকায় থাকলেও লাল।
      *
-     * @var array<class-string, array{0: string, 1: class-string}> দরজা => [কারণ, যে টেস্ট প্রমাণ করে]
+     * @var array<class-string, array{0: string, 1: class-string, 2: int}> দরজা => [কারণ, যে টেস্ট প্রমাণ করে, না মিললে যে উত্তর]
      */
     private const DOORS_THAT_CHECK_THEIR_OWN_KEY = [
         \App\Http\Middleware\AuthenticatesCompanyKey::class => [
@@ -335,6 +335,7 @@ class EveryRouteIsGuardedTest extends TestCase
             .'চাবি না মিললে বা বাতিল হলে ৪০১, ক্ষমতা (read/scim) না থাকলে বা কোম্পানি বন্ধে ৪০৩, প্ল্যাটফর্ম বন্ধে ৪০৪; '
             .'প্রসঙ্গ চাবি থেকেই, চাবিপ্রতি মিনিটের সীমা',
             \Tests\Feature\Core\ACompanyKeyDoorRefusesWithoutItsKeyTest::class,
+            401,
         ],
     ];
 
@@ -1077,7 +1078,8 @@ class EveryRouteIsGuardedTest extends TestCase
 
     /**
      * ⭐ দরজাপ্রতি একটা প্রমাণের টেস্ট — ছাড়টা দরজার ওপর ভরসা, তাই দরজা কাজ করে কি না সেটা টেস্টেই দেখা চাই।
-     *   টেস্টটা থাকতে হবে, দরজার নাম ধরতে হবে, আর ৪০১ দেখতে হবে; দরজার পেছনে অন্তত একটা রুট থাকতে হবে (মরা সারি নয়)।
+     *   টেস্টটা থাকতে হবে, দরজার নাম ধরতে হবে, আর দরজার নিজের না-উত্তর (৪০১ বা ৪০৩) দেখতে হবে; দরজার পেছনে অন্তত একটা রুট
+     *   থাকতে হবে (মরা সারি নয়)।
      */
     public function test_every_key_door_is_proved_by_its_own_test(): void
     {
@@ -1090,7 +1092,7 @@ class EveryRouteIsGuardedTest extends TestCase
             }
         }
 
-        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => [$why, $proof]) {
+        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => [$why, $proof, $refusal]) {
             $this->assertTrue(class_exists($door), "{$door} — দরজার ক্লাসটাই নেই");
             $this->assertNotSame('', trim($why), "{$door} — কারণ লেখা নেই");
             $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
@@ -1099,7 +1101,8 @@ class EveryRouteIsGuardedTest extends TestCase
             $this->assertFileExists($file, "{$door} — প্রমাণের টেস্ট {$proof} নেই");
             $source = (string) file_get_contents($file);
             $this->assertStringContainsString(class_basename($door), $source, "{$proof} দরজাটার নামই ধরে না");
-            $this->assertStringContainsString('401', $source, "{$proof} চাবি ছাড়া ৪০১ দেখে না");
+            $this->assertContains($refusal, [401, 403], "{$door} — না-উত্তর ৪০১ বা ৪০৩ হতে হবে");
+            $this->assertStringContainsString('assertStatus('.$refusal.')', $source, "{$proof} চাবি ছাড়া {$refusal} দেখে না");
         }
     }
 
