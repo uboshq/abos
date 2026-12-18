@@ -1584,4 +1584,6 @@ return [
     'rec_note' => 'Note (reason if declined)', // ⭐ gap 355
     'rec_won' => 'Sold',
     'rec_declined' => 'Declined',
+    'rec_csv_link' => 'Recommendations CSV (30 days)', // ⭐ gap 356
+    'rec_csv' => ['on' => 'Recommended on', 'job' => 'Job no', 'customer' => 'Customer', 'phone' => 'Phone', 'equipment' => 'Machine', 'work' => 'Work', 'technician' => 'Technician', 'urgency' => 'How soon', 'amount' => 'Rough price', 'state' => 'Status', 'note' => 'Note'],
 ];

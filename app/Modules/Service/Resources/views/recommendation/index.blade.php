@@ -30,6 +30,7 @@
     <form method="GET" class="print-hide mb-3 flex flex-wrap items-end gap-2">
         <x-ui.select name="state" :label="__('service::field.status')" :selected="$state" :options="['open' => __('service::field.rec_state_is.open'), 'won' => __('service::field.rec_state_is.won'), 'declined' => __('service::field.rec_state_is.declined'), 'all' => __('service::field.rec_all')]" />
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.recommendation.csv')" data-rec-csv>{{ __('service::field.rec_csv_link') }}</x-ui.button>{{-- ⭐ ফাঁক ৩৫৬ --}}
     </form>
 
     <div data-boxed data-recommendation-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">

@@ -26,7 +26,7 @@ final class RecommendationController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:collect,visit', only: ['store']),
-            new Middleware('can:service.report.view', only: ['index']), // ⭐ ফাঁক ৩৫৪
+            new Middleware('can:service.report.view', only: ['index', 'csv']), // ⭐ ফাঁক ৩৫৪ / ৩৫৬
             new Middleware('can:service.field.manage', only: ['decide']), // ⭐ ফাঁক ৩৫৫
         ];
     }
@@ -88,5 +88,30 @@ final class RecommendationController extends Controller implements HasMiddleware
         });
 
         return back()->with('saved', __('service::message.recommendation_decided'));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩৫৬ — সময়ের পরামর্শ CSV-তে (বিক্রির দলকে দেওয়া বা ফোন করার তালিকা): দিন, কাজ নং, গ্রাহক, ফোন, যন্ত্র, কাজ, টেকনিশিয়ান,
+     *   কত তাড়াতাড়ি, আনুমানিক দাম, অবস্থা, টীকা; দেখার শাখার। Excel-এর বাংলার জন্য BOM, সূত্র-ঢোকানো আটকাতে ' আগে।
+     */
+    public function csv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        [$from, $to] = KpiController::span($request);
+        $query = \App\Core\Support\ViewedBranch::narrow(VisitRecommendation::query(), 'svc_visit_recommendations.branch_id')
+            ->whereBetween('created_at', [$from, $to])->with(['job', 'equipment', 'technician.user'])->orderBy('id');
+        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
+        $safe = fn (mixed $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($query, $safe): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.rec_csv.'.$k), ['on', 'job', 'customer', 'phone', 'equipment', 'work', 'technician', 'urgency', 'amount', 'state', 'note']));
+            foreach ($query->lazy(500) as $r) {
+                fputcsv($out, array_map($safe, [$r->created_at?->format('Y-m-d'), $r->job?->document_no, $r->job?->customer_name, $r->job?->customer_phone, $r->equipment?->name,
+                    $r->work, $r->technician?->name(), __('service::field.rec_urgency_is.'.$r->urgency), $r->est_amount === null ? '' : (string) $r->est_amount,
+                    __('service::field.rec_state_is.'.$r->state), $r->decided_note]));
+            }
+            fclose($out);
+        }, 'recommendations-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }
