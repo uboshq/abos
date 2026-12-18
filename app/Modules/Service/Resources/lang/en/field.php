@@ -1104,4 +1104,14 @@ return [
     'insight_claimed' => 'Claimed',
     'insight_received' => 'Received',
     'insight_net_cost' => 'Own cost',
+    // ⭐ gaps 183–185
+    'wip_of' => 'branch :n / limit :limit',
+    'insight_skills' => 'Technician skills grid',
+    'insight_technician' => 'Technician',
+    'insight_skill_is' => ['ok' => 'Has it', 'soon' => 'Expires soon', 'expired' => 'Expired', 'none' => ''],
+    'insight_skill_have' => 'How many have it',
+    'insight_lost' => 'Where jobs are lost',
+    'insight_lost_to' => 'What happened',
+    'insight_lost_from' => 'From stage',
+    'insight_reason' => 'Reason',
 ];

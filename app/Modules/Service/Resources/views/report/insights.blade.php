@@ -351,4 +351,71 @@
             </table>
         @endif
     </section>
+
+    {{-- ⭐ ফাঁক ১৮৩ — টেকনিশিয়ানের দক্ষতার ছক --}}
+    <section data-boxed data-insight-skills class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_skills') }}</h2>
+        @if ($skills['rows']->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-xs">
+                <thead><tr class="text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.insight_technician') }}</th>
+                    @foreach ($skills['skills'] as $skill)<th class="text-center">{{ __('service::field.skill_is.'.$skill) }}</th>@endforeach
+                </tr></thead>
+                <tbody>
+                    @foreach ($skills['rows'] as $r)
+                        <tr class="border-t border-(--color-border)" data-skill-row="{{ $r['name'] }}">
+                            <td>{{ $r['name'] }}</td>
+                            @foreach ($skills['skills'] as $skill)
+                                <td class="text-center" data-skill-cell="{{ $skill }}" data-state="{{ $r['cells'][$skill] }}">
+                                    @if ($r['cells'][$skill] !== 'none')
+                                        <x-ui.badge :tone="['ok' => 'success', 'soon' => 'pending', 'expired' => 'danger'][$r['cells'][$skill]]">{{ __('service::field.insight_skill_is.'.$r['cells'][$skill]) }}</x-ui.badge>
+                                    @endif
+                                </td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.insight_skill_have') }}</td>
+                    @foreach ($skills['skills'] as $skill)<td class="text-center tabular-nums">{{ $skills['have'][$skill] }}</td>@endforeach
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
+
+    {{-- ⭐ ফাঁক ১৮৫ — কোথায় কাজ হারাই --}}
+    <section data-boxed data-insight-lost class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
+        <h2 class="font-semibold lg:col-span-2">{{ __('service::field.insight_lost') }} <span class="text-sm font-normal text-(--color-ink-muted)">· {{ $lost['total'] }}</span></h2>
+        @if ($lost['total'] === 0)
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.insight_lost_to') }}</th><th class="text-start">{{ __('service::field.insight_lost_from') }}</th><th class="text-end">{{ __('service::field.insight_jobs') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($lost['stages'] as $r)
+                        <tr class="border-t border-(--color-border)" data-lost-stage="{{ $r['to'] }}-{{ $r['from'] }}">
+                            <td>{{ __('service::field.state_is.'.$r['to']) }}</td><td>{{ __('service::field.state_is.'.$r['from']) }}</td><td class="text-end tabular-nums">{{ $r['count'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold"><td colspan="2">{{ __('service::field.insight_total') }}</td><td class="text-end tabular-nums">{{ $lost['total'] }}</td></tr></tfoot>
+            </table>
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.insight_lost_to') }}</th><th class="text-start">{{ __('service::field.insight_reason') }}</th><th class="text-end">{{ __('service::field.insight_jobs') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($lost['reasons'] as $r)
+                        <tr class="border-t border-(--color-border)" data-lost-reason>
+                            <td>{{ __('service::field.state_is.'.$r['to']) }}</td><td>{{ $r['reason'] }}</td><td class="text-end tabular-nums">{{ $r['count'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

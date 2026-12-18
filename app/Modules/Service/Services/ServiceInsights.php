@@ -10,9 +10,11 @@ use App\Modules\Service\Models\Booking;
 use App\Modules\Service\Models\Contract;
 use App\Modules\Service\Models\Estimate;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Models\JobSublet;
 use App\Modules\Service\Models\Loaner;
 use App\Modules\Service\Models\PackageSale;
+use App\Modules\Service\Models\Technician;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -270,6 +272,58 @@ final class ServiceInsights
                 return ['brand' => $brand, 'jobs' => $g->count(), 'cost' => $cost, 'claimed' => $claimed, 'received' => $received,
                     'net' => bcsub($cost, $received, 4)];
             })->sort(fn ($a, $b) => bccomp($b['net'], $a['net'], 4))->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ১৮৩ — টেকনিশিয়ানের দক্ষতার ছক (Salesforce Field Service-এর "skills and certifications"): চালু টেকনিশিয়ান × দক্ষতা —
+     *   আছে, ৩০ দিনের মধ্যে মেয়াদ ফুরাবে, মেয়াদ ফুরিয়েছে, বা নেই। কোন দক্ষতায় লোক কম, এক নজরে।
+     *
+     * @return array{skills: list<string>, rows: Collection<int, array{name: string, cells: array<string, string>}>, have: array<string, int>}
+     */
+    public function skills(): array
+    {
+        $soon = Carbon::today()->addDays(30);
+        $techs = ViewedBranch::narrow(Technician::query(), 'svc_technicians.branch_id')->with('user')->where('is_active', true)->get();
+        $rows = $techs->map(function (Technician $t) use ($soon): array {
+            $cells = [];
+            foreach (Technician::SKILLS as $skill) {
+                $until = $t->skillUntil($skill);
+                $cells[$skill] = ! in_array($skill, (array) ($t->skills ?? []), true) ? 'none'
+                    : ($until === null ? 'ok' : ($until->lt(Carbon::today()) ? 'expired' : ($until->lte($soon) ? 'soon' : 'ok')));
+            }
+
+            return ['name' => $t->name(), 'cells' => $cells];
+        })->sortBy('name')->values();
+        $have = [];
+        foreach (Technician::SKILLS as $skill) {
+            $have[$skill] = $rows->filter(fn ($r) => in_array($r['cells'][$skill], ['ok', 'soon'], true))->count();
+        }
+
+        return ['skills' => Technician::SKILLS, 'rows' => $rows, 'have' => $have];
+    }
+
+    /**
+     * ⭐ ফাঁক ১৮৫ — কোথায় কাজ হারাই (RepairShopr-এর "lost jobs", ServiceTitan-এর "cancelled job reasons"): সময়কালে বাতিল, গ্রাহক
+     *   ফেরালেন, বা মেরামত হলো না — কোন ধাপ থেকে, আর লেখা কারণ (বড়-ছোট হাতের অক্ষর এক, বেশি আগে)।
+     *
+     * @return array{stages: Collection<int, array{to: string, from: string, count: int}>, reasons: Collection<int, array{to: string, reason: string, count: int}>, total: int}
+     */
+    public function lost(Carbon $from, Carbon $to): array
+    {
+        $ends = [JobCard::CANCELLED, JobCard::DECLINED, JobCard::UNREPAIRABLE];
+        $events = JobEvent::query()->whereIn('job_card_id', $this->jobs()->select('svc_job_cards.id'))->whereIn('to_state', $ends)
+            ->whereColumn('from_state', '!=', 'to_state')->whereBetween('happened_at', [$from, $to])
+            ->orderBy('happened_at')->get(['job_card_id', 'from_state', 'to_state', 'note'])->unique('job_card_id');
+
+        return [
+            'total' => $events->count(),
+            'stages' => $events->groupBy(fn ($e) => $e->to_state.'|'.$e->from_state)
+                ->map(fn (Collection $g) => ['to' => (string) $g->first()->to_state, 'from' => (string) $g->first()->from_state, 'count' => $g->count()])
+                ->sortByDesc('count')->values(),
+            'reasons' => $events->groupBy(fn ($e) => $e->to_state.'|'.mb_strtolower(trim((string) $e->note)))
+                ->map(fn (Collection $g) => ['to' => (string) $g->first()->to_state, 'reason' => trim((string) $g->first()->note) ?: '—', 'count' => $g->count()])
+                ->sortByDesc('count')->take(15)->values(),
+        ];
     }
 
     /** ⓘ এক কাজের নিজের খরচ: মজুদ থেকে যাওয়া যন্ত্রাংশ + ঘড়ির সময় × ঘণ্টার মজুরি + বাইরের মেরামত ([[ServiceReports::profit()]]-এর একই ভাগ) */

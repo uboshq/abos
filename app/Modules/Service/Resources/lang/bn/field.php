@@ -1104,4 +1104,14 @@ return [
     'insight_claimed' => 'দাবি',
     'insight_received' => 'পাওয়া গেছে',
     'insight_net_cost' => 'নিজের খরচ',
+    // ⭐ ফাঁক ১৮৩–১৮৫
+    'wip_of' => 'শাখায় :n / সীমা :limit',
+    'insight_skills' => 'টেকনিশিয়ানের দক্ষতার ছক',
+    'insight_technician' => 'টেকনিশিয়ান',
+    'insight_skill_is' => ['ok' => 'আছে', 'soon' => 'মেয়াদ ফুরাবে', 'expired' => 'মেয়াদ ফুরিয়েছে', 'none' => ''],
+    'insight_skill_have' => 'কতজনের আছে',
+    'insight_lost' => 'কোথায় কাজ হারাই',
+    'insight_lost_to' => 'কী হলো',
+    'insight_lost_from' => 'কোন ধাপ থেকে',
+    'insight_reason' => 'কারণ',
 ];

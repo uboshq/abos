@@ -46,6 +46,8 @@ final class ServiceInsightsController extends Controller implements HasMiddlewar
             'contracts' => $insights->contracts($from, $to), // ⭐ ফাঁক ১৮০
             'liability' => $insights->packageLiability(), // ⭐ ফাঁক ১৮১
             'warranty' => $insights->warrantyCost($from, $to), // ⭐ ফাঁক ১৮২
+            'skills' => $insights->skills(), // ⭐ ফাঁক ১৮৩
+            'lost' => $insights->lost($from, $to), // ⭐ ফাঁক ১৮৫
         ]);
     }
 }

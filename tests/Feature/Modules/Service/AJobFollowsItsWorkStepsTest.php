@@ -225,4 +225,32 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
 
         $this->get(route('service.report.insights'))->assertOk()->assertSee('Warrbrand');
     }
+
+    /** ⭐ ফাঁক ১৮৩–১৮৫ — দক্ষতার ছক, বোর্ডের ধাপপ্রতি সীমা, কোথায় কাজ হারাই */
+    public function test_skills_wip_limits_and_lost_jobs(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        \App\Modules\Service\Models\Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => $owner->id, 'is_active' => true,
+            'skills' => ['phone', 'battery', 'screen'], 'skill_valid_until' => ['battery' => now()->subDay()->toDateString(), 'screen' => now()->addDays(10)->toDateString()]]);
+        $grid = app(ServiceInsights::class)->skills();
+        $row = $grid['rows']->first(fn ($r) => $r['cells']['phone'] === 'ok' && $r['cells']['battery'] === 'expired');
+        $this->assertNotNull($row, '⛔ মেয়াদ ফুরানো দক্ষতা "আছে" দেখাল।');
+        $this->assertSame('soon', $row['cells']['screen']);
+        $this->assertSame('none', $row['cells']['laptop']);
+
+        app(SettingsService::class)->set('service.board.wip_limits', "in_repair=1\nroof=3\nqc=0\nreceived = 2");
+        $this->assertSame(['in_repair' => 1, 'received' => 2], JobCard::wipLimits());
+        $this->job();
+        $this->job();
+        $this->get(route('service.board'))->assertOk()->assertSee('data-wip="in_repair"', false);
+
+        $job = $this->job(JobCard::DIAGNOSING);
+        app(JobWorkflow::class)->move($job, JobCard::CANCELLED, 'Customer went abroad');
+        $lost = app(ServiceInsights::class)->lost(now()->subDay(), now()->addMinute());
+        $this->assertGreaterThanOrEqual(1, $lost['total']);
+        $this->assertNotNull($lost['stages']->first(fn ($r) => $r['to'] === JobCard::CANCELLED && $r['from'] === JobCard::DIAGNOSING));
+        $this->assertNotNull($lost['reasons']->firstWhere('reason', 'Customer went abroad'));
+
+        $this->get(route('service.report.insights'))->assertOk()->assertSee('Customer went abroad');
+    }
 }

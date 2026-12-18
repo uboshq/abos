@@ -43,6 +43,9 @@ class BoardController extends Controller implements HasMiddleware
                 ->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
             'technician' => $tech,
             'targets' => app(\App\Modules\Service\Services\ServiceReports::class)->targets(now()), // ⭐ ফাঁক ১৫২
+            // ⭐ ফাঁক ১৮৪ — ধাপপ্রতি কাজের সীমা (WIP): গোনা পুরো শাখার, টেকনিশিয়ান বাছলেও
+            'limits' => JobCard::wipLimits(),
+            'counts' => JobCard::query()->whereIn('status', JobCard::BOARD)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all(),
         ]);
     }
 }
