@@ -11,7 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Crm\Models\QuoteLink;
 use App\Modules\Crm\Services\QuoteLinks;
-use App\Modules\Sales\Models\SalesQuotation;
+use App\Core\Contracts\CustomerQuotations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -44,7 +44,7 @@ final class QuoteLinkController extends Controller implements HasMiddleware
 
     public function store(Request $request, int $quotation): RedirectResponse
     {
-        $record = SalesQuotation::query()->with('customer')->findOrFail($quotation);
+        $record = app(CustomerQuotations::class)->find($quotation, ['customer']) ?? abort(404);
         $data = $request->validate(['road' => ['required', Rule::in(self::ROADS)]]);
         $road = $data['road'];
         $to = match ($road) {
@@ -82,7 +82,7 @@ final class QuoteLinkController extends Controller implements HasMiddleware
 
     public function revoke(Request $request, int $quotation): RedirectResponse
     {
-        $record = SalesQuotation::query()->findOrFail($quotation);
+        $record = app(CustomerQuotations::class)->find($quotation) ?? abort(404);
         QuoteLink::query()->where('quotation_id', $record->id)->whereNull('revoked_at')->whereNull('answered_at')
             ->update(['revoked_at' => now()]);
 

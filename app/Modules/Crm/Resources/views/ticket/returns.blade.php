@@ -9,7 +9,7 @@
     $linkedReturns = $seeReturns ? $rma->linked($ticket) : collect();
     $maybeReturns = $seeReturns && $canManage ? $rma->maybe($ticket) : collect();
     $bills = $canManage ? $rma->bills($ticket)->mapWithKeys(fn ($b) => [$b->id => $b->document_no . ' · ' . $b->trx_date?->format('d M Y')])->all() : [];
-    $billNo = $ticket->invoice_id ? \App\Modules\Sales\Models\SalesInvoice::query()->whereKey($ticket->invoice_id)->value('document_no') : null;
+    $billNo = $rma->billNo($ticket);
 @endphp
 <section data-boxed data-rma class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="mb-3 font-semibold">{{ __('crm::rma.title') }}</h2>

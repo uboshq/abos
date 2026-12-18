@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
-use App\Core\Support\DocumentStatus;
 use App\Modules\Crm\Models\CustomerStanding;
 use App\Modules\Crm\Models\CustomerTier;
 use App\Modules\Crm\Models\StandingMove;
 use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\Sales\Models\SalesInvoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -141,21 +139,8 @@ final class TierPlacement
     {
         $since = $today->subMonthsNoOverflow($months)->addDay()->toDateString();
 
-        $rows = SalesInvoice::query()
-            ->whereIn('status', DocumentStatus::POSTED)
-            ->whereNotNull('customer_id')
-            ->whereBetween('trx_date', [$since, $today->toDateString()])
-            ->when($customerId !== null, fn ($q) => $q->where('customer_id', $customerId))
-            ->groupBy('customer_id')
-            ->reorder()
-            ->get([DB::raw('customer_id'), DB::raw('SUM(total) as sales'), DB::raw('COUNT(*) as bills')]);
-
-        $out = [];
-        foreach ($rows as $row) {
-            $out[(int) $row->customer_id] = [(string) $row->sales, (int) $row->bills];
-        }
-
-        return $out;
+        /* ⓘ বিক্রয়ের চুক্তি দিয়ে ([[CustomerSalesPapers]], রিভিউ ৫); বিক্রয় বন্ধ হলে কেউ কেনেনি */
+        return app(\App\Core\Contracts\CustomerSalesPapers::class)->billFigures($since, $today->toDateString(), $customerId);
     }
 
     private function settle(Customer $customer, Collection $tiers, array $figures, CarbonImmutable $today): bool

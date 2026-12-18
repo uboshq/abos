@@ -14,9 +14,6 @@ use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Crm\Support\TimelineEntry;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\LoyaltyEntry;
-use App\Modules\Sales\Models\Collection as SalesCollection;
-use App\Modules\Sales\Models\SalesInvoice;
-use App\Modules\Sales\Models\SalesReturn;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -58,28 +55,20 @@ final class CustomerTimeline
 
         $entries = collect();
 
-        $salesPapers = $this->modules->on('sales') ? [
-            ['bill', SalesInvoice::class, 'total'],
-            ['collection', SalesCollection::class, 'amount'],
-            ['return', SalesReturn::class, 'total'],
-        ] : [];
-        foreach ($salesPapers as [$kind, $model, $money]) {
-            $rows = $window($model::query()->where('customer_id', $id)->whereIn('status', $shown), 'trx_date')
-                ->orderByDesc('trx_date')->orderByDesc('id')->limit($limit)
-                ->get(['id', 'document_no', 'trx_date', $money, 'status']);
-
-            foreach ($rows as $row) {
-                $sign = $kind === 'bill' ? '' : '-';
-                $entries->push(new TimelineEntry(
-                    $kind,
-                    CarbonImmutable::parse($row->trx_date),
-                    $row->document_no,
-                    $sign.(string) $row->{$money},
-                    (string) $row->status,
-                    $model,
-                    (int) $row->id,
-                ));
-            }
+        /* ⓘ বিল, আদায়, ফেরত বিক্রয়ের চুক্তি দিয়ে — CRM বিক্রির মডেল চেনে না ([[CustomerSalesPapers]], রিভিউ ৫) */
+        $salesPapers = $this->modules->on('sales')
+            ? app(\App\Core\Contracts\CustomerSalesPapers::class)->timeline($id, $shown, $from, $to, $limit) : [];
+        foreach ($salesPapers as $row) {
+            $sign = $row->kind === 'bill' ? '' : '-';
+            $entries->push(new TimelineEntry(
+                $row->kind,
+                $row->trx_date ?? CarbonImmutable::now(),
+                $row->document_no,
+                $sign.$row->amount,
+                $row->status,
+                $row->sourceType,
+                $row->id,
+            ));
         }
 
         $points = ! $this->modules->on('promotion') ? collect() : $window(LoyaltyEntry::query()->where('customer_id', $id), 'occurred_at')
