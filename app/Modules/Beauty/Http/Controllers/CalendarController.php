@@ -89,7 +89,7 @@ class CalendarController extends Controller implements HasMiddleware
                 'tier' => $p->tier,
                 'working' => $this->schedule->workable($p->id, $branchId, $dayUtc) !== [],
                 'cards' => $lines->where('professional_id', $p->id)->map(fn ($l) => [
-                    'id' => $l->public_id, 'state' => $l->state, 'channel' => $l->channel,
+                    'id' => $l->public_id, 'state' => $l->state, 'channel' => $l->channel, 'next' => BookingFlow::MOVES[$l->state] ?? [],
                     'time' => CarbonImmutable::parse($l->starts_at, 'UTC')->setTimezone($tz)->format('H:i'),
                     'service' => $bn ? ($l->service_bn ?: $l->service_en) : $l->service_en,
                     'customer' => ($bn ? ($l->customer_bn ?: $l->customer_en) : $l->customer_en) ?: __('beauty::calendar.walk_in'),
@@ -99,6 +99,8 @@ class CalendarController extends Controller implements HasMiddleware
             'count' => $lines->pluck('public_id')->unique()->count(),
             'revenue' => $request->user()->can('beauty.report.view') ? (string) $lines->sum('price') : null,
             'states' => array_keys(BookingFlow::MOVES),
+            'canMove' => $request->user()->can('beauty.appointment.update'),
+            'canCancel' => $request->user()->can('beauty.appointment.cancel'),
         ]);
     }
 }

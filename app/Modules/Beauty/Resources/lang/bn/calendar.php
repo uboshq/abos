@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    'moved' => ':state করা হলো।',
+    'move_to' => 'অবস্থা বদল',
+    'reason' => 'কারণ',
     'prev' => 'আগের দিন',
     'next' => 'পরের দিন',
     'today' => 'আজ',
