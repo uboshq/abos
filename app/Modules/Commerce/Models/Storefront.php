@@ -65,6 +65,8 @@ class Storefront extends Model
         'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes', 'cart_steps', 'cart_coupon', 'gift_wrap_product_id',
         'pickup_hours', 'pickup_note', 'pickup_lat', 'pickup_lng', 'prices_ex_vat',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by', 'robots_txt',
+        // ⭐ গ্যাপ ৩০ — টাকা না এলে কত ঘণ্টা পরে নিজে বাতিল; খালি = বন্ধ ([[UnpaidOrderCancels]])
+        'unpaid_cancel_hours',
     ];
 
     // ⭐ D6খ — ফিডের চাবিও গোপন
@@ -91,6 +93,7 @@ class Storefront extends Model
         return [
             'status' => StorefrontStatus::class,
             'low_stock_below' => 'integer',
+            'unpaid_cancel_hours' => 'integer',
             'noindex' => 'boolean',
             'phone_code_required' => 'boolean',
             'sign_in_google' => 'boolean',

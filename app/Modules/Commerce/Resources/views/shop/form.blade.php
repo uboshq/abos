@@ -136,6 +136,10 @@
                     <x-ui.field name="pickup_hours" :label="__('commerce::shop.field.pickup_hours')" maxlength="120" :value="old('pickup_hours', $shop->pickup_hours)"
                                 :hint="__('commerce::shop.hint.pickup_hours')" />
                     <x-ui.field name="pickup_note" :label="__('commerce::shop.field.pickup_note')" maxlength="300" :value="old('pickup_note', $shop->pickup_note)" />
+                    {{-- ⭐ গ্যাপ ৩০ — আগাম টাকা না এলে নিজে বাতিল; খালি = বন্ধ --}}
+                    <x-ui.field name="unpaid_cancel_hours" type="number" min="1" :max="\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS" step="1"
+                                :label="__('commerce::unpaid_cancel.field')" :value="old('unpaid_cancel_hours', $shop->unpaid_cancel_hours)"
+                                :hint="__('commerce::unpaid_cancel.hint', ['max' => \App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS])" />
                     {{-- ⭐ গ্যাপ ২৫ — দোকানের robots.txt; খালি = নিরাপদ ডিফল্ট --}}
                     <label class="block text-sm sm:col-span-2" data-robots-txt>
                         <span class="mb-1 block font-medium">{{ __('commerce::shop.robots_txt') }}</span>
