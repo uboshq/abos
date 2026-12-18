@@ -19,6 +19,19 @@ Route::middleware('auth')->prefix('beauty/franchise')->name('franchise.')->group
     Route::post('/{agreement}/end', [AgreementController::class, 'end'])->whereNumber('agreement')->name('end');
     Route::post('/{agreement}/royalty', [AgreementController::class, 'run'])->whereNumber('agreement')->name('run');
     Route::post('/{agreement}/royalty/{run}/approve', [AgreementController::class, 'approve'])->whereNumber(['agreement', 'run'])->name('approve');
+    // ⭐ ক্রস-রিডেম্পশন, মান-পরিদর্শন, রয়্যালটির বিবরণী ([[FranchiseOpsController]])
+    $o = \App\Modules\Beauty\Http\Controllers\Franchise\FranchiseOpsController::class;
+    Route::get('/{agreement}/royalty/{run}/statement', [$o, 'royaltyStatement'])->whereNumber(['agreement', 'run'])->name('royalty.statement');
+    Route::get('/redemptions', [$o, 'redemptions'])->name('redemptions');
+    Route::post('/redemptions', [$o, 'redeem'])->name('redemptions.store');
+    Route::post('/redemptions/settle', [$o, 'settle'])->name('redemptions.settle');
+    Route::get('/redemptions/statements/{statement}', [$o, 'redemptionStatement'])->where('statement', 'XR-[0-9]{6}-[0-9]+-[0-9]+')->name('redemptions.statement');
+    Route::get('/inspections', [$o, 'inspectionsIndex'])->name('inspections');
+    Route::post('/inspections/checklists', [$o, 'storeChecklist'])->name('checklists.store');
+    Route::post('/inspections/checklists/{checklist}/toggle', [$o, 'toggleChecklist'])->whereNumber('checklist')->name('checklists.toggle');
+    Route::get('/inspections/new', [$o, 'createInspection'])->name('inspections.create');
+    Route::post('/inspections', [$o, 'storeInspection'])->name('inspections.store');
+    Route::get('/inspections/{inspection}', [$o, 'inspection'])->whereNumber('inspection')->name('inspection');
 });
 
 /*

@@ -18,6 +18,8 @@ return [
     'franchise' => 'Franchise',
     'customers' => 'Guests',
     'rota' => 'Rota',
+    'redemptions' => 'Cross-redemptions',
+    'inspections' => 'Quality inspections',
     'academy' => 'Academy',
     'commission' => 'Commission & tips',
     'commission_plans' => 'Commission plans',
