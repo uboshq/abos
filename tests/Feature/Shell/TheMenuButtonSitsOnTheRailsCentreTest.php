@@ -68,12 +68,15 @@ final class TheMenuButtonSitsOnTheRailsCentreTest extends TestCase
         $this->assertContains('justify-center', $cellClasses, '⛔ "≡" ঘরের মাঝখানে নয়।');
         $this->assertContains('items-center', $railClasses, '⛔ রেলের আইকন কলামের মাঝখানে নয়।');
 
-        // ⓘ রেলের টাইল: পুরো চওড়া, ভেতরে মাঝখানে — হোমের চিহ্ন আর মডিউলের টাইল দুইটাই
-        $tile = substr($aside, (int) strpos($aside, 'data-rail-home'));
-        preg_match('/class="([^"]*)"/', $tile, $tileClass);
+        // ⓘ রেলের টাইল: পুরো চওড়া, ভেতরে মাঝখানে। ⭐ নেভি (UBOS) রূপে রেলে হোমের টাইল নেই — বারের কোম্পানির লোগোই হোম (মালিক,
+        //   ১৮ ডিসেম্বর ২০২৬), তাই প্রথম মডিউলের টাইল দেখা হয়: খাড়া কলাম (flex-col), আড়াআড়ি মাঝখানে items-center
+        $this->assertStringNotContainsString('data-rail-home', $aside, '⛔ নেভি রূপে রেলে আবার হোমের টাইল।');
+        $tile = substr($aside, (int) strpos($aside, 'data-rail-module="'));
+        preg_match('/<a\b[^>]*class="([^"]*)"/', $tile, $tileClass);
         $tileClasses = preg_split('/\s+/', trim($tileClass[1] ?? '')) ?: [];
         $this->assertContains('w-full', $tileClasses, '⛔ রেলের টাইল কলাম জোড়া নয়।');
-        $this->assertContains('justify-center', $tileClasses, '⛔ রেলের টাইল মাঝখানে নয়।');
+        $this->assertContains('flex-col', $tileClasses, '⛔ রেলের টাইল খাড়া কলাম নয়।');
+        $this->assertContains('items-center', $tileClasses, '⛔ রেলের টাইল মাঝখানে নয়।');
 
         // ── বোতাম ── ⓘ ১ নভেম্বর ২০২৬ থেকে রেলের ঘরে ⊞, আর "≡" ABOS লেখার পরে (মালিকের দেখানো NEXUS-এর বার) — মাপ আর কাজ একই
         $this->assertStringContainsString('data-module-launcher', $this->between($bar[2], '<div data-menu-cell', '</div>'),

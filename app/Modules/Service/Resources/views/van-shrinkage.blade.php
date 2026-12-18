@@ -14,7 +14,7 @@
         @if ($rows->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::field.technician') }}</th>
                     <th class="text-end">{{ __('service::field.shrink_counts') }}</th>

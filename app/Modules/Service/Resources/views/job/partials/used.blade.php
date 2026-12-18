@@ -34,8 +34,12 @@
                                 class="w-40 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
                         </label>
                         <label class="flex items-center gap-1">{{ __('service::field.part_warranty_to') }}
-                            <input type="date" name="part_warranty_to[{{ $line->id }}]" value="{{ old('part_warranty_to.'.$line->id, $line->part_warranty_to?->format('Y-m-d')) }}"
-                                class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
+                            {{-- ⓘ দিন-মাস-বছরের নিজের ঘর ([[x-ui.date]]) — ব্রাউজারের তারিখ-ঘর লোকেল ধরে উল্টো পড়ে; ডেলিভারির পরে কেবল দেখা --}}
+                            @if ($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)
+                                <span class="tabular-nums">{{ $line->part_warranty_to?->format('d-m-Y') ?? '—' }}</span>
+                            @else
+                                <x-ui.date name="part_warranty_to[{{ $line->id }}]" :value="old('part_warranty_to.'.$line->id, $line->part_warranty_to?->format('Y-m-d'))" />
+                            @endif
                         </label>
                     @endunless
                 </li>

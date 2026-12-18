@@ -119,7 +119,7 @@
                         @foreach (\App\Models\Attachment::query()->whereKey($job->intake_photo_ids)->get() as $photo)
                             <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener">
                                 <img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.intake_photos') }}" loading="lazy"
-                                     class="h-24 w-24 rounded-(--radius-field) border border-(--color-border) object-cover">
+                                     class="size-24 rounded-(--radius-field) border border-(--color-border) object-cover">
                             </a>
                         @endforeach
                     </div>
@@ -165,14 +165,13 @@
                 {{-- ⭐ ফাঁক ১৯৯ — হাতে দেওয়ার মুহূর্তের ছবি --}}
                 <div class="sm:col-span-3" data-handover-photos-input>
                     <label for="handover_photos" class="block text-sm font-medium">{{ __('service::field.handover_photos') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_photo_required', false)) <span class="text-(--color-danger)">*</span>@endif</label>
-                    <input id="handover_photos" type="file" name="handover_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple
-                           @required((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_photo_required', false)) class="mt-1 block w-full text-sm">
+                    <div class="mt-1"><x-ui.file-input id="handover_photos" name="handover_photos" accept="image/jpeg,image/png,image/webp" capture="environment" multiple :required="(bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_photo_required', false)" /></div>
                     @error('handover_photos')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
                 </div>
                 {{-- ⭐ ফাঁক ১০১ — বুঝে পেয়ে গ্রাহকের সই (নাম = যিনি নিলেন) --}}
                 <div x-data="signaturePad" class="sm:col-span-3" data-handover-signature>
                     <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>
-                    <canvas x-ref="pad" class="mt-1 h-32 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                    <canvas x-ref="pad" class="mt-1 h-[8rem] w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                         aria-label="{{ __('service::field.handover_signature') }}"
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="handover_signature" x-ref="out">

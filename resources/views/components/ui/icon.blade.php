@@ -160,6 +160,8 @@
         'sales_intel' => 'chart-line',
         // ⭐ ডিজিটাল কমার্স — ABOS রূপে আঁকা চিহ্ন (fc22b লাল ৩১)
         'commerce' => 'shopping-cart',
+        // ⭐ CRM — ABOS রূপে আঁকা চিহ্ন (look19 লাল, ১৯ ডিসেম্বর ২০২৬)
+        'crm' => 'contact',
     ];
     $tile = ! $aiMark && ! $drawn && isset($moduleTiles[$name]) && \App\Core\Support\AiMark::tiles() ? $moduleTiles[$name] : null;
 @endphp

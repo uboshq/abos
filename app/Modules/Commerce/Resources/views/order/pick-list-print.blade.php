@@ -10,7 +10,7 @@
     td.box { width: 8mm; }
 </style>
 
-<h1>{{ $title }}</h1>
+<h1 data-page-title>{{ $title }}</h1>
 <div class="meta">{{ __('commerce::pick_list.count', ['n' => $orders->count()]) }} · {{ $printedAt->format('d M Y H:i') }}</div>
 
 <table>

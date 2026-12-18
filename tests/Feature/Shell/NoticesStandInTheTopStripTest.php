@@ -45,6 +45,8 @@ final class NoticesStandInTheTopStripTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        // ⓘ ফিতার সারিগুলো খোলার পপআপে — পপআপ এখন নিয়ন্ত্রণ প্যানেলের সুইচে, ডিফল্ট বন্ধ (মালিক, ১৮ ডিসেম্বর ২০২৬; 17a349dab)
+        app(\App\Core\Services\SettingsService::class)->set('accounts.day_close.login_popup', true);
 
         // ⓘ ব্যাকআপের ফোল্ডার খালি — "ব্যাকআপ পুরনো" লাল সতর্কতা আসে (মালিকের, যিনি ব্যাকআপ দেখেন)
         $this->empty = storage_path('framework/testing/strip-backup');
