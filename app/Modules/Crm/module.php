@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
+            ['label' => 'crm::quality.title', 'icon' => 'reports', 'route' => 'crm.quality.index',
+                'permission' => 'crm.quality.view'],
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
@@ -257,6 +260,7 @@ return [
         'crm.pipeline.inspect',
         'crm.speed.view',
         'crm.bulk.change',
+        'crm.quality.view',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

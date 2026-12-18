@@ -22,4 +22,21 @@ interface LeadFacts
      * @return list<array{id: int, document_no: string, name: string, owner_id: ?int, owner: ?string, source: ?string, status: string, created_at: string}>
      */
     public function newLeads(User $user, string $from, string $to, ?int $ownerId = null): array;
+
+    /** ⭐ চতুর্থ ফাঁক ২৫ — যে ঘরগুলো দিয়ে লিডের পূর্ণতা মাপা হয় */
+    public const QUALITY_FIELDS = ['phone', 'email', 'contact_person', 'address', 'location_id', 'source', 'expected_value'];
+
+    /**
+     * খোলা লিডের পূর্ণতা ([[FieldFill]]) — মোট, গড়, ঘর ধরে ভরার হার, আর সবচেয়ে কম-ভরা আগে তালিকা (document_no, name, owner_user_id)
+     *
+     * @return array{total: int, average: ?int, fill: array<string, ?int>, rows: \Illuminate\Pagination\LengthAwarePaginator}
+     */
+    public function quality(User $user, ?int $ownerId, int $perPage, string $pageName): array;
+
+    /**
+     * খোলা লিড যেগুলো $before-এর পরে আর বদলায়নি — বড়জোর MOST-টা, পুরনোটা আগে
+     *
+     * @return list<array{id: int, document_no: string, name: string, owner_id: ?int, updated_at: string}>
+     */
+    public function quietOpenLeads(User $user, string $before, ?int $ownerId = null): array;
 }
