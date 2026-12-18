@@ -1,6 +1,25 @@
 {{-- ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ (দোকানের পাতা; নাম কেবল প্রথম নাম + আদ্যক্ষর) --}}
 @extends('commerce::storefront.layout')
 
+{{-- Gap 77: the reviews page tells search engines the star average and the published reviews (data only, not run) --}}
+@section('head')
+    <link rel="canonical" href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}">
+    <script type="application/ld+json" data-reviews-ld>{!! json_encode(array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'Product',
+        'name' => $product->name_en,
+        'sku' => $product->code,
+        'aggregateRating' => $summary ? ['@type' => 'AggregateRating', 'ratingValue' => (string) $summary['avg'], 'reviewCount' => $summary['count'], 'bestRating' => 5, 'worstRating' => 1] : null,
+        'review' => $reviews->getCollection()->map(fn ($r) => array_filter([
+            '@type' => 'Review',
+            'author' => ['@type' => 'Person', 'name' => $r->shownName()],
+            'datePublished' => $r->created_at?->toDateString(),
+            'reviewRating' => ['@type' => 'Rating', 'ratingValue' => $r->rating, 'bestRating' => 5, 'worstRating' => 1],
+            'reviewBody' => $r->body,
+        ]))->values()->all() ?: null,
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endsection
+
 @section('page')
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="font-semibold">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}</h2>
