@@ -9,6 +9,8 @@ return [
     'slot_minutes' => 'Booking grid (minutes)',
     'hold_minutes' => 'Online slot hold (minutes)',
     'web_deposit_percent' => 'Online booking deposit (% of the price; 0 = none)',
+    'web_gift_amounts' => 'Gift card amounts sold online (comma list; empty = none)',
+    'web_gift_days' => 'Online gift card life in days (0 = no end)',
     'remind_hours' => 'Reminder SMS this many hours before a booking (0 = off)',
     'queue_token' => 'Queue TV / QR key',
     'queue_avg_min' => 'Average service minutes (walk-in wait estimate)',

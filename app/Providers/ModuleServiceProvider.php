@@ -126,6 +126,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\OnlineGiftCards::class, \App\Core\Services\NoOnlineGiftCards::class);
         // Online payment gateways for other modules (Beauty deposits / pay links) - none without Commerce
         $this->app->bind(\App\Core\Contracts\OnlinePaymentGateways::class, \App\Core\Services\NoOnlinePaymentGateways::class);
+        // Gift cards issued from a customer's advance (Beauty online sale) - none without the gift card module
+        $this->app->bind(\App\Core\Contracts\GiftCardIssuer::class, \App\Core\Services\NoGiftCardIssuer::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে বিল বা আদায় নেই — গ্রাহকের সারাংশ কেবল খাতা আর সীমা দেখায়
         $this->app->bind(CustomerTrade::class, NoCustomerTrade::class);

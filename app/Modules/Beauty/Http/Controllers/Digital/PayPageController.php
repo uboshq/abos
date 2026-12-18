@@ -14,6 +14,7 @@ use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
 use App\Modules\Beauty\Models\PayLink;
 use App\Modules\Beauty\Models\Service;
+use App\Modules\Beauty\Models\WebOrder;
 use App\Modules\Beauty\Models\WebPayment;
 use App\Modules\Beauty\Services\Digital\PayLinks;
 use Illuminate\Http\RedirectResponse;
@@ -116,15 +117,31 @@ final class PayPageController extends Controller
     /** @return array<string, mixed> */
     private function context(PayLink $link): array
     {
-        $appointment = Appointment::query()->findOrFail($link->appointment_id);
         $profile = BranchProfile::query()->where('branch_id', $link->branch_id)->first();
-        $lines = AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('starts_at')->get();
         $brand = $profile !== null ? Brand::query()->find($profile->brand_id) : null;
         // the page wears its brand; a branch with no brand has no public pages
         abort_if($brand === null, 404);
 
+        // D5 - a link for a web order (no booking): the order's label, net, VAT and total
+        if ($link->appointment_id === null) {
+            return [
+                'appointment' => null,
+                'order' => WebOrder::query()->findOrFail($link->web_order_id),
+                'branch' => Branch::query()->findOrFail($link->branch_id),
+                'brand' => $brand,
+                'profile' => $profile,
+                'lines' => collect(),
+                'names' => collect(),
+                'tz' => $profile?->timezone ?: 'Asia/Dhaka',
+            ];
+        }
+
+        $appointment = Appointment::query()->findOrFail($link->appointment_id);
+        $lines = AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('starts_at')->get();
+
         return [
             'appointment' => $appointment,
+            'order' => null,
             'branch' => Branch::query()->findOrFail($link->branch_id),
             'brand' => $brand,
             'profile' => $profile,

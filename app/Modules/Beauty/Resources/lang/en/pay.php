@@ -5,7 +5,8 @@ declare(strict_types=1);
 // Beauty digital D3 - deposits and pay links
 return [
     'title' => 'Pay',
-    'purpose' => ['deposit' => 'Deposit', 'balance' => 'Amount due'],
+    'purpose' => ['deposit' => 'Deposit', 'balance' => 'Amount due', 'order' => 'Total to pay'],
+    'vat' => 'VAT',
     'gateway' => ['sslcommerz' => 'Card / mobile banking (SSLCommerz)', 'bkash' => 'bKash', 'nagad' => 'Nagad'],
     'note' => 'You pay on the payment company\'s own page; we never see your card or PIN.',
     'paid_note' => 'Paid. Thank you - a receipt SMS follows.',

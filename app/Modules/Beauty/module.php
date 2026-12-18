@@ -170,6 +170,9 @@ return [
         ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
         // D3 - web deposit, percent of the booking's price (owner decision 19 Dec: 0 = no deposit); asked only with a gateway
         ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
+        // D5 - gift card amounts sold on the site (comma list; empty = none) and their life in days (0 = no end)
+        ['key' => 'beauty.web_gift_amounts', 'label' => 'beauty::settings.web_gift_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
+        ['key' => 'beauty.web_gift_days', 'label' => 'beauty::settings.web_gift_days', 'type' => 'integer', 'default' => 365, 'group' => 'beauty'],
         ['key' => 'beauty.remind_hours', 'label' => 'beauty::settings.remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],

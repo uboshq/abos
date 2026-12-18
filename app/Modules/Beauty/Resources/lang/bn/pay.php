@@ -5,7 +5,8 @@ declare(strict_types=1);
 // Beauty digital D3 - deposits and pay links
 return [
     'title' => 'টাকা দিন',
-    'purpose' => ['deposit' => 'জমা', 'balance' => 'বাকি টাকা'],
+    'purpose' => ['deposit' => 'জমা', 'balance' => 'বাকি টাকা', 'order' => 'মোট দিতে হবে'],
+    'vat' => 'ভ্যাট',
     'gateway' => ['sslcommerz' => 'কার্ড / মোবাইল ব্যাংকিং (SSLCommerz)', 'bkash' => 'বিকাশ', 'nagad' => 'নগদ'],
     'note' => 'টাকা দেবেন পেমেন্ট কোম্পানির নিজের পাতায়; আপনার কার্ড বা PIN আমরা দেখি না।',
     'paid_note' => 'টাকা পেয়েছি, ধন্যবাদ। রসিদের SMS আসছে।',

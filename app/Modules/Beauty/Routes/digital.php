@@ -8,6 +8,7 @@ use App\Modules\Beauty\Http\Controllers\Digital\BookingPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayLinkSendController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
+use App\Modules\Beauty\Http\Controllers\Digital\ShopController;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
 use App\Modules\Beauty\Http\Middleware\RequiresTheProvedPhone;
 use App\Modules\Beauty\TokenDoors\BeautyPayLinkDoor;
@@ -32,6 +33,10 @@ Route::group(['middleware' => [OpensTheBrandDoor::class, 'throttle:120,1,beauty.
         Route::get('/book/{brand}/me/bookings/{booking}/move', [PortalController::class, 'move'])->whereUuid('booking')->name('public.me.move');
         Route::post('/book/{brand}/me/bookings/{booking}/move', [PortalController::class, 'moveTo'])->whereUuid('booking')
             ->middleware('throttle:10,1,beauty.public.me.move_to')->name('public.me.move_to');
+        // D5 - buy on the site (gift card; packages, memberships, wallet once the Prepaid engine issues them), paid by a pay link
+        Route::get('/book/{brand}/me/shop', [ShopController::class, 'show'])->name('public.me.shop');
+        Route::post('/book/{brand}/me/shop/gift-card', [ShopController::class, 'giftCard'])
+            ->middleware('throttle:10,1,beauty.public.me.shop.gift_card')->name('public.me.shop.gift_card');
     });
     Route::get('/book/{brand}/{branch}', [BookingPageController::class, 'branch'])->name('public.book.branch');
     // D2 — free times (Core engine), hold + phone code, the booking in this browser
