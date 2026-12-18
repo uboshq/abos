@@ -370,6 +370,8 @@ return [
         ['key' => 'service.field.km_rate', 'label' => 'service::settings.field_km_rate', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৪৫
         ['key' => 'service.skills.expiry_notice', 'label' => 'service::settings.skills_expiry_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৬৮
         ['key' => 'service.field.arrival_window_minutes', 'label' => 'service::settings.field_arrival_window', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৬৯
+        ['key' => 'service.equipment.customer_sms', 'label' => 'service::settings.equipment_customer_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৭৩
+        ['key' => 'service.equipment.customer_remind_days', 'label' => 'service::settings.equipment_customer_remind_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
         ['key' => 'service.tool.loan_days', 'label' => 'service::settings.tool_loan_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'], // ⭐ ফাঁক ২৬৭
         ['key' => 'service.field.on_way_sms', 'label' => 'service::settings.field_on_way_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৫৮
         ['key' => 'service.aging.notice', 'label' => 'service::settings.aging_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৫৭

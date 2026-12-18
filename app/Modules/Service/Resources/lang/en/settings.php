@@ -156,4 +156,6 @@ return [
     'tool_loan_days' => 'A tool out longer than this many days is late',
     'skills_expiry_notice' => 'Weekly notice of skill certificates ending',
     'field_arrival_window' => 'Visit arrival window (minutes, 0 = off)',
+    'equipment_customer_sms' => 'Text equipment owners before maintenance',
+    'equipment_customer_remind_days' => 'Days before the service date to text',
 ];

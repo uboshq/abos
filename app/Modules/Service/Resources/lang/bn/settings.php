@@ -158,4 +158,6 @@ return [
     'tool_loan_days' => 'যন্ত্রপাতি কত দিন বাইরে থাকলে দেরি', // ⭐ ফাঁক ২৬৭
     'skills_expiry_notice' => 'সনদ শেষ হওয়ার সাপ্তাহিক খবর', // ⭐ ফাঁক ২৬৮
     'field_arrival_window' => 'ভিজিটে পৌঁছানোর সময়ের ফালি (মিনিট, ০ = বন্ধ)', // ⭐ ফাঁক ২৬৯
+    'equipment_customer_sms' => 'যন্ত্রের মালিককে সার্ভিসের আগে SMS', // ⭐ ফাঁক ২৭৩
+    'equipment_customer_remind_days' => 'সার্ভিসের কত দিন আগে SMS',
 ];
