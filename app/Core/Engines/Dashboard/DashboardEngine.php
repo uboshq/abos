@@ -337,7 +337,7 @@ final class DashboardEngine
         }
 
         foreach ($numbers[0] as $number) {
-            if ((float) $number !== 0.0) {
+            if (bccomp($number, '0', 6) !== 0) {
                 return false;
             }
         }

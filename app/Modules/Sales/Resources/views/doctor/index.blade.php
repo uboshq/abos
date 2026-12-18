@@ -13,8 +13,7 @@
         ['key' => 'phone', 'label' => __('sales::doctor.phone'), 'width' => '9rem', 'render' => fn ($d) => $d->phone ?? '—'],
         ['key' => 'chamber', 'label' => __('sales::doctor.chamber'), 'width' => '12rem', 'render' => fn ($d) => $d->chamber ?? '—'],
         ['key' => 'is_active', 'label' => __('sales::doctor.status'), 'width' => '6rem',
-         'render' => fn ($d) => new HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>',
-            ['tone' => $d->is_active ? 'success' : 'draft', 'text' => $d->is_active ? __('sales::doctor.active') : __('sales::doctor.inactive')]))],
+         'render' => fn ($d) => view('sales::doctor.partials.status', ['doctor' => $d])],
     ];
 @endphp
 
@@ -38,6 +37,7 @@
             </x-slot:actions>
         </x-ui.toolbar>
         <x-ui.table :empty="__('sales::doctor.empty')" :rows="$doctors" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$doctors" />
         <x-ui.pager :rows="$doctors" />
     </div>
 </x-layouts.app>

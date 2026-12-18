@@ -62,7 +62,7 @@
                         @php($line = $lineOrder[$k->source_id] ?? null)
                         <div class="mb-2 flex items-center justify-between gap-2 border-b border-(--color-border) pb-2" data-ready-ticket="{{ $k->id }}">
                             <div>
-                                <p class="font-semibold">{{ (float) $k->qty }} × {{ $k->product?->name() }}</p>
+                                <p class="font-semibold">{{ \App\Core\Support\Money::quantity((string) $k->qty, 3) }} × {{ $k->product?->name() }}</p>
                                 <p class="text-xs text-(--color-ink-muted)">{{ $line?->order?->table?->code ?? $k->document_no }} · {{ $k->note }}</p>
                             </div>
                             @if ($canManage)

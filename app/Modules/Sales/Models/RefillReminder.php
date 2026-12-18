@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RefillReminder extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\ScopedToUserDealers;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     public const WAITING = 'waiting';

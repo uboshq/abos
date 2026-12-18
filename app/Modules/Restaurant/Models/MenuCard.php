@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class MenuCard extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use HasActiveState;
     use IsAudited;

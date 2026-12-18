@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class EfdSend extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     public const PENDING = 'pending';

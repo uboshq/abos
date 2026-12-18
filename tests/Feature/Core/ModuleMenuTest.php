@@ -209,6 +209,16 @@ class ModuleMenuTest extends TestCase
          * দেখত, আর একটা গণনা যা "নেই" আর "দেখা যাচ্ছে না" মেলাত।
          * তিনটাই সবুজ ছিল আর কিছুই দেখত না।
          */
+        /*
+         * ⭐ ১৮ ডিসেম্বর ২০২৬ (Mac রান fc20) — রেস্টুরেন্টের ধাপ ৪-এ (902298df8) শেষ পরিকল্পিত সারিটাও পর্দা হয়ে গেল, তাই
+         *   module.php-তে আর একটাও নেই। ⓘ পাহারাটা তবু দরকার (CO): কাল কেউ "শীঘ্রই" সারি বসালে সে যেন দেখা যায় আর কোথাও না
+         *   নিয়ে যায়। তাই আসল কোনো না থাকলে এই পরীক্ষা নিজেই একটা নমুনা পরিকল্পিত সারি বিক্রয়ের মেনুতে বসায় — কেবল এই
+         *   প্রক্রিয়ার রেজিস্ট্রিতে, কোনো ফাইলে নয় — আর নিচের দাবিগুলো সেটাকেই মাপে।
+         */
+        if ($planned === []) {
+            $planned[] = $this->plantAPlannedRow();
+        }
+
         $this->assertNotEmpty($planned,
             "module.php-তে একটাও 'planned' => true সারি পাওয়া যায়নি। "
             .'সত্যিই সব স্ক্রিন তৈরি হয়ে থাকলে এই পরীক্ষাটাই আর দরকার নেই; '
@@ -353,5 +363,36 @@ class ModuleMenuTest extends TestCase
         }
 
         $this->assertSame([], $missing, "অনুবাদ নেই:\n".implode("\n", $missing));
+    }
+
+    /**
+     * ⓘ বিক্রয়ের module.php আবার পড়ে প্রথম দলে একটা `planned` সারি যোগ করে সংজ্ঞাটা নতুন করে বানায়, আর রেজিস্ট্রির ভিতরের
+     *   তালিকায় বসায় (একই অবজেক্ট — MenuBuilder সেটাই পড়ে)। রুটটা ইচ্ছা করে নেই: পরিকল্পিত সারির রুট থাকে না।
+     */
+    private function plantAPlannedRow(): string
+    {
+        $registry = app(ModuleRegistry::class);
+        $sales = $registry->get('sales');
+        $this->assertNotNull($sales, 'বিক্রয় মডিউল নেই — নমুনা সারি বসানো গেল না।');
+
+        $raw = require $sales->path;
+        // ⓘ ড্যাশবোর্ডের দল নয় — সেটা আলাদা করে আঁকা হয়
+        $group = collect(array_keys($raw['menu']))->first(fn ($name) => $name !== 'dashboard');
+        $route = 'sales.planned_probe';
+        $raw['menu'][$group][] = [
+            'label' => 'sales::menu.planned_probe', 'icon' => 'list', 'route' => $route,
+            'permission' => (string) ($raw['menu'][$group][0]['permission'] ?? 'sales.view'), 'planned' => true,
+        ];
+
+        $modules = $registry->all();
+        $modules['sales'] = \App\Core\Module\ModuleDefinition::fromArray($raw, $sales->path, $sales->namespace);
+
+        $property = new \ReflectionProperty(ModuleRegistry::class, 'modules');
+        $property->setValue($registry, $modules);
+        app()->forgetInstance(MenuBuilder::class);
+
+        $this->assertFalse(Route::has($route), 'নমুনা সারির রুট সত্যিই আছে — তাহলে সেটা পরিকল্পিত নয়।');
+
+        return $route;
     }
 }

@@ -306,7 +306,7 @@ final class CounterOffers
         }
 
         if (bccomp($cashback, '0', 4) > 0 && $invoice->customer !== null) {
-            app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($invoice->customer, $cashback, $invoice);
+            app(\App\Core\Contracts\CounterGiftCards::class)->cashback($invoice->customer, $cashback, $invoice);
         }
 
         // ⭐ স্ট্যাম্প কার্ড আর রেফারেলের পুরস্কার (Retail-এর লয়্যালটি, ১৮ ডিসেম্বর ২০২৬; [[CustomerGates]])
@@ -314,7 +314,7 @@ final class CounterOffers
         $referrer = $invoice->customer?->referred_by_id !== null ? Customer::query()->find((int) $invoice->customer->referred_by_id) : null;
         if ($referrer !== null) {
             foreach ($this->offers->referralRewards(SalesInvoice::drillSourceType(), (int) $invoice->id) as $reward) {
-                app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($referrer, $reward['amount'], $invoice, 'referral');
+                app(\App\Core\Contracts\CounterGiftCards::class)->cashback($referrer, $reward['amount'], $invoice, 'referral');
             }
         }
 
@@ -469,9 +469,8 @@ final class CounterOffers
         $rows = collect($this->offers->billSuggest($this->billContexts($customer, $branchId, $warehouseId, $lines)))->where('billable', true);
 
         // ⭐ "ফোনে লাগিয়ে দেওয়া" আনুষাঙ্গিক — কম্বোর উপাদানে চিহ্ন দেওয়া পণ্য ([[ComboItem]] `fitted`)
-        $fitted = \App\Modules\Promotion\Models\ComboItem::query()->whereIn('promotion_id', $rows->pluck('id')->all())->where('fitted', true)
-            ->get(['promotion_id', 'product_id'])->groupBy('promotion_id')
-            ->map(fn ($items) => $items->pluck('product_id')->map(fn ($id) => (int) $id)->all());
+        // ⓘ কম্বোর উপাদান Promotion-এর — চুক্তির ভিতর দিয়ে ([[SalesOffers::fittedItems()]], fc20)
+        $fitted = collect($this->offers->fittedItems($rows->pluck('id')->map(fn ($id) => (int) $id)->values()->all()));
         $values = array_values($lines);
         $phones = $fitted->isEmpty() ? collect() : Product::query()->whereKey(array_map(fn ($l) => (int) ($l['product_id'] ?? 0), $values))
             ->where('track_serial', true)->pluck('id')->map(fn ($id) => (int) $id);

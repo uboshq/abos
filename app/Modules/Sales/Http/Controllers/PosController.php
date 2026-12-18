@@ -254,8 +254,9 @@ class PosController extends Controller implements HasMiddleware
                     'id' => (int) $plan->id,
                     'method_id' => (int) $plan->payment_method_id,
                     'months' => (int) $plan->months,
-                    'rate' => (float) $plan->merchant_rate,
-                    'min' => (float) ($plan->min_amount ?? 0),
+                    // ⓘ abos-64 (fc20) — স্ট্রিং, float নয়; কাউন্টার Number() দিয়ে পড়ে
+                    'rate' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $plan->merchant_rate, 2)),
+                    'min' => \App\Core\Support\Money::of($plan->min_amount ?? 0),
                     'label' => __('sales::counter.emi_plan', ['bank' => $plan->paymentMethod?->name() ?? '', 'months' => $plan->months]),
                 ])->values(),
 
@@ -267,7 +268,7 @@ class PosController extends Controller implements HasMiddleware
              */
             // ⭐ কাউন্টারে পাঠানো বিল আগে — ক্যাশিয়ারের টাকা নেওয়ার অপেক্ষায় ([[CounterFeatures]] `to_counter`)
             'parked' => $this->pos->parked()->pipe(function ($bills) use (&$senders) {
-                $senders = User::query()->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
+                $senders = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
 
                 return $bills;
             })->sortBy(fn (SalesInvoice $bill) => $bill->to_counter_at === null ? 1 : 0)->values()->map(fn (SalesInvoice $bill) => (object) [
@@ -401,7 +402,7 @@ class PosController extends Controller implements HasMiddleware
                 }
 
                 /*
-                 * ⚠️ তুলনাটা `bccomp`-এ, `(float)`-এ নয়।
+                 * ⚠️ তুলনাটা `bccomp`-এ, float-এ নয়।
                  *
                  * ⓘ সরাসরি বিক্রয়ের একই নিয়মটা float দিয়ে লেখা, আর ঐ
                  * ফাইলটা [[MoneyIsNeverAFloatTest]]-এর ছাড়ের তালিকায় —
@@ -688,7 +689,7 @@ class PosController extends Controller implements HasMiddleware
      */
     public function manualBills(Request $request): \Illuminate\Contracts\View\View
     {
-        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator'])
+        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
             ->latest('id')->limit(300)->get();
 
         return view('sales::pos.manual-bills', ['bills' => $bills, 'menu' => $this->menu->forUser($request->user())]);
@@ -1145,7 +1146,7 @@ class PosController extends Controller implements HasMiddleware
             $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
             $ids = collect($finisher->latestApprovals($invoice))->where('status', \App\Models\Approval::PENDING)
                 ->flatMap(fn ($a) => $engine->signersNow($a))->unique()->values()->all();
-            $signers = \App\Models\User::query()->whereKey($ids)->orderBy('name')->pluck('name')->all();
+            $signers = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereKey($ids)->orderBy('name')->pluck('name')->all();
         }
 
         return response()->json(['state' => $state, 'no' => $invoice->document_no, 'text' => $ready['reason'], 'signers' => $signers]);
@@ -1268,7 +1269,7 @@ class PosController extends Controller implements HasMiddleware
 
         // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
         $signers = $state === 'waiting' && $approval !== null
-            ? \App\Models\User::query()->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
+            ? \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
             : [];
 
         return response()->json([
@@ -1443,26 +1444,8 @@ class PosController extends Controller implements HasMiddleware
     /** ⭐ কাউন্টারে কার্ডের নম্বরে ব্যালান্স — কেবল পড়ে ([[GiftCardService]]) */
     public function giftCard(Request $request): JsonResponse
     {
-        $card = \App\Modules\Pos\Models\GiftCard::query()->where('code', trim((string) $request->input('code', '')))->first();
-
-        if ($card === null) {
-            return response()->json(['ok' => false, 'message' => __('pos::gift.not_found')]);
-        }
-
-        // ⛔ গোপন কোড থাকা কার্ডে কোড না মিললে ব্যালান্সও দেখানো নয়
-        // ⛔ কার্ডপ্রতি ৫ বার ভুলে ১৫ মিনিট তালা ([[GiftCardService::pinCheck()]])
-        $said = app(\App\Modules\Pos\Services\GiftCardService::class)->pinCheck($card, (string) $request->input('pin', ''));
-        if ($said !== \App\Modules\Pos\Services\GiftCardService::PIN_OK) {
-            return response()->json(['ok' => false, 'message' => __($said === \App\Modules\Pos\Services\GiftCardService::PIN_LOCKED ? 'pos::gift.pin_locked' : 'pos::gift.pin_wrong')]);
-        }
-
-        return response()->json([
-            'ok' => $card->status === \App\Modules\Pos\Models\GiftCard::ACTIVE && ! $card->isExpired(),
-            'balance' => (string) $card->balance,
-            'kind' => $card->kind,
-            'customer_id' => $card->customer_id,
-            'message' => $card->isExpired() ? __('pos::gift.expired_cant') : ($card->status !== \App\Modules\Pos\Models\GiftCard::ACTIVE ? __('pos::gift.spent') : ''),
-        ]);
+        // ⛔ গোপন কোড না মিললে ব্যালান্সও নয়; ৫ বার ভুলে ১৫ মিনিট তালা — Pos-এর ভিতরে ([[CounterGiftCards]], fc20)
+        return response()->json(app(\App\Core\Contracts\CounterGiftCards::class)->counterBalance((string) $request->input('code', ''), (string) $request->input('pin', '')));
     }
 
     /** ⭐ পয়েন্ট ভাঙানোর কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[PointsOtp]]) */
@@ -1801,11 +1784,11 @@ class PosController extends Controller implements HasMiddleware
             'code' => $p->code,
             'name' => $p->name(),
             'elsewhere' => ($stock[$p->id] ?? collect())
-                ->sortByDesc(fn ($r) => (float) $r->qty)
+                ->sort(fn ($a, $b) => bccomp((string) $b->qty, (string) $a->qty, 4))
                 ->take(3)
                 ->map(fn ($r) => [
                     'branch' => $r->branch_id !== null ? ($branches[$r->branch_id]?->name() ?? '—') : '—',
-                    'qty' => rtrim(rtrim(number_format((float) $r->qty, 3, '.', ''), '0'), '.'),
+                    'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $r->qty, 3)),
                 ])->values(),
         ]));
     }
@@ -1848,19 +1831,13 @@ class PosController extends Controller implements HasMiddleware
      */
     private function pieceSource(SerialNumber $piece): ?array
     {
-        $model = match ($piece->in_source_type) {
-            \App\Modules\Purchase\Models\PurchaseReceipt::STOCK_SOURCE => \App\Modules\Purchase\Models\PurchaseReceipt::class,
-            \App\Modules\Purchase\Models\PurchaseBill::STOCK_SOURCE => \App\Modules\Purchase\Models\PurchaseBill::class,
-            default => null,
-        };
-        if ($model === null || ! class_exists($model) || $piece->in_source_id === null) {
+        if ($piece->in_source_type === null || $piece->in_source_id === null) {
             return null;
         }
-        // ⓘ এক কাগজে অনেক পিস — একবারই খোঁজা
+        // ⓘ এক কাগজে অনেক পিস — একবারই খোঁজা; কেনার কাগজ Purchase-এর, চুক্তির ভিতর দিয়ে ([[PieceSources]], fc20)
         $key = $piece->in_source_type.':'.$piece->in_source_id;
         if (! array_key_exists($key, $this->pieceSources)) {
-            $doc = $model::query()->with('supplier')->find((int) $piece->in_source_id);
-            $this->pieceSources[$key] = $doc === null ? null : ['supplier' => (string) ($doc->supplier?->name() ?? ''), 'doc' => (string) $doc->document_no];
+            $this->pieceSources[$key] = app(\App\Core\Contracts\PieceSources::class)->sourceOf((string) $piece->in_source_type, (int) $piece->in_source_id);
         }
 
         return $this->pieceSources[$key];
@@ -1920,10 +1897,8 @@ class PosController extends Controller implements HasMiddleware
             return [];
         }
 
-        $points = class_exists(\App\Modules\Promotion\Models\LoyaltyEntry::class)
-            ? \App\Modules\Promotion\Models\LoyaltyEntry::query()->whereIn('customer_id', $ids)
-                ->groupBy('customer_id')->selectRaw('customer_id, COALESCE(SUM(points), 0) as pts')->pluck('pts', 'customer_id')->all()
-            : [];
+        // ⓘ লয়্যালটির খাতা Promotion-এর — চুক্তির ভিতর দিয়ে ([[SalesOffers::pointsOfMany()]], fc20)
+        $points = app(\App\Core\Contracts\SalesOffers::class)->pointsOfMany(array_map('intval', $ids));
         $last = SalesInvoice::query()->whereIn('customer_id', $ids)->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')
             ->groupBy('customer_id')->selectRaw('customer_id, MAX(trx_date) as last_on')->pluck('last_on', 'customer_id')->all();
         $due = [];
@@ -1963,9 +1938,8 @@ class PosController extends Controller implements HasMiddleware
      */
     private function meFacts(User $user): array
     {
-        $employee = class_exists(\App\Modules\Hr\Models\Employee::class)
-            ? \App\Modules\Hr\Models\Employee::query()->with('designation')->where('user_id', $user->id)->first()
-            : null;
+        // ⓘ পদ আর কর্মী নম্বর HR-এর — চুক্তির ভিতর দিয়ে; HR বন্ধ থাকলে ফাঁকা ([[KnowsAUsersEmployee::badgeOf()]], fc20)
+        $badge = app(\App\Core\Contracts\KnowsAUsersEmployee::class)->badgeOf((int) $user->id);
         $today = SalesInvoice::query()->where('created_by', $user->id)
             // ⓘ বাতিল বিল আজকের হিসাব আর ABV-র গড়ে ঢোকে না (abos-64-এর পর্যালোচনা, ১৮ ডিসেম্বর ২০২৬)
             ->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')->whereNull('parked_at')
@@ -1973,8 +1947,8 @@ class PosController extends Controller implements HasMiddleware
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as t')->first();
 
         return [
-            'role' => (string) ($employee?->designation?->name() ?? ''),
-            'code' => (string) ($employee?->code ?? ''),
+            'role' => $badge['role'],
+            'code' => $badge['code'],
             'mobile' => (string) ($user->mobile ?? ''),
             'login' => $user->last_login_at?->format('H:i') ?? '',
             'bills' => (int) ($today->n ?? 0),

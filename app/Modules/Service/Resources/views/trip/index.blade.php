@@ -11,12 +11,12 @@
             : new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $t->job->id])).'">'.e($t->job->document_no).'</a>')],
         ['key' => 'address', 'label' => __('service::field.address'), 'width' => '16rem', 'render' => fn ($t) => trim($t->address.($t->contact_phone ? ' · '.$t->contact_phone : ''))],
         ['key' => 'rider', 'label' => __('service::field.rider'), 'width' => '9rem'],
-        ['key' => 'fee', 'label' => __('service::field.trip_fee'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($t) => \App\Core\Support\Money::format((string) $t->fee)],
+        ['key' => 'fee', 'label' => __('service::field.trip_fee'), 'width' => '6rem', 'align' => 'end', 'total' => 'money', 'render' => fn ($t) => \App\Core\Support\Money::format((string) $t->fee)],
         ['key' => 'state', 'label' => __('service::field.status'), 'width' => '14rem', 'render' => function ($t) use ($canSettle) {
             if ($t->state !== Trip::PLANNED || ! $canSettle) {
                 return __('service::field.trip_state_is.'.$t->state);
             }
-            $form = '<form method="POST" action="'.e(route('service.trip.settle', ['trip' => $t->id])).'" class="flex flex-wrap items-center gap-1">'.csrf_field()
+            $form = '<form method="POST" action="'.e(route('service.trip.settle', ['trip' => $t->id])).'" class="flex flex-wrap items-center gap-1">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                 .'<input name="note" aria-label="'.e(__('service::field.note')).'" placeholder="'.e(__('service::field.note')).'" class="h-8 w-24 rounded-(--radius-field) border border-(--color-border) px-2 text-xs">';
             foreach ([Trip::DONE, Trip::FAILED, Trip::CANCELLED] as $s) {
                 $form .= '<button type="submit" name="state" value="'.$s.'" class="text-xs font-medium text-(--color-link) hover:underline">'.e(__('service::field.trip_state_is.'.$s)).'</button>';
@@ -35,6 +35,6 @@
     </form>
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('service::menu.trips')" :count="(string) $trips->count()" :columns="$columns" />
-        <x-ui.table :empty="__('service::message.no_trips')" :rows="$trips" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('service::message.no_trips')" :rows="$trips" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="['fee' => \App\Core\Support\Money::sumOf($trips, fn ($t) => (string) $t->fee)]" />
     </div>
 </x-layouts.app>

@@ -38,7 +38,7 @@ class HsCode extends Model implements Drillable, MasterRecord
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'customs_duty' => 'decimal:2', 'vat_rate' => 'decimal:2'];
     }
 
     /** @return BelongsTo<User, $this> */

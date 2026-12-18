@@ -123,4 +123,14 @@ final class NoSalesOffers implements SalesOffers
     {
         return [];
     }
+
+    public function pointsOfMany(array $customerIds): array
+    {
+        return [];
+    }
+
+    public function fittedItems(array $promotionIds): array
+    {
+        return [];
+    }
 }

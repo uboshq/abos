@@ -127,6 +127,22 @@ final class TheListThatGrowsForeverAndThePageThatNeverEndsTest extends TestCase
         // ⓘ EveryListScreenPaginatesTest::NOT_REALLY_A_LIST-এর একই কারণ — দুই পাহারা এক কথা বলে
         'App\Modules\Sales\Http\Controllers\CustomerTargetController' => 'ফর্ম — একটাই POST, প্রতি ডিলারের এক সারি; পাতা বদলালে ভরা ঘরগুলো নীরবে হারাত। সারি বাড়ে ডিলারের সংখ্যায়, দিনে নয়।',
         'App\Modules\Sales\Http\Controllers\DeliveryOrderController' => 'তালিকাই নেই — index() চালানের তালিকায় পাঠায়, সেটা পাতা ভাগ করে।',
+
+        // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — বোর্ড আর দিনে-বাঁধা পাতা; একই কারণ Architecture-এর EveryListScreenPaginatesTest-এ
+        'App\Modules\Restaurant\Http\Controllers\AnalyticsController' => 'তালিকা নয় — রান্নাঘরের টিকিটের সারসংক্ষেপ (৭/৩০/৯০ দিন), সারি পদের সংখ্যায়',
+        'App\Modules\Restaurant\Http\Controllers\DeliveryController' => 'ডেলিভারির বোর্ড — কেবল চলতি অর্ডার আর আজ পৌঁছানোগুলো; দিন বদলালে খালি হয়, পুরনোরা রিপোর্টে',
+        'App\Modules\Restaurant\Http\Controllers\EquipmentController' => 'রান্নাঘরের যন্ত্র — একটা রেস্তোরাঁয় কয়েক ডজন; সার্ভিস কাছে যেগুলোর সেগুলো উপরে সাজাতে পুরোটা লাগে',
+        'App\Modules\Restaurant\Http\Controllers\HygieneController' => 'একটা দিনের স্বাস্থ্যবিধির খাতা — তারিখে বাঁধা, দিনে কয়েকটা মাপ',
+        'App\Modules\Restaurant\Http\Controllers\MenuCardController' => 'মেনু কার্ড — একটা রেস্তোরাঁয় হাতে গোনা কয়েকটা (সকাল/দুপুর/রাত, চ্যানেল); "এখন খোলা" দাগ পুরোটা দেখেই বসে',
+        'App\Modules\Restaurant\Http\Controllers\OnlineChannelController' => 'অনলাইন অর্ডারের চ্যানেল — হাতে লেখা কয়েকটা সারি (Foodpanda, Pathao…)',
+        'App\Modules\Restaurant\Http\Controllers\PaymentController' => 'একটা দিনের টাকার পাতা — তারিখে বাঁধা, আর নিচের যোগ (পথে পথে, ওয়েটারে ওয়েটারে) পুরো দিনের; পাতা ভাগ করলে যোগ ভুল হত',
+        'App\Modules\Restaurant\Http\Controllers\ReservationController' => 'একটা দিনের বুকিং আর টেবিলের নকশা — তারিখে বাঁধা, একটা দিনে টেবিলের সংখ্যার বেশি হয় না',
+        'App\Modules\Restaurant\Http\Controllers\ServiceController' => 'পরিবেশনের বোর্ড — কেবল তৈরি টিকিট আর চলতি টেবিল; পরিবেশন হলেই সরে যায় (দূরের অর্ডার ৩০টায় বাঁধা)',
+        'App\Modules\Restaurant\Http\Controllers\TableController' => 'টেবিলের নকশা — রেস্তোরাঁর ঘরে যত টেবিল, তত সারি; ব্যবসার সাথে বাড়ে না',
+        'App\Modules\Service\Http\Controllers\FieldVisitController' => 'একটা দিনের মাঠের কাজ — তারিখে বাঁধা, সাথে আগের দিনের খোলা ভিজিট (যেগুলো এখনো করার); বন্ধ হলেই সরে যায়',
+        'App\Modules\Service\Http\Controllers\LoanerController' => 'ধারের যন্ত্রের তাক — দোকানের নিজের হাতে-গোনা যন্ত্র, প্রতিটা সারি একটা জিনিস; বিক্রির সাথে বাড়ে না',
+        'App\Modules\Service\Http\Controllers\MyJobsController' => 'নিজের হাতের কাজ — কেবল খোলা জব, ৫০টায় বাঁধা',
+        'App\Modules\Service\Http\Controllers\TechnicianController' => 'টেকনিশিয়ানের তালিকা — কর্মীর সংখ্যা; সারি ব্যবসার সাথে বাড়ে না',
     ];
 
     /**

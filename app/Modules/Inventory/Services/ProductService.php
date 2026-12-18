@@ -381,11 +381,14 @@ final class ProductService
     private function assertKindCanChange(Product $product): void
     {
         $moved = StockMovement::query()->withoutGlobalScopes()->where('product_id', $product->id)->exists();
-        $sold = false;
-
-        foreach (['sal_invoice_lines', 'sal_order_lines'] as $table) {
-            $sold = $sold || (Schema::hasTable($table) && DB::table($table)->where('product_id', $product->id)->exists());
-        }
+        // ⓘ abos-64 (fc20) — টেবিলের নাম লেখা, চলক নয়, আর কোম্পানি বিলের/আদেশের সারি ধরে (EveryRawQueryNamesItsCompanyTest)
+        $company = (int) $product->company_id;
+        $sold = (Schema::hasTable('sal_invoice_lines') && DB::table('sal_invoice_lines')
+            ->join('sal_invoices', 'sal_invoices.id', '=', 'sal_invoice_lines.sales_invoice_id')
+            ->where('sal_invoices.company_id', $company)->where('sal_invoice_lines.product_id', $product->id)->exists())
+            || (Schema::hasTable('sal_order_lines') && DB::table('sal_order_lines')
+                ->join('sal_orders', 'sal_orders.id', '=', 'sal_order_lines.sales_order_id')
+                ->where('sal_orders.company_id', $company)->where('sal_order_lines.product_id', $product->id)->exists());
 
         if ($moved || $sold) {
             throw ValidationException::withMessages([

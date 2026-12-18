@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MemberTier extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

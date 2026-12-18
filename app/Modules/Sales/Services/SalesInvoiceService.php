@@ -1062,7 +1062,7 @@ final class SalesInvoiceService
         app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
 
         // ⭐ বিল বাতিল — এই বিলের ক্যাশব্যাক/রেফারেলের ক্রেডিট পুরোটা ফেরত, একবারই ([[GiftCardService::clawback()]], ১৮ ডিসেম্বর ২০২৬)
-        app(\App\Modules\Pos\Services\GiftCardService::class)->clawback($invoice, 'cancel:'.$invoice->id, '1');
+        app(\App\Core\Contracts\CounterGiftCards::class)->clawback($invoice, 'cancel:'.$invoice->id, '1');
 
         $this->unpost($invoice, $date, $reason, $paperNo);
 

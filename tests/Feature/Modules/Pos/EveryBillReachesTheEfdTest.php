@@ -159,10 +159,10 @@ final class EveryBillReachesTheEfdTest extends TestCase
         $this->get(route('pos.efd_link'))->assertOk()->assertSee('SDC-0001')->assertSee('data-efd-record', false);
         $this->get(route('pos.efd_link', ['status' => EfdSend::AWAITING]))->assertOk()->assertSee($bill->document_no);
 
-        $this->post(route('pos.efd_link.devices'), ['branch_id' => CompanyContext::branchId(), 'cash_till_id' => '',
+        $this->post(route('pos.efd_link.devices.store'), ['branch_id' => CompanyContext::branchId(), 'cash_till_id' => '',
             'device_no' => 'SDC-0002', 'name' => 'Back', 'driver' => EfdDrivers::MANUAL])->assertRedirect(route('pos.efd_link'));
         $this->assertTrue(EfdDevice::query()->where('device_no', 'SDC-0002')->where('is_active', true)->exists());
-        $this->post(route('pos.efd_link.devices'), ['branch_id' => CompanyContext::branchId(), 'device_no' => 'SDC-0002', 'driver' => EfdDrivers::MANUAL])
+        $this->post(route('pos.efd_link.devices.store'), ['branch_id' => CompanyContext::branchId(), 'device_no' => 'SDC-0002', 'driver' => EfdDrivers::MANUAL])
             ->assertSessionHasErrors('device_no');
 
         $this->post(route('pos.efd_link.toggle', $this->device->id))->assertRedirect(route('pos.efd_link'));

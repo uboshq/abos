@@ -122,6 +122,8 @@ return [
         'reason_code' => 'কারণ কোড',
         'sales_order' => 'বিক্রয়াদেশ',
         'sales_return' => 'বিক্রয় ফেরত',
+        'trade_in' => 'পুরনো ফোন কেনা',
+        'service_job' => 'সার্ভিসের কাজ',
         'trade_voucher' => 'স্টক ছাড়া ভাউচার',
         'sales_voucher' => 'বিক্রয় ভাউচার',
         'purchase_voucher' => 'ক্রয় ভাউচার',

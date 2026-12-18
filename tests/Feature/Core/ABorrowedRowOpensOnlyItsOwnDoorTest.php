@@ -59,7 +59,10 @@ final class ABorrowedRowOpensOnlyItsOwnDoorTest extends TestCase
         $this->writeLicence(['modules' => ['pos']]);
         $door = $this->door();
 
-        $this->assertFalse($door->refuses('customer.index'), 'রিটেইল ম্যানেজমেন্টের গ্রাহক-সারি ৪০৪ দিল');
+        // ⓘ ১৬ ডিসেম্বর ২০২৬ (64646f794, মালিক): গ্রাহকের তালিকা রিটেইল ম্যানেজমেন্ট ছেড়ে নিজের মডিউলে গেছে — ধারের সারি এখন
+        //   "বাকিতে বিক্রি" (গ্রাহকের পাওনার বয়স, `'from' => 'customer'`); তালিকাটা ধারের বাইরে, তাই বন্ধ (fc20)
+        $this->assertFalse($door->refuses('customer.report.show', ['slug' => 'ageing']), 'রিটেইল ম্যানেজমেন্টের বাকিতে-বিক্রির সারি ৪০৪ দিল');
+        $this->assertTrue($door->refuses('customer.index'), '⛔ ধারের বাইরে গ্রাহকের তালিকাও খুলে গেল');
         $this->assertTrue($door->refuses('customer.binding.index'), '⛔ ধারের বাইরে গ্রাহক মডিউলের পর্দাও খুলে গেল');
         $this->assertTrue($door->refuses('sales.invoice.index'), '⛔ লাইসেন্সের বাইরে বিক্রির পর্দা খুলে গেল');
     }
@@ -69,11 +72,11 @@ final class ABorrowedRowOpensOnlyItsOwnDoorTest extends TestCase
         config(['abos.edition' => 'managio', 'abos.licence.enforced' => true]);
         $this->writeLicence(['modules' => ['pos']]);
         app(SettingsService::class)->set(app(MenuSwitches::class)->forModule('pos'), false);
-        $this->assertTrue($this->door()->refuses('customer.index'), '⛔ বন্ধ মডিউলের ধার খোলা রইল');
+        $this->assertTrue($this->door()->refuses('customer.report.show', ['slug' => 'ageing']), '⛔ বন্ধ মডিউলের ধার খোলা রইল');
 
         app(SettingsService::class)->set(app(MenuSwitches::class)->forModule('pos'), true);
         $this->writeLicence(['modules' => ['sales_intel']]);
-        $this->assertTrue($this->door()->refuses('customer.index'), '⛔ লাইসেন্সে না থাকা মডিউলের ধারে দরজা খুলল');
+        $this->assertTrue($this->door()->refuses('customer.report.show', ['slug' => 'ageing']), '⛔ লাইসেন্সে না থাকা মডিউলের ধারে দরজা খুলল');
     }
 
     public function test_the_full_licence_answers_as_before(): void

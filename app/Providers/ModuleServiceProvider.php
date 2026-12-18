@@ -118,6 +118,11 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(SalesOffers::class, NoSalesOffers::class);
         // ⓘ Pos বন্ধ থাকলে রসিদে NBR যন্ত্রের নম্বর/QR নেই ([[\App\Core\Contracts\ReceiptFiscalMark]])
         $this->app->bind(\App\Core\Contracts\ReceiptFiscalMark::class, \App\Core\Services\NoReceiptFiscalMark::class);
+        // ⓘ Pos বন্ধ থাকলে কাউন্টারের কোনো ধরন চালু নয়, আর উপহার কার্ড/স্টোর ক্রেডিট নেই ([[CounterKinds]], [[CounterGiftCards]], fc20)
+        $this->app->bind(\App\Core\Contracts\CounterKinds::class, \App\Core\Services\NoCounterKinds::class);
+        $this->app->bind(\App\Core\Contracts\CounterGiftCards::class, \App\Core\Services\NoCounterGiftCards::class);
+        // ⓘ ক্রয় বন্ধ থাকলে পিসের কেনার উৎস জানা নেই ([[PieceSources]], fc20)
+        $this->app->bind(\App\Core\Contracts\PieceSources::class, \App\Core\Services\NoPieceSources::class);
 
         // ⓘ ক্রয় বন্ধ থাকলে সম্পদে তোলার মতো বিলের সারি নেই ([[CapitalisesABillLine]], স্থায়ী সম্পদ ধাপ ১)
         $this->app->bind(CapitalisesABillLine::class, NoCapitalisesABillLine::class);
