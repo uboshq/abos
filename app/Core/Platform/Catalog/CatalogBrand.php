@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property string $name
+ * @property string|null $origin  bd · import (ওষুধের কোম্পানি)
+ * @property string|null $country
  * @property int $sort
  */
 final class CatalogBrand extends Model
@@ -24,7 +26,7 @@ final class CatalogBrand extends Model
 
     protected $table = 'platform_catalog_brands';
 
-    protected $fillable = ['name', 'sort'];
+    protected $fillable = ['name', 'origin', 'country', 'sort'];
 
     protected function casts(): array
     {

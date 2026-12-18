@@ -202,7 +202,9 @@ final class CatalogController extends Controller
             ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
             ->when($groups !== [], fn ($w) => $w->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
             ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
-            ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
+            // ⓘ ওষুধে জেনেরিক নামেও খোঁজা যায় — "Paracetamol" লিখলে Napa, Ace সব
+            ->when($q !== '', fn ($w) => $w->where(fn ($or) => $or->where('name', 'like', '%'.addcslashes($q, '%_\\').'%')
+                ->orWhere('generic_name', 'like', '%'.addcslashes($q, '%_\\').'%')))
             ->when($onlyNew, fn ($w) => $w->whereKey($this->copy->newForThisShop()))
             // ⭐ ডানের তালিকা ক্যাটাগরি ধরে সাজানো — ক্যাটাগরির মাথার নিচে তার মডেল (মালিক, ১৮ ডিসেম্বর ২০২৬: "গ্রুপ ওয়াইজ শর্ট লিস্ট")
             ->orderBy('category_id')->orderBy('brand_id')->orderBy('name');

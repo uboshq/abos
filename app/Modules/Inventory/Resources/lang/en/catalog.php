@@ -56,4 +56,6 @@ return [
     'only_new' => 'New only (last 30 days, my brands)',
     'new_tag' => 'New',
     'news' => ':count new models from your brands in the catalog — have a look',
+    'rx' => 'Prescription only',
+    'imported' => 'Imported',
 ];

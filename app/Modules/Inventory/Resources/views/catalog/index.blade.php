@@ -133,6 +133,10 @@
                             <span class="min-w-0 flex-1">
                                 <span class="block text-xs text-(--color-ink-muted)">{{ $m->brand->name }} · {{ $m->category->name() }}</span>
                                 <span class="block font-semibold">{{ $m->fullName() }}</span>
+                                {{-- ⭐ ওষুধ — জেনেরিক আর প্রেসক্রিপশন (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                                @if ($m->isMedicine())
+                                    <span class="mt-0.5 block text-xs" data-catalog-generic>{{ $m->generic_name }}@if ($m->rx_required) · <strong>{{ __('inventory::catalog.rx') }}</strong>@endif @if ($m->brand->origin === 'import') · {{ __('inventory::catalog.imported') }}@endif</span>
+                                @endif
                                 @if ($labels !== '')<span class="mt-1 block text-xs tabular-nums">{{ $labels }}</span>@endif
                                 @if ($colours->isNotEmpty())
                                     <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ $colours->pluck('label')->implode(', ') }}</span>

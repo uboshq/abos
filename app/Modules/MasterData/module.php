@@ -19,6 +19,11 @@ use App\Modules\MasterData\Models\Country;
 use App\Modules\MasterData\Models\HsCode;
 use App\Modules\MasterData\Models\Incoterm;
 use App\Modules\MasterData\Models\Manufacturer;
+use App\Modules\MasterData\Models\Importer;
+use App\Modules\MasterData\Models\DrugClass;
+use App\Modules\MasterData\Models\Generic;
+use App\Modules\MasterData\Models\DosageForm;
+use App\Modules\MasterData\Models\Strength;
 use App\Modules\MasterData\Models\ProductAttribute;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\SubCategory;
@@ -116,6 +121,12 @@ return [
              */
             ['label' => 'master_data::menu.sub_categories', 'icon' => 'grid', 'route' => 'master_data.sub_category.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view'],
+            // ⭐ ফার্মেসির তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬)
+            ['label' => 'master_data::menu.importers', 'icon' => 'building', 'route' => 'master_data.importer.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.generics', 'icon' => 'list', 'route' => 'master_data.generic.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.strengths', 'icon' => 'list', 'route' => 'master_data.strength.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.dosage_forms', 'icon' => 'list', 'route' => 'master_data.dosage_form.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.drug_classes', 'icon' => 'grid', 'route' => 'master_data.drug_class.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.product_attributes', 'icon' => 'list', 'route' => 'master_data.product_attribute.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.hs_codes', 'icon' => 'book', 'route' => 'master_data.hs_code.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.products_link', 'icon' => 'inventory', 'route' => 'inventory.product.index', 'permission' => 'inventory.product.view', 'from' => 'inventory'],
@@ -340,6 +351,11 @@ return [
         ['model' => ProductCategory::class, 'name' => ['name_en', 'name_bn']],
         ['model' => SubCategory::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Manufacturer::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Importer::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => DrugClass::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Generic::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => DosageForm::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Strength::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Country::class, 'name' => ['name_en', 'name_bn']],
         ['model' => HsCode::class, 'name' => ['name_en', 'name_bn']],
         ['model' => ProductAttribute::class, 'name' => ['name_en', 'name_bn']],

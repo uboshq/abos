@@ -111,6 +111,12 @@
                                  :selected="$product->manufacturer_id"
                                  placeholder="-" />
                 @endif
+                @if (($importers ?? collect())->isNotEmpty())
+                    <x-ui.select name="importer_id" :label="__('inventory::field.importer')"
+                                 :options="$importers->mapWithKeys(fn ($m) => [$m->id => $m->name()])"
+                                 :selected="$product->importer_id"
+                                 placeholder="-" />
+                @endif
                 @if (($hsCodes ?? collect())->isNotEmpty())
                     <x-ui.select name="hs_code_id" :label="__('inventory::field.hs_code')"
                                  :options="$hsCodes->mapWithKeys(fn ($h) => [$h->id => $h->code.' — '.$h->name()])"
@@ -246,6 +252,38 @@
 
                  ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
                  ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
+            {{-- ⭐ ওষুধের তথ্য — কেবল ফার্মেসি-ধরন চালু থাকলে, বা পণ্যে আগে থেকেই থাকলে (18 Dec 2026; [[CounterFeatures]]) --}}
+            @if (app(\App\Core\Contracts\CounterKinds::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
+                <fieldset class="mt-3 rounded-lg border border-(--color-border) p-3" data-medicine-fields>
+                    <legend class="px-1 text-sm font-semibold">{{ __('inventory::field.medicine') }}</legend>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="text-sm">{{ __('inventory::field.generic_name') }}
+                            <input type="text" name="generic_name" maxlength="160" class="mt-1 w-full" value="{{ old('generic_name', $product->generic_name ?? '') }}" placeholder="Paracetamol" list="md-generics"></label>
+                        <label class="text-sm">{{ __('inventory::field.strength') }}
+                            <input type="text" name="strength" maxlength="60" class="mt-1 w-full" value="{{ old('strength', $product->strength ?? '') }}" placeholder="500 mg" list="md-strengths"></label>
+                        {{-- ⭐ ফর্ম, জেনেরিক আর শক্তির তালিকা মাস্টার ডাটা থেকে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                        <label class="text-sm">{{ __('inventory::field.dosage_form') }}
+                            <select name="dosage_form_id" class="mt-1 w-full">
+                                <option value="">-</option>
+                                @foreach ($dosageForms ?? [] as $form)
+                                    <option value="{{ $form->id }}" @selected((string) old('dosage_form_id', $product->dosage_form_id ?? '') === (string) $form->id)>{{ $form->name() }}</option>
+                                @endforeach
+                            </select></label>
+                        <label class="text-sm">{{ __('inventory::field.mrp') }}
+                            <input type="number" step="0.01" min="0" name="mrp" class="mt-1 w-full tabular-nums" value="{{ old('mrp', $product->mrp ?? '') }}"></label>
+                        <label class="text-sm">{{ __('inventory::field.pack_size') }}
+                            <input type="number" step="1" min="1" max="1000" name="pack_size" class="mt-1 w-full tabular-nums" value="{{ old('pack_size', $product->pack_size ?? '') }}"></label>
+                    </div>
+                    <datalist id="md-generics">@foreach ($genericList ?? [] as $g)<option value="{{ $g }}"></option>@endforeach</datalist>
+                    <datalist id="md-strengths">@foreach ($strengthList ?? [] as $s)<option value="{{ $s }}"></option>@endforeach</datalist>
+                    <label class="mt-2 flex items-center gap-2 text-sm">
+                        <input type="hidden" name="rx_required" value="0">
+                        <input type="checkbox" name="rx_required" value="1" class="size-4" @checked(old('rx_required', (bool) ($product->rx_required ?? false)))>
+                        <span>{{ __('inventory::field.rx_required') }}</span>
+                    </label>
+                </fieldset>
+            @endif
+
             <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
                 {{-- ⛔ সবসময় চালু, বন্ধ করা যায় না — মালিক, ৩ অক্টোবর ২০২৬ ("ok"): লট ছাড়া পণ্য হলে ফ্রি আর মেয়াদ দুটোই হারায় --}}
                 @if ((bool) app(\App\Core\Services\SettingsService::class)->get('inventory.lots_always', true))

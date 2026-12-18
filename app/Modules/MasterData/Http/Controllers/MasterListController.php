@@ -29,6 +29,11 @@ use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\MasterData\Models\Manufacturer;
+use App\Modules\MasterData\Models\Importer;
+use App\Modules\MasterData\Models\DrugClass;
+use App\Modules\MasterData\Models\Generic;
+use App\Modules\MasterData\Models\DosageForm;
+use App\Modules\MasterData\Models\Strength;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\ReasonCode;
@@ -133,6 +138,54 @@ class MasterListController extends Controller implements HasMiddleware
                 'country_id' => ['type' => 'select', 'label' => 'master_data::field.country', 'options' => 'countries'],
             ],
             'columns' => ['country_id'],
+        ],
+
+        /*
+         * ⭐ ফার্মেসির তালিকা — মালিক, ১৮ ডিসেম্বর ২০২৬ ("সবগুলো মাস্টার ডাটাতে যাতে ক্রিয়েট করা যায়"; "ইম্পোর্টার কোম্পানি তো লাগবে")।
+         */
+        'importers' => [
+            'model' => Importer::class,
+            'route' => 'importer',
+            'title' => 'master_data::menu.importers',
+            'fields' => [
+                'country_id' => ['type' => 'select', 'label' => 'master_data::field.country', 'options' => 'countries'],
+                'license_no' => ['type' => 'text', 'label' => 'master_data::field.import_license', 'rules' => ['nullable', 'string', 'max:60']],
+            ],
+            'columns' => ['country_id', 'license_no'],
+        ],
+
+        'drug-classes' => [
+            'model' => DrugClass::class,
+            'route' => 'drug_class',
+            'title' => 'master_data::menu.drug_classes',
+            'fields' => [],
+            'columns' => [],
+        ],
+
+        'generics' => [
+            'model' => Generic::class,
+            'route' => 'generic',
+            'title' => 'master_data::menu.generics',
+            'fields' => [
+                'drug_class_id' => ['type' => 'select', 'label' => 'master_data::field.drug_class', 'options' => 'drug_classes'],
+            ],
+            'columns' => ['drug_class_id'],
+        ],
+
+        'dosage-forms' => [
+            'model' => DosageForm::class,
+            'route' => 'dosage_form',
+            'title' => 'master_data::menu.dosage_forms',
+            'fields' => [],
+            'columns' => [],
+        ],
+
+        'strengths' => [
+            'model' => Strength::class,
+            'route' => 'strength',
+            'title' => 'master_data::menu.strengths',
+            'fields' => [],
+            'columns' => [],
         ],
 
         /*
@@ -1009,6 +1062,7 @@ class MasterListController extends Controller implements HasMiddleware
             'units' => Unit::query()->active()->orderBy('code')->get(),
             'product_categories' => ProductCategory::query()->active()->orderBy('code')->get(),
             'countries' => Country::query()->active()->orderBy('name_en')->get(),
+            'drug_classes' => DrugClass::query()->active()->orderBy('name_en')->get(),
             'party_types' => PartyType::query()->active()->orderBy('code')->get(),
             'accounts' => Account::query()->postable()->active()->orderBy('code')->get(),
 

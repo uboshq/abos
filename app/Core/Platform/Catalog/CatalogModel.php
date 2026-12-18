@@ -19,6 +19,11 @@ use Illuminate\Support\Carbon;
  * @property int $brand_id
  * @property int $category_id
  * @property string $name
+ * @property string|null $generic_name
+ * @property string|null $strength
+ * @property string|null $dosage_form
+ * @property int|null $pack_size
+ * @property bool $rx_required
  * @property bool $track_serial
  * @property string $status
  * @property Carbon|null $published_at
@@ -40,11 +45,11 @@ final class CatalogModel extends Model
 
     protected $table = 'platform_catalog_models';
 
-    protected $fillable = ['brand_id', 'category_id', 'name', 'track_serial', 'status', 'published_at'];
+    protected $fillable = ['brand_id', 'category_id', 'name', 'generic_name', 'strength', 'dosage_form', 'pack_size', 'rx_required', 'track_serial', 'status', 'published_at'];
 
     protected function casts(): array
     {
-        return ['track_serial' => 'boolean', 'published_at' => 'datetime'];
+        return ['track_serial' => 'boolean', 'rx_required' => 'boolean', 'pack_size' => 'integer', 'published_at' => 'datetime'];
     }
 
     /** @return BelongsTo<CatalogBrand, $this> */
@@ -71,9 +76,20 @@ final class CatalogModel extends Model
         $query->where('status', self::PUBLISHED);
     }
 
-    /** দোকানে যে নামে বসে — "Samsung Galaxy A15" */
+    /** ওষুধ কি না — জেনেরিক নাম বসানো থাকলে (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+    public function isMedicine(): bool
+    {
+        return filled($this->generic_name);
+    }
+
+    /** দোকানে যে নামে বসে — "Samsung Galaxy A15"; ওষুধে "Napa 500 mg Tablet" (কোম্পানির নাম আগে বসে না) */
     public function fullName(): string
     {
+        if ($this->isMedicine()) {
+            // ⓘ ওষুধের নাম আগে থেকেই পূর্ণ — "Napa 500 mg Tablet" (একই ব্র্যান্ডের সিরাপ/ট্যাবলেট আলাদা মডেল, নাম এক নয়)
+            return $this->name;
+        }
+
         $brand = (string) $this->brand->name;
 
         // ⓘ নন-ব্র্যান্ড মাল (কভার, গ্লাস, পলি, ওয়ালেট) — "Generic" নামের আগে বসে না: "Silicone Back Cover", "Generic Silicone …" নয়

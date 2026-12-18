@@ -227,4 +227,16 @@ return [
     'hs_code' => 'HS কোড',
     'origin_country' => 'উৎপত্তির দেশ',
     'is_service' => 'সেবা (মজুদ নেই)',
+    // ⓘ ওষুধের তথ্য (18 Dec 2026)
+    'medicine' => 'ওষুধের তথ্য',
+    'generic_name' => 'জেনেরিক নাম',
+    'importer' => 'আমদানিকারক',
+    'dosage_form' => 'ফর্ম (ট্যাবলেট/সিরাপ …)',
+    'strength' => 'শক্তি (যেমন 500 mg)',
+    'mrp' => 'MRP (গায়ে লেখা দাম)',
+    'pack_size' => 'এক পাতায় কয়টা',
+    'rx_required' => 'নিয়ন্ত্রিত ওষুধ — প্রেসক্রিপশন ছাড়া বিক্রি নয়',
+    'serial_kind' => 'নম্বরের ধরন',
+    'serial_kind_imei' => 'IMEI',
+    'serial_kind_serial' => 'সিরিয়াল নম্বর',
 ];
