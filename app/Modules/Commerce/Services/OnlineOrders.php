@@ -144,6 +144,12 @@ final class OnlineOrders
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
         $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
 
+        // ⭐ গ্যাপ ৩৭ — দোকান "কেবল জোনের এলাকায়" চাইলে জোন না মেলা এলাকায় ওয়েবের অর্ডার নয় (চার্জ 0-তে চুপচাপ নয়);
+        //    ⓘ কর্মীর হাতের আর মার্কেটপ্লেসের অর্ডারে নয় — সেগুলো মানুষ দেখে নিয়েছে
+        if ($fulfilment === Fulfilment::DELIVERY && $zone === null && (bool) $shop->zones_only && ($data['channel'] ?? null) === 'web') {
+            throw ValidationException::withMessages(['ship_area' => __('commerce::checkout.refuse.outside_zones')]);
+        }
+
         $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],

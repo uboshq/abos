@@ -287,6 +287,7 @@ final class ShopController implements HasMiddleware
             'ads_consent' => ['sometimes', 'boolean'],
             'phone_code_required' => ['sometimes', 'boolean'],
             'pickup_code_required' => ['sometimes', 'boolean'],
+            'zones_only' => ['sometimes', 'boolean'],
             'sign_in_google' => ['sometimes', 'boolean'],
             'sign_in_microsoft' => ['sometimes', 'boolean'],
             // ⭐ D5গ — B2B দোকান
@@ -346,7 +347,7 @@ final class ShopController implements HasMiddleware
             $data[$num] = (string) ($data[$num] ?? '0');
         }
 
-        foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat'] as $flag) {
+        foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

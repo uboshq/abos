@@ -64,6 +64,7 @@ return [
         'show_currencies' => 'Also show prices in',
         'show_sold_out' => 'Show sold-out products too',
         'phone_code_required' => 'Orders need a phone code',
+        'zones_only' => 'Home delivery only to delivery-zone areas',
         'pickup_code_required' => 'Pickup needs the buyer\'s code',
         'sign_in_google' => 'Sign in with Google',
         'sign_in_microsoft' => 'Sign in with Microsoft',
