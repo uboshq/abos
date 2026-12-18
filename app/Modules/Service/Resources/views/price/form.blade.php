@@ -23,8 +23,15 @@
                 <x-ui.field name="labour_price" type="number" numeric :label="__('service::field.labour_price')" :value="old('labour_price', $item->labour_price)" required />
                 <x-ui.field name="part_code" :label="__('service::field.part_code')" :value="old('part_code', $item->part?->code)" :hint="__('service::field.part_code_hint')" />
                 <x-ui.field name="minutes" type="number" :label="__('service::field.std_minutes')" :value="old('minutes', $item->minutes)" />
+                <x-ui.field name="commission" type="number" numeric :label="__('service::field.commission')" :value="old('commission', $item->commission)" :hint="__('service::field.commission_hint')" />
                 <x-ui.field name="warranty_days" type="number" :label="__('service::field.repair_warranty_days')" :value="old('warranty_days', $item->warranty_days)" />
             </div>
+
+            {{-- ⭐ ফাঁক ৯৪ — যন্ত্রাংশের কিট --}}
+            <label for="kit" class="mt-3 block text-sm font-medium">{{ __('service::field.price_kit') }}</label>
+            <textarea id="kit" name="kit" rows="3" data-price-kit class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('kit', $item->kitText()) }}</textarea>
+            <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.price_kit_hint') }}</p>
+            @error('kit')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
 
             <label for="steps" class="mt-3 block text-sm font-medium">{{ __('service::field.steps') }}</label>
             <textarea id="steps" name="steps" rows="5" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('steps', $item->steps) }}</textarea>

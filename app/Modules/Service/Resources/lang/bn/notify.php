@@ -8,4 +8,12 @@ return [
     'sla_breached' => ':no (:device) — ":stage" ধাপের সময় পেরিয়েছে (:due)',
     'sla_escalated' => 'ওপরে: :no (:device) ":stage" ধাপে অনেকক্ষণ পেরিয়ে আছে (:due থেকে)',
     'csat_low' => 'অখুশি গ্রাহক: :no-এ :score তারা — :name, :phone। ফোন করে খোঁজ নিন।',
+    'parts_short' => 'মজুদে কম: :no-এর জন্য :list — কেনার ব্যবস্থা করুন',
+    'job_assigned' => 'আপনার নতুন কাজ: :no (:device)',
+    'job_go_ahead' => 'গ্রাহক হ্যাঁ বলেছেন — মেরামত শুরু করুন: :no (:device)',
+    'booking_moved' => 'গ্রাহক নিজে অনুরোধের দিন বদলেছেন: :name → :date :slot',
+    'booking_cancelled' => 'গ্রাহক নিজে অনুরোধ বাতিল করেছেন: :name (:date :slot)',
+    'booking_walk_in' => 'দোকানে দাঁড়িয়ে QR থেকে জমার ফর্ম ভরেছেন: :name',
+    'technician_leave' => ':name :date পর্যন্ত ছুটিতে, অথচ হাতে :jobsটি খোলা কাজ আর :visitsটি ভিজিট — আবার ভাগ করুন',
+    'job_note' => ':who আপনাকে জব :no-এর নোটে উল্লেখ করেছেন',
 ];

@@ -24,20 +24,25 @@
         <p class="text-sm">{{ __('service::field.loaner_out') }}: <b>{{ $out->loaner?->name }}</b>@if ($out->loaner?->imei) · {{ $out->loaner->imei }}@endif
             · {{ $out->issued_at->format('d/m/Y') }} · {{ __('service::field.deposit') }} ৳{{ \App\Core\Support\Money::format((string) $out->deposit_amount) }}</p>
         @can('logistics', $job)
-            <form method="POST" action="{{ route('service.job.loaner.back', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-3">
+            <form method="POST" action="{{ route('service.job.loaner.back', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-4">
                 @csrf
                 <x-ui.field name="return_note" :label="__('service::field.note')" />
-                <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="damaged" value="1" class="size-4"> {{ __('service::field.loaner_damaged') }}</label>
+                @if ($out->deposit_voucher_id)
+                    <x-ui.field name="kept_amount" type="number" numeric :label="__('service::field.deposit_kept')" :hint="__('service::field.deposit_kept_amount_hint')" />
+                @endif
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="damaged" value="1" class="size-4"> {{ __('service::field.loaner_damaged') }}@if ($out->deposit_voucher_id) <span class="text-(--color-ink-muted)">({{ __('service::field.deposit_kept_hint') }})</span>@endif</label>
                 <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.loaner_take_back') }}</x-ui.button></div>
             </form>
         @endcan
     @elseif ($job->isOpen() && $job->status !== JobCard::READY)
         @can('logistics', $job)
             @if ($availableLoaners !== [])
-                <form method="POST" action="{{ route('service.job.loaner.lend', ['job' => $job->id]) }}" class="grid gap-2 sm:grid-cols-3">
+                <form method="POST" action="{{ route('service.job.loaner.lend', ['job' => $job->id]) }}" class="grid gap-2 sm:grid-cols-4">
                     @csrf
                     <x-ui.select name="loaner_id" :label="__('service::field.loaner')" :options="$availableLoaners" placeholder="—" required />
                     <x-ui.field name="deposit_amount" type="number" numeric :label="__('service::field.deposit')" :hint="__('service::field.deposit_hint')" />
+                    {{-- ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল (খাতায় ২১৫৬ গ্রাহকের জামানত) --}}
+                    <x-ui.select name="money_account_id" :label="__('service::field.deposit_account')" :options="$moneyAccounts ?? []" placeholder="—" />
                     <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.loaner_lend') }}</x-ui.button></div>
                 </form>
             @else
@@ -82,6 +87,7 @@
             @foreach ($job->fieldVisits as $v)
                 <li><a class="text-(--color-link) hover:underline" href="{{ route('service.field.show', ['visit' => $v->id]) }}">{{ $v->scheduled_at->format('d/m/Y H:i') }}</a>
                     · {{ $v->technician?->name() }} · {{ $v->address }}
+                    @if ($v->surcharge_reason) · <span data-visit-surcharge>{{ __('service::field.surcharge_is.'.$v->surcharge_reason) }} ৳{{ \App\Core\Support\Money::format((string) $v->surcharge) }}</span> @endif
                     · <x-ui.badge :tone="$v->state === FieldVisit::DONE ? 'success' : ($v->isOpen() ? 'pending' : 'danger')">{{ __('service::field.field_state_is.'.$v->state) }}</x-ui.badge></li>
             @endforeach
         </ul>
@@ -96,6 +102,7 @@
                 <x-ui.field name="scheduled_at" type="datetime-local" :label="__('service::field.visit_at')" required />
                 <x-ui.field name="duration_minutes" type="number" :label="__('service::field.visit_minutes')" value="60" />
                 <x-ui.field name="purpose" id="visit_purpose" :label="__('service::field.visit_purpose')" />
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="emergency" value="1" class="size-4"> {{ __('service::field.visit_emergency') }}</label>
                 <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_book') }}</x-ui.button></div>
             </form>
         @endcan

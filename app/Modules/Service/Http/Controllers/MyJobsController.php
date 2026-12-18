@@ -40,6 +40,7 @@ class MyJobsController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:viewAny,'.JobCard::class, only: ['index']),
+            new Middleware('can:view,job', only: ['take']),
             new Middleware('can:update,job', only: ['photo', 'askPart']),
         ];
     }
@@ -51,14 +52,75 @@ class MyJobsController extends Controller implements HasMiddleware
             ->where('technician_id', $tech->id)
             ->whereIn('status', array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])))
             ->orderByDesc('express')->orderBy('stage_since')->orderBy('id')
-            ->limit(50)->get();
+            ->with('contract')->limit(50)->get();
 
         return view('service::my.index', [
             'menu' => $this->menu->forUser($request->user()),
             'tech' => $tech,
             'jobs' => $jobs,
             'next' => $jobs->mapWithKeys(fn (JobCard $j) => [$j->id => array_values(array_diff($workflow->nextFor($j), [JobCard::READY]))])->all(),
+            'free' => $this->freeJobs($tech),
+            // ⭐ ফাঁক ৭৮ — আজকের (আর আগের দিনের না-শেষ হওয়া) বাড়ির ভিজিট, সময় ধরে
+            'visits' => $tech === null ? collect() : \App\Modules\Service\Models\FieldVisit::query()->with('job')
+                ->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())
+                ->orderBy('scheduled_at')->limit(20)->get(),
+            // ⓘ হেডারে অন্য শাখা বাছা থাকলে নিজের কয়টা ভিজিট লুকিয়ে আছে — দেয়াল ভাঙা নয়, কেবল জানানো (CRM রিভিউ)
+            'visitsHidden' => $tech === null ? 0 : max(0, \App\Modules\Service\Models\FieldVisit::acrossBranches()
+                ->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())
+                ->when(app(\App\Core\Services\DataScope::class)->idsFor($request->user(), \App\Models\UserDataScope::BRANCH), fn ($q, array $ids) => $q->where(fn ($w) => $w->whereIn('branch_id', $ids)->orWhereNull('branch_id')))
+                ->count() - \App\Modules\Service\Models\FieldVisit::query()->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())->count()),
         ]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৭২ — কারো হাতে নেই এমন কাজ (সেটিং `service.self_take` চালু থাকলে; ডিফল্ট বন্ধ): যন্ত্রের দক্ষতা মেলা আগে, তারপর তাড়া আর পুরনো।
+     *
+     * @return \Illuminate\Support\Collection<int, JobCard>
+     */
+    private function freeJobs(?Technician $tech): \Illuminate\Support\Collection
+    {
+        if (! $this->mayTake($tech)) {
+            return collect();
+        }
+
+        // ⓘ দক্ষতা মেলা কাজ আগে — সাজানো প্রশ্নেই, যাতে ৩০-এর বাইরের মেলা কাজ বাদ না পড়ে (CRM রিভিউ)
+        $skills = $tech->liveSkills(); // ⭐ ফাঁক ৯৮ — মেয়াদ যাওয়া সনদ বাদ
+
+        return JobCard::query()->whereNull('technician_id')->where('status', JobCard::RECEIVED)
+            ->when($tech->branch_id !== null, fn ($q) => $q->where('branch_id', $tech->branch_id))
+            ->when($skills !== [], fn ($q) => $q->orderByRaw('CASE WHEN device_type IN ('.implode(',', array_fill(0, count($skills), '?')).') THEN 0 ELSE 1 END', $skills))
+            ->orderByDesc('express')->orderBy('received_at')->limit(30)->get();
+    }
+
+    /** @phpstan-assert-if-true Technician $tech */
+    private function mayTake(?Technician $tech): bool
+    {
+        return $tech !== null && $tech->is_active && ! $tech->onLeave() && (bool) app(\App\Core\Services\SettingsService::class)->get('service.self_take', false);
+    }
+
+    /**
+     * ⭐ ফাঁক ৭২ — টেকনিশিয়ান নিজে কাজ নেন (RepairDesk/ServiceM8-এর "claim job")। ⛔ সেটিং বন্ধে নয়; ছুটিতে নয়; কেবল কারো হাতে নেই এমন
+     *   জমা-ধাপের কাজ, নিজের শাখার; একসাথে দুজন চাপলে প্রথমজন (দ্বিতীয়জন "অন্য কেউ নিয়েছেন")। ইতিহাসে আর অডিটে লেখা।
+     */
+    public function take(Request $request, JobCard $job, JobWorkflow $workflow): RedirectResponse
+    {
+        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        abort_unless($this->mayTake($tech) && ($tech->branch_id === null || (int) $tech->branch_id === (int) $job->branch_id), 403);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $tech, $workflow): void {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->technician_id !== null || $locked->status !== JobCard::RECEIVED) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['take' => __('service::validation.job_taken')]);
+            }
+            $workflow->assign($locked, $tech);
+            $locked->auditAction('job_taken_by_technician', $tech->name());
+        });
+
+        return redirect()->route('service.my.index')->with('saved', __('service::message.job_taken', ['no' => $job->document_no]));
     }
 
     /** ⓘ ছবির নামের আগে "before-"/"after-" — কাজের পাতার কাগজের তালিকায় কোনটা আগের, কোনটা পরের বোঝা যায় */

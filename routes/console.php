@@ -113,9 +113,42 @@ Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
 
+// ⭐ সার্ভিসের ফাঁক ১০৯ — মেয়াদ পেরোনো প্যাকেজের বাকি দায় আয়ে
+Schedule::command('service:packages-expire')
+    ->dailyAt('00:20')
+    ->withoutOverlapping();
+
+// ⭐ সার্ভিসের ফাঁক ১২১ — "না" বলা কাজের মনে করানো
+Schedule::command('service:declined-work')
+    ->dailyAt('10:30')
+    ->withoutOverlapping();
+
+// ⭐ সার্ভিসের ফাঁক ১১৯ — চুক্তি ছাড়া রক্ষণাবেক্ষণের মনে করানো
+Schedule::command('service:maintenance-due')
+    ->dailyAt('10:20')
+    ->withoutOverlapping();
+
+// ⭐ সার্ভিসের ফাঁক ১০৩ — চুক্তি শেষের আগে নবায়নের SMS
+Schedule::command('service:contracts-ending')
+    ->dailyAt('10:10')
+    ->withoutOverlapping();
+
+// ⭐ সার্ভিসের ফাঁক ৭০ — মেরামতের পরে একবার "দেখিয়ে নিন"
+Schedule::command('service:follow-up')
+    ->dailyAt('10:30')
+    ->withoutOverlapping();
+
 Schedule::command('service:uncollected')
     ->hourly()
     ->between('09:00', '20:00')
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সার্ভিসের ফাঁক ৪১ — অনলাইন অনুরোধের আগের দিন মনে করানো ([[ServiceBookingRemind]]); প্রতিটায় একবারই, বিকেলে।
+ */
+Schedule::command('service:booking-remind')
+    ->hourly()
+    ->between('16:00', '20:00')
     ->withoutOverlapping();
 
 /*
@@ -131,6 +164,34 @@ Schedule::command('service:visits-due')
  */
 Schedule::command('service:sla-due')
     ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সার্ভিসের ফাঁক ৮৩ — বিশেষ অর্ডারের মাল মজুদে এলে কাজ নিজে মেরামতে আর গ্রাহককে SMS ([[ServicePartsArrived]])।
+ */
+Schedule::command('service:parts-arrived')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সার্ভিসের ফাঁক ১২৮ — অলস কাজের ধরা যন্ত্রাংশ তাকে ফেরে ([[ServicePartsIdle]])।
+ */
+Schedule::command('service:parts-idle')
+    ->dailyAt('05:40')
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সার্ভিসের ফাঁক ১৩০ — মালিকের দৈনিক সার্ভিস সারাংশ SMS-এ ([[ServiceDigestCommand]])।
+ */
+Schedule::command('service:digest')
+    ->dailyAt('21:30')
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সার্ভিসের ফাঁক ৮৫ — চুক্তির নিয়মিত রক্ষণাবেক্ষণ: সময় হলে কাজ খোলা, মেয়াদ শেষে বাদ, দেওয়া হলে "হলো" ([[ServiceContractVisits]])।
+ */
+Schedule::command('service:contract-visits')
+    ->dailyAt('06:10')
     ->withoutOverlapping();
 
 /*

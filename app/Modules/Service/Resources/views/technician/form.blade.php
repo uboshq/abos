@@ -18,17 +18,29 @@
                 <x-ui.select name="user_id" :label="__('service::field.user')" :options="$users" :selected="old('user_id', $technician->user_id)" placeholder="—" required />
                 <x-ui.select name="branch_id" :label="__('service::field.branch')" :options="$branches" :selected="old('branch_id', $technician->branch_id)" placeholder="—" />
                 <x-ui.field name="bench" :label="__('service::field.bench')" :value="old('bench', $technician->bench)" />
+                {{-- ⭐ ফাঁক ৬০ — ছুটি (শেষ দিনসহ); খালি = কাজে আছেন --}}
+                <x-ui.field type="date" name="off_until" :label="__('service::field.off_until')" :value="old('off_until', $technician->off_until?->format('Y-m-d'))" />
+                {{-- ⭐ ফাঁক ১২২ — গ্রেড; হার সেটিংসে (১০০%-এর নিচে নয়) --}}
+                <x-ui.select name="grade" :label="__('service::field.grade')" :options="collect(Technician::GRADES)->mapWithKeys(fn ($g) => [$g => __('service::field.grade_is.'.$g)])->all()" :selected="old('grade', $technician->grade ?? 'standard')" />
+                <x-ui.field name="daily_target" type="number" min="1" max="200" :label="__('service::field.daily_target')" :value="old('daily_target', $technician->daily_target ?? '')" />
             </div>
 
             <fieldset class="mt-3">
                 <legend class="mb-1 font-semibold">{{ __('service::field.skills') }}</legend>
                 <div class="flex flex-wrap gap-x-4">
                     @foreach (Technician::SKILLS as $skill)
-                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
-                            <input type="checkbox" name="skills[]" value="{{ $skill }}" @checked(in_array($skill, $skills, true))
-                                   class="size-4 rounded-(--radius-field) border-(--color-border)">
-                            {{ __('service::field.skill_is.'.$skill) }}
-                        </label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                                <input type="checkbox" name="skills[]" value="{{ $skill }}" @checked(in_array($skill, $skills, true))
+                                       class="size-4 rounded-(--radius-field) border-(--color-border)">
+                                {{ __('service::field.skill_is.'.$skill) }}
+                            </label>
+                            {{-- ⭐ ফাঁক ৯৮ — সনদের শেষ দিন (খালি = মেয়াদ নেই) --}}
+                            <label class="flex items-center gap-1 text-xs text-(--color-ink-muted)" data-skill-until="{{ $skill }}">{{ __('service::field.skill_valid_until') }}
+                                <input type="date" name="skill_valid_until[{{ $skill }}]" value="{{ old('skill_valid_until.'.$skill, $technician->skillUntil($skill)?->format('Y-m-d')) }}"
+                                       class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                            </label>
+                        </div>
                     @endforeach
                 </div>
             </fieldset>

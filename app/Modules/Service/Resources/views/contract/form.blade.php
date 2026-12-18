@@ -30,6 +30,9 @@
                 <x-ui.select name="covers" :label="__('service::field.covers')" :selected="old('covers', $contract->covers)" required
                              :options="collect(Contract::COVERS)->mapWithKeys(fn ($k) => [$k => __('service::field.covers_is.'.$k)])->all()" />
                 <x-ui.field name="visits_per_year" type="number" :label="__('service::field.visits_per_year')" :value="old('visits_per_year', $contract->visits_per_year)" />
+                {{-- ⭐ ফাঁক ৭৩ — চুক্তির SLA --}}
+                <x-ui.field name="sla_respond_hours" type="number" :label="__('service::field.sla_respond_hours')" :hint="__('service::field.sla_contract_hint')" :value="old('sla_respond_hours', $contract->sla_respond_hours)" />
+                <x-ui.field name="sla_fix_hours" type="number" :label="__('service::field.sla_fix_hours')" :value="old('sla_fix_hours', $contract->sla_fix_hours)" />
             </div>
 
             <h2 class="mt-4 mb-1 font-semibold">{{ __('service::field.devices') }}</h2>

@@ -74,6 +74,41 @@ final class ContractService
         });
     }
 
+    /**
+     * ⭐ ফাঁক ১০৩ — নবায়ন: একই গ্রাহক, যন্ত্র, শর্ত আর দামে নতুন খসড়া চুক্তি, পুরোনোটা শেষের পরের দিন থেকে একই মেয়াদে
+     *   (মেয়াদ পেরিয়ে গেলে আজ থেকে)। ⛔ টাকা বা বিল নয় — চালু করা আগের পথেই ([[activate()]])। একবারই (বাতিল হলে আবার)।
+     */
+    public function renew(Contract $contract): Contract
+    {
+        return DB::transaction(function () use ($contract): Contract {
+            /** @var Contract $old */
+            $old = Contract::query()->lockForUpdate()->with('items')->findOrFail($contract->id);
+            $prior = $old->renewed_by_id === null ? null : Contract::query()->find($old->renewed_by_id);
+            if ($old->status !== Contract::ACTIVE || ($prior !== null && $prior->status !== Contract::CANCELLED)) {
+                throw ValidationException::withMessages(['renew' => __('service::validation.contract_not_renewable')]);
+            }
+            // ⓘ abos-64: মেয়াদ মাসে গোনা (অধিবর্ষে দিন হারায় না); মাসে না মিললে দিনে
+            $end = $old->ends_on->copy()->addDay();
+            $months = (int) round(abs($old->starts_on->diffInMonths($end)));
+            $whole = $months > 0 && $old->starts_on->copy()->addMonthsNoOverflow($months)->isSameDay($end);
+            $days = max(1, (int) $old->starts_on->diffInDays($old->ends_on) + 1);
+            $start = $old->ends_on->copy()->addDay();
+            if ($start->lt(Carbon::today())) {
+                $start = Carbon::today();
+            }
+            $until = $whole ? $start->copy()->addMonthsNoOverflow($months)->subDay() : $start->copy()->addDays($days - 1);
+            // ⓘ abos-64: নম্বর আর শাখা দুটোই পুরোনো চুক্তির শাখা থেকে — যিনি চাপলেন তাঁর হেডারের শাখা থেকে নয়
+            $new = CompanyContext::inBranch($old->branch_id === null ? null : (int) $old->branch_id, fn () => $this->save(null, [
+                'kind' => $old->kind, 'customer_id' => $old->customer_id, 'title' => $old->title, 'price' => $old->price, 'covers' => $old->covers,
+                'visits_per_year' => $old->visits_per_year, 'terms' => $old->terms, 'sla_respond_hours' => $old->sla_respond_hours,
+                'sla_fix_hours' => $old->sla_fix_hours, 'starts_on' => $start->toDateString(), 'ends_on' => $until->toDateString(),
+            ], $old->items->map(fn ($i) => ['code' => $i->code, 'device_type' => $i->device_type, 'brand' => $i->brand, 'model' => $i->model, 'location' => $i->location])->all()));
+            $old->forceFill(['renewed_by_id' => $new->id])->save();
+
+            return $new;
+        });
+    }
+
     /** ⭐ চালু: দামের বিল কাউন্টারে (দাম থাকলে), আর রক্ষণাবেক্ষণের সূচি */
     public function activate(Contract $contract, ?int $warehouseId): Contract
     {

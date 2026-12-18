@@ -43,9 +43,8 @@ final class ServiceDashboard implements ProvidesDashboard
             stats: [
                 new Stat(label: __('service::dashboard.open'), value: (string) (clone $open)->count(),
                     hint: __('service::dashboard.open_hint'), href: $list(), tone: Stat::WARN, permission: 'service.job.view'),
-                new Stat(label: __('service::dashboard.overdue'), value: (string) (clone $open)->where('status', '!=', JobCard::READY)
-                    ->whereNotNull('promised_on')->where('promised_on', '<', $today)->count(),
-                    hint: __('service::dashboard.overdue_hint'), href: $list('open'), tone: Stat::WARN, permission: 'service.job.view'),
+                new Stat(label: __('service::dashboard.overdue'), value: (string) JobCard::query()->late()->count(),
+                    hint: __('service::dashboard.overdue_hint'), href: $list('late'), tone: Stat::WARN, permission: 'service.job.view'),
                 new Stat(label: __('service::dashboard.ready'), value: (string) JobCard::query()->where('status', JobCard::READY)->count(),
                     hint: __('service::dashboard.ready_hint'), href: $list(JobCard::READY), permission: 'service.job.view'),
                 new Stat(label: __('service::dashboard.today'), value: (string) JobCard::query()->whereDate('received_at', $today)->count(),
@@ -87,6 +86,16 @@ final class ServiceDashboard implements ProvidesDashboard
         $panels[] = new Series(label: __('service::dashboard.comebacks'), chart: 'line', range: DateRange::label($weeks[0]['from'], $to),
             firstLabel: __('service::dashboard.delivered'), secondLabel: __('service::dashboard.came_back'),
             points: array_map(fn ($w) => ['label' => $label($w), 'first' => (string) $w['delivered'], 'second' => (string) $w['comebacks']], $weeks));
+
+        // ⭐ ফাঁক ৭৬ — দোকানের কাজের KPI (%), আর যন্ত্রের ধরন ধরে গড় মেরামতের ঘণ্টা
+        $kpis = $reports->benchKpis($from, $to);
+        $panels[] = new Breakdown(label: __('service::dashboard.kpis'), hint: __('service::dashboard.kpis_hint'), chart: 'columns', range: $range,
+            parts: array_map(fn (string $k): array => ['label' => __('service::field.kpi_is.'.$k), 'value' => $kpis[$k] === null ? '—' : $kpis[$k].'%'],
+                ['first_time_fix', 'promise_kept', 'stages_on_time']));
+        if ($kpis['by_device']->isNotEmpty()) {
+            $panels[] = new Breakdown(label: __('service::dashboard.hours_by_device'), hint: __('service::dashboard.hours_by_device_hint'), chart: 'hbars', range: $range,
+                parts: $kpis['by_device']->map(fn ($d) => ['label' => __('service::field.device_type_is.'.$d['device_type']), 'value' => (string) $d['avg_hours']])->all());
+        }
 
         $money = $reports->money($from, $to);
         $panels[] = new Breakdown(label: __('service::dashboard.money'), hint: __('service::dashboard.money_hint'), chart: 'columns', range: $range, parts: [
