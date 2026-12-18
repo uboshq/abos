@@ -7,6 +7,19 @@
 
     @error('state') <p class="mb-3 text-sm text-(--color-danger)" data-today-error>{{ $message }}</p> @enderror
     @error('reason') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+    @if ($shortages->isNotEmpty())
+        @php
+            $shortNames = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $shortages->pluck('product_id'))->get(['id', 'code', 'name_en'])->keyBy('id');
+        @endphp
+        <section data-boxed data-backbar-short class="mb-3 rounded-(--radius-card) border border-(--color-danger) bg-(--color-surface-card) p-3 text-sm" role="alert">
+            <b>{{ __('beauty::foh.backbar.short_title') }}</b>
+            <ul class="mt-1">
+                @foreach ($shortages as $s)
+                    <li>{{ $shortNames->get($s->product_id)?->code }} · {{ $shortNames->get($s->product_id)?->name_en }} — {{ rtrim(rtrim((string) $s->qty, '0'), '.') }} · {{ $s->note }}</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @error('amount') <p class="mb-3 text-sm text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
     @if (session('beauty_pay_link'))
         <p class="mb-3 text-sm text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>

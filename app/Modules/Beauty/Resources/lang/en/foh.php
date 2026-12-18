@@ -205,4 +205,10 @@ return [
             'slot_taken' => 'Someone took that place meanwhile; pick another time.',
         ],
     ],
+    'backbar' => [
+        'short_title' => 'Stock was short: the service went ahead but nothing left the stock; check the store',
+        'short_note' => 'on shelf :have',
+        'narration' => 'Used in a service, booking #:booking',
+        'return_narration' => 'Bill returned: service material back, booking #:booking',
+    ],
 ];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Booking;
 
 use App\Core\Engines\Booking\Contracts\BookingStore;
+use App\Core\Engines\Booking\Contracts\ServiceDone;
 use App\Core\Engines\Booking\Contracts\SlotFreed;
 use App\Core\Engines\Booking\Contracts\StartCheck;
 use Illuminate\Support\Facades\DB;
@@ -75,6 +76,17 @@ final class BookingFlow
 
             if (in_array($to, self::RELEASES, true)) {
                 $this->store->releaseHolds($bookingId);
+            }
+
+            // ⭐ সেবা শেষ — ব্যাকবারের মাল মজুদ থেকে (abos-64); জমা হওয়ার পরে, ভুলে সেবা/বিল থামে না
+            if (in_array($to, [self::COMPLETED, self::PARTLY_DONE], true) && app()->bound(ServiceDone::class)) {
+                DB::afterCommit(static function () use ($bookingId): void {
+                    try {
+                        app(ServiceDone::class)->done($bookingId);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                });
             }
 
             // ⭐ ঘর খালি — অপেক্ষার তালিকা (abos-64); জমা হওয়ার পরেই, নইলে ফেরত-যাওয়া বাতিলের জন্য SMS চলে যেত
