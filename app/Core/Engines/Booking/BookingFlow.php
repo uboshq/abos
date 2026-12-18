@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Booking;
 
 use App\Core\Engines\Booking\Contracts\BookingStore;
+use App\Core\Engines\Booking\Contracts\StartCheck;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -55,6 +56,14 @@ final class BookingFlow
 
             if (in_array($to, [self::CANCELLED, self::NO_SHOW], true) && blank($reason)) {
                 throw ValidationException::withMessages(['reason' => __('validation.required', ['attribute' => 'reason'])]);
+            }
+
+            // ⛔ সেবা শুরুর আগে শেষ পাহারা (যেমন সম্মতি ফর্ম) — নিয়ম এক জায়গাতেই
+            if ($to === self::IN_SERVICE && app()->bound(StartCheck::class)) {
+                $blockers = app(StartCheck::class)->blockers($bookingId);
+                if ($blockers !== []) {
+                    throw ValidationException::withMessages(['state' => $blockers]);
+                }
             }
 
             $this->store->writeState($bookingId, $from, $to, $by, $reason);
