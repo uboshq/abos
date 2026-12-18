@@ -1527,4 +1527,5 @@ return [
     'area_technician' => 'এলাকার টেকনিশিয়ান',
     'contract_overdue_machines' => ':nটির সার্ভিসের দিন পেরিয়েছে',
     'jobs_open' => 'খোলা',
+    'kpi_reschedule' => 'ভিজিট সরানোর হার :rate% — :all-এর :moved টা সরেছে, মোট :moves বার',
 ];

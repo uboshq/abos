@@ -408,6 +408,13 @@
         </dl>
     </section>
 
+    {{-- ⭐ ফাঁক ৩১৬ — ভিজিট সরানোর হার --}}
+    @if ($moves['visits'] > 0)
+        <section data-boxed data-kpi-reschedule class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="font-semibold">{{ __('service::field.kpi_reschedule', ['rate' => $moves['rate'] ?? '—', 'moved' => $moves['moved'], 'all' => $moves['visits'], 'moves' => $moves['moves']]) }}</h2>
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ৩০৪ — বসানো যন্ত্রের বহর আজ --}}
     @if ($fleet['active'] > 0)
         <section data-boxed data-kpi-fleet class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

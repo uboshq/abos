@@ -597,4 +597,20 @@ final class ServiceKpis
             'contract_rate' => $active === 0 ? null : bcdiv(bcmul((string) $contract, '100', 4), (string) $active, 1),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ৩১৬ — ভিজিট সরানোর হার (FSM-এর "reschedule rate"): সময়ের মধ্যে ঠিক করা ভিজিটের কয়টা অন্তত একবার সরেছে, মোট কতবার;
+     *   বেশি সরানো মানে পরিকল্পনা বা গ্রাহকের সাথে কথায় গোলমাল। দেখার শাখার ভিজিট।
+     *
+     * @return array{visits: int, moved: int, moves: int, rate: ?string}
+     */
+    public function rescheduleRate(Carbon $from, Carbon $to): array
+    {
+        $rows = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
+            ->whereBetween('scheduled_at', [$from, $to])->get(['id', 'reschedule_count']);
+        $moved = $rows->filter(fn ($v) => (int) $v->reschedule_count > 0);
+
+        return ['visits' => $rows->count(), 'moved' => $moved->count(), 'moves' => (int) $moved->sum('reschedule_count'),
+            'rate' => $rows->isEmpty() ? null : bcdiv(bcmul((string) $moved->count(), '100', 4), (string) $rows->count(), 1)];
+    }
 }
