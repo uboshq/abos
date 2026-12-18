@@ -113,6 +113,11 @@
         ⓘ কোম্পানির সাথে শাখা সবসময় ([[shell.company-switcher]], মালিকের স্থায়ী নিয়ম)।
     --}}
     {{-- মেনু গুটানো-খোলার একমাত্র সুইচ — দুই অবস্থাতেই একই জায়গায় ($store.sidebar; [[AListenerNobodyEverBoundTest]]) --}}
+    @php
+        // ⭐ UBOS রূপে (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬: কোম্পানির লোগো একদম বাঁ কিনারায় (রেলের কলামে), তারপর নাম; "≡" বার থেকে
+        //   রেলের নিচে ছোট বোতামে ([[shell.sidebar]]), রেলের মাথার হোম-টাইল নেই — লোগোই হোম। অন্য রূপ আগের মতো।
+        $ubosLook = $overRail && \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy';
+    @endphp
     @if ($overRail)
         {{--
             ⭐ "≡" রেলের কলামেই — মালিক, ২১ অক্টোবর ২০২৬ (ছবিতে বোতামটা অর্ধেক রেলে, অর্ধেক বারে)।
@@ -129,6 +134,9 @@
              class="w-(--spacing-sidebar-icon) shrink-0 items-center justify-center border-e border-transparent max-md:contents md:flex">
             {{-- ⭐ রঙিন ⊞ রেলের কলামে, তারপর ABOS-এর লেখা আর ☰ (মালিক, ১ নভেম্বর ২০২৬: NEXUS-এর ছবি — "Top barta ei rokom desine koro") --}}
             <x-shell.launcher :menu="$menu ?? []" />
+            @if ($ubosLook)
+                @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false])
+            @endif
         </div>
         {{-- ⓘ ১ নভেম্বরের নিয়ম (মেনু গুটালে লোগোও লুকায়) ১৬ ডিসেম্বর ২০২৬ মালিক বাতিল করেছেন — লোগো সবসময় থাকে --}}
         {{-- ⭐ আইকনসহ জীবন্ত লোগো, ১০টা নড়াচড়া পালা করে (মালিক, ৬ নভেম্বর ২০২৬: "logo icon soho live jibonto 10 ti movement") —
@@ -160,6 +168,7 @@
             <x-brand.live-logo class="h-[36px] w-auto" />
         </a>
         @endif
+        @unless ($ubosLook)
         <button type="button"
                 x-data
                 data-menu-toggle
@@ -181,6 +190,7 @@
                     <path x-show="$store.sidebar.collapsed" d="M18 9l3 3-3 3"/>
                 </svg>
         </button>
+        @endunless
     @else
         <button type="button"
                 x-data
@@ -225,23 +235,9 @@
              ১৪০px নিলে খোঁজার আইকনটা লোগোর উপর চেপে বসত (ছবিতে দেখা, ২১ অক্টোবর ২০২৬)।
              লোগোর পেছনে হালকা পাত (`--color-company-logo-plate`) — অন্ধকারে, আর আলোতেও, কারণ এই রূপের বার আলোতেও গাঢ়।
              ⛔ আগে এখানে ABOS-এর চিহ্ন, আর কোম্পানির লোগো সুইচারের ভেতরে — এখন লোগো একবারই, এখানে; সুইচারে কেবল নাম। --}}
-        <a href="{{ route('dashboard') }}" data-shell-logo data-shell-brand="{{ $company?->id }}"
-           class="flex shrink-0 items-center rounded-(--radius-field)
-                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)"
-           title="{{ $brandName }}"
-           @unless ($brandLogo) aria-label="{{ $brandName }}" @endunless>
-            @if ($brandLogo)
-                <span class="flex size-10 items-center justify-center overflow-hidden rounded-[10px]" style="background: var(--color-company-logo-plate)">
-                    {{-- ⭐ লোগো পুরো বাক্স জুড়ে, ফাঁক ছাড়া (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফুল বক্সটার মধ্যে বসবে"); যেকোনো মাপের লোগো বাক্স ভরে (cover) — পাশে সাদা ফাঁক থাকে না --}}
-                    <img src="{{ $brandLogo }}" alt="{{ $brandName }}" data-company-logo
-                         style="width: 100%; height: 100%; object-fit: cover;">
-                </span>
-            @else
-                <span data-company-initials aria-hidden="true"
-                      class="grid size-10 shrink-0 place-items-center rounded-[10px] text-[13px] font-bold leading-none"
-                      style="background: var(--color-company-mark-{{ $brandTone }}); color: var(--color-company-mark-ink)">{{ $brandInitials }}</span>
-            @endif
-        </a>
+        @unless ($ubosLook ?? false)
+        @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false])
+        @endunless
 
         {{-- কোম্পানি · শাখা ▾ — লোগোর ঠিক পাশে, সব মাপে (ফোনে নাম ছোট হয়ে কাটে, বার নয়); লোগো বাঁয়ের চিহ্নেই, তাই এখানে নয় --}}
         @if ($company)
