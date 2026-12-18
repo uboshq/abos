@@ -150,6 +150,14 @@
                     <li class="py-1" data-guest-visit>
                         <b>{{ \Illuminate\Support\Carbon::parse($t['at'])->format('d/m/Y') }}</b> @if ($t['branch']) · {{ $t['branch'] }} @endif
                         <span class="block">{{ implode(' + ', $t['services']) ?: '—' }} @if ($t['professionals']) · {{ implode(', ', $t['professionals']) }} @endif</span>
+                        @foreach ($t['notes'] ?? [] as $n) <span class="block text-(--color-ink-muted)" data-guest-visit-note>📝 {{ $n }}</span> @endforeach
+                        @if (($t['photos'] ?? []) !== [])
+                            <span class="mt-1 flex flex-wrap gap-1" data-guest-visit-photos>
+                                @foreach ($t['photos'] as $p)
+                                    <a href="{{ route('beauty.visit.photo.show', $p['id']) }}" target="_blank"><img src="{{ route('beauty.visit.photo.show', $p['id']) }}" alt="{{ __('beauty::foh.visit.side_is.'.$p['side']) }}" loading="lazy" class="h-12 w-12 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
+                                @endforeach
+                            </span>
+                        @endif
                     </li>
                 @empty
                     <li class="py-1 text-(--color-ink-muted)">{{ __('beauty::guest.no_visits') }}</li>

@@ -65,7 +65,7 @@ final class BeautyProfileCard
             'sensitive' => $this->sensitive($profile, $viewer),
             'consents' => $this->consents($id),
             'family' => $this->family($id),
-            'timeline' => $this->timeline($id),
+            'timeline' => $this->timeline($id, $viewer->can('beauty.appointment.view')),
             'formulas' => $viewer->can('beauty.appointment.view') ? $this->formulas($id) : [],
         ];
     }
@@ -197,15 +197,21 @@ final class BeautyProfileCard
         })->values()->all();
     }
 
-    /** @return list<array{at: string, state: string, branch: ?string, services: list<string>, professionals: list<string>}> */
-    private function timeline(int $customerId): array
+    /**
+     * ⓘ B3 (abos-64) — বুকিং দেখার চাবি থাকলে প্রতিটা ভিজিটে সেবার পরের নোট আর আগে/পরের ছবি ([[\App\Core\Engines\VisitRecord\VisitRecordEngine]])।
+     *
+     * @return list<array{at: string, state: string, branch: ?string, services: list<string>, professionals: list<string>, notes: list<string>, photos: list<array{id: int, side: string}>}>
+     */
+    private function timeline(int $customerId, bool $records = false): array
     {
         $rows = Appointment::query()->where('customer_id', $customerId)->orderByDesc('starts_at')->limit(self::TIMELINE)->get(['id', 'branch_id', 'state', 'starts_at']);
         $lines = DB::table('bw_appointment_lines as l')
             ->leftJoin('bw_services as s', 's.id', '=', 'l.service_id')
             ->leftJoin('bw_professionals as p', 'p.id', '=', 'l.professional_id')
             ->whereIn('l.appointment_id', $rows->pluck('id'))
-            ->get(['l.appointment_id', 's.name_en', 's.name_bn', 'p.display_name'])->groupBy('appointment_id');
+            ->get(['l.id', 'l.appointment_id', 'l.after_note', 's.name_en', 's.name_bn', 'p.display_name'])->groupBy('appointment_id');
+        $photos = $records ? \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::photos($lines->flatten()->pluck('id')->map(fn ($id) => (int) $id)->all())
+            ->orderBy('id')->get(['id', 'source_entity', 'source_entity_id'])->groupBy('source_entity_id') : collect();
         $branches = Branch::query()->whereKey($rows->pluck('branch_id')->unique())->get()->mapWithKeys(fn (Branch $b) => [(int) $b->id => $b->name()]);
         $bn = app()->getLocale() === 'bn';
 
@@ -215,6 +221,9 @@ final class BeautyProfileCard
             'branch' => $branches[(int) $a->branch_id] ?? null,
             'services' => collect($lines[$a->id] ?? [])->map(fn ($l) => (string) ($bn && filled($l->name_bn) ? $l->name_bn : $l->name_en))->unique()->values()->all(),
             'professionals' => collect($lines[$a->id] ?? [])->pluck('display_name')->filter()->unique()->values()->all(),
+            'notes' => $records ? collect($lines[$a->id] ?? [])->pluck('after_note')->filter()->map(fn ($n) => (string) $n)->values()->all() : [],
+            'photos' => collect($lines[$a->id] ?? [])->flatMap(fn ($l) => $photos->get($l->id, []))
+                ->map(fn ($p) => ['id' => (int) $p->id, 'side' => substr((string) $p->source_entity, 5)])->values()->all(),
         ])->all();
     }
 

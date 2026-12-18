@@ -103,7 +103,8 @@ final class BeautyCheckout
         return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid, $guest): array {
             /** @var Appointment $booking */
             $booking = Appointment::query()->lockForUpdate()->findOrFail($appointmentId);
-            if ($booking->state !== BookingFlow::IN_SERVICE || $booking->sales_invoice_id !== null) {
+            // ⓘ কর্মী ফোনে "শেষ" দিলে বুকিং আগেই completed (B3) — তখনও বিল হয়, অবস্থা আর নড়ে না
+            if (! in_array($booking->state, [BookingFlow::IN_SERVICE, BookingFlow::COMPLETED], true) || $booking->sales_invoice_id !== null) {
                 throw ValidationException::withMessages(['state' => __('beauty::foh.checkout.booking_not_in_chair')]);
             }
 
@@ -129,7 +130,7 @@ final class BeautyCheckout
             }
 
             $last = $mine->count() === $open->count();
-            if ($last) {
+            if ($last && $booking->state === BookingFlow::IN_SERVICE) {
                 app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
             }
             [$invoice, $made] = $this->park($lines, $booking->customer_id === null ? null : (int) $booking->customer_id, $warehouseId,

@@ -102,6 +102,21 @@
         @error('state') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
     </form>
 
+    @if ($booking && ($records ?? []) !== [])
+        {{-- ⭐ B3 — বিলের আগে প্রতিটা সেবার নোট আর আগে/পরের ছবি (আলাদা ফর্ম; ফর্মের ভেতরে ফর্ম চলে না) --}}
+        <section data-boxed data-checkout-visit-records class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('beauty::foh.visit.title') }}</h2>
+            @foreach ($bookingLines as $l)
+                @if (isset($records[$l['id']]))
+                    <div class="border-t border-(--color-border) py-2 first:border-t-0">
+                        <b>@if ($l['guest'] ?? null){{ $l['guest'] }} · @endif{{ $l['service'] }}</b>
+                        @include('beauty::foh._visit-record', ['r' => $records[$l['id']]])
+                    </div>
+                @endif
+            @endforeach
+        </section>
+    @endif
+
     @if ($booking)
         {{-- ⓘ বিল কাউন্টারে না নিয়ে গ্রাহক ফোনে দিতে চাইলে — আলাদা ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
         <section data-boxed data-checkout-pay-link class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
