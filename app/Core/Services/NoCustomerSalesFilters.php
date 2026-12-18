@@ -59,4 +59,9 @@ final class NoCustomerSalesFilters implements CustomerSalesFilters
     {
         return null;
     }
+
+    public function monthsBought(string $from, string $to): ?array
+    {
+        return null;
+    }
 }

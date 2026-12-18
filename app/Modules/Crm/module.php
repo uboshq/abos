@@ -88,6 +88,9 @@ return [
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
+            /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
+            ['label' => 'crm::cohort.title', 'icon' => 'reports', 'route' => 'crm.cohort.index',
+                'permission' => 'crm.cohort.view'],
             /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
             ['label' => 'crm::outlet.title', 'icon' => 'people', 'route' => 'crm.outlet.index',
                 'permission' => 'crm.outlet.view'],
@@ -184,7 +187,7 @@ return [
      *   সাথে জোড়া লাগে; এখানে কেবল নিজের দিন দেখা আর কাজ দেখা — দলের দিন বাছা (crm.activity.manage) মালিক হাতে দেন।
      */
     'role_templates' => [
-        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view'],
+        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view', 'crm.cohort.view'],
         'Field Sales' => ['crm.today.view', 'crm.activity.view'],
     ],
 
@@ -316,6 +319,7 @@ return [
         'crm.repurchase.manage',
         'crm.outlet.view',
         'crm.outlet.manage',
+        'crm.cohort.view',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */

@@ -328,6 +328,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/repurchase/{rule}/toggle', [RepurchaseController::class, 'toggle'])->whereNumber('rule')->name('repurchase.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
     Route::get('/outlets', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'index'])->name('outlet.index');
+    /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
+    Route::get('/cohorts', [\App\Modules\Crm\Http\Controllers\CohortController::class, 'index'])->name('cohort.index');
     Route::post('/outlets/settings', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'settings'])->name('outlet.settings');
     /* ⭐ পঞ্চম ফাঁক ৩১ — আজকের কাজ */
     Route::get('/today', [TodayController::class, 'index'])->name('today.index');

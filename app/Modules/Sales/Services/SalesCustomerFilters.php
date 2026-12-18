@@ -183,6 +183,42 @@ final class SalesCustomerFilters implements CustomerSalesFilters
             ->values()->all();
     }
 
+    public function monthsBought(string $from, string $to): ?array
+    {
+        /* ⓘ দিন ধরে আনা, মাস PHP-তে — DATE_FORMAT/strftime-এর মতো এক ডাটাবেসের কথা নয় */
+        $days = $this->posted($from, $to)
+            ->where('sal_invoices.company_id', CompanyContext::id())
+            ->groupBy('sal_invoices.customer_id', 'sal_invoices.trx_date')
+            ->selectRaw('sal_invoices.customer_id as customer_id, sal_invoices.trx_date as trx_date')
+            ->toBase()->get();
+        $months = [];
+        foreach ($days as $d) {
+            $months[(int) $d->customer_id.'|'.substr((string) $d->trx_date, 0, 7)] = true;
+        }
+        $ids = array_values(array_unique(array_map(fn ($d): int => (int) $d->customer_id, $days->all())));
+        $first = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')
+                ->where('sal_invoices.company_id', CompanyContext::id())
+                ->whereIn('sal_invoices.customer_id', $chunk)
+                ->groupBy('sal_invoices.customer_id')
+                ->selectRaw('sal_invoices.customer_id as customer_id, MIN(sal_invoices.trx_date) as first_on')
+                ->toBase()->get()
+                ->each(function ($r) use (&$first): void {
+                    $first[(int) $r->customer_id] = substr((string) $r->first_on, 0, 10);
+                });
+        }
+
+        return [
+            'months' => array_map(function (string $k): array {
+                [$id, $month] = explode('|', $k);
+
+                return ['customer_id' => (int) $id, 'month' => $month];
+            }, array_keys($months)),
+            'first' => $first,
+        ];
+    }
+
     private function posted(string $from, string $to): \Illuminate\Database\Eloquent\Builder
     {
         return ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')

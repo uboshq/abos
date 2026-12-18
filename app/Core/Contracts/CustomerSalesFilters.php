@@ -81,4 +81,12 @@ interface CustomerSalesFilters
      * @return list<array{customer_id: int, last_on: string}>|null
      */
     public function lastBought(string $from, string $to, array $customerIds = []): ?array;
+
+    /**
+     * ⭐ CRM পঞ্চম ফাঁক ৩৪ — কোহর্ট: দুই তারিখের মধ্যে কোন গ্রাহক কোন কোন মাসে কিনেছেন (`Y-m`), আর তাঁদের প্রথম পাকা বিলের দিন
+     *   (সব সময়ের, শুধু এই সময়কালের নয় — পুরনো ক্রেতা নতুন দলে ঢোকেন না)। হেডারে বাছা শাখায়। `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @return array{months: list<array{customer_id: int, month: string}>, first: array<int, string>}|null
+     */
+    public function monthsBought(string $from, string $to): ?array;
 }

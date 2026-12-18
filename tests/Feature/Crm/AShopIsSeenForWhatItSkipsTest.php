@@ -88,6 +88,8 @@ final class AShopIsSeenForWhatItSkipsTest extends TestCase
 
             public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array { return null; }
 
+            public function monthsBought(string $from, string $to): ?array { return null; }
+
             public function lastBought(string $from, string $to, array $customerIds = []): ?array
             {
                 $today = CarbonImmutable::today();
