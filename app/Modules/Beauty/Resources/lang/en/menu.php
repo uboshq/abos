@@ -9,4 +9,5 @@ return [
     'professionals' => 'Professionals',
     'resources' => 'Chairs, rooms and equipment',
     'reports' => 'Reports',
+    'franchise' => 'Franchise',
 ];

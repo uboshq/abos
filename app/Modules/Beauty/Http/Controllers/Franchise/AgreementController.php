@@ -25,7 +25,7 @@ final class AgreementController extends Controller implements HasMiddleware
 {
     use \App\Core\Concerns\GrandTotals;
 
-    public function __construct(private readonly MenuBuilder $menu, private readonly FranchiseService $franchise) {}
+    public function __construct(private readonly MenuBuilder $menu, private readonly FranchiseService $franchise, private readonly \App\Core\Engines\Settlement\SettlementEngine $settlement) {}
 
     public static function middleware(): array
     {
@@ -160,7 +160,7 @@ final class AgreementController extends Controller implements HasMiddleware
     public function run(Request $request, FranchiseAgreement $agreement): RedirectResponse
     {
         $data = $request->validate(['period' => ['required', 'string', 'size:7']]);
-        $this->franchise->run($agreement, $data['period'], $request->user()?->id);
+        $this->engine(fn () => $this->settlement->royaltyRun((int) $agreement->id, $data['period'], $request->user()?->id));
 
         return $this->back($agreement, 'run_done');
     }
@@ -168,9 +168,19 @@ final class AgreementController extends Controller implements HasMiddleware
     public function approve(Request $request, FranchiseAgreement $agreement, RoyaltyRun $run): RedirectResponse
     {
         abort_unless((int) $run->agreement_id === (int) $agreement->id, 404);
-        $this->franchise->approve($run, $request->user()?->id);
+        $this->engine(fn () => $this->settlement->approveRun((int) $run->id, $request->user()?->id));
 
         return $this->back($agreement, 'run_approved');
+    }
+
+    /** নিষ্পত্তি ইঞ্জিনের "না" — কারণের কোড বিউটির ভাষায় */
+    private function engine(callable $call): mixed
+    {
+        try {
+            return $call();
+        } catch (\App\Core\Engines\Settlement\SettlementRefused $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['period' => __('beauty::franchise.v.'.$e->reason, $e->params)]);
+        }
     }
 
     private function back(FranchiseAgreement $agreement, string $message): RedirectResponse
