@@ -71,9 +71,37 @@
                 @endif
 
                 @if ($opportunity->sales_quotation_id)
-                    <div>
+                    {{-- ⭐ ৪৩ — কোটেশন আর বিক্রয় আদেশ, অবস্থাসহ (কাগজ বিক্রির; এখানে শুধু লিংক) --}}
+                    <div data-deal-quotation>
                         <dt class="text-(--color-ink-muted)">{{ __('sales::crm.quotation') }}</dt>
-                        <dd class="mt-0.5">#{{ $opportunity->sales_quotation_id }}</dd>
+                        <dd class="mt-0.5 flex flex-wrap items-center gap-2">
+                            @if ($quotation)
+                                @can('sales.quotation.view')
+                                    <a class="text-(--color-link) hover:underline" href="{{ route('sales.quotation.show', $quotation->id) }}">{{ $quotation->document_no }}</a>
+                                @else
+                                    {{ $quotation->document_no }}
+                                @endcan
+                                @include('sales::quotation.partials.status', ['quotation' => $quotation])
+                            @else
+                                #{{ $opportunity->sales_quotation_id }}
+                            @endif
+                        </dd>
+                    </div>
+                    <div data-deal-order>
+                        <dt class="text-(--color-ink-muted)">{{ __('sales::crm.sales_order') }}</dt>
+                        <dd class="mt-0.5 flex flex-wrap items-center gap-2">
+                            @if ($order)
+                                @can('sales.order.view')
+                                    <a class="text-(--color-link) hover:underline" href="{{ route('sales.order.show', $order->id) }}">{{ $order->document_no }}</a>
+                                @else
+                                    {{ $order->document_no }}
+                                @endcan
+                                @include('sales::order.partials.state-chip', ['status' => $orderState['status'], 'delivery' => $orderState['delivery'],
+                                    'billing' => $orderState['billing'], 'back' => $orderState['back'], 'stale' => $orderState['stale'], 'days' => $orderState['age_days']])
+                            @else
+                                <span class="text-(--color-ink-muted)">{{ __('sales::crm.no_order_yet') }}</span>
+                            @endif
+                        </dd>
                     </div>
                 @endif
             </dl>

@@ -120,8 +120,18 @@ class OpportunityController extends Controller implements HasMiddleware
     {
         $record = $this->opportunities->find($opportunity, $request->user());
 
+        /*
+         * ⭐ CRM ষষ্ঠ তালিকা ৪৩ — ডিলের কোটেশন আর তার থেকে হওয়া বিক্রয় আদেশ, অবস্থাসহ। কাগজ বিক্রির; এখানে শুধু দেখা আর লিংক।
+         * ⓘ শাখার দেয়াল মডেলের নিজের scope-এ — দেয়ালের বাইরে হলে শুধু নম্বর-ছাড়া "#id" থাকে, লিংক নয়।
+         */
+        $quotation = $record->sales_quotation_id ? \App\Modules\Sales\Models\SalesQuotation::query()->find($record->sales_quotation_id) : null;
+        $order = $quotation !== null ? \App\Modules\Sales\Models\SalesOrder::query()->where('sales_quotation_id', $quotation->id)->first() : null;
+
         return view('sales::crm.opportunity.show', [
             'menu' => $this->menu->forUser($request->user()),
+            'quotation' => $quotation,
+            'order' => $order,
+            'orderState' => $order !== null ? app(\App\Modules\Sales\Services\OrderProgress::class)->of($order) : null,
             'opportunity' => $record->load(['customer', 'lead', 'stage', 'salesperson', 'lines.product']),
             'canEdit' => $this->opportunities->mayEdit($record, $request->user()),
 

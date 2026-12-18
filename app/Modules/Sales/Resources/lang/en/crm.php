@@ -136,4 +136,6 @@ return [
     'doc_opportunity' => 'Opportunity',
     'deal_lost_reason_hint' => 'Required when the stage is a lost stage',
     'lost_reason_required' => 'Pick a lost stage only with the reason the deal was lost',
+    'sales_order' => 'Sales order',
+    'no_order_yet' => 'No order yet',
 ];

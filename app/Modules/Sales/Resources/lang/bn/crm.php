@@ -136,4 +136,6 @@ return [
     'doc_opportunity' => 'সুযোগ',
     'deal_lost_reason_hint' => 'ধাপ "হেরেছি" হলে লিখতে হবে',
     'lost_reason_required' => 'হারানো ধাপে কারণ লিখতে হবে',
+    'sales_order' => 'বিক্রয় আদেশ',
+    'no_order_yet' => 'এখনো আদেশ হয়নি',
 ];
