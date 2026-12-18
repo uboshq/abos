@@ -1402,4 +1402,10 @@ return [
     'decline_code' => 'Reason if no',
     'decline_is' => ['price' => 'Price too high', 'time' => 'Takes too long', 'not_worth' => 'Not worth repairing', 'buy_new' => 'Will buy new', 'elsewhere' => 'Repairing elsewhere', 'other' => 'Other'],
     'kpi_declines' => 'Why quotes were declined',
+    // gap 261
+    'readings' => 'Meter readings',
+    'reading' => 'Reading',
+    'read_on' => 'Read on',
+    'meter_unit' => 'Unit (e.g. hours, pages)',
+    'reading_add' => 'Add reading',
 ];

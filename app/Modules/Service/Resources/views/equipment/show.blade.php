@@ -19,6 +19,32 @@
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
     </section>
 
+    {{-- ⭐ ফাঁক ২৬১ — মিটারের রিডিং --}}
+    <section data-boxed data-equipment-readings class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.readings') }} @if ($equipment->meter_unit)({{ $equipment->meter_unit }})@endif</h2>
+        @can('service.field.manage')
+            <form method="POST" action="{{ route('service.equipment.reading', ['equipment' => $equipment->id]) }}" data-reading-form class="mb-3 flex flex-wrap items-end gap-2">
+                @csrf
+                <x-ui.field name="reading" inputmode="decimal" :label="__('service::field.reading')" required />
+                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('service::field.read_on') }}</span><x-ui.date name="read_on" :value="old('read_on', today()->toDateString())" required /></label>
+                @if (! $equipment->meter_unit)<x-ui.field name="meter_unit" :label="__('service::field.meter_unit')" />@endif
+                <x-ui.field name="note" :label="__('service::field.note')" />
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.reading_add') }}</x-ui.button>
+            </form>
+        @endcan
+        <table class="ui-list w-full">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.read_on') }}</th><th class="text-end">{{ __('service::field.reading') }}</th><th class="text-start">{{ __('service::field.note') }}</th></tr></thead>
+            <tbody>
+                @forelse ($readings as $r)
+                    <tr class="border-t border-(--color-border)" data-reading="{{ $r->id }}"><td>{{ $r->read_on->format('d/m/Y') }}</td><td class="text-end tabular-nums">{{ $r->reading }}</td><td>{{ $r->note }}</td></tr>
+                @empty
+                    <tr><td colspan="3" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <x-ui.list-totals :rows="$readings" />
+    </section>
+
     <section data-boxed data-equipment-history class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_history') }}</h2>
         <table class="ui-list w-full text-sm">

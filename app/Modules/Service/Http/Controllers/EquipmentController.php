@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show']),
-            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import']),
+            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading']),
         ];
     }
 
@@ -221,7 +221,33 @@ final class EquipmentController extends Controller implements HasMiddleware
         return view('service::equipment.show', [
             'menu' => $this->menu->forUser($request->user()),
             'equipment' => $equipment->load('contract'),
+            'readings' => $equipment->readings()->limit(30)->get(), // ⭐ ফাঁক ২৬১
             'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
         ]);
+    }
+
+    /** ⭐ ফাঁক ২৬১ — মিটারের রিডিং লেখা: আগের শেষ রিডিংয়ের চেয়ে কম নয় (bccomp), ভবিষ্যতের দিন নয়; একক প্রথমবার বসে */
+    public function reading(Request $request, Equipment $equipment): RedirectResponse
+    {
+        $data = $request->validate([
+            'reading' => ['required', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'read_on' => ['required', 'date', 'before_or_equal:today'],
+            'meter_unit' => ['nullable', 'string', 'max:20'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($equipment, $data, $request): void {
+            $locked = Equipment::query()->lockForUpdate()->findOrFail($equipment->id);
+            $last = \App\Modules\Service\Models\EquipmentReading::query()->where('equipment_id', $locked->id)->orderByDesc('reading')->value('reading');
+            if ($last !== null && bccomp((string) $data['reading'], (string) $last, 2) < 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['reading' => __('service::validation.reading_went_down', ['last' => (string) $last])]);
+            }
+            \App\Modules\Service\Models\EquipmentReading::query()->create(['equipment_id' => $locked->id, 'reading' => (string) $data['reading'],
+                'read_on' => $data['read_on'], 'note' => $data['note'] ?? null, 'created_by' => $request->user()?->id]);
+            if (($data['meter_unit'] ?? '') !== '' && ($locked->meter_unit ?? '') === '') {
+                $locked->forceFill(['meter_unit' => $data['meter_unit']])->save();
+            }
+        });
+
+        return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.reading_saved'));
     }
 }

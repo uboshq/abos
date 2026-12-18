@@ -238,4 +238,5 @@ return [
     'equipment_import_line' => 'সারি :line: :error',
     'equipment_import_empty' => 'ফাইলে মাথার পরে কোনো সারি নেই।',
     'equipment_import_too_many' => 'একবারে :nটার বেশি সারি নয়।',
+    'reading_went_down' => 'রিডিং আগের :last-এর চেয়ে কম হতে পারে না।', // ⭐ ফাঁক ২৬১
 ];

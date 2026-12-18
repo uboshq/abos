@@ -235,4 +235,5 @@ return [
     'equipment_import_line' => 'Row :line: :error',
     'equipment_import_empty' => 'The file has no rows after the header.',
     'equipment_import_too_many' => 'At most :n rows at a time.',
+    'reading_went_down' => 'A reading cannot be below the last one (:last).',
 ];

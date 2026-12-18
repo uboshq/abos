@@ -20,7 +20,7 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit'];
 
     protected function casts(): array
     {
@@ -37,6 +37,12 @@ class Equipment extends Model
     public static function nextFrom(?Carbon $base, ?int $months): ?Carbon
     {
         return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
+    }
+
+    /** ⭐ ফাঁক ২৬১ — মিটারের রিডিং, নতুন আগে */
+    public function readings(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EquipmentReading::class)->orderByDesc('read_on')->orderByDesc('id');
     }
 
     /** ⭐ ফাঁক ২৫৪ — গায়ের স্টিকারের নম্বর: EQ-<id> (স্ক্যান করে খাতায় খোঁজা যায়) */
