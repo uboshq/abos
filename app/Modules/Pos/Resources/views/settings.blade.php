@@ -47,12 +47,22 @@
                                         @endforeach
                                     </select>
                                 @elseif ($field['key'] === 'pos.bar.colour')
-                                    {{-- ⭐ যেকোনো রং — বাক্সে কড়া রঙের সারি সাজেশনে (ব্রাউজারের রং-বাছাই) --}}
-                                    <input type="color" id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
-                                           value="{{ $field['value'] }}" list="pos-bar-strong" class="h-10 w-24 cursor-pointer rounded-(--radius-field) border border-(--color-border)">
-                                    <datalist id="pos-bar-strong">
-                                        @foreach ($strongColours as $strongColour)<option value="{{ $strongColour }}"></option>@endforeach
-                                    </datalist>
+                                    {{-- ⭐ চেহারার মতো · ৩০টা কড়া রং · যেকোনো রং (বাক্স) — মালিক, ১৮ ডিসেম্বর ২০২৬ --}}
+                                    @php($barNow = (string) $field['value'])
+                                    <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="{{ $field['label'] }}" data-pos-bar-swatches>
+                                        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-(--color-border) px-3 py-1 text-sm has-[:checked]:border-(--color-brand-600) has-[:checked]:font-semibold">
+                                            <input type="radio" name="settings[{{ $field['key'] }}]" value="look" @checked($barNow === 'look' || $barNow === '') class="size-4">{{ __('pos::settings.bar_look') }}
+                                        </label>
+                                        @foreach ($strongColours as $strongColour)
+                                            <label class="relative inline-grid size-8 cursor-pointer place-items-center rounded-full ring-offset-2 has-[:checked]:ring-2 has-[:checked]:ring-(--color-ink)" title="{{ $strongColour }}" style="background: {{ $strongColour }}">
+                                                <input type="radio" name="settings[{{ $field['key'] }}]" value="{{ $strongColour }}" @checked($barNow === $strongColour) class="sr-only" aria-label="{{ $strongColour }}">
+                                            </label>
+                                        @endforeach
+                                        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-(--color-border) px-2 py-1 text-sm has-[:checked]:border-(--color-brand-600) has-[:checked]:font-semibold">
+                                            <input type="radio" name="settings[{{ $field['key'] }}]" value="custom" @checked($barNow !== 'look' && $barNow !== '' && ! in_array($barNow, $strongColours, true)) class="size-4">{{ __('pos::settings.bar_any') }}
+                                            <input type="color" name="bar_custom" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}" class="h-7 w-10 cursor-pointer" aria-label="{{ __('pos::settings.bar_any') }}">
+                                        </label>
+                                    </div>
                                 @else
                                     <input id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
                                            value="{{ $field['value'] }}" @if (in_array($field['type'], ['integer', 'number'], true)) inputmode="numeric" @endif

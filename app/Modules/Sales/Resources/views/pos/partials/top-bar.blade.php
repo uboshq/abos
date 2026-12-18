@@ -13,7 +13,7 @@
     $logoBg = (string) app(\App\Core\Services\SettingsService::class)->get('pos.logo.background', 'white');
     // ⭐ বারের রং — "নিজের রং" হলে কেবল ঠিক #rrggbb (অন্য কিছু CSS-এ ঢোকে না); হালকা রঙে লেখা কালো (মালিক, ১৮ ডিসেম্বর ২০২৬)
     $barSettings = app(\App\Core\Services\SettingsService::class);
-    $barOwn = (string) $barSettings->get('pos.bar.mode', 'look') === 'own' && preg_match('/^#[0-9a-fA-F]{6}$/', (string) $barSettings->get('pos.bar.colour')) === 1
+    $barOwn = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $barSettings->get('pos.bar.colour')) === 1
         ? strtolower((string) $barSettings->get('pos.bar.colour')) : null;
     $barLight = $barOwn !== null && (0.299 * hexdec(substr($barOwn, 1, 2)) + 0.587 * hexdec(substr($barOwn, 3, 2)) + 0.114 * hexdec(substr($barOwn, 5, 2))) > 170;
     $txn = $resumedId ? (\App\Modules\Sales\Models\SalesInvoice::query()->whereKey($resumedId)->value('document_no') ?? '—') : __('sales::counter.txn_new');

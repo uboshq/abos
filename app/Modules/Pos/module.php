@@ -230,9 +230,7 @@ return [
             'option_label' => 'pos::settings.logo_bg_is.', 'default' => 'white', 'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         // ⭐ কাউন্টারের দুই বারের রং — "চেহারার মতো" (রূপের মূল রং, রূপ বদলালে বদলায়) বা "নিজের রং" (যেকোনো রং; কড়া রঙের সারি সাজেশনে)
         //   (মালিক, ১৮ ডিসেম্বর ২০২৬: "কড়া কড়া রং … সব ধরনের কালার … ওইখান থেকে এটা সিঙ্ক করে চেঞ্জ করা যায়")
-        ['key' => 'pos.bar.mode', 'label' => 'pos::settings.bar_mode', 'type' => 'select', 'options' => ['look', 'own'],
-            'option_label' => 'pos::settings.bar_mode_is.', 'default' => 'look', 'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
-        ['key' => 'pos.bar.colour', 'label' => 'pos::settings.bar_colour', 'type' => 'string', 'default' => '#155e4b',
+        ['key' => 'pos.bar.colour', 'label' => 'pos::settings.bar_colour', 'type' => 'string', 'default' => 'look',
             'group' => 'look', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.display.hours', 'label' => 'pos::settings.display_hours', 'type' => 'string', 'default' => '',
             'group' => 'display', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],

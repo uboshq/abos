@@ -29,7 +29,7 @@ final class RetailSettingsController implements HasMiddleware
     /** ভাগ => তার ঘরগুলো (নমুনার ক্রমে) */
     public const SECTIONS = [
         'receipt' => ['pos.receipt.paper'],
-        'look' => ['pos.logo.background', 'pos.bar.mode', 'pos.bar.colour'],
+        'look' => ['pos.logo.background', 'pos.bar.colour'],
         'labels' => ['pos.label.paper', 'pos.label.price'],
         'display' => ['pos.display.hours', 'pos.display.wifi', 'pos.display.paid_seconds'],
         'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
@@ -87,6 +87,15 @@ final class RetailSettingsController implements HasMiddleware
     {
         /** @var array<string, mixed> $submitted ⓘ পুরো অ্যারে — চাবিতে ডট আছে, `input('settings.'.$key)` পথ ধরে নিত */
         $submitted = (array) $request->input('settings', []);
+        // ⭐ বারের রং: 'look' (চেহারার মতো), সারির একটা কড়া রং, বা 'custom' → রঙের বাক্সের যেকোনো রং; ঠিক #rrggbb ছাড়া কিছু জমা হয় না
+        if (array_key_exists('pos.bar.colour', $submitted)) {
+            $bar = (string) $submitted['pos.bar.colour'] === 'custom' ? (string) $request->input('bar_custom', '') : (string) $submitted['pos.bar.colour'];
+            if ($bar === 'look' || preg_match('/^#[0-9a-fA-F]{6}$/', $bar) === 1) {
+                $submitted['pos.bar.colour'] = strtolower($bar);
+            } else {
+                unset($submitted['pos.bar.colour']);
+            }
+        }
         $editable = array_intersect_key($this->settings->definitions(), array_flip(array_merge(...array_values(self::SECTIONS))));
 
         ['changed' => $changed, 'waiting' => $waiting, 'blocked' => $blocked] = app(SettingsWriter::class)->apply($editable, $submitted, $request->user()); // ⓘ সেটিংসের পাতার একই রূপ — পাহারার দাবি [[AKeySettingWaitsForASecondHandTest]] এটা খোঁজে
