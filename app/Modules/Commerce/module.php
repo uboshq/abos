@@ -40,12 +40,18 @@ return [
         'master' => [
             ['label' => 'commerce::menu.shops', 'icon' => 'building', 'route' => 'commerce.shop.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.online_products', 'icon' => 'list', 'route' => 'commerce.listing.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.listing_import', 'icon' => 'share', 'route' => 'commerce.listing.import', 'permission' => 'commerce.listing.manage'],
+            // ⭐ E3 — কিট
+            ['label' => 'commerce::menu.bundles', 'icon' => 'inventory', 'route' => 'commerce.bundle.index', 'permission' => 'commerce.view'],
             ['from' => 'inventory', 'label' => 'commerce::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
                 'permission' => 'inventory.product.view', 'opens' => ['inventory.product.*']],
             ['from' => 'master_data', 'label' => 'commerce::menu.categories', 'icon' => 'list', 'route' => 'master_data.product_category.index',
                 'permission' => 'master_data.view', 'opens' => ['master_data.product_category.*']],
             ['from' => 'master_data', 'label' => 'commerce::menu.brands', 'icon' => 'star', 'route' => 'master_data.brand.index',
                 'permission' => 'master_data.view', 'opens' => ['master_data.brand.*']],
+            // ⭐ D6 মাল্টি-কারেন্সি — মুদ্রা আর হার মাস্টার ডেটার নিজের পর্দায়
+            ['from' => 'master_data', 'label' => 'commerce::menu.currencies', 'icon' => 'cash', 'route' => 'master_data.currency.index',
+                'permission' => 'master_data.view', 'setting' => 'master_data.multi_currency_enabled', 'opens' => ['master_data.currency.*']],
             ['from' => 'master_data', 'label' => 'commerce::menu.price_lists', 'icon' => 'receipt', 'route' => 'master_data.price_list.index',
                 'permission' => 'master_data.view', 'opens' => ['master_data.price_list.*']],
             ['from' => 'inventory', 'label' => 'commerce::menu.stock', 'icon' => 'inventory', 'route' => 'inventory.stock.index',
@@ -56,6 +62,48 @@ return [
             ['label' => 'commerce::menu.orders', 'icon' => 'transactions', 'route' => 'commerce.order.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.pickup', 'icon' => 'handover', 'route' => 'commerce.order.pickup', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.delivery', 'icon' => 'truck', 'route' => 'commerce.order.delivery', 'permission' => 'commerce.view'],
+            // ⭐ D3-২ — অনলাইনে নেওয়া টাকা, ফেরত, settlement মিলানো
+            ['label' => 'commerce::menu.payments', 'icon' => 'wallet', 'route' => 'commerce.payment.index', 'permission' => 'commerce.view'],
+            // ⭐ D4 (20 Dec 2026) — কুরিয়ারের পার্সেল, ধাপ আর কুরিয়ারের কাছে পড়ে থাকা COD
+            ['label' => 'commerce::menu.shipments', 'icon' => 'truck', 'route' => 'commerce.shipment.index', 'permission' => 'commerce.view'],
+            // ⭐ D5ক (21 Dec 2026) — অনলাইন ফেরত (RMA)
+            // ⭐ গ্যাপ ৪৯ — ছেড়ে যাওয়া চেকআউট (Shopify abandoned checkouts)
+            ['label' => 'commerce::menu.abandoned', 'icon' => 'receipt', 'route' => 'commerce.abandoned.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.returns', 'icon' => 'receipt', 'route' => 'commerce.return.index', 'permission' => 'commerce.view'],
+            // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন (নিয়মিত অর্ডার)
+            // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল
+            ['label' => 'commerce::menu.flash_sales', 'icon' => 'star', 'route' => 'commerce.flash.index', 'permission' => 'commerce.view'],
+            // ⭐ ফ্রি ডেলিভারির নিয়ম (সই হয়ে চালু)
+            ['label' => 'commerce::menu.free_delivery', 'icon' => 'truck', 'route' => 'commerce.free_delivery.index', 'permission' => 'commerce.view'],
+            // ⭐ D5ছ (25 Dec 2026) — রেফারাল
+            ['label' => 'commerce::menu.referrals', 'icon' => 'customer', 'route' => 'commerce.referral.index', 'permission' => 'commerce.view'],
+            // ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া
+            ['label' => 'commerce::menu.marketplaces', 'icon' => 'globe', 'route' => 'commerce.marketplace.index', 'permission' => 'commerce.view'],
+            // ⭐ D6 Flow (29 Dec 2026) — স্বয়ংক্রিয় নিয়ম
+            // ⭐ D6 A/B (30 Dec 2026) — দোকানের পাতার দুই রূপ
+            ['label' => 'commerce::menu.experiments', 'icon' => 'columns', 'route' => 'commerce.experiment.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.flows', 'icon' => 'refresh', 'route' => 'commerce.flow.index', 'permission' => 'commerce.view'],
+            // ⭐ D7 (29 Dec 2026) — কুইক কমার্স: তোলার সারি আর রাইডার; হাব/রাইডার/পাওনা
+            ['label' => 'commerce::menu.quick', 'icon' => 'clock', 'route' => 'commerce.quick.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.quick_setup', 'icon' => 'settings', 'route' => 'commerce.quick.setup', 'permission' => 'commerce.quick.manage'],
+            ['label' => 'commerce::menu.quick_pay', 'icon' => 'cash', 'route' => 'commerce.quick.pay', 'permission' => 'commerce.quick.manage'],
+            // ⭐ D6ঙ (28 Dec 2026) — রিপোর্ট আর লাইভ ভিউ
+            // ⭐ E2 — দোকান থেকে চাওয়া দর
+            ['label' => 'commerce::menu.quotes', 'icon' => 'book', 'route' => 'commerce.quote.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.reports', 'icon' => 'reports', 'route' => 'commerce.report.index', 'permission' => 'commerce.view'],
+            // ⭐ D6ক (26 Dec 2026) — রিভিউ ও রেটিং
+            ['label' => 'commerce::menu.reviews', 'icon' => 'chat', 'route' => 'commerce.review.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.pages', 'icon' => 'book', 'route' => 'commerce.content.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.trade_people', 'icon' => 'people', 'route' => 'commerce.trade.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.trade_catalogs', 'icon' => 'book', 'route' => 'commerce.trade_catalog.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.search_words', 'icon' => 'book', 'route' => 'commerce.search_word.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.pick_list', 'icon' => 'receipt', 'route' => 'commerce.order.pick_list', 'permission' => 'commerce.order.manage'],
+            ['label' => 'commerce::menu.order_export', 'icon' => 'share', 'route' => 'commerce.order.export', 'permission' => 'commerce.order.manage'],
+            ['label' => 'commerce::menu.shop_pauses', 'icon' => 'calendar', 'route' => 'commerce.shop_pause.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.shop_notices', 'icon' => 'inbox', 'route' => 'commerce.shop_notice.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.cod_blocks', 'icon' => 'lock', 'route' => 'commerce.cod_block.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.questions', 'icon' => 'chat', 'route' => 'commerce.question.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
@@ -80,6 +128,65 @@ return [
             'default' => config('abos.edition') !== 'managio',
             'group' => 'screens',
         ],
+        /*
+         * ⭐ অনলাইন অর্ডারে বাকির সীমা — মালিক চূড়ান্ত করেছেন ক (17 Dec 2026, CO মারফত): আগাম টাকায় দেখা হয় না,
+         *    ক্যাশ অন ডেলিভারিতে হয়। খ = সবসময়, গ = কখনো না ([[OnlineOrders::limitSkipped()]])। ⛔ সীমা ঢিলা করে, তাই কেবল সুপার অ্যাডমিন।
+         */
+        [
+            'key' => 'commerce.online_credit_rule',
+            'super_admin_only' => true,
+            'label' => 'commerce::settings.online_credit_rule',
+            'type' => 'select',
+            'options' => ['prepaid_free', 'always', 'never'],
+            'option_label' => 'commerce::settings.credit_rule.',
+            'default' => 'prepaid_free',
+            'group' => 'limits',
+        ],
+        // ⭐ D5ক — হাতে পৌঁছানোর কত দিনের মধ্যে অনলাইন ফেরত চাওয়া যায়; 0 = অনলাইনে ফেরত চাওয়া বন্ধ ([[OnlineReturns::returnable()]])
+        [
+            'key' => 'commerce.return_days',
+            'label' => 'commerce::settings.return_days',
+            'type' => 'integer',
+            'default' => 7,
+            'group' => 'limits',
+        ],
+    ],
+
+    /*
+     * ⭐ ফেরতে সই — মালিকের নিয়ম "সব জায়গায় সই, কোম্পানির সুইচে চালু/বন্ধ" (CO, 17 Dec 2026)। ছক না বসানো পর্যন্ত ফেরত সরাসরি।
+     *    শেষ সইয়ে [[ApplyTheSignedRefund]]; টাকা বাইরে যায়, তাই একসাথে সই নয় (`moves_money`)।
+     */
+    'approvals' => [
+        'refund' => 'commerce::payment.refund_approval',
+        // ⭐ D5চ — ফ্ল্যাশ সেল একটা ছাড়: মালিকের নিয়মে সই (ছক বন্ধ থাকলে সরাসরি চালু)
+        'flash_sale' => 'commerce::flash.approval',
+        // ⭐ ফ্রি ডেলিভারি একটা ছাড়: নিয়ম চালু বা অঙ্ক বদলে সই ([[FreeDelivery]])
+        'free_delivery' => 'commerce::free_delivery.approval',
+    ],
+
+    'moves_money' => ['refund'],
+
+    /*
+     * ⭐ D4 (20 Dec 2026) — অনলাইন অর্ডারের জোনের ডেলিভারি চার্জ, বিক্রয় আদেশ থেকে বিল হলে Sales জিজ্ঞেস করে
+     *    ([[OnlineOrderFreight]]); মডিউল না থাকলে কোরের খালি বাস্তবায়ন।
+     */
+    // ⭐ নকল-পাহারা — একই নামের দুটো দোকান নয় (sv23 লাল; DuplicationEngine)
+    'duplicates' => [
+        ['model' => \App\Modules\Commerce\Models\Storefront::class, 'name' => ['name_en', 'name_bn']],
+    ],
+
+    'bindings' => [
+        \App\Core\Contracts\SalesOrderFreight::class => \App\Modules\Commerce\Services\OnlineOrderFreight::class,
+        // ⭐ গ্যাপ ২৯-এর রিভিউ — আটকানো অনলাইন অর্ডারের চালান/বিল নয়
+        \App\Core\Contracts\SalesOrderHolds::class => \App\Modules\Commerce\Services\OnlineOrderSalesHolds::class,
+    ],
+
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\Commerce\Listeners\ApplyTheSignedRefund::class,
+            \App\Modules\Commerce\Listeners\ApplyTheSignedFlashSale::class,
+            \App\Modules\Commerce\Listeners\ApplyTheSignedFreeDelivery::class,
+        ],
     ],
 
     'permissions' => [
@@ -90,6 +197,25 @@ return [
         'commerce.listing.manage',
         // ⓘ অনলাইন অর্ডার নেওয়া, তৈরি, হাতে দেওয়া, বাতিল (D2)
         'commerce.order.manage',
+        // ⓘ অনলাইনে নেওয়া টাকা ফেরত (D3-২) — আলাদা, কারণ টাকা বাইরে যায়
+        'commerce.payment.refund',
+        // ⓘ গেটওয়ের settlement মিলিয়ে কাগজ তোলা (D3-২) — টাকা clearing থেকে ব্যাংকে যাওয়ার শুরু
+        'commerce.payment.reconcile',
+        // ⓘ কুরিয়ারে পার্সেল বুক, ধাপ জিজ্ঞেস, আংশিক পৌঁছানোয় তোলা টাকা লেখা (D4)
+        'commerce.shipment.manage',
+        // ⓘ অনলাইন ফেরত চাওয়া (ক্রেতার হয়ে), মানা/ফেরানো, মাল নেওয়া (D5ক)
+        'commerce.return.manage',
+        // ⓘ ফ্ল্যাশ সেল বানানো, সইয়ে পাঠানো, থামানো (D5চ) — ছাড়, তাই আলাদা
+        'commerce.flash.manage',
+        'commerce.free_delivery.manage',
+        // ⓘ রিভিউ প্রকাশ, লুকানো, উত্তর (D6ক)
+        'commerce.review.moderate',
+        // ⓘ পণ্যের প্রশ্নের উত্তর দেওয়া, লুকানো (E8) — দোকানে দেখায়, তাই আলাদা
+        'commerce.question.answer',
+        // ⓘ হাব, রাইডার আর রাইডারের পাওনা (D7)
+        'commerce.quick.manage',
+        // ⓘ স্বয়ংক্রিয় নিয়ম বানানো/বদলানো (D6 Flow) — ক্রেতাকে SMS যায়, তাই আলাদা
+        'commerce.flow.manage',
     ],
 
     /*
@@ -97,8 +223,8 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage'],
-        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.free_delivery.manage', 'commerce.review.moderate', 'commerce.question.answer', 'commerce.quick.manage', 'commerce.flow.manage'],
+        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 
     // ⓘ এই দুই ভূমিকা কমার্সের নিজের — কেবল যে কোম্পানিতে কমার্স লাইসেন্সে আর চালু, সেখানেই বসে ([[PermissionSyncer]])

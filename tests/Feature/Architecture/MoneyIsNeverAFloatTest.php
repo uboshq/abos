@@ -319,7 +319,9 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Core/Engines/Dashboard/Stat.php' => 'শতাংশ বদল — দেখানোর সংখ্যা, আর গতকাল ০ হলে null',
         'app/Modules/Inventory/Resources/views/stock/overview.blade.php' => 'বারের উচ্চতা ও শতাংশ — CSS-এর জন্য',
         // ⭐ লিকুইড গ্লাসের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬) — স্বচ্ছতা ০–০.৪, চকচকে ০–১.৫: পর্দার CSS মান, টাকা নয়; কোথাও খাতা বা মেলানোয় যায় না
+        'app/Core/Support/Money.php' => 'বাইরের JSON-এ সংখ্যা — Money::jsonNumber(), bcmath-এ গোল করার পরে কেবল পাঠানোর রূপ (কুরিয়ারের COD, পিক্সেলের value/qty/price); কোনো হিসাবে ফেরে না',
         'app/Core/Support/GlassPrefs.php' => 'কাচের স্বচ্ছতা আর চকচকের মাপ (০–১.৫) — CSS-এর মান, টাকা নয়',
+        // ⓘ কমার্স (fe/commerce-floats, ১৯ ডিসেম্বর ২০২৬) — বাকি সব float সরানো হয়েছে; এই চারটা টাকার হিসাব নয়, বা বাইরের API-র সংখ্যার দাবি
     ];
 
     /**

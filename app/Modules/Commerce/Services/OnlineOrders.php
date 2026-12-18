@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Services\SettingsService;
+use App\Core\Support\Money;
 use App\Core\Support\CompanyContext;
+use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Services\SalesOrderService;
 use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -38,11 +43,14 @@ final class OnlineOrders
         private readonly ShopShelf $shelf,
         private readonly StockService $stock,
         private readonly SalesOrderService $orders,
+        private readonly Webhooks $hooks,
+        private readonly SettingsService $settings,
+        private readonly TradeBuyers $trade,
     ) {}
 
     /**
      * @param  array{customer_id: int, fulfilment: string, channel?: string, ship_name?: ?string, ship_phone?: ?string,
-     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string}  $data
+     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string, pay_mode?: string}  $data
      * @param  list<array{product_id: int, qty: string}>  $lines
      */
     public function place(Storefront $shop, array $data, array $lines): OnlineOrder
@@ -62,9 +70,32 @@ final class OnlineOrders
             throw ValidationException::withMessages(['pickup_branch_id' => __('commerce::order.refuse.no_pickup_branch')]);
         }
 
+        // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতা: পাইকারি দাম, বাকিতে অর্ডার, সর্বনিম্ন অর্ডার ([[TradeBuyers]])
+        $trade = $this->trade->isTrade($shop, Customer::query()->find((int) $data['customer_id']));
+        $payMode = (string) ($data['pay_mode'] ?? OnlineOrder::COD);
+
+        if (! in_array($payMode, [OnlineOrder::PREPAID, OnlineOrder::COD, OnlineOrder::ON_ACCOUNT], true)) {
+            $payMode = OnlineOrder::COD;
+        }
+
+        // ⛔ বাকিতে অর্ডার কেবল প্রাতিষ্ঠানিক ক্রেতার
+        // ⭐ D6ঘ — Daraz/Shopify/Woo-র অর্ডার জোড়ার নিজের গ্রাহকে বাকিতে ([[Marketplaces::import()]]; কেবল কোড থেকে, ফর্ম থেকে এই চাবি আসে না)
+        $viaLink = ($data['via_link'] ?? false) === true;
+
+        if ($payMode === OnlineOrder::ON_ACCOUNT && ! $trade && ! $viaLink) {
+            throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.account_not_allowed')]);
+        }
+
+        // ⭐ গ্যাপ ২১ — এই ক্রেতার ক্যাশ অন ডেলিভারি বন্ধ ([[CodBlocks]]); মার্কেটপ্লেসের আগে-নেওয়া অর্ডার ফেরানো যায় না, তাই জোড়া বাদ
+        if ($payMode === OnlineOrder::COD && ! $viaLink && app(CodBlocks::class)->blocks((int) $data['customer_id'])) {
+            throw ValidationException::withMessages(['pay_mode' => __('commerce::cod_block.refuse.blocked')]);
+        }
+
         $products = Product::query()->whereIn('id', array_keys($lines))->get()->keyBy('id');
-        $shelf = $this->shelf->linesFor($shop, $products->all());
+        $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade, (int) $data['customer_id']);
         $soLines = [];
+        // ⭐ D5চ — ফ্ল্যাশ সেলের দামে যাওয়া সারি: অর্ডার বসার লেনদেনে একক গোনা ([[FlashSales::claim()]])
+        $flashClaims = [];
 
         foreach ($lines as $productId => $qty) {
             $product = $products->get($productId);
@@ -78,12 +109,73 @@ final class OnlineOrders
                 throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.short', ['product' => $product->name_en, 'qty' => $line->sellable])]);
             }
 
-            $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price];
+            // ⓘ E3 — কিট থেকে এলে লাইনের নোটে কিটের নাম
+            // ⭐ ভ্যাটসহ দাম দেখানো দোকানে সারির ভ্যাট এমন, যাতে মোট হুবহু দেখানো দাম × পরিমাণ ([[ShopShelf::lineTax()]])
+            $soLines[] = array_filter(['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price, 'narration' => $data['line_notes'][$productId] ?? null,
+                'tax' => ShopShelf::lineTax($line->shown, (string) $line->price, (string) $qty)], fn ($v) => $v !== null);
+
+            if ($line->flash !== null) {
+                $flashClaims[] = [(int) $line->flash->id, $qty];
+            }
         }
 
-        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
+        // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
+        $goods = '0';
 
-        return DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse) {
+        foreach ($soLines as $l) {
+            $goods = bcadd($goods, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
+        }
+
+        if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->trade_min_order, 4) < 0) {
+            throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
+        }
+
+        // ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার, কেবল দোকানের চেকআউটে (কোড থেকে `checkout` = true; কর্মীর হাতের,
+        //    নিয়মিত অর্ডারের পরের দফা আর মার্কেটপ্লেসের জোড়া অর্ডারে নয় — সেগুলো আগেই মেনে নেওয়া)
+        $atCheckout = ($data['checkout'] ?? false) === true;
+
+        if (! $trade && $atCheckout && bccomp((string) $shop->min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->min_order, 4) < 0) {
+            throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_min', ['min' => Money::format($shop->min_order, 2)])]);
+        }
+
+        // ⭐ D7 — এলাকা কোনো খোলা হাবের হলে সেই হাবের গুদাম আগে; মাল না থাকলে আগের মতো অন্য গুদাম, তখন হাব নয়
+        $hub = $fulfilment === Fulfilment::DELIVERY ? app(QuickCommerce::class)->hubFor($shop, $data['ship_area'] ?? null) : null;
+        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines, $hub?->warehouse_id);
+        $hub = $hub !== null && (int) $hub->warehouse_id === (int) $warehouse->id ? $hub : null;
+
+        // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
+        $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
+
+        // ⭐ গ্যাপ ৩৭ — দোকান "কেবল জোনের এলাকায়" চাইলে জোন না মেলা এলাকায় চেকআউটের অর্ডার নয় (চার্জ 0-তে চুপচাপ নয়);
+        //    ⓘ কর্মীর হাতের, মার্কেটপ্লেসের আর নিয়মিত অর্ডারের পরের দফায় নয় (রিভিউ, abos-64) — সেগুলো আগেই মেনে নেওয়া;
+        //    নিয়ম কেবল নতুন কেনায়, তাই `checkout` চাবি (কোড থেকে, ফর্ম থেকে নয়)
+        if ($fulfilment === Fulfilment::DELIVERY && $zone === null && (bool) $shop->zones_only && $atCheckout) {
+            throw ValidationException::withMessages(['ship_area' => __('commerce::checkout.refuse.outside_zones')]);
+        }
+
+        // ⭐ ফ্রি ডেলিভারি — সই হওয়া দোকানের নিয়মে ([[FreeDelivery]]), কেবল দোকানের চেকআউটে আর হোম ডেলিভারিতে;
+        //    পণ্যের দাম (ভ্যাটসহ, ছাড়ের আগে — অর্ডার বসার মুহূর্তে কোনো ছাড় বসে না) অন্তত নিয়মের অঙ্ক হলে জোনের চার্জ 0;
+        //    ⓘ প্রতিটা অর্ডারে আলাদা সই নয় — নিয়মটাই সই হওয়া; অর্ডারে নিয়ম আর ছাড়া চার্জ লেখা থাকে, অডিটে ওঠে
+        $charge = $zone !== null ? (string) $zone->charge : '0';
+        $freeRule = $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp($charge, '0', 4) > 0 ? app(FreeDelivery::class)->active($shop) : null;
+        $freeRule = $freeRule !== null && bccomp($goods, (string) $freeRule->min_goods, 4) >= 0 ? $freeRule : null;
+        $waived = $freeRule !== null ? $charge : '0';
+        $charge = $freeRule !== null ? '0' : $charge;
+
+        // ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ (পণ্য + ডেলিভারি চার্জ), কেবল দোকানের চেকআউটে; বেশি হলে আগাম টাকায়
+        //    ⓘ রিভিউ — কেবল হোম ডেলিভারিতে (দোকান থেকে নেওয়ায় কুরিয়ারের ঝুঁকি নেই); অর্ডার বসার মুহূর্তে কোনো ছাড় বা কার্ড বসে না
+        //    (কুপন বিলে, কার্ড পরে পেমেন্ট লিংকে), তাই এই মুহূর্তের বাকি = পণ্য + চার্জ
+        if ($payMode === OnlineOrder::COD && $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp((string) $shop->cod_max, '0', 4) > 0
+            && bccomp(bcadd($goods, $charge, 4), (string) $shop->cod_max, 4) > 0) {
+            throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_over_max', ['max' => Money::format($shop->cod_max, 2)])]);
+        }
+
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived) {
+            // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
+            if ($atCheckout) {
+                app(OrderLimits::class)->perBuyer($shop, (int) $data['customer_id'], $lines);
+            }
+
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
@@ -93,44 +185,121 @@ final class OnlineOrders
             ], $soLines);
 
             // ⓘ মাল ধরা পড়ে; কোম্পানিতে সইয়ের নিয়ম চালু থাকলে এটা সইয়ের জন্য জমা হয় — দুটোই বিক্রয়ের নিজের নিয়ম
-            $order = $this->orders->confirm($order);
+            // ⓘ বাকির সীমা কোম্পানির বেছে নেওয়া নিয়মে ([[limitSkipped()]]) — আগাম টাকায় ডিফল্টে দেখা হয় না
+            $order = $this->limitSkipped($payMode)
+                ? SalesOrderService::paidAhead(fn () => $this->orders->confirm($order))
+                : $this->orders->confirm($order);
 
             [$score, $reasons] = $this->risk($data, (string) $order->total, (int) $data['customer_id']);
 
-            return OnlineOrder::query()->create([
+            $online = OnlineOrder::query()->create([
                 'company_id' => CompanyContext::id(),
                 'storefront_id' => $shop->id,
                 'sales_order_id' => $order->id,
                 'customer_id' => (int) $data['customer_id'],
                 'warehouse_id' => $warehouse->id,
+                'hub_id' => $hub?->id,
+                'promised_at' => $hub !== null ? now()->addMinutes($hub->promise_minutes) : null,
                 'fulfilment' => $fulfilment,
-                'channel' => ($data['channel'] ?? 'manual') === 'web' ? 'web' : 'manual',
+                'channel' => in_array($data['channel'] ?? 'manual', ['web', 'marketplace'], true) ? $data['channel'] : 'manual',
+                // ⭐ D6গ — কোথা থেকে এল (কেবল চেনা নাম) আর বিজ্ঞাপনের ক্লিকের চিহ্ন
+                'source' => in_array($data['source'] ?? null, ['facebook', 'instagram', 'tiktok', 'google', 'other', 'daraz', 'shopify', 'woocommerce'], true) ? $data['source'] : null,
+                'click_ids' => is_array($data['click_ids'] ?? null) && $data['click_ids'] !== []
+                    ? array_map(fn ($v) => mb_substr((string) $v, 0, 250), array_intersect_key($data['click_ids'], ['fbc' => 1, 'ttclid' => 1])) : null,
                 'status' => OnlineOrderStatus::PLACED,
                 'ship_name' => $data['ship_name'] ?? null,
                 'ship_phone' => isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : null,
                 'ship_address' => $data['ship_address'] ?? null,
                 'ship_area' => $data['ship_area'] ?? null,
+                'zone_id' => $zone?->id,
+                'delivery_charge' => $charge,
+                'free_delivery_rule_id' => $freeRule?->id,
+                'delivery_waived' => $waived,
                 'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,
                 'note' => $data['note'] ?? null,
+                // ⓘ পেমেন্ট লিংকের গোপন অংশ — ক্রেতা এই ঠিকানায় অর্ডার আর বাকি অঙ্ক দেখেন ([[PayLinkController]])
+                'pay_token' => Str::random(40),
+                'payment_state' => 'unpaid',
+                'pay_mode' => $payMode,
+                'kits' => ($data['kits'] ?? []) === [] ? null : $data['kits'],
+                // ⭐ E4 — ক্রেতার বাছা সময় ([[TimeSlots::take()]])
+                'slot_date' => $data['slot_date'] ?? null,
+                'slot_window' => $data['slot_window'] ?? null,
+                // ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানোর দিন, এই মুহূর্তে একবার
+                'expected_on' => $fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null,
+                // ⭐ E7 — উপহার ([[GiftOptions]]); বার্তা আবার শুধু-লেখা করা (কোড থেকে আসা ডেটাও)
+                'is_gift' => (bool) ($data['is_gift'] ?? false),
+                'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,
+                'gift_wrap' => (bool) ($data['is_gift'] ?? false) && (bool) ($data['gift_wrap'] ?? false),
+                'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
+                // ⭐ ক্রেতার BIN — চেকআউটে যাচাই করা, এখানে আবার ছাঁকা (কোড থেকে আসা ডেটাও) ([[BuyerBin]])
+                'buyer_bin' => ($bin = BuyerBin::normalize(isset($data['buyer_bin']) ? (string) $data['buyer_bin'] : null)) !== null && BuyerBin::valid($bin) ? $bin : null,
                 'created_by' => auth()->id(),
             ]);
+
+            if ($freeRule !== null) {
+                $online->auditAction('free_delivery', (string) __('commerce::free_delivery.line', ['code' => $freeRule->code()]).' — '.Money::format($waived, 2));
+            }
+
+            // ⛔ সেল শেষ বা একক ফুরোলে পুরো অর্ডার ফেরে — ক্রেতা পাতা আবার খুলে নতুন দাম দেখেন
+            foreach ($flashClaims as [$flashLineId, $flashQty]) {
+                app(FlashSales::class)->claim($flashLineId, (int) $data['customer_id'], (string) $flashQty, (int) $online->id);
+            }
+
+            return $online;
         });
+
+        // ⓘ webhook-এ খবর — চিঠি পাঠানো লেনদেন শেষ হলে, সারি ফিরলে চিঠিও যায় না ([[Webhooks::tell()]])
+        $this->hooks->tell($online, 'order.placed');
+
+        return $online;
     }
 
     public function markReady(OnlineOrder $order): OnlineOrder
     {
-        return $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY, ['ready_at' => now()]);
+        // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়া আর দোকানের সুইচ চালু হলে নেওয়ার কোড, তৈরির মুহূর্তেই ([[PickupCodes]])
+        $codes = app(PickupCodes::class);
+        $code = $codes->issueFor($order);
+        $ready = $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY,
+            ['ready_at' => now()] + ($code !== null ? ['pickup_code' => $code, 'pickup_code_misses' => 0] : []));
+
+        if ($code !== null) {
+            $codes->tell($ready);
+        }
+
+        return $ready;
     }
 
     /**
      * ⓘ হাতে দেওয়া — দোকান থেকে নিলে ক্রেতার হাতে, বাড়িতে পাঠালে কুরিয়ারের হাতে (কুরিয়ারের জোড়া D4-এ)।
      * ⛔ চালান আর বিল বিক্রয় আদেশ থেকে বিক্রয়ের পর্দায় — এখানে নতুন চালান বা বিল তৈরি হয় না।
      */
-    public function handOver(OnlineOrder $order): OnlineOrder
+    public function handOver(OnlineOrder $order, ?string $pickupCode = null): OnlineOrder
     {
-        return $this->move($order, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()]);
+        $codes = app(PickupCodes::class);
+
+        // ⛔ গ্যাপ ৩২ (রিভিউ) — কোড মেলানো আর ধাপ বদল এক লেনদেনে, এক তালায়: মাঝখানে কেউ কোড বদলাতে পারেন না।
+        //    ⓘ ভুল হলে গোনা লেখা থাকে — লেনদেন ফল ফেরত দিয়ে শেষ হয়, তারপর ফেরানো হয়
+        [$verdict, $moved] = DB::transaction(function () use ($order, $pickupCode, $codes): array {
+            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+            $verdict = $codes->verifyLocked($fresh, $pickupCode);
+
+            return $verdict === 'ok'
+                ? ['ok', $this->moveLocked($fresh, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()])]
+                : [$verdict, null];
+        });
+
+        if ($verdict === 'renewed') {
+            $codes->tell($order->fresh() ?? $order);
+        }
+
+        if ($moved === null) {
+            throw ValidationException::withMessages(['pickup_code' => __('commerce::pickup_code.refuse.'.$verdict)]);
+        }
+
+        return $moved;
     }
 
     public function cancel(OnlineOrder $order, string $reason): OnlineOrder
@@ -147,6 +316,11 @@ final class OnlineOrders
 
             $fresh->update(['status' => OnlineOrderStatus::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
 
+            // ⭐ D5চ — ফ্ল্যাশ সেলের একক ফেরত
+            app(FlashSales::class)->release((int) $fresh->id);
+
+            $this->hooks->tell($fresh, 'order.cancelled');
+
             return $fresh;
         });
     }
@@ -157,11 +331,14 @@ final class OnlineOrders
      * @param  array<int, Product>  $products
      * @param  array<int, string>  $lines
      */
-    public function pickWarehouse(Storefront $shop, array $products, array $lines): Warehouse
+    public function pickWarehouse(Storefront $shop, array $products, array $lines, ?int $first = null): Warehouse
     {
         $ids = $shop->warehouses()->orderBy('id')->pluck('warehouse_id')->all();
+        // ⭐ D7 — হাবের গুদাম আগে (দোকানের গুদামের তালিকায় থাকলে তবেই)
+        $warehouses = Warehouse::query()->whereIn('id', $ids)->orderBy('id')->get()
+            ->sortBy(fn (Warehouse $w) => $first !== null && (int) $w->id === $first ? 0 : 1, SORT_REGULAR)->values();
 
-        foreach (Warehouse::query()->whereIn('id', $ids)->orderBy('id')->get() as $warehouse) {
+        foreach ($warehouses as $warehouse) {
             $fits = true;
 
             foreach ($lines as $productId => $qty) {
@@ -179,20 +356,74 @@ final class OnlineOrders
         throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.no_single_warehouse')]);
     }
 
+    /**
+     * ⓘ পুরনো অর্ডারে (D2-২-এর আগের) লিংক ছিল না — চাইলে এখন বানানো হয়; থাকলে সেটাই ফেরে।
+     */
+    public function payLink(OnlineOrder $order): string
+    {
+        if (blank($order->pay_token)) {
+            $order->forceFill(['pay_token' => Str::random(40)])->save();
+        }
+
+        return route('commerce.pay.show', $order->pay_token);
+    }
+
+    /** ⓘ কোম্পানির বেছে নেওয়া নিয়ম */
+    public const CREDIT_RULES = ['prepaid_free', 'always', 'never'];
+
+    /**
+     * ⭐ অনলাইন অর্ডারে বাকির সীমা (মালিক চূড়ান্ত করেছেন ক, 17 Dec 2026, CO মারফত):
+     *    ক prepaid_free (ডিফল্ট) — আগাম টাকায় দেখা হয় না, ক্যাশ অন ডেলিভারিতে হয়; খ always — দুটোতেই হয়;
+     *    গ never — কোনোটাতেই হয় না। ⓘ কোম্পানির নিজের সীমার সুইচ বন্ধ থাকলে এমনিতেই দেখা হয় না।
+     */
+    private function limitSkipped(string $payMode): bool
+    {
+        // ⛔ D5গ — বাকিতে অর্ডার মানেই বাকি: সীমা সবসময় দেখা হয়, কোম্পানির নিয়ম যা-ই হোক
+        if ($payMode === OnlineOrder::ON_ACCOUNT) {
+            return false;
+        }
+
+        $rule = (string) $this->settings->get('commerce.online_credit_rule', 'prepaid_free');
+
+        return match ($rule) {
+            'always' => false,
+            'never' => true,
+            default => $payMode === OnlineOrder::PREPAID,
+        };
+    }
+
     /** @param array<string, mixed> $extra */
     private function move(OnlineOrder $order, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
     {
-        return DB::transaction(function () use ($order, $from, $to, $extra) {
-            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+        return DB::transaction(fn () => $this->moveLocked(OnlineOrder::query()->lockForUpdate()->findOrFail($order->id), $from, $to, $extra));
+    }
 
-            if ($fresh->status !== $from) {
-                throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
-            }
+    /**
+     * ⓘ সারির তালা ধরা অবস্থায় ধাপ বদল — [[move()]] আর [[handOver()]] দুজনেরই।
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function moveLocked(OnlineOrder $fresh, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
+    {
+        if ($fresh->status !== $from) {
+            throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
+        }
 
-            $fresh->update(['status' => $to] + $extra);
+        // ⛔ গ্যাপ ২৯ — আটকানো অর্ডার তৈরি বা হাতে দেওয়া হয় না, আগে ছাড়তে হয় ([[OrderHolds]])
+        if ($fresh->held_at !== null) {
+            throw ValidationException::withMessages(['status' => __('commerce::order_hold.refuse.held', ['reason' => (string) $fresh->hold_reason])]);
+        }
 
-            return $fresh;
-        });
+        // ⛔ আগাম টাকার অর্ডার টাকা না এলে তৈরি বা হাতে দেওয়া হয় না — সীমা না দেখার শর্ত এটাই ([[SalesOrderService::paidAhead()]])
+        if ($fresh->pay_mode === OnlineOrder::PREPAID && $fresh->payment_state !== 'paid') {
+            throw ValidationException::withMessages(['status' => __('commerce::order.refuse.not_paid_yet')]);
+        }
+
+        $fresh->update(['status' => $to] + $extra);
+
+        $this->hooks->tell($fresh, 'order.'.$to->value);
+
+        return $fresh;
     }
 
     /**

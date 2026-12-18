@@ -51,6 +51,8 @@
                         <x-ui.select name="pickup_branch_id" :label="__('commerce::order.field.pickup_branch')" :options="$branches"
                                      :selected="old('pickup_branch_id', $shop->branch_id)" placeholder="—" />
                         <x-ui.field name="note" :label="__('commerce::order.field.note')" :value="old('note')" />
+                        <x-ui.select name="pay_mode" :label="__('commerce::order.field.pay_mode')" :options="$payModes"
+                                     :selected="old('pay_mode', 'cod')" required />
                     </div>
                 </section>
 

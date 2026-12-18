@@ -21,6 +21,15 @@ return [
     'sales_order_hint' => 'Challan, invoice and payment come from the sales order — with Accounts on, the books post as before.',
     'risky' => 'High risk — call to confirm',
     'cancel_reason' => 'Reason for cancelling',
+    'pay_link' => 'Payment link',
+    'make_pay_link' => 'Make payment link',
+    'pay_link_made' => 'Payment link made — send it to the buyer.',
+
+    'payment_state' => [
+        'unpaid' => 'Unpaid',
+        'paid' => 'Paid',
+        'refunded' => 'Refunded',
+    ],
 
     'section' => [
         'shop' => 'Shop and fulfilment',
@@ -30,6 +39,12 @@ return [
     ],
 
     'field' => [
+        'slot' => 'Time chosen',
+        'coupon' => 'Cart coupon',
+        'shown_currency' => 'Buyer saw prices in',
+        'buyer_ref' => 'Buyer PO',
+        'buyer_bin' => 'Buyer BIN',
+        'pay_mode' => 'How it is paid',
         'no' => 'Order',
         'date' => 'Date',
         'shop' => 'Shop',
@@ -61,6 +76,7 @@ return [
     'channel' => [
         'web' => 'Web',
         'manual' => 'Taken by staff',
+        'marketplace' => 'Marketplace',
     ],
 
     'status' => [
@@ -85,6 +101,7 @@ return [
     ],
 
     'refuse' => [
+        'not_paid_yet' => 'Not paid yet — a paid-ahead order cannot be readied or handed over before the money arrives',
         'no_lines' => 'Give at least one product and quantity.',
         'no_address' => 'Home delivery needs an address and phone.',
         'no_pickup_branch' => 'Choose the branch that hands it over.',
@@ -94,4 +111,12 @@ return [
         'not_open' => 'This order is no longer open.',
         'wrong_step' => 'The order is not at this step — reopen the page.',
     ],
+    'pay_mode' => [
+        'account' => 'On account (business buyer)',
+        'prepaid' => 'Paid ahead (online)',
+        'cod' => 'Cash on delivery',
+    ],
+
+    // ⭐ E6
+    'coupon_at_bill' => 'apply it when billing (Promotion coupon, checked there)',
 ];

@@ -41,6 +41,10 @@ final class ConsentController
 
         if ($answer === 'yes') {
             abort_unless($key->consent === 'pending' && $key->revoked_at === null, 409);
+            // ⛔ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানি নতুন "হ্যাঁ" পায় না; "বন্ধ করুন" (তুলে নেওয়া) সবসময় খোলা — আন্তর্জাতিক নিয়ম (CO, ১৯ ডিসেম্বর)
+            if (! \App\Http\Middleware\RefuseSwitchedOffScreens::companyIsOpen((int) $key->company_id)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['answer' => __('sales_intel::connect.consent.company_closed')]);
+            }
             $asked = (array) $key->scopes;
             $data = $request->validate([
                 'name' => ['required', 'string', 'min:3', 'max:120'],

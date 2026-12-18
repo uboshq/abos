@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -24,10 +26,12 @@ class StorefrontProduct extends Model
     use \App\Core\Concerns\HasPublicId;
     use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
 
     protected $table = 'commerce_storefront_products';
 
-    protected $fillable = ['company_id', 'storefront_id', 'product_id', 'published', 'publish_from', 'publish_to', 'created_by'];
+    protected $fillable = ['company_id', 'storefront_id', 'product_id', 'published', 'publish_from', 'publish_to', 'created_by', 'min_qty', 'max_qty', 'related', 'max_per_buyer'];
 
     protected function casts(): array
     {
@@ -35,6 +39,13 @@ class StorefrontProduct extends Model
             'published' => 'boolean',
             'publish_from' => 'datetime',
             'publish_to' => 'datetime',
+            // ⭐ E9 — অর্ডারপ্রতি সীমা ([[OrderLimits]])
+            'min_qty' => 'decimal:4',
+            'max_qty' => 'decimal:4',
+            // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু সব অর্ডার মিলিয়ে ([[OrderLimits::perBuyer()]])
+            'max_per_buyer' => 'decimal:4',
+            // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা পণ্যের id ([[RelatedPicks]])
+            'related' => 'array',
         ];
     }
 

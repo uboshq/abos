@@ -22,9 +22,14 @@ class CardSettlementLine extends Model
     use HasPublicId;
     use IsAudited;
 
+    /** ⓘ টাকা আসার রসিদ, আর গেটওয়ের কেটে রাখা ফেরত (17 Dec 2026) */
+    public const RECEIPT = 'receipt';
+
+    public const REFUND = 'refund';
+
     protected $table = 'sal_card_settlement_lines';
 
-    protected $fillable = ['company_id', 'card_settlement_id', 'receipt_id', 'amount', 'reference'];
+    protected $fillable = ['company_id', 'card_settlement_id', 'receipt_id', 'kind', 'amount', 'reference'];
 
     protected function casts(): array
     {

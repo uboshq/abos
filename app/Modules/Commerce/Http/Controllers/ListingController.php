@@ -10,6 +10,7 @@ use App\Core\Support\PerPage;
 use App\Modules\Commerce\Models\ProductPage;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +19,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -39,7 +41,7 @@ final class ListingController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $shops = Storefront::query()->orderBy('code')->get();
+        $shops = Storefront::query()->inViewedBranch()->orderBy('code')->get();
         $shop = $shops->firstWhere('id', (int) $request->query('shop')) ?? $shops->first();
 
         $listed = $shop ? StorefrontProduct::query()->where('storefront_id', $shop->id)->get()->keyBy('product_id') : collect();
@@ -77,6 +79,11 @@ final class ListingController implements HasMiddleware
             'product_id' => ['required', 'integer', Rule::exists('inv_products', 'id')->where('company_id', $company)->whereNull('deleted_at')],
         ]);
 
+        // ⛔ হেডারের শাখার বাইরের দোকানে পণ্য তোলা নয় (abos-64-এর চোখে পড়া, E9)
+        if (! Storefront::viewedIds()->whereKey($data['storefront_id'])->exists()) {
+            throw ValidationException::withMessages(['storefront_id' => __('validation.exists', ['attribute' => 'storefront'])]);
+        }
+
         StorefrontProduct::query()->firstOrCreate(
             ['storefront_id' => $data['storefront_id'], 'product_id' => $data['product_id']],
             ['published' => true, 'created_by' => $request->user()->id],
@@ -87,6 +94,9 @@ final class ListingController implements HasMiddleware
 
     public function update(Request $request, StorefrontProduct $listing): RedirectResponse
     {
+        // ⛔ অন্য শাখার দোকানের পণ্য প্রকাশ/অপ্রকাশ নয় — অস্তিত্বও জানানো হয় না
+        abort_unless(Storefront::viewedIds()->whereKey($listing->storefront_id)->exists(), 404);
+
         $data = $request->validate([
             'published' => ['sometimes', 'boolean'],
             'publish_from' => ['nullable', 'date'],
@@ -130,13 +140,22 @@ final class ListingController implements HasMiddleware
             'description_bn' => ['nullable', 'string', 'max:20000'],
             'seo_title' => ['nullable', 'string', 'max:70'],
             'seo_description' => ['nullable', 'string', 'max:160'],
+            // ⭐ গ্যাপ ২৭ — কেবল YouTube/Vimeo-র লিংক, ফাইল নয় ([[ProductVideo]])
+            'video_url' => ['nullable', 'string', 'max:300', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (\App\Modules\Commerce\Support\ProductVideo::embed((string) $value) === null) {
+                    $fail(__('commerce::listing.video_bad'));
+                }
+            }],
         ]);
 
         if (! $page->exists) {
             $page->created_by = $request->user()->id;
         }
 
+        $from = $page->exists ? (string) $page->getOriginal('slug') : '';
         $page->fill($data)->save();
+        // ⭐ E1 — ঠিকানা বদলালে পুরনোটা নতুনটায় 301 (সার্চের ক্রম আর পুরনো লিংক বাঁচে)
+        app(ProductPages::class)->moved($page, $from, (int) $request->user()->id);
 
         return redirect()->route('commerce.listing.page.edit', $product)->with('saved', __('commerce::listing.page_saved'));
     }

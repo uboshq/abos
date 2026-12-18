@@ -45,6 +45,7 @@
                 </label>
                 <x-ui.field name="seo_title" maxlength="70" :label="__('commerce::listing.field.seo_title')" :value="old('seo_title', $page->seo_title)" />
                 <x-ui.field name="seo_description" maxlength="160" :label="__('commerce::listing.field.seo_description')" :value="old('seo_description', $page->seo_description)" />
+                <x-ui.field name="video_url" type="url" maxlength="300" :label="__('commerce::listing.video_url')" :hint="__('commerce::listing.video_hint')" :value="old('video_url', $page->video_url)" />
             </div>
         </section>
 
@@ -52,6 +53,8 @@
             <div class="flex flex-wrap gap-2">
                 <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
                 <x-ui.button tone="secondary" :href="route('commerce.listing.index')">{{ __('core.action.cancel') }}</x-ui.button>
+                {{-- ⭐ গ্যাপ ১১ — বাড়তি ছবি --}}
+                <x-ui.button tone="secondary" :href="route('commerce.listing.photos', $product)">{{ __('commerce::listing_photos.open') }}</x-ui.button>
             </div>
         @endif
     </form>

@@ -48,6 +48,14 @@
                 view>
                 <x-slot:actions>
                     @can('commerce.shop.manage')
+                        {{-- ⭐ D3 — অনলাইন পেমেন্ট গেটওয়ে (SSLCommerz, bKash) --}}
+                        <x-ui.button tone="secondary" icon="credit-card" :href="route('commerce.gateway.index')">
+                            {{ __('commerce::payment.gateways') }}
+                        </x-ui.button>
+                        {{-- ⭐ D4 — কুরিয়ার (Pathao, Steadfast, RedX) আর ডেলিভারির জোন --}}
+                        <x-ui.button tone="secondary" icon="truck" :href="route('commerce.courier.index')">
+                            {{ __('commerce::shipment.couriers') }}
+                        </x-ui.button>
                         <x-ui.button tone="primary" icon="plus" :href="route('commerce.shop.create')">
                             {{ __('commerce::shop.new') }}
                         </x-ui.button>
@@ -63,7 +71,7 @@
             :rows="$shops"
             :columns="$columns" />
 
-        <x-ui.list-totals :rows="$shops" />
+        <x-ui.list-totals :rows="$shops" :columns="$columns" />
         <x-ui.pager :rows="$shops" />
     </div>
     </x-ui.filter-layout>
