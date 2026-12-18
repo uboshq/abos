@@ -39,6 +39,12 @@ class Equipment extends Model
         return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
     }
 
+    /** ⭐ ফাঁক ২৫৪ — গায়ের স্টিকারের নম্বর: EQ-<id> (স্ক্যান করে খাতায় খোঁজা যায়) */
+    public function tagNo(): string
+    {
+        return 'EQ-'.$this->id;
+    }
+
     /** ⭐ ফাঁক ২৫১ — কোন সেবা চুক্তিতে */
     public function contract(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

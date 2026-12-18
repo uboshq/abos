@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag']),
             new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import']),
         ];
     }
@@ -97,6 +97,11 @@ final class EquipmentController extends Controller implements HasMiddleware
     /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
     private function filtered(string $term, bool $due, int $days): \Illuminate\Database\Eloquent\Builder
     {
+        // ⭐ ফাঁক ২৫৪ — স্টিকারের নম্বর স্ক্যান করলে ঠিক সেই যন্ত্র
+        if (preg_match('/^EQ-(\d+)$/i', $term, $m) === 1) {
+            return Equipment::query()->whereKey((int) $m[1]);
+        }
+
         return Equipment::query()
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', '%'.$term.'%')->orWhere('customer_phone', 'like', '%'.$term.'%')
                 ->orWhere('serial_no', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')->orWhere('model', 'like', '%'.$term.'%')))
@@ -195,5 +200,18 @@ final class EquipmentController extends Controller implements HasMiddleware
         });
 
         return redirect()->route('service.equipment.index')->with('saved', __('service::message.equipment_imported', ['added' => $added, 'skipped' => $skipped]));
+    }
+
+    /**
+     * ⭐ ফাঁক ২৫৪ — যন্ত্রের গায়ের স্টিকার (ServiceTitan-এর "equipment tag"): লেবেল প্রিন্টারে EQ-নম্বরের বারকোড, যন্ত্র, সিরিয়াল,
+     *   গ্রাহক আর ফোন — পরের বার টেকনিশিয়ান স্ক্যান করে খাতায় যন্ত্রটা পান। কাগজ কাজের ট্যাগের সেটিংয়েই (`service.tag.paper`)।
+     */
+    public function tag(Request $request, Equipment $equipment, \App\Core\Engines\Print\PrintEngine $print): \Illuminate\Http\Response
+    {
+        $paper = \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request),
+            (string) app(\App\Core\Services\SettingsService::class)->get('service.tag.paper', 'label-50x30'));
+        $pdf = $print->render(template: 'service::print.equipment-tag', data: ['title' => $equipment->tagNo(), 'equipment' => $equipment], paper: $paper);
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$equipment->tagNo().'.pdf"']);
     }
 }
