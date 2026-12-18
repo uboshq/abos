@@ -244,6 +244,51 @@ class CustomFieldService
     /**
      * রেকর্ডটা কোন জিনিস — drill source-এর নাম।
      */
+    /**
+     * ⭐ CRM সপ্তম তালিকা ৪ — লিড থেকে গ্রাহক বা সুযোগে যাওয়ার সময় কোম্পানির নিজস্ব ঘর সঙ্গে যায়।
+     *
+     * ⓘ যায় কেবল সেই ঘর যার চাবি আর ধরন দুই দিকে এক, আর লক্ষ্যে যা এখনো খালি — হাতে লেখা মান কখনো চাপা পড়ে না।
+     * লক্ষ্যের ঘর যে মান নেয় না (তালিকায় নেই এমন বাছাই), সেটা চুপচাপ বাদ — রূপান্তর আটকায় না, আগের ঘর লিডেই থাকে।
+     *
+     * @return list<string> যে চাবিগুলো গেল
+     */
+    public function carry(Model $from, Model $to): array
+    {
+        $values = $this->valuesFor($from);
+
+        if ($values === []) {
+            return [];
+        }
+
+        $sourceTypes = $this->fieldsFor($this->entityOf($from))->pluck('type', 'key')->all();
+        $input = $this->valuesFor($to);
+        $carried = [];
+
+        foreach ($this->fieldsFor($this->entityOf($to)) as $field) {
+            $key = $field->key;
+
+            if (! array_key_exists($key, $values) || ($sourceTypes[$key] ?? null) !== $field->type
+                || (($input[$key] ?? null) !== null && $input[$key] !== '')) {
+                continue;
+            }
+
+            try {
+                $this->clean($field, $values[$key]);
+            } catch (ValidationException) {
+                continue;
+            }
+
+            $input[$key] = $values[$key];
+            $carried[] = $key;
+        }
+
+        if ($carried !== []) {
+            $this->save($to, $input);
+        }
+
+        return $carried;
+    }
+
     private function entityOf(Model $record): string
     {
         if (! method_exists($record, 'drillSourceType')) {

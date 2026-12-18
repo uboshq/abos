@@ -119,6 +119,11 @@ class OpportunityController extends Controller implements HasMiddleware
         $opportunity = $this->opportunities->create($data, $lines, $request->user());
         $fields->save($opportunity, (array) $request->input('custom', []));
 
+        // ⭐ সপ্তম তালিকা ৪ — লিড থেকে খোলা সুযোগে লিডের নিজস্ব ঘর (খালি ঘরে, চাবি ও ধরন মিললে)
+        if ($opportunity->lead_id !== null && ($lead = Lead::query()->find($opportunity->lead_id)) !== null) {
+            $fields->carry($lead, $opportunity);
+        }
+
         return redirect()
             ->route('sales.opportunity.show', $opportunity->id)
             ->with('saved', __('sales::crm.opportunity_saved'));
