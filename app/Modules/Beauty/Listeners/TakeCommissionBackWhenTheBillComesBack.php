@@ -17,7 +17,12 @@ final class TakeCommissionBackWhenTheBillComesBack
     {
         $return = SalesReturn::query()->where('public_id', $event->publicId)->first();
         if ($return !== null) {
-            $this->feed->salesReturn($return);
+            // ⓘ বিল/ফেরত আগেই খাতায় — কমিশনের ভুলে কাউন্টার থামে না, খবর লগে
+            try {
+                $this->feed->salesReturn($return);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 }

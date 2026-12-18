@@ -14,4 +14,6 @@ return [
     'resources' => 'Chairs, rooms and equipment',
     'reports' => 'Reports',
     'franchise' => 'Franchise',
+    'commission' => 'Commission & tips',
+    'commission_plans' => 'Commission plans',
 ];

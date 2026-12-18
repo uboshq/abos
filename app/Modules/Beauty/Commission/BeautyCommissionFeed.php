@@ -18,7 +18,8 @@ use App\Modules\Sales\Models\SalesReturn;
 
 /**
  * ⭐ বিল থেকে কমিশন ইঞ্জিনে ([[CommissionEngine::accrueSale()]]) — বিল পাকা হলেই প্রতিটা সেবার লাইনের পাওনা, ফেরতে উল্টো।
- *   কে করলেন: বুকিংয়ের লাইন (সেবা ধরে, ক্রমে) বা লাইনের টোকেনের কর্মী। ভিত্তি = লাইনের অঙ্ক (ছাড়ের পরে) − ভ্যাট;
+ *   কে করলেন: বুকিংয়ের লাইন (সেবা ধরে, ক্রমে; দুজন হলে bw_appointment_line_staff-এর ভাগ) বা লাইনের টোকেনের কর্মী।
+ *   ভিত্তি = লাইনের অঙ্ক (লাইনের ছাড়ের পরে) − ভ্যাট − পুরো বিলের ছাড়ের এই লাইনের ভাগ (ভ্যাটের আগের অঙ্কের অনুপাতে, শেষ লাইনে পয়সার বাকি);
  *   মালের খরচ = সেবার রেসিপি × পণ্যের ক্রয়মূল্য (পরিকল্পনায় চালু থাকলে ইঞ্জিন কাটে)।
  * ⓘ খুচরা পণ্যের লাইনে কর্মীর কেবল নাম লেখা থাকে (নম্বর নয়) — সেগুলো এখনো কমিশনে আসে না।
  */
@@ -26,7 +27,19 @@ final class BeautyCommissionFeed
 {
     public function __construct(private readonly CommissionEngine $engine) {}
 
-    public static function ref(int $invoiceLineId): string
+    /** ⓘ এক লাইনের "না" (ভাগ ১০০ নয় ইত্যাদি) বাকি লাইন থামায় না, বিলও নয় — খবর লগে */
+    private function quietly(callable $call): int
+    {
+        try {
+            return (int) $call();
+        } catch (\App\Core\Engines\Commission\CommissionRefused $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
+        public static function ref(int $invoiceLineId): string
     {
         return 'inv-line:'.$invoiceLineId;
     }
@@ -40,14 +53,18 @@ final class BeautyCommissionFeed
         }
         $made = 0;
         $period = $invoice->trx_date->format('Y-m');
-        foreach (SalesInvoiceLine::query()->where('sales_invoice_id', $invoice->id)->orderBy('id')->get() as $line) {
-            $next = array_shift($who[(int) $line->product_id]) ?? null;
-            if ($next === null || $next['professional_id'] === null) {
+        $lines = SalesInvoiceLine::query()->where('sales_invoice_id', $invoice->id)->orderBy('id')->get();
+        $billCut = self::spread((string) ($invoice->bill_discount ?? '0'),
+            $lines->mapWithKeys(fn (SalesInvoiceLine $l): array => [(int) $l->id => bcsub((string) $l->amount, (string) $l->tax, 4)])->all());
+        foreach ($lines as $line) {
+            // ⓘ বিলের অন্য লাইন (খুচরা পণ্য, সার্ভিস চার্জ) — কারো কাজ নয়
+            $next = isset($who[(int) $line->product_id]) && $who[(int) $line->product_id] !== [] ? array_shift($who[(int) $line->product_id]) : null;
+            if ($next === null || $next['shares'] === []) {
                 continue;
             }
-            $made += $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
-                'service', $next['service_id'], bcadd((string) $line->amount, '0', 4), '0', bcadd((string) $line->tax, '0', 4),
-                [$next['professional_id'] => '100'], $this->materialCost($next['service_id'], (string) $line->qty), bcadd((string) $line->qty, '0', 4)));
+            $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
+                'service', $next['service_id'], bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4),
+                $next['shares'], $this->materialCost($next['service_id'], (string) $line->qty), bcadd((string) $line->qty, '0', 4))));
         }
 
         return $made;
@@ -68,7 +85,32 @@ final class BeautyCommissionFeed
         return $made;
     }
 
-    /** পণ্যের id => [{service_id, professional_id}] — বুকিংয়ের লাইন, নইলে টোকেনের কর্মী। @return array<int, list<array{service_id: int, professional_id: ?int}>> */
+    /**
+     * পুরো বিলের ছাড় লাইনে ভাগ — ভারের অনুপাতে, bcmath, শেষ লাইনে পয়সার বাকি (যোগ ঠিক ছাড়ের সমান)।
+     *
+     * @param  array<int, string>  $weights  লাইন id => ভার (ভ্যাটের আগের অঙ্ক)
+     * @return array<int, string>
+     */
+    public static function spread(string $amount, array $weights): array
+    {
+        $weights = array_filter($weights, fn (string $w): bool => bccomp($w, '0', 4) > 0);
+        $all = array_reduce($weights, fn (string $s, string $w): string => bcadd($s, $w, 4), '0');
+        if (bccomp($amount, '0', 4) <= 0 || bccomp($all, '0', 4) <= 0) {
+            return [];
+        }
+        $out = [];
+        $left = bcadd($amount, '0', 4);
+        $ids = array_keys($weights);
+        foreach ($ids as $i => $id) {
+            $share = $i === count($ids) - 1 ? $left : bcadd(bcdiv(bcmul($amount, $weights[$id], 8), $all, 8), '0', 2);
+            $left = bcsub($left, $share, 4);
+            $out[$id] = $share;
+        }
+
+        return $out;
+    }
+
+    /** পণ্যের id => [{service_id, shares}] — বুকিংয়ের লাইন, নইলে টোকেনের কর্মী। @return array<int, list<array{service_id: int, shares: array<int, string>}>> */
     private function whoDidWhat(int $invoiceId): array
     {
         $out = [];
@@ -77,7 +119,7 @@ final class BeautyCommissionFeed
             foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
                 $service = Service::query()->find($l->service_id);
                 if ($service?->product_id !== null) {
-                    $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'professional_id' => $l->professional_id !== null ? (int) $l->professional_id : null];
+                    $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'shares' => collect($l->shares())->mapWithKeys(fn (array $x): array => [$x['professional_id'] => bcadd($x['share_percent'], '0', 4)])->all()];
                 }
             }
 
@@ -91,7 +133,7 @@ final class BeautyCommissionFeed
         foreach (Service::query()->whereIn('product_id', $products)->get(['id', 'product_id']) as $service) {
             $count = SalesInvoiceLine::query()->where('sales_invoice_id', $invoiceId)->where('product_id', $service->product_id)->count();
             for ($i = 0; $i < $count; $i++) {
-                $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'professional_id' => (int) $ticket->professional_id];
+                $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'shares' => [(int) $ticket->professional_id => '100']];
             }
         }
 

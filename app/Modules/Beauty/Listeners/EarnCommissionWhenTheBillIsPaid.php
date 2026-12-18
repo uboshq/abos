@@ -17,7 +17,12 @@ final class EarnCommissionWhenTheBillIsPaid
     {
         $invoice = SalesInvoice::query()->where('public_id', $event->publicId)->first();
         if ($invoice !== null) {
-            $this->feed->invoice($invoice);
+            // ⓘ বিল/ফেরত আগেই খাতায় — কমিশনের ভুলে কাউন্টার থামে না, খবর লগে
+            try {
+                $this->feed->invoice($invoice);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
     }
 }

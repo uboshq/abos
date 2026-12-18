@@ -14,4 +14,6 @@ return [
     'resources' => 'চেয়ার, রুম ও যন্ত্র',
     'reports' => 'রিপোর্ট',
     'franchise' => 'ফ্র্যাঞ্চাইজ',
+    'commission' => 'কমিশন ও টিপ',
+    'commission_plans' => 'কমিশনের পরিকল্পনা',
 ];
