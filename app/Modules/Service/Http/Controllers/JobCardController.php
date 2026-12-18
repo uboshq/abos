@@ -186,8 +186,9 @@ class JobCardController extends Controller implements HasMiddleware
             }
             // ⭐ ফাঁক ২৪৩ — এই কোম্পানির চালু যন্ত্র হলেই জোড়া
             if (ctype_digit((string) $request->input('equipment_id', ''))
-                && \App\Modules\Service\Models\Equipment::query()->whereKey((int) $request->input('equipment_id'))->where('is_active', true)->exists()) {
-                $job->forceFill(['equipment_id' => (int) $request->input('equipment_id')])->save();
+                && ($machine = \App\Modules\Service\Models\Equipment::query()->with('contract')->whereKey((int) $request->input('equipment_id'))->where('is_active', true)->first()) !== null) {
+                // ⭐ ফাঁক ২৯৪ — যন্ত্র চালু চুক্তিতে থাকলে কাজও সেই চুক্তিতে (সিরিয়াল দিয়ে আগে বাঁধা না হলে; ServiceTitan-এর "entitlement check")
+                $job->forceFill(['equipment_id' => (int) $machine->id] + ($job->contract_id === null && $machine->underContract() ? ['contract_id' => (int) $machine->contract_id] : []))->save();
             }
             $files = array_values(array_filter((array) $request->file('intake_photos', [])));
             if ($files !== []) {
