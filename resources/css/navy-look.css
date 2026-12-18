@@ -570,19 +570,12 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-f
     background: rgb(255 255 255 / .09) !important; color: #ffffff !important;
 }
 
-/* ⭐ UBOS রূপ (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬: কোম্পানির লোগো বারের একদম বাঁ কিনারায়, রেলের কলামে (নাম-শাখার আগে), কোনা গোল নয়;
-   ঘরটা এই রূপে `contents` ছিল আর ক্রম ৩ (খোঁজার আগে) — লোগো থাকলে ঘরটা নিজেই রেলের মাপে প্রথমে বসে */
+/* ⭐ UBOS রূপ (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬: মেনু লুকানো-খোলার ছোট তীর রেলের মাথায়, রেলের লেখার রঙে (আলাদা জমিন নেই) */
+:root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle] { color: var(--rail-label-ink, currentColor); opacity: .85; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle]:hover { opacity: 1; }
+/* ⭐ Managio · UBOS: বারে কোম্পানির লোগো একদম বাঁ কিনারায় (রেলের উপরে), তারপর নাম-শাখা; ফুটারের MANAGIO একদম বাঁ থেকে */
 @media (min-width: 768px) {
-    :root[data-ui='navy'] header[data-topbar] [data-menu-cell]:has([data-shell-logo]) {
-        display: flex !important; order: 0 !important; width: var(--spacing-sidebar-icon) !important;
-        margin-inline-start: 0 !important; justify-content: center; align-items: center;
-    }
-    :root[data-ui='navy'] header[data-topbar] [data-menu-cell] [data-shell-logo] { display: flex !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: -4 !important; margin-inline-start: 12px; }
+    :root[data-ui='navy'] [data-footer]:has([data-managio-mark]) { padding-inline-start: 0 !important; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] > img:last-child { margin-inline-start: -2px; }
 }
-/* ⭐ মেনু লুকান/খুলুন — রেলের নিচে সবসময় দেখা যায় (রেল স্ক্রল করলেও নিচে আটকে থাকে) */
-:root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle] {
-    position: sticky; bottom: 0; z-index: 2; width: 100%; height: 36px; border-radius: 0;
-    background: #ffffff; border-top: 1px solid #e3e8ef; color: #475569;
-}
-:root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle]:hover { background: #f1f4f9; color: #16222d; }
-html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-menu-toggle] { background: var(--color-sidebar); border-top-color: rgb(255 255 255 / .12); color: rgb(255 255 255 / .8); }

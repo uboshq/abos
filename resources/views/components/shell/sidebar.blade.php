@@ -264,6 +264,7 @@
 
                 @php $railLauncher = $underBar && \App\Core\Support\RailLauncher::on(); $ubosRail = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy'; /* ⭐ UBOS রূপ, মালিক ১৮ ডিসেম্বর ২০২৬: হোম-টাইল নেই, মেনুর বোতাম রেলের নিচে */ @endphp
                 @include('components.shell.partials.rail-head')
+                @includeWhen($ubosRail, 'components.shell.partials.rail-menu-toggle')
 
                 {{-- ⚠️ ড্যাশবোর্ডের টাইলটা এখানে আর নেই — মালিকের সিদ্ধান্ত
                      (৩ সেপ্টেম্বর ২০২৬): *"লোগোই যদি হোমের কাজ করে, তাহলে
@@ -619,7 +620,6 @@
                         aria-label="{{ __('core.rail.arrange') }}" title="{{ __('core.rail.arrange') }}"><x-ui.icon name="settings" :size="16" /></button>
 
                 @include('components.shell.partials.rail-arrange')
-                @includeWhen($ubosRail, 'components.shell.partials.rail-menu-toggle')
             </nav>@endif
 
 

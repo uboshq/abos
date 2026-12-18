@@ -134,9 +134,6 @@
              class="w-(--spacing-sidebar-icon) shrink-0 items-center justify-center border-e border-transparent max-md:contents md:flex">
             {{-- ⭐ রঙিন ⊞ রেলের কলামে, তারপর ABOS-এর লেখা আর ☰ (মালিক, ১ নভেম্বর ২০২৬: NEXUS-এর ছবি — "Top barta ei rokom desine koro") --}}
             <x-shell.launcher :menu="$menu ?? []" />
-            @if ($ubosLook)
-                @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false, 'square' => true])
-            @endif
         </div>
         {{-- ⓘ ১ নভেম্বরের নিয়ম (মেনু গুটালে লোগোও লুকায়) ১৬ ডিসেম্বর ২০২৬ মালিক বাতিল করেছেন — লোগো সবসময় থাকে --}}
         {{-- ⭐ আইকনসহ জীবন্ত লোগো, ১০টা নড়াচড়া পালা করে (মালিক, ৬ নভেম্বর ২০২৬: "logo icon soho live jibonto 10 ti movement") —
@@ -235,9 +232,7 @@
              ১৪০px নিলে খোঁজার আইকনটা লোগোর উপর চেপে বসত (ছবিতে দেখা, ২১ অক্টোবর ২০২৬)।
              লোগোর পেছনে হালকা পাত (`--color-company-logo-plate`) — অন্ধকারে, আর আলোতেও, কারণ এই রূপের বার আলোতেও গাঢ়।
              ⛔ আগে এখানে ABOS-এর চিহ্ন, আর কোম্পানির লোগো সুইচারের ভেতরে — এখন লোগো একবারই, এখানে; সুইচারে কেবল নাম। --}}
-        @unless ($ubosLook ?? false)
-        @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false])
-        @endunless
+        @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false, 'square' => $ubosLook ?? false])
 
         {{-- কোম্পানি · শাখা ▾ — লোগোর ঠিক পাশে, সব মাপে (ফোনে নাম ছোট হয়ে কাটে, বার নয়); লোগো বাঁয়ের চিহ্নেই, তাই এখানে নয় --}}
         @if ($company)
