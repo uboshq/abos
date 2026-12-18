@@ -20,6 +20,7 @@
             <x-ui.field name="model" :label="__('service::field.model')" />
             <x-ui.field name="serial_no" :label="__('service::field.serial_no')" />
             <x-ui.field name="location" :label="__('service::field.equipment_location')" />
+            <x-ui.field name="area" :label="__('service::field.equipment_area')" data-equipment-area />
             <label class="flex flex-col gap-1">
                 <span class="text-sm font-medium">{{ __('service::field.equipment_installed') }}</span>
                 <x-ui.date name="installed_on" :value="old('installed_on')" />
@@ -52,9 +53,10 @@
 
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2" data-equipment-filter>
         <x-ui.field name="q" :label="__('service::field.search')" :value="$q" />
+        <x-ui.select name="area" :label="__('service::field.equipment_area')" :options="$areas" :selected="$area" placeholder="—" data-equipment-area-filter />
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="due" value="1" class="size-4" @checked($due)> {{ __('service::field.equipment_due_only', ['d' => $days]) }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
     </form>
 
     <section data-boxed data-equipment-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -77,7 +79,7 @@
                         @if ($e->underWarranty())
                             <x-ui.badge tone="info" data-equipment-warranty>{{ __('service::field.equipment_in_warranty', ['date' => $e->warranty_until->format('d/m/Y')]) }}</x-ui.badge>
                         @endif
-                        <div class="text-xs text-(--color-ink-muted)">{{ $e->customer_name }} {{ $e->customer_phone }} @if ($e->location) · {{ $e->location }} @endif</div>
+                        <div class="text-xs text-(--color-ink-muted)">{{ $e->customer_name }} {{ $e->customer_phone }} @if ($e->location) · {{ $e->location }} @endif @if ($e->area) · {{ $e->area }} @endif</div>
                         <div class="text-xs" data-equipment-jobs>{{ __('service::field.equipment_jobs', ['n' => $e->jobs_count, 'last' => $e->jobs_max_received_at ? \Illuminate\Support\Carbon::parse($e->jobs_max_received_at)->format('d/m/Y') : '—']) }}</div>
                         <div class="text-xs">{{ __('service::field.equipment_dates', ['last' => $e->last_service_on?->format('d/m/Y') ?? '—', 'next' => $e->next_service_on?->format('d/m/Y') ?? '—']) }}</div>
                     </div>

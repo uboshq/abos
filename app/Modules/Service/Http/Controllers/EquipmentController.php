@@ -35,14 +35,17 @@ final class EquipmentController extends Controller implements HasMiddleware
         $term = trim((string) $request->query('q', ''));
         $due = $request->boolean('due');
         $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
+        $area = trim((string) $request->query('area', ''));
 
         return view('service::equipment.index', [
+            'area' => $area,
+            'areas' => $this->areas(),
             'menu' => $this->menu->forUser($request->user()),
             'q' => $term,
             'due' => $due,
             'days' => $days,
             'contracts' => $this->contracts(),
-            'equipment' => $this->filtered($term, $due, $days)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
+            'equipment' => $this->filtered($term, $due, $days, $area)->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
                 ->paginate(50)->withQueryString(),
         ]);
     }
@@ -62,6 +65,7 @@ final class EquipmentController extends Controller implements HasMiddleware
                 }
             }],
             'location' => ['nullable', 'string', 'max:300'],
+            'area' => ['nullable', 'string', 'max:80'], // ⭐ ফাঁক ২৭৭
             'installed_on' => ['nullable', 'date', 'before_or_equal:today'],
             'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
             'warranty_until' => ['nullable', 'date'], // ⭐ ফাঁক ২৫০
@@ -109,7 +113,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     }
 
     /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
-    private function filtered(string $term, bool $due, int $days): \Illuminate\Database\Eloquent\Builder
+    private function filtered(string $term, bool $due, int $days, string $area = ''): \Illuminate\Database\Eloquent\Builder
     {
         // ⭐ ফাঁক ২৫৪ — স্টিকারের নম্বর স্ক্যান করলে ঠিক সেই যন্ত্র
         if (preg_match('/^EQ-(\d+)$/i', $term, $m) === 1) {
@@ -119,6 +123,7 @@ final class EquipmentController extends Controller implements HasMiddleware
         return Equipment::query()
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', '%'.$term.'%')->orWhere('customer_phone', 'like', '%'.$term.'%')
                 ->orWhere('serial_no', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')->orWhere('model', 'like', '%'.$term.'%')))
+            ->when($area !== '', fn ($q) => $q->where('area', $area)) // ⭐ ফাঁক ২৭৭
             ->when($due, fn ($q) => $q->where('is_active', true)->whereNotNull('next_service_on')->whereDate('next_service_on', '<=', Carbon::today()->addDays($days)))
             ->orderByDesc('is_active')->orderByRaw('next_service_on is null')->orderBy('next_service_on')->orderBy('id');
     }
@@ -129,7 +134,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
-        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days)->with('contract');
+        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days, trim((string) $request->query('area', '')))->with('contract');
         app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
         $safe = fn (?string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
 
@@ -328,5 +333,12 @@ final class EquipmentController extends Controller implements HasMiddleware
             paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$equipment->tagNo().'-history.pdf"']);
+    }
+
+    /** @return array<string, string> ⭐ ফাঁক ২৭৭ — খাতায় যত এলাকা আছে, ছাঁকনির জন্য */
+    private function areas(): array
+    {
+        return Equipment::query()->whereNotNull('area')->where('area', '!=', '')->distinct()->orderBy('area')->limit(300)->pluck('area')
+            ->mapWithKeys(fn ($a) => [(string) $a => (string) $a])->all();
     }
 }

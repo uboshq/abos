@@ -1457,4 +1457,5 @@ return [
     'lost_cancelled' => 'Cancelled',
     'lost_penalty' => 'Penalty',
     'equipment_history_pdf' => 'History sheet (PDF)',
+    'equipment_area' => 'Area / route',
 ];

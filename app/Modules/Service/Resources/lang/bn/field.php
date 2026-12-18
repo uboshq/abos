@@ -1475,4 +1475,5 @@ return [
     'lost_cancelled' => 'বাতিল',
     'lost_penalty' => 'জরিমানা',
     'equipment_history_pdf' => 'ইতিহাসের কাগজ (PDF)', // ⭐ ফাঁক ২৭৫
+    'equipment_area' => 'এলাকা / রুট',
 ];
