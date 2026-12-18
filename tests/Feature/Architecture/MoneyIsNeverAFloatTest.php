@@ -246,7 +246,7 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Modules/Mail/Resources/views/admin/index.blade.php' => 'মেইলবক্সের জায়গা GB-তে আর ভরা % — দেখানোর মাপ, টাকা নয়',
         // ⭐ বার্তা ও কল (মালিক "ok", ২১ নভেম্বর ২০২৬) — টাকা বা পরিমাণ নয়; কোথাও জমা, খাতা বা মেলানোয় যায় না
         'app/Modules/Messaging/Services/MessengerService.php' => 'ভয়েস বার্তার ঢেউয়ের দাগ — ০ থেকে ১-এর মাঝে, বড়জোর ৬৪টা, কেবল আঁকার মাপ',
-        'app/Modules/Messaging/Services/MessengerPresenter.php' => 'পাঠানো অবস্থানের অক্ষাংশ/দ্রাঘিমাংশ — মানচিত্রের বিন্দু, টাকা নয়',
+        'app/Core/Support/Geo.php' => 'অক্ষাংশ/দ্রাঘিমাংশ আর মিটার — মানচিত্র, দূরত্ব (haversine) আর পথ; টাকা নয়। লগইনের জায়গা, মাঠের ভিজিট আর বার্তার অবস্থান সবাই এখানে আসে, তাই ছাড় একটাই',
         // ⭐ লেখার চওড়া মিলিমিটারে (লেজারের পাতা ভাগ, ১৫ নভেম্বর ২০২৬) — কাগজের মাপ, টাকা নয়; কোথাও জমা বা মেলানো হয় না
         'app/Core/Engines/Print/PrintEngine.php' => 'mPDF-এর GetStringWidth মিলিমিটার দেয় — পাতায় কোন সারি কয় লাইনে ভাঙবে তার মাপ',
         // ⭐ চার মডিউলের বোর্ড (মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬ রাত) — ভাগ, বৃদ্ধি %, চার্টের মাপ আর ছোট করে দেখানো অঙ্ক (৳ লাখ/কোটি, এক দশমিক);
@@ -286,12 +286,9 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Core/Dashboard/Viz/Svg.php' => self::BOARD_FIGURES,
         'app/Core/Engines/Forecast/ForecastEngine.php' => 'পূর্বাভাস — দিনের গড় হার, সপ্তাহের দিনের গুণক, মজুদ কত দিন চলবে; আনুমানিক সংখ্যা, কোথাও জমা হয় না, খাতায় ওঠে না (কোপাইলট, ১১ নভেম্বর ২০২৬)',
         // ⓘ ৬ অক্টোবর ২০২৬ (ec, পাহারার মিথ্যা লাল): চারটাই টাকা জমা বা গোনা নয় — পড়ে মিলিয়ে দেখা
-        'app/Core/Services/LoginPlace.php' => 'লগইনের জায়গা — অক্ষাংশ/দ্রাঘিমাংশ আর নির্ভুলতার মিটার, টাকা নয়',
-        'app/Modules/Service/Services/FieldService.php' => 'মাঠের ভিজিটের অক্ষাংশ/দ্রাঘিমাংশ — দূরত্ব আর পথের মানচিত্র, টাকা নয়; টাকার হার bcmath-এ',
         'app/Modules/Sales/Services/DirectSaleOptions.php' => 'কাউন্টারের পর্দার জাভাস্ক্রিপ্টে পাঠানো ভ্যাটের হার আর কেনা দর — দেখানোর সংখ্যা; বিলের সব হিসাব সেবায়, bcmath-এ',
         'app/Core/Engines/Print/PaperLook.php' => 'কাগজের মাপ (মিমি, pt) — A5-এ ×০.৭২/×০.৮৫, টাকা নয় (৩০ সেপ্টেম্বর ২০২৬)',
         'app/Modules/Sales/Resources/views/print/partials/invoice-thermal.blade.php' => 'থার্মালের অক্ষরের মাপ (pt), টাকা নয় (৩০ সেপ্টেম্বর ২০২৬)',
-        'app/Modules/Purchase/Http/Controllers/DirectPurchaseController.php' => 'তুলনা — শূন্যের বেশি কি না',
         'app/Modules/Purchase/Services/DirectPurchaseService.php' => 'তুলনা, আর ব্রাউজারে পাঠানো মান',
         'app/Modules/Sales/Http/Controllers/DirectSaleController.php' => 'ব্রাউজারে পাঠানো মান — POS পর্দার JS',
 

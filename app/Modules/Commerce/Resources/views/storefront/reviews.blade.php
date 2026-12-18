@@ -17,6 +17,9 @@
         @empty
             <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::review.none_public') }}</p>
         @endforelse
+        {{-- ⓘ দোকানের লেআউটে খোলসের পট্টি নেই, তাই পট্টির ঘোষণা এখানেই আঁকা হয় (একই কম্পোনেন্ট, একই গোনা) --}}
+        <x-ui.list-totals :rows="$reviews" />
+        <div data-list-totals class="flex flex-wrap gap-4 text-sm">@stack('list-totals')</div>
         {{ $reviews->links() }}
         <p><a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::review.back') }}</a></p>
     </section>

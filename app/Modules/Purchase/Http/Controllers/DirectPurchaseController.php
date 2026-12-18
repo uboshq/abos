@@ -553,16 +553,16 @@ class DirectPurchaseController extends Controller implements HasMiddleware
              *
              * ⓘ ঋণাত্মক মানে অগ্রিম — পর্দা লেবেলটাই বদলে দেয়।
              */
-            'due' => (float) $supplier->payable(),
+            'due' => Money::jsonNumber((string) $supplier->payable(), 4),
 
             /*
              * ⭐ ক্রেডিট লিমিট আর "আর কত টাকার বিল করা যাবে" — সরবরাহকারীর ঘরে (মালিক, ২৬ নভেম্বর ২০২৬, নমুনা v8)।
              * ⓘ ঘর = লিমিট − (দেনা + বিল-না-আসা মাল), [[Supplier::isOverTheirLimit()]]-এর একই মাপ; লিমিট শূন্য = সীমা নেই।
              */
-            'limit' => (float) $supplier->credit_limit,
+            'limit' => Money::jsonNumber((string) $supplier->credit_limit, 4),
             'room' => bccomp((string) $supplier->credit_limit, '0', 4) === 0
                 ? null
-                : (float) bcsub((string) $supplier->credit_limit, bcadd($supplier->payable(), $supplier->goodsNotBilled(), 4), 4),
+                : Money::jsonNumber(bcsub((string) $supplier->credit_limit, bcadd($supplier->payable(), $supplier->goodsNotBilled(), 4), 4), 4),
         ]);
     }
 

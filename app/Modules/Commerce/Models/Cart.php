@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,6 +29,7 @@ class Cart extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
+    use IsAudited;
 
     public const OPEN = 'open';
 
@@ -62,5 +64,11 @@ class Cart extends Model
     public function storefront(): BelongsTo
     {
         return $this->belongsTo(Storefront::class, 'storefront_id');
+    }
+
+    /** ⓘ ফেরার লিংকের টোকেন গোপন, phone_key খোঁজার ছাপ, মনে করানোর গোনা যন্ত্রের — অডিটে কেবল কার্টের সারি আর অবস্থা */
+    public function auditIgnores(): array
+    {
+        return ['token', 'phone_key', 'reminders', 'last_reminded_on'];
     }
 }

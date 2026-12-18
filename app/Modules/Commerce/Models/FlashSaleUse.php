@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 class FlashSaleUse extends Model
 {
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'commerce_flash_sale_uses';
 
@@ -27,5 +29,21 @@ class FlashSaleUse extends Model
     protected function casts(): array
     {
         return ['qty' => 'decimal:4', 'released_at' => 'datetime'];
+    }
+
+    /** ⓘ নিজের company_id নেই — অর্ডারটা যে কোম্পানির, অডিটের সারিও তার খাতায় */
+    public function auditCompanyId(): ?int
+    {
+        $id = OnlineOrder::query()->whereKey($this->online_order_id)->value('company_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /** ⓘ অর্ডারের বিক্রয় আদেশের শাখা — নেই তো null (কোম্পানির খাতায়) */
+    public function auditBranchId(): ?int
+    {
+        $id = OnlineOrder::query()->whereKey($this->online_order_id)->first()?->salesOrder?->branch_id;
+
+        return $id === null ? null : (int) $id;
     }
 }

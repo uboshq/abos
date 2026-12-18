@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Services;
 
 use App\Core\Support\Actor;
+use App\Core\Support\Geo;
 use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\Technician;
@@ -201,7 +202,7 @@ final class FieldService
             if (! in_array($v->state, FieldVisit::OPEN, true)) {
                 continue;
             }
-            if ($v->latitude === null || $v->longitude === null || (abs((float) $v->latitude) < 0.0001 && abs((float) $v->longitude) < 0.0001)) {
+            if ($v->latitude === null || $v->longitude === null || (abs(Geo::number($v->latitude)) < 0.0001 && abs(Geo::number($v->longitude)) < 0.0001)) {
                 $skipped++;
 
                 continue;
@@ -230,7 +231,7 @@ final class FieldService
             }
         }
         $url = count($order) < 2 ? null : 'https://www.google.com/maps/dir/'
-            .implode('/', array_map(fn (FieldVisit $v): string => round((float) $v->latitude, 6).','.round((float) $v->longitude, 6), $order));
+            .implode('/', array_map(fn (FieldVisit $v): string => Geo::rounded($v->latitude, 6).','.Geo::rounded($v->longitude, 6), $order));
 
         return ['order' => $order, 'url' => $url, 'skipped' => $skipped];
     }
@@ -238,10 +239,7 @@ final class FieldService
     /** ⓘ দুই ভিজিটের সরল দূরত্ব, কিমি (haversine) */
     private static function km(FieldVisit $a, FieldVisit $b): float
     {
-        [$la1, $lo1, $la2, $lo2] = array_map('deg2rad', [(float) $a->latitude, (float) $a->longitude, (float) $b->latitude, (float) $b->longitude]);
-        $h = sin(($la2 - $la1) / 2) ** 2 + cos($la1) * cos($la2) * sin(($lo2 - $lo1) / 2) ** 2;
-
-        return 12742 * asin(min(1.0, sqrt($h)));
+        return Geo::km($a->latitude, $a->longitude, $b->latitude, $b->longitude);
     }
 
     /** ⓘ কেবল পর্দার আঁকা PNG — অন্য কিছু (SVG, লিংক) নয়, যাতে দেখানোর সময় কিছু চলে না */

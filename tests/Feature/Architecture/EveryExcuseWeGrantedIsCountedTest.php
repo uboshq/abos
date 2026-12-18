@@ -660,7 +660,15 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      *   বাকি EXEMPT +৬, EXCLUDED +৪, DOORS +২, FLOAT +২, totals +১ — প্রতিটা নিজের কারণসহ। CRM-এর খোলা দরজা TokenDoor-এ
      *   নামিয়ে আগেই ৭৬৪ → ৭১৪ করা হয়েছিল। ⛔ ঋণ: EXEMPT/EXCLUDED/FLOAT/totals-এর ~১৩টা সত্যিকারের কাজে সরানো, সাথে সাথে ছাদ নামানো।
      */
-    private const CEILING = 756;
+    /*
+     * ⭐ ৭৫৬ → ৭৪৪, ১৯ ডিসেম্বর ২০২৬ — ঋণের ১২টা সত্যিকারের কাজে সরানো (রিহার্সাল-৬):
+     *   EXEMPT −৬ (Commerce-এর ছয় মডেল এখন অডিটে; গোপন ঘর auditIgnores-এ, FlashSaleUse অর্ডারের খাতায়),
+     *   totals −১ (দোকানের রিভিউ পাতায় পট্টি আঁকা হয়), EXCLUDED −২ (CSV থেকে দোকানের পণ্য আর অনেক কাজে
+     *   একসাথে — এখন শাখার ছাপের পাহারায়, FormBranchPin::CREATE_DOORS), FLOAT −৩ (অক্ষাংশ/দ্রাঘিমাংশের তিন
+     *   ফাইল এক Geo-তে; সরবরাহকারীর বকেয়া/লিমিট/ঘর ব্রাউজারে Money::jsonNumber দিয়ে)।
+     * ⓘ রয়ে গেল: দামের তালিকার দুই আমদানি দরজা (কোম্পানি-জোড়া, শাখা নেই), Money::jsonNumber নিজে, Geo।
+     */
+    private const CEILING = 744;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

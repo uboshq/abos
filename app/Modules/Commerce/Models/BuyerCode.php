@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -21,6 +22,7 @@ class BuyerCode extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'commerce_buyer_codes';
 
@@ -31,5 +33,11 @@ class BuyerCode extends Model
     protected function casts(): array
     {
         return ['tries' => 'integer', 'expires_at' => 'datetime', 'used_at' => 'datetime'];
+    }
+
+    /** ⓘ কোডের ছাপ (HMAC) অডিটে নয়; চেষ্টার গোনা সারিতেই */
+    public function auditIgnores(): array
+    {
+        return ['code_hash', 'tries'];
     }
 }

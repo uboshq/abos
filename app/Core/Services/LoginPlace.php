@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
+use App\Core\Support\Geo;
 use App\Models\LoginAttempt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -43,8 +44,8 @@ class LoginPlace
             return [];
         }
 
-        $lat = (float) $lat;
-        $lng = (float) $lng;
+        $lat = Geo::number($lat);
+        $lng = Geo::number($lng);
 
         if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat === 0.0 && $lng === 0.0)) {
             return [];
@@ -55,7 +56,7 @@ class LoginPlace
         return [
             'latitude' => number_format($lat, 6, '.', ''),
             'longitude' => number_format($lng, 6, '.', ''),
-            'accuracy_m' => is_numeric($accuracy) && (float) $accuracy >= 0 ? (int) min(round((float) $accuracy), 4_000_000) : null,
+            'accuracy_m' => is_numeric($accuracy) && Geo::number($accuracy) >= 0 ? (int) min(round(Geo::number($accuracy)), 4_000_000) : null,
         ];
     }
 
@@ -78,7 +79,7 @@ class LoginPlace
     /** স্থানাঙ্ক থেকে "মোড়/এলাকা, শহর" — না পেলে `null`। */
     public function nameOf(string $lat, string $lng): ?string
     {
-        $key = 'login-place:'.round((float) $lat, 3).','.round((float) $lng, 3);
+        $key = 'login-place:'.Geo::rounded($lat, 3).','.Geo::rounded($lng, 3);
 
         $cached = Cache::get($key);
 

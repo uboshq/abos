@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Services;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Geo;
 use App\Core\Support\RoleLabel;
 use App\Models\Branch;
 use App\Models\User;
@@ -160,8 +161,8 @@ final class MessengerPresenter
                 'waveform' => $file->waveform ?? [],
             ] : null,
             'paper' => $message->kind === 'paper' && ! $deleted ? $this->papers->card($message, $viewer) : null,
-            'lat' => $message->lat !== null && ! $deleted ? (float) $message->lat : null,
-            'lng' => $message->lng !== null && ! $deleted ? (float) $message->lng : null,
+            'lat' => $message->lat !== null && ! $deleted ? Geo::number($message->lat) : null,
+            'lng' => $message->lng !== null && ! $deleted ? Geo::number($message->lng) : null,
             'reply_to' => $reply,
         ];
     }

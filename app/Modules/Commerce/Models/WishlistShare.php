@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -20,8 +21,15 @@ class WishlistShare extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'commerce_wishlist_shares';
 
     protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'token'];
+
+    /** ⓘ শেয়ারের টোকেনটাই গোপন — অডিটে গেলে লিংক ফাঁস হত */
+    public function auditIgnores(): array
+    {
+        return ['token'];
+    }
 }
