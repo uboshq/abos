@@ -320,6 +320,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/site', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'site'])->name('site'); // ⭐ ফাঁক ২৭১
         Route::post('/serviced', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'servicedMany'])->name('serviced_many.store'); // ⭐ ফাঁক ২৮৪
         Route::post('/area', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'areaMany'])->name('area.store'); // ⭐ ফাঁক ৩০১
+        Route::post('/area-technician', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'areaTechnician'])->name('area_technician.store'); // ⭐ ফাঁক ৩১১
         Route::get('/route-sheet.pdf', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'routeSheet'])->name('route_sheet'); // ⭐ ফাঁক ৩০২
         Route::post('/import', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'import'])->name('import.store'); // ⭐ ফাঁক ২৫৩
         Route::get('/{equipment}/tag', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'tag'])->whereNumber('equipment')->name('tag'); // ⭐ ফাঁক ২৫৪

@@ -56,7 +56,7 @@
     @if ($byArea->count() > 1)
         <section data-boxed data-equipment-by-area class="mb-3 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <table class="ui-grid w-full">
-                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.equipment_area') }}</th><th class="text-end">{{ __('service::field.area_active') }}</th><th class="text-end">{{ __('service::field.equipment_due_soon') }}</th><th class="text-end">{{ __('service::field.equipment_overdue') }}</th></tr></thead>
+                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.equipment_area') }}</th><th class="text-end">{{ __('service::field.area_active') }}</th><th class="text-end">{{ __('service::field.equipment_due_soon') }}</th><th class="text-end">{{ __('service::field.equipment_overdue') }}</th><th class="text-start">{{ __('service::field.area_technician') }}</th></tr></thead>
                 <tbody>
                     @foreach ($byArea as $r)
                         <tr class="border-t border-(--color-border)" data-area-row>
@@ -64,10 +64,25 @@
                             <td class="text-end tabular-nums">{{ $r->active }}</td>
                             <td class="text-end tabular-nums">{{ $r->due }}</td>
                             <td class="text-end tabular-nums">{{ $r->overdue }}</td>
+                            {{-- ⭐ ফাঁক ৩১১ — এলাকার টেকনিশিয়ান --}}
+                            <td data-area-technician>
+                                @if ($r->area)
+                                    @can('service.field.manage')
+                                        <form method="POST" action="{{ route('service.equipment.area_technician.store') }}" class="flex items-end gap-1">
+                                            @csrf
+                                            <input type="hidden" name="area" value="{{ $r->area }}">
+                                            <x-ui.select name="technician_id" :id="'area-tech-'.$loop->index" :label="__('service::field.area_technician')" :options="$technicians" :selected="$areaTechs[$r->area] ?? null" placeholder="—" />
+                                            <x-ui.button type="submit" tone="secondary">{{ __('service::field.stop_save') }}</x-ui.button>
+                                        </form>
+                                    @else
+                                        {{ $technicians[$areaTechs[$r->area] ?? 0] ?? '—' }}
+                                    @endcan
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_travel_total') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('active') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('due') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('overdue') }}</td></tr></tfoot>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_travel_total') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('active') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('due') }}</td><td class="text-end tabular-nums">{{ $byArea->sum('overdue') }}</td><td></td></tr></tfoot>
             </table>
         </section>
     @endif

@@ -1506,4 +1506,5 @@ return [
     'van_load' => 'Load in the van',
     'visit_skill_gap' => 'No :type skill',
     'equipment_checklist' => 'Checklist for this machine (one per line)',
+    'area_technician' => 'Area technician',
 ];

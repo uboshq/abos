@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet']),
-            new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
+            new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'areaTechnician', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
 
@@ -42,6 +42,9 @@ final class EquipmentController extends Controller implements HasMiddleware
             'warranty' => $request->boolean('warranty'), // ⭐ ফাঁক ২৯৭
             'areas' => $this->areas(),
             'byArea' => $this->byArea($days), // ⭐ ফাঁক ২৮৯
+            // ⭐ ফাঁক ৩১১ — এলাকার টেকনিশিয়ান আর বাছার তালিকা
+            'areaTechs' => \App\Modules\Service\Models\AreaTechnician::query()->pluck('technician_id', 'area')->map(fn ($id) => (int) $id)->all(),
+            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(),
             'menu' => $this->menu->forUser($request->user()),
             'q' => $term,
             'due' => $due,
@@ -445,5 +448,25 @@ final class EquipmentController extends Controller implements HasMiddleware
             paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="route-sheet.pdf"']);
+    }
+
+    /** ⭐ ফাঁক ৩১১ — এলাকার টেকনিশিয়ান বসানো বা মোছা (ফাঁকা দিলে মোছে) */
+    public function areaTechnician(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'area' => ['required', 'string', 'max:80'],
+            'technician_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Modules\Service\Models\Technician::query()->where('is_active', true)->pluck('id')->all())],
+        ]);
+        $area = trim($data['area']);
+        $row = \App\Modules\Service\Models\AreaTechnician::query()->where('area', $area)->first();
+        if (($data['technician_id'] ?? null) === null) {
+            $row?->delete();
+        } elseif ($row === null) {
+            \App\Modules\Service\Models\AreaTechnician::query()->create(['area' => $area, 'technician_id' => (int) $data['technician_id'], 'created_by' => $request->user()?->id]);
+        } else {
+            $row->forceFill(['technician_id' => (int) $data['technician_id']])->save();
+        }
+
+        return back()->with('saved', __('service::message.equipment_saved'));
     }
 }

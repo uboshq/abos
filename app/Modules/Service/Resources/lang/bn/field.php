@@ -1524,4 +1524,5 @@ return [
     'van_load' => 'ভ্যানে তুলুন',
     'visit_skill_gap' => ':type-এর দক্ষতা নেই',
     'equipment_checklist' => 'এই যন্ত্রের চেকলিস্ট (প্রতি লাইনে একটা)',
+    'area_technician' => 'এলাকার টেকনিশিয়ান',
 ];
