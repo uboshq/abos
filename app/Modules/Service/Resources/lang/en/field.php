@@ -1507,4 +1507,5 @@ return [
     'visit_skill_gap' => 'No :type skill',
     'equipment_checklist' => 'Checklist for this machine (one per line)',
     'area_technician' => 'Area technician',
+    'contract_overdue_machines' => ':n past their service date',
 ];

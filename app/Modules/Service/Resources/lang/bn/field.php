@@ -1525,4 +1525,5 @@ return [
     'visit_skill_gap' => ':type-এর দক্ষতা নেই',
     'equipment_checklist' => 'এই যন্ত্রের চেকলিস্ট (প্রতি লাইনে একটা)',
     'area_technician' => 'এলাকার টেকনিশিয়ান',
+    'contract_overdue_machines' => ':nটির সার্ভিসের দিন পেরিয়েছে',
 ];

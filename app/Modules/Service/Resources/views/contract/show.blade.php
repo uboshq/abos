@@ -110,13 +110,17 @@
     {{-- ⭐ ফাঁক ২৭৮ — চুক্তির আওতার যন্ত্র: কোনটা চালু, কবে সার্ভিস বাকি --}}
     @if ($equipment->isNotEmpty())
         <section data-boxed class="{{ $box }} mt-4" data-contract-equipment>
-            <h2 class="mb-2 font-semibold">{{ __('service::field.contract_equipment', ['n' => $equipment->count()]) }}</h2>
+            <h2 class="mb-2 font-semibold">{{ __('service::field.contract_equipment', ['n' => $equipment->count()]) }}
+                {{-- ⭐ ফাঁক ৩১৩ — চুক্তির কথা রাখা হচ্ছে কি না: সার্ভিসের দিন পেরোনো যন্ত্র --}}
+                @php($late = $equipment->filter(fn ($e) => $e->is_active && $e->isDue())->count())
+                @if ($late > 0)<x-ui.badge tone="danger" data-contract-overdue>{{ __('service::field.contract_overdue_machines', ['n' => $late]) }}</x-ui.badge>@endif</h2>
             <ul class="grid gap-1 text-sm">
                 @foreach ($equipment as $e)
                     <li><a class="text-(--color-link) hover:underline" href="{{ route('service.equipment.show', ['equipment' => $e->id]) }}">{{ $e->tagNo() }}</a>
                         · {{ $e->name }} {{ $e->serial_no }} · {{ $e->location ?? '—' }}
                         · {{ __('service::field.equipment_dates', ['last' => $e->last_service_on?->format('d/m/Y') ?? '—', 'next' => $e->next_service_on?->format('d/m/Y') ?? '—']) }}
-                        @unless ($e->is_active) <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge> @endunless</li>
+                        @unless ($e->is_active) <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge> @endunless
+                        @if ($e->is_active && $e->isDue()) <x-ui.badge tone="danger">{{ __('service::field.equipment_overdue') }}</x-ui.badge> @endif</li>
                 @endforeach
             </ul>
         </section>
