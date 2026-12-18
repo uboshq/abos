@@ -218,4 +218,42 @@ final class TheCounterSeesItsDayTest extends TestCase
         $this->assertTrue(\App\Modules\Service\Models\JobContact::query()->where('job_card_id', $job->id)->where('outcome', 'call_back')->exists());
         $this->get(route('service.today'))->assertOk()->assertSee('data-today-call="'.$job->id.'"', false)->assertSee('Is the data backed up?');
     }
+
+    /** ⭐ ফাঁক ১৯৫ — আটকের শেষ দিনে কাজ নিজে ছাড়া পায়; ভুল দিন বা কারণ ছাড়া দিন নয় */
+    public function test_a_hold_ends_on_its_day(): void
+    {
+        $tech = $this->tech($this->owner);
+        $job = $this->job(JobCard::IN_REPAIR, ['technician_id' => $tech->id]);
+        $this->post(route('service.job.hold', ['job' => $job->id]), ['hold_reason' => 'Customer will decide', 'hold_until' => now()->toDateString()])
+            ->assertSessionHasErrors('hold_until');
+        $this->post(route('service.job.hold', ['job' => $job->id]), ['hold_reason' => '', 'hold_until' => now()->addDays(2)->toDateString()])
+            ->assertSessionHasErrors('hold_until');
+        $this->post(route('service.job.hold', ['job' => $job->id]), ['hold_reason' => 'Customer will decide', 'hold_until' => now()->addDays(2)->toDateString()])
+            ->assertSessionHasNoErrors();
+        $this->assertNotNull($job->fresh()->hold_since);
+
+        $this->assertSame(0, app(JobWorkflow::class)->resumeHolds(), '⛔ দিনের আগে ছাড়া পেল।');
+        $this->travel(2)->days();
+        $this->assertGreaterThanOrEqual(1, app(JobWorkflow::class)->resumeHolds());
+        $fresh = $job->fresh();
+        $this->assertNull($fresh->hold_since);
+        $this->assertNull($fresh->hold_until);
+        $this->assertTrue(JobEvent::query()->where('job_card_id', $job->id)->where('note', 'like', '%Customer will decide%')->exists());
+    }
+
+    /** ⭐ ফাঁক ১৯৬, ১৯৭ — মানক সময় পেরোলে লাল; বোর্ডের কার্ড থেকেই পরের ধাপ (প্রস্তুত/বাতিল সেখানে নয়) */
+    public function test_standard_time_and_the_board_quick_move(): void
+    {
+        $job = $this->job(JobCard::IN_REPAIR, ['work_minutes' => 50]);
+        $this->assertNull($job->standardTime());
+        \App\Modules\Service\Models\QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => \App\Modules\Service\Models\QuoteLine::LABOUR,
+            'description' => 'Screen change', 'qty' => '1', 'unit_price' => '500', 'amount' => '500', 'line_no' => 1, 'std_minutes' => 45]);
+        $this->assertSame(['std' => 45, 'done' => 50, 'over' => true], $job->fresh()->standardTime());
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-std-time="over"', false);
+
+        $diag = $this->job(JobCard::DIAGNOSING, ['intake_kind' => JobCard::OWN_REPAIR]);
+        $this->get(route('service.board'))->assertOk()->assertSee('data-quick-move="'.$diag->id.'"', false);
+        $this->post(route('service.job.move', ['job' => $diag->id]), ['to' => JobCard::IN_REPAIR, 'from' => 'board'])->assertRedirect(route('service.board'));
+        $this->assertSame(JobCard::IN_REPAIR, $diag->fresh()->status);
+    }
 }

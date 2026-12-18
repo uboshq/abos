@@ -1146,4 +1146,8 @@ return [
     'my_next' => 'Take the next job', // ⭐ gap 192
     'call_reason' => 'What to ask the customer', // ⭐ gap 194
     'ask_call' => 'Ask the counter to call',
+    'hold_until' => 'Hold until (empty = release by hand)', // ⭐ gap 195
+    'std_time' => 'Worked :done min / standard :std min', // ⭐ gap 196
+    'quick_move' => 'Next stage', // ⭐ gap 197
+    'quick_move_go' => 'Go',
 ];

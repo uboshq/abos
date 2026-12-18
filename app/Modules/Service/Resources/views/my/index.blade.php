@@ -91,6 +91,10 @@
 
                 {{-- ⭐ ফাঁক ৭২ — কাজের ঘড়ি, এখান থেকেই --}}
                 @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true))
+                    {{-- ⭐ ফাঁক ১৯৬ — মানক সময় পেরোলে চোখে পড়ে --}}
+                    @if ($std = $job->standardTime())
+                        <p class="mt-2"><x-ui.badge :tone="$std['over'] ? 'danger' : 'info'" data-std-time="{{ $std['over'] ? 'over' : 'within' }}">{{ __('service::field.std_time', ['done' => $std['done'], 'std' => $std['std']]) }}</x-ui.badge></p>
+                    @endif
                     <form method="POST" action="{{ route('service.job.clock', ['job' => $job->id]) }}" class="mt-3" data-my-clock>
                         @csrf
                         <input type="hidden" name="from" value="my">

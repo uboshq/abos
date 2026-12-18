@@ -493,10 +493,18 @@ final class JobWorkflow
     }
 
     /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
-    public function hold(JobCard $job, ?string $reason): JobCard
+    public function hold(JobCard $job, ?string $reason, ?string $until = null): JobCard
     {
+        // ⭐ ফাঁক ১৯৫ — আটকের শেষ দিন: আজের পরে, ৯০ দিনের মধ্যে; কারণ ছাড়া (আটক ছাড়া) দিনের মানে নেই
+        if ($until !== null && trim($until) !== '') {
+            $day = Carbon::parse($until)->startOfDay();
+            if (trim((string) $reason) === '' || $day->lte(Carbon::today()) || $day->gt(Carbon::today()->addDays(90))) {
+                throw ValidationException::withMessages(['hold_until' => __('service::validation.hold_until_bad')]);
+            }
+        }
+
         // ⓘ তালার ভেতরে — দুজন একসাথে ছাড়লে ঘড়ি দুইবার সরত (abos-64)
-        return DB::transaction(function () use ($job, $reason): JobCard {
+        return DB::transaction(function () use ($job, $reason, $until): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $wasHeld = $locked->hold_since;
@@ -513,6 +521,7 @@ final class JobWorkflow
             }
             // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
             $locked->hold_since = $locked->hold_reason === null ? null : ($locked->hold_since ?? Carbon::now());
+            $locked->hold_until = $locked->hold_reason === null || $until === null || trim($until) === '' ? null : Carbon::parse($until)->toDateString(); // ⭐ ফাঁক ১৯৫
             $locked->save();
             // ⭐ ফাঁক ১২৮ — অলস বলে মাল তাকে ফিরেছিল; আটক ছাড়ায় কাজ আবার চলে, তাই আবার ধরা (যন্ত্রাংশের অপেক্ষায় থাকলে মেরামতে গেলে ধরে)
             if ($locked->hold_reason === null && $wasHeld !== null && $locked->parts_released_at !== null && $locked->status !== JobCard::AWAITING_PARTS) {
@@ -521,6 +530,35 @@ final class JobWorkflow
 
             return $locked;
         });
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৯৫ — আটকের শেষ দিন এসেছে এমন কাজ ছাড়া পায় ([[hold()]] কারণ খালি করে — SLA-র ঘড়ির হিসাব একই পথে),
+     *   ইতিহাসে লেখা, আর টেকনিশিয়ান খবর পান। কনসোল থেকে ([[ServiceHoldResume]])।
+     */
+    public function resumeHolds(): int
+    {
+        $ids = JobCard::query()->withoutGlobalScope('user-branch')->whereNotNull('hold_since')->whereNotNull('hold_until')
+            ->whereDate('hold_until', '<=', Carbon::today()->toDateString())->whereIn('status', JobCard::OPEN_STATES)
+            ->orderBy('id')->limit(500)->pluck('id');
+        $n = 0;
+        foreach ($ids as $id) {
+            $job = JobCard::query()->withoutGlobalScope('user-branch')->find($id);
+            if ($job === null || $job->hold_since === null) {
+                continue;
+            }
+            $reason = (string) $job->hold_reason;
+            $job = $this->hold($job, null);
+            JobEvent::query()->create([
+                'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
+                'note' => mb_substr(__('service::message.hold_resumed', ['reason' => $reason]), 0, 300),
+                'technician_id' => $job->technician_id, 'user_id' => null, 'happened_at' => Carbon::now(),
+            ]);
+            $this->tellTechnician($job, 'service::notify.hold_resumed', 'normal');
+            $n++;
+        }
+
+        return $n;
     }
 
     /**

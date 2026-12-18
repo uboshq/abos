@@ -233,8 +233,8 @@ class JobActionController extends Controller implements HasMiddleware
 
     public function hold(Request $request, JobCard $job): RedirectResponse
     {
-        $data = $request->validate(['hold_reason' => ['nullable', 'string', 'max:200']]);
-        $this->workflow->hold($job, $data['hold_reason'] ?? null);
+        $data = $request->validate(['hold_reason' => ['nullable', 'string', 'max:200'], 'hold_until' => ['nullable', 'date']]); // ⭐ ফাঁক ১৯৫
+        $this->workflow->hold($job, $data['hold_reason'] ?? null, $data['hold_until'] ?? null);
 
         return $this->back($request, $job, __('service::message.hold_saved'));
     }

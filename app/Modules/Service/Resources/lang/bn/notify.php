@@ -17,4 +17,5 @@ return [
     'technician_leave' => ':name :date পর্যন্ত ছুটিতে, অথচ হাতে :jobsটি খোলা কাজ আর :visitsটি ভিজিট — আবার ভাগ করুন',
     'job_note' => ':who আপনাকে জব :no-এর নোটে উল্লেখ করেছেন',
     'job_watched' => 'নজরে রাখা জব :no এখন: :state', // ⭐ ফাঁক ১৮৯
+    'hold_resumed' => 'আটকের দিন শেষ — কাজ আবার চলবে: :no (:device)', // ⭐ ফাঁক ১৯৫
 ];

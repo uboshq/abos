@@ -46,6 +46,18 @@
                                 {{ $job->stage_since?->diffForHumans(null, true) }}@if ($over) · {{ __('service::field.sla_over') }}@endif
                             </div>
                             @if ($job->hold_reason) <div class="text-xs">⏸ {{ $job->hold_reason }}</div> @endif
+                            {{-- ⭐ ফাঁক ১৯৭ — কার্ড থেকেই পরের ধাপ --}}
+                            @if (($quick[$job->id] ?? []) !== [] && ! $job->hold_reason)
+                                @can('update', $job)
+                                    <form method="POST" action="{{ route('service.job.move', ['job' => $job->id]) }}" class="mt-1 flex items-end gap-1" data-quick-move="{{ $job->id }}">
+                                        @csrf
+                                        <input type="hidden" name="from" value="board">
+                                        <x-ui.select name="to" :id="'to-'.$job->id" :label="__('service::field.quick_move')" required
+                                            :options="collect($quick[$job->id])->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all()" />
+                                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.quick_move_go') }}</x-ui.button>
+                                    </form>
+                                @endcan
+                            @endif
                         </li>
                     @empty
                         <li class="px-1 py-2 text-xs text-(--color-ink-muted)">{{ __('service::field.empty_column') }}</li>

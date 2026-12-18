@@ -217,4 +217,5 @@ return [
     'handoff_note_needed' => 'Write a handoff note to move the job — what is done, what is left.', // ⭐ gap 187
     'stop_reason_unknown' => 'This reason to stop the clock is not known.', // ⭐ gap 188
     'watchers_full' => 'No more than :max people can watch one job.', // ⭐ gap 189
+    'hold_until_bad' => 'The hold-until day is after today, within 90 days — and needs a hold reason.', // ⭐ gap 195
 ];

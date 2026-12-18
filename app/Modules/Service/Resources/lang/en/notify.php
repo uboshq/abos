@@ -17,4 +17,5 @@ return [
     'technician_leave' => ':name is on leave until :date but holds :jobs open jobs and :visits visits — please hand them on',
     'job_note' => ':who mentioned you in a note on job :no',
     'job_watched' => 'Watched job :no is now: :state', // ⭐ gap 189
+    'hold_resumed' => 'The hold is over — back to work: :no (:device)', // ⭐ gap 195
 ];

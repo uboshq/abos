@@ -173,4 +173,5 @@ return [
     'no_free_job' => 'There is no free job to take now.', // ⭐ gap 192
     'call_asked' => 'The counter knows — it is on today\'s call list.', // ⭐ gap 194
     'call_asked_note' => 'The technician asks: :reason',
+    'hold_resumed' => 'The hold day came — the job was released (the reason was: :reason)', // ⭐ gap 195
 ];

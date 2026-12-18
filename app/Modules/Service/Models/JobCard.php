@@ -409,6 +409,7 @@ class JobCard extends Model implements Drillable
             'warranty_reminded_at' => 'datetime',
             'consent_reminded_at' => 'datetime',
             'late_noticed_at' => 'datetime', // ⭐ ফাঁক ১৯৩
+            'hold_until' => 'date', // ⭐ ফাঁক ১৯৫
             'quote_sent_at' => 'datetime',
             'accessories_returned' => 'array',
             'handover_checks' => 'array', // ⭐ ফাঁক ১৭০
@@ -492,6 +493,23 @@ class JobCard extends Model implements Drillable
      * ⭐ রিভিউ (abos-64) — ওয়ারেন্টির কাজ কি না, কেবল জমার ধরন ধরে। গুডউইল (ফাঁক ১৪৩) "টাকা নেই" মানে, ওয়ারেন্টি নয়:
      *   বদলি যন্ত্র, যন্ত্রাংশ ধরে রাখা আর ওয়ারেন্টির গোনা এটা দেখে, [[isChargeable()]] নয়।
      */
+    /**
+     * ⭐ ফাঁক ১৯৬ — মানক সময় পেরোনো (Shopmonkey/ServiceTitan-এর "flat-rate hours vs actual"): মজুরির সারির মানক মিনিট (দামের
+     *   তালিকা থেকে) যোগ বনাম এখন পর্যন্ত কাজের মিনিট (চলা ঘড়িসহ)। মানক না থাকলে `null` — তুলনা নেই।
+     *
+     * @return array{std: int, done: int, over: bool}|null
+     */
+    public function standardTime(): ?array
+    {
+        $std = (int) QuoteLine::query()->where('job_card_id', $this->id)->where('kind', QuoteLine::LABOUR)->sum('std_minutes');
+        if ($std <= 0) {
+            return null;
+        }
+        $done = (int) $this->work_minutes + ($this->work_started_at === null ? 0 : (int) $this->work_started_at->diffInMinutes(now()));
+
+        return ['std' => $std, 'done' => $done, 'over' => $done > $std];
+    }
+
     /**
      * ⭐ ফাঁক ১৯০ — এই যন্ত্রের নতুন কাজের ফর্মের ঘর ([[JobCardController::create()]]-এর `from` যা পড়ে): গ্রাহক, যন্ত্র, আর IMEI বা
      *   ক্রমিক নম্বর থাকলে `code` — ফর্ম নিজেই ওয়ারেন্টি আর আমাদের বিক্রি যাচাই করে। সমস্যা আগের কাজের নয়, খালি।

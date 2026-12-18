@@ -248,6 +248,8 @@
             <form method="POST" action="{{ route('service.job.hold', ['job' => $job->id]) }}" class="mt-3 flex flex-wrap items-end gap-2">
                 @csrf
                 <div class="min-w-48 flex-1"><x-ui.field name="hold_reason" :label="__('service::field.hold_reason')" :value="$job->hold_reason" /></div>
+                {{-- ⭐ ফাঁক ১৯৫ — আটকের শেষ দিন: সেদিন নিজে ছাড়া পায় --}}
+                <div class="w-44"><x-ui.field type="date" name="hold_until" :label="__('service::field.hold_until')" :value="$job->hold_until?->format('Y-m-d')" data-hold-until /></div>
                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.save_hold') }}</x-ui.button>
             </form>
 
@@ -264,6 +266,10 @@
             <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
                 <span>{{ __('service::field.clock') }}: {{ __('service::field.worked') }} {{ __('service::field.minutes', ['m' => $job->work_minutes]) }}
                     @if ($job->clockRunning()) · {{ __('service::field.clock_running', ['time' => $job->work_started_at->format('H:i')]) }} @endif</span>
+                    {{-- ⭐ ফাঁক ১৯৬ — মানক সময়ের তুলনা --}}
+                    @if ($std = $job->standardTime())
+                        <x-ui.badge :tone="$std['over'] ? 'danger' : 'info'" data-std-time="{{ $std['over'] ? 'over' : 'within' }}">{{ __('service::field.std_time', ['done' => $std['done'], 'std' => $std['std']]) }}</x-ui.badge>
+                    @endif
                 @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true) || $job->clockRunning())
                     <form method="POST" action="{{ route('service.job.clock', ['job' => $job->id]) }}">
                         @csrf
