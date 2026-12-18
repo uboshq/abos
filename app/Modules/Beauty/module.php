@@ -20,11 +20,11 @@ $menu = [
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
-        ['label' => 'beauty::menu.professionals', 'icon' => 'users', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view', 'planned' => true],
+        ['label' => 'beauty::menu.professionals', 'icon' => 'people', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view', 'planned' => true],
         ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage', 'planned' => true],
     ],
     'reports' => [
-        ['label' => 'beauty::menu.reports', 'icon' => 'chart', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view', 'planned' => true],
+        ['label' => 'beauty::menu.reports', 'icon' => 'reports', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view', 'planned' => true],
     ],
 ];
 
