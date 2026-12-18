@@ -17,7 +17,6 @@
         $opt = 'flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-(--color-surface-hover)';
         $count = 'ms-auto text-xs tabular-nums text-(--color-ink-muted)';
         $kindLink = fn (array $g) => route('inventory.product.catalog.index', array_filter(['group' => $g, 'q' => $q !== '' ? $q : null]));
-        $seg = 'whitespace-nowrap rounded-(--radius-field) px-3 py-1 text-sm font-medium';
     @endphp
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-catalog-bar class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
@@ -29,18 +28,6 @@
                 :export="false" :print="false" :share="false" :density="false" :quiet="['category']">
                 <x-slot:start>
                     <h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('inventory::catalog.title') }}</h1>
-                    @if ($groupList->count() > 1)
-                        {{-- ⭐ আপনার দোকানের ধরন — এক চাপে বদলায়; বাঁয়ের ক্যাটাগরি সেই দলেরগুলোই দেখায় --}}
-                        <nav aria-label="{{ __('inventory::catalog.groups') }}" class="ms-3 flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) p-0.5" data-catalog-groups>
-                            @foreach ($groupList as $g)
-                                @php $on = $groups === [(int) $g->id]; @endphp
-                                <a href="{{ $kindLink([$g->id]) }}" @if ($on) aria-current="true" @endif data-catalog-group="{{ $g->key }}"
-                                   class="{{ $seg }} {{ $on ? 'bg-(--color-brand-600) text-white' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover)' }}">{{ $g->name() }}</a>
-                            @endforeach
-                            <a href="{{ $kindLink([0]) }}" @if ($groups === []) aria-current="true" @endif data-catalog-group="all"
-                               class="{{ $seg }} {{ $groups === [] ? 'bg-(--color-brand-600) text-white' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover)' }}">{{ __('inventory::catalog.all_kinds') }}</a>
-                        </nav>
-                    @endif
                 </x-slot:start>
             </x-ui.toolbar>
         </form>
@@ -59,7 +46,26 @@
                 @if ($anyFilter)<a href="{{ $clearLink }}" class="ms-auto text-xs text-(--color-link) hover:underline" data-catalog-clear>{{ __('inventory::catalog.clear_all') }}</a>@endif
             </div>
 
-            <details open class="group mb-2" data-catalog-facet="category">
+            {{-- ⭐ দোকানের ধরন — বাঁয়ের প্রথম দল, এক চাপে বদলায়; বাকি ছাঁকনি সেই দলেরই (মালিক, ১৮ ডিসেম্বর ২০২৬: "দোকান টাইপ লিখে … গ্রুপ করবা") --}}
+            @if ($groupList->count() > 1)
+                <details open class="group mb-2" data-catalog-facet="kind">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
+                        {{ __('inventory::catalog.groups') }}
+                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
+                    </summary>
+                    <nav aria-label="{{ __('inventory::catalog.groups') }}" class="grid gap-0.5" data-catalog-groups>
+                        @foreach ($groupList as $g)
+                            @php $on = $groups === [(int) $g->id]; @endphp
+                            <a href="{{ $kindLink([$g->id]) }}" @if ($on) aria-current="true" @endif data-catalog-group="{{ $g->key }}"
+                               class="rounded-(--radius-field) px-2 py-1 text-sm {{ $on ? 'bg-(--color-brand-600) font-semibold text-white' : 'hover:bg-(--color-surface-hover)' }}">{{ $g->name() }}</a>
+                        @endforeach
+                        <a href="{{ $kindLink([0]) }}" @if ($groups === []) aria-current="true" @endif data-catalog-group="all"
+                           class="rounded-(--radius-field) px-2 py-1 text-sm {{ $groups === [] ? 'bg-(--color-brand-600) font-semibold text-white' : 'hover:bg-(--color-surface-hover)' }}">{{ __('inventory::catalog.all_kinds') }}</a>
+                    </nav>
+                </details>
+            @endif
+
+            <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="category">
                 <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
                     {{ __('inventory::catalog.categories') }}@if ($categories !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($categories) }}</span>@endif
                     <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
