@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Beauty digital (D1): the brand's public booking pages
+// Beauty digital (D1, D2): the brand's public booking pages
 return [
     'title' => ':brand-এ বুকিং',
     'pick_branch' => 'শাখা বাছুন',
@@ -14,4 +14,43 @@ return [
     'who' => 'কে করবেন',
     'anyone' => 'যে কেউ (যিনি আগে খালি)',
     'other_branch' => 'অন্য শাখা',
+    'next' => 'এরপর: সময় বাছুন',
+    'day' => 'দিন',
+    'free_times' => 'খালি সময়',
+    'no_times' => 'এই দিনে খালি সময় নেই — অন্য দিন দেখুন।',
+    'name' => 'আপনার নাম',
+    'phone' => 'মোবাইল নম্বর',
+    'phone_hint' => 'এই নম্বরে ছয় অঙ্কের কোড যাবে।',
+    'hold' => 'এই সময়টা রাখুন',
+    'your_booking' => 'আপনার বুকিং',
+    'code' => 'SMS-এর কোড',
+    'code_hint' => 'সময়টা কয়েক মিনিট আপনার জন্য ধরে রাখা আছে।',
+    'confirm' => 'বুকিং নিশ্চিত করুন',
+    'send_request' => 'অনুরোধ পাঠান',
+    'requested_note' => 'অনুরোধ গেছে — শাখা SMS-এ নিশ্চিত করবে।',
+    'confirmed_note' => 'বুকিং হয়েছে। মনে করানোর SMS যাবে।',
+    'lapsed_note' => 'ধরে রাখার সময় শেষ। আবার সময় বাছুন।',
+    'book_more' => 'আরও কিছু বুক করুন',
+    'state' => [
+        'requested' => 'অপেক্ষায়',
+        'confirmed' => 'নিশ্চিত',
+        'arrived' => 'এসেছেন',
+        'in_service' => 'সেবা চলছে',
+        'completed' => 'শেষ',
+        'cancelled' => 'বাতিল',
+        'no_show' => 'আসেননি',
+        'rescheduled' => 'সময় বদলেছে',
+        'partly_done' => 'আংশিক',
+    ],
+    'sms_code' => 'আপনার বুকিংয়ের কোড: :code (কাউকে দেবেন না)',
+    'sms_confirmed' => ':when-এর বুকিং নিশ্চিত।',
+    'sms_requested' => ':when-এর অনুরোধ পেয়েছি — শাখা নিশ্চিত করবে।',
+    'refuse' => [
+        'phone' => 'পুরো মোবাইল নম্বর দিন।',
+        'inactive' => 'এই নম্বরে অনলাইনে বুকিং হয় না — শাখায় ফোন করুন।',
+        'taken' => 'সময়টা এইমাত্র অন্য কেউ নিয়েছেন — আরেকটা বাছুন।',
+        'code_wrong' => 'কোড মেলেনি।',
+        'code_gone' => 'এই কোড আর চলে না — আবার সময় রাখুন।',
+        'hold_lapsed' => 'কোড আসার আগেই ধরে রাখার সময় শেষ — আবার সময় বাছুন।',
+    ],
 ];

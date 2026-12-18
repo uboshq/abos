@@ -90,6 +90,10 @@ class EveryRouteIsGuardedTest extends TestCase
         // closed company, Beauty off or not licensed = 404); read only; throttle:120,1 named beauty.public.book
         'beauty.public.book' => 'Beauty D1 - the brand booking start: active brand by its platform-unique slug, lists its branches; read only',
         'beauty.public.book.branch' => 'Beauty D1 - one branch of the brand (public_id, another brand\'s branch = 404): online-bookable services, prices, online-visible professionals; read only',
+        'beauty.public.book.times' => 'Beauty D2 - free start times of the branch day from the one Core booking engine (lead time, horizon); only services this branch sells online, only its online professionals; read only',
+        'beauty.public.book.hold' => 'Beauty D2 - holds a time through BookingEngine::book (requested, lapses by itself), sends a phone code; no customer is made before the code; honeypot; throttle:20,1 beauty.public.hold',
+        'beauty.public.book.booking' => 'Beauty D2 - the booking held in this browser only (session list of public ids, else 404); shows its lines and the code form',
+        'beauty.public.book.prove' => 'Beauty D2 - the 6-digit phone code (hash only, 5 tries) for a booking held in this browser; then one customer per company by phone and BookingFlow confirmed (clinical stays a request); throttle:10,1 beauty.public.prove',
         'commerce.storefront.show' => 'চাবি দোকানের public_id (UUID, আকার মেলানো) — দেখায় কেবল প্রকাশিত পণ্যের নাম আর দাম; কিছু বদলায় না',
         'commerce.storefront.checkout' => 'ক্রেতার অর্ডার — বিক্রয় আদেশ (source online) আর ফোনে চেনা গ্রাহক, দোকানের শাখায়; throttle:commerce-checkout (ফোনে ৩/মিনিট, IP-তে ১০/মিনিট, ৬০/ঘণ্টা), ফাঁদ-ঘর; দাম-মজুদ সার্ভারে আবার যাচাই',
         // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
