@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Booking;
 
 use App\Core\Engines\Schedule\Contracts\WorkingTimeSource;
+use App\Core\Support\CompanyContext;
+use App\Modules\Beauty\Models\Professional;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\BranchClosure;
 use App\Modules\Beauty\Models\Shift;
@@ -117,12 +120,12 @@ final class BeautyWorkingTime implements WorkingTimeSource
     /** কর্মীর HR কর্মচারীর সেই দিনটা অনুমোদিত ছুটির ভেতরে কি না (hr_leave_applications, শুরু আর শেষ দুই দিনই ধরে) */
     public static function onLeave(int $professionalId, string $date): bool
     {
-        $employee = DB::table('bw_professionals')->where('id', $professionalId)->value('employee_id');
+        $employee = Professional::query()->whereKey($professionalId)->value('employee_id');
         if ($employee === null) {
             return false;
         }
 
-        return DB::table('hr_leave_applications')->where('employee_id', (int) $employee)->where('status', \App\Modules\Hr\Models\LeaveApplication::APPROVED)
+        return DB::table('hr_leave_applications')->where('company_id', CompanyContext::id())->where('employee_id', (int) $employee)->where('status', \App\Modules\Hr\Models\LeaveApplication::APPROVED)
             ->whereDate('from_date', '<=', $date)->whereDate('to_date', '>=', $date)->exists();
     }
 }
