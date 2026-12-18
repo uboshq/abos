@@ -132,7 +132,8 @@ final class WhoOpenedTheMailAndWhatTheyClickedTest extends TestCase
 
         $this->get(route('crm.track.click', [$b->track_token, 7]))->assertNotFound();
         $this->get(route('crm.track.click', [str_repeat('x', 40), 0]))->assertNotFound();
-        $this->get(route('crm.track.open', str_repeat('x', 40)))->assertOk()->assertHeader('Content-Type', 'image/gif');
+        // ⓘ ১৯ ডিসেম্বর — অচেনা চাবির খোলা-ছবি এখন টোকেন-দরজায় 404 (আগে খালি gif); কিছুই গোনা হয় না, আগের মতোই
+        $this->get(route('crm.track.open', str_repeat('x', 40)))->assertNotFound();
 
         $stats = app(CampaignTracking::class)->stats($campaign);
         $this->assertSame([2, 2, 1, 100.0, 50.0], [$stats['sent'], $stats['opened'], $stats['clicked'], $stats['open_pct'], $stats['click_pct']]);
