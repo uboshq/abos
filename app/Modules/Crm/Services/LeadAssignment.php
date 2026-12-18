@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Contracts\PeopleOnLeave;
 use App\Models\User;
 use App\Modules\Crm\Models\AssignmentMember;
 use App\Modules\Crm\Models\AssignmentRule;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  *  - one_person → প্রথমজন · round_robin → শেষবার যিনি পেয়েছিলেন তাঁর পরের জন · least_loaded → যাঁর হাতে খোলা
  *    লিড (নতুন, যোগাযোগ হয়েছে, যোগ্য) সবচেয়ে কম; সমান হলে পালায় যিনি আগে।
  *  - কোনো নিয়ম না মিললে লিড যেমন ছিল তেমনই থাকে (লেখকের হাতে)।
+ *  - ⭐ পঞ্চম ফাঁক ৩৭ (Salesforce Omni-Channel capacity): আজ ছুটিতে থাকা সদস্য বাদ ([[PeopleOnLeave]] — HR বন্ধ থাকলে কেউ ছুটিতে নেই,
+ *    বণ্টন ভাঙে না); হাতে খোলা লিড নিজের সীমায় (max_open) পৌঁছালে তিনিও বাদ — লিড পালার পরের জনের কাছে যায়; সবাই বাদ পড়লে পরের নিয়ম।
  */
 final class LeadAssignment
 {
@@ -33,12 +36,13 @@ final class LeadAssignment
                     continue;
                 }
                 $rule = AssignmentRule::query()->lockForUpdate()->find($candidate->getKey()) ?? $candidate;
-                $members = $this->liveMembers($rule);
+                $all = $this->liveMembers($rule);
+                $members = $this->free($rule, $all);
                 if ($members === []) {
                     continue;
                 }
                 $chosen = match ($rule->method) {
-                    'round_robin' => self::nextInTurn($members, $rule->last_assigned_user_id),
+                    'round_robin' => self::nextInTurn($members, $this->lastAmong($all, $members, $rule->last_assigned_user_id)),
                     'least_loaded' => $this->leastLoaded($members),
                     default => $members[0],
                 };
@@ -100,13 +104,68 @@ final class LeadAssignment
         return array_values(array_filter($ordered, fn (int $id) => in_array($id, $live, true)));
     }
 
+    /**
+     * ছুটিতে নেই আর সীমায় পৌঁছাননি এমন সদস্য, পালার ক্রমে
+     *
+     * @param  list<int>  $members
+     * @return list<int>
+     */
+    private function free(AssignmentRule $rule, array $members): array
+    {
+        if ($members === []) {
+            return [];
+        }
+        $away = array_flip(app(PeopleOnLeave::class)->onLeave($members, now()->toDateString()));
+        $limits = AssignmentMember::query()->where('rule_id', $rule->getKey())->whereNotNull('max_open')
+            ->pluck('max_open', 'user_id')->map(fn ($n) => (int) $n)->all();
+        $open = $limits === [] ? [] : $this->openCounts(array_map('intval', array_keys($limits)));
+
+        return array_values(array_filter($members, fn (int $id): bool => ! isset($away[$id])
+            && (! isset($limits[$id]) || ($open[$id] ?? 0) < $limits[$id])));
+    }
+
+    /**
+     * পালা ঠিক রাখা: শেষবার যিনি পেয়েছিলেন তিনি এখন বাদ পড়লে, পুরো পালায় তাঁর আগের দিকের সবচেয়ে কাছের যিনি আছেন তাঁকেই "শেষ" ধরা —
+     * তাতে পরের জনই পান, পালা লাফায় না।
+     *
+     * @param  list<int>  $all
+     * @param  list<int>  $free
+     */
+    private function lastAmong(array $all, array $free, ?int $last): ?int
+    {
+        if ($last === null || in_array($last, $free, true)) {
+            return $last;
+        }
+        $at = array_search($last, $all, true);
+        if ($at === false) {
+            return null;
+        }
+        for ($i = 1; $i < count($all); $i++) {
+            $before = $all[($at - $i + count($all)) % count($all)];
+            if (in_array($before, $free, true)) {
+                return $before;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<int>  $members
+     * @return array<int, int>
+     */
+    private function openCounts(array $members): array
+    {
+        return Lead::query()->whereIn('owner_user_id', $members)
+            ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
+            ->groupBy('owner_user_id')->reorder()
+            ->pluck(DB::raw('COUNT(*)'), 'owner_user_id')->map(fn ($n) => (int) $n)->all();
+    }
+
     /** @param list<int> $members */
     private function leastLoaded(array $members): int
     {
-        $open = Lead::query()->whereIn('owner_user_id', $members)
-            ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
-            ->groupBy('owner_user_id')->reorder()
-            ->pluck(DB::raw('COUNT(*)'), 'owner_user_id')->all();
+        $open = $this->openCounts($members);
         $best = $members[0];
         foreach ($members as $m) {
             if (($open[$m] ?? 0) < ($open[$best] ?? 0)) {

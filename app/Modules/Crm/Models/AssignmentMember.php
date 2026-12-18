@@ -18,10 +18,11 @@ class AssignmentMember extends Model
 
     protected $table = 'crm_lead_assignment_members';
 
-    protected $fillable = ['company_id', 'rule_id', 'user_id', 'sort_order'];
+    /* ⓘ max_open — পঞ্চম ফাঁক ৩৭: একসাথে কয়টা খোলা লিড; খালি = সীমা নেই */
+    protected $fillable = ['company_id', 'rule_id', 'user_id', 'sort_order', 'max_open'];
 
     protected function casts(): array
     {
-        return ['sort_order' => 'integer'];
+        return ['sort_order' => 'integer', 'max_open' => 'integer'];
     }
 }

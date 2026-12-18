@@ -119,6 +119,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ বিক্রয় বন্ধ থাকলে গ্রাহকের তালিকায় টপ/বটম বিক্রি আর "ভালো কাস্টমার" কাউকে পায় না ([[CustomerSalesFilters]])
         $this->app->bind(CustomerSalesFilters::class, NoCustomerSalesFilters::class);
+        // ⓘ HR বন্ধ থাকলে কেউ ছুটিতে নেই — লিড বণ্টন আগের মতো চলে ([[PeopleOnLeave]], CRM পঞ্চম ফাঁক ৩৭)
+        $this->app->bind(\App\Core\Contracts\PeopleOnLeave::class, \App\Core\Services\NoPeopleOnLeave::class);
         // ⓘ বিক্রয় বন্ধ থাকলে CRM বিল, আদায়, ফেরত বা ক্রেতা পায় না ([[CustomerSalesPapers]], CRM রিভিউ ৫)
         $this->app->bind(\App\Core\Contracts\CustomerSalesPapers::class, \App\Core\Services\NoCustomerSalesPapers::class);
         // ⓘ বিক্রয় বন্ধ থাকলে কোটেশন নেই — উত্তর বা আদেশ চাইলে না ([[CustomerQuotations]])
