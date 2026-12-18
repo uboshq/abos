@@ -62,4 +62,5 @@ return [
     'utilisation' => 'Technician utilisation',
     'bulletins' => 'Service bulletins',
     'equipment' => 'Customer equipment',
+    'aging' => 'Open job aging',
 ];

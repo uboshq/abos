@@ -262,6 +262,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/reports/more', \App\Modules\Service\Http\Controllers\ServiceInsightsController::class)->name('report.insights'); // ⭐ ফাঁক ১৭৩–১৮৫
     Route::get('/reports/kpi', \App\Modules\Service\Http\Controllers\KpiController::class)->name('report.kpi'); // ⭐ ফাঁক ২১৬
     Route::get('/reports/kpi.csv', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'csv'])->name('report.kpi_csv'); // ⭐ ফাঁক ২২৭
+    Route::get('/reports/aging', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'aging'])->name('report.aging'); // ⭐ ফাঁক ২৪৬
     Route::get('/reports/retention', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'retention'])->name('report.retention'); // ⭐ ফাঁক ২২৯
     Route::get('/reports/utilisation', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'utilisation'])->name('report.utilisation'); // ⭐ ফাঁক ২৩০
     Route::get('/reports/technician-trend', \App\Modules\Service\Http\Controllers\TechTrendController::class)->name('report.tech_trend'); // ⭐ ফাঁক ১৬৬

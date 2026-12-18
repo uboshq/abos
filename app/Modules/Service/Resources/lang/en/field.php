@@ -1355,4 +1355,9 @@ return [
     'equipment_jobs' => ':n jobs · last job :last',
     'equipment_open_job' => 'Open a job for this equipment',
     'kpi_travel_allowance' => 'Travel allowance (৳)',
+    // gap 246
+    'aging_hint' => 'Days since intake — :n open jobs',
+    'aging_is' => ['0_2' => '0–2 days', '3_7' => '3–7 days', '8_14' => '8–14 days', '15_30' => '15–30 days', '31_' => '31+ days'],
+    'aging_oldest' => 'Oldest open jobs',
+    'aging_days' => 'Days',
 ];
