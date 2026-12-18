@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Booking;
+
+use App\Core\Engines\Schedule\Contracts\WorkingTimeSource;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ⭐ বিউটির টেবিলে সময়সূচি ইঞ্জিনের দরজা ([[WorkingTimeSource]])।
+ *
+ * ⓘ শাখার সময় `bw_branch_profiles.opens` = {"0":[["10:00","20:00"]], … "6":[…]} (০ = রবিবার), শাখার টাইমজোনে; ছুটির দিনে খালি।
+ * ⓘ শিফটের বিরতি `breaks` = [["13:00","14:00"], …] — জুম্মার বিরতিও এখানে।
+ * ⏳ HR-এর অনুমোদিত ছুটি বাদ দেওয়া — রোস্টারের ভাগে (Service Mgt) এই দরজাতেই যোগ হবে।
+ */
+final class BeautyWorkingTime implements WorkingTimeSource
+{
+    public function branchOpen(int $branchId, CarbonImmutable $day): array
+    {
+        $profile = DB::table('bw_branch_profiles')->where('branch_id', $branchId)->first(['opens', 'timezone']);
+
+        if ($profile === null) {
+            return [];
+        }
+
+        $tz = (string) ($profile->timezone ?: 'Asia/Dhaka');
+        $local = CarbonImmutable::parse($day->toDateString(), $tz);
+
+        if (DB::table('bw_branch_closures')->where('branch_id', $branchId)->whereDate('date', $local->toDateString())->exists()) {
+            return [];
+        }
+
+        $opens = json_decode((string) $profile->opens, true) ?: [];
+
+        return self::windows($opens[(string) $local->dayOfWeek] ?? [], $local);
+    }
+
+    public function professionalWindows(int $professionalId, int $branchId, CarbonImmutable $day): array
+    {
+        $tz = (string) (DB::table('bw_branch_profiles')->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+        $local = CarbonImmutable::parse($day->toDateString(), $tz);
+
+        $out = [];
+        $shifts = DB::table('bw_shifts')->where('professional_id', $professionalId)->where('branch_id', $branchId)
+            ->whereDate('date', $local->toDateString())->get(['start', 'end', 'breaks']);
+
+        foreach ($shifts as $s) {
+            $work = self::windows([[substr((string) $s->start, 0, 5), substr((string) $s->end, 0, 5)]], $local);
+            $breaks = self::windows(json_decode((string) $s->breaks, true) ?: [], $local);
+            array_push($out, ...self::subtract($work, $breaks));
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array{0:string,1:string}>  $ranges
+     * @return list<array{0:CarbonImmutable,1:CarbonImmutable}>
+     */
+    private static function windows(array $ranges, CarbonImmutable $local): array
+    {
+        $out = [];
+        foreach ($ranges as $r) {
+            [$h1, $m1] = array_map('intval', explode(':', (string) $r[0]));
+            [$h2, $m2] = array_map('intval', explode(':', (string) $r[1]));
+            $out[] = [$local->setTime($h1, $m1)->utc(), $local->setTime($h2, $m2)->utc()];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array{0:CarbonImmutable,1:CarbonImmutable}>  $work
+     * @param  list<array{0:CarbonImmutable,1:CarbonImmutable}>  $cut
+     * @return list<array{0:CarbonImmutable,1:CarbonImmutable}>
+     */
+    private static function subtract(array $work, array $cut): array
+    {
+        foreach ($cut as [$c0, $c1]) {
+            $next = [];
+            foreach ($work as [$w0, $w1]) {
+                if ($c1 <= $w0 || $c0 >= $w1) {
+                    $next[] = [$w0, $w1];
+                    continue;
+                }
+                if ($w0 < $c0) {
+                    $next[] = [$w0, $c0];
+                }
+                if ($c1 < $w1) {
+                    $next[] = [$c1, $w1];
+                }
+            }
+            $work = $next;
+        }
+
+        return $work;
+    }
+}
