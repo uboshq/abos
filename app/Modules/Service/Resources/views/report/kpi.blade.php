@@ -99,4 +99,111 @@
             @endforeach
         </dl>
     </section>
+
+    {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
+    <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
+        <div>
+            <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_parts_wait') }}</h2>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                @foreach (['count', 'avg_hours', 'median_hours', 'max_hours', 'waiting_now'] as $k)
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.kpi_wait_is.'.$k) }}</dt>
+                    <dd class="text-end tabular-nums" data-parts-wait="{{ $k }}">{{ $partsWait[$k] === null ? '—' : (str_ends_with($k, '_hours') ? __('service::field.kpi_hours', ['n' => $partsWait[$k]]) : $partsWait[$k]) }}</dd>
+                @endforeach
+            </dl>
+        </div>
+        <table class="w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.brand') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.kpi_wait_is.avg_hours') }}</th></tr></thead>
+            <tbody>
+                @forelse ($partsWait['brands'] as $b)
+                    <tr class="border-t border-(--color-border)"><td>{{ $b['brand'] }}</td><td class="text-end tabular-nums">{{ $b['jobs'] }}</td><td class="text-end tabular-nums">{{ __('service::field.kpi_hours', ['n' => $b['avg_hours']]) }}</td></tr>
+                @empty
+                    <tr><td colspan="3" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
+
+    {{-- ⭐ ফাঁক ২২০ — SLA লঙ্ঘন, ধাপ ধরে --}}
+    <section data-boxed data-kpi-sla class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_sla') }}</h2>
+        @if ($sla->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.kpi_sla_none') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.kpi_sla_stage') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_limit') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_timed') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_breached') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_rate') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_sla_over') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($sla as $r)
+                        <tr class="border-t border-(--color-border)" data-sla-stage="{{ $r['stage'] }}">
+                            <td>{{ __('service::field.state_is.'.$r['stage']) }}</td>
+                            <td class="text-end tabular-nums">{{ __('service::field.kpi_hours', ['n' => $r['limit_hours']]) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['timed'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['breached'] }}</td>
+                            <td class="text-end"><x-ui.badge :tone="$r['breached'] === 0 ? 'success' : 'danger'">{{ $r['rate'] }}%</x-ui.badge></td>
+                            <td class="text-end tabular-nums">{{ $r['over_hours'] === null ? '—' : __('service::field.kpi_hours', ['n' => $r['over_hours']]) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td colspan="2">{{ __('service::field.total') }}</td>
+                    <td class="text-end tabular-nums">{{ $sla->sum('timed') }}</td>
+                    <td class="text-end tabular-nums" data-sla-breached-total>{{ $sla->sum('breached') }}</td>
+                    <td></td><td></td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
+
+    {{-- ⭐ ফাঁক ২২১ — জমে থাকা কাজের ধারা (১২ সপ্তাহ) --}}
+    <section data-boxed data-kpi-backlog class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_backlog') }}</h2>
+        @php($peak = max(1, collect($backlog)->max('open')))
+        <table class="w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)">
+                <th class="text-start">{{ __('service::field.kpi_backlog_week') }}</th>
+                <th class="text-end">{{ __('service::field.kpi_backlog_open') }}</th>
+                <th class="text-end">{{ __('service::field.kpi_backlog_old') }}</th>
+                <th class="w-1/2"></th>
+            </tr></thead>
+            <tbody>
+                @foreach ($backlog as $w)
+                    <tr class="border-t border-(--color-border)" data-backlog-week="{{ $w['week'] }}">
+                        <td>{{ \Illuminate\Support\Carbon::parse($w['week'])->format('d/m') }}</td>
+                        <td class="text-end tabular-nums">{{ $w['open'] }}</td>
+                        <td class="text-end tabular-nums">{{ $w['old'] }}</td>
+                        <td><span class="block h-2 rounded-full bg-(--color-badge-info-bg)" style="width: {{ round($w['open'] * 100 / $peak) }}%"></span></td>
+                    </tr>
+                @endforeach
+            </tbody>
+            <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                <td>{{ __('service::field.kpi_backlog_now') }}</td>
+                <td class="text-end tabular-nums">{{ collect($backlog)->last()['open'] ?? 0 }}</td>
+                <td class="text-end tabular-nums">{{ collect($backlog)->last()['old'] ?? 0 }}</td>
+                <td></td>
+            </tr></tfoot>
+        </table>
+    </section>
+
+    {{-- ⭐ ফাঁক ২২২ — গড় বিল আর যন্ত্রাংশ-মজুরির ভাগ --}}
+    <section data-boxed data-kpi-ticket class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_ticket') }}</h2>
+        <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            @foreach (['jobs', 'avg', 'median', 'max', 'parts', 'labour', 'diagnosis'] as $k)
+                <div data-ticket="{{ $k }}">
+                    <dt class="text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_ticket_is.'.$k) }}</dt>
+                    <dd class="text-lg font-semibold tabular-nums">{{ $ticket[$k] === null ? '—' : ($k === 'jobs' ? $ticket[$k] : \App\Core\Support\Money::format($ticket[$k])) }}</dd>
+                </div>
+            @endforeach
+            <div data-ticket="mix">
+                <dt class="text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_ticket_is.mix') }}</dt>
+                <dd class="text-lg font-semibold tabular-nums">{{ $ticket['parts_pct'] === null ? '—' : $ticket['parts_pct'].'% / '.$ticket['labour_pct'].'%' }}</dd>
+            </div>
+        </dl>
+    </section>
 </x-layouts.app>

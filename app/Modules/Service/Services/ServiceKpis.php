@@ -129,4 +129,142 @@ final class ServiceKpis
             'decide_hours' => $hours($approved, fn (JobCard $j) => $j->quote_sent_at, fn (JobCard $j) => $j->consent_at),
         ];
     }
+
+    /** ⓘ দেখার শাখার কাজের ধাপ বদল (আসল বদল — একই ধাপের নোট নয়), সময়কালে, ধাপে কত মিনিট ছিল জানা */
+    private function stageExits(Carbon $from, Carbon $to): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Modules\Service\Models\JobEvent::query()
+            ->whereIn('job_card_id', ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->select('id'))
+            ->whereBetween('happened_at', [$from, $to])->whereNotNull('from_state')->whereColumn('from_state', '!=', 'to_state')
+            ->whereNotNull('minutes_in_stage');
+    }
+
+    /**
+     * ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা (ServiceTitan-এর "parts wait time"): "যন্ত্রাংশের অপেক্ষা" ধাপ ছেড়ে যাওয়া কাজ — কয়টা, গড়, মাঝের
+     *   আর সবচেয়ে লম্বা অপেক্ষা (ঘণ্টা), ব্র্যান্ড ধরে গড় (সবচেয়ে লম্বা আগে, ১০টা)। এখনো অপেক্ষায় কয়টা।
+     *
+     * @return array{count: int, avg_hours: ?float, median_hours: ?float, max_hours: ?float, waiting_now: int, brands: \Illuminate\Support\Collection<int, array{brand: string, jobs: int, avg_hours: float}>}
+     */
+    public function partsWait(Carbon $from, Carbon $to): array
+    {
+        $exits = $this->stageExits($from, $to)->where('from_state', JobCard::AWAITING_PARTS)->with('job:id,brand')->get(['job_card_id', 'minutes_in_stage']);
+        $hours = $exits->map(fn ($e) => round((int) $e->minutes_in_stage / 60, 1))->sort()->values();
+        $n = $hours->count();
+
+        return [
+            'count' => $n,
+            'avg_hours' => $n === 0 ? null : round($hours->avg(), 1),
+            'median_hours' => $n === 0 ? null : ($n % 2 === 1 ? $hours[intdiv($n, 2)] : round(($hours[$n / 2 - 1] + $hours[$n / 2]) / 2, 1)),
+            'max_hours' => $n === 0 ? null : $hours->last(),
+            'waiting_now' => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::AWAITING_PARTS)->count(),
+            'brands' => $exits->groupBy(fn ($e) => mb_strtolower(trim((string) $e->job?->brand)) ?: '—')
+                ->map(fn ($g, string $b) => ['brand' => (string) (trim((string) $g->first()->job?->brand) ?: '—'), 'jobs' => $g->count(), 'avg_hours' => round($g->avg('minutes_in_stage') / 60, 1)])
+                ->sortByDesc('avg_hours')->take(10)->values(),
+        ];
+    }
+
+    /**
+     * ⭐ ফাঁক ২২০ — SLA লঙ্ঘন, ধাপ ধরে (Salesforce FSM-এর "SLA violations"): সময়কালে যে ধাপগুলো শেষ হলো, যেখানে সময়সীমা ঠিক করা
+     *   (`service.sla.<ধাপ>` ঘণ্টা; জরুরি কাজে অর্ধেক — [[ServiceReports::benchKpis()]]-এর একই নিয়ম) — কয়টা, কয়টা সময় পেরিয়েছে, হার,
+     *   আর পেরোনোগুলোর গড় বাড়তি ঘণ্টা। সবচেয়ে বেশি লঙ্ঘনের ধাপ আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, array{stage: string, limit_hours: int, timed: int, breached: int, rate: float, over_hours: ?float}>
+     */
+    public function slaBreaches(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $rows = [];
+        foreach ($this->stageExits($from, $to)->with('job:id,express')->get(['job_card_id', 'from_state', 'minutes_in_stage']) as $e) {
+            $limit = (int) $settings->get('service.sla.'.$e->from_state, 0);
+            if ($limit <= 0) {
+                continue;
+            }
+            $limit = $e->job?->express ? max(1, intdiv($limit, 2)) : $limit;
+            $r = $rows[$e->from_state] ??= ['stage' => (string) $e->from_state, 'limit_hours' => (int) $settings->get('service.sla.'.$e->from_state, 0), 'timed' => 0, 'breached' => 0, 'over' => 0];
+            $r['timed']++;
+            $over = (int) $e->minutes_in_stage - $limit * 60;
+            if ($over > 0) {
+                $r['breached']++;
+                $r['over'] += $over;
+            }
+            $rows[$e->from_state] = $r;
+        }
+
+        return collect($rows)->map(fn (array $r) => ['stage' => $r['stage'], 'limit_hours' => $r['limit_hours'], 'timed' => $r['timed'], 'breached' => $r['breached'],
+            'rate' => round($r['breached'] * 100 / max(1, $r['timed']), 1), 'over_hours' => $r['breached'] === 0 ? null : round($r['over'] / $r['breached'] / 60, 1)])
+            ->sortByDesc('breached')->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ২২১ — জমে থাকা কাজের ধারা (backlog trend): শেষ ১২ সপ্তাহের প্রতিটার শেষে কয়টা কাজ খোলা ছিল, তার কয়টা ৭ দিনের বেশি পুরোনো।
+     *   ⓘ বন্ধ হওয়ার মুহূর্ত = এখনকার অবস্থায় ঢোকার শেষ ঘটনা (হাতে দেওয়া, বাতিল…); খোলা কাজ এখনো খোলা। দেখার শাখার কাজ।
+     *
+     * @return list<array{week: string, open: int, old: int}>
+     */
+    public function backlogTrend(int $weeks = 12): array
+    {
+        $weeks = max(1, min(26, $weeks));
+        $ends = collect(range($weeks - 1, 0))->map(fn (int $i) => Carbon::today()->subWeeks($i)->endOfWeek());
+        $start = $ends->first()->copy()->startOfWeek();
+        $closedAt = \App\Modules\Service\Models\JobEvent::query()->selectRaw('MAX(happened_at)')
+            ->whereColumn('svc_job_events.job_card_id', 'svc_job_cards.id')->whereColumn('svc_job_events.to_state', 'svc_job_cards.status');
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('received_at', '<=', $ends->last())
+            ->select(['svc_job_cards.id', 'svc_job_cards.status', 'svc_job_cards.received_at'])->selectSub($closedAt, 'closed_at')
+            ->get()
+            ->filter(fn (JobCard $j) => in_array($j->status, JobCard::OPEN_STATES, true) || ($j->closed_at !== null && Carbon::parse($j->closed_at)->gte($start)));
+
+        return $ends->map(function (Carbon $end) use ($jobs): array {
+            $open = $jobs->filter(fn (JobCard $j) => $j->received_at !== null && $j->received_at->lte($end)
+                && (in_array($j->status, JobCard::OPEN_STATES, true) || $j->closed_at === null || Carbon::parse($j->closed_at)->gt($end)));
+
+            return ['week' => $end->toDateString(), 'open' => $open->count(), 'old' => $open->filter(fn (JobCard $j) => $j->received_at->lt($end->copy()->subDays(7)))->count()];
+        })->values()->all();
+    }
+
+    /**
+     * ⭐ ফাঁক ২২২ — গড় বিল আর যন্ত্রাংশ-মজুরির ভাগ (FSM-এর "average ticket" / "revenue mix"): সময়ে হাতে দেওয়া, নিশ্চিত বিলের
+     *   কাজ — বিল কর বাদে, ফেরত বাদে; গড়, মাঝের, সবচেয়ে বড়। ভাগ আসে কাজের শেষ লাইন থেকে (সম্মতির পর বাকি বিকল্প মুছে যায়,
+     *   তাই যা থাকে তা-ই করা কাজ): যন্ত্রাংশ, মজুরি, আর পরীক্ষার ফি। বাতিল বিল বাদ। দেখার শাখার কাজ। টাকা bcmath-এ।
+     *
+     * @return array{jobs: int, avg: ?string, median: ?string, max: ?string, parts: string, labour: string, diagnosis: string, parts_pct: ?float, labour_pct: ?float}
+     */
+    public function ticketMix(Carbon $from, Carbon $to): array
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->whereNotNull('sales_invoice_id')->with(['invoice', 'lines'])->get()
+            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, \App\Core\Support\DocumentStatus::POSTED, true) && $j->invoice->cancelled_at === null)
+            ->values();
+        $bills = $jobs->map(fn (JobCard $j) => bcsub(bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4), $j->invoice->returnedAmount(), 4))
+            ->sort(fn (string $a, string $b) => bccomp($a, $b, 4))->values();
+        $n = $bills->count();
+        $sum = (string) $bills->reduce(fn (string $s, string $v) => bcadd($s, $v, 4), '0');
+        $median = $n === 0 ? null : ($n % 2 === 1 ? (string) $bills[intdiv($n, 2)] : bcdiv(bcadd((string) $bills[$n / 2 - 1], (string) $bills[$n / 2], 4), '2', 4));
+        $parts = '0';
+        $labour = '0';
+        $diagnosis = '0';
+        foreach ($jobs as $j) {
+            foreach ($j->lines as $l) {
+                if ($l->kind === \App\Modules\Service\Models\QuoteLine::LABOUR) {
+                    $labour = bcadd($labour, (string) $l->amount, 4);
+                } elseif ($l->kind === \App\Modules\Service\Models\QuoteLine::PART) {
+                    $parts = bcadd($parts, (string) $l->amount, 4);
+                }
+            }
+            $diagnosis = bcadd($diagnosis, (string) ($j->diagnosis_fee ?? '0'), 4);
+        }
+        $work = bcadd($parts, $labour, 4);
+        $pct = fn (string $v): ?float => bccomp($work, '0', 4) === 0 ? null : round((float) bcdiv(bcmul($v, '100', 4), $work, 4), 1);
+
+        return [
+            'jobs' => $n,
+            'avg' => $n === 0 ? null : bcdiv($sum, (string) $n, 2),
+            'median' => $median === null ? null : bcadd($median, '0', 2),
+            'max' => $n === 0 ? null : bcadd((string) $bills->last(), '0', 2),
+            'parts' => bcadd($parts, '0', 2),
+            'labour' => bcadd($labour, '0', 2),
+            'diagnosis' => bcadd($diagnosis, '0', 2),
+            'parts_pct' => $pct($parts),
+            'labour_pct' => $pct($labour),
+        ];
+    }
 }

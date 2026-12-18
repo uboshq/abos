@@ -9,6 +9,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Services\ServiceKpis;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +94,64 @@ final class TheServiceKpisTest extends TestCase
         if ($base['sent'] === 0) {
             $this->assertSame(50.0, $f['rate']);
             $this->assertSame(1.0, $f['decide_hours']);
+        }
+    }
+
+    private function exit(JobCard $job, string $from, int $minutes): void
+    {
+        JobEvent::query()->create(['job_card_id' => $job->id, 'from_state' => $from, 'to_state' => JobCard::READY,
+            'minutes_in_stage' => $minutes, 'happened_at' => now()]);
+    }
+
+    /** ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা ছেড়ে যাওয়া কাজ গোনা হয়, ঘণ্টায় */
+    public function test_parts_wait_counts_jobs_that_left_awaiting_parts(): void
+    {
+        $kpis = app(ServiceKpis::class);
+        $base = $kpis->partsWait(now()->subDay(), now()->addMinute());
+        $this->exit($this->job(['brand' => 'WaitBrand']), JobCard::AWAITING_PARTS, 180);
+        $w = $kpis->partsWait(now()->subDay(), now()->addMinute());
+        $this->assertSame($base['count'] + 1, $w['count']);
+        $this->assertGreaterThanOrEqual(3.0, $w['max_hours']);
+        $this->get(route('service.report.kpi'))->assertOk()->assertSee('data-kpi-parts-wait', false)
+            ->assertSee('data-kpi-sla', false)->assertSee('data-kpi-backlog', false)->assertSee('data-kpi-ticket', false);
+    }
+
+    /** ⭐ ফাঁক ২২০ — সময়সীমা পেরোলে লঙ্ঘন; জরুরি কাজে সীমা অর্ধেক */
+    public function test_sla_breaches_follow_the_stage_limit_and_express_halves_it(): void
+    {
+        app(SettingsService::class)->set('service.sla.'.JobCard::DIAGNOSING, 2);
+        $kpis = app(ServiceKpis::class);
+        $this->exit($this->job(), JobCard::DIAGNOSING, 60);
+        $this->exit($this->job(), JobCard::DIAGNOSING, 180);
+        $this->exit($this->job(['express' => true]), JobCard::DIAGNOSING, 90);
+        $row = $kpis->slaBreaches(now()->subDay(), now()->addMinute())->firstWhere('stage', JobCard::DIAGNOSING);
+        $this->assertNotNull($row);
+        $this->assertSame(3, $row['timed']);
+        $this->assertSame(2, $row['breached'], '⛔ জরুরি কাজের অর্ধেক সীমা (১ ঘণ্টা) ধরা হয়নি।');
+        $this->assertSame(0.8, $row['over_hours']);
+    }
+
+    /** ⭐ ফাঁক ২২১ — ১০ দিন আগের খোলা কাজ শেষ সপ্তাহে খোলা আর পুরোনো */
+    public function test_the_backlog_trend_counts_an_old_open_job(): void
+    {
+        $kpis = app(ServiceKpis::class);
+        $base = $kpis->backlogTrend();
+        $this->job(['received_at' => now()->subDays(10)]);
+        $after = $kpis->backlogTrend();
+        $this->assertCount(12, $after);
+        $this->assertSame(end($base)['open'] + 1, end($after)['open']);
+        $this->assertSame(end($base)['old'] + 1, end($after)['old']);
+    }
+
+    /** ⭐ ফাঁক ২২২ — বিল না থাকলে গড় নেই, ভাগ ফাঁকা নয় এমন আকার */
+    public function test_the_ticket_mix_has_its_shape(): void
+    {
+        $t = app(ServiceKpis::class)->ticketMix(now()->subDays(30), now());
+        foreach (['jobs', 'avg', 'median', 'max', 'parts', 'labour', 'diagnosis', 'parts_pct', 'labour_pct'] as $k) {
+            $this->assertArrayHasKey($k, $t);
+        }
+        if ($t['jobs'] === 0) {
+            $this->assertNull($t['avg']);
         }
     }
 }
