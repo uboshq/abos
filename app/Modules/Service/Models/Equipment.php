@@ -106,4 +106,23 @@ class Equipment extends Model
     {
         return $this->is_active && $this->next_service_on !== null && $this->next_service_on->lte(Carbon::today()->addDays($withinDays));
     }
+
+    /**
+     * ⭐ ফাঁক ২৯১ — নির্ভরযোগ্যতা (রক্ষণাবেক্ষণের মান "MTBF / MTTR"): দুই বিকলের মাঝে গড় দিন (প্রথম থেকে শেষ কাজ জমা ÷ ফাঁকের সংখ্যা,
+     *   কমপক্ষে দুটো কাজ লাগে) আর সারাতে গড় ঘণ্টা (হাতে দেওয়া কাজের জমা থেকে ফেরত)। পূর্ণসংখ্যায়, না হলে null।
+     *
+     * @return array{jobs: int, mtbf_days: ?int, mttr_hours: ?int}
+     */
+    public function reliability(): array
+    {
+        $jobs = $this->jobs()->whereNotNull('received_at')->orderBy('received_at')->get(['id', 'received_at', 'delivered_at']);
+        $n = $jobs->count();
+        $done = $jobs->filter(fn ($j) => $j->delivered_at !== null && $j->delivered_at->gte($j->received_at));
+
+        return [
+            'jobs' => $n,
+            'mtbf_days' => $n < 2 ? null : intdiv((int) $jobs->first()->received_at->diffInDays($jobs->last()->received_at), $n - 1),
+            'mttr_hours' => $done->isEmpty() ? null : intdiv((int) $done->sum(fn ($j) => (int) $j->received_at->diffInHours($j->delivered_at)), $done->count()),
+        ];
+    }
 }

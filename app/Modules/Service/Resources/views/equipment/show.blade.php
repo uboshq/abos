@@ -15,6 +15,9 @@
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_csv.last_service_on') }}</dt><dd>{{ $equipment->last_service_on?->format('d/m/Y') ?? '—' }}</dd>
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_csv.next_service_on') }}</dt><dd>{{ $equipment->next_service_on?->format('d/m/Y') ?? '—' }}</dd>
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_warranty_until') }}</dt><dd>{{ $equipment->warranty_until?->format('d/m/Y') ?? '—' }}</dd>
+            {{-- ⭐ ফাঁক ২৯১ — নির্ভরযোগ্যতা --}}
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_mtbf') }}</dt><dd data-equipment-mtbf>{{ $reliability['mtbf_days'] === null ? '—' : __('service::field.days_n', ['n' => $reliability['mtbf_days']]) }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_mttr') }}</dt><dd data-equipment-mttr>{{ $reliability['mttr_hours'] === null ? '—' : __('service::field.hours_n', ['n' => $reliability['mttr_hours']]) }}</dd>
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_contract') }}</dt>
             <dd>@if ($equipment->contract)<a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $equipment->contract_id]) }}">{{ $equipment->contract->document_no }}</a>@else — @endif</dd>
         </dl>

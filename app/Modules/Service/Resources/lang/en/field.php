@@ -1477,4 +1477,8 @@ return [
     'ops_csv' => ['day' => 'Day', 'technician' => 'Technician', 'job' => 'Job', 'minutes' => 'Minutes', 'km' => 'Km', 'allowance' => 'Km allowance', 'expense' => 'Road costs', 'expense_note' => 'For what', 'worked' => 'Minutes worked', 'over' => 'Minutes over'],
     'tool_damaged_count' => 'Back damaged :n of :all times',
     'area_active' => 'Active machines',
+    'equipment_mtbf' => 'Mean time between failures',
+    'equipment_mttr' => 'Mean time to repair',
+    'days_n' => ':n days',
+    'hours_n' => ':n hours',
 ];

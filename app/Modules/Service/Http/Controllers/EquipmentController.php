@@ -264,6 +264,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'services' => $equipment->services()->with('doer')->limit(50)->get(), // ⭐ ফাঁক ২৬২
             'moves' => $equipment->moves()->limit(50)->get(), // ⭐ ফাঁক ২৬৫
             'contracts' => $this->contracts(), // ⭐ ফাঁক ২৮৬
+            'reliability' => $equipment->reliability(), // ⭐ ফাঁক ২৯১
             'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
         ]);
     }
