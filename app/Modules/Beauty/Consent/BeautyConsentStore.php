@@ -48,7 +48,7 @@ final class BeautyConsentStore implements ConsentStore
             'questions' => $row['questions'], 'customer_id' => $row['customer_id'] ?? null, 'appointment_id' => $row['booking_id'] ?? null,
             'queue_ticket_id' => $row['ticket_id'] ?? null,
             'signer_name' => filled($row['signer_name'] ?? null) ? mb_substr(trim((string) $row['signer_name']), 0, 80) : null,
-            'phone' => $row['phone'], 'token' => $row['token'], 'created_by' => $row['created_by'] ?? auth()->id(),
+            'phone' => $row['phone'], 'token_hash' => $row['token_hash'], 'expires_at' => $row['expires_at'], 'created_by' => $row['created_by'] ?? auth()->id(),
         ])->id;
     }
 
@@ -75,13 +75,13 @@ final class BeautyConsentStore implements ConsentStore
             ->pluck('form_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
-    public function sendLink(int $consentId): void
+    public function sendLink(int $consentId, string $url): void
     {
         $c = Consent::query()->withoutGlobalScope('user-branch')->with('form')->findOrFail($consentId);
         if ($c->phone === null) {
             return;
         }
-        app(SmsOutboxService::class)->queue($c->phone, __('beauty::foh.consent.sms', ['form' => (string) $c->form?->name, 'link' => self::link($c)]),
+        app(SmsOutboxService::class)->queue($c->phone, __('beauty::foh.consent.sms', ['form' => (string) $c->form?->name, 'link' => $url]),
             'beauty.consent', (int) $c->id);
         $c->forceFill(['sent_at' => Carbon::now()])->save();
     }
@@ -91,11 +91,17 @@ final class BeautyConsentStore implements ConsentStore
         app(AuditEngine::class)->recordAction(Consent::query()->withoutGlobalScope('user-branch')->findOrFail($consentId), 'viewed');
     }
 
-    /** গ্রাহকের পূরণের ঠিকানা — কোম্পানির কোড + অনুমানযোগ্য নয় এমন চাবি */
-    public static function link(Consent $consent): string
+    public function renewToken(int $consentId, string $tokenHash, \DateTimeInterface $expiresAt): void
     {
-        $code = strtolower((string) Company::query()->find($consent->company_id)?->code);
+        Consent::query()->withoutGlobalScope('user-branch')->findOrFail($consentId)->forceFill(['token_hash' => $tokenHash, 'expires_at' => $expiresAt])->save();
+    }
 
-        return route('beauty.consent.fill', ['company' => $code, 'token' => $consent->token]);
+    /** গ্রাহকের পূরণের ঠিকানা — কোম্পানির কোড + অনুমানযোগ্য নয় এমন চাবি (খোলা চাবি কেবল এখানে, লেখায় নয়) */
+    public function fillUrl(int $consentId, string $token): string
+    {
+        $companyId = Consent::query()->withoutGlobalScope('user-branch')->whereKey($consentId)->value('company_id');
+        $code = strtolower((string) Company::query()->find($companyId)?->code);
+
+        return route('beauty.consent.fill', ['company' => $code, 'token' => $token]);
     }
 }

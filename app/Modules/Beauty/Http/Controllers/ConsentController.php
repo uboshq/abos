@@ -11,7 +11,6 @@ use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Consent;
 use App\Modules\Beauty\Models\ConsentForm;
-use App\Modules\Beauty\Consent\BeautyConsentStore;
 use App\Modules\Beauty\Consent\ConsentErrors;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,10 +71,8 @@ final class ConsentController extends Controller
             'branch_id' => (int) $branch, 'signer_name' => $data['signer_name'] ?? null, 'phone' => $data['phone'] ?? null,
             'ticket_id' => $data['queue_ticket_id'] ?? null, 'booking_id' => $data['appointment_id'] ?? null, 'created_by' => $request->user()?->id,
         ]));
-        $consent = Consent::query()->findOrFail($id);
-
-        // ⓘ দোকানের ট্যাবে খুলতে লিংকটা পাতায় দেখায় — গ্রাহকের ফোন না থাকলেও চলে
-        return back()->with('status', __('beauty::foh.consent.opened'))->with('consent_link', BeautyConsentStore::link($consent));
+        // ⓘ দোকানের ট্যাবে খুলতে লিংকটা পাতায় দেখায় — গ্রাহকের ফোন না থাকলেও চলে; খোলা চাবি কেবল এই একবারের flash-এ
+        return back()->with('status', __('beauty::foh.consent.opened'))->with('consent_link', $this->desk->link($id));
     }
 
     public function show(Request $request, Consent $consent): View

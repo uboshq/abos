@@ -98,10 +98,14 @@ final class BackbarEngine
                 $source = 'recipe';
             }
             if (bccomp($qty, '0', self::SCALE) > 0) {
-                $out[] = [(int) $r['product_id'], $qty, $source];
+                // ⓘ একই মাল রেসিপির দুই সারিতে — এক কাটায় যোগফল (আলাদা দুই কাটা হলে দ্বিতীয়টা "একবারই" দেয়ালে আটকে কম কাটত)
+                $pid = (int) $r['product_id'];
+                $out[$pid] = isset($out[$pid])
+                    ? [$pid, bcadd($out[$pid][1], $qty, self::SCALE), $out[$pid][2] === 'formula' ? 'formula' : $source]
+                    : [$pid, $qty, $source];
             }
         }
 
-        return $out;
+        return array_values($out);
     }
 }

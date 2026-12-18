@@ -10,10 +10,9 @@ use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\TokenDoorKey;
 use App\Http\Controllers\Controller;
-use App\Modules\Beauty\Consent\BeautyConsentStore;
+use App\Core\Engines\Consent\ConsentEngine;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\BranchProfile;
-use App\Modules\Beauty\Models\Consent;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Queue\QueueErrors;
 use Carbon\CarbonImmutable;
@@ -90,13 +89,13 @@ final class KioskController extends Controller
             $at = $raw === null ? null : CarbonImmutable::parse((string) $raw, 'UTC')->setTimezone($tz)->format('H:i');
         }
         $number = $made['ticket_id'] === null ? null : QueueTicket::query()->withoutGlobalScope('user-branch')->whereKey($made['ticket_id'])->value('number');
-        $consent = $made['consent_id'] === null ? null : Consent::query()->withoutGlobalScope('user-branch')->find($made['consent_id']);
 
         return [
             'kind' => $made['kind'],
             'at' => $at,
             'token' => $number === null ? null : QueueEngine::token((int) $number),
-            'consent_url' => $consent === null ? null : BeautyConsentStore::link($consent),
+            // ⛔ সম্মতির লিংক পর্দায় লেখা নয়, কেবল QR — অতিথি নিজের ফোনে খোলেন (Tab3-এর review, ১৯ ডিসেম্বর)
+            'consent_url' => $made['consent_id'] === null ? null : app(ConsentEngine::class)->link((int) $made['consent_id']),
         ];
     }
 }

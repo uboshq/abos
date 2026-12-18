@@ -116,7 +116,7 @@ final class BeautyBackbarStore implements BackbarStore
             'product_id' => $productId, 'warehouse_id' => $warehouse?->id, 'qty' => $qty, 'source' => $source];
 
         try {
-            return DB::transaction(function () use ($row, $product, $warehouse, $qty, $line): string {
+            return DB::transaction(function () use ($row, $product, $warehouse, $qty, $line, $ticket): string {
                 $onHand = $product === null || $warehouse === null ? '0' : $this->stock->floorQty($product, $warehouse);
                 if ($product === null || $warehouse === null || bccomp($qty, $onHand, 4) > 0) {
                     // ⚠️ মজুদ কম — বের করা নয়, সতর্কতার সারি; সেবা আর বিল থামে না

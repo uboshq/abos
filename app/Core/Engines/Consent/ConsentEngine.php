@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Consent;
 
 use App\Core\Engines\Consent\Contracts\ConsentStore;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -15,6 +16,9 @@ use Illuminate\Support\Str;
  * "শুরুর আগে ফর্ম বাধ্যতামূলক" যাচাই ([[missingBeforeStart()]] — BookingFlow "in_service"-এর আগে ডাকা হয়),
  * আর গোপন তথ্য কে দেখলেন তার লগ ([[viewSensitive()]])।
  *
+ * ⛔ লিংকের চাবি খোলা লেখায় থাকে না — কেবল sha256 আর মেয়াদ ([[LINK_DAYS]] দিন); খোলা চাবি যায় কেবল SMS-এ বা পর্দার QR-এ।
+ *   পুরনো চাবি হারালে [[link()]] নতুন চাবি দেয় (আগেরটা আর খোলে না)। (Tab3-এর review, ১৯ ডিসেম্বর)
+ *
  * ⓘ ডাটা [[ConsentStore]] দিয়ে; ইঞ্জিন কোনো মডিউলের নাম জানে না; "না" বলে কারণের কোডে ([[ConsentRefused]])।
  */
 final class ConsentEngine
@@ -24,7 +28,38 @@ final class ConsentEngine
     /** ক্যানভাসের PNG data URL-এর সর্বোচ্চ মাপ */
     public const SIGNATURE_MAX = 400000;
 
+    /** সই না হওয়া লিংক কত দিন খোলে */
+    public const LINK_DAYS = 7;
+
+    /** @var array<int, string> এই অনুরোধে খোলা সম্মতির খোলা চাবি — লেখায় নয়, কেবল মেমরিতে */
+    private array $fresh = [];
+
     public function __construct(private readonly ConsentStore $store) {}
+
+    /** খোলা চাবির sha256 — খোঁজা আর রাখা দুটোই এই দিয়ে */
+    public static function hash(string $token): string
+    {
+        return hash('sha256', $token);
+    }
+
+    /**
+     * ⭐ পূরণের ঠিকানা — এই অনুরোধে খোলা হলে সেই চাবি; নইলে নতুন চাবি (আগের লিংক বন্ধ) আর নতুন মেয়াদ। সই হয়ে গেলে null।
+     */
+    public function link(int $consentId): ?string
+    {
+        $c = $this->store->lockedConsent($consentId);
+        if ($c === null || $c['signed_at'] !== null) {
+            return null;
+        }
+        $token = $this->fresh[$consentId] ?? null;
+        if ($token === null) {
+            $token = Str::random(48);
+            $this->store->renewToken($consentId, self::hash($token), CarbonImmutable::now()->addDays(self::LINK_DAYS));
+            $this->fresh[$consentId] = $token;
+        }
+
+        return $this->store->fillUrl($consentId, $token);
+    }
 
     /**
      * ফর্ম রাখা — প্রশ্ন প্রতি লাইনে একটা, শেষে "*" = বাধ্যতামূলক উত্তর। প্রশ্ন বা ছবির প্রশ্ন বদলালে সংস্করণ বাড়ে।
@@ -61,12 +96,14 @@ final class ConsentEngine
         $digits = preg_replace('/\D+/', '', (string) ($for['phone'] ?? '')) ?? '';
         $phone = strlen($digits) >= 10 ? substr($digits, -11) : null;
 
+        $token = Str::random(48);
         $id = $this->store->createConsent([
             ...$for, 'form_id' => $formId, 'version' => (int) $form['version'], 'questions' => $form['questions'],
-            'phone' => $phone, 'token' => Str::random(48),
+            'phone' => $phone, 'token_hash' => self::hash($token), 'expires_at' => CarbonImmutable::now()->addDays(self::LINK_DAYS),
         ]);
+        $this->fresh[$id] = $token;
         if ($phone !== null) {
-            $this->store->sendLink($id);
+            $this->store->sendLink($id, $this->store->fillUrl($id, $token));
         }
 
         return $id;

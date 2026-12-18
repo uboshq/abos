@@ -120,6 +120,35 @@ final class AWalkInsTubesLeaveOnceAndComeBackWithTheBillTest extends TestCase
         ], [['product_id' => $this->colourSale->id, 'sales_invoice_line_id' => $bill->lines->first()->id, 'qty' => '1']]));
     }
 
+    /**
+     * 🔴 Tab3-এর ধরা (১৯ ডিসেম্বর): মজুদ থাকলে কাটার closure-এ $ticket ছিল না → ErrorException → rollback, আর
+     * ServiceDone/TicketDone-এর report() ভুলটা গিলে ফেলত। এখানে ইঞ্জিন সরাসরি ডাকা — ভুল গিলে ফেলার কেউ নেই।
+     * সঙ্গে: রেসিপিতে একই মাল দুই সারিতে → এক কাটায় যোগফল (দ্বিতীয় সারি "একবারই" দেয়ালে আটকে কম কাটত)।
+     */
+    public function test_the_tubes_really_leave_the_stock_and_a_doubled_recipe_row_is_cut_as_one_sum(): void
+    {
+        ServiceRecipe::query()->create(['service_id' => $this->service->id, 'product_id' => $this->p['DYE']->id, 'qty' => '15', 'unit' => 'g', 'role' => null]);
+        $at = Carbon::now()->startOfHour();
+        $a = Appointment::query()->forceCreate(['company_id' => $this->company, 'branch_id' => $this->branch, 'channel' => 'desk',
+            'customer_id' => Customer::query()->orderBy('id')->value('id'), 'state' => BookingFlow::COMPLETED, 'starts_at' => $at, 'ends_at' => $at->copy()->addHour()]);
+        AppointmentLine::query()->forceCreate(['company_id' => $this->company, 'appointment_id' => $a->id, 'service_id' => $this->service->id,
+            'starts_at' => $at, 'ends_at' => $at->copy()->addHour(), 'price' => '3000']);
+
+        $this->assertSame(['used' => 2, 'short' => 0], app(BackbarEngine::class)->consume((int) $a->id), 'DYE এক কাটা (৬০+১৫), DEV এক কাটা');
+        $this->assertSame('425.00', $this->onHand('DYE'), '৫০০ − ৭৫');
+        $this->assertSame('910.00', $this->onHand('DEV'));
+        $dye = BackbarUse::query()->where('appointment_id', $a->id)->where('product_id', $this->p['DYE']->id)->sole();
+        $this->assertSame(BackbarUse::USED, $dye->state);
+        $this->assertSame(0, bccomp((string) $dye->qty, '75', 4));
+        $this->assertNotNull($dye->stock_movement_id);
+        $this->assertSame([[(int) $this->p['DYE']->id, '75.0000', 'recipe'], [(int) $this->p['DEV']->id, '90.0000', 'recipe']],
+            BackbarEngine::quantities([
+                ['product_id' => $this->p['DYE']->id, 'qty' => '60', 'role' => 'colour'],
+                ['product_id' => $this->p['DEV']->id, 'qty' => '90', 'role' => 'developer'],
+                ['product_id' => $this->p['DYE']->id, 'qty' => '15', 'role' => null],
+            ], null));
+    }
+
     public function test_a_walk_in_colour_takes_the_recipe_once_when_the_ticket_is_billed(): void
     {
         $desk = app(QueueEngine::class);

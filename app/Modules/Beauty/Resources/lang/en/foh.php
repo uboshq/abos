@@ -269,7 +269,7 @@ return [
         'your_time' => 'Your time is :at. Please take a seat, we will call you.',
         'ticket_title' => 'Your token',
         'ticket_note' => 'Come to the desk when this number shows on the screen.',
-        'consent_note' => 'A consent form is still needed before your service. Please fill it in here.',
+        'consent_note' => 'A consent form is still needed before your service. Scan this QR with your phone to fill it in.',
         'consent_open' => 'Fill in the form',
         'next_guest' => 'Next guest',
         'open_tablet' => 'Open the check-in tablet',
