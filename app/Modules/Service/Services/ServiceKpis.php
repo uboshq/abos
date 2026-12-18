@@ -446,4 +446,29 @@ final class ServiceKpis
             'rows' => $rows->sort(fn (array $a, array $b) => bccomp(ltrim($b['pct'], '-'), ltrim($a['pct'], '-'), 1))->take(10)->values(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২৪১ — মাঠের যাওয়া-আসা, টেকনিশিয়ান ধরে ([[FieldVisit]]-এর ফাঁক ২৩১-এর লেখা): সময়ে শেষ হওয়া ভিজিট, কয়টায় লেখা আছে,
+     *   মোট মিনিট, মোট কিমি (bcmath), ভিজিটপ্রতি গড় মিনিট। দেখার শাখার ভিজিট; সবচেয়ে বেশি কিমি আগে।
+     *
+     * @return array{visits: int, logged: int, minutes: int, km: string, techs: \Illuminate\Support\Collection<int, array{technician: string, visits: int, minutes: int, km: string, avg_minutes: ?int}>}
+     */
+    public function fieldTravel(Carbon $from, Carbon $to): array
+    {
+        $visits = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
+            ->where('state', \App\Modules\Service\Models\FieldVisit::DONE)->whereBetween('finished_at', [$from, $to])->with('technician')
+            ->get(['id', 'technician_id', 'travel_minutes', 'travel_km']);
+        $logged = $visits->filter(fn ($v) => $v->travel_minutes !== null);
+        $km = fn ($g): string => (string) $g->reduce(fn (string $s, $v) => bcadd($s, (string) ($v->travel_km ?? '0'), 1), '0');
+
+        return [
+            'visits' => $visits->count(),
+            'logged' => $logged->count(),
+            'minutes' => (int) $logged->sum('travel_minutes'),
+            'km' => $km($logged),
+            'techs' => $logged->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
+                'minutes' => (int) $g->sum('travel_minutes'), 'km' => $km($g), 'avg_minutes' => (int) round($g->sum('travel_minutes') / max(1, $g->count()))])
+                ->sort(fn (array $a, array $b) => bccomp($b['km'], $a['km'], 1))->values(),
+        ];
+    }
 }

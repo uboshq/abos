@@ -1344,4 +1344,8 @@ return [
     // gap 240
     'batch' => 'Batch',
     'batch_add' => 'Receive another device for this customer',
+    // gap 241
+    'kpi_travel' => 'Field travel (logged on :logged of :visits visits)',
+    'kpi_travel_avg' => 'Avg minutes per visit',
+    'kpi_travel_total' => 'Total',
 ];
