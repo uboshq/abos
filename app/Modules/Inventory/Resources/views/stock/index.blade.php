@@ -126,6 +126,14 @@
             ]),
         ],
         [
+            'key' => 'serials',
+            'label' => __('inventory::field.serials_short'),
+            'width' => '8rem',
+            'render' => fn ($p) => $p->track_serial
+                ? new \Illuminate\Support\HtmlString('<a href="'.e(route('inventory.serial.index', ['product' => $p->id])).'" class="inline-flex items-center rounded-md border border-(--color-border) bg-(--color-surface-card) px-2 py-0.5 text-xs font-medium text-(--color-brand-700) hover:bg-(--color-surface-app)">'.e($p->serial_kind === 'imei' ? 'IMEI' : __('inventory::field.serials_short')).'</a>')
+                : '',
+        ],
+        [
             'key' => 'unit_id',
             'label' => __('inventory::field.unit'),
             'width' => '6rem',

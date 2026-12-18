@@ -166,6 +166,7 @@ return [
     'suggested_order' => 'Suggested order',
     'qc_required' => 'Needs a quality inspection',
     'reorder_qty' => 'Order this much at a time',
+    'serials_short' => 'Serial/IMEI',
     'serial_no' => 'Serial number',
     'qc_paper' => 'Certificate or photo',
     'qc_paper_hint' => 'Optional - the evidence behind the verdict. Six months on, one line of remarks is not enough.',

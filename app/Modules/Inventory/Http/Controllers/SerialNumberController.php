@@ -73,6 +73,12 @@ class SerialNumberController extends Controller implements HasMiddleware
             $query->numbered($serial);
         }
 
+        // ⭐ এক পণ্যের সব পিস — মজুদ তালিকার "সিরিয়াল/IMEI" বোতাম থেকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
+        $productId = (int) $request->query('product', 0);
+        if ($productId > 0) {
+            $query->where('product_id', $productId);
+        }
+
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('id'),
             'oldest' => fn ($q) => $q->orderBy('id'),
