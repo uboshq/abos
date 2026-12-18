@@ -269,6 +269,8 @@ Route::group(['middleware' => ['throttle:60,1,commerce.storefront.robots'], Refu
 
 Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce.storefront.show'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
+    // Gap 79: browse / search page (read only, paginated)
+    Route::get('/store/{shop}/browse', [StorefrontController::class, 'browse'])->middleware('throttle:120,1,commerce.storefront.browse')->name('storefront.browse');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
     Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.show');
     // ⭐ D5খ (22 Dec 2026) — ক্রেতার অ্যাকাউন্ট: ফোনে কোড, নিজের অর্ডার, ঠিকানা; ⓘ সব পাতা সেশনের নিজের গ্রাহকের ([[BuyerAccountController]])

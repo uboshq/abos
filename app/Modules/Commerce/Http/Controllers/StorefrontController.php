@@ -57,6 +57,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -83,6 +84,9 @@ final class StorefrontController extends Controller
 
     /** ⭐ গ্যাপ ৮ — ক্রেতার বাছা ক্রম (picks = সুপারিশ আগে, আগের মতো) */
     public const SORTS = ['picks', 'price_low', 'price_high', 'name', 'newest'];
+
+    /** Gap 79: products per page on the browse page */
+    public const BROWSE_PER_PAGE = 24;
 
     /** ⭐ গ্যাপ ৪৬ — ক্রেতার ঠিকানা বদলের নিয়ম, চেকআউটের মতোই ([[BuyerAddressFix]]) */
     public const ADDRESS_RULES = [
@@ -226,6 +230,59 @@ final class StorefrontController extends Controller
         }
 
         return $out;
+    }
+
+    /**
+     * Gap 79: the shop's browse page — search (with the shop's synonyms), brand, category, colour/size, price band, in stock,
+     * sort, 24 a page. The shelf is read in batches (one price query, one stock query per warehouse, eager brand/category);
+     * only the page's own rows then get ratings, pictures and page links — one query each, whatever the page size.
+     * Ordering stays on the shop page (one order form); each row links to its product page or its row there.
+     */
+    public function browse(Request $request): View
+    {
+        $shop = $this->shop($request);
+        $buyer = $this->logins->current($request, $shop);
+        $trade = $this->tradeBuyers->isTrade($shop, $buyer);
+        $all = $this->onSale($shop, $trade, $buyer?->id);
+        $find = $this->finding($request);
+        $lines = $this->sorted($this->filtered($all, $find, app(SearchWords::class)->terms($shop, $find['q'])), $find['sort'] ?? 'name');
+
+        $page = max(1, LengthAwarePaginator::resolveCurrentPage());
+        $items = array_slice($lines, ($page - 1) * self::BROWSE_PER_PAGE, self::BROWSE_PER_PAGE);
+        $ids = array_map(fn (array $l) => (int) $l['product']->id, $items);
+
+        return view('commerce::storefront.browse', [
+            'shop' => $shop,
+            'find' => $find,
+            'lines' => (new LengthAwarePaginator($items, count($lines), self::BROWSE_PER_PAGE, $page, ['path' => $request->url()]))->withQueryString(),
+            'shelfCount' => count($all),
+            'brands' => collect($all)->map(fn (array $l) => $this->brandOf($l['product']))->filter()->unique()->sort()->values()->all(),
+            'categories' => collect($all)->map(fn (array $l) => $l['product']->categoryRow)->filter()->unique('id')
+                ->sortBy('name_en')->mapWithKeys(fn ($c) => [(string) $c->code => app()->getLocale() === 'bn' && filled($c->name_bn) ? $c->name_bn : $c->name_en])->all(),
+            'optionNames' => collect($all)->map(fn (array $l) => filled($l['product']->variant_label) ? trim((string) $l['product']->variant_label) : null)
+                ->filter()->unique()->sort()->values()->all(),
+            'ratings' => app(Reviews::class)->summary($shop, $ids),
+            'pages' => app(ProductPages::class)->slugsFor($shop),
+            'pics' => app(ListingPhotos::class)->firstOf($ids),
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function sorted(array $lines, string $sort): array
+    {
+        $by = collect($lines);
+
+        $by = match ($sort) {
+            'price_low' => $by->sort(fn (array $a, array $b) => bccomp(Money::of($a['price']), Money::of($b['price']), 4) ?: (int) $a['product']->id <=> (int) $b['product']->id),
+            'price_high' => $by->sort(fn (array $a, array $b) => bccomp(Money::of($b['price']), Money::of($a['price']), 4) ?: (int) $a['product']->id <=> (int) $b['product']->id),
+            'newest' => $by->sortByDesc(fn (array $l) => (int) $l['product']->id),
+            default => $by->sortBy(fn (array $l) => mb_strtolower((string) $l['product']->name_en)),
+        };
+
+        return $by->values()->all();
     }
 
     /** ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ (এই দোকানে প্রকাশিত পণ্য, নইলে 404) */
@@ -936,7 +993,7 @@ final class StorefrontController extends Controller
     /**
      * ⭐ গ্যাপ ৮ — ঠিকানা থেকে খোঁজার কথা, নরমভাবে (ভুল মান চুপচাপ বাদ — অতিথির পাতা ফেরানো হয় না)
      *
-     * @return array{q: ?string, brand: ?string, category: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
+     * @return array{q: ?string, brand: ?string, category: ?string, option: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
      */
     private function finding(Request $request): array
     {
@@ -949,6 +1006,8 @@ final class StorefrontController extends Controller
             'brand' => $text('brand'),
             // ⭐ গ্যাপ ১৬ — বিভাগ (মাস্টারের পণ্যের বিভাগের কোড)
             'category' => $text('category'),
+            // Gap 79: colour / size (the variant's own label)
+            'option' => $text('option'),
             'min' => $money('min'),
             'max' => $money('max'),
             'in_stock' => $request->boolean('in_stock'),
@@ -958,7 +1017,7 @@ final class StorefrontController extends Controller
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @param  array{q: ?string, brand: ?string, category: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
+     * @param  array{q: ?string, brand: ?string, category: ?string, option: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
      * @param  list<string>  $terms
      * @return list<array<string, mixed>>
      */
@@ -980,6 +1039,10 @@ final class StorefrontController extends Controller
             }
 
             if ($find['category'] !== null && $p->categoryRow?->code !== $find['category']) {
+                return false;
+            }
+
+            if ($find['option'] !== null && mb_strtolower(trim((string) $p->variant_label)) !== mb_strtolower($find['option'])) {
                 return false;
             }
 

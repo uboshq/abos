@@ -95,6 +95,7 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.quote' => 'E2 — লগইন করা প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া কেবল (নইলে ফেরানো): বিক্রয়ের উদ্ধৃতি খসড়া, মাল বা টাকা নড়ে না; throttle:10,1',
         'commerce.storefront.compare' => 'গ্যাপ ৯ — পণ্য তুলনার পাতা; কেবল ক্রেতার নিজের সেশনের তালিকা, কেবল তাকে দেখানো পণ্য, দেখানো দামে; কিছু বদলায় না',
         'commerce.storefront.compare.toggle' => 'গ্যাপ ৯ — তুলনায় যোগ/বাদ, কেবল ক্রেতার নিজের সেশনে (খাতায় কিছু নয়); তাকে না থাকা পণ্যে 404; সর্বোচ্চ ৪টা; throttle:30,1',
+        'commerce.storefront.browse' => 'Gap 79 - the shop browse/search page: published, on-sale products of this shop only, filters from the query string (bad values dropped), 24 a page; read only; throttle:120,1',
         'commerce.storefront.reviews' => 'D6ক — একটা পণ্যের প্রকাশিত রিভিউ কেবল (এই দোকানের প্রকাশিত পণ্য, নইলে 404); নাম প্রথম নাম + আদ্যক্ষর, ফোন নয়; পড়া কেবল',
         'commerce.storefront.ads_consent' => 'D6 কনসেন্ট — এই সেশনে বিজ্ঞাপনের মাপে হ্যাঁ/না রাখা কেবল (না বললে ক্লিকের চিহ্নও মোছে); টাকা, মাল বা গ্রাহক নড়ে না; throttle:20,1',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])

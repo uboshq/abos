@@ -92,6 +92,8 @@
                 {{ __('commerce::checkout.find.in_stock') }}
             </label>
             <x-ui.button type="submit" tone="secondary">{{ __('commerce::checkout.find.go') }}</x-ui.button>
+            {{-- Gap 79 --}}
+            <a href="{{ route('commerce.storefront.browse', $shop->public_id) }}" class="underline" data-browse-link>{{ __('commerce::browse.open') }}</a>
             @if ($find['q'] !== null || $find['brand'] !== null || $find['category'] !== null || $find['min'] !== null || $find['max'] !== null || $find['in_stock'] || $find['sort'] !== null)
                 <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="underline">{{ __('commerce::checkout.find.clear') }}</a>
                 <p role="status" class="w-full text-(--color-ink-muted)">{{ __('commerce::checkout.find.count', ['n' => count($lines), 'of' => $shelfCount]) }}</p>
