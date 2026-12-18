@@ -23,6 +23,8 @@
         <div class="w-44"><x-ui.field name="from" type="date" :label="__('service::field.from')" :value="$from->toDateString()" /></div>
         <div class="w-44"><x-ui.field name="to" type="date" :label="__('service::field.to')" :value="$to->toDateString()" /></div>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+        {{-- ⭐ ফাঁক ২২৭ — একই সময়কালের CSV --}}
+        <x-ui.button tone="secondary" :href="route('service.report.kpi_csv', ['from' => $from->toDateString(), 'to' => $to->toDateString()])" data-kpi-csv>{{ __('service::kpix.csv') }}</x-ui.button>
         @error('from')<p class="w-full text-sm text-(--color-danger)">{{ $message }}</p>@enderror
     </form>
 

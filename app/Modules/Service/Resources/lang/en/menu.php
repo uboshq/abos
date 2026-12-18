@@ -58,4 +58,6 @@ return [
     'loose_ends' => 'Money and parts held up',
     'month_end' => 'Month-end checklist',
     'kpi' => 'Service KPIs',
+    'retention' => 'Returning customers',
+    'utilisation' => 'Technician utilisation',
 ];

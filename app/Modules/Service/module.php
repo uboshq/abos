@@ -95,6 +95,8 @@ $menu = [
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
         ['label' => 'service::menu.insights', 'icon' => 'reports', 'route' => 'service.report.insights', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৭৩–১৮৫
         ['label' => 'service::menu.kpi', 'icon' => 'reports', 'route' => 'service.report.kpi', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২১৬
+        ['label' => 'service::menu.retention', 'icon' => 'reports', 'route' => 'service.report.retention', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২২৯
+        ['label' => 'service::menu.utilisation', 'icon' => 'reports', 'route' => 'service.report.utilisation', 'permission' => 'service.report.view'], // ⭐ ফাঁক ২৩০
         ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
         ['label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
@@ -351,6 +353,8 @@ return [
         ['key' => 'service.kpi.target.comeback_rate', 'label' => 'service::settings.kpi_target_comeback_rate', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২২৫
         ['key' => 'service.kpi.target.avg_ticket', 'label' => 'service::settings.kpi_target_avg_ticket', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২২৫
         ['key' => 'service.kpi.target.csat', 'label' => 'service::settings.kpi_target_csat', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২২৫
+        ['key' => 'service.kpi.weekly_notice', 'label' => 'service::settings.kpi_weekly_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২২৮
+        ['key' => 'service.tech.hours_per_week', 'label' => 'service::settings.tech_hours_per_week', 'type' => 'integer', 'default' => 48, 'group' => 'service'], // ⭐ ফাঁক ২৩০
         ['key' => 'service.field.arrive_grace_minutes', 'label' => 'service::settings.field_arrive_grace', 'type' => 'integer', 'default' => 15, 'group' => 'service'], // ⭐ ফাঁক ২২৪
         ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)

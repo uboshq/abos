@@ -176,6 +176,11 @@ Schedule::command('service:parts-arrived')
 /*
  * ⭐ সার্ভিসের ফাঁক ১৯৩ — কথার দিন পেরোনো কাজের গ্রাহককে দেরির SMS, একবার ([[ServiceLateNotice]])।
  */
+Schedule::command('service:kpi-weekly')
+    ->weeklyOn(1, '08:00')
+    ->onOneServer()
+    ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২২৮ — সোমবার সকালে আগের সপ্তাহের KPI ([[ServiceKpiWeekly]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
+
 Schedule::command('service:hold-resume')
     ->dailyAt('06:10')
     ->onOneServer()

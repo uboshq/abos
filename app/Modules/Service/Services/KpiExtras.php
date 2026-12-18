@@ -53,7 +53,7 @@ final class KpiExtras
 
         return (string) __('service::kpix.weekly_body', [
             'in' => (string) ($now['received'] ?? 0), 'out' => (string) ($now['delivered'] ?? 0),
-            'revenue' => (string) ($now['revenue'] ?? '0'), 'ftf' => $now['first_time_fix'] === null ? '—' : $now['first_time_fix'].'%',
+            'revenue' => \App\Core\Support\Money::format((string) ($now['revenue'] ?? '0')), 'ftf' => $now['first_time_fix'] === null ? '—' : $now['first_time_fix'].'%',
         ]);
     }
 
@@ -69,7 +69,7 @@ final class KpiExtras
         $byKey = [];
         ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')
             ->whereBetween('received_at', [$since, $to])
-            ->orderBy('received_at')->orderBy('id')
+            // ⓘ রিভিউ: lazyById নিজেই id ধরে সাজায় আর "id > শেষটা" দিয়ে পাতা ধরে — আগে অন্য orderBy থাকলে পাতার মাঝে সারি বাদ পড়ত; সময় ধরে সাজানো নিচে (sort)
             ->select(['id', 'customer_phone', 'customer_id', 'received_at'])
             ->lazyById(1000, 'id')
             ->each(function (JobCard $job) use (&$byKey): void {

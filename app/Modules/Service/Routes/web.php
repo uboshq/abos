@@ -258,6 +258,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ ফাঁক ৯৯ — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত
     Route::get('/reports/more', \App\Modules\Service\Http\Controllers\ServiceInsightsController::class)->name('report.insights'); // ⭐ ফাঁক ১৭৩–১৮৫
     Route::get('/reports/kpi', \App\Modules\Service\Http\Controllers\KpiController::class)->name('report.kpi'); // ⭐ ফাঁক ২১৬
+    Route::get('/reports/kpi.csv', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'csv'])->name('report.kpi_csv'); // ⭐ ফাঁক ২২৭
+    Route::get('/reports/retention', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'retention'])->name('report.retention'); // ⭐ ফাঁক ২২৯
+    Route::get('/reports/utilisation', [\App\Modules\Service\Http\Controllers\KpiExtrasController::class, 'utilisation'])->name('report.utilisation'); // ⭐ ফাঁক ২৩০
     Route::get('/reports/technician-trend', \App\Modules\Service\Http\Controllers\TechTrendController::class)->name('report.tech_trend'); // ⭐ ফাঁক ১৬৬
     Route::get('/reports/csat', [\App\Modules\Service\Http\Controllers\CsatController::class, 'index'])->name('report.csat');
     Route::post('/csat/{job}/follow', [\App\Modules\Service\Http\Controllers\CsatController::class, 'follow'])->whereNumber('job')->name('csat.follow');
