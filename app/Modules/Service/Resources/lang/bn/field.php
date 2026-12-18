@@ -1456,4 +1456,7 @@ return [
     'tool_calibration_overdue' => 'ক্যালিব্রেশনের দিন পেরিয়েছে',
     'tool_calibration_soon' => '৩০ দিনের মধ্যে',
     'tool_calibrated' => 'ক্যালিব্রেশন হলো',
+    // ⭐ ফাঁক ২৬৭
+    'tool_late' => ':d দিনের বেশি বাইরে',
+    'tool_late_only' => 'শুধু :d দিনের বেশি বাইরে থাকা',
 ];

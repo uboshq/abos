@@ -35,7 +35,12 @@ final class ToolController extends Controller implements HasMiddleware
     {
         return view('service::tool.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'tools' => Tool::query()->with(['openLoan.technician.user'])->orderByDesc('is_active')->orderBy('code')->paginate(50),
+            'tools' => Tool::query()->with(['openLoan.technician.user'])
+                // ⭐ ফাঁক ২৬৭ — "?late=1": কেবল বেশি দিন বাইরে থাকা
+                ->when($request->boolean('late'), fn ($q) => $q->whereHas('loans', fn ($l) => $l->whereNull('back_at')->where('out_at', '<', now()->subDays($this->loanDays()))))
+                ->orderByDesc('is_active')->orderBy('code')->paginate(50)->withQueryString(),
+            'loanDays' => $this->loanDays(),
+            'late' => $request->boolean('late'),
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
         ]);
     }
@@ -94,5 +99,11 @@ final class ToolController extends Controller implements HasMiddleware
         $tool->forceFill(['calibrated_on' => today(), 'calibration_due' => today()->addMonthsNoOverflow((int) $tool->calibration_months)])->save();
 
         return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_calibrated'));
+    }
+
+    /** ⭐ ফাঁক ২৬৭ — কত দিন বাইরে থাকলে "দেরি" (সেটিং `service.tool.loan_days`) */
+    private function loanDays(): int
+    {
+        return max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.tool.loan_days', 7));
     }
 }

@@ -1438,4 +1438,7 @@ return [
     'tool_calibration_overdue' => 'Calibration overdue',
     'tool_calibration_soon' => 'Within 30 days',
     'tool_calibrated' => 'Calibrated',
+    // gap 267
+    'tool_late' => 'Out over :d days',
+    'tool_late_only' => 'Only out over :d days',
 ];

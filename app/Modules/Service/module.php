@@ -368,6 +368,7 @@ return [
         ['key' => 'service.ready.bulk_remind_days', 'label' => 'service::settings.ready_bulk_remind_days', 'type' => 'integer', 'default' => 3, 'group' => 'service'], // ⭐ ফাঁক ২৩৮
         ['key' => 'service.intake.warranty_proof', 'label' => 'service::settings.intake_warranty_proof', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৪৪
         ['key' => 'service.field.km_rate', 'label' => 'service::settings.field_km_rate', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৪৫
+        ['key' => 'service.tool.loan_days', 'label' => 'service::settings.tool_loan_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'], // ⭐ ফাঁক ২৬৭
         ['key' => 'service.field.on_way_sms', 'label' => 'service::settings.field_on_way_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৫৮
         ['key' => 'service.aging.notice', 'label' => 'service::settings.aging_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৫৭
         ['key' => 'service.aging.notice_days', 'label' => 'service::settings.aging_notice_days', 'type' => 'integer', 'default' => 14, 'group' => 'service'],

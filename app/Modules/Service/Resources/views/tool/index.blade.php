@@ -19,6 +19,12 @@
         <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.tool_add') }}</x-ui.button></div>
     </form>
 
+    {{-- ⭐ ফাঁক ২৬৭ --}}
+    <form method="GET" class="mb-3 flex items-center gap-2 text-sm" data-tool-filter>
+        <label class="flex min-h-(--spacing-touch) items-center gap-2"><input type="checkbox" name="late" value="1" class="size-4" @checked($late)> {{ __('service::field.tool_late_only', ['d' => $loanDays]) }}</label>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+    </form>
+
     <section data-boxed data-tool-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($tools as $t)
@@ -26,6 +32,7 @@
                     <div>
                         <span class="font-mono font-semibold">{{ $t->code }}</span> · {{ $t->name }}
                         @if ($t->openLoan)
+                            @if ($t->openLoan->out_at->lt(now()->subDays($loanDays)))<x-ui.badge tone="danger" data-tool-late>{{ __('service::field.tool_late', ['d' => $loanDays]) }}</x-ui.badge>@endif
                             <x-ui.badge tone="pending">{{ __('service::field.tool_with', ['name' => $t->openLoan->technician?->name() ?? '—', 'days' => (int) $t->openLoan->out_at->diffInDays(now())]) }}</x-ui.badge>
                         @else
                             <x-ui.badge tone="success">{{ __('service::field.tool_free') }}</x-ui.badge>
