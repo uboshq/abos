@@ -209,4 +209,5 @@ return [
     'equipment_up' => 'যন্ত্র আবার চালু।',
     'recommendation_saved' => 'পরামর্শ রাখা হলো।', // ⭐ ফাঁক ৩৫৩
     'recommendation_decided' => 'পরামর্শের ফল রাখা হলো।', // ⭐ ফাঁক ৩৫৫
+    'internal_note_saved' => 'অফিসের টীকা রাখা হলো।', // ⭐ ফাঁক ৩৫৮
 ];

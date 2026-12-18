@@ -214,6 +214,18 @@
             @endcan
         @endif
 
+        {{-- ⭐ ফাঁক ৩৫৮ — অফিসের টীকা: টেকনিশিয়ান দেখেন, ব্যবস্থাপক লেখেন; গ্রাহকের রিপোর্টে নয় --}}
+        @if ($visit->internal_note)
+            <section data-boxed data-internal-note class="{{ $box }} text-sm"><span class="text-(--color-ink-muted)">{{ __('service::field.internal_note') }}:</span> {{ $visit->internal_note }}</section>
+        @endif
+        @can('service.field.manage')
+            <form method="POST" action="{{ route('service.field.internal_note', ['visit' => $visit->id]) }}" data-internal-note-form class="print-hide {{ $box }} flex flex-wrap items-end gap-2 text-sm">
+                @csrf
+                <div class="grow"><x-ui.field name="internal_note" :label="__('service::field.internal_note')" :hint="__('service::field.internal_note_hint')" :value="$visit->internal_note" /></div>
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.internal_note_save') }}</x-ui.button>
+            </form>
+        @endcan
+
         {{-- ⭐ ফাঁক ৩৫৩ — টেকনিশিয়ানের পরামর্শ --}}
         @if (in_array($visit->state, [FieldVisit::ARRIVED, FieldVisit::DONE], true))
             <section data-boxed data-recommendations class="{{ $box }} text-sm">

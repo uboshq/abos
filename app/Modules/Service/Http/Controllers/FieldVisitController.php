@@ -35,6 +35,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
             new Middleware('can:collect,visit', only: ['collect', 'travel']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
             new Middleware('can:cancel,visit', only: ['cancel']),
+            new Middleware('can:service.field.manage', only: ['internalNote']), // ⭐ ফাঁক ৩৫৮
         ];
     }
 
@@ -390,5 +391,14 @@ class FieldVisitController extends Controller implements HasMiddleware
                     report($e);
                 }
             });
+    }
+
+    /** ⭐ ফাঁক ৩৫৮ — অফিসের টীকা লেখা বা মোছা (যেকোনো অবস্থায়; গ্রাহকের রিপোর্টে যায় না) */
+    public function internalNote(Request $request, FieldVisit $visit): RedirectResponse
+    {
+        $data = $request->validate(['internal_note' => ['nullable', 'string', 'max:500']]);
+        $visit->forceFill(['internal_note' => ($data['internal_note'] ?? '') === '' ? null : $data['internal_note']])->save();
+
+        return $this->back($visit, 'internal_note_saved');
     }
 }

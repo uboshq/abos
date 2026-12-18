@@ -1587,4 +1587,7 @@ return [
     'rec_csv_link' => 'Recommendations CSV (30 days)', // ⭐ gap 356
     'rec_csv' => ['on' => 'Recommended on', 'job' => 'Job no', 'customer' => 'Customer', 'phone' => 'Phone', 'equipment' => 'Machine', 'work' => 'Work', 'technician' => 'Technician', 'urgency' => 'How soon', 'amount' => 'Rough price', 'state' => 'Status', 'note' => 'Note'],
     'kpi_t_recs' => 'Recommendations sold / made', // ⭐ gap 357
+    'internal_note' => 'Office note', // ⭐ gap 358
+    'internal_note_hint' => 'For the team only — never on the customer\'s report.',
+    'internal_note_save' => 'Save note',
 ];

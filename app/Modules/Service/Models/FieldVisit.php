@@ -44,7 +44,7 @@ class FieldVisit extends Model
     protected $table = 'svc_field_visits';
 
     protected $fillable = ['company_id', 'branch_id', 'job_card_id', 'technician_id', 'address', 'contact_phone', 'latitude', 'longitude',
-        'scheduled_at', 'duration_minutes', 'state', 'purpose', 'created_by', 'surcharge', 'surcharge_reason', 'penalty', 'penalty_reason', 'travel_minutes', 'travel_km', 'stop_no', 'trip_expense', 'trip_expense_note', 'reschedule_count', 'reschedule_reason', 'fail_code', 'reminded_for', 'safety', 'hazard_note', 'helper_technician_id', 'visit_rating', 'visit_comment'];
+        'scheduled_at', 'duration_minutes', 'state', 'purpose', 'created_by', 'surcharge', 'surcharge_reason', 'penalty', 'penalty_reason', 'travel_minutes', 'travel_km', 'stop_no', 'trip_expense', 'trip_expense_note', 'reschedule_count', 'reschedule_reason', 'fail_code', 'reminded_for', 'safety', 'hazard_note', 'helper_technician_id', 'visit_rating', 'visit_comment', 'internal_note'];
 
     /** ⓘ সইয়ের ছবি বড় — তালিকা/অডিটে লাগে না */
     protected $hidden = ['signature'];
