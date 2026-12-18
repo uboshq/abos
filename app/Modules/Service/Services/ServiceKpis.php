@@ -461,9 +461,11 @@ final class ServiceKpis
         $rate = is_numeric($rate) && bccomp($rate, '0', 4) > 0 ? bcadd($rate, '0', 4) : '0';
         $visits = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
             ->where('state', \App\Modules\Service\Models\FieldVisit::DONE)->whereBetween('finished_at', [$from, $to])->with('technician')
-            ->get(['id', 'technician_id', 'travel_minutes', 'travel_km']);
+            ->get(['id', 'technician_id', 'travel_minutes', 'travel_km', 'trip_expense']);
         $logged = $visits->filter(fn ($v) => $v->travel_minutes !== null);
         $km = fn ($g): string => (string) $g->reduce(fn (string $s, $v) => bcadd($s, (string) ($v->travel_km ?? '0'), 1), '0');
+        // ⭐ ফাঁক ২৭৯ — পথের খরচের যোগফল
+        $cost = fn ($g): string => (string) $g->reduce(fn (string $s, $v) => bcadd($s, (string) ($v->trip_expense ?? '0'), 4), '0');
 
         return [
             'visits' => $visits->count(),
@@ -472,9 +474,10 @@ final class ServiceKpis
             'km' => $km($logged),
             'rate' => $rate,
             'allowance' => bcmul($km($logged), $rate, 2),
+            'expense' => $cost($logged),
             'techs' => $logged->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
                 'minutes' => (int) $g->sum('travel_minutes'), 'km' => $km($g), 'avg_minutes' => (int) round($g->sum('travel_minutes') / max(1, $g->count())),
-                'allowance' => bcmul($km($g), $rate, 2)])
+                'allowance' => bcmul($km($g), $rate, 2), 'expense' => $cost($g)])
                 ->sort(fn (array $a, array $b) => bccomp($b['km'], $a['km'], 1))->values(),
         ];
     }

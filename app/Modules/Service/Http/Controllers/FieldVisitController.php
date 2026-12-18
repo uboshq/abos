@@ -239,8 +239,13 @@ class FieldVisitController extends Controller implements HasMiddleware
         $data = $request->validate([
             'travel_minutes' => ['required', 'integer', 'min:0', 'max:1440'],
             'travel_km' => ['nullable', 'regex:/^\d{1,5}(\.\d)?$/'],
+            // ⭐ ফাঁক ২৭৯ — পথের খরচ (টোল/পার্কিং/ভাড়া), টাকা লেখা হিসেবে; থাকলে কী বাবদ লাগবে
+            'trip_expense' => ['nullable', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'trip_expense_note' => ['nullable', 'required_with:trip_expense', 'string', 'max:150'],
         ]);
-        $visit->forceFill(['travel_minutes' => (int) $data['travel_minutes'], 'travel_km' => ($data['travel_km'] ?? '') === '' ? null : (string) $data['travel_km']])->save();
+        $cost = ($data['trip_expense'] ?? '') === '' || bccomp((string) $data['trip_expense'], '0', 2) === 0 ? null : (string) $data['trip_expense'];
+        $visit->forceFill(['travel_minutes' => (int) $data['travel_minutes'], 'travel_km' => ($data['travel_km'] ?? '') === '' ? null : (string) $data['travel_km'],
+            'trip_expense' => $cost, 'trip_expense_note' => $cost === null ? null : ($data['trip_expense_note'] ?? null)])->save();
 
         return $this->back($visit, 'travel_saved');
     }

@@ -1477,4 +1477,6 @@ return [
     'equipment_history_pdf' => 'ইতিহাসের কাগজ (PDF)', // ⭐ ফাঁক ২৭৫
     'equipment_area' => 'এলাকা / রুট',
     'contract_equipment' => 'চুক্তির আওতার যন্ত্র (:n)',
+    'trip_expense' => 'পথের খরচ',
+    'trip_expense_note' => 'কী বাবদ (টোল, পার্কিং, ভাড়া)',
 ];

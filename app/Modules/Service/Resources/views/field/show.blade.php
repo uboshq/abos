@@ -177,12 +177,15 @@
                 @endif
                 {{-- ⭐ ফাঁক ২৩১ — যাওয়া-আসা --}}
                 <p class="mt-1" data-visit-travel><span class="text-(--color-ink-muted)">{{ __('service::field.travel') }}:</span>
-                    {{ $visit->travel_minutes === null ? '—' : __('service::field.travel_is', ['m' => $visit->travel_minutes, 'km' => $visit->travel_km ?? '—']) }}</p>
+                    {{ $visit->travel_minutes === null ? '—' : __('service::field.travel_is', ['m' => $visit->travel_minutes, 'km' => $visit->travel_km ?? '—']) }}
+                    @if ($visit->trip_expense !== null) <span data-visit-trip-expense>· {{ __('service::field.trip_expense') }} {{ \App\Core\Support\Money::format((string) $visit->trip_expense) }} ({{ $visit->trip_expense_note }})</span> @endif</p>
                 @can('collect', $visit)
                     <form method="POST" action="{{ route('service.field.travel', ['visit' => $visit->id]) }}" data-travel-form class="mt-2 flex flex-wrap items-end gap-2">
                         @csrf
                         <x-ui.field name="travel_minutes" type="number" min="0" max="1440" :label="__('service::field.travel_minutes')" :value="$visit->travel_minutes" required />
                         <x-ui.field name="travel_km" inputmode="decimal" :label="__('service::field.travel_km')" :value="$visit->travel_km" />
+                        <x-ui.field name="trip_expense" inputmode="decimal" :label="__('service::field.trip_expense')" :value="$visit->trip_expense === null ? null : bcadd((string) $visit->trip_expense, '0', 2)" />
+                        <x-ui.field name="trip_expense_note" :label="__('service::field.trip_expense_note')" :value="$visit->trip_expense_note" />
                         <x-ui.button type="submit" tone="secondary">{{ __('service::field.travel_save') }}</x-ui.button>
                     </form>
                 @endcan
