@@ -194,4 +194,30 @@ final class ServiceKpis
             'rate' => round($r['breached'] * 100 / max(1, $r['timed']), 1), 'over_hours' => $r['breached'] === 0 ? null : round($r['over'] / $r['breached'] / 60, 1)])
             ->sortByDesc('breached')->values();
     }
+
+    /**
+     * ⭐ ফাঁক ২২১ — জমে থাকা কাজের ধারা (backlog trend): শেষ ১২ সপ্তাহের প্রতিটার শেষে কয়টা কাজ খোলা ছিল, তার কয়টা ৭ দিনের বেশি পুরোনো।
+     *   ⓘ বন্ধ হওয়ার মুহূর্ত = এখনকার অবস্থায় ঢোকার শেষ ঘটনা (হাতে দেওয়া, বাতিল…); খোলা কাজ এখনো খোলা। দেখার শাখার কাজ।
+     *
+     * @return list<array{week: string, open: int, old: int}>
+     */
+    public function backlogTrend(int $weeks = 12): array
+    {
+        $weeks = max(1, min(26, $weeks));
+        $ends = collect(range($weeks - 1, 0))->map(fn (int $i) => Carbon::today()->subWeeks($i)->endOfWeek());
+        $start = $ends->first()->copy()->startOfWeek();
+        $closedAt = \App\Modules\Service\Models\JobEvent::query()->selectRaw('MAX(happened_at)')
+            ->whereColumn('svc_job_events.job_card_id', 'svc_job_cards.id')->whereColumn('svc_job_events.to_state', 'svc_job_cards.status');
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('received_at', '<=', $ends->last())
+            ->select(['svc_job_cards.id', 'svc_job_cards.status', 'svc_job_cards.received_at'])->selectSub($closedAt, 'closed_at')
+            ->get()
+            ->filter(fn (JobCard $j) => in_array($j->status, JobCard::OPEN_STATES, true) || ($j->closed_at !== null && Carbon::parse($j->closed_at)->gte($start)));
+
+        return $ends->map(function (Carbon $end) use ($jobs): array {
+            $open = $jobs->filter(fn (JobCard $j) => $j->received_at !== null && $j->received_at->lte($end)
+                && (in_array($j->status, JobCard::OPEN_STATES, true) || $j->closed_at === null || Carbon::parse($j->closed_at)->gt($end)));
+
+            return ['week' => $end->toDateString(), 'open' => $open->count(), 'old' => $open->filter(fn (JobCard $j) => $j->received_at->lt($end->copy()->subDays(7)))->count()];
+        })->values()->all();
+    }
 }

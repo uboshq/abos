@@ -159,4 +159,34 @@
             </table>
         @endif
     </section>
+
+    {{-- ⭐ ফাঁক ২২১ — জমে থাকা কাজের ধারা (১২ সপ্তাহ) --}}
+    <section data-boxed data-kpi-backlog class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_backlog') }}</h2>
+        @php($peak = max(1, collect($backlog)->max('open')))
+        <table class="w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)">
+                <th class="text-start">{{ __('service::field.kpi_backlog_week') }}</th>
+                <th class="text-end">{{ __('service::field.kpi_backlog_open') }}</th>
+                <th class="text-end">{{ __('service::field.kpi_backlog_old') }}</th>
+                <th class="w-1/2"></th>
+            </tr></thead>
+            <tbody>
+                @foreach ($backlog as $w)
+                    <tr class="border-t border-(--color-border)" data-backlog-week="{{ $w['week'] }}">
+                        <td>{{ \Illuminate\Support\Carbon::parse($w['week'])->format('d/m') }}</td>
+                        <td class="text-end tabular-nums">{{ $w['open'] }}</td>
+                        <td class="text-end tabular-nums">{{ $w['old'] }}</td>
+                        <td><span class="block h-2 rounded-full bg-(--color-badge-info-bg)" style="width: {{ round($w['open'] * 100 / $peak) }}%"></span></td>
+                    </tr>
+                @endforeach
+            </tbody>
+            <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                <td>{{ __('service::field.kpi_backlog_now') }}</td>
+                <td class="text-end tabular-nums">{{ collect($backlog)->last()['open'] ?? 0 }}</td>
+                <td class="text-end tabular-nums">{{ collect($backlog)->last()['old'] ?? 0 }}</td>
+                <td></td>
+            </tr></tfoot>
+        </table>
+    </section>
 </x-layouts.app>

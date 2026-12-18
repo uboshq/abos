@@ -1290,4 +1290,10 @@ return [
     'kpi_sla_breached' => 'সময় পেরিয়েছে',
     'kpi_sla_rate' => 'লঙ্ঘনের হার',
     'kpi_sla_over' => 'গড় বাড়তি',
+    // ⭐ ফাঁক ২২১
+    'kpi_backlog' => 'জমে থাকা কাজ — শেষ ১২ সপ্তাহ',
+    'kpi_backlog_week' => 'সপ্তাহের শেষ',
+    'kpi_backlog_open' => 'খোলা কাজ',
+    'kpi_backlog_old' => '৭ দিনের বেশি পুরোনো',
+    'kpi_backlog_now' => 'এই সপ্তাহ',
 ];

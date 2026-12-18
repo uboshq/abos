@@ -1277,4 +1277,9 @@ return [
     'kpi_sla_breached' => 'Over time',
     'kpi_sla_rate' => 'Breach rate',
     'kpi_sla_over' => 'Average overrun',
+    'kpi_backlog' => 'Backlog — last 12 weeks',
+    'kpi_backlog_week' => 'Week ending',
+    'kpi_backlog_open' => 'Open jobs',
+    'kpi_backlog_old' => 'Older than 7 days',
+    'kpi_backlog_now' => 'This week',
 ];
