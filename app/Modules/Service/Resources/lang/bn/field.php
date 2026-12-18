@@ -1090,4 +1090,18 @@ return [
     'insight_profit' => 'লাভ',
     'insight_margin' => 'লাভের হার',
     'insight_heat' => 'কখন কাজ জমা পড়ে',
+    // ⭐ ফাঁক ১৮০–১৮২
+    'insight_contracts' => 'চুক্তির লাভ',
+    'insight_contract_price' => 'চুক্তির দাম',
+    'insight_time_pct' => 'সময় গেছে',
+    'insight_liability' => 'প্যাকেজের অব্যবহৃত দায় (আজ)',
+    'insight_package' => 'প্যাকেজ',
+    'insight_active_sales' => 'চালু বিক্রি',
+    'insight_sold' => 'বিক্রির টাকা',
+    'insight_used' => 'ব্যবহারে গেছে',
+    'insight_owed' => 'বাকি দায়',
+    'insight_warranty' => 'ব্র্যান্ড ধরে ওয়ারেন্টির খরচ',
+    'insight_claimed' => 'দাবি',
+    'insight_received' => 'পাওয়া গেছে',
+    'insight_net_cost' => 'নিজের খরচ',
 ];

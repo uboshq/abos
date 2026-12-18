@@ -7,10 +7,12 @@ namespace App\Modules\Service\Services;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\ViewedBranch;
 use App\Modules\Service\Models\Booking;
+use App\Modules\Service\Models\Contract;
 use App\Modules\Service\Models\Estimate;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobSublet;
 use App\Modules\Service\Models\Loaner;
+use App\Modules\Service\Models\PackageSale;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -198,6 +200,92 @@ final class ServiceInsights
         }
 
         return ['days' => $days, 'bands' => $bands, 'cells' => $cells, 'max' => $max, 'total' => $times->count()];
+    }
+
+    /**
+     * ⭐ ফাঁক ১৮০ — চুক্তির লাভ (Salesforce Field Service-এর "service contract profitability"): সময়কালের সাথে মেলে এমন চালু চুক্তি —
+     *   চুক্তির দাম বনাম তার আওতার সব কাজের খরচ (মজুদ থেকে যাওয়া যন্ত্রাংশ + ঘড়ির সময় × ঘণ্টার মজুরি + বাইরের মেরামত), লাভ,
+     *   আর চুক্তির সময়ের কত অংশ গেছে। লোকসানের চুক্তি আগে।
+     *
+     * @return Collection<int, array{id: int, no: string, customer: string, price: string, jobs: int, cost: string, profit: string, time_pct: float}>
+     */
+    public function contracts(Carbon $from, Carbon $to): Collection
+    {
+        $rate = self::rate();
+        $contracts = ViewedBranch::narrow(Contract::query(), 'svc_contracts.branch_id')->where('status', Contract::ACTIVE)
+            ->whereDate('starts_on', '<=', $to)->whereDate('ends_on', '>=', $from)->with('customer')->get();
+        $jobs = JobCard::query()->whereIn('contract_id', $contracts->pluck('id'))->withSum('sublets', 'cost')
+            ->get(['id', 'contract_id', 'parts_issue_cost', 'work_minutes'])->groupBy('contract_id');
+
+        return $contracts->map(function (Contract $c) use ($jobs, $rate): array {
+            $mine = $jobs->get($c->id, collect());
+            $cost = (string) $mine->reduce(fn (string $s, JobCard $j) => bcadd($s, self::jobCost($j, $rate), 4), '0');
+            $days = max(1, (int) $c->starts_on->diffInDays($c->ends_on));
+            $gone = min($days, max(0, (int) $c->starts_on->diffInDays(Carbon::today(), false)));
+
+            return ['id' => (int) $c->id, 'no' => (string) $c->document_no, 'customer' => (string) ($c->customer?->name ?? '—'),
+                'price' => bcadd((string) $c->price, '0', 4), 'jobs' => $mine->count(), 'cost' => $cost,
+                'profit' => bcsub((string) $c->price, $cost, 4), 'time_pct' => round($gone * 100 / $days, 1)];
+        })->sort(fn ($a, $b) => bccomp($a['profit'], $b['profit'], 4))->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ১৮১ — প্যাকেজের অব্যবহৃত দায় (আগাম নেওয়া টাকা যার কাজ এখনো বাকি — IFRS 15-এর "contract liability"): প্যাকেজ ধরে
+     *   চালু বিক্রি কয়টা, বিক্রির টাকা, ব্যবহারে গেছে কত (ফেরানো ব্যবহার বাদ), আর বাকি দায়। আজকের অবস্থা — সময়কাল লাগে না।
+     *
+     * @return Collection<int, array{package: string, sales: int, sold: string, used: string, owed: string}>
+     */
+    public function packageLiability(): Collection
+    {
+        $sales = ViewedBranch::narrow(PackageSale::query(), 'svc_package_sales.branch_id')->where('status', 'active')
+            ->with(['package', 'uses' => fn ($q) => $q->whereNull('reversed_at')])->get();
+
+        return $sales->groupBy('package_id')->map(function (Collection $g): array {
+            $sold = (string) $g->reduce(fn (string $s, PackageSale $p) => bcadd($s, (string) $p->price, 4), '0');
+            $used = (string) $g->reduce(fn (string $s, PackageSale $p) => $p->uses->reduce(fn (string $t, $u) => bcadd($t, (string) $u->value, 4), $s), '0');
+
+            return ['package' => (string) ($g->first()->package?->name() ?? '—'), 'sales' => $g->count(), 'sold' => $sold, 'used' => $used,
+                'owed' => bccomp($used, $sold, 4) >= 0 ? '0' : bcsub($sold, $used, 4)];
+        })->sort(fn ($a, $b) => bccomp($b['owed'], $a['owed'], 4))->values();
+    }
+
+    /**
+     * ⭐ ফাঁক ১৮২ — ব্র্যান্ড ধরে ওয়ারেন্টির খরচ (ServiceTitan-এর "warranty cost / recall cost"): সময়কালে হাতে দেওয়া ওয়ারেন্টির মতো
+     *   কাজ ([[JobCard::isWarrantyLike()]]) — যন্ত্রাংশ, মজুরি, বাইরের মেরামত, ব্র্যান্ডের কাছে দাবি আর পাওয়া, আর নিজের পকেটের খরচ।
+     *
+     * @return Collection<int, array{brand: string, jobs: int, cost: string, claimed: string, received: string, net: string}>
+     */
+    public function warrantyCost(Carbon $from, Carbon $to): Collection
+    {
+        $rate = self::rate();
+        $jobs = $this->jobs()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->withSum('sublets', 'cost')->get()
+            ->filter(fn (JobCard $j) => $j->isWarrantyLike());
+
+        return $jobs->groupBy(fn (JobCard $j) => trim((string) $j->brand) === '' ? '—' : mb_convert_case(trim((string) $j->brand), MB_CASE_TITLE))
+            ->map(function (Collection $g, string $brand) use ($rate): array {
+                $cost = (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, self::jobCost($j, $rate), 4), '0');
+                $claimed = (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->claim_amount ?? '0'), 4), '0');
+                $received = (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->claim_received ?? '0'), 4), '0');
+
+                return ['brand' => $brand, 'jobs' => $g->count(), 'cost' => $cost, 'claimed' => $claimed, 'received' => $received,
+                    'net' => bcsub($cost, $received, 4)];
+            })->sort(fn ($a, $b) => bccomp($b['net'], $a['net'], 4))->values();
+    }
+
+    /** ⓘ এক কাজের নিজের খরচ: মজুদ থেকে যাওয়া যন্ত্রাংশ + ঘড়ির সময় × ঘণ্টার মজুরি + বাইরের মেরামত ([[ServiceReports::profit()]]-এর একই ভাগ) */
+    private static function jobCost(JobCard $j, string $rate): string
+    {
+        $parts = bcadd((string) ($j->parts_issue_cost ?? '0'), '0', 4);
+        $labour = bcdiv(bcmul((string) (int) $j->work_minutes, $rate, 6), '60', 4);
+
+        return bcadd(bcadd($parts, $labour, 4), bcadd((string) ($j->sublets_sum_cost ?? '0'), '0', 4), 4);
+    }
+
+    private static function rate(): string
+    {
+        $v = app(\App\Core\Services\SettingsService::class)->get('service.labour_cost_per_hour', 0);
+
+        return is_numeric($v) && bccomp((string) $v, '0', 6) > 0 ? bcadd((string) $v, '0', 4) : '0';
     }
 
     /** @param Collection<int, array<string, mixed>> $rows */

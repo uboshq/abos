@@ -1090,4 +1090,18 @@ return [
     'insight_profit' => 'Profit',
     'insight_margin' => 'Margin',
     'insight_heat' => 'When jobs come in',
+    // ⭐ gaps 180–182
+    'insight_contracts' => 'Contract profit',
+    'insight_contract_price' => 'Contract price',
+    'insight_time_pct' => 'Time gone',
+    'insight_liability' => 'Unused package value owed (today)',
+    'insight_package' => 'Package',
+    'insight_active_sales' => 'Active sales',
+    'insight_sold' => 'Sold for',
+    'insight_used' => 'Used',
+    'insight_owed' => 'Still owed',
+    'insight_warranty' => 'Warranty cost by brand',
+    'insight_claimed' => 'Claimed',
+    'insight_received' => 'Received',
+    'insight_net_cost' => 'Own cost',
 ];

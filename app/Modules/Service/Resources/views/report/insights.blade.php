@@ -234,4 +234,121 @@
             </tbody>
         </table>
     </section>
+
+    {{-- ⭐ ফাঁক ১৮০ — চুক্তির লাভ (লোকসান আগে) --}}
+    <section data-boxed data-insight-contracts class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_contracts') }}</h2>
+        @if ($contracts->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.contract_no') }}</th>
+                    <th class="text-start">{{ __('service::field.customer') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_contract_price') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_jobs') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_costs') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_profit') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_time_pct') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($contracts as $r)
+                        <tr class="border-t border-(--color-border)" data-contract-row="{{ $r['no'] }}">
+                            <td>{{ $r['no'] }}</td>
+                            <td>{{ $r['customer'] }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['price']) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['jobs'] }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['cost']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['profit']) }}</td>
+                            <td class="text-end tabular-nums">{{ $r['time_pct'].'%' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.insight_total') }}</td>
+                    <td></td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($contracts, 'price')) }}</td>
+                    <td class="text-end tabular-nums">{{ $contracts->sum('jobs') }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($contracts, 'cost')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($contracts, 'profit')) }}</td>
+                    <td></td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
+
+    {{-- ⭐ ফাঁক ১৮১ — প্যাকেজের অব্যবহৃত দায় (আজ) --}}
+    <section data-boxed data-insight-liability class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_liability') }}</h2>
+        @if ($liability->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.insight_package') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_active_sales') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_sold') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_used') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_owed') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($liability as $r)
+                        <tr class="border-t border-(--color-border)" data-liability-row="{{ $r['package'] }}">
+                            <td>{{ $r['package'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['sales'] }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['sold']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['used']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['owed']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.insight_total') }}</td>
+                    <td class="text-end tabular-nums">{{ $liability->sum('sales') }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($liability, 'sold')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($liability, 'used')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($liability, 'owed')) }}</td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
+
+    {{-- ⭐ ফাঁক ১৮২ — ব্র্যান্ড ধরে ওয়ারেন্টির খরচ --}}
+    <section data-boxed data-insight-warranty class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.insight_warranty') }}</h2>
+        @if ($warranty->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.brand') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_jobs') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_costs') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_claimed') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_received') }}</th>
+                    <th class="text-end">{{ __('service::field.insight_net_cost') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($warranty as $r)
+                        <tr class="border-t border-(--color-border)" data-warranty-row="{{ $r['brand'] }}">
+                            <td>{{ $r['brand'] }}</td>
+                            <td class="text-end tabular-nums">{{ $r['jobs'] }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['cost']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['claimed']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['received']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['net']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.insight_total') }}</td>
+                    <td class="text-end tabular-nums">{{ $warranty->sum('jobs') }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($warranty, 'cost')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($warranty, 'claimed')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($warranty, 'received')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(\App\Modules\Service\Services\ServiceInsights::sum($warranty, 'net')) }}</td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

@@ -187,4 +187,42 @@ final class AJobFollowsItsWorkStepsTest extends TestCase
 
         $this->get(route('service.report.insights'))->assertOk();
     }
+
+    /** ⭐ ফাঁক ১৮০–১৮২ — চুক্তির লাভ, প্যাকেজের বাকি দায়, ব্র্যান্ড ধরে ওয়ারেন্টির নিজের খরচ */
+    public function test_contracts_packages_and_warranty_are_costed(): void
+    {
+        $customer = \App\Modules\Customer\Models\Customer::query()->firstOrFail();
+        $contract = \App\Modules\Service\Models\Contract::query()->create(['branch_id' => CompanyContext::branchId(), 'document_no' => 'SCN-T-'.uniqid(),
+            'kind' => \App\Modules\Service\Models\Contract::AMC, 'customer_id' => $customer->id, 'title' => 'AMC test', 'starts_on' => now()->subDays(30)->toDateString(),
+            'ends_on' => now()->addDays(335)->toDateString(), 'price' => '2000', 'covers' => \App\Modules\Service\Models\Contract::LABOUR,
+            'status' => \App\Modules\Service\Models\Contract::ACTIVE]);
+        $job = $this->job();
+        $job->forceFill(['contract_id' => $contract->id, 'parts_issue_cost' => '300'])->save();
+
+        $row = app(ServiceInsights::class)->contracts(now()->subDays(10), now())->firstWhere('id', $contract->id);
+        $this->assertSame(1, $row['jobs']);
+        $this->assertSame(0, bccomp('300', $row['cost'], 4));
+        $this->assertSame(0, bccomp('1700', $row['profit'], 4));
+
+        $package = \App\Modules\Service\Models\Package::query()->create(['code' => 'PK-T-'.uniqid(), 'name_en' => 'Pack 181', 'name_bn' => 'Pack 181',
+            'uses' => 4, 'price' => '1000', 'valid_days' => 365, 'is_active' => true]);
+        $sale = \App\Modules\Service\Models\PackageSale::query()->create(['branch_id' => CompanyContext::branchId(), 'customer_id' => $customer->id,
+            'package_id' => $package->id, 'uses_total' => 4, 'uses_left' => 3, 'list_price' => '1000', 'discount' => '0', 'price' => '1000', 'status' => 'active']);
+        \App\Modules\Service\Models\PackageUse::query()->create(['package_sale_id' => $sale->id, 'job_card_id' => $job->id, 'value' => '250']);
+        \App\Modules\Service\Models\PackageUse::query()->create(['package_sale_id' => $sale->id, 'job_card_id' => $job->id, 'value' => '250', 'reversed_at' => now()]);
+
+        $owed = app(ServiceInsights::class)->packageLiability()->firstWhere('sales', '>=', 1);
+        $this->assertNotNull($owed);
+        $mine = app(ServiceInsights::class)->packageLiability()->first(fn ($r) => str_contains($r['package'], '181'));
+        $this->assertSame(0, bccomp('750', $mine['owed'], 4), '⛔ ফেরানো ব্যবহার দায় থেকে বাদ গেল বা দায় ভুল।');
+
+        $w = $this->job(JobCard::DELIVERED);
+        $w->forceFill(['intake_kind' => JobCard::OWN_REPAIR, 'brand' => 'warrbrand', 'delivered_at' => now(), 'parts_issue_cost' => '400',
+            'claim_amount' => '400', 'claim_received' => '100'])->save();
+        $brand = app(ServiceInsights::class)->warrantyCost(now()->subDay(), now()->addMinute())->firstWhere('brand', 'Warrbrand');
+        $this->assertSame(1, $brand['jobs']);
+        $this->assertSame(0, bccomp('300', $brand['net'], 4));
+
+        $this->get(route('service.report.insights'))->assertOk()->assertSee('Warrbrand');
+    }
 }
