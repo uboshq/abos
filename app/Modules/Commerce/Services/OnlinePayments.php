@@ -206,12 +206,16 @@ final class OnlinePayments
              */
             $cancelled = $order->status === OnlineOrderStatus::CANCELLED;
             $over = $cancelled ? (string) $fresh->amount : bcsub((string) $fresh->amount, $this->due($order), 4);
+            // ⭐ গ্যাপ ৬৮ — গেটওয়ে কত রাখল (গেটওয়ের কথা, নইলে পদ্ধতির হার)
+            [$fee, $feeFrom] = app(GatewayFees::class)->for($fresh, $verified);
 
             $fresh->update([
                 'status' => PaymentStatus::PAID,
                 'gateway_ref' => $verified->gatewayRef,
                 'failed_reason' => null,
                 'overpaid' => bccomp($over, '0', 4) > 0 ? $over : null,
+                'gateway_fee' => $fee,
+                'gateway_fee_from' => $feeFrom,
                 'raw' => $this->clean($verified->raw),
                 'paid_at' => now(),
             ]);

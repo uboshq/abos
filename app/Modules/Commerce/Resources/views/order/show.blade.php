@@ -216,6 +216,14 @@
                                             <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.book') }}</x-ui.button>
                                         </form>
                                     @endif
+                                    {{-- ⭐ গ্যাপ ৬৮ — গেটওয়ের ফি আর হাতে আসার কথা (settlement মিলানোর জন্য) --}}
+                                    @if ($p->gateway_fee !== null)
+                                        <span class="block text-xs text-(--color-ink-muted)" data-gateway-fee>{{ __('commerce::payment.fee_line', [
+                                            'fee' => \App\Core\Support\Money::format($p->gateway_fee, 2),
+                                            'net' => \App\Core\Support\Money::format(bcsub(\App\Core\Support\Money::of($p->amount), \App\Core\Support\Money::of($p->gateway_fee), 4), 2),
+                                            'from' => __('commerce::payment.fee_from.'.$p->gateway_fee_from),
+                                        ]) }}</span>
+                                    @endif
                                     @if ($p->failed_reason)
                                         <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>
                                     @endif

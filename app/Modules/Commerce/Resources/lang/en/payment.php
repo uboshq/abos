@@ -121,4 +121,7 @@ return [
         'nothing_due' => 'Nothing is left to pay on this order.',
         'no_method' => 'The gateway has no payment method attached.',
     ],
+    // Gap 68 - gateway fee on each online payment
+    'fee_line' => 'Gateway fee :fee, to settle :net (:from)',
+    'fee_from' => ['gateway' => 'as the gateway said', 'rate' => 'from the method fee %'],
 ];
