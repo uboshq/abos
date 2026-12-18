@@ -20,11 +20,24 @@ class Tool extends Model
 
     protected $table = 'svc_tools';
 
-    protected $fillable = ['company_id', 'code', 'name', 'note', 'is_active', 'created_by'];
+    protected $fillable = ['company_id', 'code', 'name', 'note', 'is_active', 'created_by', 'calibration_months', 'calibration_due', 'calibrated_on'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'calibration_due' => 'date', 'calibrated_on' => 'date', 'calibration_months' => 'integer'];
+    }
+
+    /** ⭐ ফাঁক ২৬৬ — overdue / soon (৩০ দিনে) / null */
+    public function calibrationState(): ?string
+    {
+        if ($this->calibration_due === null) {
+            return null;
+        }
+        if ($this->calibration_due->lt(\Illuminate\Support\Carbon::today())) {
+            return 'overdue';
+        }
+
+        return $this->calibration_due->lte(\Illuminate\Support\Carbon::today()->addDays(30)) ? 'soon' : null;
     }
 
     public function loans(): HasMany

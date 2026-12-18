@@ -1450,4 +1450,10 @@ return [
     'move_go' => 'সরানো লিখুন',
     'move_from' => 'আগে',
     'move_to_was' => 'পরে',
+    // ⭐ ফাঁক ২৬৬
+    'tool_calibration_months' => 'কত মাস পরপর ক্যালিব্রেশন',
+    'tool_calibration_due' => 'পরের ক্যালিব্রেশন :date',
+    'tool_calibration_overdue' => 'ক্যালিব্রেশনের দিন পেরিয়েছে',
+    'tool_calibration_soon' => '৩০ দিনের মধ্যে',
+    'tool_calibrated' => 'ক্যালিব্রেশন হলো',
 ];

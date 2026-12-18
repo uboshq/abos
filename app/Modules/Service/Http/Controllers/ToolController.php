@@ -46,8 +46,11 @@ final class ToolController extends Controller implements HasMiddleware
             'code' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-]+$/', Rule::unique('svc_tools', 'code')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'name' => ['required', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:200'],
+            'calibration_months' => ['nullable', 'integer', 'min:1', 'max:60'], // ⭐ ফাঁক ২৬৬
         ]);
-        Tool::query()->create([...$data, 'code' => mb_strtoupper($data['code']), 'is_active' => true, 'created_by' => $request->user()?->id]);
+        $months = isset($data['calibration_months']) ? (int) $data['calibration_months'] : null;
+        Tool::query()->create([...$data, 'code' => mb_strtoupper($data['code']), 'is_active' => true, 'created_by' => $request->user()?->id,
+            'calibration_months' => $months, 'calibration_due' => $months === null ? null : today()->addMonthsNoOverflow($months)]);
 
         return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_saved'));
     }
@@ -82,5 +85,14 @@ final class ToolController extends Controller implements HasMiddleware
         });
 
         return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_back'));
+    }
+
+    /** ⭐ ফাঁক ২৬৬ — ক্যালিব্রেশন হলো: আজ লেখা, পরেরটা মাসের ব্যবধান ধরে */
+    public function calibrated(Tool $tool): RedirectResponse
+    {
+        abort_unless($tool->calibration_months !== null, 422);
+        $tool->forceFill(['calibrated_on' => today(), 'calibration_due' => today()->addMonthsNoOverflow((int) $tool->calibration_months)])->save();
+
+        return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_calibrated'));
     }
 }

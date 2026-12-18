@@ -195,4 +195,5 @@ return [
     'reading_saved' => 'Reading saved.',
     'equipment_retired' => 'Equipment retired.',
     'equipment_moved' => 'Move recorded.',
+    'tool_calibrated' => 'Calibration recorded; next date set.',
 ];

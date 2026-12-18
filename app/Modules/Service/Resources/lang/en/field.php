@@ -1432,4 +1432,10 @@ return [
     'move_go' => 'Record move',
     'move_from' => 'From',
     'move_to_was' => 'To',
+    // gap 266
+    'tool_calibration_months' => 'Calibrate every (months)',
+    'tool_calibration_due' => 'Next calibration :date',
+    'tool_calibration_overdue' => 'Calibration overdue',
+    'tool_calibration_soon' => 'Within 30 days',
+    'tool_calibrated' => 'Calibrated',
 ];

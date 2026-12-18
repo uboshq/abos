@@ -15,6 +15,7 @@
         <x-ui.field name="code" :label="__('service::field.tool_code')" required />
         <x-ui.field name="name" :label="__('service::field.tool_name')" required />
         <x-ui.field name="note" :label="__('service::field.note')" />
+        <x-ui.field name="calibration_months" type="number" min="1" max="60" :label="__('service::field.tool_calibration_months')" />
         <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.tool_add') }}</x-ui.button></div>
     </form>
 
@@ -30,6 +31,16 @@
                             <x-ui.badge tone="success">{{ __('service::field.tool_free') }}</x-ui.badge>
                         @endif
                         @if ($t->note) <div class="text-xs text-(--color-ink-muted)">{{ $t->note }}</div> @endif
+                        {{-- ⭐ ফাঁক ২৬৬ — ক্যালিব্রেশন --}}
+                        @if ($t->calibration_due)
+                            <div class="text-xs" data-tool-calibration="{{ $t->calibrationState() ?? 'ok' }}">{{ __('service::field.tool_calibration_due', ['date' => $t->calibration_due->format('d/m/Y')]) }}
+                                @if ($t->calibrationState() === 'overdue')<x-ui.badge tone="danger">{{ __('service::field.tool_calibration_overdue') }}</x-ui.badge>@elseif ($t->calibrationState() === 'soon')<x-ui.badge tone="pending">{{ __('service::field.tool_calibration_soon') }}</x-ui.badge>@endif
+                            </div>
+                            <form method="POST" action="{{ route('service.tool.calibrated', ['tool' => $t->id]) }}" class="mt-1">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.tool_calibrated') }}</x-ui.button>
+                            </form>
+                        @endif
                     </div>
                     @if ($t->openLoan)
                         <form method="POST" action="{{ route('service.tool.back', ['tool' => $t->id]) }}" class="flex flex-wrap items-end gap-2">

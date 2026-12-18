@@ -332,6 +332,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'store'])->name('store');
         Route::post('/{tool}/lend', [\App\Modules\Service\Http\Controllers\ToolController::class, 'lend'])->whereNumber('tool')->name('lend');
         Route::post('/{tool}/back', [\App\Modules\Service\Http\Controllers\ToolController::class, 'back'])->whereNumber('tool')->name('back');
+        Route::post('/{tool}/calibrated', [\App\Modules\Service\Http\Controllers\ToolController::class, 'calibrated'])->whereNumber('tool')->name('calibrated'); // ⭐ ফাঁক ২৬৬
     });
     Route::prefix('technicians')->name('technician.')->group(function () {
         Route::get('/', [TechnicianController::class, 'index'])->name('index');
