@@ -91,10 +91,17 @@ final class ToolController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ফাঁক ২৬৬ — ক্যালিব্রেশন হলো: আজ লেখা, পরেরটা মাসের ব্যবধান ধরে */
-    public function calibrated(Tool $tool): RedirectResponse
+    public function calibrated(Request $request, Tool $tool): RedirectResponse
     {
         abort_unless($tool->calibration_months !== null, 422);
-        $tool->forceFill(['calibrated_on' => today(), 'calibration_due' => today()->addMonthsNoOverflow((int) $tool->calibration_months)])->save();
+        // ⭐ ফাঁক ৩২৩ — ল্যাব, সনদ নম্বর আর টীকা খাতায়; যন্ত্রে আগের মতো শেষ দিন আর পরেরটা
+        $data = $request->validate(['lab' => ['nullable', 'string', 'max:120'], 'cert_no' => ['nullable', 'string', 'max:60'], 'cal_note' => ['nullable', 'string', 'max:200']]);
+        DB::transaction(function () use ($tool, $data, $request): void {
+            $next = today()->addMonthsNoOverflow((int) $tool->calibration_months);
+            $tool->forceFill(['calibrated_on' => today(), 'calibration_due' => $next])->save();
+            \App\Modules\Service\Models\ToolCalibration::query()->create(['tool_id' => $tool->id, 'calibrated_on' => today(), 'lab' => $data['lab'] ?? null,
+                'cert_no' => $data['cert_no'] ?? null, 'next_due' => $next, 'note' => $data['cal_note'] ?? null, 'user_id' => $request->user()?->id]);
+        });
 
         return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_calibrated'));
     }

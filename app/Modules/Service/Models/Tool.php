@@ -45,6 +45,12 @@ class Tool extends Model
         return $this->hasMany(ToolLoan::class);
     }
 
+    /** ⭐ ফাঁক ৩২৩ — ক্যালিব্রেশনের খাতা, নতুনটা আগে */
+    public function calibrations(): HasMany
+    {
+        return $this->hasMany(ToolCalibration::class)->latest('calibrated_on')->latest('id');
+    }
+
     public function openLoan(): HasOne
     {
         return $this->hasOne(ToolLoan::class)->whereNull('back_at')->latestOfMany();

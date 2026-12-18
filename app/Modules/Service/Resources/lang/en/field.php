@@ -1516,4 +1516,6 @@ return [
     'service_log_csv_link' => 'Service log (CSV, last 30 days)',
     'service_log_csv' => ['done_on' => 'Done on', 'tag' => 'Tag', 'equipment' => 'Equipment', 'customer' => 'Customer', 'area' => 'Area', 'was_due_on' => 'Was due', 'on_time' => 'On time', 'reading' => 'Reading', 'note' => 'Note', 'done_by' => 'Done by'],
     'tool_calibration_only' => 'Only calibration due (overdue or within 30 days)', // ⭐ gap 321
+    'tool_cal_lab' => 'Lab', // ⭐ gap 323
+    'tool_cal_cert' => 'Certificate no.',
 ];

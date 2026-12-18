@@ -46,8 +46,12 @@
                             <div class="text-xs" data-tool-calibration="{{ $t->calibrationState() ?? 'ok' }}">{{ __('service::field.tool_calibration_due', ['date' => $t->calibration_due->format('d/m/Y')]) }}
                                 @if ($t->calibrationState() === 'overdue')<x-ui.badge tone="danger">{{ __('service::field.tool_calibration_overdue') }}</x-ui.badge>@elseif ($t->calibrationState() === 'soon')<x-ui.badge tone="pending">{{ __('service::field.tool_calibration_soon') }}</x-ui.badge>@endif
                             </div>
-                            <form method="POST" action="{{ route('service.tool.calibrated', ['tool' => $t->id]) }}" class="mt-1">
+                            <form method="POST" action="{{ route('service.tool.calibrated', ['tool' => $t->id]) }}" class="mt-1 flex flex-wrap items-end gap-2" data-tool-calibrate>
                                 @csrf
+                                {{-- ⭐ ফাঁক ৩২৩ — ল্যাব আর সনদ নম্বর খাতায় --}}
+                                <x-ui.field name="lab" :id="'cal-lab-'.$t->id" :label="__('service::field.tool_cal_lab')" />
+                                <x-ui.field name="cert_no" :id="'cal-cert-'.$t->id" :label="__('service::field.tool_cal_cert')" />
+                                <x-ui.field name="cal_note" :id="'cal-note-'.$t->id" :label="__('service::field.note')" />
                                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.tool_calibrated') }}</x-ui.button>
                             </form>
                         @endif
