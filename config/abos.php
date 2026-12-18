@@ -414,4 +414,10 @@ return [
         // ⓘ ভয়েস-কল সেবাদাতার চাবি — কেবল .env-এ ([[HttpVoiceCaller]])
         'voice_token' => env('ABOS_VOICE_TOKEN'),
     ],
+
+    /*
+     * ⭐ বিউটির নমুনা তথ্য (`php artisan beauty:demo {company} --demo`) কেবল এই কোডের কোম্পানিতে, বা যার কোড DEMO দিয়ে শুরু।
+     * ⛔ আসল ব্যবসার কোম্পানির কোড এখানে কখনো নয় — নমুনা বুকিং, বিল আর খাতা বসায়।
+     */
+    'beauty_demo_companies' => array_values(array_filter(array_map('trim', explode(',', (string) env('BEAUTY_DEMO_COMPANIES', ''))))),
 ];

@@ -33,4 +33,8 @@ return [
         'weekly' => 'Weekly (up to last week)',
         'monthly' => 'Monthly (up to last month)',
     ],
+    'retention_review' => 'Ask for a review by SMS after each visit',
+    'retention_review_hours' => 'Hours after the bill to ask for the review',
+    'retention_rebook' => 'Remind guests by SMS to book again (only with SMS consent)',
+    'retention_greet' => 'Birthday and anniversary greetings by SMS (only with SMS consent)',
 ];

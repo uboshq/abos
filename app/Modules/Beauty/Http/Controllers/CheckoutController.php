@@ -41,9 +41,15 @@ final class CheckoutController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'ticket' => null,
             'booking' => $appointment,
-            'bookingLines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->get()
+            // ⓘ দলের বুকিং: কেবল বিল-না-হওয়া লাইন, অতিথির নামসহ; অতিথি বাছলে কেবল তাঁর বিল ([[BeautyCheckout::billBooking()]])
+            'bookingLines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->orderBy('starts_at')->orderBy('id')->get()
                 ->map(fn ($l) => ['id' => (int) $l->id, 'service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price,
-                    'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
+                    'guest' => $l->guest_name !== null ? (string) $l->guest_name : null, 'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
+            'records' => \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::forLines(
+                \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                $appointment->customer_id !== null ? (int) $appointment->customer_id : null),
+            'guests' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')
+                ->whereNotNull('guest_name')->orderBy('id')->pluck('guest_name')->unique()->values()->all(),
             'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),
             ...$this->lists(),
         ]);
@@ -56,10 +62,18 @@ final class CheckoutController extends Controller
             return $products;
         }
         $prepaid = $request->validate(['prepaid' => ['array', 'max:12'], 'prepaid.*' => ['nullable', 'string', 'regex:/^(package|wallet):\d+$/']])['prepaid'] ?? [];
+        $guest = $request->validate(['guest' => ['nullable', 'string', 'max:80']])['guest'] ?? null;
         $made = $checkout->billBooking((int) $appointment->id, (int) $data['warehouse_id'], $products, array_values($data['tips'] ?? []),
-            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)));
+            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)), filled($guest) ? (string) $guest : null);
 
-        return redirect()->route('beauty.today')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]));
+        // ⓘ দলের বাকি অতিথিরা এখনো বিলের বাইরে — একই পাতায় ফেরা, পরের জনের বিল
+        if (! ($made['done'] ?? true)) {
+            return redirect()->route('beauty.checkout.booking', $appointment->id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]))
+                ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
+        }
+
+        return redirect()->route('beauty.today')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
+            ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
     }
 
     /**
@@ -109,7 +123,8 @@ final class CheckoutController extends Controller
         $made = $checkout->bill($ticket, (int) $data['warehouse_id'], array_values($data['services'] ?? []), $products,
             array_values($data['tips'] ?? []), isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
 
-        return redirect()->route('beauty.queue.index')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]));
+        return redirect()->route('beauty.queue.index')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
+            ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
     }
 
     /**

@@ -58,7 +58,7 @@
             <h2 class="mb-2 font-semibold">{{ __('service::field.van_count') }}</h2>
             <form method="POST" action="{{ route('service.technician.van.count', ['technician' => $technician->id]) }}">
                 @csrf
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <thead><tr class="text-xs text-(--color-ink-muted)">
                         <th class="text-start">{{ __('service::field.van_part') }}</th>
                         <th class="text-end">{{ __('service::field.van_book') }}</th>

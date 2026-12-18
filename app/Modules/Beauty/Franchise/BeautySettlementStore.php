@@ -7,9 +7,13 @@ namespace App\Modules\Beauty\Franchise;
 use App\Core\Engines\Settlement\Contracts\SettlementStore;
 use App\Core\Engines\Settlement\RoyaltyTerms;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Beauty\Models\Franchise\CrossRedemption;
 use App\Modules\Beauty\Models\Franchise\FranchiseAgreement;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\Franchise\RoyaltyRun;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesReturn;
@@ -91,6 +95,58 @@ final class BeautySettlementStore implements SettlementStore
     public function markRunApproved(int $runId, ?int $by): void
     {
         RoyaltyRun::query()->findOrFail($runId)->forceFill(['state' => 'approved', 'approved_by' => $by, 'approved_at' => now()])->save();
+    }
+
+    /**
+     * ফ্র্যাঞ্চাইজরের খাতায় ডেবিট ১১৮০ (পাওনা, কাটা কর বাদে) + ১১৩৫ (কাটা কর) / ক্রেডিট ৪৩৯০ + ২১৬২ + ২১২০;
+     * ফ্র্যাঞ্চাইজির খাতায় ([[CompanyContext::forCompany()]]) ডেবিট ৫২৩০ + ৫২৩১ + ১১৩৯ / ক্রেডিট ১১৮০ + ২১২১। তারিখ মাসের শেষ দিন।
+     * ⓘ ভেতরের ভুল (অর্থবছর নেই ইত্যাদি) ফ্র্যাঞ্চাইজির নাম জুড়ে ফেরে — কোন খাতায় দেখতে হবে তা লেখা থাকে।
+     */
+    public function postRoyaltyInvoice(int $runId, ?int $by): array
+    {
+        /** @var RoyaltyRun $run */
+        $run = RoyaltyRun::query()->with('agreement')->findOrFail($runId);
+        $agreement = $run->agreement;
+        $date = \Carbon\CarbonImmutable::createFromFormat('!Y-m', (string) $run->period)->endOfMonth()->toDateString();
+        $vouchers = app(VoucherService::class);
+        $narration = __('beauty::franchise.rs.narration', ['no' => (string) $agreement->document_no, 'period' => (string) $run->period]);
+        $line = fn (string $code, string $debit, string $credit): array => ['account_id' => (int) StandardChart::accountFor($code)->id,
+            'debit' => $debit, 'credit' => $credit, 'narration' => $narration];
+        $keep = fn (array $lines): array => array_values(array_filter($lines, fn (array $l): bool => bccomp($l['debit'], '0', 4) !== 0 || bccomp($l['credit'], '0', 4) !== 0));
+        [$royalty, $marketing, $vat, $wht, $due] = [(string) $run->royalty, (string) $run->marketing, (string) $run->vat, (string) $run->wht, (string) $run->total_due];
+
+        $ours = $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => $date, 'narration' => $narration, 'branch_id' => null], $keep([
+            $line(StandardChart::INTER_COMPANY, $due, '0'),
+            $line(StandardChart::ADVANCE_INCOME_TAX, $wht, '0'),
+            $line(StandardChart::FRANCHISE_ROYALTY_INCOME, '0', $royalty),
+            $line(StandardChart::FRANCHISE_MARKETING_FUND, '0', $marketing),
+            $line(StandardChart::VAT_PAYABLE, '0', $vat),
+        ])));
+
+        $franchisee = \App\Models\Company::query()->withoutGlobalScopes()->findOrFail((int) $agreement->franchisee_company_id);
+        try {
+            $theirs = CompanyContext::forCompany((int) $franchisee->id, function () use ($vouchers, $date, $narration, $line, $keep, $royalty, $marketing, $vat, $wht, $due) {
+                app(StandardChart::class)->install();
+
+                return $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => $date, 'narration' => $narration, 'branch_id' => null], $keep([
+                    $line(StandardChart::FRANCHISE_ROYALTY_EXPENSE, $royalty, '0'),
+                    $line(StandardChart::FRANCHISE_MARKETING_LEVY, $marketing, '0'),
+                    $line(StandardChart::INPUT_VAT_RECOVERABLE, $vat, '0'),
+                    $line(StandardChart::INTER_COMPANY, '0', $due),
+                    $line(StandardChart::TAX_DEDUCTED_AT_SOURCE, '0', $wht),
+                ])));
+            });
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['period' => array_map(fn (string $m): string => $franchisee->name().': '.$m, \Illuminate\Support\Arr::flatten($e->errors()))]);
+        }
+
+        return ['ours' => (int) $ours->id, 'theirs' => (int) $theirs->id];
+    }
+
+    public function markRunInvoiced(int $runId, array $refs): void
+    {
+        RoyaltyRun::query()->findOrFail($runId)->forceFill(['state' => 'invoiced', 'franchisor_voucher_id' => $refs['ours'],
+            'franchisee_voucher_id' => $refs['theirs'], 'invoiced_at' => now()])->save();
     }
 
     public function redemptionRate(int $companyId, int $otherCompanyId): ?string

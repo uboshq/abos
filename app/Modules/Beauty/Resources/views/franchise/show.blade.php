@@ -113,11 +113,20 @@
                         <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->wht) }}</td>
                         <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r->total_due) }}@if (isset($r->workings['bida_warning'])) <x-ui.badge tone="danger" data-bida-warning>{{ __('beauty::franchise.bida') }}</x-ui.badge>@endif</td>
                         <td>{{ __('beauty::franchise.run_state.'.$r->state) }}
+                            <a href="{{ route('beauty.franchise.royalty.statement', ['agreement' => $agreement->id, 'run' => $r->id]) }}" target="_blank" class="print-hide text-(--color-link) hover:underline" data-royalty-print>{{ __('beauty::franchise.rs.print') }}</a>
                             @if ($r->state === 'draft')
                                 @can('beauty.franchise.royalty')
                                     <form method="POST" action="{{ route('beauty.franchise.approve', ['agreement' => $agreement->id, 'run' => $r->id]) }}" class="print-hide inline">
                                         @csrf
                                         <button type="submit" class="text-(--color-link) hover:underline">{{ __('beauty::franchise.approve') }}</button>
+                                    </form>
+                                @endcan
+                            @endif
+                            @if ($r->state === 'approved')
+                                @can('beauty.franchise.royalty')
+                                    <form method="POST" action="{{ route('beauty.franchise.invoice', ['agreement' => $agreement->id, 'run' => $r->id]) }}" class="print-hide inline" data-run-invoice>
+                                        @csrf
+                                        <button type="submit" class="text-(--color-link) hover:underline">{{ __('beauty::franchise.rs.invoice') }}</button>
                                     </form>
                                 @endcan
                             @endif
@@ -144,7 +153,7 @@
         <table class="ui-list mt-2 w-full">
             <tbody>
                 @forelse ($inspections as $i)
-                    <tr class="border-t border-(--color-border)"><td>{{ $i->inspected_at->format('d/m/Y') }}</td><td>{{ $i->branch?->name_bn ?: $i->branch?->name_en }}</td><td>{{ $i->checklist?->name }}</td>
+                    <tr class="border-t border-(--color-border)"><td><a class="text-(--color-link) hover:underline" href="{{ route('beauty.franchise.inspection', ['inspection' => $i->id]) }}">{{ $i->inspected_at->format('d/m/Y') }}</a></td><td>{{ $i->branch?->name_bn ?: $i->branch?->name_en }}</td><td>{{ $i->checklist?->name }}</td>
                         <td class="text-end"><x-ui.badge :tone="bccomp((string) $i->score, '80', 2) >= 0 ? 'success' : (bccomp((string) $i->score, '60', 2) >= 0 ? 'pending' : 'danger')">{{ $i->score }}</x-ui.badge></td></tr>
                 @empty
                     <tr><td class="text-(--color-ink-muted)">{{ __('beauty::franchise.empty') }}</td></tr>
@@ -152,5 +161,6 @@
             </tbody>
         </table>
         <x-ui.list-totals :rows="$inspections" />
+        <p class="print-hide mt-2"><a class="text-(--color-link) hover:underline" href="{{ route('beauty.franchise.inspections') }}" data-inspections-link>{{ __('beauty::franchise.insp.title') }}</a></p>
     </section>
 </x-layouts.app>

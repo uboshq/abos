@@ -7,10 +7,16 @@ use App\Modules\Beauty\Http\Controllers\CheckoutController;
 use App\Modules\Beauty\Http\Controllers\ConsentController;
 use App\Modules\Beauty\Http\Controllers\ConsentFillController;
 use App\Modules\Beauty\Http\Controllers\FrontDeskController;
+use App\Modules\Beauty\Http\Controllers\GroupBookingController;
+use App\Modules\Beauty\Http\Controllers\KioskController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
+use App\Modules\Beauty\Http\Controllers\ReceiptController;
+use App\Modules\Beauty\Http\Controllers\VisitRecordController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use App\Modules\Beauty\Http\Controllers\WaitlistController;
+use App\Http\Middleware\TokenDoor;
+use App\Modules\Beauty\TokenDoors\BeautyKioskDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -32,6 +38,7 @@ Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->n
     Route::get('/queue/{ticket}', [CheckoutController::class, 'create'])->whereNumber('ticket')->name('create');
     Route::post('/queue/{ticket}', [CheckoutController::class, 'store'])->whereNumber('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
     Route::get('/booking/{appointment}', [CheckoutController::class, 'createBooking'])->whereNumber('appointment')->name('booking');
+    Route::get('/receipt/{invoice}', [ReceiptController::class, 'show'])->whereNumber('invoice')->name('receipt');
     Route::post('/booking/{appointment}', [CheckoutController::class, 'storeBooking'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-checkout-booking')->name('booking.store');
 });
 
@@ -54,6 +61,7 @@ Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/consent')
 Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my-day')->name('my_day')->group(function () {
     Route::get('/', [MyDayController::class, 'show']);
     Route::post('/{appointment}/start', [MyDayController::class, 'start'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-my-day')->name('.start');
+    Route::post('/{appointment}/finish', [MyDayController::class, 'finish'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-my-day-finish')->name('.finish');
 });
 
 // ⭐ গ্রাহকের ফোনে পূরণ — লগইন ছাড়া, চাবির লিংক
@@ -76,4 +84,28 @@ Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/wai
     Route::post('/', [WaitlistController::class, 'store'])->middleware('throttle:60,1,beauty-waitlist-add')->name('store');
     Route::post('/{entry:public_id}/book', [WaitlistController::class, 'book'])->middleware('throttle:60,1,beauty-waitlist-book')->name('book');
     Route::post('/{entry:public_id}/cancel', [WaitlistController::class, 'cancel'])->name('cancel');
+});
+
+// ⭐ দলের বুকিং — বিয়ে/অনুষ্ঠান (abos-64): কয়েকজন অতিথি এক বুকিংয়ে, একসাথে বা পরপর; বুক কেবল BookingEngine দিয়ে
+Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/group')->name('group.')->group(function () {
+    Route::get('/', [GroupBookingController::class, 'index'])->name('index');
+    Route::post('/', [GroupBookingController::class, 'store'])->middleware('throttle:30,1,beauty-group-book')->name('store');
+});
+
+// ⭐ শাখার ট্যাবলেটে নিজে চেক-ইন (abos-64): ডেস্ক নতুন চাবি দেয়; ট্যাবলেটের পাতা টোকেন-দরজার পেছনে (শাখার চাবি, রাখা কেবল sha256;
+//   কোম্পানি চালু, শাখা চালু, বিউটি চালু, লাইসেন্স — সব না-উত্তর ৪০৪)
+Route::middleware(['auth', 'can:beauty.queue.manage'])->post('/beauty/kiosk/key', [KioskController::class, 'key'])
+    ->middleware('throttle:10,1,beauty-kiosk-key')->name('kiosk.key');
+Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/{token}', [KioskController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:60,1,beauty-public-kiosk-view', TokenDoor::for(BeautyKioskDoor::class)])->name('show');
+    Route::post('/{token}', [KioskController::class, 'checkIn'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:20,1,beauty-public-kiosk', TokenDoor::for(BeautyKioskDoor::class)])->name('check_in');
+});
+
+// ⭐ সেবার পরের নোট আর আগে/পরের ছবি (abos-64, B3): লেখা — রিসেপশন বা লাইনের নিজের কর্মী (নিয়ন্ত্রকে); ছবি private disk থেকে
+Route::middleware(['auth', 'can:beauty.appointment.view'])->prefix('beauty/visit')->name('visit.')->group(function () {
+    Route::post('/{line:public_id}/note', [VisitRecordController::class, 'note'])->middleware('throttle:60,1,beauty-visit-note')->name('note');
+    Route::post('/{line:public_id}/photo', [VisitRecordController::class, 'photo'])->middleware('throttle:30,1,beauty-visit-photo')->name('photo');
+    Route::get('/photo/{attachment}', [VisitRecordController::class, 'show'])->whereNumber('attachment')->name('photo.show');
 });

@@ -3,7 +3,7 @@
 
 @section('page')
     <section data-boxed class="space-y-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <h1 class="text-base font-semibold">{{ __('commerce::account.login_title') }}</h1>
+        <h1 data-page-title class="text-base font-semibold">{{ __('commerce::account.login_title') }}</h1>
 
         @if (session('saved'))
             <p role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)">{{ session('saved') }}</p>

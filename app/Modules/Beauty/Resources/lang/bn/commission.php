@@ -6,7 +6,17 @@ declare(strict_types=1);
 return [
     'payout_narration' => 'ফ্রিল্যান্সারের পাওনা দেওয়া — :name',
     'accrual_narration' => 'ফ্রিল্যান্সারের মাসের পাওনা — :period',
+    'rent_narration' => ':period মাসের চেয়ার-ভাড়া',
+    'rent_receipt_narration' => 'চেয়ার-ভাড়া আদায় — :name',
+    'rent_due' => 'বাকি ভাড়া',
+    'rent_collect' => 'ভাড়া আদায়',
+    'rent_into' => 'যে খাতে',
+    'rent_amount' => 'টাকা',
     'v' => [
+        'not_chair_rental' => 'ভাড়া দেন কেবল চেয়ার-ভাড়াটে।',
+        'bad_amount' => 'শূন্যের বেশি টাকা লিখুন।',
+        'too_much' => 'বাকি ভাড়ার (:due) বেশি।',
+        'money_account_in' => 'টাকা যে নগদ বা ব্যাংক খাতে ঢুকবে সেটা বাছুন।',
         'percent_over' => 'শতাংশ ১০০-এর বেশি হয় না।',
         'bad_period' => 'মাস বাছুন (YYYY-MM)।',
         'bad_shares' => 'এক কাজের ভাগ মিলে ১০০% হতে হবে।',
@@ -56,6 +66,7 @@ return [
     'source' => ['service' => 'সেবা', 'product' => 'পণ্য', 'tip' => 'টিপ', 'tier' => 'ধাপের বাড়তি', 'target' => 'লক্ষ্যের বোনাস', 'rebook' => 'আবার-বুকিং', 'rent' => 'চেয়ার-ভাড়া', 'freelance' => 'ফ্রিল্যান্স কাজ'],
     'state' => ['open' => 'খোলা', 'approved' => 'অনুমোদিত', 'paid' => 'দেওয়া'],
     'm' => [
+        'rent_collected' => 'ভাড়া পাওয়া গেল :amount — এখনো বাকি :due।',
         'closed' => 'মাস বন্ধ — নতুন :nটা সারি।',
         'approved' => ':nটা সারি অনুমোদিত।',
         'settled' => 'নিষ্পত্তি হলো — হাতে :net, উৎসে কর :wht।',

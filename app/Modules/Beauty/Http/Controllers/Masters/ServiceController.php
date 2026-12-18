@@ -195,6 +195,8 @@ final class ServiceController extends Controller
             'duration_min' => ['required', 'integer', 'between:5,720'],
             'prep_min' => ['nullable', 'integer', 'between:0,120'],
             'cleanup_min' => ['nullable', 'integer', 'between:0,120'],
+            // ⭐ B4 — "কত দিন পরে আবার আসবেন" (খালি = তাগিদ নয়; [[BeautyRetentionSource]])
+            'rebook_days' => ['nullable', 'integer', 'between:1,730'],
             'piece_kind' => ['nullable', 'array', 'max:6'],
             'piece_kind.*' => ['nullable', Rule::in(['work', 'wait'])],
             'piece_min' => ['nullable', 'array', 'max:6'],
@@ -228,6 +230,7 @@ final class ServiceController extends Controller
             ...$data,
             'prep_min' => (int) ($data['prep_min'] ?? 0),
             'cleanup_min' => (int) ($data['cleanup_min'] ?? 0),
+            'rebook_days' => isset($data['rebook_days']) ? (int) $data['rebook_days'] : null,
             'processing' => $pieces === [] ? null : json_encode($pieces),
             'online_bookable' => $request->boolean('online_bookable'),
             'clinical' => $request->boolean('clinical'),

@@ -64,6 +64,8 @@ final class BeautyCommissionFeed
     /** @return int কয়টা সারি বসল */
     public function invoice(SalesInvoice $invoice): int
     {
+        // ⓘ কাউন্টার বিলের লাইন নতুন করে লিখলে "কে করলেন" খোলা পড়ে থাকে — আগে আবার বাঁধা (abos-64, idempotent; listener-এর ক্রম যা-ই হোক)
+        BillLine::rebind((int) $invoice->id);
         $who = $this->whoDidWhat((int) $invoice->id);
         // ⓘ বিলের লাইন → কর্মী (abos-64-এর [[BillLine]], কাউন্টার লেখে) — সেবা আর পণ্য দুটোই; না থাকলে (পুরনো বিল) বুকিং/টোকেন থেকে
         $owners = BillLine::query()->where('sales_invoice_id', $invoice->id)->get()->keyBy('sales_invoice_line_id');
@@ -159,9 +161,11 @@ final class BeautyCommissionFeed
     private function whoDidWhat(int $invoiceId): array
     {
         $out = [];
-        $booking = Appointment::query()->where('sales_invoice_id', $invoiceId)->first();
-        if ($booking !== null) {
-            foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
+        // ⓘ দলের বুকিংয়ে অতিথি ধরে ভাগ করা বিল (abos-64): লাইন নিজের বিল জানে; না জানলে পুরোনো পথ — বুকিংয়ের বিল
+        $billed = AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->orderBy('starts_at')->get();
+        $booking = $billed->isEmpty() ? Appointment::query()->where('sales_invoice_id', $invoiceId)->first() : null;
+        if ($booking !== null || $billed->isNotEmpty()) {
+            foreach ($billed->isNotEmpty() ? $billed : AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
                 $service = Service::query()->find($l->service_id);
                 if ($service?->product_id !== null) {
                     $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'appointment_line_id' => (int) $l->id, 'shares' => collect($l->shares())->mapWithKeys(fn (array $x): array => [$x['professional_id'] => bcadd($x['share_percent'], '0', 4)])->all()];

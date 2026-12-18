@@ -82,6 +82,28 @@ final class SettlementEngine
         });
     }
 
+    /**
+     * অনুমোদিত মাসের রয়্যালটি থেকে আন্তঃকোম্পানি চালান — দুই কোম্পানির খাতায় একসাথে (মালিকের পরিকল্পনা ৪.৩); একবারই।
+     *
+     * @return array{ours: int, theirs: int} দুই ভাউচারের id
+     */
+    public function invoiceRun(int $runId, ?int $by): array
+    {
+        return DB::transaction(function () use ($runId, $by): array {
+            $run = $this->store->lockRunById($runId);
+            if ($run === null || $run['state'] === 'draft') {
+                throw new SettlementRefused('not_approved');
+            }
+            if ($run['state'] !== 'approved') {
+                throw new SettlementRefused('already_invoiced');
+            }
+            $refs = $this->store->postRoyaltyInvoice($runId, $by);
+            $this->store->markRunInvoiced($runId, $refs);
+
+            return $refs;
+        });
+    }
+
     /** ক্রস-রিডেম্পশনের হার: চুক্তিতে লেখা, নইলে কোম্পানির ডিফল্ট; ০–১০০-এর বাইরে হলে ১০০ */
     public function redemptionRate(int $otherCompanyId): string
     {

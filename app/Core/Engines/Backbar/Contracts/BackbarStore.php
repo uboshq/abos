@@ -12,6 +12,14 @@ interface BackbarStore
     /** বুকিংয়ের লাইন @return list<array{line_id: int, service_id: int, branch_id: int, appointment_id: int}> */
     public function lines(int $bookingId): array;
 
+
+    /**
+     * ওয়াক-ইন টোকেনের সেবা — বিল থাকলে বিলের সেবা-লাইন (প্রতিটা একক একটা), না হলে টোকেনে লেখা সেবার নাম মিলিয়ে।
+     *
+     * @return list<array{line_id: null, ticket_id: int, seq: int, service_id: int, branch_id: int, appointment_id: null}>
+     */
+    public function ticketLines(int $ticketId): array;
+
     /** সেবার রেসিপি @return list<array{product_id: int, qty: string, role: ?string}> */
     public function recipe(int $serviceId): array;
 
@@ -25,9 +33,9 @@ interface BackbarStore
      */
     public function take(array $line, int $productId, string $qty, string $source): string;
 
-    /** বিল ফেরত: এই বুকিংয়ের যেসব লাইন ফিরল (সেবা-পণ্য আর কয়টা) @return list<int> লাইনের id */
+    /** বিল ফেরত: যেসব লাইন ফিরল (বুকিংয়ের লাইন, বা টোকেন আর তার ক্রম) @return list<array{line_id: ?int, ticket_id: ?int, seq: ?int}> */
     public function returnedLines(int $salesReturnId): array;
 
-    /** একটা লাইনের বের-হওয়া মাল মজুদে ফেরত (উল্টো সারি) @return int কয়টা সারি */
-    public function giveBack(int $lineId): int;
+    /** একটা লাইনের বের-হওয়া মাল মজুদে ফেরত (উল্টো সারি) @param array{line_id: ?int, ticket_id: ?int, seq: ?int} $key @return int কয়টা সারি */
+    public function giveBack(array $key): int;
 }

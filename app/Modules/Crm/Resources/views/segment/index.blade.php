@@ -45,7 +45,7 @@
                         <input type="checkbox" name="retired" value="1" @checked(request()->boolean('retired'))>
                         {{ __('crm::segment.show_retired') }}
                     </label>
-                    <x-ui.button type="submit" tone="secondary">{{ __('core.action.filter') }}</x-ui.button>
+                    <x-ui.button type="submit" tone="secondary">{{ __('core.action.apply') }}</x-ui.button>
                     @can('crm.campaign.manage')
                         <x-ui.button tone="primary" icon="plus" :href="route('crm.segment.create')">
                             {{ __('crm::segment.new') }}

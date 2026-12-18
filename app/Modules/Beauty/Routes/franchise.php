@@ -19,6 +19,20 @@ Route::middleware('auth')->prefix('beauty/franchise')->name('franchise.')->group
     Route::post('/{agreement}/end', [AgreementController::class, 'end'])->whereNumber('agreement')->name('end');
     Route::post('/{agreement}/royalty', [AgreementController::class, 'run'])->whereNumber('agreement')->name('run');
     Route::post('/{agreement}/royalty/{run}/approve', [AgreementController::class, 'approve'])->whereNumber(['agreement', 'run'])->name('approve');
+    Route::post('/{agreement}/royalty/{run}/invoice', [AgreementController::class, 'invoice'])->whereNumber(['agreement', 'run'])->name('invoice');
+    // ⭐ ক্রস-রিডেম্পশন, মান-পরিদর্শন, রয়্যালটির বিবরণী ([[FranchiseOpsController]])
+    $o = \App\Modules\Beauty\Http\Controllers\Franchise\FranchiseOpsController::class;
+    Route::get('/{agreement}/royalty/{run}/statement', [$o, 'royaltyStatement'])->whereNumber(['agreement', 'run'])->name('royalty.statement');
+    Route::get('/redemptions', [$o, 'redemptions'])->name('redemptions');
+    Route::post('/redemptions', [$o, 'redeem'])->name('redemptions.store');
+    Route::post('/redemptions/settle', [$o, 'settle'])->name('redemptions.settle');
+    Route::get('/redemptions/statements/{statement}', [$o, 'redemptionStatement'])->where('statement', 'XR-[0-9]{6}-[0-9]+-[0-9]+')->name('redemptions.statement');
+    Route::get('/inspections', [$o, 'inspectionsIndex'])->name('inspections');
+    Route::post('/inspections/checklists', [$o, 'storeChecklist'])->name('checklists.store');
+    Route::post('/inspections/checklists/{checklist}/toggle', [$o, 'toggleChecklist'])->whereNumber('checklist')->name('checklists.toggle');
+    Route::get('/inspections/new', [$o, 'createInspection'])->name('inspections.create');
+    Route::post('/inspections', [$o, 'storeInspection'])->name('inspections.store');
+    Route::get('/inspections/{inspection}', [$o, 'inspection'])->whereNumber('inspection')->name('inspection');
 });
 
 /*
@@ -31,6 +45,7 @@ Route::middleware('auth')->prefix('beauty/commission')->name('commission.')->gro
     Route::post('/approve', [$c, 'approve'])->name('approve');
     Route::get('/people/{professional}', [$c, 'statement'])->whereNumber('professional')->name('statement');
     Route::post('/people/{professional}/settle', [$c, 'settle'])->whereNumber('professional')->name('settle');
+    Route::post('/people/{professional}/rent', [$c, 'collectRent'])->whereNumber('professional')->name('rent');
     Route::get('/plans', [$c, 'plans'])->name('plans');
     Route::post('/plans', [$c, 'storePlan'])->name('plans.store');
     Route::post('/plans/{plan}', [$c, 'updatePlan'])->whereNumber('plan')->name('plans.update');

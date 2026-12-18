@@ -22,6 +22,7 @@ use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\Wallet;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\MasterData\Models\Tax;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\SalesInvoice;
 use Database\Seeders\DemoSeeder;
@@ -99,6 +100,11 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         return bcadd((string) LedgerEntry::query()->where('account_id', StandardChart::accountFor($code)->id)->sum($side), '0', 2);
     }
 
+    private function owed(string $code): string
+    {
+        return bcsub($this->moved($code, 'credit'), $this->moved($code, 'debit'), 2);
+    }
+
     public function test_a_package_session_pays_for_the_service_and_the_bill_line_is_zero(): void
     {
         [$booking, $line] = $this->bookingInTheChair();
@@ -154,6 +160,33 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertSame('1200.00', bcadd((string) $wallet->fresh()->released, '0', 2));
         $invoice = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
         $this->assertSame('0.00', bcadd((string) $invoice->lines->first()->rate, '0', 2));
+    }
+
+    public function test_a_wallet_service_splits_out_its_vat_on_the_service_day_with_the_paisa_on_the_net(): void
+    {
+        $tax = Tax::query()->create(['company_id' => CompanyContext::id(), 'code' => 'VAT15-PPX', 'name_en' => 'VAT 15 PPX', 'rate' => '15',
+            'kind' => 'vat', 'is_inclusive' => true, 'is_active' => true]);
+        $this->service->forceFill(['vat_rate_id' => $tax->id])->save();
+        $wallet = Wallet::query()->forceCreate([
+            'company_id' => CompanyContext::id(), 'customer_id' => $this->customer, 'sold_branch_id' => $this->branch, 'loaded' => '5000', 'released' => '0', 'state' => 'active',
+        ]);
+        [$sales, $vat, $liability] = [$this->moved(StandardChart::SALES, 'credit'), $this->moved(StandardChart::VAT_PAYABLE, 'credit'), $this->moved(StandardChart::GIFT_CARD_LIABILITY, 'debit')];
+
+        [$vatOwed, $salesOwed] = [$this->owed(StandardChart::VAT_PAYABLE), $this->owed(StandardChart::SALES)];
+
+        [$booking, $line] = $this->bookingInTheChair('1000');
+        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
+            ->assertSessionHasNoErrors();
+
+        // 1000 × 15 ÷ 115 = 130.4347… → 130.43 VAT; the paisa stays on the net: 869.57
+        $this->assertSame(bcadd($liability, '1000', 2), $this->moved(StandardChart::GIFT_CARD_LIABILITY, 'debit'), 'the whole amount leaves the wallet liability');
+        $this->assertSame(bcadd($vat, '130.43', 2), $this->moved(StandardChart::VAT_PAYABLE, 'credit'));
+        $this->assertSame(bcadd($sales, '869.57', 2), $this->moved(StandardChart::SALES, 'credit'));
+
+        $use = PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->firstOrFail();
+        app(PrepaidEngine::class)->reverse((int) $use->id, 'wrong guest');
+        $this->assertSame($vatOwed, $this->owed(StandardChart::VAT_PAYABLE), 'the reversal takes the VAT back too');
+        $this->assertSame($salesOwed, $this->owed(StandardChart::SALES), 'and the net sale');
     }
 
     public function test_a_package_without_this_service_stops_the_bill_and_nothing_moves(): void

@@ -20,7 +20,7 @@
           data-failed="{{ __('crm::chat.failed') }}"
           class="flex h-dvh flex-col">
         <header class="border-b border-(--color-border) p-3">
-            <h1 class="text-sm font-semibold">{{ $widget->name }}</h1>
+            <h1 data-page-title class="text-sm font-semibold">{{ $widget->name }}</h1>
             <p class="text-xs text-(--color-ink-muted)">{{ $widget->greeting ?: __('crm::chat.greeting_default') }}</p>
         </header>
 

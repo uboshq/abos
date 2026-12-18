@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Queue;
 
 use App\Core\Engines\Queue\Contracts\QueueStore;
+use App\Core\Engines\Queue\Contracts\TicketDone;
 use App\Core\Engines\Schedule\ScheduleEngine;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -36,7 +37,7 @@ final class QueueEngine
     /** ডাকার ক্রম */
     public const PRIORITIES = ['vip', 'elder', 'normal'];
 
-    public const SOURCES = ['desk', 'qr', 'web', 'sms'];
+    public const SOURCES = ['desk', 'qr', 'web', 'sms', 'kiosk'];
 
     /** বাইরে থেকে (QR/ওয়েব) এক ফোনে দিনে কয়টা */
     public const PHONE_DAY_LIMIT = 3;
@@ -128,6 +129,16 @@ final class QueueEngine
         DB::transaction(function () use ($id, $salesInvoiceId): void {
             $t = $this->expect($id, [self::SERVING]);
             $this->store->update($id, ['state' => self::DONE, 'done_at' => CarbonImmutable::now(), 'sales_invoice_id' => $salesInvoiceId ?? ($t['sales_invoice_id'] ?? null)]);
+            // ⭐ সেবা শেষ — ব্যাকবারের মাল (abos-64); জমা হওয়ার পরে, ভুলে টোকেন থামে না
+            if (app()->bound(TicketDone::class)) {
+                DB::afterCommit(static function () use ($id): void {
+                    try {
+                        app(TicketDone::class)->done($id);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                });
+            }
         });
         $this->refreshEtas($this->branchOf($id));
     }

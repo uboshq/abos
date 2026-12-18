@@ -352,14 +352,14 @@ final class MemoryPrepaidBooks implements PrepaidBooks
     /** @var list<array{type: string, branch: ?int, amount: string}> */
     public array $moves = [];
 
-    public function release(Holding $holding, int $branchId, string $amount, string $memo): ?int
+    public function release(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int
     {
         $this->moves[] = ['type' => 'release', 'branch' => $branchId, 'amount' => $amount];
 
         return count($this->moves);
     }
 
-    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo): ?int
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int
     {
         $this->moves[] = ['type' => 'unrelease', 'branch' => $branchId, 'amount' => $amount];
 

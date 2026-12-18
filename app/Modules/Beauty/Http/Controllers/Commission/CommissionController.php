@@ -38,7 +38,7 @@ final class CommissionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:beauty.commission.approve', only: ['close', 'approve', 'settle', 'plans', 'storePlan', 'updatePlan', 'storeTerms']),
+            new Middleware('can:beauty.commission.approve', only: ['close', 'approve', 'settle', 'collectRent', 'plans', 'storePlan', 'updatePlan', 'storeTerms']),
         ];
     }
 
@@ -74,11 +74,16 @@ final class CommissionController extends Controller implements HasMiddleware
         $lines = CommissionLine::query()->where('professional_id', $professional->id)->where('period', $period)->orderBy('id');
         $grand = $this->grandTotals($lines, ['base' => 't.base', 'amount' => 't.amount']);
         $freelance = $professional->engagement === 'freelance';
+        $renter = $professional->engagement === 'chair_rental';
+        // ⓘ খাতায় তোলা ভাড়া − আদায় (সব মাস মিলিয়ে) — ধনাত্মক মানে বাকি
+        $rentDue = $renter ? bcmul('-1', (string) (CommissionLine::query()->where('professional_id', $professional->id)->where('source', 'rent')->whereNotNull('accrual_ref')
+            ->selectRaw('COALESCE(SUM(amount), 0) as a')->value('a') ?? '0'), 4) : null;
         $due = $freelance ? CommissionLine::query()->where('professional_id', $professional->id)->where('source', 'freelance')->whereNull('payroll_ref')
             ->selectRaw('COALESCE(SUM(amount), 0) as a')->value('a') : null;
         $data = ['menu' => $this->menu->forUser($request->user()), 'professional' => $professional, 'period' => $period, 'grand' => $grand,
             'own' => $this->engine->own((int) $professional->id, $period), 'freelance' => $freelance, 'due' => $due !== null ? bcadd((string) $due, '0', 4) : null,
-            'accounts' => $freelance && $request->user()?->can('beauty.commission.approve') ? app(VoucherService::class)->moneyAccounts() : collect()];
+            'renter' => $renter, 'rentDue' => $rentDue,
+            'accounts' => ($freelance || $renter) && $request->user()?->can('beauty.commission.approve') ? app(VoucherService::class)->moneyAccounts() : collect()];
         if ($request->boolean('print')) {
             return view('beauty::commission.print', $data + ['lines' => $lines->get()]);
         }
@@ -110,6 +115,16 @@ final class CommissionController extends Controller implements HasMiddleware
 
         return redirect()->route('beauty.commission.statement', ['professional' => $professional->id, 'period' => $this->period($request)])
             ->with('saved', __('beauty::commission.m.settled', ['net' => \App\Core\Support\Money::format($paid['net']), 'wht' => \App\Core\Support\Money::format($paid['wht'])]));
+    }
+
+    /** চেয়ার-ভাড়াটের কাছ থেকে ভাড়া আদায় ([[CommissionEngine::collectRent()]]) */
+    public function collectRent(Request $request, Professional $professional): RedirectResponse
+    {
+        $data = $request->validate(['money_account_id' => ['required', 'integer'], 'amount' => ['required', 'numeric', 'gt:0', 'max:999999999']]);
+        $got = $this->engine(fn () => $this->engine->collectRent((int) $professional->id, (string) $data['amount'], (int) $data['money_account_id'], $request->user()?->id));
+
+        return redirect()->route('beauty.commission.statement', ['professional' => $professional->id, 'period' => $this->period($request)])
+            ->with('saved', __('beauty::commission.m.rent_collected', ['amount' => \App\Core\Support\Money::format($got['amount']), 'due' => \App\Core\Support\Money::format($got['due_after'])]));
     }
 
     public function plans(Request $request): View

@@ -146,19 +146,19 @@
             <fieldset class="mt-3" data-condition-zones>
                 <legend class="mb-2 font-semibold">{{ __('service::field.condition_zones') }}</legend>
                 <div class="overflow-x-auto">
-                    <table class="text-sm">
+                    <table class="ui-list">
                         <thead><tr>
-                            <th class="px-2 py-1 text-start text-xs font-medium text-(--color-ink-muted)">{{ __('service::field.zone') }}</th>
+                            <th class="text-start text-xs font-medium text-(--color-ink-muted)">{{ __('service::field.zone') }}</th>
                             @foreach (JobCard::ZONE_MARKS as $mark)
-                                <th class="px-2 py-1 text-xs font-medium text-(--color-ink-muted)">{{ __('service::field.zone_mark_is.'.$mark) }}</th>
+                                <th class="text-xs font-medium text-(--color-ink-muted)">{{ __('service::field.zone_mark_is.'.$mark) }}</th>
                             @endforeach
                         </tr></thead>
                         <tbody>
                             @foreach (JobCard::ZONES as $zone)
                                 <tr class="border-t border-(--color-border)">
-                                    <td class="px-2 py-1">{{ __('service::field.zone_is.'.$zone) }}</td>
+                                    <td>{{ __('service::field.zone_is.'.$zone) }}</td>
                                     @foreach (JobCard::ZONE_MARKS as $mark)
-                                        <td class="px-2 py-1 text-center">
+                                        <td class="text-center">
                                             <input type="checkbox" name="condition_zones[{{ $zone }}][]" value="{{ $mark }}" class="size-4"
                                                    aria-label="{{ __('service::field.zone_is.'.$zone) }} — {{ __('service::field.zone_mark_is.'.$mark) }}"
                                                    @checked(in_array($mark, (array) (old('condition_zones')[$zone] ?? []), true))>
@@ -193,8 +193,7 @@
             {{-- ⭐ ফাঁক ১০০ — জমার সময়ের ছবি (দাগ-ফাটলের প্রমাণ) --}}
             @php($photoRequired = (bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false))
             <label for="intake_photos" class="mt-3 block text-sm font-medium">{{ __('service::field.intake_photos') }}@if ($photoRequired) <span aria-hidden="true">*</span>@endif</label>
-            <input id="intake_photos" type="file" name="intake_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple data-intake-photos-input @required($photoRequired)
-                   class="mt-1 block w-full text-sm">
+            <div class="mt-1"><x-ui.file-input id="intake_photos" name="intake_photos" accept="image/jpeg,image/png,image/webp" capture="environment" multiple data-intake-photos-input :required="$photoRequired" /></div>
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.intake_photos_hint') }}</p>
             @error('intake_photos')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
             @error('intake_photos.*')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
@@ -277,7 +276,7 @@
             <div x-data="signaturePad" class="mt-3" data-intake-signature>
                 <x-ui.field name="intake_signer" :label="__('service::field.signer_name')" :value="old('intake_signer')" />
                 <p class="mt-2 text-sm font-medium">{{ __('service::field.intake_signature') }}@if ($signRequired) <span class="text-(--color-danger)">*</span>@endif</p>
-                <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                <canvas x-ref="pad" class="mt-1 h-[10rem] w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                     aria-label="{{ __('service::field.intake_signature') }}"
                     x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                 <input type="hidden" name="intake_signature" x-ref="out">

@@ -24,7 +24,7 @@
                 @csrf
                 <label class="block space-y-1 text-sm">
                     <span class="font-medium">{{ __('commerce::listing_import.file') }}</span>
-                    <input type="file" name="file" accept=".csv,text/csv" required class="block text-sm">
+                    <x-ui.file-input name="file" accept=".csv,text/csv" required />
                 </label>
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::listing_import.run') }}</x-ui.button>
             </form>

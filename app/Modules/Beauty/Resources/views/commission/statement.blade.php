@@ -50,6 +50,22 @@
         </section>
     @endif
 
+    @if ($renter)
+        <section data-boxed data-commission-rent class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <p class="mb-2"><span class="font-medium">{{ __('beauty::commission.rent_due') }}:</span> <span class="tabular-nums" data-rent-due>{{ $money($rentDue ?? '0') }}</span></p>
+            @can('beauty.commission.approve')
+                @if ($accounts->isNotEmpty() && bccomp((string) $rentDue, '0', 4) > 0)
+                    <form method="POST" action="{{ route('beauty.commission.rent', ['professional' => $professional->id]) }}" class="flex flex-wrap items-end gap-2" data-rent-form>
+                        @csrf <input type="hidden" name="period" value="{{ $period }}">
+                        <x-ui.field name="amount" type="number" step="0.01" min="0.01" :label="__('beauty::commission.rent_amount')" :value="old('amount', bcadd((string) $rentDue, '0', 2))" required />
+                        <x-ui.money-account name="money_account_id" :accounts="$accounts" :label="__('beauty::commission.rent_into')" required />
+                        <x-ui.button type="submit" tone="primary">{{ __('beauty::commission.rent_collect') }}</x-ui.button>
+                    </form>
+                @endif
+            @endcan
+        </section>
+    @endif
+
     <div data-boxed data-commission-lines class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::commission.statement')" :count="(string) $lines->total()" :columns="$columns" :search="false" :filter="false" />
         <x-ui.table :empty="__('beauty::commission.empty')" :rows="$lines" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />

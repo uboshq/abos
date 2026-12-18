@@ -63,7 +63,7 @@
             {{-- ⭐ ফাঁক ১০১ (abos-64) — দলের জন্য একটাই সই, সব কার্ডে বসে --}}
             <div x-data="signaturePad" class="w-full" data-handover-signature>
                 <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>
-                <canvas x-ref="pad" class="mt-1 h-32 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                <canvas x-ref="pad" class="mt-1 h-[8rem] w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                     aria-label="{{ __('service::field.handover_signature') }}"
                     x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                 <input type="hidden" name="handover_signature" x-ref="out">

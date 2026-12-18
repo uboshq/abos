@@ -9,6 +9,8 @@ use App\Core\Engines\Prepaid\Holding;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
+use App\Modules\Beauty\Models\Service;
+use App\Modules\MasterData\Models\Tax;
 use Illuminate\Support\Carbon;
 
 /**
@@ -21,16 +23,72 @@ final class BeautyPrepaidBooks implements PrepaidBooks
 {
     public function __construct(private readonly VoucherService $vouchers) {}
 
-    public function release(Holding $holding, int $branchId, string $amount, string $memo): ?int
+    public function release(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int
     {
-        return $this->post($branchId, $this->liability($holding), StandardChart::SALES, $amount,
-            __('beauty::prepaid.narration_release', ['what' => $memo]));
+        $narration = __('beauty::prepaid.narration_release', ['what' => $memo]);
+        $split = $this->walletVat($holding, $serviceId, $amount);
+        if ($split !== null) {
+            return $this->postSplit($branchId, $narration, $amount, $split, false);
+        }
+
+        return $this->post($branchId, $this->liability($holding), StandardChart::SALES, $amount, $narration);
     }
 
-    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo): ?int
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int
     {
-        return $this->post($branchId, StandardChart::SALES, $this->liability($holding), $amount,
-            __('beauty::prepaid.narration_unrelease', ['what' => $holding->label ?? $holding->kind, 'why' => $memo]));
+        $narration = __('beauty::prepaid.narration_unrelease', ['what' => $holding->label ?? $holding->kind, 'why' => $memo]);
+        $split = $this->walletVat($holding, $serviceId, $amount);
+        if ($split !== null) {
+            return $this->postSplit($branchId, $narration, $amount, $split, true);
+        }
+
+        return $this->post($branchId, StandardChart::SALES, $this->liability($holding), $amount, $narration);
+    }
+
+    /**
+     * ⭐ ওয়ালেট থেকে সেবা — অঙ্কটা ভ্যাটসহ; সেবার ভ্যাটের হারে ভ্যাট = অঙ্ক × হার ÷ (১০০ + হার), পয়সায় গোল; নিট = অঙ্ক − ভ্যাট
+     *   (পয়সার বাকি নিটের সারিতে)। প্যাকেজ/সদস্যপদে ভ্যাট বিক্রির দিনেই হয়ে গেছে, তাই null।
+     *
+     * @return array{net: string, vat: string, account_id: int}|null
+     */
+    private function walletVat(Holding $holding, ?int $serviceId, string $amount): ?array
+    {
+        if ($holding->kind !== Holding::WALLET || $serviceId === null) {
+            return null;
+        }
+        $taxId = Service::query()->whereKey($serviceId)->value('vat_rate_id');
+        $tax = $taxId !== null ? Tax::query()->find((int) $taxId) : null;
+        if ($tax === null || bccomp((string) $tax->rate, '0', 4) <= 0) {
+            return null;
+        }
+        $raw = bcdiv(bcmul($amount, (string) $tax->rate, 8), bcadd('100', (string) $tax->rate, 8), 8);
+        $vat = bcadd(bcadd($raw, '0.005', 8), '0', 2);
+        $net = bcsub($amount, $vat, 4);
+
+        return ['net' => $net, 'vat' => bcadd($vat, '0', 4),
+            'account_id' => $tax->account_id !== null ? (int) $tax->account_id : (int) StandardChart::accountFor(StandardChart::VAT_PAYABLE)->id];
+    }
+
+    /** ওয়ালেটের দায় ডেবিট (পুরো অঙ্ক) / ক্রেডিট বিক্রি (নিট) + ভ্যাট; `$back` = উল্টো দিক */
+    private function postSplit(int $branchId, string $narration, string $amount, array $split, bool $back): ?int
+    {
+        if (bccomp($amount, '0', 4) <= 0) {
+            return null;
+        }
+        $side = fn (int $account, string $sum, bool $debit) => ['account_id' => $account,
+            'debit' => ($debit !== $back) ? $sum : '0', 'credit' => ($debit !== $back) ? '0' : $sum, 'narration' => $narration];
+        $lines = [
+            $side((int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id, $amount, true),
+            $side((int) StandardChart::accountFor(StandardChart::SALES)->id, $split['net'], false),
+        ];
+        if (bccomp($split['vat'], '0', 4) > 0) {
+            $lines[] = $side($split['account_id'], $split['vat'], false);
+        }
+
+        return (int) $this->vouchers->post($this->vouchers->create([
+            'type' => Voucher::JOURNAL, 'trx_date' => Carbon::now()->toDateString(), 'branch_id' => $branchId,
+            'narration' => $narration, 'origin' => Voucher::ORIGIN_COUNTER,
+        ], $lines))->id;
     }
 
     public function breakage(Holding $holding, string $amount, string $memo): ?int
