@@ -36,7 +36,7 @@
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
         <section data-boxed class="{{ $box }} overflow-x-auto">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_open_by_stage') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list w-full text-sm">
                 <thead><tr>
                     <th class="{{ $th }}">{{ __('service::field.status') }}</th>
                     @foreach (array_keys(ServiceReports::AGE_BUCKETS) as $b)<th class="{{ $th }} text-end">{{ __('service::field.age_is.'.$b) }}</th>@endforeach
@@ -46,13 +46,13 @@
                 <tbody>
                     @forelse ($open as $r)
                         <tr class="border-t border-(--color-border)">
-                            <td class="px-2 py-1.5"><a class="text-(--color-link) hover:underline" href="{{ route('service.job.index', ['state' => $r['state']]) }}">{{ __('service::field.state_is.'.$r['state']) }}</a></td>
+                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.index', ['state' => $r['state']]) }}">{{ __('service::field.state_is.'.$r['state']) }}</a></td>
                             @foreach ($r['buckets'] as $n)<td class="{{ $td }} text-end">{{ $n ?: '' }}</td>@endforeach
                             <td class="{{ $td }} text-end font-semibold">{{ $r['total'] }}</td>
                             <td class="{{ $td }} text-end {{ $r['breached'] ? 'font-semibold text-(--color-danger)' : '' }}">{{ $r['breached'] ?: '' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_open_jobs') }}</td></tr>
+                        <tr><td colspan="7" class="text-(--color-ink-muted)">{{ __('service::message.no_open_jobs') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -60,7 +60,7 @@
 
         <section data-boxed class="{{ $box }} overflow-x-auto">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_technicians') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list w-full text-sm">
                 <thead><tr>
                     <th class="{{ $th }}">{{ __('service::field.technician') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_done') }}</th>
@@ -71,14 +71,14 @@
                 <tbody>
                     @forelse ($techs as $t)
                         <tr class="border-t border-(--color-border)">
-                            <td class="px-2 py-1.5">{{ $t['technician'] }}</td>
+                            <td>{{ $t['technician'] }}</td>
                             <td class="{{ $td }} text-end">{{ $t['done'] }}</td>
                             <td class="{{ $td }} text-end">{{ round($t['minutes'] / 60, 1) }}</td>
                             <td class="{{ $td }} text-end">{{ $t['csat'] ?? '—' }}</td>
                             <td class="{{ $td }} text-end">{{ $t['comebacks'] ?: '' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

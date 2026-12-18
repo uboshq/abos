@@ -902,6 +902,8 @@
      * আগের মাপে থাকত।
      */
     --spacing-thumb: 128px;
+    /* ⭐ সইয়ের প্যাড — গ্রাহক/টেকনিশিয়ান আঙুলে সই করেন (সার্ভিস: হস্তান্তর, মাঠের কাজ, ট্র্যাক পাতা); ঘন থিমেও সই করার জায়গা একই */
+    --spacing-sign-pad: 176px;
     --spacing-icon: 20px;
     --spacing-logo: 44px;
     --spacing-logo-sidebar: 32px;
@@ -1072,6 +1074,9 @@
     --color-module-pos: #115e59;          /* টিল ৮০০ — POS কাউন্টার — ৭.৫৮ */
     /* ⭐ ডিজিটাল কমার্স (fc22b) — সায়ান ৭০০; রেলের অন্য কোনো মডিউলের রং নয় */
     --color-module-commerce: #0e7490;     /* সায়ান ৭০০ — ৫.৩৬ */
+    /* ⭐ সার্ভিস ম্যানেজমেন্ট আর প্ল্যাটফর্ম (১৮ ডিসেম্বর ২০২৬) — নিজের রং; কমার্স নিজের সারি আলাদা বসায় */
+    --color-module-service: #1e3a5f;      /* নেভি-স্লেট — সার্ভিস — ১১.৭ */
+    --color-module-platform: #581c87;     /* বেগুনি ৯০০ — প্ল্যাটফর্ম — ১০.৯ */
 
     /*
      * ⭐ রঙিন ড্যাশবোর্ড — মালিকের নমুনা "সব মডিউলের রঙিন ড্যাশবোর্ড" (৩১ অক্টোবর ২০২৬: "desh board e multi color ba 10 12 ti color
@@ -1143,6 +1148,8 @@
     --color-module-sales_intel: var(--color-brand-700);
     --color-module-pos: var(--color-brand-700);
     --color-module-commerce: var(--color-brand-700);
+    --color-module-service: var(--color-brand-700);
+    --color-module-platform: var(--color-brand-700);
     /* ⓘ সাজের বারো রং আর সঙ্গী রংও এক রঙে; মানের রং (`--color-card-*`) থাকে */
     --color-pal-blue: var(--color-brand-700);
     --color-pal-green: var(--color-brand-700);
@@ -1450,6 +1457,8 @@
     --color-launcher-sales_intel: #3730a3;    /* ইন্ডিগো ৮০০ — সেলস ইন্টেলিজেন্স — ১০.৩৬ঃ১ */
     --color-launcher-commerce: #be123c;       /* রোজ ৭০০ — ডিজিটাল কমার্স — ৬.২৯ঃ১ */
     --color-launcher-pos: #9d174d;            /* গাঢ় গোলাপি — POS কাউন্টার — ৭.৮৮ঃ১ */
+    --color-launcher-service: #1e3a5f;        /* নেভি-স্লেট — সার্ভিস — ১১.৭ঃ১ */
+    --color-launcher-platform: #581c87;       /* বেগুনি ৯০০ — প্ল্যাটফর্ম — ১০.৯ঃ১ */
 }
 
 /* ─────────────────────────────────────────────────────────────────

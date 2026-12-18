@@ -15,10 +15,10 @@
             </div>
             <form method="GET" class="flex flex-wrap items-end gap-2">
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::wastage.from') }}
-                    <input type="date" name="from" value="{{ $from->toDateString() }}" class="{{ $field }}">
+                    <x-ui.date name="from" :value="$from->toDateString()" />
                 </label>
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::wastage.to') }}
-                    <input type="date" name="to" value="{{ $to->toDateString() }}" class="{{ $field }}">
+                    <x-ui.date name="to" :value="$to->toDateString()" />
                 </label>
                 <x-ui.button type="submit">{{ __('restaurant::wastage.show') }}</x-ui.button>
             </form>
@@ -71,7 +71,7 @@
                         </select>
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::wastage.date') }}
-                        <input name="trx_date" type="date" value="{{ old('trx_date', today()->toDateString()) }}" max="{{ today()->toDateString() }}" class="{{ $field }}">
+                        <x-ui.date name="trx_date" :value="old('trx_date', today()->toDateString())" :max="today()->toDateString()" />
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('restaurant::wastage.note') }}
                         <input name="note" value="{{ old('note') }}" maxlength="300" class="{{ $field }}">

@@ -71,6 +71,9 @@
      */
     'min' => null,
     'max' => null,
+    // ⓘ Alpine-এর মান থেকে সীমা (কাউন্টারের হাতে লেখা বিলের তারিখ — খোলা সময়ের ভেতরে), পিকারেই বসে
+    'bindMin' => null,
+    'bindMax' => null,
 
     /*
      * ⭐ ঘরটা যে ফর্মের — ঘর ফর্মের বাইরে বসলে (ছাঁকনি প্যানেল, [[filter-layout]]; ১৪ নভেম্বর ২০২৬)। ⓘ দিলে তারিখ বসলেই
@@ -182,6 +185,7 @@
          তাই কোথাও আটকে যায় না। --}}
     <input type="date" x-ref="native" x-bind:value="iso" tabindex="-1" aria-hidden="true" aria-label="{{ __('core.form.pick_date') }}"
            @if ($min) min="{{ $min }}" @endif @if ($max) max="{{ $max }}" @endif
+           @if ($bindMin) x-bind:min="{{ $bindMin }}" @endif @if ($bindMax) x-bind:max="{{ $bindMax }}" @endif
            x-on:change="fromNative($event.target.value)"
            @class(['pointer-events-none absolute bottom-0 h-0 w-0 opacity-0', 'end-9' => ! $dense, 'end-7' => $dense])>
 

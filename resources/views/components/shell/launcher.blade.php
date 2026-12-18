@@ -101,7 +101,7 @@
         @if (config('abos.login_brand') === 'managio'
              && in_array(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)), ['blue', 'rose', 'navy'], true))
             {{-- ⭐ Managio · Univer: Microsoft-এর মতো ৩×৩ বর্গ, ভরা সাদা — টিল বারে সবচেয়ে স্পষ্ট (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
-            <svg data-univer-waffle viewBox="0 0 18 18" width="24" height="24" fill="currentColor" style="color: #ffffff" aria-hidden="true">
+            <svg data-univer-waffle viewBox="0 0 18 18" width="24" height="24" fill="currentColor" class="text-white" aria-hidden="true">
                 @foreach ([1, 7.5, 14] as $y)
                     @foreach ([1, 7.5, 14] as $x)
                         <rect x="{{ $x }}" y="{{ $y }}" width="3" height="3" rx=".4"/>

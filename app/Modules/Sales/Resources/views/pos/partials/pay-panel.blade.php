@@ -37,7 +37,7 @@
                         </div>
                         <button type="button" class="pos-cwalk" @click="pickWalkin()" data-pos-walkin><b>{{ __('sales::counter.cust_walkin') }}</b><span>{{ __('sales::counter.cust_walkin_hint') }}</span></button>
                         <div class="pos-cgridwrap">
-                        <table class="pos-ctable tabular-nums">
+                        <table class="ui-lines pos-ctable tabular-nums">
                             <thead><tr><th>{{ __('sales::counter.cust_col_name') }}</th><th>{{ __('sales::counter.cust_col_phone') }}</th><th>{{ __('sales::counter.cust_col_type') }}</th>
                                 <th class="r">{{ __('sales::counter.cust_col_points') }}</th><th class="r">{{ __('sales::counter.cust_col_due') }}</th><th>{{ __('sales::counter.cust_col_last') }}</th></tr></thead>
                             <tbody>
@@ -91,7 +91,7 @@
                         @endif
                         <div class="pos-ctwo">
                             <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_birthday') }} <small>{{ __('sales::counter.cust_f_birthday_hint') }}</small></span>
-                                <input type="date" x-model="custNewBirth"></label>
+                                <x-ui.date name="" id="pos-cust-birth" bind-iso="custNewBirth" bind-model="custNewBirth" dense /></label>
                             <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_email') }}</span>
                                 <input type="email" x-model="custNewEmail" maxlength="191" autocomplete="off"></label>
                         </div>
@@ -263,7 +263,7 @@
                     <b>{{ __('sales::counter.mb_btn') }}</b>
                     <div class="pos-cbrow">
                         <input type="text" name="manual[no]" maxlength="40" autocomplete="off" x-model="manualNo" x-ref="manualNo" placeholder="{{ __('sales::counter.mb_hand_no') }}" aria-label="{{ __('sales::counter.mb_hand_no') }}">
-                        <input type="date" name="manual[date]" x-model="manualDate" :min="manualMin" :max="manualMax" aria-label="{{ __('sales::counter.mb_date') }}">
+                        <x-ui.date name="manual[date]" bind-iso="manualDate" bind-model="manualDate" bind-min="manualMin" bind-max="manualMax" dense aria-label="{{ __('sales::counter.mb_date') }}" />
                     </div>
                     <button type="button" class="pos-btn" @click="toggleManual()">{{ __('sales::counter.cb_clear') }}</button>
                 </div>

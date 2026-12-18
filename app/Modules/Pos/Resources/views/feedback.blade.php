@@ -51,29 +51,29 @@
             @if ($rows->isEmpty())
                 <p class="p-6 text-center text-sm text-(--color-ink-muted)" data-feedback-empty>{{ __('pos::feedback.empty') }}</p>
             @else
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="bg-(--color-surface-sunken)">
                         <tr>
                             @foreach (['when', 'bill_no', 'customer', 'rating', 'comment', 'by'] as $col)
-                                <th scope="col" class="px-3 py-2 text-start font-semibold">{{ __('pos::feedback.col.'.$col) }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ __('pos::feedback.col.'.$col) }}</th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2 tabular-nums">{{ $row->created_at?->format('d-m-Y H:i') }}</td>
-                                <td class="px-3 py-2">
+                                <td class="tabular-nums">{{ $row->created_at?->format('d-m-Y H:i') }}</td>
+                                <td>
                                     @if ($row->invoice)
-                                        <a href="{{ route('sales.invoice.show', $row->invoice_id) }}" class="text-(--color-brand) underline">{{ $row->invoice->document_no }}</a>
+                                        <a href="{{ route('sales.invoice.show', $row->invoice_id) }}" class="text-(--color-link) underline">{{ $row->invoice->document_no }}</a>
                                     @else
                                         —
                                     @endif
                                 </td>
-                                <td class="px-3 py-2">{{ $row->customer?->name() ?? '—' }}</td>
-                                <td class="px-3 py-2 text-amber-500" aria-label="{{ $row->rating }}/5">{{ str_repeat('★', $row->rating) }}<span class="text-(--color-ink-muted)">{{ str_repeat('☆', 5 - $row->rating) }}</span></td>
-                                <td class="px-3 py-2">{{ $row->comment ?? '—' }}</td>
-                                <td class="px-3 py-2">{{ $row->creator?->name ?? '—' }}</td>
+                                <td>{{ $row->customer?->name() ?? '—' }}</td>
+                                <td class="text-amber-500" aria-label="{{ $row->rating }}/5">{{ str_repeat('★', $row->rating) }}<span class="text-(--color-ink-muted)">{{ str_repeat('☆', 5 - $row->rating) }}</span></td>
+                                <td>{{ $row->comment ?? '—' }}</td>
+                                <td>{{ $row->creator?->name ?? '—' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

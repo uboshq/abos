@@ -47,6 +47,9 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Sales/Resources/views/print/' => 'বিল-চালান-অর্ডারের ছাপার নকশা — উপরের resources/views/print/-এর একই কারণ',
         'app/Modules/Purchase/Resources/views/print/' => 'ক্রয় বিলের ছাপার নকশা — একই কারণ',
         'app/Modules/Finance/Resources/views/hand-loan/print/' => 'হাওলাতের চিঠি, ছাপার কাগজ — একই কারণ',
+        'app/Modules/Service/Resources/views/print/' => 'সার্ভিসের জমা-স্লিপ, কাজের রিপোর্ট, ডিভাইসের ট্যাগ — ছাপার কাগজ, শেলের বাইরে; একই কারণ',
+        'app/Modules/Pos/Resources/views/mushak-63.blade.php' => 'মূসক-৬.৩ কর চালানপত্র — NBR-এর A4 ছক, আলাদা ছাপার পাতা, শেলের বাইরে; একই কারণ',
+        'resources/views/platform/_print-head.blade.php' => 'প্ল্যাটফর্মের বিল-রসিদের ছাপার মাথা — A4 সাদা-কালো কাগজ; একই কারণ',
         'resources/views/mail/' => 'ইমেইল — মেইল-প্রোগ্রাম CSS ভেরিয়েবল পড়ে না, রং ইনলাইন হেক্সেই যেতে হয়',
         'resources/views/errors/layout.blade.php' => 'ত্রুটির পাতা ইচ্ছা করে কোনো CSS টানে না (বিল্ড ভাঙলেও যেন পড়া যায়) — টোকেনই সেখানে নেই',
         'app/Modules/Pos/Resources/views/display.blade.php' => 'ক্রেতার দিকের ডিসপ্লে — দোকানের দ্বিতীয় পর্দা, কারও লগইন-থিম নয়; মালিকের ok করা নমুনার নিজের রং (১২ ডিসেম্বর ২০২৬), দিন-রাত সব সময় এক',
@@ -68,6 +71,8 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Sales/Resources/views/print/' => 'বিল-চালান-অর্ডারের ছাপার নকশা — উপরের একই কারণ',
         'app/Modules/Purchase/Resources/views/print/' => 'ক্রয় বিলের ছাপার নকশা — একই কারণ',
         'app/Modules/Finance/Resources/views/hand-loan/print/' => 'হাওলাতের চিঠি, ছাপার কাগজ — একই কারণ',
+        'app/Modules/Service/Resources/views/print/' => 'সার্ভিসের জমা-স্লিপ আর কাজের রিপোর্ট — ছাপার কাগজ নিজের ছাঁচে; একই কারণ',
+        'app/Modules/Pos/Resources/views/mushak-63.blade.php' => 'মূসক-৬.৩ — NBR-এর ছক, ছাপার কাগজ; একই কারণ',
         'resources/views/components/dashboard/hero-listing.blade.php' => 'ড্যাশবোর্ডের গাঢ় হিরো কার্ডে সাদা লেখার ছোট তালিকা — ui-grid-এর হালকা ডোরা-সারি আর মাথার পটি ওখানে লেখা ঢেকে দিত',
     ];
 

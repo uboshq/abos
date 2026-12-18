@@ -42,6 +42,11 @@ final class AFileIsChosenInBengaliTest extends TestCase
         // ⓘ বার্তা (২১ নভেম্বর ২০২৬): তিনটা লুকানো ঘর (ফাইল, ছবি, ক্যামেরা) — দেখার বোতাম চ্যাটের নিজের 📎 মেনু, বাংলায়; "Choose File" কখনো দেখা যায় না
         'Modules/Messaging/Resources/views/index.blade.php',
         'Modules/Sales/Resources/views/portal/claim.blade.php',
+        // ⓘ POS কাউন্টার (মালিকের ok করা নমুনা): লুকানো ঘর (sr-only) — প্রেসক্রিপশনের ছবি "P" চিহ্ন, পুরোনো ফোন কেনার NID/মুখ/ফোনের ছবির
+        //   টাইল, বদলের ফোনের ছবি; দেখার জিনিস টাইল আর চিহ্ন, বাংলায়; "Choose File" কখনো দেখা যায় না
+        'Modules/Sales/Resources/views/pos/counter.blade.php',
+        'Modules/Sales/Resources/views/pos/partials/buy-fields.blade.php',
+        'Modules/Sales/Resources/views/pos/partials/trade-swap.blade.php',
         'Modules/SystemAdmin/Resources/views/looks/index.blade.php',
         'Modules/SystemAdmin/Resources/views/print-control/invoice-info.blade.php',
         'components/ui/attachments.blade.php',

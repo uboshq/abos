@@ -5,13 +5,13 @@
 
     <div class="mx-auto max-w-6xl p-4" data-manual-bills>
         <div class="mb-3 flex items-center justify-between gap-3">
-            <h1 class="text-lg font-semibold">{{ __('sales::counter.mb_list') }}</h1>
+            <h1 data-page-title class="text-lg font-semibold">{{ __('sales::counter.mb_list') }}</h1>
             <a href="{{ route('sales.pos.index', ['counter' => 1]) }}" class="text-sm underline">{{ __('sales::counter.mb_back') }}</a>
         </div>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('sales::counter.mb_list_sub') }}</p>
 
         @if ($bills->isEmpty())
-            <p class="rounded-lg border border-(--color-line) p-6 text-center text-(--color-ink-muted)">{{ __('sales::counter.mb_none') }}</p>
+            <p class="rounded-lg border border-(--color-border) p-6 text-center text-(--color-ink-muted)">{{ __('sales::counter.mb_none') }}</p>
         @else
             <table class="ui-lines w-full tabular-nums">
                 <thead>

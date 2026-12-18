@@ -52,15 +52,15 @@
                 @foreach ($plans as $plan)
                     <form method="POST" action="{{ route('pos.emi_plans.update', $plan) }}" id="emi-{{ $plan->id }}">@csrf @method('PUT')</form>
                 @endforeach
-                <table class="w-full text-sm" data-emi-list>
+                <table class="ui-list w-full text-sm" data-emi-list>
                     <thead class="text-start text-(--color-ink-muted)">
-                        <tr><th class="py-2 text-start">{{ __('pos::emi.method') }}</th><th class="text-end">{{ __('pos::emi.months') }}</th>
+                        <tr><th class="text-start">{{ __('pos::emi.method') }}</th><th class="text-end">{{ __('pos::emi.months') }}</th>
                             <th class="text-end">{{ __('pos::emi.rate') }}</th><th class="text-end">{{ __('pos::emi.min') }}</th><th class="text-center">{{ __('pos::emi.active') }}</th><th></th></tr>
                     </thead>
                     <tbody class="divide-y divide-(--color-border)">
                         @foreach ($plans as $plan)
                             <tr data-emi-plan="{{ $plan->id }}">
-                                <td class="py-2">{{ $plan->paymentMethod?->name() }}</td>
+                                <td>{{ $plan->paymentMethod?->name() }}</td>
                                 <td class="text-end tabular-nums">{{ $plan->months }}</td>
                                 <td class="text-end"><input form="emi-{{ $plan->id }}" name="merchant_rate" value="{{ rtrim(rtrim((string) $plan->merchant_rate, '0'), '.') }}" inputmode="decimal" aria-label="{{ __('pos::emi.rate') }}" class="w-24 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end tabular-nums"></td>
                                 <td class="text-end"><input form="emi-{{ $plan->id }}" name="min_amount" value="{{ $plan->min_amount === null ? '' : rtrim(rtrim((string) $plan->min_amount, '0'), '.') }}" inputmode="decimal" aria-label="{{ __('pos::emi.min') }}" class="w-28 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end tabular-nums"></td>

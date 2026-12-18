@@ -64,7 +64,7 @@
                     <x-ui.field name="signer_name" id="track_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />
                     <p class="mt-2 text-sm font-medium">{{ __('service::field.signature') }}</p>
                     <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.quote_sign_hint') }}</p>
-                    <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                    <canvas x-ref="pad" class="mt-1 h-(--spacing-sign-pad) w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                         aria-label="{{ __('service::field.signature') }}"
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="signature" x-ref="out">
