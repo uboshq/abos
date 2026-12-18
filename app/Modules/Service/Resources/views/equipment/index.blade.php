@@ -92,8 +92,9 @@
         <x-ui.select name="area" :label="__('service::field.equipment_area')" :options="$areas" :selected="$area" placeholder="—" data-equipment-area-filter />
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="due" value="1" class="size-4" @checked($due)> {{ __('service::field.equipment_due_only', ['d' => $days]) }}</label>
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="warranty" value="1" class="size-4" @checked($warranty) data-warranty-filter> {{ __('service::field.equipment_warranty_ending') }}</label>
+        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="retired" value="1" class="size-4" @checked($retired) data-retired-filter> {{ __('service::field.equipment_retired_only') }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null, 'retired' => $retired ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
         <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.route_sheet', array_filter(['area' => $area])) }}" target="_blank" data-route-sheet>{{ __('service::field.route_sheet') }}</a>
     </form>
 
@@ -118,6 +119,7 @@
                         <a class="font-semibold text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $e->id]) }}" data-equipment-open>{{ $e->name }}</a> {{ trim($e->brand.' '.$e->model) }} @if ($e->serial_no) · <span class="font-mono">{{ $e->serial_no }}</span> @endif
                         @if (! $e->is_active)
                             <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge>
+                            @if ($e->retired_on)<span class="text-xs" data-retired-row>{{ __('service::field.retired_is', ['date' => $e->retired_on->format('d/m/Y')]) }} — {{ $e->retire_reason }}</span>@endif
                         @elseif ($e->isDue())
                             <x-ui.badge tone="danger">{{ __('service::field.equipment_overdue') }}</x-ui.badge>
                         @elseif ($e->isDue($days))

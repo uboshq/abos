@@ -1510,4 +1510,5 @@ return [
     'contract_overdue_machines' => ':n past their service date',
     'jobs_open' => 'Open',
     'kpi_reschedule' => 'Reschedule rate :rate% — :moved of :all visits moved, :moves moves in all',
+    'equipment_retired_only' => 'Retired only',
 ];
