@@ -104,4 +104,29 @@ final class ServiceKpis
                 'comeback_rate' => $people->get($name)['comeback_rate'] ?? null, 'csat' => $people->get($name)['csat'] ?? null];
         })->sort(fn (array $a, array $b) => bccomp((string) ($b['per_hour'] ?? '-1'), (string) ($a['per_hour'] ?? '-1'), 2))->values();
     }
+
+    /**
+     * ⭐ ফাঁক ২১৮ — রোগনির্ণয় থেকে সম্মতি (Salesforce FSM-এর "quote conversion"): সময়কালে দাম জানানো কাজ — কয়টায় হ্যাঁ, কয়টায় না,
+     *   কয়টা এখনো অপেক্ষায়; হ্যাঁর হার (সিদ্ধান্ত হওয়াগুলোর মধ্যে); জমা থেকে দাম জানাতে গড় ঘণ্টা; দাম জানানো থেকে গ্রাহকের হ্যাঁ বলতে গড় ঘণ্টা।
+     *
+     * @return array{sent: int, approved: int, declined: int, waiting: int, rate: ?float, diagnose_hours: ?float, decide_hours: ?float}
+     */
+    public function quoteFunnel(Carbon $from, Carbon $to): array
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereBetween('quote_sent_at', [$from, $to])
+            ->get(['id', 'status', 'outcome', 'received_at', 'quote_sent_at', 'consent_at']);
+        $approved = $jobs->filter(fn (JobCard $j) => $j->consent_at !== null);
+        $declined = $jobs->filter(fn (JobCard $j) => $j->consent_at === null && ($j->status === JobCard::DECLINED || $j->outcome === JobCard::DECLINED));
+        $decided = $approved->count() + $declined->count();
+        $diag = $jobs->filter(fn (JobCard $j) => $j->received_at !== null);
+        $hours = fn ($rows, \Closure $start, \Closure $end) => $rows->isEmpty() ? null : round($rows->avg(fn (JobCard $j) => max(0, $start($j)->diffInMinutes($end($j))) / 60), 1);
+
+        return [
+            'sent' => $jobs->count(), 'approved' => $approved->count(), 'declined' => $declined->count(),
+            'waiting' => $jobs->count() - $decided,
+            'rate' => $decided === 0 ? null : round($approved->count() * 100 / $decided, 1),
+            'diagnose_hours' => $hours($diag, fn (JobCard $j) => $j->received_at, fn (JobCard $j) => $j->quote_sent_at),
+            'decide_hours' => $hours($approved, fn (JobCard $j) => $j->quote_sent_at, fn (JobCard $j) => $j->consent_at),
+        ];
+    }
 }

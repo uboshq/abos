@@ -1264,4 +1264,7 @@ return [
     'kpi_t_hours' => 'Work hours',
     'kpi_t_per_hour' => 'Revenue per hour',
     'kpi_t_profit_hour' => 'Profit per hour',
+    'kpi_quotes' => 'Diagnosis to customer approval',
+    'kpi_quote_is' => ['sent' => 'Quotes sent', 'approved' => 'Approved', 'declined' => 'Declined', 'waiting' => 'Waiting',
+        'rate' => 'Approval rate', 'diagnose_hours' => 'Intake to quote', 'decide_hours' => 'Quote to approval'],
 ];

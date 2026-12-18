@@ -86,4 +86,17 @@
             </table>
         @endif
     </section>
+
+    {{-- ⭐ ফাঁক ২১৮ — রোগনির্ণয় থেকে সম্মতি --}}
+    <section data-boxed data-kpi-quotes class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_quotes') }}</h2>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+            @foreach (['sent', 'approved', 'declined', 'waiting', 'rate', 'diagnose_hours', 'decide_hours'] as $k)
+                <div data-kpi-quote="{{ $k }}">
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.kpi_quote_is.'.$k) }}</dt>
+                    <dd class="font-semibold tabular-nums">{{ $quotes[$k] === null ? '—' : ($k === 'rate' ? $quotes[$k].'%' : (str_ends_with($k, '_hours') ? __('service::field.kpi_hours', ['n' => $quotes[$k]]) : $quotes[$k])) }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
 </x-layouts.app>
