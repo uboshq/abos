@@ -595,3 +595,16 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-f
     :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child,
     :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 28px !important; line-height: 36px !important; max-width: 40vw !important; }
 }
+
+/* ⭐ UBOS রূপ — পথ-রেখা (breadcrumb) স্ক্রলে হারায় না: টপবারের ঠিক নিচে আটকে থাকে, পাতার জমিনেই, নিচে চিকন দাগ ও হালকা ছায়া;
+   আগের ধাপ ধূসর, চলতি পাতা গাঢ়-মোটা (মালিক, ১৮ ডিসেম্বর ২০২৬: SAP Fiori / Dynamics / Salesforce-এর মতো) */
+:root[data-ui='navy'] [data-navy-crumbs] {
+    position: sticky; top: var(--spacing-header); z-index: 19;
+    padding: 7px 20px 6px; background: var(--color-surface-app);
+    border-bottom: 1px solid var(--color-border); box-shadow: 0 2px 4px -3px rgb(15 23 42 / .25);
+}
+:root[data-ui='navy'] [data-navy-crumbs] a { color: #5b6677; }
+:root[data-ui='navy'] [data-navy-crumbs] a:hover { color: #1a56e8; }
+:root[data-ui='navy'] [data-navy-crumbs] [aria-current='page'] { color: #0f172a; font-weight: 700; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] a { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] [aria-current='page'] { color: #f4f4f5; }
