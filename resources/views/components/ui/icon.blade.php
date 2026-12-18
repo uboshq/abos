@@ -156,6 +156,8 @@
         'documents' => 'folder-open', 'fixed_assets' => 'building-2', 'executive' => 'gauge', 'assistant' => 'brain',
         'notification' => 'bell', 'messaging' => 'messages-square', 'mail' => 'mail-open', 'credit_control' => 'credit-card',
         'sales_intel' => 'chart-line',
+        // ⭐ ডিজিটাল কমার্স — ABOS রূপে আঁকা চিহ্ন (fc22b লাল ৩১)
+        'commerce' => 'shopping-cart',
     ];
     $tile = ! $aiMark && ! $drawn && isset($moduleTiles[$name]) && \App\Core\Support\AiMark::tiles() ? $moduleTiles[$name] : null;
 @endphp

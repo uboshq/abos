@@ -35,29 +35,29 @@
         <div class="grid gap-4 lg:grid-cols-3">
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:col-span-2">
                 <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::order.section.lines') }}</h2>
-                <table class="w-full text-sm">
+                <table class="ui-lines w-full">
                     <thead>
                         <tr class="border-b border-(--color-border) text-start text-xs text-(--color-ink-muted)">
-                            <th scope="col" class="py-2 text-start">{{ __('commerce::order.field.product') }}</th>
-                            <th scope="col" class="py-2 text-end">{{ __('commerce::order.field.qty') }}</th>
-                            <th scope="col" class="py-2 text-end">{{ __('commerce::order.field.rate') }}</th>
-                            <th scope="col" class="py-2 text-end">{{ __('commerce::order.field.amount') }}</th>
+                            <th scope="col" class="text-start">{{ __('commerce::order.field.product') }}</th>
+                            <th scope="col" class="text-end">{{ __('commerce::order.field.qty') }}</th>
+                            <th scope="col" class="text-end">{{ __('commerce::order.field.rate') }}</th>
+                            <th scope="col" class="text-end">{{ __('commerce::order.field.amount') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($so?->lines ?? [] as $line)
                             <tr class="border-b border-(--color-border)">
-                                <td class="py-2">{{ $line->product?->code }} · {{ $line->product?->name_en }}</td>
-                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->ordered_qty) }}</td>
-                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->rate) }}</td>
-                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->amount) }}</td>
+                                <td>{{ $line->product?->code }} · {{ $line->product?->name_en }}</td>
+                                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->ordered_qty) }}</td>
+                                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->rate) }}</td>
+                                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->amount) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr>
-                            <th scope="row" colspan="3" class="py-2 text-end">{{ __('commerce::order.field.total') }}</th>
-                            <td class="py-2 text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format((string) ($so?->total ?? '0')) }}</td>
+                            <th scope="row" colspan="3" class="text-end">{{ __('commerce::order.field.total') }}</th>
+                            <td class="text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format((string) ($so?->total ?? '0')) }}</td>
                         </tr>
                     </tfoot>
                 </table>
