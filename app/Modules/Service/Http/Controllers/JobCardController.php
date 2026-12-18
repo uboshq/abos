@@ -86,7 +86,7 @@ class JobCardController extends Controller implements HasMiddleware
                 $term = '%'.trim((string) $request->query('q')).'%';
                 $q->where(fn ($w) => $w->where('document_no', 'like', $term)->orWhere('customer_name', 'like', $term)
                     ->orWhere('customer_phone', 'like', $term)->orWhere('imei1', 'like', $term)->orWhere('imei2', 'like', $term)
-                    ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term)->orWhere('bin', 'like', $term)
+                    ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term)->orWhere('bin', 'like', $term)->orWhere('batch_ref', 'like', $term) // ⭐ ফাঁক ২৪০
                     ->orWhere('customer_po', 'like', $term) // ⭐ ফাঁক ২৩৩
                     // ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল দিয়েও
                     ->orWhereHas('lines', fn ($l) => $l->where('part_serial', 'like', $term)));
@@ -163,7 +163,9 @@ class JobCardController extends Controller implements HasMiddleware
             // ⭐ ফাঁক ৮৬ — এস্টিমেট থেকে: যন্ত্র আর আনুমানিক খরচও
             'device_type' => in_array($request->query('device_type'), JobCard::DEVICE_TYPES, true) ? (string) $request->query('device_type') : null,
             'brand' => $text('brand', 60), 'model' => $text('model', 120),
-            'estimate' => is_numeric($request->query('estimate')) ? (string) $request->query('estimate') : null];
+            'estimate' => is_numeric($request->query('estimate')) ? (string) $request->query('estimate') : null,
+            // ⭐ ফাঁক ২৪০ — "এই গ্রাহকের আরেকটা যন্ত্র": দলের প্রথম কাজ
+            'batch_of' => ctype_digit((string) $request->query('batch_of', '')) ? (int) $request->query('batch_of') : null];
     }
 
     public function store(JobCardRequest $request, JobCardService $service): RedirectResponse
@@ -172,6 +174,14 @@ class JobCardController extends Controller implements HasMiddleware
         // ⭐ ফাঁক ১০০ — জমা আর ছবি এক লেনদেনে (abos-64): ছবি রাখা না গেলে কাজও হয় না, এতিম সারি থাকে না
         $job = \Illuminate\Support\Facades\DB::transaction(function () use ($service, $data, $request): JobCard {
             $job = $service->receive($data);
+            // ⭐ ফাঁক ২৪০ — একই দলে: আগের কাজের দলের নম্বর (না থাকলে তার নিজের নম্বর, আর সেটা আগের কাজেও বসে)
+            if (ctype_digit((string) $request->input('batch_of', '')) && ($lead = JobCard::query()->lockForUpdate()->find((int) $request->input('batch_of'))) !== null) {
+                $ref = $lead->batch_ref ?: (string) $lead->document_no;
+                if ($lead->batch_ref === null || $lead->batch_ref === '') {
+                    $lead->forceFill(['batch_ref' => $ref])->save();
+                }
+                $job->forceFill(['batch_ref' => $ref])->save();
+            }
             $files = array_values(array_filter((array) $request->file('intake_photos', [])));
             if ($files !== []) {
                 $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);

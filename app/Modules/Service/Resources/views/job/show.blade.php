@@ -167,6 +167,7 @@
         @endforeach
     </datalist>
     @include('service::job.partials.bulletins')
+    @include('service::job.partials.batch')
     @include('service::job.partials.workflow')
     @include('service::job.partials.flags')
     @include('service::job.partials.watch')

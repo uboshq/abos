@@ -1341,4 +1341,7 @@ return [
     'kpi_variance' => 'Estimate vs actual bill',
     'kpi_variance_job' => 'Job',
     'kpi_variance_is' => ['jobs' => 'Jobs', 'estimate' => 'Estimate', 'actual' => 'Actual bill', 'diff' => 'Difference', 'pct' => 'Difference %', 'over' => 'Went over', 'under' => 'Came under', 'same' => 'Same'],
+    // gap 240
+    'batch' => 'Batch',
+    'batch_add' => 'Receive another device for this customer',
 ];
