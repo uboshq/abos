@@ -47,7 +47,7 @@
                 <dd class="text-end tabular-nums">{{ \App\Core\Support\Money::format($amount) }}</dd>
             @endforeach
         </dl>
-        <table class="w-full text-sm" data-claim-brands>
+        <table class="ui-list" data-claim-brands>
             <tbody>
                 @forelse ($recon['brands'] as $b)
                     <tr class="border-t border-(--color-border)"><td>{{ $b['brand'] }} ({{ $b['jobs'] }})</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($b['outstanding']) }}</td></tr>

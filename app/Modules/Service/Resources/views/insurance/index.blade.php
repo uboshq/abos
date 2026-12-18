@@ -7,7 +7,7 @@
     <div class="mb-4 grid gap-2 sm:grid-cols-4" data-insurance-totals>
         @foreach (\App\Modules\Service\Models\InsuranceClaim::STATES as $s)
             <a href="{{ route('service.insurance.index', ['state' => $s]) }}" data-insurance-total="{{ $s }}"
-               class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3 text-sm {{ $state === $s ? 'ring-2 ring-(--color-primary)' : '' }}">
+               class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3 text-sm {{ $state === $s ? 'ring-2 ring-(--color-brand-600)' : '' }}">
                 <div class="font-semibold">{{ __('service::field.insurance_state_is.'.$s) }} · {{ (int) ($totals[$s]->n ?? 0) }}</div>
                 <div class="tabular-nums text-(--color-ink-muted)">{{ \App\Core\Support\Money::format((string) ($totals[$s]->claimed ?? '0')) }}
                     / {{ \App\Core\Support\Money::format((string) ($totals[$s]->approved ?? '0')) }}</div>

@@ -17,10 +17,8 @@
         <div><p class="text-xs text-(--color-ink-muted)">{{ __('crm::contact.total_email') }}</p><p class="font-semibold tabular-nums">{{ $totals['with_email'] }}</p></div>
     </section>
 
-    <form method="GET" action="{{ route('crm.contact.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
-        <x-ui.field name="q" id="contact-q" :label="__('crm::contact.search')" :value="$q" />
-        <x-ui.button type="submit" tone="secondary">{{ __('crm::contact.find') }}</x-ui.button>
-    </form>
+    {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
+    <div class="mb-4"><form method="GET" action="{{ route('crm.contact.index') }}"><x-ui.toolbar :search-placeholder="__('crm::contact.search')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form></div>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         @if ($contacts->isEmpty())

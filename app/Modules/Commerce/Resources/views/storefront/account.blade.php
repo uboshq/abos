@@ -8,7 +8,7 @@
         @endif
 
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h1 class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
+            <h1 data-page-title class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
             <div class="flex flex-wrap items-center gap-2">
                 {{-- ⭐ গ্যাপ ৩৬ — নিজের তথ্য নামানো --}}
                 <a href="{{ route('commerce.account.data', $shop->public_id) }}" class="underline" data-my-data>{{ __('commerce::account.my_data') }}</a>

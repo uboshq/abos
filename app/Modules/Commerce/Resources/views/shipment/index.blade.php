@@ -7,12 +7,13 @@
             <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
         @endif
 
+        {{-- ⓘ খোঁজা (কনসাইনমেন্ট) শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
         <form method="GET" action="{{ route('commerce.shipment.index') }}" class="flex flex-wrap items-end gap-3">
+            <div class="w-full"><x-ui.toolbar :search-placeholder="__('commerce::shipment.consignment')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></div>
             <x-ui.select name="courier" :label="__('commerce::shipment.courier_label')" placeholder="—" :selected="$filters['courier'] ?? null"
                          :options="collect(\App\Modules\Commerce\Models\CourierAccount::COURIERS)->mapWithKeys(fn ($c) => [$c => __('commerce::shipment.courier.'.$c)])->all()" />
             <x-ui.select name="status" :label="__('commerce::shipment.status_label')" placeholder="—" :selected="$filters['status'] ?? null"
                          :options="collect(\App\Modules\Commerce\Support\ShipmentStatus::cases())->mapWithKeys(fn ($s) => [$s->value => __('commerce::shipment.status.'.$s->value)])->all()" />
-            <x-ui.field name="q" :label="__('commerce::shipment.consignment')" :value="$filters['q'] ?? null" maxlength="80" />
             <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.show') }}</x-ui.button>
             @can('commerce.payment.reconcile')
                 <x-ui.button :href="route('commerce.payment.settle')" tone="primary">{{ __('commerce::shipment.settle') }}</x-ui.button>

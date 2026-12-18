@@ -27,10 +27,8 @@
                     <x-ui.button type="submit" tone="primary">{{ __('service::field.package_sell') }}</x-ui.button>
                 </form>
             @else
-                <form method="GET" action="{{ route('service.package.index') }}" class="flex flex-wrap items-end gap-3">
-                    <div class="w-72"><x-ui.field name="q" :label="__('service::field.package_find_customer')" :value="request('q')" /></div>
-                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.package_find') }}</x-ui.button>
-                </form>
+                {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
+                <form method="GET" action="{{ route('service.package.index') }}"><x-ui.toolbar :search-placeholder="__('service::field.package_find_customer')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form>
                 @if ($found->isNotEmpty())
                     <ul class="mt-2 space-y-1 text-sm" data-package-found>
                         @foreach ($found as $c)
@@ -68,7 +66,7 @@
                             <td class="text-right tabular-nums">{{ $s->uses_left }}/{{ $s->uses_total }}</td>
                             <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($s->price) }}</td>
                             <td class="tabular-nums">{{ $s->expires_on?->format('d M Y') ?? '—' }}</td>
-                            <td><x-ui.badge :tone="match ($s->status) { 'active' => 'success', 'waiting' => 'pending', 'cancelled', 'expired' => 'draft', default => 'info' }">{{ __('service::field.package_state_is.' . $s->status) }}</x-ui.badge></td>
+                            <td><x-ui.badge :tone="match ($s->status) { 'active' => 'success', 'waiting' => 'pending', 'cancelled', 'expired' => 'danger', default => 'info' }">{{ __('service::field.package_state_is.' . $s->status) }}</x-ui.badge></td>
                         </tr>
                     @endforeach
                 </tbody>

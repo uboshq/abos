@@ -4,21 +4,21 @@
         <x-ui.field name="q" :value="$q" :label="__('service::field.price_public_search')" />
         <div class="self-end"><x-ui.button type="submit">{{ __('service::field.price_public_find') }}</x-ui.button></div>
     </form>
-    <table class="w-full text-sm" data-public-prices>
+    <table class="ui-list" data-public-prices>
         <thead><tr>
-            <th class="py-1.5 text-start">{{ __('service::field.price_public_item') }}</th>
-            <th class="py-1.5 text-end">{{ __('service::field.price_public_labour') }}</th>
-            <th class="py-1.5 text-end">{{ __('service::field.price_public_warranty') }}</th>
+            <th class="text-start">{{ __('service::field.price_public_item') }}</th>
+            <th class="text-end">{{ __('service::field.price_public_labour') }}</th>
+            <th class="text-end">{{ __('service::field.price_public_warranty') }}</th>
         </tr></thead>
         <tbody>
             @forelse ($items as $i)
                 <tr class="border-t border-(--color-border)">
-                    <td class="py-1.5">{{ $i->label() }}</td>
-                    <td class="py-1.5 text-end tabular-nums">৳{{ \App\Core\Support\Money::format((string) $i->labour_price) }}</td>
-                    <td class="py-1.5 text-end">{{ $i->warranty_days ? __('service::field.price_public_days', ['n' => $i->warranty_days]) : '—' }}</td>
+                    <td>{{ $i->label() }}</td>
+                    <td class="text-end tabular-nums">৳{{ \App\Core\Support\Money::format((string) $i->labour_price) }}</td>
+                    <td class="text-end">{{ $i->warranty_days ? __('service::field.price_public_days', ['n' => $i->warranty_days]) : '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="3" class="py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                <tr><td colspan="3" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
             @endforelse
         </tbody>
     </table>

@@ -68,7 +68,7 @@
                             @csrf
                             <input type="hidden" name="when" value="{{ $when }}">
                             <label class="text-sm font-medium" for="visit-photo-{{ $when }}">{{ __('service::field.photo_'.$when) }} ({{ $photos[$when] }})</label>
-                            <input id="visit-photo-{{ $when }}" type="file" name="photo" accept="image/*" capture="environment" required class="text-sm">
+                            <x-ui.file-input id="visit-photo-{{ $when }}" name="photo" accept="image/*" capture="environment" required />
                             <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.take_photo') }}</x-ui.button></div>
                         </form>
                     @endforeach
