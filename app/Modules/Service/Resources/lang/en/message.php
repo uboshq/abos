@@ -197,4 +197,5 @@ return [
     'equipment_moved' => 'Move recorded.',
     'tool_calibrated' => 'Calibration recorded; next date set.',
     'stop_saved' => 'Route order saved.',
+    'day_handover_done' => ':n visits handed over.',
 ];

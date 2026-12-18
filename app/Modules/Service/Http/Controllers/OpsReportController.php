@@ -23,6 +23,7 @@ final class OpsReportController extends Controller implements HasMiddleware
             new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
+            new Middleware('can:service.field.manage', only: ['handover']),
         ];
     }
 
@@ -50,6 +51,7 @@ final class OpsReportController extends Controller implements HasMiddleware
             ->orderByRaw('stop_no is null')->orderBy('stop_no')->orderBy('scheduled_at')->get()->groupBy('technician_id'); // ⭐ ফাঁক ২৭০ — পথের ক্রম আগে
 
         return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day,
+            'everyone' => $technicians->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(),
             'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id))->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id)])->values()]);
     }
 
@@ -96,5 +98,36 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::report.lost-visits', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
             'lost' => $reports->lostVisits($from, $to)]);
+    }
+
+    /**
+     * ⭐ ফাঁক ২৮০ — দিনের হাতবদল (ServiceTitan-এর "bulk reassign"): কেউ অসুস্থ হলে তার সেই দিনের যে ভিজিটে এখনও রওনা হয়নি,
+     *   সব একসাথে আরেকজনের হাতে; দুজনই দেখার শাখার চালু টেকনিশিয়ান। নতুন জনকে একটা নোটিশ। রওনা দেওয়া/শেষ হওয়া ভিজিট থাকে।
+     */
+    public function handover(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $ids = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->where('is_active', true)->pluck('id')->all();
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'from_technician_id' => ['required', 'integer', \Illuminate\Validation\Rule::in($ids)],
+            'to_technician_id' => ['required', 'integer', 'different:from_technician_id', \Illuminate\Validation\Rule::in($ids)],
+        ]);
+        $day = \Illuminate\Support\Carbon::parse((string) $data['date'])->startOfDay();
+        $moved = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $day): int {
+            $visits = \App\Modules\Service\Models\FieldVisit::query()->where('technician_id', (int) $data['from_technician_id'])
+                ->where('state', \App\Modules\Service\Models\FieldVisit::PLANNED)->whereBetween('scheduled_at', [$day, $day->copy()->endOfDay()])
+                ->lockForUpdate()->get();
+            $visits->each(fn ($v) => $v->forceFill(['technician_id' => (int) $data['to_technician_id'], 'stop_no' => null])->save());
+
+            return $visits->count();
+        });
+        $to = \App\Modules\Service\Models\Technician::query()->with('user')->find((int) $data['to_technician_id']);
+        if ($moved > 0 && $to?->user !== null) {
+            app(\App\Core\Services\NotificationService::class)->send($to->user, 'service.day_handover',
+                __('service::notify.day_handover', ['n' => $moved, 'date' => $day->format('d/m/Y')]), null,
+                route('service.field.day_sheet', ['date' => $day->toDateString()]), key: 'svc-handover:'.$data['from_technician_id'].':'.$to->id.':'.$day->toDateString());
+        }
+
+        return redirect()->route('service.field.day_sheet', ['date' => $day->toDateString()])->with('saved', __('service::message.day_handover_done', ['n' => $moved]));
     }
 }

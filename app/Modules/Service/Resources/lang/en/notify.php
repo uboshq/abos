@@ -31,4 +31,5 @@ return [
     'skills_title' => ':n technicians have certificates ending',
     'skills_body' => ':n have a skill certificate ending within 30 days or just ended — see the skills matrix.',
     'equipment_remind_sms' => ':company: your :equipment is due for service on :date. Call us to book a time.',
+    'day_handover' => ':n visits on :date are now yours',
 ];

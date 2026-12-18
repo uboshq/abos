@@ -1479,4 +1479,7 @@ return [
     'contract_equipment' => 'চুক্তির আওতার যন্ত্র (:n)',
     'trip_expense' => 'পথের খরচ',
     'trip_expense_note' => 'কী বাবদ (টোল, পার্কিং, ভাড়া)',
+    'handover_from' => 'যার ভিজিট',
+    'handover_to' => 'যার হাতে যাবে',
+    'handover_go' => 'দিনের ভিজিট হাতবদল',
 ];

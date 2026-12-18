@@ -1461,4 +1461,7 @@ return [
     'contract_equipment' => 'Equipment under this contract (:n)',
     'trip_expense' => 'Road costs',
     'trip_expense_note' => 'For what (toll, parking, fare)',
+    'handover_from' => 'Visits of',
+    'handover_to' => 'Hand to',
+    'handover_go' => 'Hand over the day',
 ];

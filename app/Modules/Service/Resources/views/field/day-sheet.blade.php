@@ -12,6 +12,19 @@
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
     </form>
 
+    {{-- ⭐ ফাঁক ২৮০ — দিনের হাতবদল: একজনের রওনা-না-দেওয়া সব ভিজিট আরেকজনকে --}}
+    @can('service.field.manage')
+        @if (count($everyone) > 1)
+            <form method="POST" action="{{ route('service.field.handover.store') }}" class="print-hide mb-4 flex flex-wrap items-end gap-2" data-day-handover>
+                @csrf
+                <input type="hidden" name="date" value="{{ $day->toDateString() }}">
+                <x-ui.select name="from_technician_id" :label="__('service::field.handover_from')" :options="$everyone" placeholder="—" required />
+                <x-ui.select name="to_technician_id" :label="__('service::field.handover_to')" :options="$everyone" placeholder="—" required />
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.handover_go') }}</x-ui.button>
+            </form>
+        @endif
+    @endcan
+
     @forelse ($sheets as $sheet)
         <section data-boxed data-day-sheet="{{ $sheet['technician']->id }}" class="mb-4 break-inside-avoid rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 font-semibold">{{ $sheet['technician']->name() }} · {{ __('service::field.day_sheet_count', ['n' => $sheet['visits']->count()]) }}</h2>
