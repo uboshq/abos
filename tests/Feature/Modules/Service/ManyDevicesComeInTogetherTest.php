@@ -70,6 +70,6 @@ final class ManyDevicesComeInTogetherTest extends TestCase
     /** @param list<array<string, string>> $devices */
     private function form(array $devices): array
     {
-        return ['customer_name' => 'Acme Office', 'customer_phone' => '01711000000', 'terms_accepted' => '1', 'devices' => $devices];
+        return ['customer_name' => 'Acme Office', 'customer_phone' => '01711000000', 'terms_accepted' => '1', 'data_backup' => 'no_data', 'devices' => $devices];
     }
 }

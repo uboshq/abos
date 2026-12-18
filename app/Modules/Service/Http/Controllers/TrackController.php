@@ -53,7 +53,7 @@ class TrackController extends Controller
         $job = $this->job($code);
 
         return view('service::track.show', [
-            'job' => $job->load(['lines', 'invoice', 'events']),
+            'job' => $job->load(['lines', 'invoice', 'events', 'updates' => fn ($q) => $q->where('for_customer', true)]),
             'company' => \App\Models\Company::query()->find($job->company_id),
             'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
         ]);
@@ -64,13 +64,24 @@ class TrackController extends Controller
         $job = $this->job($code);
         $data = $request->validate([
             'answer' => ['required', 'in:yes,no'],
+            'option' => ['nullable', 'integer', 'in:1,2,3'], // ⭐ ফাঁক ৬২
             'signer_name' => ['nullable', 'string', 'max:120'],
             'signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
         ]);
         $workflow->consent($job, $data['answer'] === 'yes', 'sms', __('service::field.track_answered_online'),
-            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()]);
+            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()], isset($data['option']) ? (int) $data['option'] : null);
 
         return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.track_thanks'));
+    }
+
+    /** ⭐ ফাঁক ১৪৫ — প্রস্তুত যন্ত্র নিতে আসার সময় বাছা ([[\App\Modules\Service\Services\PickupSlots::book()]]) */
+    public function pickup(Request $request, string $code): RedirectResponse
+    {
+        $job = $this->job($code);
+        $data = $request->validate(['slot' => ['required', 'string', 'date_format:Y-m-d H:i']]);
+        app(\App\Modules\Service\Services\PickupSlots::class)->book($job, $data['slot']);
+
+        return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.pickup_booked'));
     }
 
     public function rate(Request $request, string $code): RedirectResponse
@@ -86,8 +97,29 @@ class TrackController extends Controller
         $job->forceFill(['csat_score' => (int) $data['score'], 'csat_note' => $data['note'] ?? null, 'csat_at' => Carbon::now()])->save();
         // ⭐ ফাঁক ১৩ — কম নম্বর হলে ম্যানেজারের কাছে তখনই খবর
         app(\App\Modules\Service\Services\UnhappyCustomer::class)->heard($job);
+        // ⭐ ফাঁক ৪৭ — রিভিউর লিংক (সেটিং থাকলে); পাতাতেও দেখায়
+        app(\App\Modules\Service\Services\ReviewAsk::class)->heard($job);
 
         return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.track_thanks'));
+    }
+
+    /**
+     * ⭐ ফাঁক ১১৮ — অগ্রগতির ছবি গ্রাহকের লিংকে: কেবল এই কাজের, "গ্রাহককে দেখাও" অগ্রগতির ছবি — অন্য কোনো সংযুক্তি নয়।
+     */
+    public function photo(string $code, int $photo): \Symfony\Component\HttpFoundation\Response
+    {
+        $job = $this->job($code);
+        $shown = \App\Modules\Service\Models\JobUpdate::query()->where('job_card_id', $job->id)->where('for_customer', true)->get(['photo_ids'])
+            ->contains(fn ($u) => in_array($photo, array_map('intval', (array) $u->photo_ids), true));
+        abort_unless($shown, 404);
+        $file = \App\Models\Attachment::query()->find($photo);
+        abort_if($file === null, 404);
+        $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
+        abort_unless($engine->exists($file), 404);
+
+        return response($engine->contents($file), 200, [
+            'Content-Type' => (string) $file->mime_type, 'Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** ⓘ লিংক থেকে কার্ড; কোম্পানি আর শাখা সেই কার্ডেরই — নাহলে সেটিংস, SMS, সম্পর্ক কিছুই চলত না */

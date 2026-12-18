@@ -15,6 +15,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('svc_job_quote_lines', 'used_qty')) {
+            return; // ⓘ আবার চালালে ভাঙে না
+        }
         Schema::table('svc_job_quote_lines', function (Blueprint $table) {
             $table->decimal('used_qty', 15, 4)->nullable();
         });
@@ -22,6 +25,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('svc_job_quote_lines', 'used_qty')) {
+            return;
+        }
         Schema::table('svc_job_quote_lines', function (Blueprint $table) {
             $table->dropColumn('used_qty');
         });

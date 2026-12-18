@@ -36,7 +36,7 @@ class ContractController extends Controller implements HasMiddleware
     {
         return [
             ...static::resourcePermissions(Contract::class, 'contract'),
-            new Middleware('can:manage,contract', only: ['activate', 'cancel']),
+            new Middleware('can:manage,contract', only: ['activate', 'cancel', 'renew']),
             new Middleware('can:service.contract.manage', only: ['visit']),
             new Middleware('can:viewAny,'.Contract::class, only: ['visits']),
         ];
@@ -45,14 +45,19 @@ class ContractController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
+        // ⭐ ফাঁক ১০৩ — "শিগগির শেষ": চালু, নবায়ন হয়নি, শেষ সেটিংয়ের দিনের ভেতরে (০ হলে ৩০)
+        $ending = $request->boolean('ending');
+        $days = (int) app(\App\Core\Services\SettingsService::class)->get('service.contract_remind_days', 0);
         $contracts = Contract::query()->with(['customer', 'items', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
+            ->when($ending, fn ($w) => $w->where('status', Contract::ACTIVE)->whereNull('renewed_by_id')
+                ->whereDate('ends_on', '<=', today()->addDays($days > 0 ? $days : 30)))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', "%{$q}%")->orWhere('title', 'like', "%{$q}%")
                 ->orWhereHas('items', fn ($i) => $i->where('code', 'like', "%{$q}%"))))
-            ->orderByDesc('id');
+            ->when($ending, fn ($w) => $w->orderBy('ends_on'), fn ($w) => $w->orderByDesc('id'));
         $grand = $this->grandTotals($contracts, ['price' => 't.price']);
         $contracts = $contracts->paginate(PerPage::of())->withQueryString();
 
-        return view('service::contract.index', ['menu' => $this->menu->forUser($request->user()), 'contracts' => $contracts, 'grand' => $grand]);
+        return view('service::contract.index', ['menu' => $this->menu->forUser($request->user()), 'contracts' => $contracts, 'ending' => $ending, 'grand' => $grand]);
     }
 
     public function visits(Request $request): View
@@ -108,6 +113,14 @@ class ContractController extends Controller implements HasMiddleware
         return back()->with('saved', __('service::message.contract_active'));
     }
 
+    /** ⭐ ফাঁক ১০৩ — এক চাপে নবায়নের খসড়া */
+    public function renew(Request $request, Contract $contract): RedirectResponse
+    {
+        $new = $this->contracts->renew($contract);
+
+        return redirect()->route('service.contract.show', ['contract' => $new->id])->with('saved', __('service::message.contract_renewed'));
+    }
+
     public function cancel(Request $request, Contract $contract): RedirectResponse
     {
         $data = $request->validate(['cancel_reason' => ['required', 'string', 'max:300']]);
@@ -141,6 +154,9 @@ class ContractController extends Controller implements HasMiddleware
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'covers' => ['required', Rule::in(Contract::COVERS)],
             'visits_per_year' => ['nullable', 'integer', 'min:0', 'max:52'],
+            // ⭐ ফাঁক ৭৩ — চুক্তির SLA, ঘণ্টায় (খালি = দোকানের ধাপের ঘণ্টা)
+            'sla_respond_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
+            'sla_fix_hours' => ['nullable', 'integer', 'min:1', 'max:2160'],
             'terms' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'array', 'max:200'],
             'items.*.code' => ['nullable', 'string', 'max:60'],

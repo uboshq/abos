@@ -28,4 +28,8 @@ return [
     'claims_settled' => 'Brand claims settled',
     'open_by_stage' => 'Open jobs by stage',
     'open_by_stage_hint' => 'Tap to open that stage',
+    'kpis' => 'Workshop KPIs (%)',
+    'kpis_hint' => 'Last 30 days',
+    'hours_by_device' => 'Average hours to ready, by device',
+    'hours_by_device_hint' => 'From drop-off to ready, last 30 days',
 ];

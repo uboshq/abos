@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\IsAudited;
 use App\Models\User;
@@ -13,14 +14,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ S6 — লোনারের এক দেওয়া-ফেরা: কোন জবে, কবে, কত জামানত, কবে ফেরত, নষ্ট কি না */
 class LoanerIssue extends Model
 {
-    use \App\Core\Concerns\HasPublicId;
+    use HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 
     protected $table = 'svc_loaner_issues';
 
     protected $fillable = ['company_id', 'loaner_id', 'job_card_id', 'issued_at', 'deposit_amount', 'issued_by',
-        'returned_at', 'return_note', 'damaged', 'received_by'];
+        'returned_at', 'return_note', 'damaged', 'received_by', 'money_account_id', 'deposit_voucher_id', 'settle_voucher_id'];
 
     protected function casts(): array
     {

@@ -40,11 +40,12 @@
             </form>
         @endif
 
-        <form method="POST" action="{{ route('service.job.claim', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-4">
+        <form method="POST" action="{{ route('service.job.claim', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-5">
             @csrf
             <x-ui.field name="claim_amount" type="number" numeric :label="__('service::field.claim_amount')" :value="$job->claim_amount" />
             <x-ui.select name="claim_state" :label="__('service::field.claim_state')" :selected="$job->claim_state ?? 'open'"
                          :options="collect(JobCard::CLAIM_STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.claim_state_is.'.$s)])->all()" />
+            <x-ui.field name="claim_received" type="number" numeric :label="__('service::field.claim_received')" :value="$job->claim_received" />
             <x-ui.field name="claim_note" :label="__('service::field.note')" :value="$job->claim_note" />
             <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.save_claim') }}</x-ui.button></div>
         </form>
