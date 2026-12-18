@@ -333,8 +333,12 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.gift');
     // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (লিংকের টোকেন বা অ্যাকাউন্ট); নিয়ম [[BuyerCancels]]-এ, দোকানের সুইচে
     Route::post('/pay/{token}/cancel', [StorefrontController::class, 'buyerCancel'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.cancel');
+    // ⭐ গ্যাপ ৪৬ — ক্রেতা পাঠানোর আগে ঠিকানা ঠিক করেন ([[BuyerAddressFix]])
+    Route::put('/pay/{token}/address', [StorefrontController::class, 'fixAddress'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.address');
     // ⭐ গ্যাপ ৩৬ — ক্রেতা নিজের তথ্য নামান (কেবল নিজের, এই দোকানের; ভেতরের ঘর নয় — [[BuyerData]])
     Route::get('/store/{shop}/account/my-data', [BuyerAccountController::class, 'myData'])->middleware('throttle:3,1')->middleware(RequiresTheShopsBuyer::class)->name('account.data');
     Route::post('/store/{shop}/account/orders/{order}/cancel', [BuyerAccountController::class, 'cancelOrder'])->whereUuid('order')
         ->middleware('throttle:5,1')->middleware(RequiresTheShopsBuyer::class)->name('account.order.cancel');
+    Route::put('/store/{shop}/account/orders/{order}/address', [BuyerAccountController::class, 'fixAddress'])->whereUuid('order')
+        ->middleware('throttle:5,1')->middleware(RequiresTheShopsBuyer::class)->name('account.order.address');
 });

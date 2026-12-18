@@ -118,6 +118,9 @@ class OnlineOrder extends Model
             'ready_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            // ⭐ গ্যাপ ৪৬ — ক্রেতার ঠিকানা বদল ([[BuyerAddressFix]])
+            'address_changed_at' => 'datetime',
+            'address_changes' => 'integer',
             // ⭐ গ্যাপ ২৯ — আটকে রাখা ([[OrderHolds]])
             'held_at' => 'datetime',
             // ⭐ গ্যাপ ৩২ — নেওয়ার কোড এনক্রিপ্ট করা

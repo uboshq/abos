@@ -149,6 +149,12 @@
                     <x-ui.field name="min_order" type="number" numeric :label="__('commerce::shop.field.min_order')"
                                 :value="old('min_order', $shop->min_order ?? '0')" :hint="__('commerce::shop.hint.min_order')" />
                     {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল; খালি = বন্ধ --}}
+                    {{-- ⭐ গ্যাপ ৪৬ — ক্রেতা নিজে ঠিকানা ঠিক করেন ([[BuyerAddressFix]]) --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="buyer_address_edit" value="0">
+                        <input type="checkbox" name="buyer_address_edit" value="1" class="size-4" @checked(old('buyer_address_edit', $shop->buyer_address_edit))>
+                        {{ __('commerce::address_fix.field') }}
+                    </label>
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />

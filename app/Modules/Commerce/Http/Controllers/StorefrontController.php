@@ -84,6 +84,12 @@ final class StorefrontController extends Controller
     /** ⭐ গ্যাপ ৮ — ক্রেতার বাছা ক্রম (picks = সুপারিশ আগে, আগের মতো) */
     public const SORTS = ['picks', 'price_low', 'price_high', 'name', 'newest'];
 
+    /** ⭐ গ্যাপ ৪৬ — ক্রেতার ঠিকানা বদলের নিয়ম, চেকআউটের মতোই ([[BuyerAddressFix]]) */
+    public const ADDRESS_RULES = [
+        'ship_address' => ['required', 'string', 'min:5', 'max:500'],
+        'ship_phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{9,20}$/'],
+    ];
+
     public function __construct(
         private readonly ShopShelf $shelf,
         private readonly OnlineOrders $orders,
@@ -728,6 +734,8 @@ final class StorefrontController extends Controller
             'canCancel' => app(BuyerCancels::class)->allowed($order),
             // ⓘ রিভিউ — বোতাম না থাকলে কারণ (আটকানো, সময় পেরোনো, টাকা এসেছে বা টাকা দেওয়া চলছে)
             'cancelWhy' => app(BuyerCancels::class)->reason($order),
+            // ⭐ গ্যাপ ৪৬
+            'canFixAddress' => app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->allowed($order),
         ]);
     }
 
@@ -765,6 +773,18 @@ final class StorefrontController extends Controller
         app(BuyerCancels::class)->cancel($order, $data['note'] ?? null);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::buyer_cancel.done'));
+    }
+
+    /** ⭐ গ্যাপ ৪৬ — ক্রেতা লিংকের পাতা থেকে ঠিকানা ঠিক করেন; নিয়ম আর তালা [[BuyerAddressFix::change()]]-এ */
+    public function fixAddress(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $data = $request->validate(self::ADDRESS_RULES);
+
+        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($order, $data['ship_address'], $data['ship_phone']);
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::address_fix.done'));
     }
 
     /**

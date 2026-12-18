@@ -151,6 +151,10 @@
                                         {{-- ⭐ গ্যাপ ৩৫ --}}
                                         <span class="block text-xs text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}: {{ $o->expected_on->translatedFormat('d M Y') }}</span>
                                     @endif
+                                    {{-- ⭐ গ্যাপ ৪৬ — ক্রেতা নিজে ঠিকানা ঠিক করেন --}}
+                                    @if (in_array($o->id, $fixable ?? [], true))
+                                        @include('commerce::storefront.partials.address-fix', ['order' => $o, 'action' => route('commerce.account.order.address', [$shop->public_id, $o->public_id])])
+                                    @endif
                                     {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
                                     @if (in_array($o->id, $cancellable ?? [], true))
                                         @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.account.order.cancel', [$shop->public_id, $o->public_id])])

@@ -12,6 +12,7 @@ return [
     'pay_failed' => 'টাকা দেওয়া হয়নি — :via',
     'pay_refunded' => 'টাকা ফেরত — :amount',
     'gift_card' => 'গিফট কার্ড বা স্টোর ক্রেডিটে — :amount',
+    'address_changed' => 'ক্রেতা ডেলিভারির ঠিকানা বদলেছেন (:n নম্বর বদল)',
     'held' => 'আটকানো হলো — :reason',
     'ready' => 'তৈরি হলো',
     'handed_over' => 'হাতে দেওয়া হলো',

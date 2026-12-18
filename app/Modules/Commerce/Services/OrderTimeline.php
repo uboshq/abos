@@ -51,6 +51,8 @@ final class OrderTimeline
             $add($g->created_at, 'gift_card', ['amount' => Money::format($g->amount, 2)]);
         }
 
+        // ⭐ গ্যাপ ৪৬ — ক্রেতার শেষ ঠিকানা বদল (পুরো ইতিহাস অডিটে)
+        $add($order->address_changed_at, 'address_changed', ['n' => (string) (int) $order->address_changes]);
         $add($order->held_at, 'held', ['reason' => (string) $order->hold_reason]);
         $add($order->ready_at, 'ready');
         $add($order->handed_over_at, 'handed_over');
