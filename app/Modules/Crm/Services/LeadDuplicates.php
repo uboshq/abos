@@ -62,7 +62,8 @@ final class LeadDuplicates
             ->orderBy('id')->limit(self::MOST)->get(['id', 'phone', 'email'])
             ->filter(fn ($l) => $this->same($l->phone, $l->email, $tail, $email))->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
 
-        $customers = Customer::acrossDealers()->where('company_id', $lead->company_id)->tap(fn ($q) => $match($q, 'phone'))
+        /* ⛔ ৪৬ — গ্রাহকও একই শাখার: একই মানুষ প্রতি শাখায় আলাদা আইডি, অন্য শাখার গ্রাহক এই লিডের "আগে থেকে আছেন" নন */
+        $customers = Customer::acrossDealers()->where('company_id', $lead->company_id)->where('branch_id', $lead->branch_id)->tap(fn ($q) => $match($q, 'phone'))
             ->orderBy('id')->limit(self::MOST)->get(['id', 'phone', 'email'])
             ->filter(fn ($c) => $this->same($c->phone, $c->email, $tail, $email))->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
 
@@ -72,6 +73,7 @@ final class LeadDuplicates
     public function dismiss(Lead $a, Lead $b, ?int $by = null, ?CarbonImmutable $now = null): void
     {
         $this->mustBe((int) $a->id !== (int) $b->id && (int) $a->company_id === (int) $b->company_id, 'Two leads of one company.');
+        $this->mustBe((int) $a->branch_id === (int) $b->branch_id, 'Two leads of one branch.');
         [$first, $second] = (int) $a->id < (int) $b->id ? [$a, $b] : [$b, $a];
         DuplicateDismissal::query()->firstOrCreate(
             ['first_lead_id' => $first->id, 'second_lead_id' => $second->id],

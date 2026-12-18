@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Modules\Crm\Models\Contact;
 use App\Modules\Crm\Models\NotDuplicate;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Sales\Models\Lead;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -24,7 +25,8 @@ use InvalidArgumentException;
  */
 final class PossibleDuplicates
 {
-    public const KINDS = ['customers', 'contacts'];
+    /** ⭐ ষষ্ঠ তালিকা ৪৬ — খোলা লিডও (ফোন বা মেইলে, শাখার ভেতরে); এক করা লিডের পাতায় ([[LeadDuplicates::merge()]]) */
+    public const KINDS = ['customers', 'contacts', 'leads'];
 
     /** এক পাতায় যতগুলো সারি পড়া হয় — বেশি হলে পাতায় বলা থাকে */
     public const MOST = 5000;
@@ -42,11 +44,18 @@ final class PossibleDuplicates
      */
     public function find(string $kind, User $user): array
     {
-        $rows = $kind === 'contacts' ? $this->contactRows($user) : $this->customerRows();
+        $rows = match ($kind) {
+            'contacts' => $this->contactRows($user),
+            'leads' => $this->leadRows($user),
+            default => $this->customerRows(),
+        };
         $capped = $rows->count() > self::MOST;
         $rows = $rows->take(self::MOST);
-        $ignored = NotDuplicate::query()->where('kind', $kind)->get(['first_id', 'second_id'])
-            ->map(fn ($p) => $p->first_id.':'.$p->second_id)->flip();
+        $ignored = $kind === 'leads'
+            ? \App\Modules\Crm\Models\DuplicateDismissal::query()->get(['first_lead_id', 'second_lead_id'])
+                ->map(fn ($p) => $p->first_lead_id.':'.$p->second_lead_id)->flip()
+            : NotDuplicate::query()->where('kind', $kind)->get(['first_id', 'second_id'])
+                ->map(fn ($p) => $p->first_id.':'.$p->second_id)->flip();
 
         $groups = [];
         $taken = [];
@@ -88,13 +97,32 @@ final class PossibleDuplicates
         $ids = array_values(array_unique(array_map('intval', $ids)));
         sort($ids);
         $this->mustBe(in_array($kind, self::KINDS, true) && count($ids) >= 2 && count($ids) <= 50, __('crm::duplicates.bad_group'));
-        $seen = $kind === 'contacts'
-            ? $this->contacts->visibleTo($user)->whereIn('crm_contacts.id', $ids)->get(['crm_contacts.id', 'crm_contacts.branch_id'])
-            : Customer::query()->inViewedBranch()->whereIn('customers.id', $ids)->get(['customers.id', 'customers.branch_id']);
+        $seen = match ($kind) {
+            'contacts' => $this->contacts->visibleTo($user)->whereIn('crm_contacts.id', $ids)->get(['crm_contacts.id', 'crm_contacts.branch_id']),
+            'leads' => $this->leadQuery($user)->whereIn('id', $ids)->get(),
+            default => Customer::query()->inViewedBranch()->whereIn('customers.id', $ids)->get(['customers.id', 'customers.branch_id']),
+        };
         $this->mustBe($seen->count() === count($ids), __('crm::duplicates.bad_group'));
         $branches = $seen->pluck('branch_id')->map(fn ($b) => $b !== null ? (int) $b : null)->unique();
         $this->mustBe($branches->count() === 1, __('crm::duplicates.one_branch'));
         $branch = $branches->first();
+
+        if ($kind === 'leads') {
+            /* ⓘ লিডের "এক নয়" লিডের নিজের খাতায় — লিডের পাতাও তখন জোড়াটা আর দেখায় না ([[LeadDuplicates::dismiss()]]) */
+            return DB::transaction(function () use ($seen, $user): int {
+                $made = 0;
+                $byId = $seen->keyBy('id')->sortKeys()->values();
+                foreach ($byId as $i => $a) {
+                    foreach ($byId->slice($i + 1) as $b) {
+                        $before = \App\Modules\Crm\Models\DuplicateDismissal::query()->count();
+                        app(LeadDuplicates::class)->dismiss($a, $b, (int) $user->id);
+                        $made += \App\Modules\Crm\Models\DuplicateDismissal::query()->count() - $before;
+                    }
+                }
+
+                return $made;
+            });
+        }
 
         return DB::transaction(function () use ($kind, $ids, $user, $branch): int {
             $made = 0;
@@ -120,6 +148,26 @@ final class PossibleDuplicates
                 'id' => (int) $c->id, 'label' => (string) $c->code, 'name' => (string) ($c->name_bn ?: $c->name_en), 'phone' => $c->phone,
                 'email' => $c->email, 'branch_id' => $c->branch_id !== null ? (int) $c->branch_id : null, 'url' => route('customer.show', $c->id),
                 'keys' => $this->keys($c->name_en ?: $c->name_bn, $c->phone, $c->email),
+            ]);
+    }
+
+    /** ⭐ ৪৬ — দেখার মধ্যের খোলা লিড, দেখা শাখায় */
+    private function leadQuery(User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Core\Support\ViewedBranch::narrow(Lead::query()->visibleTo($user)
+            ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED]), 'branch_id', $user);
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function leadRows(User $user): Collection
+    {
+        return $this->leadQuery($user)->orderBy('id')->limit(self::MOST + 1)
+            ->get(['id', 'document_no', 'name', 'contact_person', 'phone', 'email', 'branch_id'])
+            ->map(fn (Lead $l) => [
+                'id' => (int) $l->id, 'label' => (string) $l->document_no, 'name' => (string) ($l->contact_person ?: $l->name), 'phone' => $l->phone,
+                'email' => $l->email, 'branch_id' => $l->branch_id !== null ? (int) $l->branch_id : null, 'url' => route('sales.lead.show', $l->id),
+                // ⓘ লিডে মিল শুধু ফোন বা মেইলে — নামে নয় (একই নামের আলাদা মানুষ অনেক)
+                'keys' => ['name' => ''] + $this->keys(null, $l->phone, $l->email),
             ]);
     }
 
