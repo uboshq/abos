@@ -75,18 +75,13 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.show' => 'চাবি দোকানের public_id (UUID, আকার মেলানো) — দেখায় কেবল প্রকাশিত পণ্যের নাম আর দাম; কিছু বদলায় না',
         'commerce.storefront.checkout' => 'ক্রেতার অর্ডার — বিক্রয় আদেশ (source online) আর ফোনে চেনা গ্রাহক, দোকানের শাখায়; throttle:commerce-checkout (ফোনে ৩/মিনিট, IP-তে ১০/মিনিট, ৬০/ঘণ্টা), ফাঁদ-ঘর; দাম-মজুদ সার্ভারে আবার যাচাই',
         // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
-        'commerce.pay.start' => 'একই পেমেন্ট লিংকের চাবি — কেবল সেই অর্ডারের বাকি অঙ্কে (সার্ভারের হিসাব, ফর্মে অঙ্ক নেই) একটা চেষ্টার সারি আর গেটওয়ের পাতায় পাঠানো; throttle:10,1',
         'api.commerce.pay.return' => 'গেটওয়ে থেকে ক্রেতার ফেরা — চাবি আমাদের tran_id (আকার মেলানো); ব্রাউজারের কথা বিশ্বাস নয়: SSLCommerz-এ verify_sign হ্যাশ + validator API, bKash-এ আমাদের চাবিতে execute/query; একবারই বসে; throttle:60,1',
         'api.commerce.pay.ipn' => 'গেটওয়ের সার্ভারের খবর (IPN) — একই যাচাই আর একবারই-বসা; অচেনা tran_id-এ ৪০৪; throttle:600,1',
         'api.commerce.marketplace.hook' => 'D6ঘ — Shopify/WooCommerce-এর নতুন অর্ডার; চাবি ঠিকানার ৪০ অক্ষর আর দেহের HMAC-SHA256 সই, না মিললে 404/401; বসে কেবল জোড়ার দোকানের প্রকাশিত পণ্যে, জোড়ার গ্রাহকে, একই নম্বর একবারই; throttle:600,1',
         'api.commerce.courier.hook' => 'কুরিয়ারের খবর (D4) — চাবি ঠিকানার ৪০ অক্ষরের গোপন hook_token (অচেনায় ৪০৪) + চালকের সই/Bearer; খবরের ধাপ বিশ্বাস নয়, কুরিয়ারের সার্ভারে আবার জিজ্ঞেস; throttle:600,1',
-        'commerce.return.request' => 'D5ক — একই পেমেন্ট লিংকের চাবি; কেবল সেই অর্ডারের ফেরতের অনুরোধ তোলে (টাকা বা মাল নড়ে না), সীমা আর পরিমাণ সার্ভারে; throttle:5,1',
-        'commerce.pay.gift' => 'D5ঘ — একই পেমেন্ট লিংকের চাবি আর 16 অঙ্কের কার্ড নম্বর; কেবল সেই অর্ডারের বাকির ভেতরে, স্টোর ক্রেডিট কেবল অর্ডারের ক্রেতার, অর্ডারে তালা; throttle:5,1',
         'commerce.account.login' => 'D5খ — ক্রেতার লগইনের পাতা (ফোন আর কোডের ঘর); কিছু বদলায় না; লগইন থাকলে নিজের অ্যাকাউন্টে',
         'commerce.account.code' => 'D5খ — ফোনে এককালীন কোড; উত্তর চেনা-অচেনা ফোনে একই, SMS কেবল চেনা ফোনে; ফোনে ১৫ মিনিটে ৩টা; throttle:5,1',
         'commerce.account.enter' => 'D5খ — কোড মেলানো (HMAC, ১০ মিনিট, ৫ ভুলে শেষ, একবারই), সেশনে কেবল এই দোকানের গ্রাহক, নতুন সেশন-আইডি; throttle:10,1',
-        'commerce.wishlist.shared' => 'E5 — শেয়ার করা পছন্দের তালিকা; চাবি ৪০ অক্ষরের টোকেন (আকার মেলানো), এই দোকানের; দেখায় কেবল পণ্যের নাম, খুচরো দাম আর অবস্থা — ক্রেতার নাম-ফোন নয়; কিছু বদলায় না; noindex; throttle:60,1',
-        'commerce.wishlist.give' => 'গ্যাপ ১৪ — উপহারের তালিকা থেকে "উপহার দিন": ৪০ অক্ষরের টোকেন, এই দোকানের; কেবল নিজের সেশনে তালিকার নম্বর রাখে আর দোকানে পাঠায়; throttle:60,1',
         'commerce.storefront.feed' => 'D6খ — দোকানের পণ্যের ফিড (Google/Facebook/TikTok নিজে আনে); ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; দোকান যা দেখায় তাই (নাম, দাম, মজুদ আছে কি না); পড়া কেবল; throttle:30,1',
         'commerce.storefront.image' => 'D6খ — কেবল এই দোকানে প্রকাশিত পণ্যের প্রধান ছবি, কেবল ছবির ফাইল (অন্য সংযুক্তি কখনো নয়); পড়া কেবল; throttle:300,1',
         'commerce.storefront.photo' => 'গ্যাপ ১১ — কেবল এই দোকানে প্রকাশিত পণ্যের বাড়তি ছবি (web_photo), কেবল ছবির ধরন; পড়া কেবল; throttle:300,1',
@@ -100,8 +95,6 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.compare.toggle' => 'গ্যাপ ৯ — তুলনায় যোগ/বাদ, কেবল ক্রেতার নিজের সেশনে (খাতায় কিছু নয়); তাকে না থাকা পণ্যে 404; সর্বোচ্চ ৪টা; throttle:30,1',
         'commerce.storefront.reviews' => 'D6ক — একটা পণ্যের প্রকাশিত রিভিউ কেবল (এই দোকানের প্রকাশিত পণ্য, নইলে 404); নাম প্রথম নাম + আদ্যক্ষর, ফোন নয়; পড়া কেবল',
         'commerce.storefront.ads_consent' => 'D6 কনসেন্ট — এই সেশনে বিজ্ঞাপনের মাপে হ্যাঁ/না রাখা কেবল (না বললে ক্লিকের চিহ্নও মোছে); টাকা, মাল বা গ্রাহক নড়ে না; throttle:20,1',
-        'commerce.cart.stop' => 'D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো; কেবল ৪০ অক্ষরের টোকেনে, এই দোকানের; শুধু থামায়, টাকা বা মাল নড়ে না; throttle:10,1',
-        'commerce.pay.show' => 'পেমেন্ট লিংক — চাবি ৪০ অক্ষরের এলোমেলো টোকেন (আকার মেলানো); দেখায় কেবল সেই অর্ডারের পণ্য, দাম, ভ্যাট আর অবস্থা; কিছু বদলায় না; noindex',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])
         'service.book.form' => 'অনুরোধের ফর্ম কেবল — কোম্পানির নাম ছাড়া কোনো ডেটা দেখায় না',
         'service.book.store' => 'নতুন একটা অনুরোধের সারি বসায় (ফাঁদ-ঘর ভরা হলে কিছুই না), আর SMS চালু থাকলে সেই ফোনে "অনুরোধ পেয়েছি" — অন্য কিছু দেখায় বা বদলায় না; throttle আর ফোনে দিনে ৩টা খোলা',
@@ -359,7 +352,11 @@ class EveryRouteIsGuardedTest extends TestCase
      *   দরজার পেছনের **প্রতিটা** রুট চাবি ছাড়া সত্যিই ৪০১ দেয়। সেই টেস্ট না থাকলে বা দরজার নাম না ধরলে এখানেই লাল
      *   ([[test_every_key_door_is_proved_by_its_own_test()]])। দরজার রুট অন্য কোনো ছাড়ের তালিকায় থাকলেও লাল।
      *
-     * @var array<class-string, array{0: string, 1: class-string, 2: int}> দরজা => [কারণ, যে টেস্ট প্রমাণ করে, না মিললে যে উত্তর]
+     * ⓘ চতুর্থ ঘর `true` = সাধারণ দরজা: রুট আসে মডিউল থেকে, প্রতিটার নিজের ধরন (`TokenDoor:<ধরন>`); তখন দরজার নিজের রুট না
+     *   থাকলেও চলে, কিন্তু রুটে বসা **প্রতিটা ধরন** দরজার চুক্তি মানবে, কারণ লিখবে, আর কোনো টেস্ট ধরনটার নাম ধরে ৪০৪ দেখবে
+     *   (মেয়াদ-পেরোনো/বাতিল টোকেন) — [[test_every_token_door_kind_is_proved()]]।
+     *
+     * @var array<class-string, array{0: string, 1: class-string, 2: int, 3?: bool}> দরজা => [কারণ, প্রমাণের টেস্ট, না-উত্তর, সাধারণ?]
      */
     private const DOORS_THAT_CHECK_THEIR_OWN_KEY = [
         \App\Http\Middleware\AuthenticatesCompanyKey::class => [
@@ -382,6 +379,14 @@ class EveryRouteIsGuardedTest extends TestCase
             .'প্রতিটা সারি নিজের গ্রাহক-id ধরে ছাঁকা, অন্যেরটায় ৪০৪',
             \Tests\Feature\Modules\Commerce\ABuyerDoorShutsEveryAccountPageWithoutTheBuyerTest::class,
             403,
+        ],
+        // ⭐ টোকেন-লিংকের দরজা (CO-র "খ") — কোটেশন, জরিপ, বুকিং, ইভেন্ট, ভাগ করা কাগজ, পেমেন্ট লিংক, মেরামতের খোঁজ…
+        \App\Http\Middleware\TokenDoor::class => [
+            'লগইন ছাড়া লিংকের পাতা — চাবি লিংকের এলোমেলো টোকেন (আকার মেলানো), ধরন নিজে খোঁজে আর মেয়াদ-বাতিল-বন্ধ দেখে; '
+            .'কোম্পানি বন্ধ/স্থগিত, শাখা বন্ধ, মডিউল বন্ধ বা লাইসেন্সে নেই হলে ৪০৪; সব না-উত্তর ৪০৪, কোন টোকেন আছে তা জানা যায় না',
+            \Tests\Feature\Core\ATokenDoorOpensOnlyForALiveTokenTest::class,
+            404,
+            true,
         ],
     ];
 
@@ -1138,18 +1143,63 @@ class EveryRouteIsGuardedTest extends TestCase
             }
         }
 
-        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => [$why, $proof, $refusal]) {
+        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => $row) {
+            [$why, $proof, $refusal] = $row;
+            $generic = (bool) ($row[3] ?? false);
             $this->assertTrue(class_exists($door), "{$door} — দরজার ক্লাসটাই নেই");
             $this->assertNotSame('', trim($why), "{$door} — কারণ লেখা নেই");
-            $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+            if (! $generic) {
+                $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+            }
 
             $file = base_path('tests/'.str_replace('\\', '/', substr($proof, strlen('Tests\\'))).'.php');
             $this->assertFileExists($file, "{$door} — প্রমাণের টেস্ট {$proof} নেই");
             $source = (string) file_get_contents($file);
             $this->assertStringContainsString(class_basename($door), $source, "{$proof} দরজাটার নামই ধরে না");
-            $this->assertContains($refusal, [401, 403], "{$door} — না-উত্তর ৪০১ বা ৪০৩ হতে হবে");
+            $this->assertContains($refusal, [401, 403, 404], "{$door} — না-উত্তর ৪০১, ৪০৩ বা ৪০৪ হতে হবে");
             $this->assertStringContainsString('assertStatus('.$refusal.')', $source, "{$proof} চাবি ছাড়া {$refusal} দেখে না");
         }
+    }
+
+    /**
+     * ⭐ সাধারণ দরজার প্রতিটা ধরন — রুটে বসা প্রতিটা `TokenDoor:<ধরন>`: ধরনটা চুক্তি মানে, কারণ লেখে, আর tests/-এর কোনো
+     *   টেস্ট ধরনটার নাম ধরে ৪০৪ দেখে (সেখানে মেয়াদ-পেরোনো বা বাতিল টোকেন)। নইলে দরজা থাকলেও ধরনের নিজের খোঁজ অপ্রমাণিত।
+     */
+    public function test_every_token_door_kind_is_proved(): void
+    {
+        $kinds = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (is_string($middleware) && str_starts_with($middleware, \App\Http\Middleware\TokenDoor::class.':')) {
+                    $kinds[substr($middleware, strlen(\App\Http\Middleware\TokenDoor::class) + 1)][] = $route->getName() ?? $route->uri();
+                }
+            }
+        }
+
+        $tests = '';
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('tests'), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_ends_with((string) $file, 'Test.php')) {
+                $tests .= "\n".file_get_contents((string) $file);
+            }
+        }
+
+        $unproved = [];
+        foreach ($kinds as $kind => $routes) {
+            if (! class_exists($kind) || ! is_subclass_of($kind, \App\Core\Contracts\OpensByToken::class)) {
+                $unproved[] = "{$kind} — OpensByToken নয় (".implode(', ', $routes).')';
+
+                continue;
+            }
+            if (trim(app($kind)->reason()) === '') {
+                $unproved[] = "{$kind} — reason() খালি";
+            }
+            if (! preg_match('/'.preg_quote(class_basename($kind), '/').'.{0,4000}?(assertNotFound\(\)|assertStatus\(404\))/s', $tests)) {
+                $unproved[] = "{$kind} — কোনো টেস্ট ধরনটার নাম ধরে ৪০৪ দেখে না";
+            }
+        }
+
+        $this->assertSame([], $unproved, implode("\n", ['টোকেন-দরজার এই ধরনগুলো অপ্রমাণিত:', ...$unproved]));
     }
 
     /** রুটটা কোন নিজের-চাবির দরজার পেছনে — `Class` বা `Class:scope` */

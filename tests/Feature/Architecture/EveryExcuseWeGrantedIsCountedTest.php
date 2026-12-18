@@ -68,6 +68,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         //   কমার্স (ক-২, ক-৩): api.commerce.storefront.* ৪ আর ক্রেতার নিজের ১৮টা পথ OPEN_TO_THE_WORLD থেকে উঠে এখানে ২ (−২০)
         //   কমার্স (ক-৫, ক-৬): BuyerAddress, SavedCart, WishlistItem এখন অডিটে (EveryChangeableRowRemembersWhoChangedItTest::EXEMPT −৩);
         //   Storefront-এর ম্যাপ-লিংক আর Reviews-এর গড় তারা float ছাড়া (MoneyIsNeverAFloatTest::FLOAT_IS_DELIBERATE −২)
+        //   টোকেন-লিংকের দরজা (CO-র "খ"): এখানে ১ সারি (TokenDoor); মডিউলের রুটগুলো যার যার শাখায় OPEN_TO_THE_WORLD থেকে উঠবে
         'EveryRouteIsGuardedTest::DOORS_THAT_CHECK_THEIR_OWN_KEY',
         'EveryRouteIsGuardedTest::GUARDED_INSIDE_THE_METHOD',
         'EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD',
