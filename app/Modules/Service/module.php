@@ -181,7 +181,7 @@ return [
     ],
 
     'listeners' => [
-        \App\Modules\Service\Events\JobCardStatusChanged::class => [\App\Modules\Service\Listeners\TellTheJobWatchers::class], // ⭐ ফাঁক ১৮৯
+        \App\Modules\Service\Events\JobStageMoved::class => [\App\Modules\Service\Listeners\TellTheJobWatchers::class], // ⭐ ফাঁক ১৮৯ (DomainEvent — sv26b)
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\Service\Listeners\ActivateTheSignedPackage::class, \App\Modules\Service\Listeners\GrantTheSignedGoodwill::class],
     ],
 

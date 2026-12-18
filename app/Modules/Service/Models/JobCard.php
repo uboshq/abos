@@ -343,6 +343,9 @@ class JobCard extends Model implements Drillable
         static::updated(function (JobCard $job): void {
             if ($job->wasChanged('status')) {
                 JobCardStatusChanged::dispatch($job, $job->getOriginal('status'), (string) $job->status);
+                // ⭐ ফাঁক ১৮৯ — মডিউলের শ্রোতাদের জন্য DomainEvent, লেনদেন পাকা হওয়ার পরে (ফিরে গেলে যায় না)
+                $moved = \App\Modules\Service\Events\JobStageMoved::from($job, $job->getOriginal('status'), (string) $job->status);
+                \Illuminate\Support\Facades\DB::afterCommit(static fn () => event($moved));
             }
         });
     }
