@@ -1381,4 +1381,8 @@ return [
     // gap 251
     'equipment_contract' => 'Service contract',
     'equipment_under_contract' => 'Under contract :no',
+    // gap 252
+    'equipment_csv' => ['customer_name' => 'Customer', 'customer_phone' => 'Mobile', 'name' => 'Equipment', 'brand' => 'Brand', 'model' => 'Model', 'serial_no' => 'Serial',
+        'location' => 'Location', 'installed_on' => 'Installed on', 'interval_months' => 'Service every (months)', 'last_service_on' => 'Last service', 'next_service_on' => 'Next service',
+        'warranty_until' => 'Warranty ends', 'contract' => 'Contract', 'is_active' => 'Active', 'note' => 'Note'],
 ];

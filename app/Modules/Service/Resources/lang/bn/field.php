@@ -1399,4 +1399,8 @@ return [
     // ⭐ ফাঁক ২৫১
     'equipment_contract' => 'সেবা চুক্তি',
     'equipment_under_contract' => 'চুক্তি :no-এ',
+    // ⭐ ফাঁক ২৫২
+    'equipment_csv' => ['customer_name' => 'গ্রাহক', 'customer_phone' => 'মোবাইল', 'name' => 'যন্ত্র', 'brand' => 'ব্র্যান্ড', 'model' => 'মডেল', 'serial_no' => 'সিরিয়াল',
+        'location' => 'কোথায়', 'installed_on' => 'বসানোর দিন', 'interval_months' => 'সার্ভিসের ব্যবধান (মাস)', 'last_service_on' => 'শেষ সার্ভিস', 'next_service_on' => 'পরের সার্ভিস',
+        'warranty_until' => 'ওয়ারেন্টি শেষ', 'contract' => 'চুক্তি', 'is_active' => 'চালু', 'note' => 'নোট'],
 ];

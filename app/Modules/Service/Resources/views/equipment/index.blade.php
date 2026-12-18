@@ -39,6 +39,7 @@
         <x-ui.field name="q" :label="__('service::field.search')" :value="$q" />
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="due" value="1" class="size-4" @checked($due)> {{ __('service::field.equipment_due_only', ['d' => $days]) }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
     </form>
 
     <section data-boxed data-equipment-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

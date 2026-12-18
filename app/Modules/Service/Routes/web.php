@@ -307,6 +307,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::prefix('equipment')->name('equipment.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'index'])->name('index');
         Route::post('/', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'store'])->name('store');
+        Route::get('/export', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'export'])->name('export'); // ⭐ ফাঁক ২৫২
         Route::post('/{equipment}/serviced', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'serviced'])->whereNumber('equipment')->name('serviced');
         Route::post('/{equipment}/toggle', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'toggle'])->whereNumber('equipment')->name('toggle');
     });
