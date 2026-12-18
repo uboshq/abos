@@ -17,6 +17,7 @@ use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\ListingImportController;
 use App\Modules\Commerce\Http\Controllers\ListingPhotoController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
+use App\Modules\Commerce\Http\Controllers\OrderBulkController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderEditController;
 use App\Modules\Commerce\Http\Controllers\OrderExportController;
@@ -99,6 +100,7 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/orders/create', [OrderController::class, 'create'])->name('order.create');
     Route::get('/orders/aisle', [OrderController::class, 'aisle'])->name('aisle.create');
     Route::post('/orders', [OrderController::class, 'store'])->name('order.store');
+    Route::post('/orders/bulk', [OrderBulkController::class, 'apply'])->middleware('throttle:20,1')->name('order.bulk');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('order.show');
     // ⭐ E7 — উপহারের রসিদ, দাম ছাড়া ([[GiftReceiptController]])
     Route::get('/orders/{order}/gift-receipt', [GiftReceiptController::class, 'show'])->name('order.gift_receipt');
