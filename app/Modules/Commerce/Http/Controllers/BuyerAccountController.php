@@ -117,7 +117,7 @@ final class BuyerAccountController extends Controller
             // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়, অর্ডার ধরে
             'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders($orders->pluck('id')),
             // ⭐ গ্যাপ ৩৩ — কোন অর্ডার ক্রেতা নিজে বাতিল করতে পারেন
-            'cancellable' => $orders->filter(fn ($o) => app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowed($o, $shop))->pluck('id')->all(),
+            'cancellable' => app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowedIds($orders, $shop),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,

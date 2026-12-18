@@ -24,6 +24,9 @@ final class PickupCodes
 {
     public const MAX_MISSES = 5;
 
+    /** ⭐ রিভিউ — দিনে বড়জোর এতবার নতুন কোড (আর এতগুলো SMS) */
+    public const MAX_RENEWALS_PER_DAY = 3;
+
     public function __construct(
         private readonly SmsOutboxService $sms,
         private readonly CustomerConsent $consent,
@@ -64,45 +67,50 @@ final class PickupCodes
     }
 
     /**
-     * ⛔ হাতে দেওয়ার আগে — কোড মেলাও। ভুল হলে গোনা থাকে (লেনদেন শেষ হয়, তারপর ফেরত), [[MAX_MISSES]]-এ নতুন কোড।
+     * ⛔ হাতে দেওয়ার সময় — কোড মেলাও, অর্ডারের সারির তালা ধরা অবস্থায় (ডাকেন [[OnlineOrders::handOver()]], একই লেনদেনে ধাপ বদলের আগে)।
+     * ⓘ ফল: ok · wrong (গোনা বাড়ল) · renewed ([[MAX_MISSES]]-এ নতুন কোড) · locked (আজ [[MAX_RENEWALS_PER_DAY]] বার নতুন হয়ে গেছে — আজ আর নয়)।
+     * ⓘ ভুলের গোনা লেখা থাকে — ডাকার লেনদেন ফল দেখে ফেরে, ছুড়ে ফেলে না; ক্রেতাকে SMS লেনদেনের পরে ([[tell()]])।
      */
-    public function check(OnlineOrder $order, ?string $given): void
+    public function verifyLocked(OnlineOrder $fresh, ?string $given): string
     {
-        $result = DB::transaction(function () use ($order, $given): string {
-            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+        if (! $this->needed($fresh) || $fresh->status !== OnlineOrderStatus::READY) {
+            return 'ok';
+        }
 
-            if (! $this->needed($fresh) || $fresh->status !== OnlineOrderStatus::READY) {
-                return 'ok';
-            }
+        $today = now()->toDateString();
+        $renewalsToday = $fresh->pickup_code_renewed_on?->toDateString() === $today ? (int) $fresh->pickup_code_renewals : 0;
 
-            $given = preg_replace('/\D+/', '', (string) $given);
+        // ⛔ আজকের নতুন-কোডের সীমা শেষ আর ভুলও সীমায় — আজ আর মেলানো নয় (আন্দাজ আর SMS দুটোই থামে)
+        if ($renewalsToday >= self::MAX_RENEWALS_PER_DAY && (int) $fresh->pickup_code_misses >= self::MAX_MISSES) {
+            return 'locked';
+        }
 
-            if ($given !== '' && hash_equals((string) $fresh->pickup_code, $given)) {
-                $fresh->forceFill(['pickup_code_misses' => 0])->save();
+        $given = preg_replace('/\D+/', '', (string) $given);
 
-                return 'ok';
-            }
+        if ($given !== '' && hash_equals((string) $fresh->pickup_code, $given)) {
+            $fresh->forceFill(['pickup_code_misses' => 0])->save();
 
-            $misses = (int) $fresh->pickup_code_misses + 1;
+            return 'ok';
+        }
 
-            if ($misses >= self::MAX_MISSES) {
-                $fresh->forceFill(['pickup_code' => $this->fresh(), 'pickup_code_misses' => 0])->save();
+        $misses = (int) $fresh->pickup_code_misses + 1;
 
-                return 'renewed';
-            }
-
+        if ($misses < self::MAX_MISSES) {
             $fresh->forceFill(['pickup_code_misses' => $misses])->save();
 
             return 'wrong';
-        });
-
-        if ($result === 'renewed') {
-            $this->tell($order->fresh() ?? $order);
         }
 
-        if ($result !== 'ok') {
-            throw ValidationException::withMessages(['pickup_code' => __('commerce::pickup_code.refuse.'.$result)]);
+        if ($renewalsToday >= self::MAX_RENEWALS_PER_DAY) {
+            $fresh->forceFill(['pickup_code_misses' => $misses])->save();
+
+            return 'locked';
         }
+
+        $fresh->forceFill(['pickup_code' => $this->fresh(), 'pickup_code_misses' => 0,
+            'pickup_code_renewals' => $renewalsToday + 1, 'pickup_code_renewed_on' => $today])->save();
+
+        return 'renewed';
     }
 
     private function fresh(): string

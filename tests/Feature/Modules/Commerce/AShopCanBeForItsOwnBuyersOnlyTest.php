@@ -81,5 +81,9 @@ final class AShopCanBeForItsOwnBuyersOnlyTest extends TestCase
         $this->post(route('commerce.storefront.checkout', $this->shop->public_id), ['name' => 'Known Buyer', 'phone' => '01719800001',
             'fulfilment' => 'pickup', 'pay_mode' => 'cod', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
         $this->assertSame(2, OnlineOrder::query()->count());
+
+        // ⓘ রিভিউ — দোকানের ফর্মে স্পষ্ট লেখা: চালু করলে ফিড আর হেডলেস API-ও বন্ধ
+        $this->actingAs(\App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail())
+            ->get(route('commerce.shop.edit', $this->shop))->assertOk()->assertSee(__('commerce::shop.field.buyers_only'));
     }
 }

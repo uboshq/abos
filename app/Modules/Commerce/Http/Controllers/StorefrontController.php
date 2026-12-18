@@ -643,8 +643,8 @@ final class StorefrontController extends Controller
             // ⭐ E4 — বাছা ঘর আবার যাচাই, দোকানের সারি আটকে (শেষ জায়গা একজনই পান)
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
-            // ⓘ গ্যাপ ৩৪ — দোকানের সর্বনিম্ন অর্ডার কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
-            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'min_order' => true], $lines);
+            // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true], $lines);
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
@@ -711,6 +711,8 @@ final class StorefrontController extends Controller
             'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
             // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (দোকানের সুইচ, সময়, টাকা নেই)
             'canCancel' => app(BuyerCancels::class)->allowed($order),
+            // ⓘ রিভিউ — বোতাম না থাকলে কারণ (আটকানো, সময় পেরোনো, টাকা এসেছে বা টাকা দেওয়া চলছে)
+            'cancelWhy' => app(BuyerCancels::class)->reason($order),
         ]);
     }
 

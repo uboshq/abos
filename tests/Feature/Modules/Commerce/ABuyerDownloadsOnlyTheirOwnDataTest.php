@@ -73,6 +73,16 @@ final class ABuyerDownloadsOnlyTheirOwnDataTest extends TestCase
             $this->assertStringNotContainsString($inside, $body);
         }
         $this->assertCount(1, $response->json('orders'));
+
+        // ⛔ রিভিউ — কর্মী বাতিল করলে তাঁর লেখা কারণ নয়; কর্মীর হাতের অর্ডারের নোট নয়
+        $mine->update(['status' => \App\Modules\Commerce\Support\OnlineOrderStatus::CANCELLED, 'cancel_reason' => 'Fraud suspected by staff']);
+        OnlineOrder::query()->create([...$mine->only(['company_id', 'storefront_id', 'customer_id', 'warehouse_id', 'fulfilment', 'status', 'pay_mode', 'payment_state']),
+            'channel' => 'manual', 'note' => 'Staff only remark', 'pay_token' => str_repeat('b', 40)]);
+        $body = (string) $this->get(route('commerce.account.data', $this->shop->public_id))->assertOk()->getContent();
+        $this->assertStringNotContainsString('Fraud suspected', $body);
+        $this->assertStringContainsString(__('commerce::buyer_cancel.by_shop'), $body);
+        $this->assertStringNotContainsString('Staff only remark', $body);
+        $this->assertStringContainsString('Mine please', $body, 'ক্রেতার নিজের চেকআউটের নোট থাকে');
     }
 
     private function logInAs(string $phone): void

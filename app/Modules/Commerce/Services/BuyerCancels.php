@@ -34,6 +34,40 @@ final class BuyerCancels
         return $this->why($order, $shop ?? $order->storefront) === null;
     }
 
+    /**
+     * ⓘ রিভিউ (abos-64) — বোতাম কেন নেই, ক্রেতাকে বলার জন্য: সুইচ চালু আর অর্ডার নতুন হলে কারণের চাবি (held|late|money), নইলে null।
+     */
+    public function reason(OnlineOrder $order): ?string
+    {
+        $why = $this->why($order, $order->storefront);
+
+        return in_array($why, ['held', 'late', 'money'], true) ? $why : null;
+    }
+
+    /**
+     * ⓘ রিভিউ (abos-64) — অ্যাকাউন্টের তালিকায় একবারে: টাকা আর গিফট কার্ডের খোঁজ whereIn-এ দুটো কোয়েরি (প্রতি অর্ডারে নয়)।
+     *
+     * @param  iterable<OnlineOrder>  $orders
+     * @return array<int, int> যেগুলো ক্রেতা নিজে বাতিল করতে পারেন
+     */
+    public function allowedIds(iterable $orders, Storefront $shop): array
+    {
+        $orders = collect($orders);
+
+        if ((int) ($shop->buyer_cancel_minutes ?? 0) <= 0 || $orders->isEmpty()) {
+            return [];
+        }
+
+        $ids = $orders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $money = array_flip(array_map('intval', [
+            ...OnlinePayment::query()->whereIn('online_order_id', $ids)
+                ->whereIn('status', [PaymentStatus::PAID->value, PaymentStatus::REFUNDED->value, PaymentStatus::STARTED->value])->pluck('online_order_id')->all(),
+            ...OrderGiftCard::query()->whereIn('online_order_id', $ids)->whereNull('restore_move_id')->pluck('online_order_id')->all(),
+        ]));
+
+        return $orders->filter(fn (OnlineOrder $o) => $this->why($o, $shop, $money) === null)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
     public function cancel(OnlineOrder $order, ?string $note = null): OnlineOrder
     {
         return DB::transaction(function () use ($order, $note): OnlineOrder {
@@ -51,7 +85,8 @@ final class BuyerCancels
         });
     }
 
-    private function why(OnlineOrder $order, ?Storefront $shop): ?string
+    /** @param  array<int, int>|null  $moneyIds আগে থেকে টানা (তালিকায়); null = এখানে খোঁজা */
+    private function why(OnlineOrder $order, ?Storefront $shop, ?array $moneyIds = null): ?string
     {
         $minutes = (int) ($shop?->buyer_cancel_minutes ?? 0);
 
@@ -69,6 +104,10 @@ final class BuyerCancels
 
         if ($order->created_at === null || $order->created_at->lt(now()->subMinutes(min($minutes, self::MAX_MINUTES)))) {
             return 'late';
+        }
+
+        if ($moneyIds !== null) {
+            return $order->payment_state !== 'unpaid' || isset($moneyIds[(int) $order->id]) ? 'money' : null;
         }
 
         $money = $order->payment_state !== 'unpaid'

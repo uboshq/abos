@@ -74,8 +74,10 @@ final class OpensTheShopDoor
 
         // ⭐ গ্যাপ ৩৮ — কেবল নিজের ক্রেতার দোকান (Shopify Plus B2B, Magento "catalog access"): দাম, তালিকা, ফিড কিছুই অতিথিকে নয়;
         //    ⓘ কোড যায় কেবল দোকানের চেনা ফোনে ([[WebBuyers::known()]]) — তাই নতুন কেউ নিজে ঢুকতে পারেন না।
-        //    ⓘ কেবল এই ওয়েব পথগুলো (নাম commerce.…); হেডলেস API দোকানের নিজের চাবিতে, তার লগইন তার নিজের
+        //    ⓘ ওয়েব পথ (নাম commerce.…) লগইনে যায়; হেডলেস API-তে ক্রেতার লগইন নেই, তাই রিভিউয়ে (abos-64) সেটা পুরোই বন্ধ —
+        //    চাবি ব্রাউজারের ফ্রন্টএন্ডে বসানো থাকলেও তালিকা আর দাম বাইরে নয়; 404, কারণ বলা হয় না (দরজার বাকি নিয়মের মতো)
         $name = (string) $request->route()?->getName();
+        abort_if((bool) $shop->buyers_only && str_starts_with($name, 'api.commerce.storefront.'), 404);
         if ((bool) $shop->buyers_only && $order === null && str_starts_with($name, 'commerce.') && ! in_array($name, self::OPEN_TO_GUESTS, true)
             && app(\App\Modules\Commerce\Services\BuyerLogins::class)->current($request, $shop) === null) {
             if (! $request->isMethod('GET')) {

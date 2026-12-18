@@ -10,6 +10,7 @@ return [
     'note' => 'Reason (optional)',
     'confirm' => 'A cancelled order cannot be brought back.',
     'reason' => 'Cancelled by the buyer',
+    'by_shop' => 'Cancelled by the shop',
     'done' => 'The order is cancelled.',
     'refuse' => [
         'off' => 'This shop does not let buyers cancel — please contact the shop.',

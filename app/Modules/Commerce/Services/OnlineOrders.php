@@ -130,9 +130,11 @@ final class OnlineOrders
             throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
         }
 
-        // ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার, কেবল দোকানের চেকআউটে (কোড থেকে `min_order` = true; কর্মীর হাতের,
+        // ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার, কেবল দোকানের চেকআউটে (কোড থেকে `checkout` = true; কর্মীর হাতের,
         //    নিয়মিত অর্ডারের পরের দফা আর মার্কেটপ্লেসের জোড়া অর্ডারে নয় — সেগুলো আগেই মেনে নেওয়া)
-        if (! $trade && ($data['min_order'] ?? false) === true && bccomp((string) $shop->min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->min_order, 4) < 0) {
+        $atCheckout = ($data['checkout'] ?? false) === true;
+
+        if (! $trade && $atCheckout && bccomp((string) $shop->min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->min_order, 4) < 0) {
             throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_min', ['min' => Money::format($shop->min_order, 2)])]);
         }
 
@@ -144,9 +146,10 @@ final class OnlineOrders
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
         $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
 
-        // ⭐ গ্যাপ ৩৭ — দোকান "কেবল জোনের এলাকায়" চাইলে জোন না মেলা এলাকায় ওয়েবের অর্ডার নয় (চার্জ 0-তে চুপচাপ নয়);
-        //    ⓘ কর্মীর হাতের আর মার্কেটপ্লেসের অর্ডারে নয় — সেগুলো মানুষ দেখে নিয়েছে
-        if ($fulfilment === Fulfilment::DELIVERY && $zone === null && (bool) $shop->zones_only && ($data['channel'] ?? null) === 'web') {
+        // ⭐ গ্যাপ ৩৭ — দোকান "কেবল জোনের এলাকায়" চাইলে জোন না মেলা এলাকায় চেকআউটের অর্ডার নয় (চার্জ 0-তে চুপচাপ নয়);
+        //    ⓘ কর্মীর হাতের, মার্কেটপ্লেসের আর নিয়মিত অর্ডারের পরের দফায় নয় (রিভিউ, abos-64) — সেগুলো আগেই মেনে নেওয়া;
+        //    নিয়ম কেবল নতুন কেনায়, তাই `checkout` চাবি (কোড থেকে, ফর্ম থেকে নয়)
+        if ($fulfilment === Fulfilment::DELIVERY && $zone === null && (bool) $shop->zones_only && $atCheckout) {
             throw ValidationException::withMessages(['ship_area' => __('commerce::checkout.refuse.outside_zones')]);
         }
 
@@ -245,10 +248,28 @@ final class OnlineOrders
      */
     public function handOver(OnlineOrder $order, ?string $pickupCode = null): OnlineOrder
     {
-        // ⛔ গ্যাপ ৩২ — নেওয়ার কোড লাগলে আগে মেলানো (সারির তালায়, ভুল গোনা থাকে)
-        app(PickupCodes::class)->check($order, $pickupCode);
+        $codes = app(PickupCodes::class);
 
-        return $this->move($order, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()]);
+        // ⛔ গ্যাপ ৩২ (রিভিউ) — কোড মেলানো আর ধাপ বদল এক লেনদেনে, এক তালায়: মাঝখানে কেউ কোড বদলাতে পারেন না।
+        //    ⓘ ভুল হলে গোনা লেখা থাকে — লেনদেন ফল ফেরত দিয়ে শেষ হয়, তারপর ফেরানো হয়
+        [$verdict, $moved] = DB::transaction(function () use ($order, $pickupCode, $codes): array {
+            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+            $verdict = $codes->verifyLocked($fresh, $pickupCode);
+
+            return $verdict === 'ok'
+                ? ['ok', $this->moveLocked($fresh, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()])]
+                : [$verdict, null];
+        });
+
+        if ($verdict === 'renewed') {
+            $codes->tell($order->fresh() ?? $order);
+        }
+
+        if ($moved === null) {
+            throw ValidationException::withMessages(['pickup_code' => __('commerce::pickup_code.refuse.'.$verdict)]);
+        }
+
+        return $moved;
     }
 
     public function cancel(OnlineOrder $order, string $reason): OnlineOrder
@@ -344,29 +365,35 @@ final class OnlineOrders
     /** @param array<string, mixed> $extra */
     private function move(OnlineOrder $order, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
     {
-        return DB::transaction(function () use ($order, $from, $to, $extra) {
-            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+        return DB::transaction(fn () => $this->moveLocked(OnlineOrder::query()->lockForUpdate()->findOrFail($order->id), $from, $to, $extra));
+    }
 
-            if ($fresh->status !== $from) {
-                throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
-            }
+    /**
+     * ⓘ সারির তালা ধরা অবস্থায় ধাপ বদল — [[move()]] আর [[handOver()]] দুজনেরই।
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    private function moveLocked(OnlineOrder $fresh, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
+    {
+        if ($fresh->status !== $from) {
+            throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
+        }
 
-            // ⛔ গ্যাপ ২৯ — আটকানো অর্ডার তৈরি বা হাতে দেওয়া হয় না, আগে ছাড়তে হয় ([[OrderHolds]])
-            if ($fresh->held_at !== null) {
-                throw ValidationException::withMessages(['status' => __('commerce::order_hold.refuse.held', ['reason' => (string) $fresh->hold_reason])]);
-            }
+        // ⛔ গ্যাপ ২৯ — আটকানো অর্ডার তৈরি বা হাতে দেওয়া হয় না, আগে ছাড়তে হয় ([[OrderHolds]])
+        if ($fresh->held_at !== null) {
+            throw ValidationException::withMessages(['status' => __('commerce::order_hold.refuse.held', ['reason' => (string) $fresh->hold_reason])]);
+        }
 
-            // ⛔ আগাম টাকার অর্ডার টাকা না এলে তৈরি বা হাতে দেওয়া হয় না — সীমা না দেখার শর্ত এটাই ([[SalesOrderService::paidAhead()]])
-            if ($fresh->pay_mode === OnlineOrder::PREPAID && $fresh->payment_state !== 'paid') {
-                throw ValidationException::withMessages(['status' => __('commerce::order.refuse.not_paid_yet')]);
-            }
+        // ⛔ আগাম টাকার অর্ডার টাকা না এলে তৈরি বা হাতে দেওয়া হয় না — সীমা না দেখার শর্ত এটাই ([[SalesOrderService::paidAhead()]])
+        if ($fresh->pay_mode === OnlineOrder::PREPAID && $fresh->payment_state !== 'paid') {
+            throw ValidationException::withMessages(['status' => __('commerce::order.refuse.not_paid_yet')]);
+        }
 
-            $fresh->update(['status' => $to] + $extra);
+        $fresh->update(['status' => $to] + $extra);
 
-            $this->hooks->tell($fresh, 'order.'.$to->value);
+        $this->hooks->tell($fresh, 'order.'.$to->value);
 
-            return $fresh;
-        });
+        return $fresh;
     }
 
     /**
