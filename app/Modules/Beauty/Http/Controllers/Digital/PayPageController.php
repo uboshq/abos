@@ -5,13 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Http\Controllers\Digital;
 
 use App\Core\Contracts\OnlinePaymentGateways;
-use App\Core\Licence\LicensedModules;
-use App\Core\Module\ModuleRegistry;
-use App\Core\Services\MenuSwitches;
-use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
@@ -30,8 +25,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Beauty digital D3 - the public pay page of a link (deposit or balance) and the gateway's return / IPN.
  *
- * The key is the link's random token (only its hash is kept) or our try's tran_id; the company comes from the row, then the
- * same door as the booking pages (company open, Beauty on, licence). The browser's word is never the proof: [[PayLinks::complete()]].
+ * Every route sits behind the token door ([[\App\Http\Middleware\TokenDoor]]: the link's random token, or our try's tran_id;
+ * company open, branch on, Beauty on, licence). The browser's word is never the proof: [[PayLinks::complete()]].
  */
 final class PayPageController extends Controller
 {
@@ -57,7 +52,7 @@ final class PayPageController extends Controller
             'success' => route('api.beauty.pay.return', PayLinks::TRAN_SLOT),
             'fail' => route('api.beauty.pay.return', PayLinks::TRAN_SLOT),
             'cancel' => route('api.beauty.pay.return', PayLinks::TRAN_SLOT),
-            'ipn' => route('api.beauty.pay.ipn'),
+            'ipn' => route('api.beauty.pay.ipn', PayLinks::TRAN_SLOT),
         ]);
 
         return redirect()->away($redirect);
@@ -73,9 +68,9 @@ final class PayPageController extends Controller
     }
 
     /** The gateway's server tells us (IPN) - the same check, booked once */
-    public function ipn(Request $request): Response
+    public function ipn(Request $request, string $tran): Response
     {
-        $payment = $this->paymentOf((string) $request->input('tran_id'));
+        $payment = $this->paymentOf($tran);
         $this->settle($payment, $request->all());
 
         return response('OK', 200);
@@ -90,20 +85,20 @@ final class PayPageController extends Controller
         return view('beauty::digital.pay', [...$this->context($link), 'link' => $link, 'token' => null, 'choices' => [], 'last' => $payment]);
     }
 
+    /** the token door ([[BeautyPayLinkDoor]]) opened the company; the row is found again here, inside it (two layers) */
     private function linkOf(string $token): PayLink
     {
         $link = $this->links->forToken($token);
-        abort_if($link === null, 404);
-        $this->enter((int) $link->company_id);
+        abort_if($link === null || (int) $link->company_id !== CompanyContext::id(), 404);
 
         return $link;
     }
 
+    /** the token door ([[BeautyPaymentTryDoor]]) opened the company; the row is found again here, inside it */
     private function paymentOf(string $tran): WebPayment
     {
         $payment = $this->links->forTran($tran);
-        abort_if($payment === null, 404);
-        $this->enter((int) $payment->company_id);
+        abort_if($payment === null || (int) $payment->company_id !== CompanyContext::id(), 404);
 
         return $payment;
     }
@@ -116,15 +111,6 @@ final class PayPageController extends Controller
         } catch (ValidationException) {
             // the gateway account went away: the try stays as it was, staff see it
         }
-    }
-
-    private function enter(int $companyId): void
-    {
-        abort_unless(RefuseSwitchedOffScreens::companyIsOpen($companyId), 404);
-        CompanyContext::set($companyId);
-        $module = app(ModuleRegistry::class)->get('beauty');
-        abort_if($module === null || ! app(MenuSwitches::class)->moduleIsOn(app(SettingsService::class), $module), 404);
-        abort_unless(app(LicensedModules::class)->covers('beauty'), 404);
     }
 
     /** @return array<string, mixed> */
