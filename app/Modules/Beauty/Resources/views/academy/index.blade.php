@@ -1,0 +1,52 @@
+{{-- ⭐ বিউটি একাডেমি — ব্যাচের তালিকা আর নতুন ব্যাচ ([[AcademyController::index()]]) --}}
+@php
+    use Illuminate\Support\HtmlString;
+
+    $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
+    $columns = [
+        ['key' => 'name', 'label' => __('beauty::academy.f.batch'), 'width' => '14rem',
+         'render' => fn ($b) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.academy.batch', ['batch' => $b->id])).'">'.e($b->name).'</a>')],
+        ['key' => 'course', 'label' => __('beauty::academy.f.course'), 'width' => '14rem', 'render' => fn ($b) => $b->course?->name],
+        ['key' => 'starts_on', 'label' => __('beauty::academy.f.starts_on'), 'width' => '8rem', 'render' => fn ($b) => $b->starts_on?->format('d/m/Y')],
+        ['key' => 'ends_on', 'label' => __('beauty::academy.f.ends_on'), 'width' => '8rem', 'render' => fn ($b) => $b->ends_on?->format('d/m/Y') ?? '—'],
+        ['key' => 'students', 'label' => __('beauty::academy.f.students'), 'width' => '9rem', 'render' => fn ($b) => __('beauty::academy.seats', ['n' => (int) $b->students, 'cap' => (int) $b->capacity])],
+        ['key' => 'state', 'label' => __('beauty::academy.f.state'), 'width' => '9rem', 'render' => fn ($b) => __('beauty::academy.state.'.$b->state)],
+    ];
+@endphp
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('beauty::academy.title') }}</x-slot:title>
+
+    <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
+        <form method="GET" class="flex flex-wrap items-end gap-2">
+            <x-ui.select name="state" :label="__('beauty::academy.f.state')" :selected="$state" placeholder="—"
+                :options="collect(\App\Modules\Beauty\Models\Academy\Batch::STATES)->mapWithKeys(fn ($s) => [$s => __('beauty::academy.state.'.$s)])->all()" />
+            <x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.show') }}</x-ui.button>
+        </form>
+        <x-ui.button tone="secondary" icon="book" :href="route('beauty.academy.courses')">{{ __('beauty::academy.courses') }}</x-ui.button>
+    </div>
+    <x-ui.errors />
+
+    <div data-boxed data-academy-batches class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :title="__('beauty::academy.batches')" :count="(string) $rows->total()" :columns="$columns" :search="false" :filter="false" />
+        <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$rows" :columns="$columns" />
+        <x-ui.pager :rows="$rows" />
+    </div>
+
+    @if ($courses !== [])
+        <section data-boxed data-academy-new-batch class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('beauty::academy.new_batch') }}</h2>
+            <form method="POST" action="{{ route('beauty.academy.batches.store') }}" class="grid gap-3 sm:grid-cols-3">
+                @csrf
+                <x-ui.select name="course_id" :label="__('beauty::academy.f.course')" :options="$courses" :selected="old('course_id')" required />
+                <x-ui.select name="branch_id" :label="__('beauty::academy.f.branch')" :options="$branches" :selected="old('branch_id', \App\Core\Support\CompanyContext::branchId())" required />
+                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.name') }}</span><input name="name" required maxlength="120" value="{{ old('name') }}" class="{{ $field }}"></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.starts_on') }}</span><input type="date" name="starts_on" required value="{{ old('starts_on') }}" class="{{ $field }}"></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.ends_on') }}</span><input type="date" name="ends_on" value="{{ old('ends_on') }}" class="{{ $field }}"></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.capacity') }}</span><input type="number" name="capacity" min="1" max="500" required value="{{ old('capacity', 20) }}" class="{{ $field }}"></label>
+                <x-ui.select name="trainer_id" :label="__('beauty::academy.f.trainer')" :options="$trainers" :selected="old('trainer_id')" placeholder="—" />
+                <div class="sm:col-span-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::academy.save') }}</x-ui.button></div>
+            </form>
+        </section>
+    @endif
+</x-layouts.app>
