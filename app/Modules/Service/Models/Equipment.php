@@ -20,7 +20,7 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for', 'checklist', 'access_note'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for', 'checklist', 'access_note', 'parent_id'];
 
     protected function casts(): array
     {
@@ -141,5 +141,27 @@ class Equipment extends Model
         }
 
         return $out;
+    }
+
+    /** ⭐ ফাঁক ৩৩০ — যে বড় যন্ত্রের অংশ */
+    public function parent(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** ⭐ ফাঁক ৩৩০ — এর ভেতরের যন্ত্রগুলো */
+    public function children(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * @return array<int, string> ⭐ ফাঁক ৩৩০ — কার নিচে বসানো যায়: একই গ্রাহকের চালু যন্ত্র, নিজে নয়, যে নিজে কারো নিচে নেই (এক ধাপ)
+     */
+    public function parentChoices(): array
+    {
+        return self::query()->where('is_active', true)->whereKeyNot($this->id)->whereNull('parent_id')
+            ->when($this->customer_id !== null, fn ($q) => $q->where('customer_id', $this->customer_id), fn ($q) => $q->where('customer_name', $this->customer_name))
+            ->orderBy('name')->limit(200)->get()->mapWithKeys(fn (self $e) => [$e->id => $e->tagNo().' · '.$e->name])->all();
     }
 }

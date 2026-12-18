@@ -1554,4 +1554,6 @@ return [
     'visit_hazard_note' => 'কোনো বিপদ দেখলে',
     'visit_safety_done' => ':nটা কথা নিশ্চিত',
     'visit_helper' => 'সহকারী টেকনিশিয়ান', // ⭐ ফাঁক ৩২৯
+    'equipment_parent' => 'যার অংশ', // ⭐ ফাঁক ৩৩০
+    'equipment_children' => 'ভেতরের যন্ত্র',
 ];

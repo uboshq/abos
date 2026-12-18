@@ -279,6 +279,8 @@ final class EquipmentController extends Controller implements HasMiddleware
             'moves' => $equipment->moves()->limit(50)->get(), // ⭐ ফাঁক ২৬৫
             'contracts' => $this->contracts(), // ⭐ ফাঁক ২৮৬
             'reliability' => $equipment->reliability(), // ⭐ ফাঁক ২৯১
+            'parentChoices' => $equipment->parentChoices(), // ⭐ ফাঁক ৩৩০
+            'children' => $equipment->children()->orderBy('name')->limit(100)->get(),
             // ⭐ ফাঁক ২৯৫ — এই যন্ত্রে বসানো যন্ত্রাংশ, সব কাজ জুড়ে (নতুন আগে)
             'parts' => \App\Modules\Service\Models\QuoteLine::query()->where('kind', \App\Modules\Service\Models\QuoteLine::PART)->where('used_qty', '>', 0)
                 ->whereIn('job_card_id', $equipment->jobs()->select('svc_job_cards.id'))->with('jobCard:id,document_no,received_at')->orderByDesc('id')->limit(100)->get(),
@@ -405,6 +407,12 @@ final class EquipmentController extends Controller implements HasMiddleware
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
             'access_note' => ['nullable', 'string', 'max:300'], // ⭐ ফাঁক ৩২৭
             'checklist' => ['nullable', 'string', 'max:2000'], // ⭐ ফাঁক ৩১০
+            // ⭐ ফাঁক ৩৩০ — এক ধাপ: যার নিচে অন্য যন্ত্র আছে, সে নিজে কারো নিচে নয়
+            'parent_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($equipment->parentChoices())), function (string $attr, mixed $v, \Closure $fail) use ($equipment): void {
+                if ($v !== null && $equipment->children()->exists()) {
+                    $fail(__('service::validation.equipment_parent_has_children'));
+                }
+            }],
         ]);
         $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;
         $fill = [...$data, 'interval_months' => $months, 'interval_reading' => ($data['interval_reading'] ?? '') === '' ? null : (string) $data['interval_reading']];

@@ -29,6 +29,12 @@
             <p class="mt-2" data-equipment-upcoming><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_upcoming') }}:</span>
                 {{ collect($equipment->upcoming())->map(fn ($d) => $d->format('d/m/Y'))->implode(' · ') }}</p>
         @endif
+        {{-- ⭐ ফাঁক ৩৩০ — বড় যন্ত্র আর ভেতরের যন্ত্র --}}
+        @if ($equipment->parent)<p class="mt-2" data-equipment-parent><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_parent') }}:</span> <a class="text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $equipment->parent_id]) }}">{{ $equipment->parent->tagNo() }} · {{ $equipment->parent->name }}</a></p>@endif
+        @if ($children->isNotEmpty())
+            <p class="mt-2" data-equipment-children><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_children') }}:</span>
+                @foreach ($children as $ch)<a class="text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $ch->id]) }}">{{ $ch->tagNo() }} · {{ $ch->name }}</a>@if (! $ch->is_active) <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge>@endif @if (! $loop->last) · @endif @endforeach</p>
+        @endif
         @if ($equipment->access_note)<p class="mt-2" data-equipment-access><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_access_note') }}:</span> {{ $equipment->access_note }}</p>@endif
         @if ($equipment->manual_url)<p class="mt-2"><a class="text-(--color-link) underline" href="{{ $equipment->manual_url }}" target="_blank" rel="noopener noreferrer" data-equipment-manual>{{ __('service::field.equipment_manual') }}</a></p>@endif
         {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
@@ -69,6 +75,7 @@
                     <x-ui.field name="note" :label="__('service::field.note')" :value="$equipment->note" />
                     <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" :value="$equipment->manual_url" />
                     <x-ui.field name="access_note" :label="__('service::field.equipment_access_note')" :value="$equipment->access_note" />
+                    <x-ui.select name="parent_id" :label="__('service::field.equipment_parent')" :options="$parentChoices" :selected="$equipment->parent_id" placeholder="—" />
                     <label class="flex flex-col gap-1 sm:col-span-4">
                         <span class="text-sm font-medium">{{ __('service::field.equipment_checklist') }}</span>
                         <textarea name="checklist" rows="3" maxlength="2000" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ $equipment->checklist }}</textarea>
