@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site']),
             new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
@@ -294,5 +294,21 @@ final class EquipmentController extends Controller implements HasMiddleware
         });
 
         return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_moved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ২৭১ — গ্রাহকের সাইটের রিপোর্ট (ServiceTitan-এর "customer equipment summary"): এক গ্রাহকের (মোবাইল ধরে, না থাকলে নাম) সব
+     *   চালু যন্ত্র — শেষ ও পরের সার্ভিস, ওয়ারেন্টি, চুক্তি; ছাপার মতো, গ্রাহককে দেওয়ার জন্য।
+     */
+    public function site(Request $request): View
+    {
+        $data = $request->validate(['phone' => ['nullable', 'string', 'max:30'], 'name' => ['nullable', 'string', 'max:150']]);
+        $phone = trim((string) ($data['phone'] ?? ''));
+        $name = trim((string) ($data['name'] ?? ''));
+        $items = $phone === '' && $name === '' ? collect() : Equipment::query()->with('contract')->where('is_active', true)
+            ->when($phone !== '', fn ($q) => $q->where('customer_phone', $phone), fn ($q) => $q->where('customer_name', $name))
+            ->orderBy('location')->orderBy('name')->limit(500)->get();
+
+        return view('service::equipment.site', ['menu' => $this->menu->forUser($request->user()), 'phone' => $phone, 'name' => $name, 'items' => $items]);
     }
 }

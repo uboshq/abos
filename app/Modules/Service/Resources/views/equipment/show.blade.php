@@ -6,7 +6,8 @@
 
     <section data-boxed data-equipment-detail class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-            <dt class="text-(--color-ink-muted)">{{ __('service::field.customer') }}</dt><dd>{{ $equipment->customer_name }} {{ $equipment->customer_phone }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.customer') }}</dt><dd>{{ $equipment->customer_name }} {{ $equipment->customer_phone }}
+                <a class="text-(--color-link) underline" href="{{ route('service.equipment.site', $equipment->customer_phone ? ['phone' => $equipment->customer_phone] : ['name' => $equipment->customer_name]) }}" data-site-link>{{ __('service::field.site_report') }}</a></dd>
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_location') }}</dt><dd>{{ $equipment->location ?? '—' }}</dd>
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_installed') }}</dt><dd>{{ $equipment->installed_on?->format('d/m/Y') ?? '—' }}</dd>
             <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_interval') }}</dt><dd>{{ $equipment->interval_months ?? '—' }}</dd>

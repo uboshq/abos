@@ -1445,4 +1445,7 @@ return [
     // gap 270
     'stop_no' => 'Stop',
     'stop_save' => 'Set',
+    // gap 271
+    'site_report' => 'Customer site report',
+    'site_report_hint' => 'All equipment of a customer by mobile or name',
 ];
