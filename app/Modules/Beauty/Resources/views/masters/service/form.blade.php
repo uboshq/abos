@@ -51,6 +51,7 @@
                 <x-ui.field name="prep_min" type="number" :label="__('beauty::master.service.prep_min')" :value="old('prep_min', $s->prep_min ?? 0)" />
                 <x-ui.field name="duration_min" type="number" :label="__('beauty::master.service.duration_min')" :value="old('duration_min', $s->duration_min)" required />
                 <x-ui.field name="cleanup_min" type="number" :label="__('beauty::master.service.cleanup_min')" :value="old('cleanup_min', $s->cleanup_min ?? 0)" />
+                <x-ui.field name="rebook_days" type="number" :label="__('beauty::retention.rebook_days')" :hint="__('beauty::retention.rebook_days_hint')" :value="old('rebook_days', $s->rebook_days)" />
             </div>
             <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('beauty::master.service.pieces_hint') }}</p>
             <div class="mt-2 grid gap-2 sm:grid-cols-4" data-pieces>

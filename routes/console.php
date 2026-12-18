@@ -123,6 +123,11 @@ Schedule::command('prepaid:nightly')
     ->dailyAt('00:25')
     ->withoutOverlapping();
 
+// ⭐ গ্রাহক ধরে রাখা (বিউটি B4) — প্রতি ঘণ্টায়; মতামত বিলের X ঘণ্টা পরে, আবার বুকিং আর শুভেচ্ছা দিনের ১০–২০টায়; সব ধরন কোম্পানি চালু না করলে বন্ধ
+Schedule::command('retention:run')
+    ->hourlyAt(10)
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১২১ — "না" বলা কাজের মনে করানো
 Schedule::command('service:declined-work')
     ->dailyAt('10:30')

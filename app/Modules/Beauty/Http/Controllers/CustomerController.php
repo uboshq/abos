@@ -62,6 +62,7 @@ final class CustomerController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'customer' => $customer,
             'card' => $card,
+            'anniversary' => \App\Modules\Beauty\Models\CustomerProfile::query()->where('customer_id', $customer->id)->value('anniversary_on'),
             // ⓘ পরিবারের সদস্যের public_id — সারি-প্রতি খোঁজ নয়, এক খোঁজে
             'members' => Customer::query()->whereIn('id', array_column($card['family'], 'customer_id'))->get()->keyBy('id'),
             'professionals' => \Illuminate\Support\Facades\DB::table('bw_professionals')->where('company_id', CompanyContext::id())
@@ -73,9 +74,12 @@ final class CustomerController extends Controller
     {
         $data = $request->validate([
             'preferences' => ['nullable', 'string', 'max:500'],
+            'anniversary_on' => ['nullable', 'date'],
             'favourite_professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
         ]);
-        $this->card->savePreferences((int) $customer->id, $data['preferences'] ?? null, isset($data['favourite_professional_id']) ? (int) $data['favourite_professional_id'] : null, $request->user());
+        $profile = $this->card->savePreferences((int) $customer->id, $data['preferences'] ?? null, isset($data['favourite_professional_id']) ? (int) $data['favourite_professional_id'] : null, $request->user());
+        // ⓘ বিবাহবার্ষিকী — শুভেচ্ছার জন্য (B4; সম্মতি ছাড়া কিছু যায় না)
+        $profile->forceFill(['anniversary_on' => $data['anniversary_on'] ?? null])->save();
 
         return back()->with('status', __('beauty::guest.saved'));
     }

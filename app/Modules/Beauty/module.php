@@ -35,6 +35,9 @@ $menu = [
         ['label' => 'beauty::menu.inspections', 'icon' => 'check', 'route' => 'beauty.franchise.inspections', 'permission' => 'beauty.franchise.view'],
         ['label' => 'beauty::menu.academy', 'icon' => 'book', 'route' => 'beauty.academy.index', 'permission' => 'beauty.academy.manage'],
         ['label' => 'beauty::menu.rota', 'icon' => 'calendar', 'route' => 'beauty.rota.index', 'permission' => 'beauty.rota.view'],
+        // ⭐ গ্রাহক ধরে রাখা (B4) — মতামত আর হারিয়ে যাওয়া গ্রাহক
+        ['label' => 'beauty::menu.reviews', 'icon' => 'star', 'route' => 'beauty.review.index', 'permission' => 'beauty.review.view'],
+        ['label' => 'beauty::menu.lapsed', 'icon' => 'megaphone', 'route' => 'beauty.lapsed.index', 'permission' => 'beauty.retention.manage'],
         // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
         ['label' => 'beauty::menu.prepaid_plans', 'icon' => 'wallet', 'route' => 'beauty.prepaid.plans', 'permission' => 'beauty.price.manage'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
@@ -95,6 +98,9 @@ return [
         // ⭐ CRM — দুটো প্রোফাইল এক করা আর পরিবারের অ্যাকাউন্ট ([[CustomerProfiles]])
         'beauty.customer.merge',
         'beauty.customer.family',
+        // ⭐ B4 — মতামত দেখা (খারাপ মতামতের নোটিশও এই চাবিতে) আর হারিয়ে যাওয়া গ্রাহককে ডাকা
+        'beauty.review.view',
+        'beauty.retention.manage',
         'beauty.commission.view_own',
         'beauty.commission.view',
         'beauty.commission.approve',
@@ -112,7 +118,7 @@ return [
     'role_templates' => [
         'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
-        'Beauty Manager' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.tip.view', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.membership.freeze', 'beauty.membership.cancel', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.transfer', 'beauty.package.refund', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
+        'Beauty Manager' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.tip.view', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.membership.freeze', 'beauty.membership.cancel', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.transfer', 'beauty.package.refund', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
         'Franchise Admin' => ['beauty.view', 'beauty.dashboard', 'beauty.report.view', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
         'Beauty Auditor' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.tip.view'],
     ],
@@ -141,6 +147,7 @@ return [
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
         // ⭐ আগাম-ইঞ্জিন (CRM-এর অংশ, নকশা §6) — প্যাকেজ/সদস্যপদ/ওয়ালেট বিউটির টেবিলে, দায় হিসাবের খাতে
         \App\Core\Engines\Prepaid\Contracts\PrepaidStore::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidStore::class,
+        \App\Core\Engines\Retention\Contracts\RetentionSource::class => \App\Modules\Beauty\Retention\BeautyRetentionSource::class,
         \App\Core\Engines\Prepaid\Contracts\PrepaidBooks::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidBooks::class,
         // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
         \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
@@ -193,6 +200,11 @@ return [
         ['key' => 'beauty.franchise.fixed_price', 'label' => 'beauty::settings.franchise_fixed_price', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // ⭐ Service Mgt — ফ্রিল্যান্সারের নিষ্পত্তি (মালিক, ১৯ ডিসেম্বর: "কাজের অনুপাতে প্রতিটা কাজের সাথে টাকা"; দিন শেষে নগদে)
         ['key' => 'beauty.freelance_settle', 'label' => 'beauty::settings.freelance_settle', 'type' => 'select', 'options' => ['per_job', 'daily', 'weekly', 'monthly'], 'option_label' => 'beauty::settings.settle.', 'default' => 'monthly', 'group' => 'beauty'],
+        // ⭐ B4 গ্রাহক ধরে রাখা — ⛔ সব ডিফল্ট বন্ধ: মালিক চালু না করলে গ্রাহককে কোনো SMS নয়; বিজ্ঞাপন সম্মতি ছাড়া কখনো নয়
+        ['key' => 'beauty.retention.review', 'label' => 'beauty::settings.retention_review', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        ['key' => 'beauty.retention.review_hours', 'label' => 'beauty::settings.retention_review_hours', 'type' => 'integer', 'default' => 3, 'group' => 'beauty'],
+        ['key' => 'beauty.retention.rebook', 'label' => 'beauty::settings.retention_rebook', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        ['key' => 'beauty.retention.greet', 'label' => 'beauty::settings.retention_greet', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.freelance_wht_percent', 'label' => 'beauty::settings.freelance_wht_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])

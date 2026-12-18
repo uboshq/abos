@@ -724,6 +724,8 @@ return [
             'beauty::menu.consent' => ['counter', 'clipboard-check'],
             'beauty::menu.customers' => ['counter', 'contact'],
             'beauty::menu.prepaid_plans' => ['master', 'ticket'],
+            'beauty::menu.reviews' => ['counter', 'star'],
+            'beauty::menu.lapsed' => ['counter', 'megaphone'],
             'beauty::menu.my_day' => ['staff', 'user-check'],
             'beauty::menu.rota' => ['staff', 'calendar-range'],
             'beauty::menu.academy' => ['staff', 'book-open'],

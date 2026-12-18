@@ -24,4 +24,6 @@ return [
     'commission' => 'Commission & tips',
     'commission_plans' => 'Commission plans',
     'prepaid_plans' => 'Package and membership plans',
+    'reviews' => 'Reviews',
+    'lapsed' => 'Lapsed guests',
 ];
