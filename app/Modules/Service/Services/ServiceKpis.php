@@ -220,4 +220,51 @@ final class ServiceKpis
             return ['week' => $end->toDateString(), 'open' => $open->count(), 'old' => $open->filter(fn (JobCard $j) => $j->received_at->lt($end->copy()->subDays(7)))->count()];
         })->values()->all();
     }
+
+    /**
+     * ⭐ ফাঁক ২২২ — গড় বিল আর যন্ত্রাংশ-মজুরির ভাগ (FSM-এর "average ticket" / "revenue mix"): সময়ে হাতে দেওয়া, নিশ্চিত বিলের
+     *   কাজ — বিল কর বাদে, ফেরত বাদে; গড়, মাঝের, সবচেয়ে বড়। ভাগ আসে কাজের শেষ লাইন থেকে (সম্মতির পর বাকি বিকল্প মুছে যায়,
+     *   তাই যা থাকে তা-ই করা কাজ): যন্ত্রাংশ, মজুরি, আর পরীক্ষার ফি। বাতিল বিল বাদ। দেখার শাখার কাজ। টাকা bcmath-এ।
+     *
+     * @return array{jobs: int, avg: ?string, median: ?string, max: ?string, parts: string, labour: string, diagnosis: string, parts_pct: ?float, labour_pct: ?float}
+     */
+    public function ticketMix(Carbon $from, Carbon $to): array
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->whereNotNull('sales_invoice_id')->with(['invoice', 'lines'])->get()
+            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, \App\Core\Support\DocumentStatus::POSTED, true) && $j->invoice->cancelled_at === null)
+            ->values();
+        $bills = $jobs->map(fn (JobCard $j) => bcsub(bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4), $j->invoice->returnedAmount(), 4))
+            ->sort(fn (string $a, string $b) => bccomp($a, $b, 4))->values();
+        $n = $bills->count();
+        $sum = (string) $bills->reduce(fn (string $s, string $v) => bcadd($s, $v, 4), '0');
+        $median = $n === 0 ? null : ($n % 2 === 1 ? (string) $bills[intdiv($n, 2)] : bcdiv(bcadd((string) $bills[$n / 2 - 1], (string) $bills[$n / 2], 4), '2', 4));
+        $parts = '0';
+        $labour = '0';
+        $diagnosis = '0';
+        foreach ($jobs as $j) {
+            foreach ($j->lines as $l) {
+                if ($l->kind === \App\Modules\Service\Models\QuoteLine::LABOUR) {
+                    $labour = bcadd($labour, (string) $l->amount, 4);
+                } elseif ($l->kind === \App\Modules\Service\Models\QuoteLine::PART) {
+                    $parts = bcadd($parts, (string) $l->amount, 4);
+                }
+            }
+            $diagnosis = bcadd($diagnosis, (string) ($j->diagnosis_fee ?? '0'), 4);
+        }
+        $work = bcadd($parts, $labour, 4);
+        $pct = fn (string $v): ?float => bccomp($work, '0', 4) === 0 ? null : round((float) bcdiv(bcmul($v, '100', 4), $work, 4), 1);
+
+        return [
+            'jobs' => $n,
+            'avg' => $n === 0 ? null : bcdiv($sum, (string) $n, 2),
+            'median' => $median === null ? null : bcadd($median, '0', 2),
+            'max' => $n === 0 ? null : bcadd((string) $bills->last(), '0', 2),
+            'parts' => bcadd($parts, '0', 2),
+            'labour' => bcadd($labour, '0', 2),
+            'diagnosis' => bcadd($diagnosis, '0', 2),
+            'parts_pct' => $pct($parts),
+            'labour_pct' => $pct($labour),
+        ];
+    }
 }

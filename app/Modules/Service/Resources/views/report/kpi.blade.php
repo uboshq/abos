@@ -189,4 +189,21 @@
             </tr></tfoot>
         </table>
     </section>
+
+    {{-- ⭐ ফাঁক ২২২ — গড় বিল আর যন্ত্রাংশ-মজুরির ভাগ --}}
+    <section data-boxed data-kpi-ticket class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_ticket') }}</h2>
+        <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            @foreach (['jobs', 'avg', 'median', 'max', 'parts', 'labour', 'diagnosis'] as $k)
+                <div data-ticket="{{ $k }}">
+                    <dt class="text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_ticket_is.'.$k) }}</dt>
+                    <dd class="text-lg font-semibold tabular-nums">{{ $ticket[$k] === null ? '—' : ($k === 'jobs' ? $ticket[$k] : \App\Core\Support\Money::format($ticket[$k])) }}</dd>
+                </div>
+            @endforeach
+            <div data-ticket="mix">
+                <dt class="text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_ticket_is.mix') }}</dt>
+                <dd class="text-lg font-semibold tabular-nums">{{ $ticket['parts_pct'] === null ? '—' : $ticket['parts_pct'].'% / '.$ticket['labour_pct'].'%' }}</dd>
+            </div>
+        </dl>
+    </section>
 </x-layouts.app>

@@ -1282,4 +1282,6 @@ return [
     'kpi_backlog_open' => 'Open jobs',
     'kpi_backlog_old' => 'Older than 7 days',
     'kpi_backlog_now' => 'This week',
+    'kpi_ticket' => 'Average ticket and parts / labour mix',
+    'kpi_ticket_is' => ['jobs' => 'Billed jobs', 'avg' => 'Average ticket', 'median' => 'Median ticket', 'max' => 'Largest ticket', 'parts' => 'Parts', 'labour' => 'Labour', 'diagnosis' => 'Diagnosis fees', 'mix' => 'Parts / labour'],
 ];
