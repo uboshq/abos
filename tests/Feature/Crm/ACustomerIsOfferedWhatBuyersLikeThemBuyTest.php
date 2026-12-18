@@ -81,6 +81,8 @@ final class ACustomerIsOfferedWhatBuyersLikeThemBuyTest extends TestCase
 
             public function categoriesBought(string $from, string $to, array $customerIds = []): ?array { return $this->rows; }
             public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array { return null; }
+
+            public function lastBought(string $from, string $to, array $customerIds = []): ?array { return null; }
         });
     }
 

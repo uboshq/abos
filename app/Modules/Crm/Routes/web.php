@@ -326,6 +326,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/repurchase', [RepurchaseController::class, 'index'])->name('repurchase.index');
     Route::post('/repurchase', [RepurchaseController::class, 'store'])->name('repurchase.store');
     Route::post('/repurchase/{rule}/toggle', [RepurchaseController::class, 'toggle'])->whereNumber('rule')->name('repurchase.toggle');
+    /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
+    Route::get('/outlets', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'index'])->name('outlet.index');
+    Route::post('/outlets/settings', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'settings'])->name('outlet.settings');
     /* ⭐ পঞ্চম ফাঁক ৩১ — আজকের কাজ */
     Route::get('/today', [TodayController::class, 'index'])->name('today.index');
     /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */

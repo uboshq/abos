@@ -72,4 +72,13 @@ interface CustomerSalesFilters
      * @return list<array{customer_id: int, last_on: string}>|null
      */
     public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array;
+
+    /**
+     * ⭐ CRM পঞ্চম ফাঁক ৩৩ — প্রতিটা গ্রাহকের শেষ পাকা বিলের দিন (দুই তারিখের মধ্যে, হেডারে বাছা শাখায়) — দোকানের CRM-এর "চুপ" তালিকা।
+     * ⓘ `$customerIds` খালি হলে সবার; `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @param  list<int>  $customerIds
+     * @return list<array{customer_id: int, last_on: string}>|null
+     */
+    public function lastBought(string $from, string $to, array $customerIds = []): ?array;
 }

@@ -83,6 +83,8 @@ final class ACustomerIsRemindedToBuyAgainTest extends TestCase
             {
                 return array_values(array_filter($this->rows, fn (array $r): bool => $r['last_on'] >= $from && $r['last_on'] <= $to));
             }
+
+            public function lastBought(string $from, string $to, array $customerIds = []): ?array { return null; }
         });
     }
 

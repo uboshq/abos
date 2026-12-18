@@ -171,6 +171,18 @@ final class SalesCustomerFilters implements CustomerSalesFilters
             ->values()->all();
     }
 
+    public function lastBought(string $from, string $to, array $customerIds = []): ?array
+    {
+        return $this->posted($from, $to)
+            ->where('sal_invoices.company_id', CompanyContext::id())
+            ->when($customerIds !== [], fn ($q) => $q->whereIn('sal_invoices.customer_id', $customerIds))
+            ->groupBy('sal_invoices.customer_id')
+            ->selectRaw('sal_invoices.customer_id as customer_id, MAX(sal_invoices.trx_date) as last_on')
+            ->toBase()->get()
+            ->map(fn ($r): array => ['customer_id' => (int) $r->customer_id, 'last_on' => substr((string) $r->last_on, 0, 10)])
+            ->values()->all();
+    }
+
     private function posted(string $from, string $to): \Illuminate\Database\Eloquent\Builder
     {
         return ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')

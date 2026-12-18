@@ -88,6 +88,9 @@ return [
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
+            /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
+            ['label' => 'crm::outlet.title', 'icon' => 'people', 'route' => 'crm.outlet.index',
+                'permission' => 'crm.outlet.view'],
             /* ⭐ পঞ্চম ফাঁক ৩২ — আবার কেনার মনে করানো */
             ['label' => 'crm::repurchase.title', 'icon' => 'calendar', 'route' => 'crm.repurchase.index',
                 'permission' => 'crm.repurchase.manage'],
@@ -181,7 +184,7 @@ return [
      *   সাথে জোড়া লাগে; এখানে কেবল নিজের দিন দেখা আর কাজ দেখা — দলের দিন বাছা (crm.activity.manage) মালিক হাতে দেন।
      */
     'role_templates' => [
-        'Manager' => ['crm.today.view', 'crm.activity.view'],
+        'Manager' => ['crm.today.view', 'crm.activity.view', 'crm.outlet.view'],
         'Field Sales' => ['crm.today.view', 'crm.activity.view'],
     ],
 
@@ -229,6 +232,13 @@ return [
             'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
         ['key' => 'crm.call.recording_days', 'label' => 'crm::fields.recording_days', 'type' => 'integer', 'default' => 90,
             'group' => 'general', 'owned_by' => 'crm.activity', 'owned_where' => 'crm::fields.recording_where'],
+        /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM-এর তিন নিয়ম ([[OutletBoard::SETTINGS]]) */
+        ['key' => 'crm.outlet.quiet_days', 'label' => 'crm::outlet.knobs.quiet_days', 'type' => 'integer', 'default' => 30,
+            'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],
+        ['key' => 'crm.outlet.gap_days', 'label' => 'crm::outlet.knobs.gap_days', 'type' => 'integer', 'default' => 90,
+            'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],
+        ['key' => 'crm.outlet.gap_pct', 'label' => 'crm::outlet.knobs.gap_pct', 'type' => 'integer', 'default' => 50,
+            'group' => 'general', 'owned_by' => 'crm.outlet', 'owned_where' => 'crm::outlet.setting_where'],
     ],
 
     'audit_exempt' => [
@@ -304,6 +314,8 @@ return [
         'crm.speed.view',
         'crm.today.view',
         'crm.repurchase.manage',
+        'crm.outlet.view',
+        'crm.outlet.manage',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */
