@@ -21,6 +21,7 @@ use App\Modules\Commerce\Http\Controllers\OrderBulkController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderEditController;
 use App\Modules\Commerce\Http\Controllers\OrderExportController;
+use App\Modules\Commerce\Http\Controllers\OrderHoldController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\OrderNoteController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
@@ -111,6 +112,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/orders/{order}/edit-lines', [OrderEditController::class, 'edit'])->name('order.edit_lines');
     // ⭐ গ্যাপ ২৬ — কর্মীর ভেতরের নোট
     Route::post('/orders/{order}/notes', [OrderNoteController::class, 'store'])->middleware('throttle:60,1')->name('order.notes.store');
+    Route::post('/orders/{order}/hold', [OrderHoldController::class, 'hold'])->middleware('throttle:30,1')->name('order.hold');
+    Route::post('/orders/{order}/release', [OrderHoldController::class, 'release'])->middleware('throttle:30,1')->name('order.release');
     Route::post('/orders/{order}/lines/{line}/cut', [OrderEditController::class, 'cut'])->whereNumber('line')->middleware('throttle:30,1')->name('order.lines.cut');
     Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
 

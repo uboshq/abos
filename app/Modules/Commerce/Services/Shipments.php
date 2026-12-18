@@ -282,6 +282,11 @@ final class Shipments
             throw ValidationException::withMessages(['courier' => __('commerce::order.refuse.wrong_step')]);
         }
 
+        // ⛔ গ্যাপ ২৯ — আটকানো অর্ডারের পার্সেল বুক হয় না ([[OrderHolds]])
+        if ($order->held_at !== null) {
+            throw ValidationException::withMessages(['courier' => __('commerce::order_hold.refuse.held', ['reason' => (string) $order->hold_reason])]);
+        }
+
         if ($order->pay_mode === OnlineOrder::PREPAID && $order->payment_state !== 'paid') {
             throw ValidationException::withMessages(['courier' => __('commerce::order.refuse.not_paid_yet')]);
         }

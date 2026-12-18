@@ -326,6 +326,11 @@ final class OnlineOrders
                 throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
             }
 
+            // ⛔ গ্যাপ ২৯ — আটকানো অর্ডার তৈরি বা হাতে দেওয়া হয় না, আগে ছাড়তে হয় ([[OrderHolds]])
+            if ($fresh->held_at !== null) {
+                throw ValidationException::withMessages(['status' => __('commerce::order_hold.refuse.held', ['reason' => (string) $fresh->hold_reason])]);
+            }
+
             // ⛔ আগাম টাকার অর্ডার টাকা না এলে তৈরি বা হাতে দেওয়া হয় না — সীমা না দেখার শর্ত এটাই ([[SalesOrderService::paidAhead()]])
             if ($fresh->pay_mode === OnlineOrder::PREPAID && $fresh->payment_state !== 'paid') {
                 throw ValidationException::withMessages(['status' => __('commerce::order.refuse.not_paid_yet')]);

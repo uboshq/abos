@@ -221,6 +221,8 @@
                 @endif
 
                 @if ($canManage && $order->status->isOpen())
+                    {{-- ⓘ গ্যাপ ২৯ — আটকানো থাকলে এগোনোর বোতাম নেই (সার্ভারও ফেরায়); বাতিল থাকে --}}
+                    @if ($order->held_at === null)
                     <div class="flex flex-wrap gap-2 border-t border-(--color-border) pt-3">
                         @if ($status === 'placed')
                             <form method="POST" action="{{ route('commerce.order.ready', $order) }}">
@@ -236,6 +238,7 @@
                             </form>
                         @endif
                     </div>
+                    @endif
                     <form method="POST" action="{{ route('commerce.order.cancel', $order) }}" class="space-y-2 border-t border-(--color-border) pt-3">
                         @csrf
                         <x-ui.field name="reason" :label="__('commerce::order.cancel_reason')" required maxlength="255" />
@@ -243,6 +246,7 @@
                     </form>
                 @endif
 
+                @include('commerce::order.partials.hold')
                 @include('commerce::order.partials.shipment')
                 @include('commerce::order.partials.return')
                 @include('commerce::order.partials.gift')

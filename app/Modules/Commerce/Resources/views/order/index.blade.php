@@ -37,7 +37,9 @@
              : (string) $o->risk_score],
         ['key' => 'status', 'label' => __('commerce::order.field.status'), 'width' => '8rem',
          'render' => fn ($o) => new \Illuminate\Support\HtmlString('<span class="rounded-full px-2 py-0.5 text-xs font-semibold '.$tone[$o->status->value].'">'
-             .e(__('commerce::order.status.'.$o->status->value)).'</span>')],
+             .e(__('commerce::order.status.'.$o->status->value)).'</span>'
+             // ⭐ গ্যাপ ২৯ — আটকানো অর্ডার তালিকায়ও চোখে পড়ে
+             .($o->held_at !== null ? ' <span class="rounded-full bg-(--color-badge-danger-bg) px-2 py-0.5 text-xs font-semibold text-(--color-badge-danger-ink)" title="'.e((string) $o->hold_reason).'">'.e(__('commerce::order_hold.badge')).'</span>' : ''))],
     ];
 
     // ⭐ গ্যাপ ২৮ — অনেক অর্ডার একসাথে তৈরি বা হাতে দেওয়া; ⓘ চেকবক্স টেবিলের বাইরের ফর্মে (form="order-bulk"), সার্ভার প্রতিটা আবার দেখে
