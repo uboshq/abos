@@ -1518,4 +1518,12 @@ return [
     'tool_calibration_only' => 'Only calibration due (overdue or within 30 days)', // ⭐ gap 321
     'tool_cal_lab' => 'Lab', // ⭐ gap 323
     'tool_cal_cert' => 'Certificate no.',
+    'tool_loan_history' => 'Who had it', // ⭐ gap 324
+    'tool_out_at' => 'Out on',
+    'tool_back_at' => 'Back on',
+    'tool_days_out' => 'Days out',
+    'tool_still_out' => 'Still out',
+    'tool_calibration_history' => 'Calibration record',
+    'tool_cal_on' => 'Calibrated on',
+    'tool_cal_next' => 'Next due',
 ];

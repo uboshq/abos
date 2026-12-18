@@ -32,7 +32,7 @@
             @forelse ($tools as $t)
                 <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-tool="{{ $t->code }}">
                     <div>
-                        <span class="font-mono font-semibold">{{ $t->code }}</span> · {{ $t->name }}
+                        <a href="{{ route('service.tool.show', ['tool' => $t->id]) }}" class="font-mono font-semibold underline" data-tool-open>{{ $t->code }}</a> · {{ $t->name }}
                         @if ($t->openLoan)
                             @if ($t->openLoan->out_at->lt(now()->subDays($loanDays)))<x-ui.badge tone="danger" data-tool-late>{{ __('service::field.tool_late', ['d' => $loanDays]) }}</x-ui.badge>@endif
                             <x-ui.badge tone="pending">{{ __('service::field.tool_with', ['name' => $t->openLoan->technician?->name() ?? '—', 'days' => (int) $t->openLoan->out_at->diffInDays(now())]) }}</x-ui.badge>

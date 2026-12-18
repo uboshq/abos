@@ -1536,4 +1536,12 @@ return [
     'tool_calibration_only' => 'কেবল ক্যালিব্রেশন বাকি (পেরিয়ে গেছে বা ৩০ দিনের মধ্যে)', // ⭐ ফাঁক ৩২১
     'tool_cal_lab' => 'ল্যাব', // ⭐ ফাঁক ৩২৩
     'tool_cal_cert' => 'সনদ নম্বর',
+    'tool_loan_history' => 'কার কাছে ছিল', // ⭐ ফাঁক ৩২৪
+    'tool_out_at' => 'দেওয়ার দিন',
+    'tool_back_at' => 'ফেরতের দিন',
+    'tool_days_out' => 'বাইরে (দিন)',
+    'tool_still_out' => 'এখনো বাইরে',
+    'tool_calibration_history' => 'ক্যালিব্রেশনের খাতা',
+    'tool_cal_on' => 'ক্যালিব্রেশনের দিন',
+    'tool_cal_next' => 'পরেরটা',
 ];

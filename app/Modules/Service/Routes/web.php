@@ -348,6 +348,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');
         Route::get('/export', [\App\Modules\Service\Http\Controllers\ToolController::class, 'export'])->name('export'); // ⭐ ফাঁক ২৮১
         Route::post('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'store'])->name('store');
+        Route::get('/{tool}', [\App\Modules\Service\Http\Controllers\ToolController::class, 'show'])->whereNumber('tool')->name('show'); // ⭐ ফাঁক ৩২৪
         Route::post('/{tool}/lend', [\App\Modules\Service\Http\Controllers\ToolController::class, 'lend'])->whereNumber('tool')->name('lend');
         Route::post('/{tool}/back', [\App\Modules\Service\Http\Controllers\ToolController::class, 'back'])->whereNumber('tool')->name('back');
         Route::post('/{tool}/calibrated', [\App\Modules\Service\Http\Controllers\ToolController::class, 'calibrated'])->whereNumber('tool')->name('calibrated'); // ⭐ ফাঁক ২৬৬

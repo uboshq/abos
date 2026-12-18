@@ -43,6 +43,17 @@ final class ToolController extends Controller implements HasMiddleware
         ]);
     }
 
+    /** ⭐ ফাঁক ৩২৪ — একটা যন্ত্রের পাতা: কার কাছে কবে গেল আর ফিরল (নষ্ট কিনা), আর ক্যালিব্রেশনের খাতা (ফাঁক ৩২৩) */
+    public function show(Request $request, Tool $tool): View
+    {
+        return view('service::tool.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'tool' => $tool,
+            'loans' => $tool->loans()->with('technician.user')->latest('out_at')->latest('id')->paginate(30, ['*'], 'loans')->withQueryString(),
+            'calibrations' => $tool->calibrations()->with('user')->paginate(30, ['*'], 'cals')->withQueryString(),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
