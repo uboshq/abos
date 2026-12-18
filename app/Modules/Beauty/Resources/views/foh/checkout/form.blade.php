@@ -27,7 +27,8 @@
                                      :selected="old('services.'.$i.'.product_id')" placeholder="-" />
                         <x-ui.field :name="'services['.$i.'][rate]'" :id="'svc-rate-'.$i" :label="__('beauty::foh.checkout.rate')" inputmode="decimal"
                                     :value="old('services.'.$i.'.rate')" :hint="$i === 0 ? __('beauty::foh.checkout.rate_hint') : null" />
-                        <x-ui.field :name="'services['.$i.'][by]'" :id="'svc-by-'.$i" :label="__('beauty::foh.checkout.by')" :value="old('services.'.$i.'.by')" />
+                        <x-ui.select :name="'services['.$i.'][professional_id]'" :id="'svc-by-'.$i" :label="__('beauty::foh.checkout.by')" :options="$professionals"
+                                     :selected="old('services.'.$i.'.professional_id')" placeholder="-" />
                     </div>
                 @endfor
             </div>
@@ -43,7 +44,8 @@
                         <x-ui.field :name="'products['.$i.'][code]'" :id="'prd-'.$i" :label="__('beauty::foh.checkout.product')" :value="old('products.'.$i.'.code')" />
                         <x-ui.field :name="'products['.$i.'][qty]'" :id="'prd-qty-'.$i" :label="__('beauty::foh.checkout.qty')" inputmode="decimal" :value="old('products.'.$i.'.qty')" />
                         <x-ui.field :name="'products['.$i.'][rate]'" :id="'prd-rate-'.$i" :label="__('beauty::foh.checkout.rate')" inputmode="decimal" :value="old('products.'.$i.'.rate')" />
-                        <x-ui.field :name="'products['.$i.'][by]'" :id="'prd-by-'.$i" :label="__('beauty::foh.checkout.seller')" :value="old('products.'.$i.'.by')" />
+                        <x-ui.select :name="'products['.$i.'][professional_id]'" :id="'prd-by-'.$i" :label="__('beauty::foh.checkout.seller')" :options="$professionals"
+                                     :selected="old('products.'.$i.'.professional_id')" placeholder="-" />
                     </div>
                 @endfor
             </div>
@@ -73,4 +75,17 @@
         </div>
         @error('state') <p class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
     </form>
+
+    @if ($booking)
+        {{-- ⓘ বিল কাউন্টারে না নিয়ে গ্রাহক ফোনে দিতে চাইলে — আলাদা ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
+        <section data-boxed data-checkout-pay-link class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('beauty::foh.pay_link.title') }}</h2>
+            @error('amount') <p class="mb-2 text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
+            @if (session('beauty_pay_link'))
+                <p class="mb-2 text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>
+            @endif
+            @include('beauty::foh._pay-link', ['appointment' => $booking, 'purpose' => 'balance'])
+            @if ($booking->customer_id === null) <p class="text-(--color-ink-muted)">{{ __('beauty::pay.refuse.no_phone') }}</p> @endif
+        </section>
+    @endif
 </x-layouts.app>

@@ -1,0 +1,222 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Services\Digital;
+
+use App\Core\Contracts\CustomerByPhone;
+use App\Core\Engines\Booking\BookingEngine;
+use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Booking\BookingRequest;
+use App\Core\Engines\Booking\SlotTaken;
+use App\Core\Services\DuplicateGuard;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SmsOutboxService;
+use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\BranchProfile;
+use App\Modules\Beauty\Models\PayLink;
+use App\Modules\Beauty\Models\Service;
+use App\Modules\Beauty\Models\SlotHold;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Beauty digital (D2) — an online booking, always through the one Core engine:
+ *
+ * 1. free starts: [[BookingEngine::freeStarts()]] for the branch's day, minus the branch's lead time; days only up to its horizon.
+ * 2. hold: [[BookingEngine::book()]] with `holdUntil` (state `requested`, cells held until then; an unconfirmed hold simply
+ *    lapses — the engine counts expired cells as free). No customer yet: nobody is made from an unproved phone.
+ * 3. the phone code (owner decision 19 Dec: only at this last step), 6 digits, 5 tries, kept only as a hash.
+ * 4. proved: one customer per company by phone ([[CustomerByPhone]]); then [[BookingFlow::move()]] to `confirmed` (the held
+ *    cells become firm) — except a clinical service, which stays a `requested` request for staff (owner decision 19 Dec),
+ *    held up to 24 hours or the start, whichever is first.
+ * 5. D3: when the company asks a web deposit ([[PayLinks]], default 0%), the proved booking stays `requested` with a deposit
+ *    link; the hold is longer by [[PayLinks::PAY_MINUTES]]; the paid deposit confirms it.
+ */
+final class WebBookings
+{
+    public const CODE_TRIES = 5;
+
+    public const MAX_SERVICES = 5;
+
+    public const REQUEST_HOLD_HOURS = 24;
+
+    public function __construct(
+        private readonly BookingEngine $engine,
+        private readonly BookingFlow $flow,
+        private readonly SettingsService $settings,
+        private readonly SmsOutboxService $sms,
+        private readonly CustomerByPhone $customers,
+        private readonly PayLinks $payLinks,
+    ) {}
+
+    /** The branch's local "now" and the days a buyer may pick (today .. horizon) */
+    public function days(BranchProfile $profile): array
+    {
+        $today = CarbonImmutable::now($profile->timezone ?: 'Asia/Dhaka')->startOfDay();
+
+        return array_map(fn (int $i) => $today->addDays($i), range(0, max(0, min(90, (int) $profile->booking_horizon_days))));
+    }
+
+    /**
+     * @param  list<Service>  $services
+     * @return list<array{starts_at: CarbonImmutable, lines: list<\App\Core\Engines\Booking\PlacedLine>}>
+     */
+    public function freeStarts(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $localDay): array
+    {
+        $tz = $profile->timezone ?: 'Asia/Dhaka';
+        $days = $this->days($profile);
+
+        if ($services === [] || $localDay < $days[0] || $localDay > end($days)) {
+            return [];
+        }
+
+        $earliest = CarbonImmutable::now()->addMinutes((int) $profile->booking_lead_min);
+        $starts = $this->engine->freeStarts((int) $profile->branch_id, $this->lines($services, $professionalId), CarbonImmutable::parse($localDay->toDateString(), $tz));
+
+        return array_values(array_filter($starts, fn (array $s) => $s['starts_at'] >= $earliest));
+    }
+
+    /**
+     * Hold the time; returns the appointment. Sends the phone code.
+     *
+     * @param  list<Service>  $services
+     */
+    public function hold(BranchProfile $profile, array $services, ?int $professionalId, CarbonImmutable $startsAt, string $name, string $phone, string $sessionKey): Appointment
+    {
+        if (strlen(DuplicateGuard::normalisePhone($phone)) < 9) {
+            throw ValidationException::withMessages(['phone' => __('beauty::booking.refuse.phone')]);
+        }
+
+        // the start must be one the engine offers right now (lead time and horizon included)
+        $offered = collect($this->freeStarts($profile, $services, $professionalId, $startsAt->setTimezone($profile->timezone ?: 'Asia/Dhaka')->startOfDay()))
+            ->contains(fn (array $s) => $s['starts_at']->equalTo($startsAt));
+
+        if (! $offered) {
+            throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+        }
+
+        $requestOnly = collect($services)->contains(fn (Service $s) => (bool) $s->clinical);
+        $holdUntil = $requestOnly
+            ? CarbonImmutable::now()->addHours(self::REQUEST_HOLD_HOURS)->min($startsAt)
+            : CarbonImmutable::now()->addMinutes(max(1, (int) $this->settings->get('beauty.hold_minutes', 10)) + ($this->payLinks->asksDeposit() ? PayLinks::PAY_MINUTES : 0));
+        $lines = $this->lines($services, $professionalId);
+        $key = 'web:'.hash('sha256', $sessionKey.'|'.$profile->branch_id.'|'.$startsAt->utc()->toIso8601String().'|'.json_encode($lines).'|'.DuplicateGuard::normalisePhone($phone));
+
+        try {
+            $id = $this->engine->book(new BookingRequest((int) $profile->company_id, (int) $profile->branch_id, null, 'web', $startsAt, $lines,
+                notes: mb_substr(trim($name), 0, 120), holdUntil: $holdUntil), $key);
+        } catch (SlotTaken) {
+            throw ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+        }
+
+        $appointment = Appointment::query()->findOrFail($id);
+        $this->sendCode($appointment, $phone, $name);
+
+        return $appointment;
+    }
+
+    public function sendCode(Appointment $appointment, string $phone, string $name): void
+    {
+        $code = (string) random_int(100000, 999999);
+        Cache::put($this->cacheKey($appointment), ['hash' => hash('sha256', $code.'|'.$appointment->public_id), 'tries' => 0,
+            'phone' => mb_substr(trim($phone), 0, 20), 'name' => mb_substr(trim($name), 0, 120)], now()->addMinutes(30));
+        $this->sms->queue($phone, __('beauty::booking.sms_code', ['code' => $code]), 'beauty_booking_code', (int) $appointment->id);
+    }
+
+    /** Has the phone code been asked for and not yet used for this appointment */
+    public function waiting(Appointment $appointment): bool
+    {
+        return $appointment->state === BookingFlow::REQUESTED && $appointment->customer_id === null && Cache::has($this->cacheKey($appointment));
+    }
+
+    /**
+     * Prove the code; on success the customer is found or made and the booking confirmed (or left a request, or left waiting
+     * for its web deposit - then the second value is the pay link's token, shown once).
+     *
+     * @return array{0: Appointment, 1: ?string}
+     */
+    public function prove(Appointment $appointment, string $code): array
+    {
+        $key = $this->cacheKey($appointment);
+        $kept = Cache::get($key);
+
+        if (! is_array($kept) || $appointment->state !== BookingFlow::REQUESTED || $appointment->customer_id !== null) {
+            throw ValidationException::withMessages(['code' => __('beauty::booking.refuse.code_gone')]);
+        }
+
+        if ((int) $kept['tries'] >= self::CODE_TRIES) {
+            Cache::forget($key);
+            throw ValidationException::withMessages(['code' => __('beauty::booking.refuse.code_gone')]);
+        }
+
+        if (! hash_equals((string) $kept['hash'], hash('sha256', trim($code).'|'.$appointment->public_id))) {
+            Cache::put($key, [...$kept, 'tries' => (int) $kept['tries'] + 1], now()->addMinutes(30));
+            throw ValidationException::withMessages(['code' => __('beauty::booking.refuse.code_wrong')]);
+        }
+
+        // a hold that lapsed is not confirmed — the time may already be someone else's
+        if ($this->payLinks->holdLapsed($appointment)) {
+            Cache::forget($key);
+            throw ValidationException::withMessages(['code' => __('beauty::booking.refuse.hold_lapsed')]);
+        }
+
+        Cache::forget($key);
+        $customerId = $this->customers->forPhone((int) $appointment->company_id, (string) $kept['phone'], (string) $kept['name'], (int) $appointment->branch_id);
+        $appointment->forceFill(['customer_id' => $customerId])->save();
+
+        $token = null;
+
+        if (! $this->requestOnly($appointment)) {
+            $deposit = $this->payLinks->depositFor($this->payLinks->priceOf($appointment));
+
+            if (bccomp($deposit, '0', 2) > 0) {
+                // the deposit link lives as long as the hold; the paid deposit confirms the booking
+                $appointment->forceFill(['deposit_due' => $deposit])->save();
+                $until = SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('appointment_id', $appointment->id)->pluck('id'))
+                    ->whereNotNull('expires_at')->min('expires_at');
+                [, $token] = $this->payLinks->open($appointment, PayLink::DEPOSIT, $deposit, $until !== null ? CarbonImmutable::parse((string) $until, 'UTC') : null);
+                $this->sms->queue((string) $kept['phone'], __('beauty::pay.sms_deposit', ['amount' => $deposit, 'url' => route('beauty.public.pay', $token)]), 'beauty_pay_link', (int) $appointment->id);
+
+                return [$appointment->fresh() ?? $appointment, $token];
+            }
+
+            $this->flow->move((int) $appointment->id, BookingFlow::CONFIRMED, null, 'web: phone code proved');
+        }
+
+        $fresh = $appointment->fresh() ?? $appointment;
+        $this->sms->queue((string) $kept['phone'], __($fresh->state === BookingFlow::CONFIRMED ? 'beauty::booking.sms_confirmed' : 'beauty::booking.sms_requested', [
+            'when' => CarbonImmutable::parse((string) $fresh->getRawOriginal('starts_at'), 'UTC')->setTimezone($this->timezone($fresh))->format('d/m H:i'),
+        ]), 'beauty_booking', (int) $fresh->id);
+
+        return [$fresh, $token];
+    }
+
+    public function requestOnly(Appointment $appointment): bool
+    {
+        return DB::table('bw_appointment_lines as l')->join('bw_services as s', 's.id', '=', 'l.service_id')
+            ->where('l.appointment_id', $appointment->id)->where('s.clinical', true)->exists();
+    }
+
+    public function timezone(Appointment $appointment): string
+    {
+        return (string) (BranchProfile::query()->where('branch_id', $appointment->branch_id)->value('timezone') ?: 'Asia/Dhaka');
+    }
+
+    /**
+     * @param  list<Service>  $services
+     * @return list<array{service_id: int, variant_id: null, professional_id: ?int}>
+     */
+    private function lines(array $services, ?int $professionalId): array
+    {
+        // owner decision 19 Dec: "anyone" = the first one free (the engine's own pick when no professional is asked)
+        return array_map(fn (Service $s) => ['service_id' => (int) $s->id, 'variant_id' => null, 'professional_id' => $professionalId], array_slice($services, 0, self::MAX_SERVICES));
+    }
+
+    private function cacheKey(Appointment $appointment): string
+    {
+        return 'beauty.web.code.'.$appointment->public_id;
+    }
+}

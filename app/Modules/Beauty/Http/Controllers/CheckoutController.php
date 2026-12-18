@@ -65,6 +65,7 @@ final class CheckoutController extends Controller
         return [
             'services' => Product::query()->active()->where('is_service', true)->orderBy('name_en')->get()
                 ->mapWithKeys(fn (Product $p) => [$p->id => $p->name().' · ৳'.\App\Core\Support\Money::format((string) $p->sale_price)])->all(),
+            'professionals' => \App\Modules\Beauty\Models\Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'warehouses' => Warehouse::query()->orderByDesc('is_default')->orderBy('name')->get()->mapWithKeys(fn ($w) => [$w->id => $w->name])->all(),
             'accounts' => app(VoucherService::class)->moneyAccounts()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all(),
         ];
@@ -95,11 +96,13 @@ final class CheckoutController extends Controller
             'services.*.product_id' => ['nullable', 'integer'],
             'services.*.rate' => ['nullable', 'numeric', 'min:0'],
             'services.*.by' => ['nullable', 'string', 'max:60'],
+            'services.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'products' => ['array', 'max:12'],
             'products.*.code' => ['nullable', 'string', 'max:64'],
             'products.*.qty' => ['nullable', 'numeric', 'gt:0'],
             'products.*.rate' => ['nullable', 'numeric', 'min:0'],
             'products.*.by' => ['nullable', 'string', 'max:60'],
+            'products.*.professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())],
             'tips' => ['array', 'max:6'],
             'tips.*.name' => ['nullable', 'string', 'max:80'],
             'tips.*.amount' => ['nullable', 'numeric', 'min:0'],
@@ -117,7 +120,7 @@ final class CheckoutController extends Controller
             if ($product === null) {
                 return [$data, back()->withInput()->withErrors(["products.$i.code" => __('beauty::foh.checkout.no_product')])];
             }
-            $products[] = ['product_id' => $product->id, 'qty' => $row['qty'] ?? null, 'rate' => $row['rate'] ?? null, 'by' => $row['by'] ?? null];
+            $products[] = ['product_id' => $product->id, 'qty' => $row['qty'] ?? null, 'rate' => $row['rate'] ?? null, 'by' => $row['by'] ?? null, 'professional_id' => $row['professional_id'] ?? null];
         }
 
         return [$data, $products];

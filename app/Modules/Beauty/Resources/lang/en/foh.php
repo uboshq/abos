@@ -50,6 +50,7 @@ return [
         'mine_closed' => 'This token is closed.',
     ],
     'checkout' => [
+        'no_professional' => 'That professional is not on the list.',
         'title' => 'Bill: service done',
         'hint' => '"Done and bill" puts the bill on hold at the counter. Payment is taken at the counter, split tenders included. There is no separate book.',
         'open' => 'Done and bill',
@@ -158,5 +159,12 @@ return [
         'month' => 'This month so far',
         'commission' => 'My commission',
         'pool_tips' => 'My share of the tip pool',
+    ],
+    'pay_link' => [
+        'title' => 'Pay link by SMS',
+        'purpose' => 'For',
+        'amount' => 'Amount',
+        'amount_hint' => 'Leave empty for what is still owed',
+        'send' => 'Send pay link',
     ],
 ];

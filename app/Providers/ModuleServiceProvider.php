@@ -124,6 +124,8 @@ class ModuleServiceProvider extends ServiceProvider
         // ⭐ কমার্সের টাকার খাতা আর গিফট কার্ড — হিসাব বা খুচরা বিক্রি না থাকলে নেই (রিভিউ, ১৯ ডিসেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\OnlineMoneyBooks::class, \App\Core\Services\NoOnlineMoneyBooks::class);
         $this->app->bind(\App\Core\Contracts\OnlineGiftCards::class, \App\Core\Services\NoOnlineGiftCards::class);
+        // Online payment gateways for other modules (Beauty deposits / pay links) - none without Commerce
+        $this->app->bind(\App\Core\Contracts\OnlinePaymentGateways::class, \App\Core\Services\NoOnlinePaymentGateways::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে বিল বা আদায় নেই — গ্রাহকের সারাংশ কেবল খাতা আর সীমা দেখায়
         $this->app->bind(CustomerTrade::class, NoCustomerTrade::class);
@@ -178,6 +180,7 @@ class ModuleServiceProvider extends ServiceProvider
         // ⓘ Pos বন্ধ থাকলে কাউন্টারের কোনো ধরন চালু নয়, আর উপহার কার্ড/স্টোর ক্রেডিট নেই ([[CounterKinds]], [[CounterGiftCards]], fc20)
         $this->app->bind(\App\Core\Contracts\CounterKinds::class, \App\Core\Services\NoCounterKinds::class);
         $this->app->bind(\App\Core\Contracts\CounterGiftCards::class, \App\Core\Services\NoCounterGiftCards::class);
+        $this->app->bind(\App\Core\Contracts\CustomerGiftCards::class, \App\Core\Services\NoCustomerGiftCards::class);
         // ⓘ ক্রয় বন্ধ থাকলে পিসের কেনার উৎস জানা নেই ([[PieceSources]], fc20)
         $this->app->bind(\App\Core\Contracts\PieceSources::class, \App\Core\Services\NoPieceSources::class);
 

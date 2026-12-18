@@ -82,6 +82,9 @@ return [
         'beauty.package.sell',
         'beauty.package.transfer',
         'beauty.package.refund',
+        // ⭐ CRM — দুটো প্রোফাইল এক করা আর পরিবারের অ্যাকাউন্ট ([[CustomerProfiles]])
+        'beauty.customer.merge',
+        'beauty.customer.family',
         'beauty.commission.view_own',
         'beauty.commission.view',
         'beauty.commission.approve',
@@ -97,9 +100,9 @@ return [
 
     // ⓘ নকশার অংশ ২ — রিসেপশন, স্টাইলিস্ট/থেরাপিস্ট, শাখার ম্যানেজার, ফ্র্যাঞ্চাইজ অ্যাডমিন, অডিটর (শুধু দেখা); সুপার অ্যাডমিন সব পান
     'role_templates' => [
-        'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell'],
+        'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
-        'Beauty Manager' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.tip.view', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.membership.freeze', 'beauty.membership.cancel', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.transfer', 'beauty.package.refund', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
+        'Beauty Manager' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.tip.view', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.membership.freeze', 'beauty.membership.cancel', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.transfer', 'beauty.package.refund', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view'],
         'Franchise Admin' => ['beauty.view', 'beauty.dashboard', 'beauty.report.view', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
         'Beauty Auditor' => ['beauty.view', 'beauty.dashboard', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.tip.view'],
     ],
@@ -119,6 +122,9 @@ return [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
+        // ⭐ আগাম-ইঞ্জিন (CRM-এর অংশ, নকশা §6) — প্যাকেজ/সদস্যপদ/ওয়ালেট বিউটির টেবিলে, দায় হিসাবের খাতে
+        \App\Core\Engines\Prepaid\Contracts\PrepaidStore::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidStore::class,
+        \App\Core\Engines\Prepaid\Contracts\PrepaidBooks::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidBooks::class,
         // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
         \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
         \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
@@ -126,6 +132,8 @@ return [
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
         \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
         \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
+        // Beauty digital — one customer per company by phone (CRM extends it)
+        \App\Core\Contracts\CustomerByPhone::class => \App\Modules\Beauty\Customers\CustomerByPhoneLookup::class,
     ],
 
     /*
@@ -139,6 +147,8 @@ return [
         ['key' => 'beauty.breakage', 'label' => 'beauty::settings.breakage', 'type' => 'choice', 'options' => ['on_expiry', 'never'], 'default' => 'on_expiry', 'group' => 'beauty'],
         ['key' => 'beauty.slot_minutes', 'label' => 'beauty::settings.slot_minutes', 'type' => 'integer', 'default' => 5, 'group' => 'beauty'],
         ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
+        // D3 - web deposit, percent of the booking's price (owner decision 19 Dec: 0 = no deposit); asked only with a gateway
+        ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],

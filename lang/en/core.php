@@ -2181,4 +2181,19 @@ return [
         'commerce' => 'Commerce',
         'service' => 'Service',
     ],
+    // ⭐ আগাম-ইঞ্জিনের "না" ([[PrepaidRefused]])
+    'prepaid' => [
+        'not_active' => 'This prepaid item is not active.',
+        'expired' => 'This prepaid item has expired.',
+        'not_yours' => 'This customer may not use this prepaid item.',
+        'not_covered' => 'This service is not covered, or none of its sessions are left.',
+        'wrong_branch' => 'This prepaid item cannot be used at this branch.',
+        'nothing_left' => 'No sessions are left.',
+        'too_much' => 'The amount is more than the balance.',
+        'already_reversed' => 'This use was already reversed.',
+        'not_a_use' => 'Only a use can be reversed.',
+        'bad_amount' => 'Enter an amount above zero.',
+        'wrong_kind' => 'This kind of prepaid item cannot be used this way.',
+        'reason_needed' => 'Write why it is being reversed.',
+    ],
 ];

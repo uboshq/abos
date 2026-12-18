@@ -295,6 +295,8 @@ return [
         \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
         \App\Core\Contracts\CounterKinds::class => \App\Modules\Pos\Services\PosCounterKinds::class,
         \App\Core\Contracts\CounterGiftCards::class => \App\Modules\Pos\Services\PosGiftCards::class,
+        // ⭐ আগাম-ইঞ্জিনের এক-জায়গার হিসাবে গ্রাহকের কার্ডের জের ([[PosCustomerGiftCards]])
+        \App\Core\Contracts\CustomerGiftCards::class => \App\Modules\Pos\Services\PosCustomerGiftCards::class,
         // ⭐ অনলাইন অর্ডারের গিফট কার্ড — কমার্স Pos চেনে না ([[PosOnlineGiftCards]])
         \App\Core\Contracts\OnlineGiftCards::class => \App\Modules\Pos\Services\PosOnlineGiftCards::class,
     ],

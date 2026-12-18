@@ -262,4 +262,6 @@ return [
     'battery_measured' => 'ব্যাটারি মাপা হলো',
     'merged_in' => 'অন্য কাজ এই কাজে মেলানো',
     'parts_released' => 'রাখা যন্ত্রাংশ ছাড়া হলো',
+    // ⭐ বিউটির গ্রাহক-পাতার গোপন অংশ দেখা ([[BeautyProfileCard]])
+    'viewed_sensitive' => 'গোপন অংশ খোলা হলো',
 ];

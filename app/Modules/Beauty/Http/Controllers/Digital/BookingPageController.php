@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Http\Controllers\Digital;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Models\Brand;
+use App\Modules\Beauty\Services\Digital\BookingCatalog;
+use App\Modules\Beauty\Services\Digital\WebBookings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Beauty digital (D1) — a brand's public booking pages: pick a branch, then the services and who does them.
+ * Free times and the booking itself come next from App\Core\Booking (Availability::slots / Booker::book).
+ */
+final class BookingPageController extends Controller
+{
+    /** the bookings held in this browser (public ids) — only these open */
+    public const MINE = 'beauty.web.mine';
+
+    public const PAY = 'beauty.web.pay';
+
+    public function __construct(private readonly BookingCatalog $catalog, private readonly WebBookings $bookings) {}
+
+    public function brand(Request $request): View
+    {
+        $brand = $this->brand_($request);
+
+        return view('beauty::digital.brand', ['brand' => $brand, 'branches' => $this->catalog->branches($brand)]);
+    }
+
+    public function branch(Request $request, string $brand, string $branch): View
+    {
+        $row = preg_match('/^[0-9a-f-]{36}$/i', $branch) === 1 ? $this->catalog->branch($this->brand_($request), $branch) : null;
+        abort_if($row === null, 404);
+        $b = $this->brand_($request);
+
+        return view('beauty::digital.branch', [
+            'brand' => $b,
+            'branch' => $row['branch'],
+            'profile' => $row['profile'],
+            'services' => $this->catalog->services($b, (int) $row['branch']->id),
+            'professionals' => $this->catalog->professionals((int) $row['branch']->id),
+        ]);
+    }
+
+    /** D2 — pick the day and a free time (from the one Core engine), then name and phone */
+    public function times(Request $request, string $brand, string $branch): View
+    {
+        [$b, $row] = $this->branchOf($request, $branch);
+        $services = $this->servicesAsked($b, (int) $row['branch']->id, $request->query('s'));
+        abort_if($services === [], 404);
+        $pro = $this->proAsked((int) $row['branch']->id, $request->query('pro'));
+        $days = $this->bookings->days($row['profile']);
+        $day = is_string($request->query('day')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('day')) === 1
+            ? \Carbon\CarbonImmutable::parse($request->query('day'), $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
+
+        return view('beauty::digital.times', [
+            'brand' => $b, 'branch' => $row['branch'], 'profile' => $row['profile'], 'services' => $services, 'pro' => $pro,
+            'days' => $days, 'day' => $day,
+            'starts' => $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day),
+            'prices' => $this->catalog->prices($b, (int) $row['branch']->id, array_map(fn ($s) => (int) $s->id, $services)),
+        ]);
+    }
+
+    /** D2 — hold the time and send the phone code */
+    public function hold(Request $request, string $brand, string $branch): RedirectResponse
+    {
+        [$b, $row] = $this->branchOf($request, $branch);
+        $data = $request->validate([
+            's' => ['required', 'array', 'min:1', 'max:'.WebBookings::MAX_SERVICES],
+            's.*' => ['required', 'string', 'uuid'],
+            'pro' => ['nullable', 'string', 'uuid'],
+            'starts' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20'],
+            'website' => ['nullable', 'max:0'],
+        ]);
+        $services = $this->servicesAsked($b, (int) $row['branch']->id, $data['s']);
+        abort_if($services === [] || count($services) !== count(array_unique($data['s'])), 422);
+        $pro = $this->proAsked((int) $row['branch']->id, $data['pro'] ?? null);
+        abort_if(filled($data['pro'] ?? null) && $pro === null, 422);
+
+        try {
+            $startsAt = \Carbon\CarbonImmutable::parse($data['starts'])->utc();
+        } catch (\Throwable) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+        }
+
+        $appointment = $this->bookings->hold($row['profile'], $services, $pro?->id, $startsAt, $data['name'], $data['phone'], $request->session()->getId());
+        $mine = (array) $request->session()->get(self::MINE, []);
+        $request->session()->put(self::MINE, array_values(array_unique([...$mine, (string) $appointment->public_id])));
+
+        return redirect()->route('beauty.public.book.booking', [$b->booking_slug, $row['branch']->public_id, $appointment->public_id]);
+    }
+
+    /** D2 — the booking in this browser: the code form while it waits, the result after */
+    public function booking(Request $request, string $brand, string $branch, string $booking): View
+    {
+        [$b, $row, $appointment] = $this->mine($request, $branch, $booking);
+
+        return view('beauty::digital.booking', [
+            'brand' => $b, 'branch' => $row['branch'], 'profile' => $row['profile'], 'appointment' => $appointment,
+            'lines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('starts_at')->get(),
+            'names' => \App\Modules\Beauty\Models\Service::query()->whereIn('id', \App\Modules\Beauty\Models\AppointmentLine::query()
+                ->where('appointment_id', $appointment->id)->pluck('service_id'))->get()->keyBy('id'),
+            'waiting' => $this->bookings->waiting($appointment),
+            'requestOnly' => $this->bookings->requestOnly($appointment),
+            'tz' => $row['profile']->timezone ?: 'Asia/Dhaka',
+            'depositOwed' => app(\App\Modules\Beauty\Services\Digital\PayLinks::class)->depositOwed($appointment),
+            'payToken' => $request->session()->get(self::PAY.'.'.$appointment->public_id),
+        ]);
+    }
+
+    public function prove(Request $request, string $brand, string $branch, string $booking): RedirectResponse
+    {
+        [$b, $row, $appointment] = $this->mine($request, $branch, $booking);
+        $data = $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']]);
+        [, $token] = $this->bookings->prove($appointment, $data['code']);
+
+        if ($token !== null) {
+            // D3: the deposit link's token, kept in this browser only (the SMS carries it too)
+            $request->session()->put(self::PAY.'.'.$appointment->public_id, $token);
+        }
+
+        return redirect()->route('beauty.public.book.booking', [$b->booking_slug, $row['branch']->public_id, $appointment->public_id]);
+    }
+
+    /** @return array{0: Brand, 1: array{profile: \App\Modules\Beauty\Models\BranchProfile, branch: \App\Models\Branch}} */
+    private function branchOf(Request $request, string $branch): array
+    {
+        $b = $this->brand_($request);
+        $row = preg_match('/^[0-9a-f-]{36}$/i', $branch) === 1 ? $this->catalog->branch($b, $branch) : null;
+        abort_if($row === null, 404);
+
+        return [$b, $row];
+    }
+
+    /** @return array{0: Brand, 1: array<string, mixed>, 2: \App\Modules\Beauty\Models\Appointment} only a booking held in this browser */
+    private function mine(Request $request, string $branch, string $booking): array
+    {
+        [$b, $row] = $this->branchOf($request, $branch);
+        abort_unless(in_array($booking, (array) $request->session()->get(self::MINE, []), true), 404);
+        $appointment = \App\Modules\Beauty\Models\Appointment::query()->where('public_id', $booking)->where('branch_id', $row['branch']->id)->first();
+        abort_if($appointment === null, 404);
+
+        return [$b, $row, $appointment];
+    }
+
+    /** @return list<\App\Modules\Beauty\Models\Service> the asked services that this branch sells online, in the asked order */
+    private function servicesAsked(Brand $brand, int $branchId, mixed $ids): array
+    {
+        $ids = array_values(array_filter(array_slice((array) $ids, 0, WebBookings::MAX_SERVICES), fn ($v) => is_string($v) && preg_match('/^[0-9a-f-]{36}$/i', $v) === 1));
+        $sold = $this->catalog->services($brand, $branchId)->keyBy(fn (array $r) => (string) $r['service']->public_id);
+
+        return array_values(array_filter(array_map(fn (string $id) => $sold->get($id)['service'] ?? null, $ids)));
+    }
+
+    private function proAsked(int $branchId, mixed $id): ?\App\Modules\Beauty\Models\Professional
+    {
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        return $this->catalog->professionals($branchId)->first(fn ($p) => (string) $p->public_id === $id);
+    }
+
+    private function brand_(Request $request): Brand
+    {
+        /** @var Brand $brand */
+        $brand = $request->attributes->get('beauty_brand');
+
+        return $brand;
+    }
+}

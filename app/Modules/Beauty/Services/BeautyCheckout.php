@@ -14,6 +14,7 @@ use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\BillLine;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
@@ -52,7 +53,7 @@ final class BeautyCheckout
      */
     public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null): array
     {
-        $lines = [...$this->serviceLines($services), ...$this->productLines($products)];
+        $lines = [...$this->serviceLines($services, $ticket->professional_id !== null ? (int) $ticket->professional_id : null), ...$this->productLines($products)];
         if ($lines === []) {
             throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
         }
@@ -109,8 +110,7 @@ final class BeautyCheckout
                 if ($product === null) {
                     throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.service_without_product', ['service' => (string) $service?->name_en])]);
                 }
-                $pro = $l->professional_id === null ? null : Professional::query()->find($l->professional_id)?->display_name;
-                $lines[] = $this->line($product, '1', (string) $l->price, $pro);
+                $lines[] = $this->line($product, '1', (string) $l->price, $l->professional_id, null, BillLine::SERVICE);
             }
             $lines = [...$lines, ...$this->productLines($products)];
             if ($lines === []) {
@@ -141,7 +141,9 @@ final class BeautyCheckout
         if ($charge !== null) {
             $lines[] = $charge;
         }
-        $invoice = $this->pos->park(['customer_id' => $customerId, 'warehouse_id' => $warehouseId, 'narration' => $narration], $lines);
+        $invoice = $this->pos->park(['customer_id' => $customerId, 'warehouse_id' => $warehouseId, 'narration' => $narration],
+            array_map(fn (array $l): array => array_diff_key($l, ['professional_id' => 1, 'kind' => 1]), $lines));
+        $this->recordWho($invoice, $lines, $branchId);
 
         $made = [];
         if (bccomp($tipTotal, '0', 4) > 0) {
@@ -164,7 +166,7 @@ final class BeautyCheckout
      * @param  list<array<string, mixed>>  $rows
      * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
      */
-    private function serviceLines(array $rows): array
+    private function serviceLines(array $rows, ?int $tokenProfessional = null): array
     {
         $out = [];
         foreach ($rows as $row) {
@@ -175,7 +177,7 @@ final class BeautyCheckout
             if ($product === null || ! $product->isService()) {
                 throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.not_a_service')]);
             }
-            $out[] = $this->line($product, '1', $row['rate'] ?? null, $row['by'] ?? null);
+            $out[] = $this->line($product, '1', $row['rate'] ?? null, $row['professional_id'] ?? $tokenProfessional, $row['by'] ?? null, BillLine::SERVICE);
         }
 
         return $out;
@@ -200,15 +202,24 @@ final class BeautyCheckout
             if (bccomp($qty, '0', 4) <= 0) {
                 throw ValidationException::withMessages(['products' => __('beauty::foh.checkout.qty_bad')]);
             }
-            $out[] = $this->line($product, $qty, $row['rate'] ?? null, $row['by'] ?? null);
+            $out[] = $this->line($product, $qty, $row['rate'] ?? null, $row['professional_id'] ?? null, $row['by'] ?? null, BillLine::PRODUCT);
         }
 
         return $out;
     }
 
-    /** @return array{product_id: int, qty: string, rate: string, narration: ?string} */
-    private function line(Product $product, string $qty, mixed $rate, mixed $by): array
+    /**
+     * বিলের একটা লাইন — কর্মী বাছা থাকলে তাঁর id আর নাম দুটোই (নাম বর্ণনায়, id [[BillLine]]-এ — Commission পণ্যের কমিশন এখান থেকে ধরে)।
+     *
+     * @return array{product_id: int, qty: string, rate: string, narration: ?string, professional_id: ?int, kind: string}
+     */
+    private function line(Product $product, string $qty, mixed $rate, mixed $professionalId, mixed $by, string $kind): array
     {
+        $professional = filled($professionalId) ? Professional::query()->find((int) $professionalId) : null;
+        if (filled($professionalId) && $professional === null) {
+            throw ValidationException::withMessages([$kind === BillLine::PRODUCT ? 'products' : 'services' => __('beauty::foh.checkout.no_professional')]);
+        }
+        $by = $professional?->display_name ?? $by;
         $rate = filled($rate) ? bcadd((string) $rate, '0', 4) : bcadd((string) ($product->sale_price ?? '0'), '0', 4);
         if (bccomp($rate, '0', 4) < 0) {
             throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.rate_bad')]);
@@ -220,7 +231,29 @@ final class BeautyCheckout
             'qty' => $qty,
             'rate' => $rate,
             'narration' => $by === null ? null : __('beauty::foh.checkout.by_line', ['name' => $by]),
+            'professional_id' => $professional === null ? null : (int) $professional->id,
+            'kind' => $kind,
         ];
+    }
+
+    /**
+     * বিলের লাইন → কর্মী ([[BillLine]]) — কাউন্টার লাইনগুলো একই ক্রমে বসায় (line_no); পণ্য না মিললে লেখে না, ভুল কর্মীর নামে কমিশন যাওয়ার চেয়ে না-যাওয়া ভালো।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function recordWho(SalesInvoice $invoice, array $lines, int $branchId): void
+    {
+        $saved = $invoice->lines()->get(['id', 'product_id'])->values();
+        foreach (array_values($lines) as $i => $l) {
+            $row = $saved->get($i);
+            if (($l['professional_id'] ?? null) === null || $row === null || (int) $row->product_id !== (int) $l['product_id']) {
+                continue;
+            }
+            BillLine::query()->create([
+                'branch_id' => $branchId, 'sales_invoice_id' => $invoice->id, 'sales_invoice_line_id' => $row->id,
+                'product_id' => (int) $l['product_id'], 'professional_id' => (int) $l['professional_id'], 'kind' => (string) $l['kind'],
+            ]);
+        }
     }
 
     /**
@@ -249,7 +282,7 @@ final class BeautyCheckout
         }
 
         return ['product_id' => (int) $this->chargeProduct()->id, 'qty' => '1', 'rate' => $amount,
-            'narration' => __('beauty::foh.checkout.service_charge_line', ['percent' => rtrim(rtrim($percent, '0'), '.')])];
+            'narration' => __('beauty::foh.checkout.service_charge_line', ['percent' => rtrim(rtrim($percent, '0'), '.')]), 'professional_id' => null, 'kind' => 'charge'];
     }
 
     /** সার্ভিস চার্জের সেবা-পণ্য — সেটিংয়ের কোডে; না থাকলে "BW-SVCCHG" খুলে কোডটা সেটিংয়ে বসে (সার্ভিসের [[ServiceProducts]]-এর পথ) */
