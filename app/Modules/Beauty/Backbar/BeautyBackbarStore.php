@@ -12,6 +12,7 @@ use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BackbarUse;
 use App\Modules\Beauty\Models\ColourFormula;
+use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\ServiceRecipe;
 use App\Modules\Inventory\Models\Product;
@@ -20,6 +21,7 @@ use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockAdjustmentService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +55,36 @@ final class BeautyBackbarStore implements BackbarStore
             ->all();
     }
 
+    public function ticketLines(int $ticketId): array
+    {
+        $ticket = QueueTicket::query()->withoutGlobalScope('user-branch')->find($ticketId, ['id', 'branch_id', 'services', 'sales_invoice_id']);
+        if ($ticket === null) {
+            return [];
+        }
+        $serviceIds = [];
+        if ($ticket->sales_invoice_id !== null) {
+            // ⓘ বিলের সেবা-লাইন — যা আসলে করা হলো; প্রতিটা একক একবার
+            foreach (SalesInvoiceLine::query()->where('sales_invoice_id', $ticket->sales_invoice_id)->orderBy('id')->get(['product_id', 'qty']) as $l) {
+                $serviceId = Service::query()->where('product_id', $l->product_id)->value('id');
+                for ($i = 0; $serviceId !== null && $i < (int) bcadd((string) $l->qty, '0', 0); $i++) {
+                    $serviceIds[] = (int) $serviceId;
+                }
+            }
+        } else {
+            // ⓘ বিল ছাড়া শেষ — টোকেনে লেখা নাম/কোড মিলিয়ে; না মিললে বাদ (ভুল মাল কাটার চেয়ে না-কাটা ভালো)
+            foreach ((array) $ticket->services as $name) {
+                $name = trim(is_array($name) ? (string) ($name['name'] ?? '') : (string) $name);
+                $serviceId = $name === '' ? null : Service::query()->where(fn ($q) => $q->where('code', $name)->orWhere('name_en', $name)->orWhere('name_bn', $name))->value('id');
+                if ($serviceId !== null) {
+                    $serviceIds[] = (int) $serviceId;
+                }
+            }
+        }
+
+        return array_map(fn (int $serviceId, int $seq): array => ['line_id' => null, 'ticket_id' => $ticketId, 'seq' => $seq, 'service_id' => $serviceId,
+            'branch_id' => (int) $ticket->branch_id, 'appointment_id' => null], $serviceIds, array_keys($serviceIds));
+    }
+
     public function recipe(int $serviceId): array
     {
         return ServiceRecipe::query()->where('service_id', $serviceId)->orderBy('id')->get(['product_id', 'qty', 'role'])
@@ -71,12 +103,16 @@ final class BeautyBackbarStore implements BackbarStore
 
     public function take(array $line, int $productId, string $qty, string $source): string
     {
-        if (BackbarUse::query()->where('appointment_line_id', $line['line_id'])->where('product_id', $productId)->exists()) {
+        $ticket = ($line['line_id'] ?? null) === null;
+        $same = BackbarUse::query()->where('product_id', $productId);
+        $same = $ticket ? $same->where('queue_ticket_id', $line['ticket_id'])->where('ticket_seq', $line['seq']) : $same->where('appointment_line_id', $line['line_id']);
+        if ($same->exists()) {
             return 'already';
         }
         $product = Product::query()->find($productId);
         $warehouse = $this->warehouse((int) $line['branch_id']);
         $row = ['branch_id' => $line['branch_id'], 'appointment_id' => $line['appointment_id'], 'appointment_line_id' => $line['line_id'],
+            'queue_ticket_id' => $ticket ? $line['ticket_id'] : null, 'ticket_seq' => $ticket ? $line['seq'] : null,
             'product_id' => $productId, 'warehouse_id' => $warehouse?->id, 'qty' => $qty, 'source' => $source];
 
         try {
@@ -92,7 +128,7 @@ final class BeautyBackbarStore implements BackbarStore
                 $use = BackbarUse::query()->create([...$row, 'state' => BackbarUse::USED,
                     'unit_cost' => bcdiv($this->costs->costOf($product, $qty), $qty, 4)]);
                 $movement = $this->adjust->settle($product, $warehouse, bcmul($qty, '-1', 4), $this->reason(), now()->toDateString(),
-                    __('beauty::foh.backbar.narration', ['booking' => $line['appointment_id']]));
+                    $ticket ? __('beauty::foh.backbar.ticket_narration', ['ticket' => $line['ticket_id']]) : __('beauty::foh.backbar.narration', ['booking' => $line['appointment_id']]));
                 $use->forceFill(['stock_movement_id' => $movement?->id])->save();
 
                 return BackbarUse::USED;
@@ -109,32 +145,48 @@ final class BeautyBackbarStore implements BackbarStore
     public function returnedLines(int $salesReturnId): array
     {
         $return = SalesReturn::query()->with('lines')->find($salesReturnId);
-        $booking = $return?->sales_invoice_id === null ? null : Appointment::query()->where('sales_invoice_id', $return->sales_invoice_id)->first(['id']);
-        if ($booking === null) {
+        if ($return?->sales_invoice_id === null) {
             return [];
         }
+        // ⓘ সেবা-পণ্য → সেই সেবার লাইনগুলো (বুকিংয়ের, নইলে টোকেনের), ক্রমে; ফেরত-লাইনের পরিমাণ যতটা, ততগুলো
         $byProduct = [];
-        foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->orderBy('id')->get(['id', 'service_id']) as $l) {
-            $productId = Service::query()->whereKey($l->service_id)->value('product_id');
-            if ($productId !== null) {
-                $byProduct[(int) $productId][] = (int) $l->id;
+        $booking = Appointment::query()->where('sales_invoice_id', $return->sales_invoice_id)->first(['id']);
+        if ($booking !== null) {
+            foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->orderBy('id')->get(['id', 'service_id']) as $l) {
+                $productId = Service::query()->whereKey($l->service_id)->value('product_id');
+                if ($productId !== null) {
+                    $byProduct[(int) $productId][] = ['line_id' => (int) $l->id, 'ticket_id' => null, 'seq' => null];
+                }
+            }
+        } else {
+            $ticket = QueueTicket::query()->withoutGlobalScope('user-branch')->where('sales_invoice_id', $return->sales_invoice_id)->first(['id']);
+            foreach ($ticket === null ? [] : $this->ticketLines((int) $ticket->id) as $l) {
+                $productId = Service::query()->whereKey($l['service_id'])->value('product_id');
+                if ($productId !== null) {
+                    $byProduct[(int) $productId][] = ['line_id' => null, 'ticket_id' => $l['ticket_id'], 'seq' => $l['seq']];
+                }
             }
         }
         $out = [];
         foreach ($return->lines as $rl) {
             $n = (int) bcadd((string) $rl->qty, '0', 0);
-            foreach (array_splice($byProduct[(int) $rl->product_id], 0, max(0, $n)) as $lineId) {
-                $out[] = $lineId;
+            $list = $byProduct[(int) $rl->product_id] ?? [];
+            foreach (array_splice($list, 0, max(0, $n)) as $key) {
+                $out[] = $key;
             }
+            $byProduct[(int) $rl->product_id] = $list;
         }
 
         return $out;
     }
 
-    public function giveBack(int $lineId): int
+    public function giveBack(array $key): int
     {
         $n = 0;
-        foreach (BackbarUse::query()->where('appointment_line_id', $lineId)->where('state', BackbarUse::USED)->get() as $use) {
+        $uses = BackbarUse::query()->where('state', BackbarUse::USED);
+        $uses = ($key['line_id'] ?? null) !== null ? $uses->where('appointment_line_id', $key['line_id'])
+            : $uses->where('queue_ticket_id', $key['ticket_id'])->where('ticket_seq', $key['seq']);
+        foreach ($uses->get() as $use) {
             DB::transaction(function () use ($use, &$n): void {
                 $locked = BackbarUse::query()->whereKey($use->id)->lockForUpdate()->first();
                 if ($locked === null || $locked->state !== BackbarUse::USED) {
@@ -146,7 +198,8 @@ final class BeautyBackbarStore implements BackbarStore
                     return;
                 }
                 $movement = $this->adjust->settle($product, $warehouse, (string) $locked->qty, $this->reason(), now()->toDateString(),
-                    __('beauty::foh.backbar.return_narration', ['booking' => $locked->appointment_id]), (string) $locked->unit_cost);
+                    $locked->appointment_id !== null ? __('beauty::foh.backbar.return_narration', ['booking' => $locked->appointment_id])
+                        : __('beauty::foh.backbar.ticket_return_narration', ['ticket' => $locked->queue_ticket_id]), (string) $locked->unit_cost);
                 $locked->forceFill(['state' => BackbarUse::RETURNED, 'reversal_movement_id' => $movement?->id])->save();
                 $n++;
             });

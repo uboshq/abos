@@ -210,5 +210,7 @@ return [
         'short_note' => 'on shelf :have',
         'narration' => 'Used in a service, booking #:booking',
         'return_narration' => 'Bill returned: service material back, booking #:booking',
+        'ticket_narration' => 'Used in a service, walk-in ticket #:ticket',
+        'ticket_return_narration' => 'Bill returned: service material back, walk-in ticket #:ticket',
     ],
 ];
