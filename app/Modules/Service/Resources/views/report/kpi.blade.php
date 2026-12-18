@@ -431,6 +431,7 @@
         <section data-boxed data-kpi-downtime class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <h2 class="font-semibold">{{ __('service::field.kpi_downtime', ['uptime' => $downtime['uptime'] ?? '—', 'hours' => $downtime['hours'], 'machines' => $downtime['machines']]) }}</h2>
             @if ($downtime['down_now'] > 0)<p class="mt-1"><a class="text-(--color-link) underline" href="{{ route('service.equipment.index', ['down' => 1]) }}">{{ __('service::field.kpi_down_now', ['n' => $downtime['down_now']]) }}</a></p>@endif
+            @if (($downtime['critical_hours'] ?? 0) > 0 || ($downtime['critical_down_now'] ?? 0) > 0)<p class="mt-1" data-kpi-critical-down><a class="text-(--color-link) underline" href="{{ route('service.equipment.index', ['down' => 1, 'critical' => 1]) }}">{{ __('service::field.kpi_critical_down', ['hours' => $downtime['critical_hours'], 'n' => $downtime['critical_down_now']]) }}</a></p>@endif{{-- ⭐ ফাঁক ৩৫২ --}}
         </section>
     @endif
 

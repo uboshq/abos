@@ -637,19 +637,22 @@ final class ServiceKpis
      * ⭐ ফাঁক ৩৪১ — যন্ত্র বন্ধ থাকা (FSM-এর "asset downtime / uptime"): সময়ের মধ্যে পড়া বন্ধ থাকার ঘণ্টা (সময়কালের ভেতরের অংশটুকু),
      *   কয়টা যন্ত্র, এখন কয়টা বন্ধ, আর চালু যন্ত্রের মোট সময়ের কত শতাংশ চালু ছিল। কোম্পানির সব যন্ত্র (যন্ত্রের শাখা নেই)।
      *
-     * @return array{hours: int, machines: int, down_now: int, uptime: ?string}
+     * @return array{hours: int, machines: int, down_now: int, uptime: ?string, critical_hours: int, critical_down_now: int}
      */
     public function downtime(Carbon $from, Carbon $to): array
     {
         $rows = \App\Modules\Service\Models\EquipmentDowntime::query()->where('down_at', '<=', $to)
-            ->where(fn ($q) => $q->whereNull('up_at')->orWhere('up_at', '>=', $from))->get();
+            ->where(fn ($q) => $q->whereNull('up_at')->orWhere('up_at', '>=', $from))->with('equipment:id,criticality')->get();
         $hours = (int) $rows->sum(fn ($d) => $d->hours($from, $to));
+        // ⭐ ফাঁক ৩৫২ — খুব জরুরি যন্ত্রের বন্ধ থাকা আলাদা
+        $critical = $rows->filter(fn ($d) => $d->equipment?->criticality === 'critical');
         $active = \App\Modules\Service\Models\Equipment::query()->where('is_active', true)->count();
         $end = $to->lt(Carbon::now()) ? $to : Carbon::now();
         $span = max(1, (int) floor($from->diffInMinutes($end, false) / 60));
 
         return ['hours' => $hours, 'machines' => $rows->pluck('equipment_id')->unique()->count(),
             'down_now' => $rows->whereNull('up_at')->count(),
+            'critical_hours' => (int) $critical->sum(fn ($d) => $d->hours($from, $to)), 'critical_down_now' => $critical->whereNull('up_at')->count(),
             'uptime' => $active === 0 ? null : (static fn (string $u): string => bccomp($u, '0', 1) < 0 ? '0.0' : $u)(bcsub('100', bcdiv(bcmul((string) $hours, '100', 4), (string) ($active * $span), 4), 1))];
     }
 

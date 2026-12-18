@@ -1571,4 +1571,5 @@ return [
     'equipment_criticality' => 'Criticality', // ⭐ gap 351
     'criticality_is' => ['low' => 'Low', 'normal' => 'Normal', 'critical' => 'Critical'],
     'equipment_critical_only' => 'Critical machines only',
+    'kpi_critical_down' => 'Critical machines: :hours hours down, :n down now', // ⭐ gap 352
 ];

@@ -1589,4 +1589,5 @@ return [
     'equipment_criticality' => 'কতটা জরুরি', // ⭐ ফাঁক ৩৫১
     'criticality_is' => ['low' => 'কম', 'normal' => 'সাধারণ', 'critical' => 'খুব জরুরি'],
     'equipment_critical_only' => 'কেবল খুব জরুরি যন্ত্র',
+    'kpi_critical_down' => 'খুব জরুরি যন্ত্র: :hours ঘণ্টা বন্ধ, এখন বন্ধ :nটা', // ⭐ ফাঁক ৩৫২
 ];

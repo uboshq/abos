@@ -562,6 +562,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             return;
         }
         $contract = $equipment->contract_id !== null && $equipment->contract?->status === \App\Modules\Service\Models\Contract::ACTIVE;
+        // ⭐ ফাঁক ৩৫২ — খুব জরুরি যন্ত্র (ফাঁক ৩৫১) বন্ধ হলেও উঁচু অগ্রাধিকার
         $notify = app(\App\Core\Services\NotificationService::class);
         $title = (string) __('service::notify.equipment_down_title', ['tag' => $equipment->tagNo(), 'name' => $equipment->name, 'customer' => (string) $equipment->customer_name]);
         \App\Models\User::query()->where('is_active', true)->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->get()
@@ -569,7 +570,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             ->each(function (\App\Models\User $u) use ($notify, $title, $note, $equipment, $contract): void {
                 try {
                     $notify->send($u, 'service.equipment_down', $title, $note, route('service.equipment.show', ['equipment' => $equipment->id]),
-                        priority: $contract ? 'high' : null, key: 'svc-down:'.$equipment->id.':'.now()->format('YmdHi'));
+                        priority: $contract || $equipment->criticality === 'critical' ? 'high' : null, key: 'svc-down:'.$equipment->id.':'.now()->format('YmdHi'));
                 } catch (\Throwable $e) {
                     report($e);
                 }
