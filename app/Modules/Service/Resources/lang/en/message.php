@@ -194,4 +194,5 @@ return [
     'equipment_imported' => ':added equipment imported, :skipped already there (same serial).',
     'reading_saved' => 'Reading saved.',
     'equipment_retired' => 'Equipment retired.',
+    'equipment_moved' => 'Move recorded.',
 ];

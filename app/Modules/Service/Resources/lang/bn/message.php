@@ -197,4 +197,5 @@ return [
     'equipment_imported' => ':addedটা যন্ত্র তোলা হলো, :skippedটা আগেই ছিল (একই সিরিয়াল)।', // ⭐ ফাঁক ২৫৩
     'reading_saved' => 'রিডিং লেখা হলো।', // ⭐ ফাঁক ২৬১
     'equipment_retired' => 'যন্ত্র বাতিল হলো।', // ⭐ ফাঁক ২৬৪
+    'equipment_moved' => 'সরানো লেখা হলো।', // ⭐ ফাঁক ২৬৫
 ];

@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show']),
-            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading', 'retire']),
+            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
 
@@ -232,6 +232,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'equipment' => $equipment->load('contract'),
             'readings' => $equipment->readings()->limit(30)->get(), // ⭐ ফাঁক ২৬১
             'services' => $equipment->services()->with('doer')->limit(50)->get(), // ⭐ ফাঁক ২৬২
+            'moves' => $equipment->moves()->limit(50)->get(), // ⭐ ফাঁক ২৬৫
             'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
         ]);
     }
@@ -269,5 +270,29 @@ final class EquipmentController extends Controller implements HasMiddleware
         $equipment->forceFill(['is_active' => false, 'retired_on' => $data['retired_on'], 'retire_reason' => $data['retire_reason'], 'next_service_on' => null])->save();
 
         return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_retired'));
+    }
+
+    /** ⭐ ফাঁক ২৬৫ — সরানো বা হাতবদল: আগের গ্রাহক/জায়গা ইতিহাসে, যন্ত্রে নতুনটা; এক লেনদেনে, তালাসহ */
+    public function move(Request $request, Equipment $equipment): RedirectResponse
+    {
+        $data = $request->validate([
+            'moved_on' => ['required', 'date', 'before_or_equal:today'],
+            'to_customer' => ['required', 'string', 'max:150'],
+            'to_phone' => ['nullable', 'string', 'max:30'],
+            'to_location' => ['nullable', 'string', 'max:300'],
+            'move_note' => ['nullable', 'string', 'max:200'],
+        ]);
+        abort_unless($equipment->is_active, 422);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($equipment, $data, $request): void {
+            $locked = Equipment::query()->lockForUpdate()->findOrFail($equipment->id);
+            \App\Modules\Service\Models\EquipmentMove::query()->create(['equipment_id' => $locked->id, 'moved_on' => $data['moved_on'],
+                'from_customer' => $locked->customer_name, 'from_phone' => $locked->customer_phone, 'from_location' => $locked->location,
+                'to_customer' => $data['to_customer'], 'to_phone' => $data['to_phone'] ?? null, 'to_location' => $data['to_location'] ?? null,
+                'note' => $data['move_note'] ?? null, 'created_by' => $request->user()?->id]);
+            $locked->forceFill(['customer_name' => $data['to_customer'], 'customer_phone' => $data['to_phone'] ?? null, 'location' => $data['to_location'] ?? null,
+                'customer_id' => $data['to_customer'] === $locked->customer_name ? $locked->customer_id : null])->save();
+        });
+
+        return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_moved'));
     }
 }

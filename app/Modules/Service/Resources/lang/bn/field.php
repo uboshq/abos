@@ -1442,4 +1442,12 @@ return [
     'retired_on' => 'বাতিলের দিন',
     'retire_reason' => 'কেন বাতিল',
     'retired_is' => ':date থেকে বাতিল',
+    // ⭐ ফাঁক ২৬৫
+    'equipment_moves' => 'সরানো ও হাতবদল',
+    'moved_on' => 'কবে',
+    'move_to_customer' => 'এখন কার',
+    'move_to_location' => 'এখন কোথায়',
+    'move_go' => 'সরানো লিখুন',
+    'move_from' => 'আগে',
+    'move_to_was' => 'পরে',
 ];

@@ -1424,4 +1424,12 @@ return [
     'retired_on' => 'Retired on',
     'retire_reason' => 'Why retired',
     'retired_is' => 'Retired since :date',
+    // gap 265
+    'equipment_moves' => 'Moves and transfers',
+    'moved_on' => 'Moved on',
+    'move_to_customer' => 'Now owned by',
+    'move_to_location' => 'Now at',
+    'move_go' => 'Record move',
+    'move_from' => 'From',
+    'move_to_was' => 'To',
 ];

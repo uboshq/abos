@@ -35,6 +35,35 @@
         @endif
     </section>
 
+    {{-- ⭐ ফাঁক ২৬৫ — সরানো বা হাতবদল --}}
+    <section data-boxed data-equipment-moves class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_moves') }}</h2>
+        @can('service.field.manage')
+            @if ($equipment->is_active)
+                <form method="POST" action="{{ route('service.equipment.move', ['equipment' => $equipment->id]) }}" data-move-form class="mb-3 flex flex-wrap items-end gap-2">
+                    @csrf
+                    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('service::field.moved_on') }}</span><x-ui.date name="moved_on" :value="today()->toDateString()" required /></label>
+                    <x-ui.field name="to_customer" :label="__('service::field.move_to_customer')" :value="$equipment->customer_name" required />
+                    <x-ui.field name="to_phone" :label="__('service::field.customer_phone')" :value="$equipment->customer_phone" />
+                    <x-ui.field name="to_location" :label="__('service::field.move_to_location')" />
+                    <x-ui.field name="move_note" :label="__('service::field.note')" />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.move_go') }}</x-ui.button>
+                </form>
+            @endif
+        @endcan
+        <table class="ui-list w-full">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.moved_on') }}</th><th class="text-start">{{ __('service::field.move_from') }}</th><th class="text-start">{{ __('service::field.move_to_was') }}</th><th class="text-start">{{ __('service::field.note') }}</th></tr></thead>
+            <tbody>
+                @forelse ($moves as $mv)
+                    <tr class="border-t border-(--color-border)" data-equipment-move="{{ $mv->id }}"><td>{{ $mv->moved_on->format('d/m/Y') }}</td><td>{{ $mv->from_customer }} {{ $mv->from_location }}</td><td>{{ $mv->to_customer }} {{ $mv->to_location }}</td><td>{{ $mv->note }}</td></tr>
+                @empty
+                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <x-ui.list-totals :rows="$moves" />
+    </section>
+
     {{-- ⭐ ফাঁক ২৬২ — সার্ভিসের খাতা --}}
     <section data-boxed data-equipment-services class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_services') }}</h2>

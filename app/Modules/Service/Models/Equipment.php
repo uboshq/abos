@@ -58,6 +58,12 @@ class Equipment extends Model
         return bcsub((string) $this->interval_reading, bcsub((string) $last, (string) $base, 2), 2);
     }
 
+    /** ⭐ ফাঁক ২৬৫ — সরানো/হাতবদলের ইতিহাস, নতুন আগে */
+    public function moves(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EquipmentMove::class)->orderByDesc('moved_on')->orderByDesc('id');
+    }
+
     /** ⭐ ফাঁক ২৬২ — সার্ভিসের খাতা, নতুন আগে */
     public function services(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
