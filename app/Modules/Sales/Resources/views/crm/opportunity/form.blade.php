@@ -93,6 +93,13 @@
                 <p class="mb-2 text-2xs text-(--color-danger)">{{ $message }}</p>
             @enderror
 
+            {{-- ⭐ ৪৪ — পণ্য না দিলে এই মূল্য; পণ্য দিলে মূল্য লাইনের যোগফল --}}
+            <div class="mb-3 max-w-xs" data-typed-value>
+                <x-ui.field name="estimated_value" type="number" step="0.01" :label="__('sales::crm.typed_value')" numeric
+                            :value="old('estimated_value', $existingLines->isEmpty() && $opportunity->exists ? $opportunity->estimated_value : null)" />
+                <span class="mt-1 block text-2xs text-(--color-ink-muted)">{{ __('sales::crm.typed_value_hint') }}</span>
+            </div>
+
             <div class="space-y-3">
                 @for ($i = 0; $i < $lineRows; $i++)
                     @php $line = $existingLines->get($i); @endphp

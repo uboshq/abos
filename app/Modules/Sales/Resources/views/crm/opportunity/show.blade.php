@@ -110,7 +110,7 @@
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('sales::crm.products') }}</h2>
 
-            <x-ui.table :rows="$opportunity->lines" :columns="$lineColumns" :empty="__('sales::crm.lines_required')" />
+            <x-ui.table :rows="$opportunity->lines" :columns="$lineColumns" :empty="__('sales::crm.no_lines_typed_value')" />
         </section>
 
         <x-ui.record-panels entity="sales_opportunity" :record="$opportunity" />

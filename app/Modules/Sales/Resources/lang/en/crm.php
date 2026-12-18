@@ -138,4 +138,8 @@ return [
     'lost_reason_required' => 'Pick a lost stage only with the reason the deal was lost',
     'sales_order' => 'Sales order',
     'no_order_yet' => 'No order yet',
+    'value_or_lines' => 'Add products, or type an estimated value',
+    'typed_value' => 'Estimated value (without products)',
+    'typed_value_hint' => 'With product lines the value is their sum — this box is then ignored',
+    'no_lines_typed_value' => 'No product lines — the value was typed',
 ];

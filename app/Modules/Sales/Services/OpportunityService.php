@@ -291,8 +291,12 @@ final class OpportunityService
             throw ValidationException::withMessages(['stage_id' => __('sales::crm.stage_required')]);
         }
 
-        if ($lines === []) {
-            throw ValidationException::withMessages(['lines' => __('sales::crm.lines_required')]);
+        /*
+         * ⭐ CRM ষষ্ঠ তালিকা ৪৪ — পণ্যের লাইন থাকলে মূল্য = লাইনের যোগফল; লাইন না থাকলে হাতে লেখা মূল্য (তখন সেটা লাগবেই)।
+         */
+        $typed = isset($data['estimated_value']) && $data['estimated_value'] !== '' ? (string) $data['estimated_value'] : null;
+        if ($lines === [] && ($typed === null || ! preg_match(self::DECIMAL, $typed) || bccomp($typed, '0', 4) < 0)) {
+            throw ValidationException::withMessages(['lines' => __('sales::crm.value_or_lines')]);
         }
 
         /*
@@ -304,7 +308,7 @@ final class OpportunityService
          */
         $productIds = array_values(array_unique(array_map(fn ($l) => (int) $l['product_id'], $lines)));
 
-        if (Product::query()->whereKey($productIds)->count() !== count($productIds)) {
+        if ($productIds !== [] && Product::query()->whereKey($productIds)->count() !== count($productIds)) {
             throw ValidationException::withMessages(['lines' => __('sales::crm.product_not_found')]);
         }
 
@@ -324,6 +328,9 @@ final class OpportunityService
 
         foreach ($lines as $line) {
             $total = bcadd($total, (string) $line['value'], 4);
+        }
+        if ($lines === []) {
+            $total = bcadd((string) $typed, '0', 4);
         }
 
         /*
