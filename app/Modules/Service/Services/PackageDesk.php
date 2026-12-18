@@ -57,7 +57,7 @@ final class PackageDesk
             if (bccomp($price, '0', 4) > 0) {
                 $this->mustBe($moneyAccountId !== null && Account::query()->whereKey($moneyAccountId)->whereIn('money_kind', Account::MONEY_KINDS)
                     ->where('is_group', false)->where('is_active', true)
-                    ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branchId))->exists(), 'money_account_id', 'deposit_account_needed');
+                    ->where(JobLogistics::tillWall($branchId))->exists(), 'money_account_id', 'deposit_account_needed');
             }
 
             $sale = PackageSale::query()->create([
@@ -139,7 +139,7 @@ final class PackageDesk
     {
         return DB::transaction(function () use ($job, $sale, $line): PackageUse {
             /** @var JobCard $lockedJob */
-            $lockedJob = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $lockedJob = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             /** @var PackageSale $locked */
             $locked = PackageSale::query()->withoutGlobalScope('user-branch')->with('package')->lockForUpdate()->findOrFail($sale->id);
 
@@ -183,7 +183,7 @@ final class PackageDesk
         DB::transaction(function () use ($use): void {
             /** @var PackageUse $locked */
             $locked = PackageUse::query()->lockForUpdate()->findOrFail($use->id);
-            $job = JobCard::query()->lockForUpdate()->findOrFail($locked->job_card_id);
+            $job = JobCard::acrossBranches()->lockForUpdate()->findOrFail($locked->job_card_id);
             $this->mustBe($locked->reversed_at === null && $job->sales_invoice_id === null, 'package_use_id', 'package_use_fixed');
             /** @var PackageSale $sale */
             $sale = PackageSale::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($locked->package_sale_id);

@@ -23,7 +23,7 @@ class PackageUse extends Model
 
     protected function casts(): array
     {
-        return ['reversed_at' => 'datetime'];
+        return ['reversed_at' => 'datetime', 'value' => 'decimal:4'];
     }
 
     /** @return BelongsTo<PackageSale, $this> */

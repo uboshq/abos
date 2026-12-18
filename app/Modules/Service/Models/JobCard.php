@@ -376,6 +376,11 @@ class JobCard extends Model implements Drillable
             'preapproved_limit' => 'decimal:4',
             'diagnosis_fee' => 'decimal:4',
             'quote_total' => 'decimal:4',
+            // ⓘ sv24a — টাকার ঘর string-এ ফেরে (MoneyIsNeverAFloat)
+            'ber_value' => 'decimal:4',
+            'parts_issue_cost' => 'decimal:4',
+            'stocked_cost' => 'decimal:4',
+            'storage_rate' => 'decimal:4',
             'stage_since' => 'datetime',
             'consent_at' => 'datetime',
             'work_started_at' => 'datetime',
@@ -486,6 +491,25 @@ class JobCard extends Model implements Drillable
      * ⭐ রিভিউ (abos-64) — ওয়ারেন্টির কাজ কি না, কেবল জমার ধরন ধরে। গুডউইল (ফাঁক ১৪৩) "টাকা নেই" মানে, ওয়ারেন্টি নয়:
      *   বদলি যন্ত্র, যন্ত্রাংশ ধরে রাখা আর ওয়ারেন্টির গোনা এটা দেখে, [[isChargeable()]] নয়।
      */
+    /**
+     * ⭐ ফাঁক ১৮৪ — বোর্ডের ধাপপ্রতি কাজের সীমা (Kanban-এর WIP limit): সেটিং `service.board.wip_limits`, প্রতি লাইনে "ধাপ=সংখ্যা"
+     *   (যেমন "in_repair=15")। অচেনা ধাপ, শূন্য বা ভুল সংখ্যা বাদ।
+     *
+     * @return array<string, int>
+     */
+    public static function wipLimits(): array
+    {
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.board.wip_limits', '');
+        $limits = [];
+        foreach (preg_split('/\R+/', $raw) ?: [] as $line) {
+            if (preg_match('/^\s*([a-z_]+)\s*=\s*(\d{1,4})\s*$/', $line, $m) === 1 && in_array($m[1], self::BOARD, true) && (int) $m[2] > 0) {
+                $limits[$m[1]] = (int) $m[2];
+            }
+        }
+
+        return $limits;
+    }
+
     public function isWarrantyLike(): bool
     {
         return ! in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true);

@@ -19,6 +19,8 @@ use Illuminate\View\View;
  */
 final class DeclinedWorkController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -34,10 +36,12 @@ final class DeclinedWorkController extends Controller implements HasMiddleware
         $q = trim((string) $request->query('q', ''));
         $jobs = $declined->query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', '%'.$q.'%')
-                ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')))
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+                ->orWhere('customer_name', 'like', '%'.$q.'%')->orWhere('customer_phone', 'like', '%'.$q.'%')));
+        // ⓘ sv24a — টাকার তালিকার নিচে সব পাতার মোট ([[GrandTotals]])
+        $grand = $this->grandTotals($jobs, ['quote_total' => 't.quote_total']);
+        $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('service::declined.index', ['menu' => $this->menu->forUser($request->user()), 'q' => $q, 'jobs' => $jobs]);
+        return view('service::declined.index', ['menu' => $this->menu->forUser($request->user()), 'q' => $q, 'jobs' => $jobs, 'grand' => $grand]);
     }
 
     public function estimate(JobCard $job, DeclinedWork $declined): RedirectResponse

@@ -39,6 +39,7 @@
                 <li class="py-2 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</li>
             @endforelse
         </ul>
+        <x-ui.list-totals :rows="$rows" />
         <div class="mt-3">{{ $rows->links() }}</div>
     </section>
 </x-layouts.app>

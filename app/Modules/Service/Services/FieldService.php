@@ -53,7 +53,7 @@ final class FieldService
             ]);
             // ⭐ ফাঁক ৭৯ — ভ্যানওয়ালা টেকনিশিয়ান: কাজের ধরা যন্ত্রাংশ এখন থেকে তাঁর ভ্যানে ([[JobParts::warehouseFor()]])
             if ($technician->van_warehouse_id !== null && $job->sales_invoice_id === null && $job->parts_issued_at === null) {
-                app(JobParts::class)->reserve(JobCard::query()->lockForUpdate()->findOrFail($job->id));
+                app(JobParts::class)->reserve(JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id));
             }
 
             return $visit;
@@ -270,7 +270,7 @@ final class FieldService
     {
         DB::transaction(function () use ($visit, $when, $attachmentId): void {
             /** @var FieldVisit $locked */
-            $locked = FieldVisit::query()->lockForUpdate()->findOrFail($visit->id);
+            $locked = FieldVisit::acrossBranches()->lockForUpdate()->findOrFail($visit->id);
             $ids = (array) ($locked->photo_ids ?? []);
             $ids[$when] = [...array_map('intval', (array) ($ids[$when] ?? [])), $attachmentId];
             $locked->forceFill(['photo_ids' => $ids])->save();

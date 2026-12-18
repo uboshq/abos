@@ -235,4 +235,10 @@ return [
     'quote_preapproved' => 'Quote auto-approved within limit',
     'unblocked' => 'Device unblocked',
     'wiped' => 'Device data wiped',
+    'flagged' => 'Customer flagged',
+    'unflagged' => 'Customer flag removed',
+    'sealed' => 'Warranty seal placed',
+    'battery_measured' => 'Battery measured',
+    'merged_in' => 'Another job merged in',
+    'parts_released' => 'Held parts released',
 ];

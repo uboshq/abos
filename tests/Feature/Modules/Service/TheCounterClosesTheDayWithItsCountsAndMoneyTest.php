@@ -66,7 +66,7 @@ final class TheCounterClosesTheDayWithItsCountsAndMoneyTest extends TestCase
         $this->receipt($billC, 'cash', '888');                          // ⓘ কাজের বিল নয় — নয়
 
         $eod = app(DayEnd::class)->for(Carbon::today());
-        $this->assertSame(2, $eod['received']);
+        $this->assertSame(1, $eod['received'], 'ⓘ sv23: আজ জমা কেবল প্রথম কাজটা — বাকি দুটো ৩ আর ২ দিন আগের');
         $this->assertSame(1, $eod['delivered']);
         $this->assertSame(0, bccomp('1000', $eod['total'], 4));
         $this->assertSame(3, $eod['receipts']);

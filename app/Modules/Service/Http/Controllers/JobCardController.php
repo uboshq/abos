@@ -40,9 +40,9 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return [
             ...static::resourcePermissions(JobCard::class, 'job'),
-            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history', 'wipeCertificate', 'warrantyCard', 'berLetter']), // ⭐ ফাঁক ১১৬, ১২৬
+            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history', 'wipeCertificate', 'warrantyCard', 'berLetter', 'quote']), // ⭐ ফাঁক ১১৬, ১২৬
             new Middleware('can:passcode,job', only: ['passcode']),
-            new Middleware('can:viewAny,'.JobCard::class, only: ['export']), // ⭐ ফাঁক ৯৭
+            new Middleware('can:viewAny,'.JobCard::class, only: ['export', 'scan']), // ⭐ ফাঁক ৯৭, ১০২ (স্ক্যান কাজ খোঁজে — তালিকা দেখার চাবি)
         ];
     }
 
@@ -236,7 +236,9 @@ class JobCardController extends Controller implements HasMiddleware
 
         $pdf = $print->render(
             template: 'service::print.slip',
-            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings, $job)],
+            // ⓘ sv24: স্লিপের মাথায় দোকানের নাম — $company না দিলে পাতা ভাঙত
+            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings, $job),
+                'company' => \App\Models\Company::query()->find($job->company_id)],
             paper: $paper,
         );
 

@@ -84,6 +84,7 @@ $menu = [
         ['label' => 'service::menu.reports', 'icon' => 'reports', 'route' => 'service.report.index', 'permission' => 'service.report.view'],
         // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
+        ['label' => 'service::menu.insights', 'icon' => 'reports', 'route' => 'service.report.insights', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৭৩–১৮৫
         ['label' => 'service::menu.tech_trend', 'icon' => 'reports', 'route' => 'service.report.tech_trend', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৬৬
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
         ['label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
@@ -117,7 +118,7 @@ return [
 
     'version' => '0.1.0',
 
-    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer'],
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'supplier', 'purchase'], // ⓘ সরবরাহকারীর দর (ফাঁক) আর ক্রয়-ফেরত/পুনঃঅর্ডার — যন্ত্রাংশ কেনা আর ফেরত ক্রয়ের পথেই
 
     // ⓘ ব্যবসার ভাগে, রেস্টুরেন্টের পরে
     'nav' => ['section' => 'business', 'order' => 72],
@@ -304,6 +305,13 @@ return [
         ['key' => 'service.diag.checks.tablet', 'label' => 'service::settings.diag_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.laptop', 'label' => 'service::settings.diag_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.watch', 'label' => 'service::settings.diag_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.board.wip_limits', 'label' => 'service::settings.wip_limits', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৮৪
+        // ⭐ ফাঁক ১৭২ — কাজের ধাপের ছাঁচ, যন্ত্রের ধরন ধরে
+        ['key' => 'service.steps.phone', 'label' => 'service::settings.steps_phone', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.steps.tablet', 'label' => 'service::settings.steps_tablet', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.steps.laptop', 'label' => 'service::settings.steps_laptop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.steps.watch', 'label' => 'service::settings.steps_watch', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.steps.other', 'label' => 'service::settings.steps_other', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.other', 'label' => 'service::settings.diag_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         // ⭐ ফাঁক ১১২ — জমায় অ্যাক্টিভেশন-লকের অবস্থা বাধ্যতামূলক কি না (ফোন, ট্যাবলেট, ঘড়ি)
         // ⭐ ফাঁক ১১৬ — পরিত্যক্ত যন্ত্র মজুদে তোলার আগে ডেটা মোছা বাধ্যতামূলক কি না
@@ -397,4 +405,9 @@ return [
 
     // ⓘ টাকা নড়ে বিক্রয় আর কাউন্টারে — এখানে নয় ([[EveryModuleSaysWhereMoneyMovesTest]])
     'moves_money' => [],
+
+    // ⭐ sv24a — একই নামের প্যাকেজ দুইবার নয় ("৩ বার স্ক্রিন প্রোটেক্টর") — DuplicationEngine
+    'duplicates' => [
+        ['model' => \App\Modules\Service\Models\Package::class, 'name' => ['name_en', 'name_bn']],
+    ],
 ];

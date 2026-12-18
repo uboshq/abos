@@ -47,7 +47,8 @@ final class AGoodUnitGoesHomeWhileTheBadOneWaitsTest extends TestCase
         $this->get(route('service.job.show', ['job' => $paid->id]))->assertOk()->assertDontSee('data-exchange-form', false);
 
         $form = ['exchange_product' => $product->code, 'warehouse_id' => $warehouse];
-        $this->post(route('service.job.exchange', ['job' => $paid->id]), $form)->assertSessionHasErrors('exchange_product');
+        // ⓘ sv23: টাকার কাজে দরজাই বন্ধ — নীতি ([[JobCardPolicy::exchange()]]) ৪০৩ দেয়, ফর্মের ভুল নয়
+        $this->post(route('service.job.exchange', ['job' => $paid->id]), $form)->assertForbidden();
         $this->post(route('service.job.exchange', ['job' => $warranty->id]), ['exchange_product' => 'NO-SUCH-CODE', 'warehouse_id' => $warehouse])
             ->assertSessionHasErrors('exchange_product');
 

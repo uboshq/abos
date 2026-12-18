@@ -53,7 +53,10 @@ final class TheMarksArePlacedOnTheDeviceTest extends TestCase
         $this->post(route('service.job.store'), $this->form(['condition_zones' => ['screen' => ['scratch', 'crack'], 'back' => [], 'camera' => ['missing']]]))
             ->assertSessionHasNoErrors();
         $job = JobCard::query()->latest('id')->firstOrFail();
-        $this->assertSame(['screen' => ['scratch', 'crack'], 'camera' => ['missing']], $job->condition_zones);
+        // ⓘ sv24: MySQL-এর JSON কলাম চাবির ক্রম নিজে সাজায় — অংশের ক্রম অর্থহীন, প্রতিটা অংশের চিহ্ন আর তার ক্রমই আসল
+        $zones = $job->condition_zones;
+        ksort($zones);
+        $this->assertSame(['camera' => ['missing'], 'screen' => ['scratch', 'crack']], $zones);
 
         $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-condition-zones-shown', false)
             ->assertSee(__('service::field.zone_is.camera'));

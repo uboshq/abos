@@ -112,7 +112,7 @@ class MyJobsController extends Controller implements HasMiddleware
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($job, $tech, $workflow): void {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->technician_id !== null || $locked->status !== JobCard::RECEIVED) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['take' => __('service::validation.job_taken')]);
             }

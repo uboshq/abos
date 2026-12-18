@@ -165,4 +165,6 @@ return [
     'shift_note_read' => 'Marked as read.',
     'ewaste_saved' => 'E-waste lot written down.',
     'insurance_saved' => 'Insurance claim saved.',
+    'step_saved' => 'Work step saved.', // ⭐ gap 171
+    'steps_loaded' => ':count step(s) added from the template.', // ⭐ gap 172
 ];

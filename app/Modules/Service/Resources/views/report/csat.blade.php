@@ -67,6 +67,8 @@
                     </li>
                 @endforeach
             </ul>
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
         @endif
     </section>
 </x-layouts.app>

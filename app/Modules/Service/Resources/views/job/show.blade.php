@@ -164,6 +164,7 @@
     </datalist>
     @include('service::job.partials.workflow')
     @include('service::job.partials.flags')
+    @include('service::job.partials.steps')
     @include('service::job.partials.contacts')
     @include('service::job.partials.remote')
     @include('service::job.partials.insurance')

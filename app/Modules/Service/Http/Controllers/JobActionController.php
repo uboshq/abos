@@ -312,7 +312,7 @@ class JobActionController extends Controller implements HasMiddleware
             'ber_note' => ['nullable', 'string', 'max:255'],
         ]);
         \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data): void {
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->outcome !== JobCard::UNREPAIRABLE) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['ber_reason' => __('service::validation.ber_not_unrepairable')]);
             }
@@ -331,7 +331,7 @@ class JobActionController extends Controller implements HasMiddleware
         ], ['labels.*.in' => __('service::validation.label_unknown')]);
         $labels = array_values(array_unique($data['labels'] ?? []));
         \Illuminate\Support\Facades\DB::transaction(function () use ($job, $labels): void {
-            JobCard::query()->lockForUpdate()->findOrFail($job->id)->forceFill(['labels' => $labels === [] ? null : $labels])->save();
+            JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id)->forceFill(['labels' => $labels === [] ? null : $labels])->save();
         });
 
         return $this->back($request, $job, __('service::message.labels_saved'));

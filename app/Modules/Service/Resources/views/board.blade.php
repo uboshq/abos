@@ -26,7 +26,12 @@
             <section data-boxed class="w-64 shrink-0 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <h2 class="flex items-center justify-between border-b border-(--color-border) px-3 py-2 text-sm font-semibold">
                     <span>{{ __('service::field.state_is.'.$state) }}</span>
-                    <x-ui.badge tone="info">{{ $jobs->count() }}</x-ui.badge>
+                    @if (isset($limits[$state]))
+                        {{-- ⭐ ফাঁক ১৮৪ — সীমা পেরোলে লাল --}}
+                        <x-ui.badge :tone="($counts[$state] ?? 0) > $limits[$state] ? 'danger' : 'info'" data-wip="{{ $state }}">{{ $jobs->count() }} · {{ __('service::field.wip_of', ['n' => $counts[$state] ?? 0, 'limit' => $limits[$state]]) }}</x-ui.badge>
+                    @else
+                        <x-ui.badge tone="info">{{ $jobs->count() }}</x-ui.badge>
+                    @endif
                 </h2>
                 <ul class="space-y-2 p-2">
                     @forelse ($jobs as $job)

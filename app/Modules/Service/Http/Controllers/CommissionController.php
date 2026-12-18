@@ -10,7 +10,7 @@ use App\Modules\Service\Models\CommissionPayout;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\CommissionPayouts;
 use App\Modules\Service\Services\ServiceReports;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -23,6 +23,8 @@ use Illuminate\View\View;
  */
 final class CommissionController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -40,11 +42,12 @@ final class CommissionController extends Controller implements HasMiddleware
         $chosen = $technicians->firstWhere('id', (int) $request->query('technician_id'));
         $rows = $chosen === null ? collect() : $reports->commissionJobs((int) $chosen->id, $from, $to);
         $payouts = CommissionPayout::query()->with(['technician.user', 'payer'])->latest('paid_at')->latest('id')
-            ->when($chosen !== null, fn ($q) => $q->where('technician_id', $chosen->id))
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->when($chosen !== null, fn ($q) => $q->where('technician_id', $chosen->id));
+        $grand = $this->grandTotals($payouts, ['amount' => 't.amount']); // ⓘ sv24a
+        $payouts = $payouts->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('service::report.commission', ['menu' => $this->menu->forUser($request->user()), 'technicians' => $technicians, 'chosen' => $chosen,
-            'rows' => $rows, 'payouts' => $payouts, 'from' => $from, 'to' => $to]);
+            'rows' => $rows, 'payouts' => $payouts, 'from' => $from, 'to' => $to, 'grand' => $grand]);
     }
 
     public function pay(Request $request, CommissionPayouts $payouts): RedirectResponse

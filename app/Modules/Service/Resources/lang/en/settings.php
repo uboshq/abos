@@ -125,4 +125,10 @@ return [
     'pickup_slot_capacity' => 'Customers per pickup slot',
     'refurb_markup' => 'Used-device price hint per grade (one per line, "A:40" = cost + 40%)',
     'handover_checks' => 'Checks before handing a device over (one per line; empty = none)',
+    'steps_phone' => 'Work-step template: phone (one per line)',
+    'steps_tablet' => 'Work-step template: tablet (one per line)',
+    'steps_laptop' => 'Work-step template: laptop (one per line)',
+    'steps_watch' => 'Work-step template: watch (one per line)',
+    'steps_other' => 'Work-step template: other (one per line)',
+    'wip_limits' => 'Board limit per stage (one "stage=number" per line, e.g. in_repair=15)', // ⭐ gap 184
 ];

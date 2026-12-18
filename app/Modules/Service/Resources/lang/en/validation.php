@@ -208,4 +208,10 @@ return [
     'handover_check_missing' => 'Not checked yet: :item',
     'handover_checks_changed' => 'The handover checklist changed — open the job again and tick it.',
     'zone_unknown' => 'An unknown part of the device was marked.',
+    // ⭐ gap 171
+    'steps_open' => ':count work step(s) still open — finish them before marking the job repaired.',
+    'steps_too_many' => 'No more than :max steps on one job.',
+    'step_twice' => 'A step with this name is already there.',
+    'steps_job_closed' => 'Steps of a ready or closed job cannot change.',
+    'insights_span' => 'The period is at most 366 days, and the start comes before the end.',
 ];

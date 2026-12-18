@@ -21,6 +21,8 @@ use Illuminate\View\View;
  */
 final class CustomerJobsController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -44,6 +46,8 @@ final class CustomerJobsController extends Controller implements HasMiddleware
             'phone' => $phone,
             'name' => $all->last()?->customer_name,
             'rows' => $base()->with(['invoice', 'technician.user'])->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            // ⓘ sv24a — বিলের ঘরের সব পাতার মোট; বিল কাজের সারিতে নেই, তাই বিলের টেবিল থেকে ([[GrandTotals]])
+            'grand' => $this->grandTotals($base(), ['bill' => '(SELECT i.total FROM sal_invoices i WHERE i.id = t.sales_invoice_id)']),
             'totals' => [
                 ['label' => __('service::field.cust_jobs'), 'value' => (string) $all->count()],
                 ['label' => __('service::field.cust_delivered'), 'value' => (string) $all->where('status', JobCard::DELIVERED)->count(), 'tone' => 'ok'],

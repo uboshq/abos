@@ -30,8 +30,9 @@
         </form>
 
         <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_estimates')"
-                    :rows="$estimates" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+                    :rows="$estimates" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
 
+        <x-ui.list-totals :rows="$estimates" />
         <x-ui.pager :rows="$estimates" />
     </div>
 </x-layouts.app>
