@@ -540,7 +540,9 @@ final class LoyaltyLedger
             'company_id' => $redeem->company_id,
             'customer_id' => $redeem->customer_id,
             'kind' => LoyaltyKind::REVERSE,
-            'points' => bcmul((string) $redeem->points, '-1', self::SCALE),
+            // ⛔ আগে ফেরতে যতটা ফিরেছে ([[giveBack()]]) তা বাদ — নইলে একই পয়েন্ট দুবার ফিরত
+            'points' => bcsub(bcmul((string) $redeem->points, '-1', self::SCALE),
+                (string) LoyaltyEntry::query()->where('kind', LoyaltyKind::ADJUST->value)->where('note', 'give_back:'.$redeem->id)->sum('points'), self::SCALE),
             'expires_on' => $forever ? null : $expiresOn,
             'reverses_entry_id' => $redeem->id,
             'source_type' => $redeem->source_type,

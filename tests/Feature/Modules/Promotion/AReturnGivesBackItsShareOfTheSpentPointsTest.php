@@ -73,6 +73,17 @@ final class AReturnGivesBackItsShareOfTheSpentPointsTest extends TestCase
         $this->assertSame(0, bccomp('300', $this->ledger->balance($id), 4));
     }
 
+    public function test_a_cancel_after_a_partial_return_gives_back_only_the_rest(): void
+    {
+        $id = (int) $this->customer->id;
+        $this->ledger->redeem($id, '100', 'sales_order', 9401);
+        $this->offers->givePointsBack('sales_order', 9401, '0.3', 'sales_return', 88);
+        $this->assertSame(0, bccomp('230', $this->ledger->balance($id), 4));
+
+        $this->ledger->reverse('sales_order', 9401);
+        $this->assertSame(0, bccomp('300', $this->ledger->balance($id), 4), '⛔ বাতিলে কেবল বাকি ৭০ — মোট খরচের বেশি নয়');
+    }
+
     private function shares(string $type, int $sourceId): void
     {
         $id = (int) $this->customer->id;
