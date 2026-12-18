@@ -227,7 +227,8 @@ class LabelController extends Controller implements HasMiddleware
                     // ⓘ রঙের পণ্য — নাম ছাঁটা পড়লেও রংটা স্টিকারে থাকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
                     'colour' => $product->variant_of_id !== null ? trim((string) $product->variant_label) : self::trailingColour($product->name()),
                     'payload' => $payload,
-                    'price' => $withPrice ? (string) $product->sale_price : null,
+                    // ⓘ দাম বসানো না থাকলে "0.00" ছাপা হয় না
+                    'price' => $withPrice && bccomp((string) ($product->sale_price ?? '0'), '0', 4) > 0 ? (string) $product->sale_price : null,
                 ]);
             }
         }
