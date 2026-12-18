@@ -32,6 +32,9 @@ class OnlineRefund extends Model implements ShowsItselfForSigning
     /** ⓘ সই হয়েছে, গেটওয়ে নিজে পারেনি — বণিক-পোর্টালের নম্বরের অপেক্ষা */
     public const AWAITING_REF = 'awaiting_ref';
 
+    /** ⓘ টাকা-২ (CO রিভিউ ৪) — গেটওয়েকে বলা হচ্ছে; জায়গা ধরা, দ্বিতীয় কেউ একই সারি চালায় না */
+    public const SENDING = 'sending';
+
     public const DONE = 'done';
 
     public const REJECTED = 'rejected';
