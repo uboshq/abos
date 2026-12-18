@@ -108,6 +108,20 @@ final class APharmacyBringsMedicinesWithTheirGenericsTest extends TestCase
             ->assertSee('data-catalog-parent="'.$audio->id.'"', false)->assertSee('Soundtest Buds One');
     }
 
+    /** ⭐ Ryans-এর ধরনের ছাঁকনি (মালিক, ১৮ ডিসেম্বর ২০২৬): দামের সর্বনিম্ন/সর্বোচ্চ, শক্তি, রিসেট, নিচে শব্দে খোঁজা */
+    public function test_the_ryans_style_filters_narrow_by_price_and_strength(): void
+    {
+        $page = $this->get(route('inventory.product.catalog.index', ['group' => [0]]))->assertOk();
+        $page->assertSee('name="min"', false)->assertSee('name="max"', false)->assertSee('data-catalog-clear', false)
+            ->assertSee('data-catalog-keyword', false)->assertSee('data-catalog-facet="strength"', false);
+
+        // ⓘ Napa-র MRP ১২, Ace-এর নেই — ১০–২০ দিলে কেবল Napa
+        $this->get(route('inventory.product.catalog.index', ['group' => [0], 'min' => '10', 'max' => '20']))->assertOk()
+            ->assertSee('Napa 500 mg Tablet')->assertDontSee('Ace 500 mg Tablet');
+        $this->get(route('inventory.product.catalog.index', ['group' => [0], 'strength' => ['250 mg']]))->assertOk()->assertDontSee('Napa 500 mg Tablet');
+        $this->get(route('inventory.product.catalog.index', ['group' => [0], 'min' => '1.234']))->assertSessionHasErrors('min');
+    }
+
     public function test_the_pharmacy_master_lists_open_and_the_product_form_offers_them(): void
     {
         foreach (['importer', 'generic', 'strength', 'dosage_form', 'drug_class'] as $route) {

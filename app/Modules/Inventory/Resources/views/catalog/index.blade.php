@@ -11,7 +11,7 @@
         // ⭐ উপরে এক লাইনের বার — পাতার নাম, দোকানের ধরন, খোঁজা, ছাঁকনি (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফিল্টার বাটন … ফিল্টারের বার নাই")
         // ⓘ ব্র্যান্ড, নতুন আর দাম এখন বাঁয়ের "ফিল্টার" প্যানেলে (মালিক, ১৮ ডিসেম্বর ২০২৬) — উপরে কেবল খোঁজা
         $facetPanel = \App\Core\ListFilter\Facets::panel([]);
-        $anyFilter = $categories !== [] || $brands !== [] || $onlyNew || $prices !== [] || $forms !== [] || $origin !== '' || $classes !== [];
+        $anyFilter = $categories !== [] || $brands !== [] || $onlyNew || $prices !== [] || $forms !== [] || $origin !== '' || $classes !== [] || $more['min'] !== null || $more['max'] !== null || $more['variant'] !== [] || $more['colour'] !== [] || $more['strength'] !== [];
         $clearLink = route('inventory.product.catalog.index', array_filter(['group' => $groups !== [] ? $groups : (request()->has('group') ? [0] : null), 'q' => $q !== '' ? $q : null]));
         $box = 'lg:h-[calc(100dvh-15rem)] lg:min-h-[24rem] lg:overflow-y-auto overscroll-contain';
         $opt = 'flex items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-(--color-surface-hover)';
@@ -42,8 +42,9 @@
     <div class="grid gap-4 lg:grid-cols-[17rem_1fr]">
         <aside class="{{ $card }} {{ $box }} p-3" data-catalog-filters aria-label="{{ __('inventory::catalog.filter_panel') }}">
             <div class="sticky top-0 z-[1] -mx-3 -mt-3 mb-2 flex items-center gap-2 border-b border-(--color-border) bg-(--color-surface-card) px-3 py-2">
-                <h2 class="text-sm font-semibold">{{ __('inventory::catalog.filter_panel') }}</h2>
-                @if ($anyFilter)<a href="{{ $clearLink }}" class="ms-auto text-xs text-(--color-link) hover:underline" data-catalog-clear>{{ __('inventory::catalog.clear_all') }}</a>@endif
+                <h2 class="text-base font-semibold">{{ __('inventory::catalog.filter_panel') }}</h2>
+                {{-- ⓘ Ryans-এর মতো "রিসেট" — সব ছাঁকনি মুছে দোকানের ধরনটা রাখে --}}
+                <a href="{{ $clearLink }}" class="rounded-(--radius-field) bg-(--color-surface-hover) px-2.5 py-1 text-sm font-semibold hover:bg-(--color-border) @if (! $anyFilter) opacity-60 @endif" data-catalog-clear>{{ __('inventory::catalog.reset') }}</a>
             </div>
 
             {{-- ⭐ দোকানের ধরন — বাঁয়ের প্রথম দল, এক চাপে বদলায়; বাকি ছাঁকনি সেই দলেরই (মালিক, ১৮ ডিসেম্বর ২০২৬: "দোকান টাইপ লিখে … গ্রুপ করবা") --}}
@@ -62,85 +63,74 @@
                 </form>
             @endif
 
-            {{-- ⓘ ফার্মেসিতে ওষুধের গ্রুপ সবার আগে — দোকানির প্রথম প্রশ্ন "কোন গ্রুপের ওষুধ" --}}
-            @if ($classList->isNotEmpty())
-                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="class">
-                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                        {{ __('inventory::catalog.drug_class') }}@if ($classes !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($classes) }}</span>@endif
-                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                    </summary>
-                    @foreach ($classList as $class => $n)
-                        <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="class[]" value="{{ $class }}" data-submit-on-change @checked(in_array((string) $class, $classes, true))> {{ $class }}<span class="{{ $count }}">{{ $n }}</span></label>
-                    @endforeach
-                </details>
+            @php
+                $opts = fn ($list, ?callable $label = null) => collect($list)->map(fn ($n, $v) => ['value' => (string) $v, 'label' => $label ? $label((string) $v) : (string) $v, 'n' => $n])->values()->all();
+                $catOpts = [];
+                foreach ($parentList as $p) {
+                    $kids = $categoryList->where('parent_id', $p->id);
+                    $catOpts[] = ['value' => (string) $p->id, 'label' => $p->name(), 'n' => $kids->sum('models_count'), 'class' => 'font-semibold'];
+                    foreach ($kids as $c) {
+                        $catOpts[] = ['value' => (string) $c->id, 'label' => $c->name(), 'n' => $c->models_count, 'class' => 'ms-5'];
+                    }
+                }
+                foreach ($categoryList->whereNull('parent_id') as $c) {
+                    $catOpts[] = ['value' => (string) $c->id, 'label' => $c->name(), 'n' => $c->models_count];
+                }
+                $brandOpts = $brandList->map(fn ($b) => ['value' => (string) $b->id, 'label' => $b->name, 'n' => $b->models_count])->all();
+                $formLabel = fn (string $f) => app()->getLocale() === 'bn' ? (\App\Core\Platform\Catalog\StartingPharmacyList::formBn($f) ?? $f) : $f;
+            @endphp
+
+            {{-- ⭐ দাম — সর্বনিম্ন আর সর্বোচ্চ লিখে "দেখান" (Ryans-এর মতো; মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+            <details open class="group border-y border-(--color-border)" data-catalog-facet="price">
+                <summary class="flex cursor-pointer list-none items-center gap-2 px-1 py-2.5 text-sm font-semibold">
+                    <span>{{ __('inventory::catalog.price_range') }}</span>
+                    @if ($more['min'] !== null || $more['max'] !== null)<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">1</span>@endif
+                    <span class="ms-auto text-lg leading-none text-(--color-ink-muted) group-open:hidden" aria-hidden="true">+</span>
+                    <span class="ms-auto hidden text-lg leading-none text-(--color-ink-muted) group-open:inline" aria-hidden="true">−</span>
+                </summary>
+                <div class="flex items-center gap-1.5 pb-3">
+                    <input type="number" min="0" step="1" form="list-form" name="min" value="{{ $more['min'] }}" placeholder="{{ __('inventory::catalog.min') }}" aria-label="{{ __('inventory::catalog.min') }}" class="w-full min-w-0 tabular-nums">
+                    <span class="text-(--color-ink-muted)">–</span>
+                    <input type="number" min="0" step="1" form="list-form" name="max" value="{{ $more['max'] }}" placeholder="{{ __('inventory::catalog.max') }}" aria-label="{{ __('inventory::catalog.max') }}" class="w-full min-w-0 tabular-nums">
+                    <x-ui.button type="submit" form="list-form" class="shrink-0">{{ __('inventory::catalog.show') }}</x-ui.button>
+                </div>
+            </details>
+            <label class="flex items-center gap-2 border-b border-(--color-border) px-1 py-2.5 text-sm" data-catalog-facet="new">
+                <input type="checkbox" form="list-form" name="new" value="1" data-submit-on-change @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}
+            </label>
+
+            @if ($isPharmacy || $classList->isNotEmpty())
+                {{-- ⓘ ফার্মেসিতে ওষুধের গ্রুপ সবার আগে — দোকানির প্রথম প্রশ্ন "কোন গ্রুপের ওষুধ" --}}
+                @if ($classList->isNotEmpty())
+                    @include('inventory::catalog.facet', ['key' => 'class', 'title' => __('inventory::catalog.drug_class'), 'name' => 'class[]', 'type' => 'checkbox', 'options' => $opts($classList), 'selected' => $classes, 'open' => true])
+                @endif
             @endif
-            <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="category">
-                <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                    {{ __('inventory::catalog.categories') }}@if ($categories !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($categories) }}</span>@endif
-                    <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                </summary>
-                {{-- ⭐ পণ্যের ধরনের গ্রুপ — মাথা (অডিও, ঘড়ি, ফোনের সুরক্ষা …) আর তার নিচেরগুলো; মাথা বাছলে নিচের সব --}}
-                @foreach ($parentList as $p)
-                    @php $kids = $categoryList->where('parent_id', $p->id); @endphp
-                    <label class="{{ $opt }} font-semibold" data-catalog-parent="{{ $p->id }}"><input type="checkbox" form="list-form" name="category[]" value="{{ $p->id }}" data-submit-on-change @checked(in_array((int) $p->id, $categories, true))> {{ $p->name() }}<span class="{{ $count }}">{{ $kids->sum('models_count') }}</span></label>
-                    @foreach ($kids as $c)
-                        <label class="{{ $opt }} ms-5"><input type="checkbox" form="list-form" name="category[]" value="{{ $c->id }}" data-submit-on-change @checked(in_array($c->id, $categories, true))> {{ $c->name() }}<span class="{{ $count }}">{{ $c->models_count }}</span></label>
-                    @endforeach
-                @endforeach
-                @foreach ($categoryList->whereNull('parent_id') as $c)
-                    <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="category[]" value="{{ $c->id }}" data-submit-on-change @checked(in_array($c->id, $categories, true))> {{ $c->name() }}<span class="{{ $count }}">{{ $c->models_count }}</span></label>
-                @endforeach
-            </details>
-
-            <details @if ($brands !== [] || $categories === []) open @endif class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="brand">
-                <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                    {{ __($isPharmacy ? 'inventory::catalog.companies' : 'inventory::catalog.brands') }}@if ($brands !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($brands) }}</span>@endif
-                    <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                </summary>
-                @foreach ($brandList as $b)
-                    <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="brand[]" value="{{ $b->id }}" data-submit-on-change @checked(in_array((int) $b->id, $brands, true))> {{ $b->name }}<span class="{{ $count }}">{{ $b->models_count }}</span></label>
-                @endforeach
-            </details>
-
-            <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="new">
-                <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                    {{ __('inventory::catalog.new_arrivals') }}
-                    <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                </summary>
-                <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="new" value="1" data-submit-on-change @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}</label>
-            </details>
-
-            {{-- ⭐ ওষুধের ছাঁকনি — কেবল ওষুধ থাকলে (মালিক, ১৮ ডিসেম্বর ২০২৬: "জেনেরিক নেম … স্ট্রেংথ … ফর্ম") --}}
+            @include('inventory::catalog.facet', ['key' => 'category', 'title' => __('inventory::catalog.categories'), 'name' => 'category[]', 'type' => 'checkbox', 'options' => $catOpts, 'selected' => array_map('strval', $categories), 'open' => ! $isPharmacy, 'limit' => 999])
+            @include('inventory::catalog.facet', ['key' => 'brand', 'title' => __($isPharmacy ? 'inventory::catalog.companies' : 'inventory::catalog.brands'), 'name' => 'brand[]', 'type' => 'checkbox', 'options' => $brandOpts, 'selected' => array_map('strval', $brands), 'open' => true])
             @if ($formList->isNotEmpty())
-                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="form">
-                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                        {{ __('inventory::catalog.dosage_form') }}@if ($forms !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($forms) }}</span>@endif
-                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                    </summary>
-                    @foreach ($formList as $form => $n)
-                        <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="form[]" value="{{ $form }}" data-submit-on-change @checked(in_array((string) $form, $forms, true))> {{ app()->getLocale() === 'bn' ? (\App\Core\Platform\Catalog\StartingPharmacyList::formBn((string) $form) ?? $form) : $form }}<span class="{{ $count }}">{{ $n }}</span></label>
-                    @endforeach
-                </details>
-                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="origin">
-                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                        {{ __('inventory::catalog.origin') }}
-                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                    </summary>
-                    @foreach (['' => 'origin_all', 'bd' => 'origin_bd', 'import' => 'origin_import'] as $value => $key)
-                        <label class="{{ $opt }}"><input type="radio" form="list-form" name="origin" value="{{ $value }}" data-submit-on-change @checked($origin === $value)> {{ __('inventory::catalog.'.$key) }}</label>
-                    @endforeach
-                </details>
+                @include('inventory::catalog.facet', ['key' => 'form', 'title' => __('inventory::catalog.dosage_form'), 'name' => 'form[]', 'type' => 'checkbox', 'options' => $opts($formList, $formLabel), 'selected' => $forms, 'open' => false])
+            @endif
+            @if ($strengthList->isNotEmpty())
+                @include('inventory::catalog.facet', ['key' => 'strength', 'title' => __('inventory::catalog.strength'), 'name' => 'strength[]', 'type' => 'checkbox', 'options' => $opts($strengthList), 'selected' => $more['strength'], 'open' => false])
+            @endif
+            @if ($formList->isNotEmpty())
+                @include('inventory::catalog.facet', ['key' => 'origin', 'title' => __('inventory::catalog.origin'), 'name' => 'origin', 'type' => 'radio',
+                    'options' => [['value' => '', 'label' => __('inventory::catalog.origin_all')], ['value' => 'bd', 'label' => __('inventory::catalog.origin_bd')], ['value' => 'import', 'label' => __('inventory::catalog.origin_import')]],
+                    'selected' => [$origin], 'open' => false])
+            @endif
+            @if ($variantList->isNotEmpty())
+                @include('inventory::catalog.facet', ['key' => 'variant', 'title' => __('inventory::catalog.variant'), 'name' => 'variant[]', 'type' => 'checkbox', 'options' => $opts($variantList), 'selected' => $more['variant'], 'open' => false])
+            @endif
+            @if ($colourList->isNotEmpty())
+                @include('inventory::catalog.facet', ['key' => 'colour', 'title' => __('inventory::catalog.colour'), 'name' => 'colour[]', 'type' => 'checkbox', 'options' => $opts($colourList), 'selected' => $more['colour'], 'open' => false])
             @endif
 
-            <details open class="group border-t border-(--color-border) pt-2" data-catalog-facet="price">
-                <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                    {{ __('inventory::catalog.price_range') }}@if ($prices !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($prices) }}</span>@endif
-                    <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                </summary>
-                @foreach ($priceBands as $band)
-                    <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="price[]" value="{{ $band }}" data-submit-on-change @checked(in_array($band, $prices, true))> {{ __('inventory::catalog.price_band.'.$band) }}</label>
-                @endforeach
-            </details>
+            {{-- ⭐ নিচে শব্দ লিখে খোঁজা (Ryans-এর মতো) — দোকানের ধরন সাথে যায় --}}
+            <form method="GET" action="{{ route('inventory.product.catalog.index') }}" class="mt-3 flex" role="search" data-catalog-keyword>
+                @foreach ($groups as $g)<input type="hidden" name="group[]" value="{{ $g }}">@endforeach
+                <input type="search" name="q" value="{{ $q }}" placeholder="{{ __('inventory::catalog.keyword') }}" aria-label="{{ __('inventory::catalog.keyword') }}" class="min-w-0 flex-1 rounded-e-none">
+                <x-ui.button type="submit" class="rounded-s-none">{{ __('inventory::catalog.search_go') }}</x-ui.button>
+            </form>
             <noscript><x-ui.button tone="secondary" type="submit" form="list-form" class="mt-4 w-full justify-center">{{ __('inventory::catalog.filter') }}</x-ui.button></noscript>
         </aside>
 

@@ -49,7 +49,14 @@ final class CatalogController extends Controller
             'origin' => ['nullable', 'string', 'in:bd,import'],
             'class' => ['nullable', 'array', 'max:40'],
             'class.*' => ['string', 'max:60'],
+            // ⭐ Ryans-এর মতো ছাঁকনি (মালিক, ১৮ ডিসেম্বর ২০২৬) — দামের সর্বনিম্ন/সর্বোচ্চ, ভ্যারিয়েন্ট, রং, ওষুধের শক্তি
+            'min' => ['nullable', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'max' => ['nullable', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'variant' => ['nullable', 'array', 'max:40'], 'variant.*' => ['string', 'max:40'],
+            'colour' => ['nullable', 'array', 'max:40'], 'colour.*' => ['string', 'max:40'],
+            'strength' => ['nullable', 'array', 'max:40'], 'strength.*' => ['string', 'max:60'],
         ]);
+        $more = self::more($data);
         $classes = array_values(array_unique($data['class'] ?? []));
         $prices = array_values(array_unique($data['price'] ?? []));
         // ⭐ ওষুধের ছাঁকনি — ফর্ম আর দেশি/আমদানি (মালিক, ১৮ ডিসেম্বর ২০২৬)
@@ -78,9 +85,24 @@ final class CatalogController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
         $onlyNew = (bool) ($data['new'] ?? false);
 
-        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin, $classes)
+        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin, $classes, $more)
             ->with(['brand', 'category', 'versions.colours'])
             ->paginate(PerPage::of())->withQueryString();
+
+        /*
+         * ⭐ প্রতিটা ছাঁকনির সংখ্যা — দোকানের ধরন আর ক্যাটাগরির ভেতরে (Ryans-এর মতো: যে ক্যাটাগরিতে আছেন তার ভ্যারিয়েন্ট/রং/শক্তি)।
+         */
+        $catScope = $categories === [] ? [] : array_values(array_unique([...$categories,
+            ...CatalogCategory::query()->whereIn('parent_id', $categories)->pluck('id')->map(fn ($id) => (int) $id)->all()]));
+        $inScope = fn ($m) => $m->published()
+            ->when($groups !== [], fn ($x) => $x->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
+            ->when($catScope !== [], fn ($x) => $x->whereIn('category_id', $catScope));
+        $variantList = \App\Core\Platform\Catalog\CatalogVersion::query()->where('label', '<>', '')->whereHas('model', $inScope)
+            ->selectRaw('label, COUNT(DISTINCT model_id) as n')->groupBy('label')->orderByDesc('n')->limit(60)->pluck('n', 'label');
+        $colourList = \App\Core\Platform\Catalog\CatalogColour::query()->whereHas('version.model', $inScope)
+            ->selectRaw('label, COUNT(*) as n')->groupBy('label')->orderByDesc('n')->limit(60)->pluck('n', 'label');
+        $strengthList = $inScope(CatalogModel::query())->whereNotNull('strength')
+            ->selectRaw('strength, COUNT(*) as n')->groupBy('strength')->orderByDesc('n')->limit(60)->pluck('n', 'strength');
 
         $here = [];
         foreach ($models as $model) {
@@ -109,6 +131,10 @@ final class CatalogController extends Controller
                 ->when($groups !== [], fn ($m) => $m->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
                 ->selectRaw('dosage_form, COUNT(*) as n')->groupBy('dosage_form')->orderBy('dosage_form')->pluck('n', 'dosage_form'),
             'forms' => $forms,
+            'variantList' => $variantList,
+            'colourList' => $colourList,
+            'strengthList' => $strengthList,
+            'more' => $more,
             'origin' => $origin,
             'groups' => $groups,
             'brands' => $brands,
@@ -182,11 +208,17 @@ final class CatalogController extends Controller
                 'except' => ['nullable', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'except.*' => ['integer'],
                 'form' => ['nullable', 'array', 'max:30'], 'form.*' => ['string', 'max:30'], 'origin' => ['nullable', 'string', 'in:bd,import'],
                 'class' => ['nullable', 'array', 'max:40'], 'class.*' => ['string', 'max:60'],
+            // ⭐ Ryans-এর মতো ছাঁকনি (মালিক, ১৮ ডিসেম্বর ২০২৬) — দামের সর্বনিম্ন/সর্বোচ্চ, ভ্যারিয়েন্ট, রং, ওষুধের শক্তি
+            'min' => ['nullable', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'max' => ['nullable', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'variant' => ['nullable', 'array', 'max:40'], 'variant.*' => ['string', 'max:40'],
+            'colour' => ['nullable', 'array', 'max:40'], 'colour.*' => ['string', 'max:40'],
+            'strength' => ['nullable', 'array', 'max:40'], 'strength.*' => ['string', 'max:60'],
             ]);
             $ints = fn (string $k) => array_values(array_filter(array_map('intval', $f[$k] ?? [])));
 
             return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false), array_values(array_unique($f['price'] ?? [])),
-                array_values(array_unique($f['form'] ?? [])), (string) ($f['origin'] ?? ''), array_values(array_unique($f['class'] ?? [])))
+                array_values(array_unique($f['form'] ?? [])), (string) ($f['origin'] ?? ''), array_values(array_unique($f['class'] ?? [])), self::more($f))
                 ->whereKeyNot($ints('except'))->limit(CatalogCopy::MAX_MODELS + 1)->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
 
@@ -216,9 +248,36 @@ final class CatalogController extends Controller
         '60k+' => ['60000', null],
     ];
 
-    /** @param list<string> $prices */
-    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = [], array $forms = [], string $origin = '', array $classes = []): \Illuminate\Database\Eloquent\Builder
+    /**
+     * ছাঁকনির বাড়তি ঘর — দাম (সর্বনিম্ন/সর্বোচ্চ, টাকা string), ভ্যারিয়েন্ট, রং, শক্তি
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{min: ?string, max: ?string, variant: list<string>, colour: list<string>, strength: list<string>}
+     */
+    private static function more(array $data): array
     {
+        $list = fn (string $k) => array_values(array_unique(array_map('strval', (array) ($data[$k] ?? []))));
+
+        return [
+            'min' => filled($data['min'] ?? null) ? (string) $data['min'] : null,
+            'max' => filled($data['max'] ?? null) ? (string) $data['max'] : null,
+            'variant' => $list('variant'),
+            'colour' => $list('colour'),
+            'strength' => $list('strength'),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $prices
+     * @param  array{min?: ?string, max?: ?string, variant?: list<string>, colour?: list<string>, strength?: list<string>}  $more
+     */
+    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = [], array $forms = [], string $origin = '', array $classes = [], array $more = []): \Illuminate\Database\Eloquent\Builder
+    {
+        $min = $more['min'] ?? null;
+        $max = $more['max'] ?? null;
+        $variants = $more['variant'] ?? [];
+        $colours = $more['colour'] ?? [];
+        $strengths = $more['strength'] ?? [];
         // ⓘ মাথার ক্যাটাগরি বাছলে তার নিচের সবগুলো ("অডিও" = ইয়ারবাড, হেডফোন, মাইক্রোফোন …)
         if ($categories !== []) {
             $categories = array_values(array_unique([...$categories,
@@ -226,6 +285,12 @@ final class CatalogController extends Controller
         }
 
         return CatalogModel::query()->published()
+            // ⓘ দাম: মডেলের যেকোনো সংস্করণের MRP সীমার ভেতরে (decimal-এ তুলনা, float নয়)
+            ->when($min !== null || $max !== null, fn ($w) => $w->whereHas('versions', fn ($v) => $v->whereNotNull('mrp')
+                ->when($min !== null, fn ($x) => $x->where('mrp', '>=', $min))->when($max !== null, fn ($x) => $x->where('mrp', '<=', $max))))
+            ->when($variants !== [], fn ($w) => $w->whereHas('versions', fn ($v) => $v->whereIn('label', $variants)))
+            ->when($colours !== [], fn ($w) => $w->whereHas('versions.colours', fn ($c) => $c->whereIn('label', $colours)))
+            ->when($strengths !== [], fn ($w) => $w->whereIn('strength', $strengths))
             ->when($classes !== [], fn ($w) => $w->whereIn('drug_class', $classes))
             ->when($forms !== [], fn ($w) => $w->whereIn('dosage_form', $forms))
             ->when($origin !== '', fn ($w) => $w->whereHas('brand', fn ($b) => $b->where('origin', $origin)))
