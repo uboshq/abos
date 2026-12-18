@@ -315,7 +315,8 @@ final class MergedModulesTest extends TestCase
          */
         $owners = [
             'sales' => ['start', 'price', 'promo', 'crm', 'quote', 'orders', 'direct', 'deliver', 'bill', 'returns', 'credit', 'target', 'control', 'reports'],
-            'purchase' => ['start', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
+            // ⭐ ১৮ ডিসেম্বর ২০২৬ (মালিক): ক্রয়ে সারাদিনের ৫টা সারি দল-ছাড়া সবার উপরে ('*'), তারপর দলগুলো
+            'purchase' => ['*', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
             'inventory' => ['start', 'master', 'stock', 'inspect', 'control', 'reports'],
         ];
         foreach ($owners as $host => $order) {
@@ -324,7 +325,13 @@ final class MergedModulesTest extends TestCase
             $rows = MenuLook::arrange($host, collect($this->entry($this->menu(), $host)['groups'])->flatten(1)->values()->all(), true);
             $kinds = [];
             foreach (MenuLook::forRows($host, $rows) as $look) {
-                $this->assertNotNull($look['kind'], "⛔ {$host}: একটা সারি কোনো দলে নেই");
+                if ($look['kind'] === null) {
+                    // ⓘ দল-ছাড়া সারি কেবল মালিকের বলা খোলা সারি ('direct', ক্রমে '*') — অন্য কোনো সারি দল হারায় না
+                    $this->assertContains('*', $order, "⛔ {$host}: একটা সারি কোনো দলে নেই");
+                    $this->assertSame([], $kinds, "⛔ {$host}: খোলা সারি দলগুলোর আগে নয়");
+
+                    continue;
+                }
                 if ($look['starts']) {
                     $kinds[] = $look['kind'];
                 }
@@ -332,7 +339,8 @@ final class MergedModulesTest extends TestCase
             // ⓘ সুইচ বন্ধ থাকলে কোনো দল না-ও থাকতে পারে — যা আছে তা এই ক্রমে, একবার করে; শুরু প্রথমে, রিপোর্ট শেষে
             // ⓘ মূল তালিকা (গ্রাহক, সরবরাহকারী) ১৬ ডিসেম্বর ২০২৬ থেকে নিজের মেনুতে; মজুদের মূল তালিকা (master) শুরুর ঠিক পরে থাকে
             $this->assertSame(array_values(array_intersect($order, $kinds)), $kinds, "⛔ {$host}: দলগুলো মালিকের ক্রমে নয়, বা একটা দল দুইবার");
-            $this->assertSame($order[0], $kinds[0], "⛔ {$host}: শুরু প্রথমে নয়");
+            $groups = array_values(array_diff($order, ['*']));
+            $this->assertSame($groups[0], $kinds[0], "⛔ {$host}: শুরু প্রথমে নয়");
             if ($host === 'inventory') {
                 $this->assertSame([$order[0], $order[1]], array_slice($kinds, 0, 2), '⛔ মজুদ: মূল তালিকা শুরুর ঠিক পরে নয়');
             }
