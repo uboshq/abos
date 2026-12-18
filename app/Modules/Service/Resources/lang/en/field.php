@@ -1511,4 +1511,6 @@ return [
     'jobs_open' => 'Open',
     'kpi_reschedule' => 'Reschedule rate :rate% — :moved of :all visits moved, :moves moves in all',
     'equipment_retired_only' => 'Retired only',
+    'overtime_weeks' => 'Weeks over :h hours',
+    'overtime_week_of' => 'Week of',
 ];

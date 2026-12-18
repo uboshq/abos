@@ -118,12 +118,17 @@ final class OpsReports
     {
         $limit = max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.work_hours_per_day', 8)) * 60;
         $techs = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->get()->keyBy('id');
-        $rows = \App\Modules\Service\Models\WorkSession::query()->whereIn('technician_id', $techs->keys()->all())->whereNotNull('ended_at')
+        $daily = \App\Modules\Service\Models\WorkSession::query()->whereIn('technician_id', $techs->keys()->all())->whereNotNull('ended_at')
             ->whereBetween('started_at', [$from, $to])->get(['id', 'technician_id', 'started_at', 'minutes'])
             ->groupBy(fn ($w) => $w->technician_id.'|'.$w->started_at->toDateString())
             ->map(fn ($g) => ['technician_id' => (int) $g->first()->technician_id, 'technician' => $techs->get($g->first()->technician_id)?->name() ?? '—',
-                'day' => $g->first()->started_at->toDateString(), 'minutes' => (int) $g->sum('minutes')])
-            ->filter(fn (array $r) => $r['minutes'] > $limit)->map(fn (array $r) => $r + ['over' => $r['minutes'] - $limit])
+                'day' => $g->first()->started_at->toDateString(), 'minutes' => (int) $g->sum('minutes')]);
+        // ⭐ ফাঁক ৩১৯ — সপ্তাহের সীমা (`service.work_hours_per_week`, ডিফল্ট ৪৮ — বাংলাদেশ শ্রম আইন ধারা ১০২; ০ = দেখায় না)
+        $weekLimit = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.work_hours_per_week', 48)) * 60;
+        $weeks = $weekLimit === 0 ? collect() : $daily->groupBy(fn (array $r) => $r['technician_id'].'|'.Carbon::parse($r['day'])->startOfWeek()->toDateString())
+            ->map(fn ($g) => ['technician' => $g->first()['technician'], 'week' => Carbon::parse($g->first()['day'])->startOfWeek()->toDateString(), 'minutes' => (int) $g->sum('minutes')])
+            ->filter(fn (array $w) => $w['minutes'] > $weekLimit)->map(fn (array $w) => $w + ['over' => $w['minutes'] - $weekLimit])->sortByDesc('week')->values();
+        $rows = $daily->filter(fn (array $r) => $r['minutes'] > $limit)->map(fn (array $r) => $r + ['over' => $r['minutes'] - $limit])
             ->sortByDesc('day')->values();
 
         return [
@@ -132,6 +137,8 @@ final class OpsReports
             'techs' => $rows->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()['technician'], 'days' => $g->count(), 'over' => (int) $g->sum('over')])
                 ->sortByDesc('over')->values(),
             'over' => (int) $rows->sum('over'),
+            'week_limit' => $weekLimit,
+            'weeks' => $weeks,
         ];
     }
 

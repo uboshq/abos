@@ -165,4 +165,5 @@ return [
     'equipment_warranty_sms' => 'যন্ত্রের ওয়ারেন্টি শেষের আগে মালিককে SMS',
     'equipment_default_interval' => 'নতুন যন্ত্রের সার্ভিসের ব্যবধান (মাস, ০ = নেই)',
     'field_visit_reminder_sms' => 'ভিজিটের আগের দিন গ্রাহককে SMS',
+    'work_hours_per_week' => 'সপ্তাহে কাজের ঘণ্টা (বাড়তি সময়ের হিসাবে; ০ = দেখায় না)',
 ];

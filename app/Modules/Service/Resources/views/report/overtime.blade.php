@@ -25,6 +25,21 @@
         </table>
     </section>
 
+    {{-- ⭐ ফাঁক ৩১৯ — সপ্তাহের সীমা ছাড়ানো --}}
+    @if ($ot['weeks']->isNotEmpty())
+        <section data-boxed data-overtime-weeks class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.overtime_weeks', ['h' => intdiv($ot['week_limit'], 60)]) }}</h2>
+            <table class="ui-grid w-full">
+                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.overtime_week_of') }}</th><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.overtime_worked') }}</th><th class="text-end">{{ __('service::field.overtime_minutes') }}</th></tr></thead>
+                <tbody>
+                    @foreach ($ot['weeks'] as $w)
+                        <tr class="border-t border-(--color-border)" data-overtime-week><td>{{ \Illuminate\Support\Carbon::parse($w['week'])->format('d/m/Y') }}</td><td>{{ $w['technician'] }}</td><td class="text-end tabular-nums">{{ $w['minutes'] }}</td><td class="text-end tabular-nums">{{ $w['over'] }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
+
     <section data-boxed data-overtime-days class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <table class="ui-list w-full">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.day_sheet_date') }}</th><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.overtime_worked') }}</th><th class="text-end">{{ __('service::field.overtime_minutes') }}</th></tr></thead>

@@ -1529,4 +1529,6 @@ return [
     'jobs_open' => 'খোলা',
     'kpi_reschedule' => 'ভিজিট সরানোর হার :rate% — :all-এর :moved টা সরেছে, মোট :moves বার',
     'equipment_retired_only' => 'কেবল বাতিল করা',
+    'overtime_weeks' => 'সপ্তাহে :h ঘণ্টার বেশি',
+    'overtime_week_of' => 'সপ্তাহ শুরু',
 ];

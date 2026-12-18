@@ -440,6 +440,7 @@ return [
         ['key' => 'service.hours.closed_days', 'label' => 'service::settings.hours_closed_days', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.hours.holidays', 'label' => 'service::settings.hours_holidays', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.work_hours_per_day', 'label' => 'service::settings.work_hours_per_day', 'type' => 'integer', 'default' => 8, 'group' => 'service'],
+        ['key' => 'service.work_hours_per_week', 'label' => 'service::settings.work_hours_per_week', 'type' => 'integer', 'default' => 48, 'group' => 'service'], // ⭐ ফাঁক ৩১৯
         ['key' => 'service.sla.warn_minutes', 'label' => 'service::settings.sla_warn_minutes', 'type' => 'integer', 'default' => 60, 'group' => 'service'],
         ['key' => 'service.sla.escalate_after', 'label' => 'service::settings.sla_escalate_after', 'type' => 'integer', 'default' => 4, 'group' => 'service'],
     ],

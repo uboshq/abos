@@ -163,4 +163,5 @@ return [
     'equipment_warranty_sms' => 'Text owners before a machine warranty ends',
     'equipment_default_interval' => 'Service interval for new machines (months, 0 = none)',
     'field_visit_reminder_sms' => 'Text customers the day before a visit',
+    'work_hours_per_week' => 'Work hours per week (for overtime; 0 = not shown)',
 ];
