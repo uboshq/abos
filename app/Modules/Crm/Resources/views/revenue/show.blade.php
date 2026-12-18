@@ -24,6 +24,9 @@
             @if ($plan->isEmpty())
                 <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('crm::revenue.no_plan') }}</p>
             @else
+                @if (bccomp(\App\Core\Support\Money::of($plan->reduce(fn ($s, $p) => bcadd($s, (string) $p->amount, 4), '0')), $line['value'], 2) !== 0)
+                    <p class="mb-2 text-sm" role="alert"><x-ui.badge tone="pending">{{ __('crm::revenue.changed') }}</x-ui.badge></p>
+                @endif
                 <table class="ui-grid mb-2 w-full text-sm">
                     <thead><tr><th scope="col" class="text-left">{{ __('crm::revenue.month') }}</th><th scope="col" class="text-right">{{ __('crm::revenue.amount') }}</th></tr></thead>
                     <tbody>

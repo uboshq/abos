@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Core\Contracts\CustomerSalesFilters;
+use App\Core\Support\CompanyContext;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -36,6 +38,20 @@ final class CrossSell
     public function map(?CarbonImmutable $today = null): array
     {
         $today ??= CarbonImmutable::today();
+        /*
+         * ⓘ বড় দোকানে প্রতি খোলায় গোটা বছরের হিসাব ভারী (Service Mgt-এর রিভিউ) — ১০ মিনিট রাখা, কোম্পানি, দেখার শাখা, দিন আর ভাষা ধরে।
+         *   শাখা চাবিতে, তাই এক শাখার ছবি আরেক শাখার মানুষ পান না।
+         */
+        $user = auth()->user();
+        $branches = $user instanceof \App\Models\User ? app(\App\Core\Services\DataScope::class)->viewBranchIds($user) : null;
+        $key = 'crm-crosssell:'.CompanyContext::id().':'.md5((string) json_encode($branches)).':'.$today->toDateString().':'.app()->getLocale();
+
+        return Cache::remember($key, now()->addMinutes(10), fn (): array => $this->build($today));
+    }
+
+    /** @return array{on: bool, categories: array<int, array{name: string, buyers: int}>, customers: array<int, array{bought: array<int, string>, total: string, ideas: list<array{category_id: int, pct: int, because: int}>}>} */
+    private function build(CarbonImmutable $today): array
+    {
         $rows = $this->sales->categoriesBought($today->subMonths(self::MONTHS)->toDateString(), $today->toDateString());
         if ($rows === null) {
             return ['on' => false, 'categories' => [], 'customers' => []];
@@ -129,10 +145,16 @@ final class CrossSell
             throw new InvalidArgumentException(__('crm::crosssell.not_an_idea'));
         }
         $subject = __('crm::crosssell.task_subject', ['category' => $map['categories'][$categoryId]['name']]);
+        /* ⓘ দুই ভাষার মানুষ একই প্রস্তাব দুবার না বসান — দুই ভাষার নামেই খোঁজা (Service Mgt-এর রিভিউ) */
+        $names = collect($this->sales->categoriesBought($today->subMonths(self::MONTHS)->toDateString(), $today->toDateString()) ?? [])
+            ->firstWhere('category_id', $categoryId);
+        $subjects = collect([$names['name_en'] ?? null, $names['name_bn'] ?? null, $map['categories'][$categoryId]['name']])->filter()->unique()
+            ->flatMap(fn (string $n) => [__('crm::crosssell.task_subject', ['category' => $n], 'en'), __('crm::crosssell.task_subject', ['category' => $n], 'bn')])
+            ->unique()->values()->all();
 
-        return DB::transaction(function () use ($customerId, $userId, $subject, $idea, $map, $today): Activity {
+        return DB::transaction(function () use ($customerId, $userId, $subject, $subjects, $idea, $map, $today): Activity {
             Customer::query()->inViewedBranch()->whereKey($customerId)->lockForUpdate()->firstOrFail();
-            if (Activity::query()->where('customer_id', $customerId)->where('status', 'open')->where('subject', $subject)->exists()) {
+            if (Activity::query()->where('customer_id', $customerId)->where('status', 'open')->whereIn('subject', $subjects)->exists()) {
                 throw new InvalidArgumentException(__('crm::crosssell.already'));
             }
 

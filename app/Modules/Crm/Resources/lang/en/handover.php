@@ -13,7 +13,7 @@ return [
     'sales_off' => 'Sales is switched off — there is nothing to hand over.',
     'open_leads' => 'Open leads',
     'open_deals' => 'Open opportunities',
-    'open_activities' => 'Open activities',
+    'open_activities' => 'Their open activities (only those on moved records move)',
     'move_leads' => 'Leads',
     'move_deals' => 'Opportunities',
     'hand_over' => 'Hand over',
@@ -21,4 +21,5 @@ return [
     'pick_one' => 'Choose leads, opportunities or both.',
     'done' => 'Handed over: :leads leads, :deals opportunities, :activities activities.',
     'notice_title' => ':name\'s work is now yours',
+    'skipped' => ':n stayed, because the new person cannot see their branch.',
 ];

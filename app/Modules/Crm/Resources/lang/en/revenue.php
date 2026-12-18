@@ -35,4 +35,6 @@ return [
     'lost' => 'A lost opportunity has no schedule.',
     'months_range' => 'Between 1 and :most months.',
     'not_a_line' => 'That line is not on this opportunity.',
+    'changed' => 'The line\'s value has changed since this schedule — make it again.',
+    'not_positive' => 'Only a line above zero takes a schedule.',
 ];

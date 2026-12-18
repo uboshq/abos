@@ -42,16 +42,29 @@ final class SalesHandoverService implements SalesHandover
             throw new InvalidArgumentException(__('sales::handover.cannot_take_deals'));
         }
 
-        return DB::transaction(function () use ($actor, $fromUserId, $toUserId, $leads, $deals): array {
-            $moved = ['leads' => [], 'deals' => []];
+        $to = User::query()->whereKey($toUserId)->firstOrFail();
+
+        return DB::transaction(function () use ($actor, $fromUserId, $toUserId, $to, $leads, $deals): array {
+            $moved = ['leads' => [], 'deals' => [], 'skipped' => 0];
             if ($leads) {
                 foreach ($this->openLeads($actor, $fromUserId)->lockForUpdate()->get() as $lead) {
+                    /* ⛔ নতুন মালিক নিজে দেখতে না পেলে সরে না (Service Mgt-এর রিভিউ) */
+                    if (! $this->leads->visibleTo($to)->whereKey($lead->id)->exists()) {
+                        $moved['skipped']++;
+
+                        continue;
+                    }
                     $lead->forceFill(['owner_user_id' => $toUserId])->save();
                     $moved['leads'][] = (int) $lead->id;
                 }
             }
             if ($deals) {
                 foreach ($this->openDeals($actor, $fromUserId)->lockForUpdate()->get() as $deal) {
+                    if (! $this->deals->visibleTo($to)->whereKey($deal->id)->exists()) {
+                        $moved['skipped']++;
+
+                        continue;
+                    }
                     $deal->forceFill(['salesperson_user_id' => $toUserId])->save();
                     $moved['deals'][] = (int) $deal->id;
                 }

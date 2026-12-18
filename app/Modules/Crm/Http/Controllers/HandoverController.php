@@ -74,7 +74,8 @@ class HandoverController extends Controller implements HasMiddleware
                 $moved = $this->handover->handOver($request->user(), (int) $data['from_user_id'], (int) $data['to_user_id'],
                     $request->boolean('leads'), $request->boolean('deals'));
                 /* ⓘ সরানো লিড-সুযোগের খোলা কাজ — আগের মানুষের হাতে যা ছিল কেবল সেগুলো */
-                $moved['activities'] = Activity::query()->where('owner_user_id', (int) $data['from_user_id'])->where('status', 'open')
+                /* ⓘ লিড-সুযোগ আগেই দেখা-যাচাই — কাজ খোঁজা শাখার দেয়াল ছাড়া, কোম্পানি ধরে (Service Mgt-এর রিভিউ) */
+                $moved['activities'] = Activity::query()->withoutGlobalScope('user-branch')->where('company_id', CompanyContext::id())->where('owner_user_id', (int) $data['from_user_id'])->where('status', 'open')
                     ->where(fn ($q) => $q->whereIn('lead_id', $moved['leads'] ?: [0])->orWhereIn('opportunity_id', $moved['deals'] ?: [0]))
                     ->lockForUpdate()->get()
                     ->each(fn (Activity $a) => $a->forceFill(['owner_user_id' => (int) $data['to_user_id']])->save())
@@ -86,14 +87,15 @@ class HandoverController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['to_user_id' => $e->getMessage()]);
         }
 
-        $counts = ['leads' => count($moved['leads']), 'deals' => count($moved['deals']), 'activities' => $moved['activities']];
+        $counts = ['leads' => count($moved['leads']), 'deals' => count($moved['deals']), 'activities' => $moved['activities'], 'skipped' => $moved['skipped'] ?? 0];
         $to = User::query()->whereKey((int) $data['to_user_id'])->first();
         if ($to !== null && ($counts['leads'] > 0 || $counts['deals'] > 0)) {
             $this->notifications->send($to, 'crm.handover', __('crm::handover.notice_title', ['name' => $people[(int) $data['from_user_id']]]),
                 __('crm::handover.done', $counts), route('crm.activity.index'));
         }
 
-        return redirect()->route('crm.handover.index')->with('saved', __('crm::handover.done', $counts));
+        return redirect()->route('crm.handover.index')->with('saved', __('crm::handover.done', $counts)
+            .($counts['skipped'] > 0 ? ' '.__('crm::handover.skipped', ['n' => $counts['skipped']]) : ''));
     }
 
     /** @return array<int, string> এই কোম্পানির সবাই, নিষ্ক্রিয়রাও */

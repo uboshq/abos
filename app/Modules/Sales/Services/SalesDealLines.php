@@ -43,9 +43,10 @@ final class SalesDealLines implements DealLines
             return [];
         }
 
-        return $this->deals->visibleTo($user)->with('stage')->whereIn('sal_opportunities.id', $ids)->get()
+        return $this->deals->visibleTo($user)->with(['stage', 'lines'])->whereIn('sal_opportunities.id', $ids)->get()
             ->mapWithKeys(fn (Opportunity $d): array => [(int) $d->id => [
                 'document_no' => (string) $d->document_no, 'title' => (string) $d->title, 'state' => self::state($d),
+                'lines' => $d->lines->mapWithKeys(fn (OpportunityLine $l): array => [(int) $l->id => bcadd((string) $l->value, '0', 4)])->all(),
             ]])->all();
     }
 

@@ -52,6 +52,8 @@ final class RevenueSchedules
         $this->mustBe($months >= 1 && $months <= self::MOST_MONTHS, __('crm::revenue.months_range', ['most' => self::MOST_MONTHS]));
         $line = collect($deal['lines'])->firstWhere('id', $lineId);
         $this->mustBe($line !== null, __('crm::revenue.not_a_line'));
+        /* ⓘ শূন্য বা ঋণাত্মক সারির কিস্তি হয় না — ভাগের যোগ মিলত না (Service Mgt-এর রিভিউ) */
+        $this->mustBe(bccomp($line['value'], '0', 4) > 0, __('crm::revenue.not_positive'));
 
         $paisa = PaisaSplit::paisa($line['value']);
         $parts = array_fill(0, $months, intdiv($paisa, $months));
@@ -60,11 +62,17 @@ final class RevenueSchedules
         }
 
         return DB::transaction(function () use ($user, $deal, $lineId, $start, $parts): int {
+            /*
+             * ⛔ প্রথমবার আগের কিস্তি নেই, তাই কেবল তাদের তালা কিছুই আটকাত না — একসাথে দুজন আলাদা শুরু-মাসে বসালে সারির টাকা
+             *   দুবার গোনা হত (Service Mgt-এর রিভিউ)। ⇒ কোম্পানির সারিতে তালা: কিস্তি বসানো এক কোম্পানিতে এক এক করে।
+             */
+            \App\Models\Company::query()->withoutGlobalScopes()->whereKey(CompanyContext::id())->lockForUpdate()->first();
             RevenueSchedule::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('line_id', $lineId)->lockForUpdate()->get();
             RevenueSchedule::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('line_id', $lineId)->get()->each->delete();
             foreach ($parts as $i => $p) {
                 RevenueSchedule::query()->create([
-                    'company_id' => CompanyContext::id(), 'branch_id' => $deal['branch_id'], 'opportunity_id' => $deal['id'], 'line_id' => $lineId,
+                    /* ⓘ গ্রাহক বা লিডের শাখা নেই — যিনি বসালেন তাঁর হেডারের শাখা, নইলে এক-শাখা দেখায় কিস্তি লুকাত */
+                    'company_id' => CompanyContext::id(), 'branch_id' => $deal['branch_id'] ?? CompanyContext::branchId(), 'opportunity_id' => $deal['id'], 'line_id' => $lineId,
                     'month' => $start->startOfMonth()->addMonths($i)->toDateString(), 'amount' => bcdiv((string) $p, '100', 2), 'created_by' => $user->id,
                 ]);
             }
@@ -93,7 +101,7 @@ final class RevenueSchedules
         $first = $from->startOfMonth();
         $last = $first->addMonths($months - 1);
         $rows = RevenueSchedule::query()->where('company_id', CompanyContext::id())
-            ->whereBetween('month', [$first->toDateString(), $last->toDateString()])->get(['opportunity_id', 'month', 'amount']);
+            ->whereBetween('month', [$first->toDateString(), $last->toDateString()])->get(['opportunity_id', 'line_id', 'month', 'amount']);
         $seen = $this->deals->deals($user, $rows->pluck('opportunity_id')->map(fn ($v) => (int) $v)->unique()->values()->all());
 
         $grid = [];
@@ -104,7 +112,8 @@ final class RevenueSchedules
         $total = '0.00';
         foreach ($rows as $r) {
             $info = $seen[(int) $r->opportunity_id] ?? null;
-            if ($info === null || $info['state'] === 'lost') {
+            /* ⓘ সারি মুছে গেলে তার পুরনো কিস্তি গোনা হয় না (Service Mgt-এর রিভিউ) */
+            if ($info === null || $info['state'] === 'lost' || ! isset($info['lines'][(int) $r->line_id])) {
                 continue;
             }
             $key = $r->month->format('Y-m');
@@ -116,7 +125,8 @@ final class RevenueSchedules
 
         return [
             'months' => $grid,
-            'deals' => collect($perDeal)->map(fn (string $sum, int $id) => ['id' => $id, ...$seen[$id], 'total' => $sum])->values()->all(),
+            'deals' => collect($perDeal)->map(fn (string $sum, int $id) => ['id' => $id, 'document_no' => $seen[$id]['document_no'],
+                'title' => $seen[$id]['title'], 'state' => $seen[$id]['state'], 'total' => $sum])->values()->all(),
             'total' => $total,
         ];
     }

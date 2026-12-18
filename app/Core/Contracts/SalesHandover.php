@@ -23,9 +23,10 @@ interface SalesHandover
     public function openOf(User $actor, int $userId): ?array;
 
     /**
-     * হাতবদল — যা সরল তার id; নতুন মালিক লিড বা সুযোগ নিতে পারেন না হলে InvalidArgumentException
+     * হাতবদল — যা সরল তার id; নতুন মালিক লিড বা সুযোগ নিতে পারেন না হলে InvalidArgumentException।
+     * ⓘ নতুন মালিক যে সারি নিজে দেখতে পান না (শাখার দেয়াল), সেটা সরে না — `skipped`-এ গোনা (অনাথ লিড নয়)।
      *
-     * @return array{leads: list<int>, deals: list<int>}
+     * @return array{leads: list<int>, deals: list<int>, skipped: int}
      */
     public function handOver(User $actor, int $fromUserId, int $toUserId, bool $leads, bool $deals): array;
 

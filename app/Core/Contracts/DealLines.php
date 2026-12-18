@@ -26,7 +26,7 @@ interface DealLines
      * অনেক সুযোগের নাম আর অবস্থা (open, won, lost) — কেবল যেগুলো দেখেন
      *
      * @param  list<int>  $ids
-     * @return array<int, array{document_no: string, title: string, state: string}>
+     * @return array<int, array{document_no: string, title: string, state: string, lines: array<int, string>}> lines = সারি => টাকা
      */
     public function deals(User $user, array $ids): array;
 
