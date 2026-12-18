@@ -1318,4 +1318,11 @@ return [
     'travel_minutes' => 'পথে মিনিট',
     'travel_km' => 'দূরত্ব (কিমি)',
     'travel_save' => 'যাওয়া-আসা রাখুন',
+    // ⭐ ফাঁক ২৩২
+    'revisit_of' => 'আগের ভিজিটের পরে',
+    'revisit_booked_for' => 'আবার যাওয়া ঠিক',
+    'revisit_when' => 'আবার কবে',
+    'revisit_reason' => 'কেন আবার',
+    'revisit_book' => 'আবার যাওয়া ঠিক করুন',
+    'revisit_purpose' => 'আবার যাওয়া: :reason',
 ];

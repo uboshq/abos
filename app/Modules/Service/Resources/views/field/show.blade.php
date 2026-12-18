@@ -139,6 +139,24 @@
             </form>
         @endif
 
+        {{-- ⭐ ফাঁক ২৩২ — আগের ভিজিট / পরের ভিজিট আর আবার যাওয়ার ফর্ম --}}
+        @if ($visit->revisitOf)
+            <p class="text-sm" data-revisit-of>{{ __('service::field.revisit_of') }}: <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $visit->revisit_of_id]) }}">{{ $visit->revisitOf->scheduled_at?->format('d/m/Y H:i') }}</a></p>
+        @endif
+        @foreach ($visit->revisits as $rv)
+            <p class="text-sm" data-revisit>{{ __('service::field.revisit_booked_for') }}: <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $rv->id]) }}">{{ $rv->scheduled_at?->format('d/m/Y H:i') }}</a></p>
+        @endforeach
+        @if (in_array($visit->state, [FieldVisit::DONE, FieldVisit::FAILED], true) && $visit->job?->isOpen())
+            @can('create', FieldVisit::class)
+                <form method="POST" action="{{ route('service.field.revisit', ['visit' => $visit->id]) }}" data-revisit-form class="{{ $box }} flex flex-wrap items-end gap-2 text-sm">
+                    @csrf
+                    <x-ui.field name="scheduled_at" type="datetime-local" :label="__('service::field.revisit_when')" required />
+                    <x-ui.field name="reason" :label="__('service::field.revisit_reason')" required />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.revisit_book') }}</x-ui.button>
+                </form>
+            @endcan
+        @endif
+
         @if ($visit->state === FieldVisit::DONE)
             <section data-boxed class="{{ $box }} text-sm">
                 <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>

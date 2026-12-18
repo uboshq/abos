@@ -31,7 +31,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         return [
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
             new Middleware('can:view,visit', only: ['show']),
-            new Middleware('can:create,'.FieldVisit::class, only: ['schedule']),
+            new Middleware('can:create,'.FieldVisit::class, only: ['schedule', 'revisit']),
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
             new Middleware('can:collect,visit', only: ['collect', 'travel']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
             new Middleware('can:cancel,visit', only: ['cancel']),
@@ -188,6 +188,30 @@ class FieldVisitController extends Controller implements HasMiddleware
         $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []), $data['checklist_hash'] ?? null);
 
         return $this->back($visit, 'visit_done');
+    }
+
+    /**
+     * ⭐ ফাঁক ২৩২ — শেষ বা ব্যর্থ ভিজিট থেকে আবার যাওয়া: আগের ভিজিটের টেকনিশিয়ান, ঠিকানা, ফোন, সময়ের দৈর্ঘ্য নিয়ে নতুন ভিজিট
+     *   ([[FieldService::schedule()]] — কাজ খোলা থাকতে হবে, টেকনিশিয়ানের সময়ের নিয়ম সেখানেই); কারণটা উদ্দেশ্যে লেখা থাকে।
+     */
+    public function revisit(Request $request, FieldVisit $visit): RedirectResponse
+    {
+        abort_unless(in_array($visit->state, [FieldVisit::DONE, FieldVisit::FAILED], true) && $visit->job !== null, 422);
+        $data = $request->validate([
+            'scheduled_at' => ['required', 'date', 'after_or_equal:today'],
+            'reason' => ['required', 'string', 'min:3', 'max:250'],
+        ]);
+        $new = $this->field->schedule($visit->job, [
+            'technician_id' => $visit->technician_id,
+            'address' => $visit->address,
+            'contact_phone' => $visit->contact_phone,
+            'scheduled_at' => $data['scheduled_at'],
+            'duration_minutes' => $visit->duration_minutes,
+            'purpose' => __('service::field.revisit_purpose', ['reason' => $data['reason']]),
+        ]);
+        $new->forceFill(['revisit_of_id' => $visit->id])->save();
+
+        return redirect()->route('service.field.show', ['visit' => $new->id])->with('saved', __('service::message.revisit_booked'));
     }
 
     /** ⭐ ফাঁক ২৩১ — শেষ হওয়া ভিজিটের যাওয়া-আসা: মিনিট আর কিলোমিটার (দশমিকে এক ঘর, লেখা হিসেবে রাখা) */

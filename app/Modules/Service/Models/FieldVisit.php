@@ -63,6 +63,18 @@ class FieldVisit extends Model
         return $this->belongsTo(Technician::class);
     }
 
+    /** ⭐ ফাঁক ২৩২ — কোন ভিজিটের পরে আবার যাওয়া */
+    public function revisitOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'revisit_of_id');
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\HasMany<self, $this> */
+    public function revisits(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(self::class, 'revisit_of_id');
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->state, self::OPEN, true);

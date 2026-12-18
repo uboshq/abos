@@ -1300,4 +1300,11 @@ return [
     'travel_minutes' => 'Travel minutes',
     'travel_km' => 'Distance (km)',
     'travel_save' => 'Save travel',
+    // gap 232
+    'revisit_of' => 'Revisit of',
+    'revisit_booked_for' => 'Revisit booked',
+    'revisit_when' => 'Revisit on',
+    'revisit_reason' => 'Why again',
+    'revisit_book' => 'Book revisit',
+    'revisit_purpose' => 'Revisit: :reason',
 ];

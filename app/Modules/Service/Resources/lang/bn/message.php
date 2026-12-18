@@ -188,4 +188,5 @@ return [
     'payout_book_narration' => 'টেকনিশিয়ানের কমিশন — :name (:from – :to)',
     'stuck_released' => ':no-এর ধরা মাল ছাড়া হলো।', // ⭐ ফাঁক ২১৩
     'travel_saved' => 'যাওয়া-আসা রাখা হলো।', // ⭐ ফাঁক ২৩১
+    'revisit_booked' => 'আবার যাওয়ার ভিজিট ঠিক হলো।', // ⭐ ফাঁক ২৩২
 ];
