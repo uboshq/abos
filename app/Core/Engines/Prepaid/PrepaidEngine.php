@@ -8,6 +8,8 @@ use App\Core\Contracts\CustomerGiftCards;
 use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Prepaid\Contracts\PrepaidBooks;
 use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
+use App\Core\Events\PrepaidUseReversed;
+use App\Core\Support\CompanyContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -98,12 +100,19 @@ final class PrepaidEngine
             $holding = $this->store->lockHolding($use['kind'], $use['holding_id']);
             $voucher = $this->books->unrelease($holding, $use['revenue_branch_id'], $use['value'], $reason);
 
-            return $this->store->insertUse(new UseLine(
+            $reversal = $this->store->insertUse(new UseLine(
                 kind: $use['kind'], holdingId: $use['holding_id'], reason: UseLine::REVERSAL, customerId: $use['customer_id'],
                 branchId: $use['branch_id'], revenueBranchId: $use['revenue_branch_id'], units: -$use['units'],
                 value: bcmul($use['value'], '-1', 4), idempotencyKey: 'reverse:'.$useId, serviceId: $use['service_id'],
                 reversalOf: $useId, voucherId: $voucher, by: $by, note: $reason,
             ));
+
+            // ⓘ পাকা হলে তবেই ঘোষণা — কমিশনের মতো শ্রোতারা নিজের দিক ফেরায় ([[PrepaidUseReversed]])
+            $companyId = (int) CompanyContext::id();
+            DB::afterCommit(fn () => event(PrepaidUseReversed::of($useId, $reversal, $use['source_type'] ?? null,
+                isset($use['source_id']) ? (int) $use['source_id'] : null, $use['value'], $companyId, $by)));
+
+            return $reversal;
         });
     }
 

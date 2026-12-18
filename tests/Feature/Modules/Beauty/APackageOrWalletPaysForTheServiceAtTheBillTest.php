@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Beauty;
 
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Prepaid\PrepaidEngine;
+use App\Core\Events\PrepaidUseReversed;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
@@ -25,6 +27,7 @@ use App\Modules\Sales\Models\SalesInvoice;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
@@ -114,6 +117,28 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertSame(2, (int) $package->fresh()->units_left);
         $this->assertSame(1, PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->count());
         $this->assertSame(bcadd($before, '1000', 2), $this->moved(StandardChart::SERVICE_PACKAGES, 'debit'), 'one session = 3000 / 3 out of the liability');
+    }
+
+    public function test_a_reversed_session_tells_its_listeners_where_it_was_used(): void
+    {
+        [$booking, $line] = $this->bookingInTheChair();
+        $package = $this->package([(string) $this->service->id => 3]);
+        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
+            ->assertSessionHasNoErrors();
+        $use = PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->firstOrFail();
+
+        $heard = [];
+        Event::listen(PrepaidUseReversed::class, function (PrepaidUseReversed $e) use (&$heard): void {
+            $heard[] = $e->payload;
+        });
+        app(PrepaidEngine::class)->reverse((int) $use->id, 'wrong guest');
+
+        $this->assertCount(1, $heard, 'one event, after the commit');
+        $this->assertSame((int) $use->id, $heard[0]['use_id']);
+        $this->assertSame('beauty_appointment_line', $heard[0]['source_type']);
+        $this->assertSame((int) $line->id, $heard[0]['source_id']);
+        $this->assertSame('1000.0000', $heard[0]['value']);
+        $this->assertSame(3, (int) $package->fresh()->units_left, 'the session came back');
     }
 
     public function test_a_wallet_pays_the_line_price(): void
