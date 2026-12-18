@@ -212,8 +212,13 @@ class FieldVisitController extends Controller implements HasMiddleware
             'checks' => ['nullable', 'array', 'max:20'], // ⭐ ফাঁক ৬৮
             'checks.*' => ['nullable', 'string', 'in:'.implode(',', JobCard::CHECK_RESULTS)],
             'checklist_hash' => ['nullable', 'string', 'max:64'],
+            'visit_rating' => ['nullable', 'integer', 'between:1,5'], // ⭐ ফাঁক ৩৪৪
+            'visit_comment' => ['nullable', 'string', 'max:300'],
         ]);
         $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []), $data['checklist_hash'] ?? null);
+        if (isset($data['visit_rating'])) {
+            $visit->refresh()->forceFill(['visit_rating' => (int) $data['visit_rating'], 'visit_comment' => $data['visit_comment'] ?? null])->save();
+        }
 
         return $this->back($visit, 'visit_done');
     }

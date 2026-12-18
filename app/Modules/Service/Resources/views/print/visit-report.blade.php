@@ -46,7 +46,7 @@
     </table>
 @endif
 
-<p>{{ __('service::field.signer_name') }}: {{ $visit->signer_name }}</p>
+<p>{{ __('service::field.signer_name') }}: {{ $visit->signer_name }} @if ($visit->visit_rating)· {{ __('service::field.visit_rating') }}: {{ $visit->visit_rating }}/5 {{ $visit->visit_comment }}@endif</p>
 @if ($signature)
     <img src="{{ $signature }}" alt="" class="sign">
 @endif

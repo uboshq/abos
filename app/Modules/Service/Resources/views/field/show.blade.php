@@ -122,6 +122,16 @@
                         <textarea id="work_done" name="work_done" rows="3" required class="{{ $area }}">{{ old('work_done') }}</textarea>
                     </div>
                     <x-ui.field name="signer_name" :label="__('service::field.signer_name')" :value="old('signer_name', $job?->customer_name)" required />
+                    {{-- ⭐ ফাঁক ৩৪৪ — গ্রাহকের রেটিং (ঐচ্ছিক) --}}
+                    <fieldset data-visit-rating-form>
+                        <legend class="text-sm font-medium">{{ __('service::field.visit_rating') }}</legend>
+                        <div class="flex flex-wrap gap-3">
+                            @foreach (range(1, 5) as $r)
+                                <label class="flex min-h-(--spacing-touch) items-center gap-1 text-sm"><input type="radio" name="visit_rating" value="{{ $r }}" class="size-4" @checked((string) old('visit_rating') === (string) $r)> {{ $r }}</label>
+                            @endforeach
+                        </div>
+                        <x-ui.field name="visit_comment" :label="__('service::field.visit_comment')" :value="old('visit_comment')" />
+                    </fieldset>
                     <div>
                         <p class="text-sm font-medium">{{ __('service::field.signature') }}</p>
                         <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.signature_hint') }}</p>
@@ -210,6 +220,10 @@
                 <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.finished_at') }}:</span> {{ $visit->finished_at?->format('d/m/Y H:i') }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.signer_name') }}:</span> {{ $visit->signer_name }}</p>
+                @if ($visit->visit_rating)
+                    <p class="mt-1" data-visit-rating><span class="text-(--color-ink-muted)">{{ __('service::field.visit_rating') }}:</span>
+                        <x-ui.badge :tone="$visit->visit_rating >= 4 ? 'success' : ($visit->visit_rating <= 2 ? 'danger' : 'pending')">{{ $visit->visit_rating }}/5</x-ui.badge> {{ $visit->visit_comment }}</p>
+                @endif
                 @if (! empty($visit->checks))
                     <ul class="mt-2" data-visit-checks>
                         @foreach ($visit->checks as $c)

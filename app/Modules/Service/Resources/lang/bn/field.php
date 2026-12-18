@@ -1575,4 +1575,6 @@ return [
     'kpi_downtime' => 'চালু ছিল :uptime% — :machinesটা যন্ত্র মিলে :hours ঘণ্টা বন্ধ', // ⭐ ফাঁক ৩৪১
     'kpi_down_now' => 'এখন :nটা বন্ধ',
     'contract_uptime' => 'চালু :pct% (:hours ঘণ্টা বন্ধ)', // ⭐ ফাঁক ৩৪৩
+    'visit_rating' => 'গ্রাহকের রেটিং (১–৫, ঐচ্ছিক)', // ⭐ ফাঁক ৩৪৪
+    'visit_comment' => 'গ্রাহকের মন্তব্য',
 ];
