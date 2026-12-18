@@ -135,7 +135,7 @@
             {{-- ⭐ রঙিন ⊞ রেলের কলামে, তারপর ABOS-এর লেখা আর ☰ (মালিক, ১ নভেম্বর ২০২৬: NEXUS-এর ছবি — "Top barta ei rokom desine koro") --}}
             <x-shell.launcher :menu="$menu ?? []" />
             @if ($ubosLook)
-                @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false])
+                @include('components.shell.partials.company-mark', ['brandName' => $brandName, 'brandLogo' => $brandLogo, 'brandInitials' => $brandInitials, 'brandTone' => $brandTone, 'company' => $company, 'markHidden' => false, 'square' => true])
             @endif
         </div>
         {{-- ⓘ ১ নভেম্বরের নিয়ম (মেনু গুটালে লোগোও লুকায়) ১৬ ডিসেম্বর ২০২৬ মালিক বাতিল করেছেন — লোগো সবসময় থাকে --}}

@@ -5,14 +5,14 @@
    title="{{ $brandName }}"
    @unless ($brandLogo) aria-label="{{ $brandName }}" @endunless>
     @if ($brandLogo)
-        <span class="flex size-10 items-center justify-center overflow-hidden rounded-[10px]" style="background: var(--color-company-logo-plate)">
+        <span @class(["flex size-10 items-center justify-center overflow-hidden", "rounded-[10px]" => ! ($square ?? false)]) style="background: var(--color-company-logo-plate)">
             {{-- ⭐ লোগো পুরো বাক্স জুড়ে, ফাঁক ছাড়া (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফুল বক্সটার মধ্যে বসবে"); যেকোনো মাপের লোগো বাক্স ভরে (cover) — পাশে সাদা ফাঁক থাকে না --}}
             <img src="{{ $brandLogo }}" alt="{{ $brandName }}" data-company-logo
                  style="width: 100%; height: 100%; object-fit: cover;">
         </span>
     @else
         <span data-company-initials aria-hidden="true"
-              class="grid size-10 shrink-0 place-items-center rounded-[10px] text-[13px] font-bold leading-none"
+              @class(["grid size-10 shrink-0 place-items-center text-[13px] font-bold leading-none", "rounded-[10px]" => ! ($square ?? false)])
               style="background: var(--color-company-mark-{{ $brandTone }}); color: var(--color-company-mark-ink)">{{ $brandInitials }}</span>
     @endif
 </a>
