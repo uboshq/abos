@@ -14,6 +14,7 @@ use App\Modules\Beauty\Models\Shift;
  * ⭐ বিউটির টেবিলে সময়সূচি ইঞ্জিনের দরজা ([[WorkingTimeSource]])।
  *
  * ⓘ শাখার সময় `bw_branch_profiles.opens` = {"0":[["10:00","20:00"]], … "6":[…]} (০ = রবিবার), শাখার টাইমজোনে; ছুটির দিনে খালি।
+ * ⓘ "special" = [{label, from, to, slots}] — রমজান/ঈদ; পরিসরের ভেতরে সপ্তাহের সময়ের বদলে এটা।
  * ⓘ শিফটের বিরতি `breaks` = [["13:00","14:00"], …] — জুম্মার বিরতিও এখানে।
  * ⏳ HR-এর অনুমোদিত ছুটি বাদ দেওয়া — রোস্টারের ভাগে (Service Mgt) এই দরজাতেই যোগ হবে।
  */
@@ -35,6 +36,14 @@ final class BeautyWorkingTime implements WorkingTimeSource
         }
 
         $opens = json_decode((string) $profile->opens, true) ?: [];
+
+        // ⭐ রমজান/ঈদের আলাদা সময় (B1 শাখার প্রোফাইল, abos-64): তারিখের পরিসরে পড়লে সেটার সময়-খণ্ড, সপ্তাহের দিন নয়
+        $date = $local->toDateString();
+        foreach ((array) ($opens['special'] ?? []) as $special) {
+            if (is_array($special) && (string) ($special['from'] ?? '') <= $date && $date <= (string) ($special['to'] ?? '')) {
+                return self::windows((array) ($special['slots'] ?? []), $local);
+            }
+        }
 
         return self::windows($opens[(string) $local->dayOfWeek] ?? [], $local);
     }

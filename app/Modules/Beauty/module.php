@@ -22,9 +22,10 @@ $menu = [
         ['label' => 'beauty::menu.my_day', 'icon' => 'person', 'route' => 'beauty.my_day', 'permission' => 'beauty.commission.view_own'],
     ],
     'master' => [
-        ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
-        ['label' => 'beauty::menu.professionals', 'icon' => 'people', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view', 'planned' => true],
-        ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage', 'planned' => true],
+        ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view'],
+        ['label' => 'beauty::menu.professionals', 'icon' => 'people', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view'],
+        ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage'],
+        ['label' => 'beauty::menu.branches', 'icon' => 'home', 'route' => 'beauty.branch.index', 'permission' => 'beauty.settings'],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
         ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
     ],
@@ -170,5 +171,10 @@ return [
         ['model' => \App\Modules\Beauty\Models\Brand::class, 'name' => ['name_en', 'name_bn']],
         ['model' => \App\Modules\Beauty\Models\ServiceCategory::class, 'name' => ['name_en', 'name_bn']],
         ['model' => \App\Modules\Beauty\Models\Service::class, 'name' => ['name_en', 'name_bn']],
+        // ⓘ B1 মাস্টার (abos-64) — কর্মী, দক্ষতা, রিসোর্সের ধরন, রিসোর্স (রিসোর্স শাখার ভেতরে মেলে, [[ResourceController]])
+        ['model' => \App\Modules\Beauty\Models\Professional::class, 'name' => ['display_name']],
+        ['model' => \App\Modules\Beauty\Models\Skill::class, 'name' => ['name']],
+        ['model' => \App\Modules\Beauty\Models\ResourceType::class, 'name' => ['name']],
+        ['model' => \App\Modules\Beauty\Models\Resource::class, 'name' => ['name']],
     ],
 ];

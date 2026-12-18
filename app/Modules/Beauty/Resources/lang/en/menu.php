@@ -12,6 +12,7 @@ return [
     'services' => 'Services',
     'professionals' => 'Professionals',
     'resources' => 'Chairs, rooms and equipment',
+    'branches' => 'Branch hours and rules',
     'reports' => 'Reports',
     'franchise' => 'Franchise',
 ];
