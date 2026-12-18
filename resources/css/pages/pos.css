@@ -713,9 +713,11 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-in em { margin-inline-start: auto; font-style: normal; font-size: 12.5px; color: #166534; font-weight: 600; white-space: nowrap; }
 .pos-in.is-focus { border-color: #155e4b; box-shadow: 0 0 0 3px #e3f2ec; }
 .pos-in.is-ok { border-color: #86c99b; background: #f6fcf8; }
-.pos-seg3 { display: flex; gap: 6px; height: 46px; }
-.pos-seg3 button { flex: 1; border: 1.5px solid #c9d4e6; background: #fff; border-radius: 10px; font-weight: 600; color: #334155; cursor: pointer; font-size: 14px; }
-.pos-seg3 button[aria-pressed="true"] { border-color: #86c99b; background: #f6fcf8; color: #166534; }
+/* নমুনা-v2 s2/s2b: *#06# একটাই টিকের ঘর, ইনপুটের মতো; টিক দিলে সবুজ (`.in.ok`) */
+.pos-c06 { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border: 1.5px solid #c9d4e6; border-radius: 10px; background: #fff; color: #334155; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pos-c06 input { width: 18px; height: 18px; accent-color: #15803d; flex: none; }
+.pos-c06 em { margin-inline-start: auto; font-style: normal; font-weight: 500; font-size: 12.5px; color: #64748b; }
+.pos-c06.is-ok { border-color: #86c99b; background: #f6fcf8; color: #166534; }
 [data-pos-sale] .pos-sdlg .pos-note { margin: 0; display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
 [data-pos-sale] .pos-sdlg .pos-note svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 [data-pos-sale] .pos-note.is-g { background: #e7f6ec; color: #166534; }
