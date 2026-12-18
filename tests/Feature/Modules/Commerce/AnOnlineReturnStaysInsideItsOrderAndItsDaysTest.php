@@ -109,6 +109,26 @@ final class AnOnlineReturnStaysInsideItsOrderAndItsDaysTest extends TestCase
         $this->askAsBuyer($order, '1')->assertSessionHasNoErrors();
     }
 
+    /** Gap 81: the account list's batched check says the same as the one-order rule, in one go */
+    public function test_the_batched_returnable_check_matches_the_one_order_rule(): void
+    {
+        $fresh = $this->order();
+        $old = $this->order();
+        $old->forceFill(['handed_over_at' => now()->subDays(8)])->save();
+        $open = $this->order(handOver: false);
+
+        $returns = app(\App\Modules\Commerce\Services\OnlineReturns::class);
+        $orders = OnlineOrder::query()->whereKey([$fresh->id, $old->id, $open->id])->get();
+
+        $this->assertSame([(int) $fresh->id], $returns->returnableIds($orders));
+        foreach ($orders as $o) {
+            $this->assertSame($returns->returnable($o), in_array((int) $o->id, $returns->returnableIds($orders), true));
+        }
+
+        app(SettingsService::class)->set('commerce.return_days', 0);
+        $this->assertSame([], $returns->returnableIds($orders->fresh()));
+    }
+
     public function test_goods_cannot_be_received_against_a_bill_of_another_order(): void
     {
         $order = $this->order();

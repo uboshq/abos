@@ -59,6 +59,42 @@ final class OnlineReturns
     }
 
     /**
+     * Gap 81: which of these orders can still be returned — the same rule as [[returnable()]], one query for all
+     * (the buyer's account lists up to 50 orders).
+     *
+     * @param  iterable<OnlineOrder>  $orders
+     * @return list<int>
+     */
+    public function returnableIds(iterable $orders): array
+    {
+        $handed = collect($orders)->filter(fn (OnlineOrder $o) => $o->status === OnlineOrderStatus::HANDED_OVER)->keyBy('id');
+        $days = (int) $this->settings->get('commerce.return_days', 7);
+
+        if ($handed->isEmpty() || $days <= 0) {
+            return [];
+        }
+
+        $latest = Shipment::query()->whereIn('online_order_id', $handed->keys()->all())->orderBy('id')->get()->keyBy('online_order_id');
+        $out = [];
+
+        foreach ($handed as $id => $order) {
+            $shipment = $latest->get($id);
+
+            if ($shipment !== null && ! $shipment->status->reachedBuyer()) {
+                continue;
+            }
+
+            $from = $shipment?->delivered_at ?? $order->handed_over_at;
+
+            if ($from !== null && $from->copy()->addDays($days)->endOfDay()->isFuture()) {
+                $out[] = (int) $id;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * ⓘ প্রতিটা পণ্যে আর কত ফেরত চাওয়া যায় — অর্ডারের পরিমাণ − আগের অনুরোধ (ফেরানো বাদ)।
      *
      * @return array<int, string> product_id => qty

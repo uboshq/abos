@@ -167,6 +167,10 @@
                                         <a href="{{ route('commerce.account.bill', [$shop->public_id, $b->public_id]) }}" class="me-2 underline" target="_blank" rel="noopener">{{ __('commerce::account.bill_pdf', ['no' => $b->document_no]) }}</a>
                                     @endforeach
                                     <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'reorder' => $o->id]) }}" class="underline">{{ __('commerce::account.reorder') }}</a>
+                                    {{-- Gap 81: ask for a return on the order's own page --}}
+                                    @if ($o->pay_token && in_array($o->id, $returnable ?? [], true))
+                                        <a href="{{ route('commerce.pay.show', $o->pay_token) }}#return" class="ms-2 underline" data-return-link>{{ __('commerce::account.return') }}</a>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

@@ -120,6 +120,8 @@ final class BuyerAccountController extends Controller
             'cancellable' => app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowedIds($orders, $shop),
             // ⭐ গ্যাপ ৪৬ — কোন অর্ডারের ঠিকানা ক্রেতা নিজে ঠিক করতে পারেন
             'fixable' => app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->allowedIds($orders, $shop),
+            // Gap 81: which orders can still be returned (the request itself is on the order's own page)
+            'returnable' => app(\App\Modules\Commerce\Services\OnlineReturns::class)->returnableIds($orders),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
