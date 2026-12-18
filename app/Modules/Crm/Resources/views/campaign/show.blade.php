@@ -1,6 +1,6 @@
 {{--
-    প্রচারণার পাতা — জমা (সইয়ে), বাতিল, এখনই পাঠানো, ফল আর A/B-র জয়ী ([[CampaignController::show()]])।
-    ⛔ "অনুমোদন" বোতাম নেই — সই হয় Approval Centre-এ।
+    প্রচারণার পাতা — জমা (অনুমোদনে), বাতিল, এখনই পাঠানো, ফল আর A/B-র জয়ী ([[CampaignController::show()]])।
+    ⛔ "অনুমোদন" বোতাম নেই — অনুমোদন হয় Approval Centre-এ।
 --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $campaign->document_no }} · {{ $campaign->name }}</x-slot:title>

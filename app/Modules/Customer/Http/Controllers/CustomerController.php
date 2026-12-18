@@ -175,7 +175,7 @@ class CustomerController extends Controller implements HasMiddleware
 
     public function store(CustomerRequest $request): RedirectResponse
     {
-        $customer = $this->customers->create($request->validated());
+        $customer = $this->customers->create($request->validated(), companyRules: true);
 
         /*
          * নিজস্ব ঘরগুলো আলাদা করে — সেবার ভেতরে নয়।
@@ -345,7 +345,7 @@ class CustomerController extends Controller implements HasMiddleware
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse
     {
-        $this->customers->update($customer, $request->validated());
+        $this->customers->update($customer, $request->validated(), companyRules: true);
 
         app(CustomFieldService::class)->save($customer, $request->input('custom', []));
 
