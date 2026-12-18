@@ -57,6 +57,37 @@
             @endforeach
         </div>
 
+        {{-- Gap 80: a shop with its own merchant account at a courier; keys never shown back, blank = keep --}}
+        @php($outside = collect(\App\Modules\Commerce\Models\CourierAccount::OUTSIDE)->filter(fn ($c) => $couriers->has($c))->values())
+        @if ($shops->isNotEmpty() && $outside->isNotEmpty())
+            <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-shop-keys>
+                <h2 class="text-sm font-semibold">{{ __('commerce::shipment.shop_keys.title') }}</h2>
+                <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::shipment.shop_keys.note') }}</p>
+                @foreach ($shops as $shopRow)
+                    @foreach ($outside as $courier)
+                        @php($own = isset($shopKeys[$shopRow->id.'-'.$couriers->get($courier)->id]))
+                        <details class="border-t border-(--color-border) pt-2">
+                            <summary class="cursor-pointer text-sm">{{ $shopRow->name() }} · {{ __('commerce::shipment.courier.'.$courier) }} · {{ $own ? __('commerce::shipment.shop_keys.own') : __('commerce::shipment.shop_keys.company') }}</summary>
+                            <form method="POST" action="{{ route('commerce.courier.shop_keys', [$courier, $shopRow->id]) }}" class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                @csrf
+                                @method('PUT')
+                                @foreach ($fields[$courier] as $field)
+                                    <x-ui.field name="credentials[{{ $field }}]" error-key="credentials.{{ $field }}" type="password" autocomplete="off"
+                                                :label="__('commerce::shipment.field.'.$field)" :hint="$own ? __('commerce::payment.keep_hint') : null" />
+                                @endforeach
+                                <div class="flex flex-wrap items-end gap-3 text-sm">
+                                    @if ($own)
+                                        <label class="flex items-center gap-2"><input type="checkbox" name="remove" value="1" class="size-4"> {{ __('commerce::shipment.shop_keys.remove') }}</label>
+                                    @endif
+                                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.save') }}</x-ui.button>
+                                </div>
+                            </form>
+                        </details>
+                    @endforeach
+                @endforeach
+            </section>
+        @endif
+
         <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="text-sm font-semibold">{{ __('commerce::shipment.zones') }}</h2>
             <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::shipment.zones_note') }}</p>

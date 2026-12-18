@@ -9,6 +9,8 @@ use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
+use App\Modules\Commerce\Models\ShopCourierKey;
+use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\ZoneRate;
 use App\Modules\MasterData\Models\PaymentMethod;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +46,9 @@ final class CourierController extends Controller implements HasMiddleware
             'couriers' => CourierAccount::query()->orderBy('courier')->get()->keyBy('courier'),
             'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
             'fields' => CourierAccount::FIELDS,
+            // Gap 80: shops that may carry their own keys, and which already do
+            'shops' => Storefront::query()->orderBy('code')->get(),
+            'shopKeys' => ShopCourierKey::query()->get(['storefront_id', 'courier_id'])->mapWithKeys(fn (ShopCourierKey $k) => [$k->storefront_id.'-'.$k->courier_id => true])->all(),
             'zones' => DeliveryZone::query()->with('rates')->orderBy('name')->get(),
         ]);
     }
@@ -85,6 +90,54 @@ final class CourierController extends Controller implements HasMiddleware
         ]);
 
         return back()->with('saved', __('commerce::shipment.courier_saved'));
+    }
+
+    /**
+     * Gap 80: one shop's own keys at a courier the company has set up. Blank = keep; "remove" = back to the company's keys.
+     * ⛔ Keys only in the encrypted column; never shown back.
+     */
+    public function saveShopKeys(Request $request, string $courier, int $storefront): RedirectResponse
+    {
+        abort_unless(in_array($courier, CourierAccount::OUTSIDE, true), 404);
+        $shop = Storefront::query()->findOrFail($storefront);
+        $account = CourierAccount::query()->where('courier', $courier)->first();
+
+        if ($account === null) {
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.shop_keys.no_account')]);
+        }
+
+        $existing = ShopCourierKey::query()->where('storefront_id', $shop->id)->where('courier_id', $account->id)->first();
+
+        if ($request->boolean('remove')) {
+            $existing?->delete();
+
+            return back()->with('saved', __('commerce::shipment.shop_keys.removed', ['shop' => $shop->name()]));
+        }
+
+        $rules = [];
+
+        foreach (CourierAccount::FIELDS[$courier] as $field) {
+            $rules['credentials.'.$field] = [$existing === null ? 'required' : 'nullable', 'string', 'max:4000'];
+        }
+
+        $data = $request->validate($rules);
+        $credentials = $existing?->credentials ?? [];
+
+        foreach (CourierAccount::FIELDS[$courier] as $field) {
+            $value = trim((string) ($data['credentials'][$field] ?? ''));
+
+            if ($value !== '') {
+                $credentials[$field] = $value;
+            }
+        }
+
+        ShopCourierKey::query()->updateOrCreate(['storefront_id' => $shop->id, 'courier_id' => $account->id], [
+            'company_id' => CompanyContext::id(),
+            'credentials' => $credentials,
+            'created_by' => $existing?->created_by ?? $request->user()?->id,
+        ]);
+
+        return back()->with('saved', __('commerce::shipment.shop_keys.saved', ['shop' => $shop->name()]));
     }
 
     public function saveZone(Request $request, ?DeliveryZone $zone = null): RedirectResponse

@@ -155,6 +155,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D4 (20 Dec 2026) — কুরিয়ার আর জোন (চাবি `commerce.shop.manage`), পার্সেল (চাবি `commerce.shipment.manage`) কন্ট্রোলারে
     Route::get('/couriers', [CourierController::class, 'index'])->name('courier.index');
     Route::put('/couriers/{courier}', [CourierController::class, 'save'])->whereIn('courier', CourierAccount::COURIERS)->name('courier.save');
+    // Gap 80: a shop's own keys at a courier
+    Route::put('/couriers/{courier}/shops/{storefront}', [CourierController::class, 'saveShopKeys'])->whereIn('courier', CourierAccount::OUTSIDE)
+        ->whereNumber('storefront')->name('courier.shop_keys');
     Route::post('/zones', [CourierController::class, 'saveZone'])->name('zone.store');
     Route::put('/zones/{zone}', [CourierController::class, 'saveZone'])->name('zone.update');
     Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipment.index');

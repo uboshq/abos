@@ -10,6 +10,7 @@ use App\Core\Concerns\IsAudited;
 use App\Modules\MasterData\Models\PaymentMethod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * কোম্পানির একটা কুরিয়ারের হিসাব (D4, 20 Dec 2026)।
@@ -45,6 +46,9 @@ class CourierAccount extends Model
 
     protected $table = 'commerce_couriers';
 
+    /** Gap 80: a copy carrying one shop's own keys — only for talking to the courier, never saved */
+    private bool $borrowed = false;
+
     protected $fillable = ['company_id', 'courier', 'payment_method_id', 'credentials', 'hook_token', 'sandbox', 'is_active', 'created_by'];
 
     protected $hidden = ['credentials', 'hook_token'];
@@ -58,6 +62,54 @@ class CourierAccount extends Model
     protected function casts(): array
     {
         return ['credentials' => 'encrypted:array', 'sandbox' => 'boolean', 'is_active' => 'boolean'];
+    }
+
+    /**
+     * Gap 80: the account as one shop should use it — that shop's own keys if it has them, else the company's.
+     * The copy keeps the company account's id (the parcel stays on it) and refuses to be saved or deleted.
+     */
+    public function forShop(?int $storefrontId): self
+    {
+        if ($storefrontId === null || ! in_array($this->courier, self::OUTSIDE, true)) {
+            return $this;
+        }
+
+        $keys = ShopCourierKey::query()->where('courier_id', $this->id)->where('storefront_id', $storefrontId)->first();
+
+        return $keys === null ? $this : $this->withKeys($keys);
+    }
+
+    public function withKeys(ShopCourierKey $keys): self
+    {
+        $copy = clone $this;
+        $copy->borrowed = true;
+        $copy->credentials = $keys->credentials;
+        $copy->syncOriginalAttribute('credentials');
+
+        return $copy;
+    }
+
+    public function isBorrowed(): bool
+    {
+        return $this->borrowed;
+    }
+
+    public function save(array $options = []): bool
+    {
+        if ($this->borrowed) {
+            throw new LogicException('A courier account carrying a shop\'s keys is never saved.');
+        }
+
+        return parent::save($options);
+    }
+
+    public function delete(): ?bool
+    {
+        if ($this->borrowed) {
+            throw new LogicException('A courier account carrying a shop\'s keys is never deleted.');
+        }
+
+        return parent::delete();
     }
 
     public function secret(string $key): string

@@ -78,7 +78,8 @@ final class Shipments
             $invoice = (string) $order->salesOrder?->document_no.($tries > 0 ? '-'.($tries + 1) : '');
 
             // ⓘ কুরিয়ারের সাথে কথা লেনদেনের বাইরে — নেটওয়ার্কের দেরিতে সারি আটকে থাকে না
-            $booked = $this->driver($account->courier)->book($account, [
+            // Gap 80: the shop's own keys at this courier, if it has them
+            $booked = $this->driver($account->courier)->book($account->forShop((int) $order->storefront_id), [
                 'invoice' => $invoice,
                 'name' => (string) ($order->ship_name ?: ($order->customer?->name() ?? '-')),
                 'phone' => (string) $order->ship_phone,
@@ -166,7 +167,8 @@ final class Shipments
     /** ⓘ কুরিয়ারের সার্ভারে ধাপ জিজ্ঞেস — webhook আর কর্মীর "দেখো" দুটোই এখানে */
     public function refresh(Shipment $shipment, string $via = 'check'): Shipment
     {
-        $account = CourierAccount::query()->findOrFail($shipment->courier_id);
+        $account = CourierAccount::query()->findOrFail($shipment->courier_id)
+            ->forShop(($sid = $shipment->order()->value('storefront_id')) !== null ? (int) $sid : null);
 
         try {
             $tracked = $this->driver($shipment->courier)->track($account, $shipment);
