@@ -206,6 +206,12 @@ class CustomFieldService
      */
     private function entityOf(Model $record): string
     {
+        // ⭐ ১৯ ডিসেম্বর ২০২৬ (সার্ভিসের ফাঁক ৬৭) — একই ধরনের রেকর্ডে ভাগে ভাগে ঘর: রেকর্ড নিজেই বলে কোন ভাগ
+        //   (যেমন মেরামতের কাজ যন্ত্রের ধরন ধরে, 'svc_job:phone')। না বললে আগের মতো drillSourceType।
+        if (method_exists($record, 'customFieldEntity')) {
+            return (string) $record->customFieldEntity();
+        }
+
         if (! method_exists($record, 'drillSourceType')) {
             throw ValidationException::withMessages([
                 'custom' => __('core.custom_field.unknown_entity'),

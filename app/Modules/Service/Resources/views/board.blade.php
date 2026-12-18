@@ -49,4 +49,19 @@
             </section>
         @endforeach
     </div>
+
+    {{-- ⭐ ফাঁক ১৫২ — আজকের লক্ষ্য আর অর্জন, যাঁর পিছিয়ে তিনি আগে --}}
+    @if ($targets->isNotEmpty())
+        <section data-boxed data-tech-targets class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3">
+            <h2 class="mb-2 text-sm font-semibold">{{ __('service::field.tech_targets') }}</h2>
+            <ul class="grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($targets as $t)
+                    <li class="flex items-center justify-between gap-2" data-tech-target="{{ $t['done'] }}/{{ $t['target'] }}">
+                        <span>{{ $t['technician'] }}</span>
+                        <x-ui.badge :tone="$t['done'] >= $t['target'] ? 'success' : ($t['percent'] >= 50 ? 'pending' : 'danger')">{{ $t['done'] }} / {{ $t['target'] }}</x-ui.badge>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-layouts.app>

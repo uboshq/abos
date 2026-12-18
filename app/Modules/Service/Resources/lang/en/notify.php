@@ -8,4 +8,12 @@ return [
     'sla_breached' => ':no (:device) — the ":stage" stage is past its time (:due)',
     'sla_escalated' => 'Escalated: :no (:device) has been over time in ":stage" since :due',
     'csat_low' => 'Unhappy customer: :score stars on :no — :name, :phone. Please call them.',
+    'parts_short' => 'Short in stock: :list for :no — please arrange to buy',
+    'job_assigned' => 'New job for you: :no (:device)',
+    'job_go_ahead' => 'Customer said yes — start the repair: :no (:device)',
+    'booking_moved' => 'Customer moved their request: :name → :date :slot',
+    'booking_cancelled' => 'Customer cancelled their request: :name (:date :slot)',
+    'booking_walk_in' => 'Filled the drop-off form by the counter QR: :name',
+    'technician_leave' => ':name is on leave until :date but holds :jobs open jobs and :visits visits — please hand them on',
+    'job_note' => ':who mentioned you in a note on job :no',
 ];

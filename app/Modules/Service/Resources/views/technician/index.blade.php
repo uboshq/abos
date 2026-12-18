@@ -8,14 +8,22 @@
              ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.technician.edit', ['technician' => $t->id])).'">'.e($t->name()).'</a>')
              : $t->name()],
         ['key' => 'skills', 'label' => __('service::field.skills'), 'width' => '16rem',
-         'render' => fn ($t) => collect($t->skills ?? [])->map(fn ($s) => __('service::field.skill_is.'.$s))->implode(', ')],
+         'render' => fn ($t) => collect($t->skills ?? [])->map(fn ($s) => __('service::field.skill_is.'.$s)
+             .($t->skillExpired($s) ? ' ('.__('service::field.skill_expired').')' : ''))->implode(', ')],
         ['key' => 'bench', 'label' => __('service::field.bench'), 'width' => '7rem'],
+        // ⭐ ফাঁক ১২২
+        ['key' => 'grade', 'label' => __('service::field.grade'), 'width' => '9rem',
+         'render' => fn ($t) => __('service::field.grade_is.'.($t->grade ?? 'standard')).($t->ratePercent() > 100 ? ' · '.$t->ratePercent().'%' : '')],
         ['key' => 'branch_id', 'label' => __('service::field.branch'), 'width' => '9rem', 'render' => fn ($t) => $t->branch?->name() ?? '—'],
         ['key' => 'open_jobs', 'label' => __('service::field.open_jobs'), 'width' => '8rem', 'align' => 'end',
          'render' => fn ($t) => (string) $t->open_jobs],
         ['key' => 'minutes', 'label' => __('service::field.hours_30d'), 'width' => '9rem', 'align' => 'end',
          'render' => fn ($t) => number_format(((int) $t->minutes) / 60, 1)],
         ['key' => 'is_active', 'label' => __('service::field.active'), 'width' => '6rem', 'render' => fn ($t) => $t->is_active ? '✓' : '—'],
+        ['key' => 'off_until', 'label' => __('service::field.off_until'), 'width' => '8rem', 'render' => fn ($t) => $t->onLeave() ? $t->off_until->format('d/m/Y') : '—'],
+        // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+        ['key' => 'van_warehouse_id', 'label' => __('service::field.van_link'), 'width' => '6rem',
+         'render' => fn ($t) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.technician.van', ['technician' => $t->id])).'">'.e(__('service::field.van_link')).'</a>')],
     ];
 @endphp
 

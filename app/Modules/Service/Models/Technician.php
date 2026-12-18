@@ -32,11 +32,37 @@ class Technician extends Model
     /** ⓘ দক্ষতা — যন্ত্রের ধরন আর কাজের ধরন (RepairDesk-এর "skills" তালিকার মতো) */
     public const SKILLS = ['phone', 'tablet', 'laptop', 'watch', 'board_level', 'screen', 'battery', 'water_damage', 'software'];
 
-    protected $fillable = ['company_id', 'branch_id', 'user_id', 'skills', 'bench', 'is_active', 'created_by'];
+    /** ⭐ ফাঁক ১২২ — গ্রেড; সাধারণের হার সবসময় ১০০% */
+    public const GRADES = ['standard', 'senior', 'expert'];
+
+    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'skill_valid_until', 'bench', 'is_active', 'off_until', 'grade', 'daily_target', 'created_by'];
 
     protected function casts(): array
     {
-        return ['skills' => 'array', 'is_active' => 'boolean'];
+        return ['skill_valid_until' => 'array', 'skills' => 'array', 'is_active' => 'boolean', 'off_until' => 'date', 'daily_target' => 'integer'];
+    }
+
+    /**
+     * ⭐ ফাঁক ১২২ — এই গ্রেডের মজুরির হার, শতাংশে। ১০০-এর নিচে কখনো নয় (কম হার = ছাড় = মালিকের সই; এখানে তা হয় না),
+     *   ১০০০-এর ওপরেও নয় (টাইপের ভুল ধরা)।
+     */
+    public function ratePercent(): int
+    {
+        $grade = in_array($this->grade, self::GRADES, true) ? (string) $this->grade : 'standard';
+        if ($grade === 'standard') {
+            return 100;
+        }
+        $pct = (int) app(\App\Core\Services\SettingsService::class)->get('service.labour.rate.'.$grade, 100);
+
+        return max(100, min(1000, $pct));
+    }
+
+    /** ⭐ ফাঁক ১২২ — তালিকার মজুরি গ্রেডের হারে */
+    public function labourPrice(string $listPrice): string
+    {
+        $pct = $this->ratePercent();
+
+        return $pct === 100 ? $listPrice : \App\Core\Support\Money::round(bcdiv(bcmul($listPrice, (string) $pct, 4), '100', 4));
     }
 
     public function user(): BelongsTo
@@ -65,14 +91,81 @@ class Technician extends Model
     {
         $busy = array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY]));
 
+        // ⭐ ফাঁক ৬০ — ছুটির মানুষ তালিকায় নেই (এই কাজের এখনকার জন বাদে, যাতে বাছাইয়ে নাম থাকে)
         return self::query()->with('user')->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('off_until')->orWhereDate('off_until', '<', \Illuminate\Support\Carbon::today())->orWhere('id', (int) $job->technician_id))
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->whereIn('status', $busy)])
             ->get()
-            ->map(fn (self $t) => ['t' => $t, 'fits' => $job->device_type !== null && in_array($job->device_type, $t->skills ?? [], true)])
+            ->map(fn (self $t) => ['t' => $t, 'fits' => $job->device_type !== null && $t->skilledIn((string) $job->device_type)])
             ->sortBy([fn ($a, $b) => $b['fits'] <=> $a['fits'], fn ($a, $b) => $a['t']->open_jobs <=> $b['t']->open_jobs, fn ($a, $b) => $a['t']->name() <=> $b['t']->name()])
             ->mapWithKeys(fn ($r) => [$r['t']->id => $r['t']->name().' — '.__('service::field.in_hand', ['count' => $r['t']->open_jobs])
                 .($r['fits'] ? ' · ✓ '.__('service::field.skill_is.'.$job->device_type) : '')])
             ->all();
+    }
+
+    /**
+     * ⭐ ফাঁক ৬৪ — নিজে থেকে কাজ দেওয়ার জন্য সবচেয়ে উপযুক্তজন (Zoho FSM-এর auto-assign): কাজের শাখার (বা শাখাহীন), সক্রিয়, ছুটিতে নয়;
+     *   যন্ত্রের ধরনের দক্ষতা যাঁদের আছে তাঁদের মধ্যে (কেউ না থাকলে `$skilledOnly` হলে কেউ নয়, নইলে সবার মধ্যে) — যাঁর হাতে খোলা কাজ সবচেয়ে কম; সমান হলে আগে যোগ দেওয়া জন।
+     *   ⓘ `$max` > ০ হলে যাঁর হাতে এতগুলো বা বেশি, তিনি বাদ। কেউ না থাকলে null — ডেস্ক নিজে দেবে।
+     */
+    public static function best(JobCard $job, int $max = 0, bool $skilledOnly = true): ?self
+    {
+        $busy = array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY]));
+        $people = self::query()->where('is_active', true)
+            // ⓘ নিষ্ক্রিয় ব্যবহারকারী নয় (abos-64), আর এই কোম্পানি থেকে সরানো কর্মী নয় — companies() নিজেই pivot is_active দেখে (CRM)
+            ->whereHas('user', fn ($q) => $q->where('is_active', true)->whereHas('companies', fn ($c) => $c->whereKey((int) $job->company_id)))
+            ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', (int) $job->branch_id))
+            ->where(fn ($q) => $q->whereNull('off_until')->orWhereDate('off_until', '<', \Illuminate\Support\Carbon::today()))
+            ->withCount(['jobs as open_jobs' => fn ($q) => $q->withoutGlobalScopes()->whereIn('status', $busy)])
+            ->orderBy('id')->get()
+            ->filter(fn (self $t): bool => $max <= 0 || (int) $t->open_jobs < $max);
+        $fit = $people->filter(fn (self $t): bool => $job->device_type !== null && $t->skilledIn((string) $job->device_type));
+
+        // ⓘ দক্ষ কেউ না থাকলে: সেটিং `service.auto_assign_skilled_only` (ডিফল্ট হ্যাঁ) — ডেস্কের হাতে; বন্ধ হলে সবার মধ্যে কম হাতের জন
+        if ($fit->isEmpty() && $skilledOnly) {
+            return null;
+        }
+
+        return ($fit->isNotEmpty() ? $fit : $people)->sortBy([['open_jobs', 'asc'], ['id', 'asc']])->first();
+    }
+
+    /** ⭐ ফাঁক ৯৮ — দক্ষতা আছে আর সনদের মেয়াদ (থাকলে) আজও চলছে */
+    public function skilledIn(string $skill): bool
+    {
+        return in_array($skill, $this->skills ?? [], true) && ! $this->skillExpired($skill);
+    }
+
+    /** ⭐ ফাঁক ৯৮ — এই দক্ষতার সনদের শেষ দিন (না থাকলে null) */
+    public function skillUntil(string $skill): ?\Illuminate\Support\Carbon
+    {
+        $date = ($this->skill_valid_until ?? [])[$skill] ?? null;
+
+        return is_string($date) && $date !== '' ? \Illuminate\Support\Carbon::parse($date)->startOfDay() : null;
+    }
+
+    public function skillExpired(string $skill): bool
+    {
+        $until = $this->skillUntil($skill);
+
+        return $until !== null && $until->lt(\Illuminate\Support\Carbon::today());
+    }
+
+    /** @return list<string> আজ গোনা দক্ষতাগুলো */
+    public function liveSkills(): array
+    {
+        return array_values(array_filter((array) ($this->skills ?? []), fn ($s) => is_string($s) && ! $this->skillExpired($s)));
+    }
+
+    /** ⭐ ফাঁক ৭৯ — ভ্যানের গুদাম (চালু থাকলে) */
+    public function van(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Inventory\Models\Warehouse::class, 'van_warehouse_id');
+    }
+
+    /** ⭐ ফাঁক ৬০ — আজ ছুটিতে কি না (শেষ দিন পর্যন্ত ছুটি) */
+    public function onLeave(): bool
+    {
+        return $this->off_until !== null && $this->off_until->greaterThanOrEqualTo(\Illuminate\Support\Carbon::today());
     }
 
     public function name(): string
