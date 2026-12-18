@@ -83,6 +83,8 @@ final class TheHomeOpensOnItsChartsTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        // ⓘ লগইনের পপআপ এখন সুইচের পেছনে, ডিফল্ট বন্ধ (মালিক, ১৮ ডিসেম্বর ২০২৬) — এই দাবিগুলো পপআপেরই, তাই চালু
+        app(\App\Core\Services\SettingsService::class)->set('accounts.day_close.login_popup', true);
 
         return User::query()->where('email', 'owner@abos.test')->firstOrFail();
     }

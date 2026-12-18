@@ -34,7 +34,9 @@
     $hasNews = false;
     $copilot = null;
 
+    // ⭐ নিয়ন্ত্রণ প্যানেলের সুইচ, ডিফল্ট বন্ধ — কেবল Adi লাইভে চালু (মালিক, ১৮ ডিসেম্বর ২০২৬); বন্ধ থাকলে খবর নিচের নোটিশ বারে
     if ($user !== null
+        && (bool) app(\App\Core\Services\SettingsService::class)->get('accounts.day_close.login_popup', false)
         && \Illuminate\Support\Facades\Route::has('notifications.banner.close')
         && ! request()->routeIs('executive.dayclose', 'executive.dayclose.*', 'executive.month_close')
         && (int) session('daycheck.snooze_until', 0) <= now()->getTimestamp()) {

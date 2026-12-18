@@ -1205,6 +1205,11 @@ return [
          */
         ['key' => 'accounts.day_close.lock', 'label' => 'accounts::settings.day_close_lock', 'type' => 'boolean', 'default' => false, 'group' => 'day_close'],
         /*
+         * ⭐ লগইনের মাঝখানের পপআপ ("আজকের জরুরি খবর") — ডিফল্ট বন্ধ। মালিক, ১৮ ডিসেম্বর ২০২৬: কেবল Adi লাইভে চালু; Managio/ABOS/MRG-তে নয়।
+         *   বন্ধ থাকলে খবরগুলো নিচের নোটিশ বারে চলতেই থাকে ([[StatusNotices::forTicker()]]), কাজ কোথাও আটকায় না।
+         */
+        ['key' => 'accounts.day_close.login_popup', 'label' => 'accounts::settings.day_close_login_popup', 'type' => 'boolean', 'default' => false, 'group' => 'day_close'],
+        /*
          * ⭐ বন্ধ-না-হওয়া দিনের পপআপ কতক্ষণ পরে ফিরবে — মালিক, ১৮ নভেম্বর ২০২৬: *"কেটে দিতে পারবে … এক ঘন্টা পর পর আবার আসবে"*।
          * ⓘ ✕ চাপলে এই সময় পর্যন্ত লুকায় ([[DayCheckController]]); কখনো কাজ আটকায় না।
          */

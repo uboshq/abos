@@ -64,6 +64,8 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->owner->forceFill(['locale' => 'en'])->save();
         $this->actingAs($this->owner->fresh());
+        // ⓘ লগইনের পপআপ এখন সুইচের পেছনে, ডিফল্ট বন্ধ (মালিক, ১৮ ডিসেম্বর ২০২৬) — এই দাবিগুলো পপআপেরই, তাই চালু
+        app(\App\Core\Services\SettingsService::class)->set('accounts.day_close.login_popup', true);
         app()->setLocale('en');
 
         app(StandardChart::class)->install();

@@ -59,6 +59,8 @@ final class ThePopupCarriesCopilotAndTheBarKeepsWhatIsNotFixedTest extends TestC
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->owner->forceFill(['locale' => 'en'])->save();
         $this->actingAs($this->owner->fresh());
+        // ⓘ লগইনের পপআপ এখন সুইচের পেছনে, ডিফল্ট বন্ধ (মালিক, ১৮ ডিসেম্বর ২০২৬) — এই দাবিগুলো পপআপেরই, তাই চালু
+        app(\App\Core\Services\SettingsService::class)->set('accounts.day_close.login_popup', true);
         app()->setLocale('en');
 
         app(StandardChart::class)->install();
@@ -70,6 +72,15 @@ final class ThePopupCarriesCopilotAndTheBarKeepsWhatIsNotFixedTest extends TestC
     {
         Carbon::setTestNow();
         parent::tearDown();
+    }
+
+    /** ⭐ মালিক, ১৮ ডিসেম্বর ২০২৬: পপআপ নিয়ন্ত্রণ প্যানেলের সুইচে, ডিফল্ট বন্ধ (কেবল Adi লাইভে চালু) — বন্ধ থাকলে আসে না */
+    public function test_the_login_popup_stays_away_while_its_switch_is_off(): void
+    {
+        $this->assertFalse(app(\App\Core\Services\SettingsService::class)->definitions()['accounts.day_close.login_popup']['default']);
+        app(\App\Core\Services\SettingsService::class)->set('accounts.day_close.login_popup', false);
+
+        $this->get(route('accounts.voucher.list'))->assertOk()->assertDontSee('data-day-popup', false);
     }
 
     public function test_the_copilot_line_sits_inside_the_popup_and_nowhere_on_top_of_the_page(): void

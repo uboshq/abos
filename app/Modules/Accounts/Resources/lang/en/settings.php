@@ -32,6 +32,7 @@ return [
     'day_none' => 'No weekly holiday',
     'day_close_lock' => 'Stop new or changed entries on a closed day (when off, it only warns — shown on the day closing)',
     'day_close_popup_every' => 'Reminder in the middle of the screen when a day or month is not closed — comes back after it is closed with ×',
+    'day_close_login_popup' => 'Show the "today\'s urgent news" popup after login (off: the news runs only in the bottom notice bar)',
     'popup_every_10' => 'after 10 minutes',
     'popup_every_60' => 'after 1 hour',
     'popup_every_120' => 'after 2 hours',
