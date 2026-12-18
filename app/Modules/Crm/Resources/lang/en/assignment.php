@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+/* ⭐ CRM — lead assignment rules screen */
+return [
+    'title' => 'Lead assignment',
+    'title_note' => 'Who a new lead goes to — the first rule that matches wins',
+    'totals' => ':rules rules · :active on · :members members',
+    'none' => 'No rules yet — new leads stay with whoever wrote them.',
+    'new_rule' => 'New rule',
+    'rule' => 'Rule',
+    'name' => 'Name',
+    'sort_order' => 'Order',
+    'method' => 'How',
+    'methods' => [
+        'one_person' => 'Always the first person',
+        'round_robin' => 'In turn',
+        'least_loaded' => 'Whoever holds the fewest open leads',
+    ],
+    'source' => 'Source',
+    'any_source' => 'Any source',
+    'area' => 'Area',
+    'any_area' => 'Any area',
+    'members' => 'Members',
+    'members_note' => 'Someone on approved leave today, or holding their limit of open leads, is passed over; the next in turn gets the lead.',
+    'no_members' => 'Nobody in this rule yet.',
+    'person' => 'Person',
+    'turn' => 'Turn',
+    'max_open' => 'Most open leads',
+    'no_limit' => 'No limit',
+    'open_now' => 'Open now',
+    'keep' => 'Keep',
+    'add_person' => 'Add a person',
+    'nobody' => 'Nobody',
+    'save_members' => 'Save members',
+    'state' => 'State',
+    'on' => 'On',
+    'off' => 'Off',
+    'toggle' => 'Turn on or off',
+    'turn_on' => 'Turn on',
+    'turn_off' => 'Turn off',
+    'save' => 'Save',
+    'saved' => 'Saved.',
+    'back' => '← All rules',
+];

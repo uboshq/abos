@@ -328,6 +328,13 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/repurchase/{rule}/toggle', [RepurchaseController::class, 'toggle'])->whereNumber('rule')->name('repurchase.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
     Route::get('/outlets', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'index'])->name('outlet.index');
+    /* ⭐ লিড বণ্টনের নিয়ম — ঠিকানায় public_id */
+    Route::get('/assignment', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'index'])->name('assignment.index');
+    Route::post('/assignment', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'store'])->name('assignment.store');
+    Route::get('/assignment/{rule}', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'edit'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.edit');
+    Route::post('/assignment/{rule}', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'update'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.update');
+    Route::post('/assignment/{rule}/members', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'members'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.members');
+    Route::post('/assignment/{rule}/toggle', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'toggle'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম */
     Route::get('/sharing', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'index'])->name('sharing.index');
     Route::post('/sharing', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'store'])->name('sharing.store');

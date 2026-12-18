@@ -26,4 +26,10 @@ class AssignmentRule extends Model
     {
         return ['sort_order' => 'integer', 'is_active' => 'boolean'];
     }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\HasMany<AssignmentMember, $this> পালার ক্রমে */
+    public function members(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AssignmentMember::class, 'rule_id')->orderBy('sort_order')->orderBy('id');
+    }
 }

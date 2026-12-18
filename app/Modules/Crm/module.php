@@ -88,6 +88,9 @@ return [
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
+            /* ⭐ লিড বণ্টনের নিয়ম (পঞ্চম ফাঁক ৩৭-এর পর্দা) */
+            ['label' => 'crm::assignment.title', 'icon' => 'people', 'route' => 'crm.assignment.index',
+                'permission' => 'crm.assignment.manage'],
             /* ⭐ পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম */
             ['label' => 'crm::sharing.title', 'icon' => 'people', 'route' => 'crm.sharing.index',
                 'permission' => 'crm.sharing.manage'],
@@ -328,6 +331,7 @@ return [
         'crm.cohort.view',
         'crm.morning.view',
         'crm.sharing.manage',
+        'crm.assignment.manage',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */
