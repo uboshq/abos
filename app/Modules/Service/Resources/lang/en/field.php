@@ -1360,4 +1360,9 @@ return [
     'aging_is' => ['0_2' => '0–2 days', '3_7' => '3–7 days', '8_14' => '8–14 days', '15_30' => '15–30 days', '31_' => '31+ days'],
     'aging_oldest' => 'Oldest open jobs',
     'aging_days' => 'Days',
+    // gap 247
+    'day_sheet_date' => 'Day',
+    'day_sheet_count' => ':n visits',
+    'day_sheet_time' => 'Time',
+    'day_sheet_purpose' => 'Purpose',
 ];

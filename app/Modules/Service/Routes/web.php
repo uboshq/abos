@@ -189,6 +189,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/', [FieldVisitController::class, 'index'])->name('index');
         // ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার (দিন/সপ্তাহ, টেকনিশিয়ান ধরে সারি)
         Route::get('/board', [FieldVisitController::class, 'board'])->name('board');
+        Route::get('/day-sheet', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'daySheet'])->name('day_sheet'); // ⭐ ফাঁক ২৪৭
         Route::get('/{visit}', [FieldVisitController::class, 'show'])->whereNumber('visit')->name('show');
         Route::post('/jobs/{job}', [FieldVisitController::class, 'schedule'])->whereNumber('job')->name('schedule');
         Route::post('/{visit}/start', [FieldVisitController::class, 'start'])->whereNumber('visit')->name('start');

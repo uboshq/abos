@@ -63,4 +63,5 @@ return [
     'bulletins' => 'Service bulletins',
     'equipment' => 'Customer equipment',
     'aging' => 'Open job aging',
+    'day_sheet' => 'Technician day sheet',
 ];

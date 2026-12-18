@@ -75,6 +75,7 @@ $menu = [
         ['label' => 'service::menu.field_service', 'icon' => 'globe', 'route' => 'service.field.index', 'permission' => 'service.job.view'],
         // ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার
         ['label' => 'service::menu.field_board', 'icon' => 'calendar', 'route' => 'service.field.board', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.day_sheet', 'icon' => 'list', 'route' => 'service.field.day_sheet', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৪৭
         // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
         ['label' => 'service::menu.today', 'icon' => 'calendar', 'route' => 'service.today', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৮৬
         ['label' => 'service::menu.picklist', 'icon' => 'inbox', 'route' => 'service.picklist', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৯১

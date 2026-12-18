@@ -1,0 +1,38 @@
+{{-- ⭐ সার্ভিসের ফাঁক ২৪৭ — টেকনিশিয়ানের দিনের কাগজ ([[OpsReportController::daySheet()]]) --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::menu.day_sheet') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('service::menu.day_sheet')" :subtitle="$day->format('d/m/Y')" />
+
+    <form method="GET" class="print-hide mb-4 flex flex-wrap items-end gap-2" data-day-sheet-filter>
+        <label class="flex flex-col gap-1">
+            <span class="text-sm font-medium">{{ __('service::field.day_sheet_date') }}</span>
+            <x-ui.date name="date" :value="$day->toDateString()" />
+        </label>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+    </form>
+
+    @forelse ($sheets as $sheet)
+        <section data-boxed data-day-sheet="{{ $sheet['technician']->id }}" class="mb-4 break-inside-avoid rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 font-semibold">{{ $sheet['technician']->name() }} · {{ __('service::field.day_sheet_count', ['n' => $sheet['visits']->count()]) }}</h2>
+            <table class="ui-list w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.day_sheet_time') }}</th><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.customer') }}</th><th class="text-start">{{ __('service::field.customer_phone') }}</th><th class="text-start">{{ __('service::field.address') }}</th><th class="text-start">{{ __('service::field.day_sheet_purpose') }}</th></tr></thead>
+                <tbody>
+                    @foreach ($sheet['visits'] as $v)
+                        <tr class="border-t border-(--color-border)" data-day-sheet-visit="{{ $v->id }}">
+                            <td class="tabular-nums">{{ $v->scheduled_at->format('H:i') }}</td>
+                            <td><a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $v->id]) }}">{{ $v->job?->document_no }}</a></td>
+                            <td>{{ $v->job?->customer_name }}</td>
+                            <td>{{ $v->contact_phone ?: $v->job?->customer_phone }}</td>
+                            <td>{{ $v->address }}</td>
+                            <td>{{ $v->purpose }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <x-ui.list-totals :rows="$sheet['visits']" />
+        </section>
+    @empty
+        <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+    @endforelse
+</x-layouts.app>
