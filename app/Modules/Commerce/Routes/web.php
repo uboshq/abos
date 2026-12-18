@@ -79,7 +79,7 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/shops/{shop}/theme', [ShopThemeController::class, 'update'])->name('shop.theme');
     Route::delete('/shops/{shop}/theme/{kind}', [ShopThemeController::class, 'destroy'])->whereIn('kind', ['logo', 'banner'])->name('shop.theme.destroy');
     // ⭐ D6গ — Meta/TikTok সংযোগ
-    Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', ['meta', 'tiktok'])->name('shop.social');
+    Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', \App\Modules\Commerce\Models\SocialChannel::KINDS)->name('shop.social');
 
     // ⭐ গ্যাপ ১০ — দোকানে পণ্য আর পাতা CSV দিয়ে একসাথে
     Route::get('/listings/import', [ListingImportController::class, 'form'])->name('listing.import');

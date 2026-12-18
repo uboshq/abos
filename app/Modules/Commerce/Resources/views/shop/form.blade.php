@@ -340,13 +340,13 @@
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::social.title') }}</h2>
                 <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::social.note') }}</p>
                 <div class="grid gap-4 md:grid-cols-2">
-                    @foreach (['meta', 'tiktok'] as $kind)
+                    @foreach (\App\Modules\Commerce\Models\SocialChannel::KINDS as $kind)
                         @php($row = $socials->get($kind))
                         <form method="POST" action="{{ route('commerce.shop.social', [$shop, $kind]) }}" class="space-y-2 rounded-(--radius-field) border border-(--color-border) p-3">
                             @csrf
                             <h3 class="text-sm font-semibold">{{ __('commerce::social.kind.'.$kind) }}</h3>
-                            <x-ui.field name="pixel_id" :label="__('commerce::social.pixel_id')" :value="$row?->pixel_id" maxlength="40" :disabled="! $canManage" />
-                            <x-ui.field name="access_token" type="password" :label="__('commerce::social.token')" :hint="$row ? __('commerce::social.token_kept') : null" maxlength="1000" autocomplete="off" :disabled="! $canManage" />
+                            <x-ui.field name="pixel_id" :label="__($kind === 'ga4' ? 'commerce::social.ga4_id' : 'commerce::social.pixel_id')" :value="$row?->pixel_id" maxlength="40" :disabled="! $canManage" />
+                            <x-ui.field name="access_token" type="password" :label="__($kind === 'ga4' ? 'commerce::social.ga4_secret' : 'commerce::social.token')" :hint="$row ? __('commerce::social.token_kept') : null" maxlength="1000" autocomplete="off" :disabled="! $canManage" />
                             <x-ui.field name="test_code" :label="__('commerce::social.test_code')" :value="$row?->test_code" maxlength="40" :disabled="! $canManage" />
                             <label class="flex items-center gap-2 text-sm">
                                 <input type="checkbox" name="is_active" value="1" @checked($row?->is_active ?? true) @disabled(! $canManage)>

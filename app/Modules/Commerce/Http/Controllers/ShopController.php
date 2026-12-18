@@ -136,7 +136,8 @@ final class ShopController implements HasMiddleware
         $row = \App\Modules\Commerce\Models\SocialChannel::query()->where('storefront_id', $shop->id)->where('kind', $kind)->first();
 
         $data = $request->validate([
-            'pixel_id' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
+            // Gap 85: a GA4 measurement ID looks like G-XXXXXXX
+            'pixel_id' => ['required', 'string', 'max:40', $kind === 'ga4' ? 'regex:/^G-[A-Z0-9]{4,20}$/' : 'regex:/^[A-Za-z0-9_-]+$/'],
             'access_token' => [$row === null ? 'required' : 'nullable', 'string', 'max:1000'],
             'test_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
         ]);
