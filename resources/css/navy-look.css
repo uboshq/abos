@@ -571,11 +571,25 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-f
 }
 
 /* ⭐ UBOS রূপ (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬: মেনু লুকানো-খোলার ছোট তীর রেলের মাথায়, রেলের লেখার রঙে (আলাদা জমিন নেই) */
+:root[data-ui='navy'] nav[data-rail]:has([data-rail-menu-toggle]) { position: relative; }
 :root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle] { color: var(--rail-label-ink, currentColor); opacity: .85; }
 :root[data-ui='navy'] nav[data-rail] [data-rail-menu-toggle]:hover { opacity: 1; }
 /* ⭐ Managio · UBOS: বারে কোম্পানির লোগো একদম বাঁ কিনারায় (রেলের উপরে), তারপর নাম-শাখা; ফুটারের MANAGIO একদম বাঁ থেকে */
 @media (min-width: 768px) {
-    :root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: -4 !important; margin-inline-start: 12px; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: -4 !important; margin-inline-start: 8px; flex: 1 1 auto; min-width: 0; }
+    /* ⓘ লোগো চারকোনা, রেলের (৬৪px) মাঝে — ৪৮px বাক্স, দুই পাশে ৮px (মালিক, ১৮ ডিসেম্বর ২০২৬: "নিচের মডিউল বারের সমপরিমাণ") */
+    :root[data-ui='navy'] header[data-topbar] [data-shell-logo] > span { width: 48px !important; height: 48px !important; border-radius: 0 !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-start] { gap: 16px !important; }
+    /* ⓘ কোম্পানির নাম বড়, মোটা, Poppins (বাংলায় Hind Siliguri) — বারের চওড়া জুড়ে (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child,
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child {
+        font-family: 'Poppins', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif !important;
+        font-weight: 700 !important; font-size: 36px !important; line-height: 44px !important; letter-spacing: .005em !important; max-width: 52vw !important;
+    }
     :root[data-ui='navy'] [data-footer]:has([data-managio-mark]) { padding-inline-start: 0 !important; }
     :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] > img:last-child { margin-inline-start: -2px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child,
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 28px !important; line-height: 36px !important; max-width: 40vw !important; }
 }
