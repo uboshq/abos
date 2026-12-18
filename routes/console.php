@@ -186,6 +186,11 @@ Schedule::command('service:equipment-due')
     ->onOneServer()
     ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৩৭ — গ্রাহকের যন্ত্রের সার্ভিস বাকি ([[ServiceEquipmentDue]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 
+Schedule::command('service:aging-notice')
+    ->dailyAt('08:40')
+    ->onOneServer()
+    ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৫৭ — পুরনো খোলা কাজের খবর ([[ServiceAgingNotice]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
+
 Schedule::command('service:hold-resume')
     ->dailyAt('06:10')
     ->onOneServer()

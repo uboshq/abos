@@ -368,6 +368,8 @@ return [
         ['key' => 'service.ready.bulk_remind_days', 'label' => 'service::settings.ready_bulk_remind_days', 'type' => 'integer', 'default' => 3, 'group' => 'service'], // ⭐ ফাঁক ২৩৮
         ['key' => 'service.intake.warranty_proof', 'label' => 'service::settings.intake_warranty_proof', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৪৪
         ['key' => 'service.field.km_rate', 'label' => 'service::settings.field_km_rate', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৪৫
+        ['key' => 'service.aging.notice', 'label' => 'service::settings.aging_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৫৭
+        ['key' => 'service.aging.notice_days', 'label' => 'service::settings.aging_notice_days', 'type' => 'integer', 'default' => 14, 'group' => 'service'],
         ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

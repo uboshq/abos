@@ -21,4 +21,7 @@ return [
     // gap 237
     'equipment_due_title' => ':n equipment services due',
     'equipment_due_body' => ':n customer equipment services due within :d days; :late already overdue.',
+    // gap 257
+    'aging_title' => ':n old open jobs',
+    'aging_body' => ':n jobs open for more than :d days (all branches) — see the aging report.',
 ];
