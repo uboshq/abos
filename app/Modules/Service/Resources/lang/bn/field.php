@@ -1505,4 +1505,5 @@ return [
     'equipment_parts' => 'এই যন্ত্রে বসানো যন্ত্রাংশ',
     'equipment_part' => 'যন্ত্রাংশ',
     'equipment_warranty_ending' => '৩০ দিনে ওয়ারেন্টি শেষ',
+    'day_sheet_total' => 'মোট :minutes মিনিট · শেষ :done/:all · :km কিমি · পথের খরচ :cost',
 ];

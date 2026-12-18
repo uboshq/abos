@@ -54,6 +54,16 @@
                         </tr>
                     @endforeach
                 </tbody>
+                {{-- ⭐ ফাঁক ২৯৯ — দিনের যোগফল: ভিজিটের সময়, শেষ কয়টা, কিমি আর পথের খরচ --}}
+                <tfoot><tr class="border-t border-(--color-border) font-semibold" data-day-sheet-total>
+                    <td colspan="7">{{ __('service::field.day_sheet_total', [
+                        'minutes' => (int) $sheet['visits']->sum('duration_minutes'),
+                        'done' => $sheet['visits']->where('state', \App\Modules\Service\Models\FieldVisit::DONE)->count(),
+                        'all' => $sheet['visits']->count(),
+                        'km' => (string) $sheet['visits']->reduce(fn (string $s, $v) => bcadd($s, (string) ($v->travel_km ?? '0'), 1), '0'),
+                        'cost' => \App\Core\Support\Money::format((string) $sheet['visits']->reduce(fn (string $s, $v) => bcadd($s, (string) ($v->trip_expense ?? '0'), 4), '0')),
+                    ]) }}</td>
+                </tr></tfoot>
             </table>
             <x-ui.list-totals :rows="$sheet['visits']" />
         </section>
