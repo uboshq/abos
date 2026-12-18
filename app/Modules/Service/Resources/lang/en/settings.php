@@ -166,4 +166,5 @@ return [
     'work_hours_per_week' => 'Work hours per week (for overtime; 0 = not shown)',
     'tool_calibration_notice' => 'Tell technician managers on Monday which tools are due for calibration', // ⭐ gap 322
     'field_safety_checks' => 'Safety checks on arrival (one per line; blank = off)', // ⭐ gap 328
+    'field_holidays' => 'Company holidays — no visits except emergencies (one YYYY-MM-DD per line)', // ⭐ gap 338
 ];

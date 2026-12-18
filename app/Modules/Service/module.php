@@ -356,6 +356,7 @@ return [
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.fault_sop', 'label' => 'service::settings.fault_sop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৬৫
+        ['key' => 'service.field.holidays', 'label' => 'service::settings.field_holidays', 'type' => 'string', 'default' => '', 'group' => 'service'], // ⭐ ফাঁক ৩৩৮
         ['key' => 'service.field.safety_checks', 'label' => 'service::settings.field_safety_checks', 'type' => 'string', 'default' => '', 'group' => 'service'], // ⭐ ফাঁক ৩২৮
         ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.field.after_photo', 'label' => 'service::settings.field_after_photo', 'type' => 'boolean', 'default' => false, 'group' => 'service'],

@@ -40,6 +40,10 @@ final class FieldService
             throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_on_leave', ['date' => $technician->off_until->format('d/m/Y')])]);
         }
         $minutes = max(15, min(720, (int) ($data['duration_minutes'] ?? 60)));
+        // ⭐ ফাঁক ৩৩৮ — কোম্পানির ছুটির দিনে কেবল জরুরি ভিজিট
+        if (! (bool) ($data['emergency'] ?? false) && in_array($start->toDateString(), self::holidays(), true)) {
+            throw ValidationException::withMessages(['scheduled_at' => __('service::validation.visit_on_holiday', ['date' => $start->format('d/m/Y')])]);
+        }
         $this->assertFree($technician->id, $start, $minutes, null);
         $this->assertRoom($technician, $start, 'technician_id'); // ⭐ ফাঁক ৩৩৬
         // ⭐ ফাঁক ৩২৯ — সহকারী: চালু, প্রধান নন, ছুটিতে নন, সেই সময়ে ফাঁকা
@@ -274,6 +278,18 @@ final class FieldService
      *
      * @return list<string>
      */
+    /**
+     * @return list<string> ⭐ ফাঁক ৩৩৮ — কোম্পানির ছুটির দিন (সেটিং `service.field.holidays`, এক লাইনে একটা YYYY-MM-DD; ঈদ, পূজা, বিজয় দিবস …) —
+     *   ভুল লেখা লাইন বাদ পড়ে
+     */
+    public static function holidays(): array
+    {
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.holidays', '');
+
+        return array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $raw) ?: []),
+            fn (string $d): bool => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1 && checkdate((int) substr($d, 5, 2), (int) substr($d, 8, 2), (int) substr($d, 0, 4))));
+    }
+
     /** @return list<string> ⭐ ফাঁক ৩২৮ — কোম্পানির নিরাপত্তা-তালিকা (সেটিং `service.field.safety_checks`, এক লাইনে এক কথা; ফাঁকা = বন্ধ) */
     public static function safetyList(): array
     {
