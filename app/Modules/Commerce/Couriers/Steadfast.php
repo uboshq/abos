@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Couriers;
 
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\Shipment;
@@ -48,7 +49,7 @@ final class Steadfast implements Courier
             'recipient_name' => mb_substr($parcel['name'], 0, 100),
             'recipient_phone' => $parcel['phone'],
             'recipient_address' => mb_substr($parcel['address'], 0, 250),
-            'cod_amount' => (float) $parcel['cod'],
+            'cod_amount' => Money::jsonNumber((string) $parcel['cod']),
             'note' => $parcel['note'] ?? '',
         ]);
 
