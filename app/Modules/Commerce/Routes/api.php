@@ -31,8 +31,8 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () 
         ->middleware('throttle:600,1')->name('marketplace.hook');
 
     // ⭐ গ্যাপ ৬ — হেডলেস দোকান: শুধু-পড়ার JSON (অ্যাপ বা অন্য ফ্রন্টএন্ড); দোকান আর কোম্পানি ঠিকানা থেকে ([[OpensTheShopDoor]]),
-    //    চাবি দোকানের নিজের ([[StorefrontApiController::open()]]); কেবল GET
-    Route::middleware([OpensTheShopDoor::class, 'throttle:60,1'])->prefix('commerce/store/{shop}')->name('storefront.')->group(function () {
+    //    চাবি দোকানের নিজের, রুটেই ([[ChecksTheShopsOwnKey]], ক-২) আর নিয়ন্ত্রকেও ([[StorefrontApiController::open()]]); কেবল GET
+    Route::middleware([OpensTheShopDoor::class, \App\Modules\Commerce\Http\Middleware\ChecksTheShopsOwnKey::class, 'throttle:60,1'])->prefix('commerce/store/{shop}')->name('storefront.')->group(function () {
         Route::get('/', [StorefrontApiController::class, 'shop'])->name('shop');
         Route::get('/products', [StorefrontApiController::class, 'products'])->name('products');
         Route::get('/products/{slug}', [StorefrontApiController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('product');
