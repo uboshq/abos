@@ -1,5 +1,5 @@
 {{-- ⭐ D5ঘ (23 Dec 2026) — অর্ডারে গিফট কার্ড / স্টোর ক্রেডিটে দেওয়া; বাতিল অর্ডারে কার্ডে ফেরত ([[OrderGiftCards::restore()]]) --}}
-@php($giftRows = \App\Modules\Commerce\Models\OrderGiftCard::query()->with('card:id,code,kind')->where('online_order_id', $order->id)->orderBy('id')->get())
+@php($giftRows = \App\Modules\Commerce\Models\OrderGiftCard::query()->where('online_order_id', $order->id)->orderBy('id')->get())
 @if ($giftRows->isNotEmpty())
     <div class="space-y-2 border-t border-(--color-border) pt-3">
         <h3 class="text-sm font-semibold">{{ __('commerce::payment.gift_title') }}</h3>
