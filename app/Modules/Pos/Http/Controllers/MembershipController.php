@@ -45,7 +45,7 @@ final class MembershipController implements HasMiddleware
                 ->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')
                 ->orWhere('code', 'like', '%'.$q.'%')->orWhere('phone', 'like', '%'.$q.'%'))))
             ->orderByDesc('spend_12m')
-            ->paginate(50)->withQueryString();
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('pos::memberships', [
             'menu' => $this->menu->forUser($request->user()),

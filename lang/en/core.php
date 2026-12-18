@@ -1054,6 +1054,10 @@ return [
         'ASM' => 'ASM (Area Sales Manager)',
         'RSM' => 'RSM (Regional Sales Manager)',
         'DSM' => 'DSM (Divisional Sales Manager)',
+        'Commerce Manager' => 'Commerce Manager',
+        'Commerce Staff' => 'Commerce Staff',
+        'Service Desk' => 'Service Desk',
+        'Technician' => 'Technician',
     ],
 
     /*

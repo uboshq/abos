@@ -49,7 +49,7 @@ final class WastageController implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'from' => $from,
             'to' => $to,
-            'rows' => (clone $rows)->latest('id')->paginate(50)->withQueryString(),
+            'rows' => (clone $rows)->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'byCause' => (clone $rows)->selectRaw('cause, COUNT(*) AS n, COALESCE(SUM(cost), 0) AS cost')->groupBy('cause')->get()->keyBy('cause'),
             'total' => (string) (clone $rows)->sum('cost'),
             'products' => Product::query()->active()->orderBy('code')->limit(800)->get(['id', 'code', 'name_en', 'name_bn']),

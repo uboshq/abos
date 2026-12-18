@@ -200,6 +200,24 @@ return [
         'hr.final_settlement' => 'চূড়ান্ত পাওনা',
         'promotion' => 'পুরো অফার মডিউল',
         'system_admin.notice' => 'নোটিশ',
+        // ⓘ fc22 লাল — নতুন মডিউলের চাবির নাম (কমার্স, POS, রেস্টুরেন্ট, সার্ভিস; ১৮ ডিসেম্বর ২০২৬)
+        'commerce' => 'পুরো ডিজিটাল কমার্স মডিউল',
+        'commerce.shop' => 'অনলাইন দোকান',
+        'commerce.listing' => 'অনলাইনে পণ্যের তালিকা',
+        'commerce.order' => 'অনলাইন অর্ডার',
+        'pos.membership' => 'সদস্যপদ',
+        'pos.efd' => 'ইএফডি (ভ্যাট যন্ত্র)',
+        'restaurant.equipment' => 'রান্নাঘরের যন্ত্রপাতি',
+        'restaurant.hygiene' => 'পরিচ্ছন্নতার খাতা',
+        'restaurant.guest' => 'অতিথি',
+        'restaurant.online' => 'অনলাইন অর্ডার (রেস্টুরেন্ট)',
+        'restaurant.settings' => 'রেস্টুরেন্টের সেটিংস',
+        'restaurant.order' => 'রেস্টুরেন্টের অর্ডার',
+        'restaurant.table' => 'টেবিল',
+        'restaurant.card' => 'টেবিলের কার্ড',
+        'restaurant.reservation' => 'টেবিল বুকিং',
+        'restaurant.delivery' => 'ডেলিভারি',
+        'restaurant.wastage' => 'নষ্ট খাবার',
     ],
 
     'verbs' => [
@@ -312,6 +330,15 @@ return [
         'escalations' => 'উপরে পাঠানো',
         'export' => 'নামানো',
         'reports' => 'রিপোর্ট',
+        // ⓘ fc22 লাল — নতুন মডিউলের চাবির নাম (কমার্স, POS, রেস্টুরেন্ট, সার্ভিস; ১৮ ডিসেম্বর ২০২৬)
+        'record' => 'লেখা',
+        'void' => 'বাতিল',
+        'passcode' => 'যন্ত্রের পাসকোড দেখা',
+        'assign' => 'দায়িত্ব দেওয়া',
+        'diagnose' => 'ত্রুটি নির্ণয়',
+        'consent' => 'গ্রাহকের সম্মতি',
+        'rma' => 'সরবরাহকারীর কাছে ফেরত (RMA)',
+        'bill' => 'বিল',
     ],
 
     // ── পর্দার লেখা ──────────────────────────────────────────────────────
