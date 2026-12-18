@@ -1935,6 +1935,8 @@ return [
          * যায় না। তাই যেকোনো দিন ফেরানো যায়, আর পুরনো কাগজগুলোও
          * তাদের নিজের ঠিকানায় খোলা থাকে।
          */
+        // ⓘ Sales-এর মেনু আড়াল, দরজা খোলা (POS কাউন্টার Sales-এর রুটে) — মালিক ১৮ ডিসেম্বর ২০২৬, MRG ([[MenuBuilder::forUser()]])
+        ['key' => 'sales.menu_hidden', 'label' => 'sales::settings.menu_hidden', 'type' => 'boolean', 'default' => false],
         [
             'key' => 'sales.screen_pos',
             'label' => 'sales::settings.screen_pos',

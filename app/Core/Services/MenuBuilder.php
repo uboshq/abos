@@ -87,6 +87,12 @@ final class MenuBuilder
                 continue;
             }
 
+            // ⭐ মেনু থেকে কেবল আড়াল, দরজা খোলা (মালিক, ১৮ ডিসেম্বর ২০২৬: MRG-তে Sales-এর মেনু বন্ধ, কিন্তু POS কাউন্টার
+            //   Sales-এর রুটেই চলে) — `<code>.menu_hidden` কোম্পানির সেটিং (মডিউলের module.php-তে ঘোষিত); গ্রুপের সুইচ দরজাও বন্ধ করে, তাই ওটা নয়
+            if (! $module->essential && (bool) $this->settings->get($module->code.'.menu_hidden', false)) {
+                continue;
+            }
+
             // ⛔ কেবল আশ্রয়দাতার ভিতরে বসা মডিউল ([[ModuleDefinition::validateNav()]] `merged_only`) — SAP আর Dynamic-এ মেনুতে নেই,
             //   ওই দুই রূপ ১০০% আগের মতো (মালিক, ২৩ নভেম্বর ২০২৬: বার্তা ও কল "যোগাযোগ"-এর ভিতরে)
             if (! $merged && ($module->nav['merged_only'] ?? false) === true) {

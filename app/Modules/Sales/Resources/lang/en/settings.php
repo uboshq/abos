@@ -28,6 +28,7 @@ return [
     'field_free_qty_total' => 'Show Free Qty.',
     'field_total_qty' => 'Show Total Free+Sales Qty',
 
+    'menu_hidden' => 'Hide the Sales menu (the counter still works)',
     'screen_pos' => 'Show the Counter (POS) screen',
     'screen_direct' => 'Show the Direct Sales screen',
     'screen_orders' => 'Show the Sales Orders screen',
