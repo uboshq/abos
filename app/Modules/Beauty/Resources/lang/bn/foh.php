@@ -211,5 +211,7 @@ return [
         'short_note' => 'তাকে ছিল :have',
         'narration' => 'সেবায় মাল খরচ, বুকিং #:booking',
         'return_narration' => 'বিল ফেরত — সেবার মাল ফিরল, বুকিং #:booking',
+        'ticket_narration' => 'সেবায় মাল খরচ, ওয়াক-ইন টোকেন #:ticket',
+        'ticket_return_narration' => 'বিল ফেরত — সেবার মাল ফিরল, ওয়াক-ইন টোকেন #:ticket',
     ],
 ];

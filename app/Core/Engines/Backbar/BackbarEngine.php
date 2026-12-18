@@ -44,12 +44,28 @@ final class BackbarEngine
         return $out;
     }
 
+    /** ⭐ ওয়াক-ইন টোকেন — একই রেসিপির পথ, ফর্মুলা ছাড়া (ফর্মুলা বুকিংয়ে লেখা হয়) @return array{used: int, short: int} */
+    public function consumeTicket(int $ticketId): array
+    {
+        $out = ['used' => 0, 'short' => 0];
+        foreach ($this->store->ticketLines($ticketId) as $line) {
+            foreach (self::quantities($this->store->recipe($line['service_id']), null) as [$productId, $qty, $source]) {
+                $result = $this->store->take($line, $productId, $qty, $source);
+                if (isset($out[$result])) {
+                    $out[$result]++;
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** বিল ফেরত — ফেরা লাইনের মাল মজুদে @return int কয়টা সারি */
     public function salesReturn(int $salesReturnId): int
     {
         $n = 0;
-        foreach ($this->store->returnedLines($salesReturnId) as $lineId) {
-            $n += $this->store->giveBack($lineId);
+        foreach ($this->store->returnedLines($salesReturnId) as $key) {
+            $n += $this->store->giveBack($key);
         }
 
         return $n;
