@@ -95,6 +95,8 @@ final class OnlinePayments
         $cards = (string) OrderGiftCard::query()->where('online_order_id', $order->id)->whereNull('restore_move_id')
             ->selectRaw('COALESCE(SUM(amount), 0) as s')->value('s');
 
+        // ⭐ গ্যাপ ৭০ — চেকআউটের কুপনে কাটা অংশ পাওনা নয় (খাতায় বিলের ক্রেডিট নোটে, বিক্রয়ের পথে)
+        $total = bcsub($total, (string) ($order->coupon_discount ?? '0'), 4);
         $due = bcsub(bcsub(bcsub($total, $paid, 4), $collected, 4), $cards, 4);
 
         return bccomp($due, '0', 4) > 0 ? $due : '0';

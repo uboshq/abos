@@ -539,6 +539,8 @@ final class StorefrontController extends Controller
             'slot' => [Rule::requiredIf((bool) $shop->slots_on), 'nullable', 'string', 'max:30'],
             // ⭐ গ্যাপ ৬১ — বড় COD-র ফোনের কোড
             'phone_code' => ['nullable', 'string', 'max:10'],
+            // ⭐ গ্যাপ ৭০ — চেকআউটে কুপন
+            'coupon' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\-_]+$/'],
         ]);
 
         // ⭐ গ্যাপ ৬১ — লগইন করা ক্রেতা (ফোন কোডে ঢোকা) পার; নইলে দেওয়া কোড এখনই খাটানো, ভুল হলে ফেরত
@@ -637,7 +639,7 @@ final class StorefrontController extends Controller
         // ⭐ E6 — শেষ ধাপে পাঠানো কুপন অর্ডারে লেখা; খাটানো বিলে, Sales-এর নিজের কুপন-পথে (এখানে কোনো ছাড় নয়)
         $coupon = $carts->converted($shop, (string) $data['phone']);
 
-        if ($coupon !== null) {
+        if ($coupon !== null && blank($order->coupon_code)) {
             $order->forceFill(['coupon_code' => $coupon])->save();
         }
         // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
@@ -688,7 +690,7 @@ final class StorefrontController extends Controller
 
             // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
             $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true,
-                'cod_code_ok' => ($data['_cod_ok'] ?? false) === true], $lines);
+                'cod_code_ok' => ($data['_cod_ok'] ?? false) === true, 'coupon' => $data['coupon'] ?? null], $lines);
 
             // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন, কোন লেখায় সম্মতি — অর্ডার বসার একই লেনদেনে (রিভিউ: সম্মতি ছাড়া অর্ডার থাকে না);
             //    লেখার sha256 — পরে পাতা বদলালেও কোন লেখায় সম্মতি ছিল প্রমাণ থাকে

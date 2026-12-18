@@ -92,7 +92,10 @@
                 @if (bccomp(\App\Core\Support\Money::of($order->delivery_charge), '0', 4) === 1)
                     <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($order->delivery_charge, 2) }}</td></tr>
                 @endif
-                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($so?->total), \App\Core\Support\Money::of($order->delivery_charge), 4), 2) }}</td></tr>
+                @if (bccomp(\App\Core\Support\Money::of($order->coupon_discount), '0', 4) === 1)
+                    <tr data-coupon-line><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::coupon.line', ['code' => $order->coupon_code, 'amount' => \App\Core\Support\Money::format($order->coupon_discount, 2)]) }}</td><td class="py-1 text-end tabular-nums">−{{ \App\Core\Support\Money::format($order->coupon_discount, 2) }}</td></tr>
+                @endif
+                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format(bcsub(bcadd(\App\Core\Support\Money::of($so?->total), \App\Core\Support\Money::of($order->delivery_charge), 4), \App\Core\Support\Money::of($order->coupon_discount), 4), 2) }}</td></tr>
                 {{-- ⭐ ভ্যাটসহ দোকানে মোটের নিচে "এর মধ্যে ভ্যাট" --}}
                 @if ($shop->showsVatInside() && bccomp(\App\Core\Support\Money::of($so?->tax), '0', 4) === 1)
                     <tr><td colspan="2" class="py-1 text-end text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_of_which') }}</td><td class="py-1 text-end text-xs tabular-nums text-(--color-ink-muted)">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>

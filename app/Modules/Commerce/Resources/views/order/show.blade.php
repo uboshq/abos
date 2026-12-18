@@ -70,9 +70,16 @@
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $order->delivery_charge) }}</td>
                             </tr>
                         @endif
+                        {{-- ⭐ গ্যাপ ৭০ — চেকআউটের কুপন --}}
+                        @if (bccomp(\App\Core\Support\Money::of($order->coupon_discount), '0', 4) > 0)
+                            <tr data-coupon-line>
+                                <th scope="row" colspan="3" class="text-end font-normal">{{ __('commerce::coupon.line', ['code' => $order->coupon_code, 'amount' => \App\Core\Support\Money::format((string) $order->coupon_discount)]) }}</th>
+                                <td class="text-end tabular-nums">−{{ \App\Core\Support\Money::format((string) $order->coupon_discount) }}</td>
+                            </tr>
+                        @endif
                         <tr>
                             <th scope="row" colspan="3" class="text-end">{{ __('commerce::order.field.total') }}</th>
-                            <td class="text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format(bcadd((string) ($so?->total ?? '0'), (string) $order->delivery_charge, 4)) }}</td>
+                            <td class="text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format(bcsub(bcadd((string) ($so?->total ?? '0'), (string) $order->delivery_charge, 4), \App\Core\Support\Money::of($order->coupon_discount), 4)) }}</td>
                         </tr>
                     </tfoot>
                 </table>

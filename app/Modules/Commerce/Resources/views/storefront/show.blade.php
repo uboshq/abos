@@ -252,6 +252,8 @@
                         <x-ui.field name="phone_code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" data-cod-code
                                     :label="__('commerce::cod_check.code')" :hint="$shop->phone_code_required ? __('commerce::cod_check.code_hint_all') : __('commerce::cod_check.code_hint', ['over' => $shop->currency.' '.\App\Core\Support\Money::format($shop->cod_otp_over, 2)])" />
                     @endif
+                    {{-- ⭐ গ্যাপ ৭০ — কুপন (খাটে অর্ডার বসার সময়; না খাটলে কারণসহ ফেরে) --}}
+                    <x-ui.field name="coupon" maxlength="40" autocomplete="off" spellcheck="false" data-coupon-field :label="__('commerce::coupon.field')" :value="old('coupon')" />
                 </div>
                 <fieldset class="space-y-1">
                     <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>

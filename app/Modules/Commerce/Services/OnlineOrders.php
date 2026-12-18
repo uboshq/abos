@@ -222,6 +222,10 @@ final class OnlineOrders
                 ? SalesOrderService::paidAhead(fn () => $this->orders->confirm($order))
                 : $this->orders->confirm($order);
 
+            // ⭐ গ্যাপ ৭০ — চেকআউটের কুপন, একই লেনদেনে: না খাটলে অর্ডারই ফেরে
+            $couponCode = filled($data['coupon'] ?? null) ? mb_strtoupper(trim((string) $data['coupon'])) : null;
+            $couponOff = $couponCode !== null ? app(OrderCoupons::class)->redeem($order, $couponCode, (int) $data['customer_id']) : '0';
+
             [$score, $reasons] = $this->risk($data, (string) $order->total, (int) $data['customer_id']);
 
             $online = OnlineOrder::query()->create([
@@ -247,6 +251,8 @@ final class OnlineOrders
                 'delivery_charge' => $charge,
                 'free_delivery_rule_id' => $freeRule?->id,
                 'delivery_waived' => $waived,
+                'coupon_code' => $couponCode,
+                'coupon_discount' => $couponOff,
                 'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,
