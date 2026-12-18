@@ -44,13 +44,20 @@ final class CatalogController extends Controller
             'new' => ['nullable', 'boolean'],
             'price' => ['nullable', 'array', 'max:10'],
             'price.*' => ['string', 'in:'.implode(',', array_keys(self::PRICE_BANDS))],
+            'form' => ['nullable', 'array', 'max:30'],
+            'form.*' => ['string', 'max:30'],
+            'origin' => ['nullable', 'string', 'in:bd,import'],
         ]);
         $prices = array_values(array_unique($data['price'] ?? []));
+        // ⭐ ওষুধের ছাঁকনি — ফর্ম আর দেশি/আমদানি (মালিক, ১৮ ডিসেম্বর ২০২৬)
+        $forms = array_values(array_unique($data['form'] ?? []));
+        $origin = (string) ($data['origin'] ?? '');
         $brands = array_map('intval', $data['brand'] ?? []);
         $categories = array_map('intval', $data['category'] ?? []);
         // ⭐ দোকানের দল — মোবাইলের দোকান মোবাইলের ক্যাটালগ, গ্যাজেটের দোকান গ্যাজেটের (মালিক, ১৬ ডিসেম্বর ২০২৬)
         $groups = array_map('intval', $data['group'] ?? []);
-        $groupList = \App\Core\Platform\Catalog\CatalogGroup::query()->whereHas('categories.models', fn ($w) => $w->published())->orderBy('sort')->get();
+        // ⭐ সব দোকানের ধরন দেখায় — যে দলে এখনো মাল বসেনি সেটাও (মালিক, ১৮ ডিসেম্বর ২০২৬: "দোকান টাইপ লিখে … গ্রুপ করবা")
+        $groupList = \App\Core\Platform\Catalog\CatalogGroup::query()->orderBy('sort')->get();
         /*
          * ⭐ কিছু বাছা না থাকলে দোকানের নিজের ধরন (business_type-এ mobile/gadget) — মালিক, ১৬ ডিসেম্বর ২০২৬:
          *   "মোবাইলের দোকান দিলে মোবাইলের জিনিসগুলো আসবে, গ্যাজেটের দোকান দিলে গ্যাজেটেরগুলো"। ⓘ `group[]=0` মানে "সব"।
@@ -68,7 +75,7 @@ final class CatalogController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
         $onlyNew = (bool) ($data['new'] ?? false);
 
-        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices)
+        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin)
             ->with(['brand', 'category', 'versions.colours'])
             ->paginate(PerPage::of())->withQueryString();
 
@@ -86,6 +93,11 @@ final class CatalogController extends Controller
             'categoryList' => CatalogCategory::query()->withCount(['models' => fn ($w) => $w->published()])->whereHas('models', fn ($w) => $w->published())
                 ->when($groups !== [], fn ($w) => $w->whereIn('group_id', $groups))->orderBy('sort')->get(),
             'groupList' => $groupList,
+            'formList' => CatalogModel::query()->published()->whereNotNull('dosage_form')
+                ->when($groups !== [], fn ($m) => $m->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
+                ->selectRaw('dosage_form, COUNT(*) as n')->groupBy('dosage_form')->orderBy('dosage_form')->pluck('n', 'dosage_form'),
+            'forms' => $forms,
+            'origin' => $origin,
             'groups' => $groups,
             'brands' => $brands,
             'categories' => $categories,
@@ -156,10 +168,12 @@ final class CatalogController extends Controller
                 'q' => ['nullable', 'string', 'max:80'], 'new' => ['nullable', 'boolean'],
                 'price' => ['nullable', 'array', 'max:10'], 'price.*' => ['string', 'in:'.implode(',', array_keys(self::PRICE_BANDS))],
                 'except' => ['nullable', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'except.*' => ['integer'],
+                'form' => ['nullable', 'array', 'max:30'], 'form.*' => ['string', 'max:30'], 'origin' => ['nullable', 'string', 'in:bd,import'],
             ]);
             $ints = fn (string $k) => array_values(array_filter(array_map('intval', $f[$k] ?? [])));
 
-            return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false), array_values(array_unique($f['price'] ?? [])))
+            return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false), array_values(array_unique($f['price'] ?? [])),
+                array_values(array_unique($f['form'] ?? [])), (string) ($f['origin'] ?? ''))
                 ->whereKeyNot($ints('except'))->limit(CatalogCopy::MAX_MODELS + 1)->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
 
@@ -190,9 +204,11 @@ final class CatalogController extends Controller
     ];
 
     /** @param list<string> $prices */
-    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = []): \Illuminate\Database\Eloquent\Builder
+    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = [], array $forms = [], string $origin = ''): \Illuminate\Database\Eloquent\Builder
     {
         return CatalogModel::query()->published()
+            ->when($forms !== [], fn ($w) => $w->whereIn('dosage_form', $forms))
+            ->when($origin !== '', fn ($w) => $w->whereHas('brand', fn ($b) => $b->where('origin', $origin)))
             ->when($prices !== [], fn ($w) => $w->whereHas('versions', fn ($v) => $v->where(function ($or) use ($prices): void {
                 foreach ($prices as $band) {
                     [$from, $to] = self::PRICE_BANDS[$band];

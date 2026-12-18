@@ -58,4 +58,9 @@ return [
     'news' => ':count new models from your brands in the catalog — have a look',
     'rx' => 'Prescription only',
     'imported' => 'Imported',
+    'dosage_form' => 'Dosage form',
+    'origin' => 'Local or imported',
+    'origin_all' => 'All',
+    'origin_bd' => 'Local',
+    'origin_import' => 'Imported',
 ];

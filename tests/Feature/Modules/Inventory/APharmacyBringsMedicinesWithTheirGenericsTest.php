@@ -85,6 +85,9 @@ final class APharmacyBringsMedicinesWithTheirGenericsTest extends TestCase
     {
         $this->get(route('inventory.product.catalog.index', ['q' => 'Paracetamol', 'group' => [0]]))->assertOk()
             ->assertSee('Napa 500 mg Tablet')->assertSee('Ace 500 mg Tablet')->assertSee('data-catalog-generic', false);
+        $this->get(route('inventory.product.catalog.index', ['form' => ['Tablet'], 'origin' => 'bd', 'group' => [0]]))->assertOk()
+            ->assertSee('Napa 500 mg Tablet')->assertSee('data-catalog-facet="form"', false)->assertSee('data-catalog-facet="origin"', false);
+        $this->get(route('inventory.product.catalog.index', ['origin' => 'import', 'group' => [0]]))->assertOk()->assertDontSee('Napa 500 mg Tablet');
     }
 
     public function test_the_pharmacy_master_lists_open_and_the_product_form_offers_them(): void
