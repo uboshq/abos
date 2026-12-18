@@ -18,7 +18,7 @@ return new class extends Migration
         if (! Schema::hasTable('crm_territories')) {
             Schema::create('crm_territories', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmtr_co_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmtr_co_b_fk')->cascadeOnDelete();
                 $table->string('name', 150);
                 $table->foreignId('location_id')->constrained('mdm_locations', 'id', 'crmtr_loc_fk')->restrictOnDelete();
                 $table->foreignId('manager_user_id')->nullable()->constrained('users', 'id', 'crmtr_mgr_fk')->nullOnDelete();
@@ -32,7 +32,7 @@ return new class extends Migration
         if (! Schema::hasTable('crm_territory_members')) {
             Schema::create('crm_territory_members', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmtm_co_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmtm_co_b_fk')->cascadeOnDelete();
                 $table->foreignId('territory_id')->constrained('crm_territories', 'id', 'crmtm_tr_fk')->cascadeOnDelete();
                 $table->foreignId('user_id')->constrained('users', 'id', 'crmtm_us_fk')->cascadeOnDelete();
                 $table->timestamps();

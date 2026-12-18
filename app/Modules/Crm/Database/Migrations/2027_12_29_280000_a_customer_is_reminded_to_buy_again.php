@@ -21,7 +21,7 @@ return new class extends Migration
                 $table->publicId();
                 $table->foreignId('company_id')->constrained('companies', 'id', 'crmrr_co_fk')->cascadeOnDelete();
                 /* ⛔ শাখার দেয়াল — নিয়ম একটা শাখার গ্রাহকদের জন্যই, কাজও সেই শাখায় */
-                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmrr_br_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmrr_br_b_fk')->cascadeOnDelete();
                 $table->foreignId('category_id')->constrained('mdm_product_categories', 'id', 'crmrr_cat_fk')->cascadeOnDelete();
                 $table->unsignedSmallInteger('days');
                 $table->foreignId('owner_user_id')->constrained('users', 'id', 'crmrr_owner_fk')->cascadeOnDelete();

@@ -47,14 +47,14 @@ return new class extends Migration
         if (! Schema::hasTable('crm_conversation_messages')) {
             Schema::create('crm_conversation_messages', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcm_co_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcm_co_b_fk')->cascadeOnDelete();
                 $table->foreignId('conversation_id')->constrained('crm_conversations', 'id', 'crmcm_cv_fk')->cascadeOnDelete();
                 $table->string('direction', 4);
                 $table->string('kind', 10)->default('text');
                 $table->text('body');
                 $table->string('subject', 500)->nullable();
                 $table->string('external_id', 200)->nullable();
-                $table->foreignId('sent_by_user_id')->nullable()->constrained('users', 'id', 'crmcm_by_fk')->nullOnDelete();
+                $table->foreignId('sent_by_user_id')->nullable()->constrained('users', 'id', 'crmcm_by_b_fk')->nullOnDelete();
                 $table->foreignId('canned_reply_id')->nullable();
                 $table->unsignedBigInteger('sms_outbox_id')->nullable();
                 $table->string('status', 10)->default('received');

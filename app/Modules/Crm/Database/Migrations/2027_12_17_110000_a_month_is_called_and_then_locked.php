@@ -47,7 +47,7 @@ return new class extends Migration
         if (! Schema::hasTable('crm_forecast_snapshot_lines')) {
             Schema::create('crm_forecast_snapshot_lines', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('company_id')->constrained('companies', 'id', 'crmfs_co_fk')->cascadeOnDelete();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmfs_co_b_fk')->cascadeOnDelete();
                 $table->date('taken_on');
                 $table->foreignId('opportunity_id')->constrained('sal_opportunities', 'id', 'crmfs_op_fk')->cascadeOnDelete();
                 $table->foreignId('user_id')->constrained('users', 'id', 'crmfs_us_fk')->cascadeOnDelete();

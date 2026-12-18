@@ -19,13 +19,13 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('crm_desk_members', 'skills')) {
             Schema::table('crm_desk_members', function (Blueprint $table) {
-                $table->json('skills')->nullable()->after('capacity');
+                $table->json('skills')->nullable();
             });
         }
 
         if (! Schema::hasColumn('crm_desk_settings', 'skill_wait_minutes')) {
             Schema::table('crm_desk_settings', function (Blueprint $table) {
-                $table->unsignedSmallInteger('skill_wait_minutes')->default(30)->after('supervisor_user_id');
+                $table->unsignedSmallInteger('skill_wait_minutes')->default(30);
             });
         }
     }

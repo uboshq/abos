@@ -103,7 +103,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::get('/', [InboxController::class, 'index'])->name('index');
         Route::get('/{conversation}', [InboxController::class, 'show'])->whereNumber('conversation')->name('show');
         Route::post('/{conversation}/reply', [InboxController::class, 'reply'])->whereNumber('conversation')
-            ->middleware('throttle:60,1')->name('reply');
+            ->middleware('throttle:60,1,crm-reply')->name('reply');
         Route::post('/{conversation}/note', [InboxController::class, 'note'])->whereNumber('conversation')->name('note');
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
@@ -111,7 +111,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৭ — রেকর্ড থেকে PDF ভাগ, বাতিল */
-    Route::post('/docs', [DocShareController::class, 'share'])->middleware('throttle:20,1')->name('doc.share');
+    Route::post('/docs', [DocShareController::class, 'share'])->middleware('throttle:20,1,crm-doc-share')->name('doc.share');
     Route::post('/docs/{doc}/revoke', [DocShareController::class, 'revoke'])->whereNumber('doc')->name('doc.revoke');
 
     /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
@@ -138,7 +138,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::prefix('emails')->name('email.')->group(function (): void {
         Route::get('/', [SalesEmailController::class, 'index'])->name('index');
         Route::get('/write', [SalesEmailController::class, 'compose'])->name('compose');
-        Route::post('/', [SalesEmailController::class, 'send'])->middleware('throttle:30,1')->name('send');
+        Route::post('/', [SalesEmailController::class, 'send'])->middleware('throttle:30,1,crm-send')->name('send');
         Route::get('/templates', [SalesEmailController::class, 'templates'])->name('templates');
         Route::post('/templates', [SalesEmailController::class, 'storeTemplate'])->name('templates.store');
         Route::post('/templates/{template}/close', [SalesEmailController::class, 'closeTemplate'])->whereNumber('template')->name('templates.close');
@@ -184,7 +184,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{campaign}/submit', [CampaignController::class, 'submit'])->whereNumber('campaign')->name('submit');
         Route::post('/{campaign}/cancel', [CampaignController::class, 'cancel'])->whereNumber('campaign')->name('cancel');
         Route::post('/{campaign}/send', [CampaignController::class, 'send'])->whereNumber('campaign')
-            ->middleware('throttle:6,1')->name('send');
+            ->middleware('throttle:6,1,crm-send')->name('send');
         Route::post('/{campaign}/winner', [CampaignController::class, 'winner'])->whereNumber('campaign')->name('winner');
     });
     Route::prefix('segments')->name('segment.')->group(function (): void {
@@ -207,7 +207,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 
     /* ⭐ C7 — কোটেশনের পাতা থেকে গ্রাহকের উত্তরের লিংক; `{quotation}` বিক্রির কোটেশন, মডেলের শাখার দেয়াল দিয়ে খোঁজা */
     Route::post('/quotations/{quotation}/answer-link', [QuoteLinkController::class, 'store'])->whereNumber('quotation')
-        ->middleware('throttle:20,1')->name('quote.link');
+        ->middleware('throttle:20,1,crm-quote-link')->name('quote.link');
     Route::post('/quotations/{quotation}/answer-link/close', [QuoteLinkController::class, 'revoke'])->whereNumber('quotation')->name('quote.revoke');
 
     /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ, মাসে */
@@ -236,19 +236,19 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 
     /* ⭐ "আমার দিন" আর কলের খাতা ([[ActivityController]]) */
     Route::get('/my-day', [ActivityController::class, 'index'])->name('activity.index');
-    Route::post('/activities', [ActivityController::class, 'store'])->middleware('throttle:60,1')->name('activity.store');
+    Route::post('/activities', [ActivityController::class, 'store'])->middleware('throttle:60,1,crm-activity-store')->name('activity.store');
     Route::post('/activities/{activity}/done', [ActivityController::class, 'done'])->whereNumber('activity')->name('activity.done');
     Route::post('/activities/{activity}/cancel', [ActivityController::class, 'cancel'])->whereNumber('activity')->name('activity.cancel');
-    Route::post('/my-day/calendar-link', [CalendarFeedController::class, 'make'])->middleware('throttle:10,1')->name('calendar.make');
+    Route::post('/my-day/calendar-link', [CalendarFeedController::class, 'make'])->middleware('throttle:10,1,crm-calendar-make')->name('calendar.make');
     Route::post('/my-day/calendar-link/stop', [CalendarFeedController::class, 'stop'])->name('calendar.stop');
     /* ⭐ কলের রেকর্ড ([[CallRecordings]]) */
-    Route::post('/activities/{activity}/recording', [ActivityController::class, 'keepRecording'])->whereNumber('activity')->middleware('throttle:20,1')->name('activity.recording.keep');
+    Route::post('/activities/{activity}/recording', [ActivityController::class, 'keepRecording'])->whereNumber('activity')->middleware('throttle:20,1,crm-activity-recording-keep')->name('activity.recording.keep');
     Route::get('/activities/{activity}/recording', [ActivityController::class, 'playRecording'])->whereNumber('activity')->name('activity.recording.play');
     Route::post('/activities/{activity}/recording/forget', [ActivityController::class, 'forgetRecording'])->whereNumber('activity')->name('activity.recording.forget');
     Route::post('/my-day/recording-rules', [ActivityController::class, 'recordingRules'])->name('activity.recording.rules');
     /* ⭐ নিজের Google/Outlook ক্যালেন্ডারে দুই দিকে ([[CalendarSyncController]]) */
-    Route::get('/my-day/calendar/{provider}/join', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'go'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1')->name('calendar_sync.go');
-    Route::get('/my-day/calendar/{provider}/back', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'back'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1')->name('calendar_sync.back');
+    Route::get('/my-day/calendar/{provider}/join', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'go'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1,crm-calendar_sync-go')->name('calendar_sync.go');
+    Route::get('/my-day/calendar/{provider}/back', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'back'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1,crm-calendar_sync-back')->name('calendar_sync.back');
     Route::post('/my-day/calendar/{provider}/stop', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'stop'])->whereIn('provider', ['google', 'microsoft'])->name('calendar_sync.stop');
 
     /* ⭐ ল্যান্ডিং পেজ — কর্মীর দিক ([[LandingPageController]]) */
@@ -283,13 +283,13 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/social-posts/{post}/cancel', [SocialPostController::class, 'cancel'])->whereNumber('post')->name('social.cancel');
     Route::post('/social-posts/{post}/retry', [SocialPostController::class, 'retry'])->whereNumber('post')->name('social.retry');
     Route::post('/social-posts/page', [SocialPostController::class, 'connect'])->name('social.connect');
-    Route::post('/social-posts/page/check', [SocialPostController::class, 'check'])->middleware('throttle:10,1')->name('social.check');
+    Route::post('/social-posts/page/check', [SocialPostController::class, 'check'])->middleware('throttle:10,1,crm-social-check')->name('social.check');
 
     /* ⭐ ইভেন্ট আর ওয়েবিনার — কর্মীর দিক ([[EventController]]) */
     Route::get('/events', [EventController::class, 'index'])->name('event.index');
     Route::post('/events', [EventController::class, 'store'])->name('event.store');
     Route::get('/events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('event.show');
-    Route::post('/events/{event}/check-in', [EventController::class, 'checkIn'])->whereNumber('event')->middleware('throttle:120,1')->name('event.checkin');
+    Route::post('/events/{event}/check-in', [EventController::class, 'checkIn'])->whereNumber('event')->middleware('throttle:120,1,crm-event-checkin')->name('event.checkin');
     Route::post('/events/{event}/no-shows', [EventController::class, 'noShows'])->whereNumber('event')->name('event.noshows');
     Route::post('/events/{event}/close', [EventController::class, 'close'])->whereNumber('event')->name('event.close');
 
@@ -305,7 +305,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::get('/', [PersonalDataController::class, 'index'])->name('index');
         Route::post('/', [PersonalDataController::class, 'store'])->name('store');
         Route::get('/{id}', [PersonalDataController::class, 'show'])->whereNumber('id')->name('show');
-        Route::get('/{id}/file', [PersonalDataController::class, 'download'])->whereNumber('id')->middleware('throttle:10,1')->name('download');
+        Route::get('/{id}/file', [PersonalDataController::class, 'download'])->whereNumber('id')->middleware('throttle:10,1,crm-download')->name('download');
         Route::post('/{id}/erase', [PersonalDataController::class, 'erase'])->whereNumber('id')->name('erase');
         Route::post('/{id}/cancel', [PersonalDataController::class, 'cancel'])->whereNumber('id')->name('cancel');
     });
@@ -332,17 +332,17 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/speed-to-lead', [SpeedToLeadController::class, 'index'])->name('speed.index');
     /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
     Route::get('/bulk-change', [BulkChangeController::class, 'index'])->name('bulk.index');
-    Route::post('/bulk-change', [BulkChangeController::class, 'apply'])->middleware('throttle:20,1')->name('bulk.apply');
+    Route::post('/bulk-change', [BulkChangeController::class, 'apply'])->middleware('throttle:20,1,crm-bulk-apply')->name('bulk.apply');
     /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
     Route::get('/data-quality', [DataQualityController::class, 'index'])->name('quality.index');
     /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর রপ্তানির খাতা */
     Route::get('/export-log', [CrmExportLogController::class, 'index'])->name('exports.index');
     /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
     Route::get('/possible-duplicates', [DuplicateReportController::class, 'index'])->name('duplicates.index');
-    Route::post('/possible-duplicates/not-same', [DuplicateReportController::class, 'dismiss'])->middleware('throttle:30,1')->name('duplicates.dismiss');
+    Route::post('/possible-duplicates/not-same', [DuplicateReportController::class, 'dismiss'])->middleware('throttle:30,1,crm-duplicates-dismiss')->name('duplicates.dismiss');
     /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি */
     Route::get('/field-access', [FieldAccessController::class, 'index'])->name('fields.index');
-    Route::post('/field-access', [FieldAccessController::class, 'update'])->middleware('throttle:20,1')->name('fields.update');
+    Route::post('/field-access', [FieldAccessController::class, 'update'])->middleware('throttle:20,1,crm-fields-update')->name('fields.update');
 
     /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর তাঁদের ডিল রেজিস্ট্রেশন (কর্মীর দিক) */
     Route::get('/partners', [PartnerController::class, 'index'])->name('partners.index');
@@ -400,8 +400,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
 
     /* ⭐ দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড */
     Route::get('/leads/card', [CardScanController::class, 'create'])->name('card.create');
-    Route::post('/leads/card/read', [CardScanController::class, 'read'])->middleware('throttle:60,1')->name('card.read');
-    Route::post('/leads/card', [CardScanController::class, 'store'])->middleware('throttle:30,1')->name('card.store');
+    Route::post('/leads/card/read', [CardScanController::class, 'read'])->middleware('throttle:60,1,crm-card-read')->name('card.read');
+    Route::post('/leads/card', [CardScanController::class, 'store'])->middleware('throttle:30,1,crm-card-store')->name('card.store');
     Route::get('/leads/{lead}/card', [CardScanController::class, 'image'])->whereNumber('lead')->name('card.image');
     Route::post('/leads/{lead}/merge/{other}', [LeadCrmController::class, 'merge'])->whereNumber(['lead', 'other'])->name('lead.merge');
     Route::post('/leads/{lead}/dismiss/{other}', [LeadCrmController::class, 'dismiss'])->whereNumber(['lead', 'other'])->name('lead.dismiss');
@@ -431,10 +431,10 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
     Route::get('/new', [PortalSupportController::class, 'create'])->name('create');
     Route::get('/help', [PortalSupportController::class, 'help'])->name('help');
     Route::get('/help/{id}', [PortalSupportController::class, 'article'])->whereNumber('id')->name('article');
-    Route::post('/help/{id}/vote', [PortalSupportController::class, 'vote'])->whereNumber('id')->middleware('throttle:10,1')->name('article.vote');
-    Route::post('/', [PortalSupportController::class, 'store'])->middleware('throttle:10,1')->name('store');
+    Route::post('/help/{id}/vote', [PortalSupportController::class, 'vote'])->whereNumber('id')->middleware('throttle:10,1,crm-article-vote')->name('article.vote');
+    Route::post('/', [PortalSupportController::class, 'store'])->middleware('throttle:10,1,crm-store')->name('store');
     Route::get('/{id}', [PortalSupportController::class, 'show'])->whereUuid('id')->name('show');
-    Route::post('/{id}', [PortalSupportController::class, 'reply'])->whereUuid('id')->middleware('throttle:20,1')->name('reply');
+    Route::post('/{id}', [PortalSupportController::class, 'reply'])->whereUuid('id')->middleware('throttle:20,1,crm-reply')->name('reply');
 });
 
 /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাটের ছোট পাতা (iframe): লগইন নেই, উইজেটের টোকেনই চাবি ([[ChatPublicController]]) */
@@ -458,7 +458,7 @@ Route::group(['prefix' => 'crm/survey', 'as' => 'survey.', 'middleware' => 'thro
 /* ⭐ বুকিং লিংক — গ্রাহকের দিক: লগইন নেই, লিংকের টোকেনই চাবি; বাতিলের চাবি আলাদা ([[BookingPublicController]]) */
 Route::group(['prefix' => 'crm/book', 'as' => 'book.', 'middleware' => 'throttle:30,1,crm-book', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}', [BookingPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(BookingPageDoor::class))->name('public');
-    Route::post('/{token}', [BookingPublicController::class, 'book'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->middleware(TokenDoor::for(BookingPageDoor::class))->name('take');
+    Route::post('/{token}', [BookingPublicController::class, 'book'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1,crm-take')->middleware(TokenDoor::for(BookingPageDoor::class))->name('take');
     Route::get('/mine/{cancel}', [BookingPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(BookingCancelDoor::class))->name('mine');
     Route::post('/mine/{cancel}', [BookingPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(BookingCancelDoor::class))->name('cancel');
 });
@@ -477,13 +477,13 @@ Route::group(['prefix' => 'crm/calendar', 'as' => 'calendar.', 'middleware' => '
 /* ⭐ ল্যান্ডিং পেজ — বাইরের মানুষ; লগইন নেই, ঠিকানার slug-ই চাবি; জমা ওয়েব-ফর্মের দরজায় ([[LandingPublicController]]) */
 Route::group(['prefix' => 'crm/p', 'as' => 'landing.', 'middleware' => 'throttle:60,1,crm-landing', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{slug}', [LandingPublicController::class, 'show'])->where('slug', '[a-z0-9-]{8,90}')->middleware(TokenDoor::for(LandingPageDoor::class))->name('public');
-    Route::post('/{slug}', [LandingPublicController::class, 'submit'])->where('slug', '[a-z0-9-]{8,90}')->middleware('throttle:10,1')->middleware(TokenDoor::for(LandingPageDoor::class))->name('submit');
+    Route::post('/{slug}', [LandingPublicController::class, 'submit'])->where('slug', '[a-z0-9-]{8,90}')->middleware('throttle:10,1,crm-submit')->middleware(TokenDoor::for(LandingPageDoor::class))->name('submit');
 });
 
 /* ⭐ ইভেন্টের খোলা পাতা — লগইন নেই, ইভেন্টের চাবি; নিজের পাতা বাতিলের আলাদা চাবিতে ([[EventPublicController]]) */
 Route::group(['prefix' => 'crm/event', 'as' => 'event.', 'middleware' => 'throttle:30,1,crm-event', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}', [EventPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(EventLinkDoor::class))->name('public');
-    Route::post('/{token}', [EventPublicController::class, 'register'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->middleware(TokenDoor::for(EventLinkDoor::class))->name('register');
+    Route::post('/{token}', [EventPublicController::class, 'register'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1,crm-register')->middleware(TokenDoor::for(EventLinkDoor::class))->name('register');
     Route::get('/mine/{cancel}', [EventPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(EventCancelDoor::class))->name('mine');
     Route::post('/mine/{cancel}', [EventPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(EventCancelDoor::class))->name('cancel');
 });
@@ -497,6 +497,6 @@ Route::group(['prefix' => 'crm/partner', 'as' => 'partner.', 'middleware' => 'th
     Route::post('/{door}/password', [PartnerPortalController::class, 'password'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->middleware(TokenDoor::for(PartnerDoor::class))->name('password');
     Route::post('/{door}/login', [PartnerPortalController::class, 'login'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->middleware(TokenDoor::for(PartnerDoor::class))->name('login');
     Route::get('/{door}/home', [PartnerPortalController::class, 'home'])->where('door', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(PartnerDoor::class))->name('home');
-    Route::post('/{door}/deals', [PartnerPortalController::class, 'register'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->middleware(TokenDoor::for(PartnerDoor::class))->name('register');
+    Route::post('/{door}/deals', [PartnerPortalController::class, 'register'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:10,1,crm-register')->middleware(TokenDoor::for(PartnerDoor::class))->name('register');
     Route::post('/{door}/logout', [PartnerPortalController::class, 'logout'])->where('door', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(PartnerDoor::class))->name('logout');
 });

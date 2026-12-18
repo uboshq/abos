@@ -37,9 +37,9 @@ return new class extends Migration
 
         if (! Schema::hasColumn('crm_web_form_entries', 'landing_page_id')) {
             Schema::table('crm_web_form_entries', function (Blueprint $table) {
-                $table->foreignId('landing_page_id')->nullable()->after('form_id')
+                $table->foreignId('landing_page_id')->nullable()
                     ->constrained('crm_landing_pages', 'id', 'crmwe_lp_fk')->nullOnDelete();
-                $table->json('utm')->nullable()->after('payload');
+                $table->json('utm')->nullable();
             });
         }
     }

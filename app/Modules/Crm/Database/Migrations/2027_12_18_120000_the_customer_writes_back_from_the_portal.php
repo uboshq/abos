@@ -17,7 +17,7 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('crm_ticket_messages', 'from_customer')) {
             Schema::table('crm_ticket_messages', function (Blueprint $table) {
-                $table->boolean('from_customer')->default(false)->after('is_internal');
+                $table->boolean('from_customer')->default(false);
             });
         }
     }
