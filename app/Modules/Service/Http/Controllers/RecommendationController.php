@@ -18,12 +18,15 @@ use Illuminate\Routing\Controllers\Middleware;
  */
 final class RecommendationController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
     {
         return [
             new Middleware('can:collect,visit', only: ['store']),
+            new Middleware('can:service.report.view', only: ['index']), // ⭐ ফাঁক ৩৫৪
         ];
     }
 
@@ -44,5 +47,25 @@ final class RecommendationController extends Controller implements HasMiddleware
         ]);
 
         return redirect()->route('service.field.show', ['visit' => $visit->id])->with('saved', __('service::message.recommendation_saved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩৫৪ — পরামর্শের তালিকা (ServiceTitan-এর "open recommendations" — বিক্রির লোকের কাজের তালিকা): খোলা/বিক্রি/না, খোঁজ;
+     *   দেখার শাখার; নতুন আগে; পাতা ধরে, নিচে সব পাতার আনুমানিক দামের মোট।
+     */
+    public function index(Request $request): \Illuminate\View\View
+    {
+        $state = (string) $request->query('state', VisitRecommendation::OPEN);
+        $state = in_array($state, [VisitRecommendation::OPEN, VisitRecommendation::WON, VisitRecommendation::DECLINED, 'all'], true) ? $state : VisitRecommendation::OPEN;
+        $q = trim((string) $request->query('q', ''));
+        $rows = \App\Core\Support\ViewedBranch::narrow(VisitRecommendation::query(), 'svc_visit_recommendations.branch_id')
+            ->when($state !== 'all', fn ($w) => $w->where('state', $state))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('work', 'like', '%'.$q.'%')
+                ->orWhereHas('job', fn ($j) => $j->where('document_no', 'like', '%'.$q.'%')->orWhere('customer_name', 'like', '%'.$q.'%'))))
+            ->with(['job:id,document_no,customer_name,customer_phone', 'equipment:id,name', 'technician.user'])->orderByDesc('id');
+        $grand = $this->grandTotals($rows, ['est_amount' => 't.est_amount']);
+
+        return view('service::recommendation.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'q' => $q,
+            'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString(), 'grand' => $grand]);
     }
 }

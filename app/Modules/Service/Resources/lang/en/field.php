@@ -1579,4 +1579,6 @@ return [
     'rec_add' => 'Add recommendation',
     'rec_urgency_is' => ['now' => 'Now', 'soon' => 'Soon', 'later' => 'Later'],
     'rec_state_is' => ['open' => 'Open', 'won' => 'Sold', 'declined' => 'Declined'],
+    'rec_on' => 'Recommended on', // ⭐ gap 354
+    'rec_all' => 'All',
 ];

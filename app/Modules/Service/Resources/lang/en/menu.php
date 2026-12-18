@@ -72,4 +72,5 @@ return [
     'jobs_by_area' => 'Jobs by area',
     'hazards' => 'Hazard log', // ⭐ gap 332
     'availability' => 'Weekly availability', // ⭐ gap 348
+    'recommendations' => 'Recommended work', // ⭐ gap 354
 ];
