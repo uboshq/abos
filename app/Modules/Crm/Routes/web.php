@@ -21,6 +21,7 @@ use App\Modules\Crm\Http\Controllers\RecordRuleController;
 use App\Modules\Crm\Http\Controllers\PartnerController;
 use App\Modules\Crm\Http\Controllers\PipelineInspectionController;
 use App\Modules\Crm\Http\Controllers\SpeedToLeadController;
+use App\Modules\Crm\Http\Controllers\BulkChangeController;
 use App\Modules\Crm\Http\Controllers\PartnerPortalController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
 use App\Modules\Crm\Http\Controllers\VisitController;
@@ -303,6 +304,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/pipeline-inspection', [PipelineInspectionController::class, 'index'])->name('pipeline.inspect');
     /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
     Route::get('/speed-to-lead', [SpeedToLeadController::class, 'index'])->name('speed.index');
+    /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
+    Route::get('/bulk-change', [BulkChangeController::class, 'index'])->name('bulk.index');
+    Route::post('/bulk-change', [BulkChangeController::class, 'apply'])->middleware('throttle:20,1')->name('bulk.apply');
 
     /* ⭐ তৃতীয় ফাঁক ২০ — পার্টনার আর তাঁদের ডিল রেজিস্ট্রেশন (কর্মীর দিক) */
     Route::get('/partners', [PartnerController::class, 'index'])->name('partners.index');

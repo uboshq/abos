@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Change many at once',
+    'title_note' => 'Hand leads or deals to another person, or set the status or source of many leads together. Each row is changed on its own, by the same rules as one at a time; what cannot change is listed with the reason.',
+    'leads' => 'Leads',
+    'deals' => 'Open deals',
+    'search' => 'Name or number',
+    'owner_now' => 'With',
+    'anyone' => 'Anyone',
+    'any' => 'Any',
+    'status' => 'Status',
+    'source' => 'Source',
+    'stage' => 'Stage',
+    'find' => 'Find',
+    'change' => 'What to change',
+    'new_owner' => 'Hand to',
+    'new_status' => 'New status',
+    'new_source' => 'New source',
+    'keep' => 'Keep as is',
+    'lost_reason' => 'Why lost',
+    'lost_hint' => 'Needed when the new status is lost.',
+    'all_matching' => 'All :n that match the search (at most :most), not only the ticked ones',
+    'apply' => 'Change',
+    'totals' => ':n found (at most :most at a time)',
+    'none' => 'Nothing matches.',
+    'pick' => 'Pick',
+    'pick_one' => 'Pick :no',
+    'record' => 'Record',
+    'value' => 'Value',
+    'pick_some' => 'Tick some rows, or choose all that match.',
+    'pick_owner' => 'Choose who the deals go to.',
+    'pick_change' => 'Choose what to change.',
+    'done' => ':done changed, :skipped could not be changed.',
+];
