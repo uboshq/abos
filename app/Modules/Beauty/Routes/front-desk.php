@@ -27,19 +27,19 @@ Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/queue')->
     Route::get('/', [QueueController::class, 'index'])->name('index');
     Route::post('/', [QueueController::class, 'store'])->middleware('throttle:60,1,beauty-queue-issue')->name('store');
     Route::get('/screen/{what?}', [QueueController::class, 'screen'])->whereIn('what', ['tv', 'join'])->name('screen');
-    Route::post('/{ticket}/call', [QueueController::class, 'call'])->whereNumber('ticket')->name('call');
-    Route::post('/{ticket}/serve', [QueueController::class, 'serve'])->whereNumber('ticket')->name('serve');
-    Route::post('/{ticket}/finish', [QueueController::class, 'finish'])->whereNumber('ticket')->name('finish');
-    Route::post('/{ticket}/leave', [QueueController::class, 'leave'])->whereNumber('ticket')->name('leave');
+    Route::post('/{ticket:public_id}/call', [QueueController::class, 'call'])->whereUuid('ticket')->name('call');
+    Route::post('/{ticket:public_id}/serve', [QueueController::class, 'serve'])->whereUuid('ticket')->name('serve');
+    Route::post('/{ticket:public_id}/finish', [QueueController::class, 'finish'])->whereUuid('ticket')->name('finish');
+    Route::post('/{ticket:public_id}/leave', [QueueController::class, 'leave'])->whereUuid('ticket')->name('leave');
 });
 
 // ⭐ সেবা শেষে বিল (নমুনা ট্যাব ৫) — কাউন্টারে ধরে রাখা বিল + টিপ
 Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->name('checkout.')->group(function () {
-    Route::get('/queue/{ticket}', [CheckoutController::class, 'create'])->whereNumber('ticket')->name('create');
-    Route::post('/queue/{ticket}', [CheckoutController::class, 'store'])->whereNumber('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
-    Route::get('/booking/{appointment}', [CheckoutController::class, 'createBooking'])->whereNumber('appointment')->name('booking');
+    Route::get('/queue/{ticket:public_id}', [CheckoutController::class, 'create'])->whereUuid('ticket')->name('create');
+    Route::post('/queue/{ticket:public_id}', [CheckoutController::class, 'store'])->whereUuid('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
+    Route::get('/booking/{appointment:public_id}', [CheckoutController::class, 'createBooking'])->whereUuid('appointment')->name('booking');
     Route::get('/receipt/{invoice}', [ReceiptController::class, 'show'])->whereNumber('invoice')->name('receipt');
-    Route::post('/booking/{appointment}', [CheckoutController::class, 'storeBooking'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-checkout-booking')->name('booking.store');
+    Route::post('/booking/{appointment:public_id}', [CheckoutController::class, 'storeBooking'])->whereUuid('appointment')->middleware('throttle:30,1,beauty-checkout-booking')->name('booking.store');
 });
 
 // ⭐ রিসেপশনের আজকের দিন — চেক-ইন, সেবা শুরু, আসেননি/বাতিল, দিনের তালিকা ছাপা (অবস্থা কেবল BookingFlow দিয়ে)
@@ -107,5 +107,5 @@ Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScre
 Route::middleware(['auth', 'can:beauty.appointment.view'])->prefix('beauty/visit')->name('visit.')->group(function () {
     Route::post('/{line:public_id}/note', [VisitRecordController::class, 'note'])->middleware('throttle:60,1,beauty-visit-note')->name('note');
     Route::post('/{line:public_id}/photo', [VisitRecordController::class, 'photo'])->middleware('throttle:30,1,beauty-visit-photo')->name('photo');
-    Route::get('/photo/{attachment}', [VisitRecordController::class, 'show'])->whereNumber('attachment')->name('photo.show');
+    Route::get('/photo/{attachment:public_id}', [VisitRecordController::class, 'show'])->whereUuid('attachment')->name('photo.show');
 });

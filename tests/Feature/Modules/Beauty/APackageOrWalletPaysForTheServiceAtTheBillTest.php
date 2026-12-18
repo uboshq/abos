@@ -111,11 +111,11 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $package = $this->package([(string) $this->service->id => 3]);
         $key = 'package:'.$package->id;
 
-        $this->get(route('beauty.checkout.booking', $booking->id))->assertOk()
+        $this->get(route('beauty.checkout.booking', $booking->public_id))->assertOk()
             ->assertSee('data-checkout-prepaid="'.$line->id.'"', false)->assertSee($key, false)->assertSee('data-checkout-balances', false);
 
         $before = $this->moved(StandardChart::SERVICE_PACKAGES, 'debit');
-        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => $key]])
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => $key]])
             ->assertSessionHasNoErrors();
 
         $invoice = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
@@ -129,7 +129,7 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
     {
         [$booking, $line] = $this->bookingInTheChair();
         $package = $this->package([(string) $this->service->id => 3]);
-        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
             ->assertSessionHasNoErrors();
         $use = PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->firstOrFail();
 
@@ -154,7 +154,7 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
             'company_id' => CompanyContext::id(), 'customer_id' => $this->customer, 'sold_branch_id' => $this->branch, 'loaded' => '5000', 'released' => '0', 'state' => 'active',
         ]);
 
-        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('1200.00', bcadd((string) $wallet->fresh()->released, '0', 2));
@@ -175,7 +175,7 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         [$vatOwed, $salesOwed] = [$this->owed(StandardChart::VAT_PAYABLE), $this->owed(StandardChart::SALES)];
 
         [$booking, $line] = $this->bookingInTheChair('1000');
-        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
             ->assertSessionHasNoErrors();
 
         // 1000 × 15 ÷ 115 = 130.4347… → 130.43 VAT; the paisa stays on the net: 869.57
@@ -194,8 +194,8 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         [$booking, $line] = $this->bookingInTheChair();
         $package = $this->package(['999999' => 3]);
 
-        $this->get(route('beauty.checkout.booking', $booking->id))->assertOk()->assertDontSee('package:'.$package->id, false);
-        $this->post(route('beauty.checkout.booking.store', $booking->id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
+        $this->get(route('beauty.checkout.booking', $booking->public_id))->assertOk()->assertDontSee('package:'.$package->id, false);
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
             ->assertSessionHasErrors('prepaid.'.$line->id);
 
         $this->assertSame(BookingFlow::IN_SERVICE, $booking->fresh()->state, 'the whole bill rolled back');

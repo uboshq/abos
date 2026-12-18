@@ -51,13 +51,13 @@
                         </div>
                         <div class="text-xs text-(--color-ink-muted)">{{ $t->servicesText() }}</div>
                         <div class="mt-1 flex flex-wrap items-end gap-2">
-                            <form method="POST" action="{{ route('beauty.queue.call', $t->id) }}" class="flex items-end gap-1">
+                            <form method="POST" action="{{ route('beauty.queue.call', $t->public_id) }}" class="flex items-end gap-1">
                                 @csrf
                                 <x-ui.field name="station" :id="'station-'.$t->id" :label="__('beauty::foh.queue.station')" :value="$t->station" />
                                 <x-ui.button type="submit" tone="secondary">{{ $t->phone ? __('beauty::foh.queue.call_sms') : __('beauty::foh.queue.call') }}</x-ui.button>
-                                <x-ui.button type="submit" tone="secondary" formaction="{{ route('beauty.queue.serve', $t->id) }}">{{ __('beauty::foh.queue.seat') }}</x-ui.button>
+                                <x-ui.button type="submit" tone="secondary" formaction="{{ route('beauty.queue.serve', $t->public_id) }}">{{ __('beauty::foh.queue.seat') }}</x-ui.button>
                             </form>
-                            <form method="POST" action="{{ route('beauty.queue.leave', $t->id) }}" class="flex items-end gap-1">
+                            <form method="POST" action="{{ route('beauty.queue.leave', $t->public_id) }}" class="flex items-end gap-1">
                                 @csrf
                                 <x-ui.field name="reason" :id="'reason-'.$t->id" :label="__('beauty::foh.queue.leave_reason')" />
                                 <x-ui.button type="submit" tone="danger">{{ __('beauty::foh.queue.leave') }}</x-ui.button>
@@ -80,9 +80,9 @@
                         <span class="tabular-nums text-(--color-ink-muted)">{{ __('beauty::foh.queue.running', ['n' => (int) $t->serving_at?->diffInMinutes(now(), true)]) }}</span>
                         <div class="flex gap-1">
                             @can('beauty.checkout')
-                                <x-ui.button :href="route('beauty.checkout.create', $t->id)" data-queue-bill>{{ __('beauty::foh.checkout.open') }}</x-ui.button>
+                                <x-ui.button :href="route('beauty.checkout.create', $t->public_id)" data-queue-bill>{{ __('beauty::foh.checkout.open') }}</x-ui.button>
                             @endcan
-                            <form method="POST" action="{{ route('beauty.queue.finish', $t->id) }}">
+                            <form method="POST" action="{{ route('beauty.queue.finish', $t->public_id) }}">
                                 @csrf
                                 <x-ui.button type="submit" tone="secondary">{{ __('beauty::foh.queue.finish') }}</x-ui.button>
                             </form>

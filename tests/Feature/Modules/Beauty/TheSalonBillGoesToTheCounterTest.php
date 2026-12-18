@@ -69,8 +69,8 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
         $ticket = $this->seated();
         $cash = (int) app(VoucherService::class)->moneyAccounts()->first()->id;
 
-        $this->get(route('beauty.checkout.create', $ticket->id))->assertOk()->assertSee('data-beauty-checkout', false);
-        $this->post(route('beauty.checkout.store', $ticket->id), [
+        $this->get(route('beauty.checkout.create', $ticket->public_id))->assertOk()->assertSee('data-beauty-checkout', false);
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
             'warehouse_id' => $this->warehouse,
             'services' => [['product_id' => $this->facial->id, 'by' => 'Tania']],
             'tips' => [['name' => 'Tania', 'amount' => '100']],
@@ -96,19 +96,19 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
     public function test_a_tip_without_a_money_account_or_a_ticket_not_in_the_chair_is_refused(): void
     {
         $ticket = $this->seated();
-        $this->post(route('beauty.checkout.store', $ticket->id), [
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
             'warehouse_id' => $this->warehouse,
             'services' => [['product_id' => $this->facial->id]],
             'tips' => [['name' => 'Tania', 'amount' => '50']],
         ])->assertSessionHasErrors('money_account_id');
 
         $waiting = app(QueueEngine::class)->issue($this->branch, ['name' => 'Next']);
-        $this->post(route('beauty.checkout.store', $waiting), [
+        $this->post(route('beauty.checkout.store', QueueTicket::query()->findOrFail($waiting)->public_id), [
             'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $this->facial->id]],
         ])->assertSessionHasErrors('state');
 
         $retail = Product::query()->where('is_service', false)->where('is_active', true)->firstOrFail();
-        $this->post(route('beauty.checkout.store', $ticket->id), [
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
             'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $retail->id]],
         ])->assertSessionHasErrors('services');
         $this->assertSame(QueueTicket::SERVING, $ticket->fresh()->state);

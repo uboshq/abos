@@ -101,9 +101,9 @@ final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
         $this->post(route('beauty.today.move', $this->booking->id), ['action' => 'start'])->assertSessionHasNoErrors();
         $this->assertSame(BookingFlow::IN_SERVICE, $this->booking->fresh()->state);
 
-        $this->get(route('beauty.checkout.booking', $this->booking->id))->assertOk()->assertSee('data-checkout-booking-lines', false);
+        $this->get(route('beauty.checkout.booking', $this->booking->public_id))->assertOk()->assertSee('data-checkout-booking-lines', false);
         $warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
-        $this->post(route('beauty.checkout.booking.store', $this->booking->id), [
+        $this->post(route('beauty.checkout.booking.store', $this->booking->public_id), [
             'warehouse_id' => $warehouse, 'products' => [['code' => 'BW-SHAMPOO', 'qty' => '1', 'professional_id' => $this->pro->id]],
         ])->assertSessionHasNoErrors();
 
@@ -117,7 +117,7 @@ final class TheReceptionChecksInStartsAndBillsABookingTest extends TestCase
         $this->assertSame([(int) $this->pro->id, (int) $this->pro->id], $who->map(fn ($w) => (int) $w->professional_id)->all(), 'দুই লাইনেই কর্মীর id');
         $this->assertSame($invoice->lines->pluck('id')->map(fn ($id) => (int) $id)->all(), $who->map(fn ($w) => (int) $w->sales_invoice_line_id)->all());
 
-        $this->post(route('beauty.checkout.booking.store', $this->booking->id), ['warehouse_id' => $warehouse])->assertSessionHasErrors('state');
+        $this->post(route('beauty.checkout.booking.store', $this->booking->public_id), ['warehouse_id' => $warehouse])->assertSessionHasErrors('state');
     }
 
     public function test_a_no_show_needs_a_reason_and_the_paper_list_has_no_phone(): void

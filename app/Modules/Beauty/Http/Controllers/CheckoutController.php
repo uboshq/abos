@@ -37,6 +37,8 @@ final class CheckoutController extends Controller
     /** ⭐ বুকিং থেকে বিল — সেবার লাইন বুকিং থেকেই আসে, এখানে কেবল বাড়তি পণ্য আর টিপ */
     public function createBooking(Request $request, \App\Modules\Beauty\Models\Appointment $appointment): View
     {
+        // ⛔ বুকিংয়ে শাখার scope নেই — অন্য শাখার বুকিং (প্রিপেইডের হিসাবসহ) ৪০৪ (Tab3-এর review)
+        \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $appointment->branch_id);
         return view('beauty::foh.checkout.form', [
             'menu' => $this->menu->forUser($request->user()),
             'ticket' => null,
@@ -57,6 +59,7 @@ final class CheckoutController extends Controller
 
     public function storeBooking(Request $request, \App\Modules\Beauty\Models\Appointment $appointment, BeautyCheckout $checkout): RedirectResponse
     {
+        \App\Modules\Beauty\Support\BranchWall::guard($request->user(), $appointment->branch_id);
         [$data, $products] = $this->read($request);
         if ($products instanceof RedirectResponse) {
             return $products;
@@ -68,7 +71,7 @@ final class CheckoutController extends Controller
 
         // ⓘ দলের বাকি অতিথিরা এখনো বিলের বাইরে — একই পাতায় ফেরা, পরের জনের বিল
         if (! ($made['done'] ?? true)) {
-            return redirect()->route('beauty.checkout.booking', $appointment->id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]))
+            return redirect()->route('beauty.checkout.booking', $appointment->public_id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]))
                 ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
         }
 

@@ -60,16 +60,16 @@ final class TheWalkInQueueTest extends TestCase
         $desk = app(QueueEngine::class);
         $t = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Zahid', 'phone' => '01711-000000']));
 
-        $this->post(route('beauty.queue.call', $t->id), ['station' => 'Chair 3'])->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.call', $t->public_id), ['station' => 'Chair 3'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('sms_outbox', ['phone' => '01711000000', 'source' => 'beauty.queue', 'source_id' => $t->id]);
 
-        $this->post(route('beauty.queue.finish', $t->id))->assertSessionHasErrors('state');
-        $this->post(route('beauty.queue.serve', $t->id))->assertSessionHasNoErrors();
-        $this->post(route('beauty.queue.finish', $t->id))->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.finish', $t->public_id))->assertSessionHasErrors('state');
+        $this->post(route('beauty.queue.serve', $t->public_id))->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.finish', $t->public_id))->assertSessionHasNoErrors();
         $this->assertSame(QueueTicket::DONE, $t->fresh()->state);
 
         $gone = $desk->issue($this->branch, ['name' => 'Late']);
-        $this->post(route('beauty.queue.leave', $gone), ['reason' => 'late'])->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.leave', QueueTicket::query()->findOrFail($gone)->public_id), ['reason' => 'late'])->assertSessionHasNoErrors();
         $this->assertSame(['waiting' => 0, 'serving' => 0, 'done' => 1, 'left' => 1], array_slice($desk->stats($this->branch), 0, 4));
     }
 
