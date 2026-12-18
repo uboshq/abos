@@ -151,4 +151,22 @@ final class OpsReports
 
         return ['min' => $min, 'rows' => $rows];
     }
+
+    /**
+     * ⭐ ফাঁক ৩১৪ — এলাকা ধরে কাজ (FSM-এর "work by territory"): সময়ে জমা পড়া, বসানো যন্ত্রের সাথে জোড়া কাজ — এলাকা ধরে কয়টা,
+     *   কয়টা যন্ত্রে, কয়টা এখনও খোলা; দেখার শাখার কাজ। বেশি কাজ আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, array{area: string, jobs: int, machines: int, open: int}>
+     */
+    public function jobsByArea(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('equipment_id')
+            ->whereBetween('received_at', [$from, $to])->get(['id', 'equipment_id', 'status']);
+        $areas = \App\Modules\Service\Models\Equipment::query()->whereIn('id', $jobs->pluck('equipment_id')->unique()->all())->pluck('area', 'id');
+
+        return $jobs->groupBy(fn ($j) => (string) ($areas[$j->equipment_id] ?? ''))
+            ->map(fn ($g, $area) => ['area' => (string) $area, 'jobs' => $g->count(), 'machines' => $g->pluck('equipment_id')->unique()->count(),
+                'open' => $g->filter(fn ($j) => in_array($j->status, JobCard::OPEN_STATES, true))->count()])
+            ->sortByDesc('jobs')->values();
+    }
 }

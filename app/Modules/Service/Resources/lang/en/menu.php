@@ -69,4 +69,5 @@ return [
     'lost_visits' => 'Failed and cancelled visits',
     'overtime' => 'Overtime',
     'repeat_failures' => 'Repeat failures',
+    'jobs_by_area' => 'Jobs by area',
 ];

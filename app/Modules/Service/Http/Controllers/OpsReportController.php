@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv', 'repeatFailures']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims', 'overtimeCsv', 'repeatFailures', 'jobsByArea']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
             new Middleware('can:service.field.manage', only: ['handover']),
@@ -210,5 +210,14 @@ final class OpsReportController extends Controller implements HasMiddleware
     public function repeatFailures(Request $request, OpsReports $reports): View
     {
         return view('service::report.repeat-failures', ['menu' => $this->menu->forUser($request->user()), 'report' => $reports->repeatFailures()]);
+    }
+
+    /** ⭐ ফাঁক ৩১৪ — এলাকা ধরে কাজ */
+    public function jobsByArea(Request $request, OpsReports $reports): View
+    {
+        [$from, $to] = KpiController::span($request);
+
+        return view('service::report.jobs-by-area', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
+            'rows' => $reports->jobsByArea($from, $to)]);
     }
 }
