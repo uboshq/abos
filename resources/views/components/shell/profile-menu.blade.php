@@ -117,7 +117,7 @@
             <span class="mt-1.5 flex flex-wrap gap-1.5 ps-6">
                 @foreach (\App\Core\Support\Ui::offeredInAppearanceOrder() as $lookKey => $lookInfo)
                     {{-- ⭐ প্রতিটা রূপের নিজের রং — বাছাটা গাঢ় ভরা, বাকিরা নিজের রঙের হালকা ছায়ায় (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
-                    <button type="submit" name="ui" value="{{ $lookKey }}" role="menuitemradio" data-look-chip="{{ $lookKey }}"
+                    <button type="submit" name="ui" value="{{ $lookKey }}" role="menuitemradio" data-look-pick="{{ $lookKey }}"
                             aria-checked="{{ $currentLook === $lookKey ? 'true' : 'false' }}"
                             class="look-chip">{{ __($lookInfo['label']) }}</button>
                 @endforeach

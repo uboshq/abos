@@ -51,7 +51,7 @@ final class HomeAndFinanceStayUnderAQueryCeilingTest extends TestCase
     public function test_the_home_page_stays_under_its_ceiling_and_a_second_open_reads_the_remembered_figures(): void
     {
         $first = $this->queriesOf('/');
-        $this->assertLessThanOrEqual(self::HOME_FIRST, $first, "⛔ home asked {$first} queries — an N+1 came back.");
+        $this->assertLessThanOrEqual(self::HOME_FIRST, $first, "⛔ home asked {$first} queries — an N+1 came back.\n".$this->mostRepeated());
 
         $second = $this->queriesOf('/');
         $this->assertLessThan($first, $second, '⛔ the second open counted every figure again — the five-minute memory is not used.');
@@ -60,7 +60,7 @@ final class HomeAndFinanceStayUnderAQueryCeilingTest extends TestCase
     public function test_the_finance_dashboard_stays_under_its_ceiling_and_a_second_open_reads_the_remembered_figures(): void
     {
         $first = $this->queriesOf('/dashboard/finance');
-        $this->assertLessThanOrEqual(self::FINANCE_FIRST, $first, "⛔ /dashboard/finance asked {$first} queries — an N+1 came back.");
+        $this->assertLessThanOrEqual(self::FINANCE_FIRST, $first, "⛔ /dashboard/finance asked {$first} queries — an N+1 came back.\n".$this->mostRepeated());
 
         $second = $this->queriesOf('/dashboard/finance');
         $this->assertLessThan(intdiv($first, 2), $second, '⛔ the second open of the finance board counted its rows again.');
@@ -78,11 +78,30 @@ final class HomeAndFinanceStayUnderAQueryCeilingTest extends TestCase
         $this->assertGreaterThan($warm, $after, '⛔ a posting did not drop the remembered figures — the board would show the old money.');
     }
 
+    /** @var array<string, int> প্রশ্নের আকার => কতবার, শেষ খোলার */
+    private array $shapes = [];
+
+    /** ⓘ সবচেয়ে বেশিবার আসা দশটা প্রশ্নের আকার — ছাদ পেরোলে কোন N+1 ফিরল, বার্তাতেই বলে */
+    private function mostRepeated(): string
+    {
+        arsort($this->shapes);
+
+        return implode("\n", array_map(fn (string $sql, int $n): string => sprintf('%4d × %s', $n, mb_substr($sql, 0, 220)),
+            array_keys(array_slice($this->shapes, 0, 10, true)), array_slice($this->shapes, 0, 10, true)));
+    }
+
     private function queriesOf(string $path): int
     {
         $count = 0;
-        DB::listen(function () use (&$count): void {
+        $this->shapes = [];
+        DB::listen(function ($query) use (&$count): void {
+            if ($count < 0) {
+                return;
+            }
             $count++;
+            // ⓘ লাল হলে কোন প্রশ্ন বারবার — সংখ্যা আর নাম বাদ দিয়ে প্রশ্নের আকার (fc22, ১৮ ডিসেম্বর ২০২৬: ছাদ ৫৫০ ছাড়িয়ে ৫৮৯)
+            $shape = (string) preg_replace(['/\b\d+\b/', "/'[^']*'/", '/\s+/'], ['?', '?', ' '], (string) $query->sql);
+            $this->shapes[$shape] = ($this->shapes[$shape] ?? 0) + 1;
         });
 
         $this->app['auth']->forgetGuards();

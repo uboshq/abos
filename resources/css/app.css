@@ -3654,13 +3654,13 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 .look-chip[aria-checked='true'] { color: #fff; background: var(--chip); border-color: var(--chip); box-shadow: 0 1px 3px color-mix(in srgb, var(--chip) 45%, transparent); }
 .look-chip:focus-visible { outline: 2px solid var(--chip); outline-offset: 2px; }
 :root[data-theme='dark'] .look-chip:not([aria-checked='true']) { color: color-mix(in srgb, var(--chip) 55%, #fff); }
-[data-look-chip='navy'] { --chip: #1e3a8a; }
-[data-look-chip='blue'] { --chip: #0891a6; }
-[data-look-chip='rose'] { --chip: #e11d48; }
-[data-look-chip='material'] { --chip: #6750a4; }
-[data-look-chip='glass'] { --chip: #0284c7; }
-[data-look-chip='tiles'] { --chip: #d97706; }
-[data-look-chip='dynamic'] { --chip: #16a34a; }
+[data-look-pick='navy'] { --chip: #1e3a8a; }
+[data-look-pick='blue'] { --chip: #0891a6; }
+[data-look-pick='rose'] { --chip: #e11d48; }
+[data-look-pick='material'] { --chip: #6750a4; }
+[data-look-pick='glass'] { --chip: #0284c7; }
+[data-look-pick='tiles'] { --chip: #d97706; }
+[data-look-pick='dynamic'] { --chip: #16a34a; }
 
 /* ⭐ মডিউলের পপআপ — মালিক, ১৬ ডিসেম্বর ২০২৬: "হালকা আকর্ষণীয় কালারের ব্যাকগ্রাউন্ড … স্ক্রল না করতে হয় … একটা স্ক্রিনে"।
    ⓘ সব রূপে: কলাম JS বসায় (`--launcher-cols`), উচ্চতার সীমা পর্দা জুড়ে, ভেতরে স্ক্রল নেই; পেছনে রূপের রঙে হালকা দুই-রঙা আভা। */
