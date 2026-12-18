@@ -50,6 +50,12 @@ final class OpsReportController extends Controller implements HasMiddleware
             ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])
             ->orderByRaw('stop_no is null')->orderBy('stop_no')->orderBy('scheduled_at')->get()->groupBy('technician_id'); // ⭐ ফাঁক ২৭০ — পথের ক্রম আগে
 
+        // ⭐ ফাঁক ৩৩১ — সহকারী হিসেবে যাওয়া ভিজিটও তাঁর দিনের কাগজে (ফাঁক ৩২৯), প্রধানের নামসহ — আলাদা ঘরে, যোগফল আর ভ্যানের তালিকায় নয়
+        $helping = \App\Modules\Service\Models\FieldVisit::query()->with(['job', 'technician.user'])->whereIn('helper_technician_id', $technicians->pluck('id'))
+            ->whereBetween('scheduled_at', [$day, $day->copy()->endOfDay()])
+            ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])
+            ->orderBy('scheduled_at')->get()->groupBy('helper_technician_id');
+
         // ⭐ ফাঁক ৩০৮ — ভ্যানে তোলার তালিকা (ServiceTitan-এর "truck load list"): টেকনিশিয়ানের খোলা ভিজিটের কাজের দামের হিসাবে থাকা,
         //   এখনও না বসানো যন্ত্রাংশ (গ্রাহকের নিজের আনা বাদ), নাম ধরে যোগ
         $Q = \App\Modules\Service\Models\QuoteLine::class;
@@ -66,7 +72,8 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::field.day-sheet', ['menu' => $this->menu->forUser($request->user()), 'day' => $day, 'loads' => $loads,
             'everyone' => $technicians->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(),
-            'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id))->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id)])->values()]);
+            'sheets' => $technicians->filter(fn ($t) => $visits->has($t->id) || $helping->has($t->id))
+                ->map(fn ($t) => ['technician' => $t, 'visits' => $visits->get($t->id, collect()), 'helping' => $helping->get($t->id, collect())])->values()]);
     }
 
     /** ⭐ ফাঁক ২৪৮ — মডেল ধরে যন্ত্রাংশের ব্যবহার */

@@ -1538,4 +1538,6 @@ return [
     'visit_helper' => 'Second technician', // ⭐ gap 329
     'equipment_parent' => 'Part of', // ⭐ gap 330
     'equipment_children' => 'Parts inside',
+    'day_sheet_helping' => 'Helping on', // ⭐ gap 331
+    'day_sheet_lead' => 'with :name',
 ];

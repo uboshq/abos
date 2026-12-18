@@ -66,6 +66,19 @@
                 </tr></tfoot>
             </table>
             <x-ui.list-totals :rows="$sheet['visits']" />
+            {{-- ⭐ ফাঁক ৩৩১ — সহকারী হিসেবে --}}
+            @if ($sheet['helping']->isNotEmpty())
+                <div class="mt-3 text-sm" data-day-sheet-helping>
+                    <span class="font-medium">{{ __('service::field.day_sheet_helping') }}:</span>
+                    <ul class="mt-1">
+                        @foreach ($sheet['helping'] as $h)
+                            <li data-day-sheet-help="{{ $h->id }}">{{ $h->arrivalWindow() ?? $h->scheduled_at->format('H:i') }} ·
+                                <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $h->id]) }}">{{ $h->job?->document_no }}</a> ·
+                                {{ $h->address }} · {{ __('service::field.day_sheet_lead', ['name' => $h->technician?->name() ?? '—']) }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             {{-- ⭐ ফাঁক ৩০৮ — ভ্যানে তোলার যন্ত্রাংশ --}}
             @if (($loads[$sheet['technician']->id] ?? collect())->isNotEmpty())
                 <div class="mt-3 text-sm" data-van-load>

@@ -1556,4 +1556,6 @@ return [
     'visit_helper' => 'সহকারী টেকনিশিয়ান', // ⭐ ফাঁক ৩২৯
     'equipment_parent' => 'যার অংশ', // ⭐ ফাঁক ৩৩০
     'equipment_children' => 'ভেতরের যন্ত্র',
+    'day_sheet_helping' => 'সহকারী হিসেবে', // ⭐ ফাঁক ৩৩১
+    'day_sheet_lead' => ':name-এর সাথে',
 ];
