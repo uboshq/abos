@@ -32,7 +32,9 @@ return [
     'origin' => ['platform' => 'প্ল্যাটফর্ম খুলেছে', 'request' => 'অনুরোধ', 'signup' => 'নিজে নিবন্ধন'],
     'types' => [
         'gadget_shop' => 'দোকান — গ্যাজেট', 'grocery' => 'দোকান — মুদি', 'pharmacy' => 'ফার্মেসি', 'service_centre' => 'সার্ভিস সেন্টার',
-        'restaurant' => 'রেস্টুরেন্ট', 'distributor' => 'ডিস্ট্রিবিউটর', 'other' => 'অন্য',
+        'restaurant' => 'রেস্টুরেন্ট', 'distributor' => 'ডিস্ট্রিবিউটর',
+        'barber' => 'বারবার শপ', 'beauty_parlour' => 'বিউটি পার্লার / সেলুন', 'spa' => 'স্পা / ওয়েলনেস', 'nail_studio' => 'নেইল স্টুডিও',
+        'beauty_clinic' => 'স্কিন / এসথেটিক ক্লিনিক', 'beauty_chain' => 'বিউটি চেইন / ফ্র্যাঞ্চাইজ', 'other' => 'অন্য',
     ],
     'roles' => ['platform_admin' => 'প্ল্যাটফর্ম অ্যাডমিন', 'support' => 'সাপোর্ট', 'onboarding' => 'অনবোর্ডিং (নতুন গ্রাহক)', 'billing' => 'বিলিং', 'viewer' => 'অডিটর (শুধু দেখা)'],
     'new_role' => 'নতুন ভূমিকা', 'edit_role' => 'ভূমিকা বদল', 'role_name' => 'ভূমিকার নাম', 'role_saved' => 'ভূমিকা রাখা হয়েছে।',
