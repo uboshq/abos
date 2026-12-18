@@ -1,4 +1,25 @@
-'company_id', 'agreement_id', 'version', 'attachment_id', 'given_on', 'acknowledged_on', 'cooling_days', 'created_by'];
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Models\Franchise;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** ⭐ বিউটি ফ্র্যাঞ্চাইজ — তথ্যপত্র দেওয়া, প্রাপ্তি স্বীকার আর সইয়ের আগে ভাবার দিন। */
+class FranchiseDisclosure extends Model
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+
+    protected $table = 'bw_franchise_disclosures';
+
+    protected $fillable = ['company_id', 'agreement_id', 'version', 'attachment_id', 'given_on', 'acknowledged_on', 'cooling_days', 'created_by'];
 
     protected function casts(): array
     {

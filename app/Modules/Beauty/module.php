@@ -205,6 +205,8 @@ return [
         ['key' => 'beauty.retention.rebook', 'label' => 'beauty::settings.retention_rebook', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.retention.greet', 'label' => 'beauty::settings.retention_greet', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.freelance_wht_percent', 'label' => 'beauty::settings.freelance_wht_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
+        // ⓘ নমুনা সালন একবারই বসেছে কি না ([[BeautyDemoSeeder::MARK]]) — কমান্ড লেখে, কেউ হাতে বদলায় না
+        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
     'duplicates' => [

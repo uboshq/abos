@@ -27,6 +27,7 @@ return [
     'franchise_fixed_price' => 'Franchise: franchisor fixes prices (legal risk — off by default)',
     'freelance_settle' => 'Freelancer: when to settle',
     'freelance_wht_percent' => 'Freelancer: tax withheld at source %',
+    'demo_seeded_at' => 'Sample salon filled on',
     'settle' => [
         'per_job' => 'Every job',
         'daily' => 'End of each day',

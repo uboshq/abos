@@ -1,4 +1,25 @@
-'company_id', 'franchisee_company_id', 'parent_agreement_id', 'document_no', 'type', 'territory', 'exclusive', 'opening_schedule', 'initial_fee', 'royalty', 'marketing_percent', 'master_share_percent', 'management_fee_percent', 'profit_share_percent', 'price_mode', 'data_sharing', 'exit_data', 'starts_on', 'ends_on', 'renewal_terms', 'state', 'signed_on', 'end_reason', 'created_by'];
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Models\Franchise;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** ⭐ বিউটি ফ্র্যাঞ্চাইজ — চুক্তি (ছয় ধরন, এলাকা, রয়্যালটি, মার্কেটিং ফান্ড, দাম, তথ্যের ভাগ); draft → disclosed → signed/active → ended/terminated। */
+class FranchiseAgreement extends Model
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+
+    protected $table = 'bw_franchise_agreements';
+
+    protected $fillable = ['company_id', 'franchisee_company_id', 'parent_agreement_id', 'document_no', 'type', 'territory', 'exclusive', 'opening_schedule', 'initial_fee', 'royalty', 'marketing_percent', 'master_share_percent', 'management_fee_percent', 'profit_share_percent', 'price_mode', 'data_sharing', 'exit_data', 'starts_on', 'ends_on', 'renewal_terms', 'state', 'signed_on', 'end_reason', 'created_by'];
 
     protected function casts(): array
     {
