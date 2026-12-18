@@ -1533,4 +1533,5 @@ return [
     'overtime_week_of' => 'সপ্তাহ শুরু',
     'service_log_csv_link' => 'সার্ভিসের খাতা (CSV, গত ৩০ দিন)',
     'service_log_csv' => ['done_on' => 'সার্ভিসের দিন', 'tag' => 'ট্যাগ', 'equipment' => 'যন্ত্র', 'customer' => 'গ্রাহক', 'area' => 'এলাকা', 'was_due_on' => 'বাকি ছিল', 'on_time' => 'সময়মতো', 'reading' => 'রিডিং', 'note' => 'টীকা', 'done_by' => 'কে করলেন'],
+    'tool_calibration_only' => 'কেবল ক্যালিব্রেশন বাকি (পেরিয়ে গেছে বা ৩০ দিনের মধ্যে)', // ⭐ ফাঁক ৩২১
 ];

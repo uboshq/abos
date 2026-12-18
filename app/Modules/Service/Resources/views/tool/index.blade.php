@@ -22,8 +22,9 @@
     {{-- ⭐ ফাঁক ২৬৭ --}}
     <form method="GET" class="mb-3 flex items-center gap-2 text-sm" data-tool-filter>
         <label class="flex min-h-(--spacing-touch) items-center gap-2"><input type="checkbox" name="late" value="1" class="size-4" @checked($late)> {{ __('service::field.tool_late_only', ['d' => $loanDays]) }}</label>
+        <label class="flex min-h-(--spacing-touch) items-center gap-2" data-tool-calibration-filter><input type="checkbox" name="calibration" value="1" class="size-4" @checked($calibration)> {{ __('service::field.tool_calibration_only') }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-        <x-ui.button tone="secondary" icon="download" :href="route('service.tool.export', array_filter(['late' => $late ? 1 : null]))" data-tool-export>{{ __('service::field.export_csv') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.tool.export', array_filter(['late' => $late ? 1 : null, 'calibration' => $calibration ? 1 : null]))" data-tool-export>{{ __('service::field.export_csv') }}</x-ui.button>
     </form>
 
     <section data-boxed data-tool-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

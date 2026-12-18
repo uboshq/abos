@@ -35,9 +35,10 @@ final class ToolController extends Controller implements HasMiddleware
     {
         return view('service::tool.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'tools' => $this->filtered($request->boolean('late'))->paginate(50)->withQueryString(),
+            'tools' => $this->filtered($request->boolean('late'), $request->boolean('calibration'))->paginate(50)->withQueryString(),
             'loanDays' => $this->loanDays(),
             'late' => $request->boolean('late'),
+            'calibration' => $request->boolean('calibration'), // ⭐ ফাঁক ৩২১
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
         ]);
     }
@@ -105,13 +106,15 @@ final class ToolController extends Controller implements HasMiddleware
     }
 
     /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
-    private function filtered(bool $late): \Illuminate\Database\Eloquent\Builder
+    private function filtered(bool $late, bool $calibration = false): \Illuminate\Database\Eloquent\Builder
     {
         return Tool::query()->with(['openLoan.technician.user'])
             // ⭐ ফাঁক ২৮৮ — কতবার ধার গেল আর কতবার ভাঙা ফিরল
             ->withCount(['loans', 'loans as damaged_count' => fn ($l) => $l->where('damaged', true)])
             // ⭐ ফাঁক ২৬৭ — "?late=1": কেবল বেশি দিন বাইরে থাকা
             ->when($late, fn ($q) => $q->whereHas('loans', fn ($l) => $l->whereNull('back_at')->where('out_at', '<', now()->subDays($this->loanDays()))))
+            // ⭐ ফাঁক ৩২১ — "?calibration=1": ক্যালিব্রেশন পেরিয়ে গেছে বা ৩০ দিনের মধ্যে (Tool::calibrationState-এর একই সীমা)
+            ->when($calibration, fn ($q) => $q->whereNotNull('calibration_due')->whereDate('calibration_due', '<=', today()->addDays(30)))
             ->orderByDesc('is_active')->orderBy('code');
     }
 
@@ -121,7 +124,7 @@ final class ToolController extends Controller implements HasMiddleware
      */
     public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $query = $this->filtered($request->boolean('late'));
+        $query = $this->filtered($request->boolean('late'), $request->boolean('calibration'));
         app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
         $safe = fn (?string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
 
