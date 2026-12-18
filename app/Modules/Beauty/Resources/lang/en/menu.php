@@ -7,6 +7,7 @@ return [
     'calendar' => 'Calendar',
     'today' => 'Today',
     'waitlist' => 'Waitlist',
+    'group' => 'Group booking',
     'my_day' => 'My day',
     'queue' => 'Walk-in queue',
     'consent' => 'Consent forms',

@@ -10,10 +10,19 @@
             {{-- ⓘ বুকিংয়ের লাইন নিজে বসে — বদলানো যায় না; দাম বুকিংয়ের ([[BeautyCheckout::billBooking()]]) --}}
             <section data-boxed data-checkout-booking-lines class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
+                @if (session('status')) <p class="mb-2 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+                {{-- ⓘ দলের বুকিং — বিল সবার একসাথে, নাকি একজন অতিথির (বাকিরা পরে নিজের বিলে) --}}
+                @if (count($guests ?? []) > 1)
+                    <div class="mb-2" data-checkout-guest>
+                        <x-ui.select name="guest" :label="__('beauty::foh.group.bill_for')" :options="collect($guests)->mapWithKeys(fn ($g) => [$g => $g])->all()"
+                                     :selected="old('guest')" :placeholder="__('beauty::foh.group.all_guests')" />
+                        @error('guest') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                    </div>
+                @endif
                 <ul class="divide-y divide-(--color-border) text-sm">
                     @foreach ($bookingLines as $l)
                         <li class="py-2">
-                            <div class="flex justify-between gap-2"><span>{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></div>
+                            <div class="flex justify-between gap-2"><span>@if ($l['guest'] ?? null)<span class="font-medium" data-checkout-line-guest>{{ $l['guest'] }}</span> · @endif{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></div>
                             {{-- ⓘ আগাম থেকে — প্যাকেজের এক সেশন বা ওয়ালেটের টাকা; বিলে লাইন শূন্য ([[BeautyCheckout::payFromPrepaid()]]) --}}
                             @if (($l['prepaid'] ?? []) !== [])
                                 <div class="mt-1" data-checkout-prepaid="{{ $l['id'] }}">

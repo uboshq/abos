@@ -7,6 +7,7 @@ use App\Modules\Beauty\Http\Controllers\CheckoutController;
 use App\Modules\Beauty\Http\Controllers\ConsentController;
 use App\Modules\Beauty\Http\Controllers\ConsentFillController;
 use App\Modules\Beauty\Http\Controllers\FrontDeskController;
+use App\Modules\Beauty\Http\Controllers\GroupBookingController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
@@ -76,4 +77,10 @@ Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/wai
     Route::post('/', [WaitlistController::class, 'store'])->middleware('throttle:60,1,beauty-waitlist-add')->name('store');
     Route::post('/{entry:public_id}/book', [WaitlistController::class, 'book'])->middleware('throttle:60,1,beauty-waitlist-book')->name('book');
     Route::post('/{entry:public_id}/cancel', [WaitlistController::class, 'cancel'])->name('cancel');
+});
+
+// ⭐ দলের বুকিং — বিয়ে/অনুষ্ঠান (abos-64): কয়েকজন অতিথি এক বুকিংয়ে, একসাথে বা পরপর; বুক কেবল BookingEngine দিয়ে
+Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/group')->name('group.')->group(function () {
+    Route::get('/', [GroupBookingController::class, 'index'])->name('index');
+    Route::post('/', [GroupBookingController::class, 'store'])->middleware('throttle:30,1,beauty-group-book')->name('store');
 });
