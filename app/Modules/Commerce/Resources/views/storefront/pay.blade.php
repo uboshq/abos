@@ -27,6 +27,8 @@
             @endif
         </dl>
         @include('commerce::storefront.partials.gift-message')
+        {{-- ⭐ গ্যাপ ৩১ — পার্সেল কোথায় --}}
+        @include('commerce::storefront.partials.parcel', ['parcels' => $parcels ?? collect()])
 
         {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}
         @if (! empty($order->kits))

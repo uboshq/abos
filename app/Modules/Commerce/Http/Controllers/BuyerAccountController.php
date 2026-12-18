@@ -114,6 +114,8 @@ final class BuyerAccountController extends Controller
                 ->latest('id')->limit(50)->get(),
             // ⭐ গ্যাপ ২৪ — নিজের বিল (PDF), অর্ডার ধরে
             'bills' => app(BuyerBills::class)->forOrders($orders, $customer),
+            // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়, অর্ডার ধরে
+            'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders($orders->pluck('id')),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,

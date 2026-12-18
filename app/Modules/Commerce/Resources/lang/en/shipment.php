@@ -100,4 +100,13 @@ return [
         'collected_range' => 'Collected must be above zero and not more than :max.',
         'no_method' => 'The courier\'s money method or the sales order was not found.',
     ],
+    // Gap 31 — parcel news on the buyer's side
+    'buyer' => [
+        'title' => 'Where is my parcel',
+        'courier' => 'Courier',
+        'number' => 'Parcel number',
+        'state' => 'Status',
+        'since' => 'since :when',
+        'hint' => 'Quote the parcel number when you call the courier.',
+    ],
 ];

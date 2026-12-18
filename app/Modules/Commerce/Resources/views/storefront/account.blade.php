@@ -140,7 +140,9 @@
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
-                                <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}</td>
+                                <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}
+                                    @include('commerce::storefront.partials.parcel', ['parcels' => $parcels[$o->id] ?? collect(), 'compact' => true])
+                                </td>
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($o->salesOrder?->total), \App\Core\Support\Money::of($o->delivery_charge), 4), 2) }}</td>
                                 <td class="text-end">
                                     {{-- ⭐ গ্যাপ ২৪ — নিজের বিল (PDF) --}}

@@ -698,6 +698,8 @@ final class StorefrontController extends Controller
             // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
             'giftOn' => app(OrderGiftCards::class)->isOn(),
             'giftRows' => OrderGiftCard::query()->where('online_order_id', $order->id)->orderBy('id')->get(),
+            // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়
+            'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
         ]);
     }
 
