@@ -52,6 +52,7 @@ final class KpiController extends Controller implements HasMiddleware
             'ticket' => $kpis->ticketMix($from, $to), // ⭐ ফাঁক ২২২
             'branches' => $kpis->branchComparison($from, $to), // ⭐ ফাঁক ২২৩
             'arrive' => $kpis->fieldOnTime($from, $to), // ⭐ ফাঁক ২২৪
-            'targets' => $kpis->targets($kpi['now'])]); // ⭐ ফাঁক ২২৫
+            'targets' => $kpis->targets($kpi['now']), // ⭐ ফাঁক ২২৫
+            'warranty' => $kpis->warrantyCost($from, $to)]); // ⭐ ফাঁক ২২৬
     }
 }

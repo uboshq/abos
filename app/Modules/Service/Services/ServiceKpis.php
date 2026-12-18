@@ -360,4 +360,25 @@ final class ServiceKpis
 
         return $out;
     }
+
+    /**
+     * ⭐ ফাঁক ২২৬ — ওয়ারেন্টির খরচ (FSM-এর "warranty cost ratio"): সময়ে হাতে দেওয়া ওয়ারেন্টি-ধরনের কাজ — কয়টা, যন্ত্রাংশ দেওয়ার খরচ,
+     *   দাবিতে ফেরত পাওয়া টাকা, নিজের ঘাড়ে থাকা খরচ (খরচ − ফেরত), আর সেটা একই সময়ের টাকার কাজের আয়ের কত শতাংশ। bcmath।
+     *
+     * @return array{jobs: int, cost: string, recovered: string, net: string, revenue: string, pct: ?float}
+     */
+    public function warrantyCost(Carbon $from, Carbon $to): array
+    {
+        $jobs = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->whereNotIn('intake_kind', [JobCard::OWN_PAID, JobCard::OUTSIDE])
+            ->get(['id', 'intake_kind', 'parts_issue_cost', 'claim_received']);
+        $cost = (string) $jobs->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->parts_issue_cost ?? '0'), 4), '0');
+        $back = (string) $jobs->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->claim_received ?? '0'), 4), '0');
+        $net = bcsub($cost, $back, 4);
+        $revenue = (string) $this->reports->money($from, $to)['paid_revenue'];
+
+        return ['jobs' => $jobs->count(), 'cost' => bcadd($cost, '0', 2), 'recovered' => bcadd($back, '0', 2), 'net' => bcadd($net, '0', 2),
+            'revenue' => bcadd($revenue, '0', 2),
+            'pct' => bccomp($revenue, '0', 4) <= 0 ? null : round((float) bcdiv(bcmul($net, '100', 4), $revenue, 4), 1)];
+    }
 }

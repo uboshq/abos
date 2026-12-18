@@ -1292,4 +1292,6 @@ return [
     'kpi_arrive_hint' => 'Arriving within :n minutes of the booked time counts as on time (a setting).',
     'kpi_arrive_is' => ['visits' => 'Visits reached', 'on_time' => 'On time', 'rate' => 'On-time rate', 'late_avg_minutes' => 'Average lateness (min)', 'failed' => 'Failed visits'],
     'kpi_target' => 'Target :v',
+    'kpi_warranty' => 'Warranty cost',
+    'kpi_warranty_is' => ['jobs' => 'Warranty jobs', 'cost' => 'Parts cost', 'recovered' => 'Recovered by claims', 'net' => 'Borne by us', 'revenue' => 'Paid revenue', 'pct' => 'Share of revenue'],
 ];

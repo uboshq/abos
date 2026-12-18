@@ -287,4 +287,17 @@
             </table>
         @endif
     </section>
+
+    {{-- ⭐ ফাঁক ২২৬ — ওয়ারেন্টির খরচ --}}
+    <section data-boxed data-kpi-warranty class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_warranty') }}</h2>
+        <dl class="grid grid-cols-2 gap-3 text-sm md:grid-cols-6">
+            @foreach (['jobs', 'cost', 'recovered', 'net', 'revenue', 'pct'] as $k)
+                <div data-warranty="{{ $k }}">
+                    <dt class="text-xs text-(--color-ink-muted)">{{ __('service::field.kpi_warranty_is.'.$k) }}</dt>
+                    <dd class="text-lg font-semibold tabular-nums">{{ $warranty[$k] === null ? '—' : ($k === 'jobs' ? $warranty[$k] : ($k === 'pct' ? $warranty[$k].'%' : \App\Core\Support\Money::format($warranty[$k]))) }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
 </x-layouts.app>
