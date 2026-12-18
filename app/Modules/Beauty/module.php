@@ -17,6 +17,7 @@ $menu = [
         ['label' => 'beauty::menu.new_booking', 'icon' => 'plus', 'route' => 'beauty.booking.create', 'permission' => 'beauty.appointment.create', 'cta' => true],
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.today', 'icon' => 'clock', 'route' => 'beauty.today', 'permission' => 'beauty.appointment.update'],
+        ['label' => 'beauty::menu.waitlist', 'icon' => 'inbox', 'route' => 'beauty.waitlist.index', 'permission' => 'beauty.appointment.create'],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.my_day', 'icon' => 'person', 'route' => 'beauty.my_day', 'permission' => 'beauty.commission.view_own'],
@@ -134,6 +135,8 @@ return [
         \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
         \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
         \App\Core\Engines\Booking\Contracts\StartCheck::class => \App\Modules\Beauty\Booking\BeautyStartCheck::class,
+        \App\Core\Engines\Waitlist\Contracts\WaitlistStore::class => \App\Modules\Beauty\Waitlist\BeautyWaitlistStore::class, // abos-64 — অপেক্ষার তালিকা
+        \App\Core\Engines\Booking\Contracts\SlotFreed::class => \App\Modules\Beauty\Waitlist\BeautySlotFreed::class, // বাতিল/না-আসা → অপেক্ষার প্রথম জনকে SMS
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
         \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
         \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)

@@ -20,5 +20,15 @@ class WaitlistEntry extends Model
 
     protected $table = 'bw_waitlist';
 
+    public const WAITING = 'waiting';
+
+    public const NOTIFIED = 'notified';
+
+    public const BOOKED = 'booked';
+
+    public const CANCELLED = 'cancelled';
+
     protected $guarded = ['id', 'public_id', 'company_id'];
+
+    // ⓘ সময়গুলো UTC-র ঘড়িতে জমা (বুকিংয়ের মতো) — cast নেই, পড়ার সময় 'UTC' ধরে পার্স
 }

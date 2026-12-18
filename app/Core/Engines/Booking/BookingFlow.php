@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Booking;
 
 use App\Core\Engines\Booking\Contracts\BookingStore;
+use App\Core\Engines\Booking\Contracts\SlotFreed;
 use App\Core\Engines\Booking\Contracts\StartCheck;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -74,6 +75,17 @@ final class BookingFlow
 
             if (in_array($to, self::RELEASES, true)) {
                 $this->store->releaseHolds($bookingId);
+            }
+
+            // ⭐ ঘর খালি — অপেক্ষার তালিকা (abos-64); জমা হওয়ার পরেই, নইলে ফেরত-যাওয়া বাতিলের জন্য SMS চলে যেত
+            if (in_array($to, [self::CANCELLED, self::NO_SHOW], true) && app()->bound(SlotFreed::class)) {
+                DB::afterCommit(static function () use ($bookingId): void {
+                    try {
+                        app(SlotFreed::class)->freed($bookingId);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                });
             }
         });
     }
