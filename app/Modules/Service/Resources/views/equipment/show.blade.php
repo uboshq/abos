@@ -158,6 +158,28 @@
         <x-ui.list-totals :rows="$readings" />
     </section>
 
+    {{-- ⭐ ফাঁক ২৯৫ — বসানো যন্ত্রাংশ --}}
+    @if ($parts->isNotEmpty())
+        <section data-boxed data-equipment-parts class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_parts') }}</h2>
+            <table class="ui-list w-full">
+                <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.equipment_received') }}</th><th class="text-start">{{ __('service::field.equipment_part') }}</th><th class="text-start">{{ __('service::field.serial_no') }}</th><th class="text-end">{{ __('service::field.qty') }}</th></tr></thead>
+                <tbody>
+                    @foreach ($parts as $p)
+                        <tr class="border-t border-(--color-border)" data-equipment-part>
+                            <td>@if ($p->jobCard)<a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $p->job_card_id]) }}">{{ $p->jobCard->document_no }}</a>@else — @endif</td>
+                            <td>{{ $p->jobCard?->received_at?->format('d/m/Y') }}</td>
+                            <td>{{ $p->description }}</td>
+                            <td>{{ $p->part_serial ?? '—' }}</td>
+                            <td class="text-end tabular-nums">{{ rtrim(rtrim((string) $p->used_qty, '0'), '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <x-ui.list-totals :rows="$parts" />
+        </section>
+    @endif
+
     <section data-boxed data-equipment-history class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_history') }}</h2>
         <table class="ui-list w-full text-sm">

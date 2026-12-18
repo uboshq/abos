@@ -1484,4 +1484,6 @@ return [
     'repeat_failures_hint' => 'Active machines with :n or more jobs in the last 12 months — consider replacing',
     'repeat_failures_jobs' => 'Jobs in 12 months',
     'equipment_manual' => 'Manual / drawing link',
+    'equipment_parts' => 'Parts fitted to this machine',
+    'equipment_part' => 'Part',
 ];

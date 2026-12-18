@@ -266,6 +266,9 @@ final class EquipmentController extends Controller implements HasMiddleware
             'moves' => $equipment->moves()->limit(50)->get(), // ⭐ ফাঁক ২৬৫
             'contracts' => $this->contracts(), // ⭐ ফাঁক ২৮৬
             'reliability' => $equipment->reliability(), // ⭐ ফাঁক ২৯১
+            // ⭐ ফাঁক ২৯৫ — এই যন্ত্রে বসানো যন্ত্রাংশ, সব কাজ জুড়ে (নতুন আগে)
+            'parts' => \App\Modules\Service\Models\QuoteLine::query()->where('kind', \App\Modules\Service\Models\QuoteLine::PART)->where('used_qty', '>', 0)
+                ->whereIn('job_card_id', $equipment->jobs()->select('svc_job_cards.id'))->with('jobCard:id,document_no,received_at')->orderByDesc('id')->limit(100)->get(),
             'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
         ]);
     }
