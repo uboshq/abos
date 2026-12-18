@@ -375,6 +375,7 @@ return [
         ['key' => 'service.skills.expiry_notice', 'label' => 'service::settings.skills_expiry_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৬৮
         ['key' => 'service.equipment.repeat_jobs', 'label' => 'service::settings.equipment_repeat_jobs', 'type' => 'integer', 'default' => 3, 'group' => 'service'], // ⭐ ফাঁক ২৯২
         ['key' => 'service.equipment.default_interval_months', 'label' => 'service::settings.equipment_default_interval', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ৩১৫
+        ['key' => 'service.field.visit_reminder_sms', 'label' => 'service::settings.field_visit_reminder_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ৩১৭
         ['key' => 'service.equipment.warranty_sms', 'label' => 'service::settings.equipment_warranty_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৯৮
         ['key' => 'service.field.day_plan_notice', 'label' => 'service::settings.field_day_plan_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৮২
         ['key' => 'service.field.arrival_window_minutes', 'label' => 'service::settings.field_arrival_window', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৬৯
