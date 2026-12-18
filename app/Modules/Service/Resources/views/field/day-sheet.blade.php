@@ -50,7 +50,7 @@
                             <td>{{ $v->job?->customer_name }}</td>
                             <td>{{ $v->contact_phone ?: $v->job?->customer_phone }}</td>
                             <td>{{ $v->address }}</td>
-                            <td>{{ $v->purpose }}</td>
+                            <td>{{ $v->purpose }} @if ($v->lacksSkill())<x-ui.badge tone="danger" data-skill-gap>{{ __('service::field.visit_skill_gap', ['type' => __('service::field.device_type_is.'.$v->job->device_type)]) }}</x-ui.badge>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>

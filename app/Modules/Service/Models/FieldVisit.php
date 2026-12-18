@@ -104,4 +104,18 @@ class FieldVisit extends Model
 
         return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($query);
     }
+
+    /**
+     * ⭐ ফাঁক ৩০৯ — ভিজিটের টেকনিশিয়ানের কাজের যন্ত্রের দক্ষতা নেই (বা সনদ শেষ): দিনের কাগজে আর ভিজিটের পাতায় সতর্কতা
+     *   (Zoho FSM-এর "skill mismatch"); যন্ত্রের ধরন "other" বা অজানা হলে সতর্কতা নয়।
+     */
+    public function lacksSkill(): bool
+    {
+        $type = (string) ($this->job?->device_type ?? '');
+        if ($type === '' || ! in_array($type, Technician::SKILLS, true) || $this->technician === null) {
+            return false;
+        }
+
+        return ! $this->technician->skilledIn($type);
+    }
 }
