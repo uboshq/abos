@@ -90,13 +90,26 @@ class RmaController extends Controller implements HasMiddleware
         $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
             ->where('claim_received', '>', 0)->with('claimVoucher')->orderBy('id')->limit(500)->get()
             ->filter(fn (JobCard $j) => $j->claimVoucher === null || $j->claimVoucher->isCancelled())->take(50);
+        // ⓘ খাতটাই ভুল হলে সবগুলোতে একই — আগেই থামা
+        if (! \App\Modules\Accounts\Models\Account::query()->whereKey((int) $data['money_account_id'])->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            ->where('is_group', false)->where('is_active', true)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_account')]);
+        }
+        // ⓘ abos-64 — প্রতিটা আলাদা লেনদেনে; কোনোটা আটকালে আগেরগুলো খসড়া থাকে — কয়টা হলো আর কোনটা আটকাল দুটোই দেখানো
         $n = 0;
+        $skipped = [];
         foreach ($jobs as $job) {
-            $desk->book($job, (int) $data['money_account_id']);
-            $n++;
+            try {
+                $desk->book($job, (int) $data['money_account_id']);
+                $n++;
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $skipped[] = $job->document_no;
+            }
         }
 
-        return redirect()->route('service.claim.index')->with('saved', __('service::message.claim_booked', ['n' => $n]));
+        $back = redirect()->route('service.claim.index')->with('saved', __('service::message.claim_booked', ['n' => $n]));
+
+        return $skipped === [] ? $back : $back->withErrors(['money_account_id' => __('service::validation.claim_book_skipped', ['list' => implode(', ', array_slice($skipped, 0, 10))])]);
     }
 
     /**

@@ -111,6 +111,7 @@ final class RmaDesk
             if ($money === null) {
                 throw ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_account')]);
             }
+            // ⓘ CO-র প্রশ্ন (২০১): দাবি খোলায় ([[claim()]]) বা ব্র্যান্ডে পাঠানোয় (RmaService) খাতায় কোনো পাওনা বসে না — যন্ত্রাংশের খরচ খরচেই যায়, তাই টাকা এলে ক্রেডিট অন্যান্য আয়ে; আয় দুবার গোনা হয় না
             $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
             $type = \App\Modules\Accounts\Models\Voucher::RECEIPT;
             $voucher = $vouchers->create([

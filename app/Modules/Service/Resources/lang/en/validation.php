@@ -225,4 +225,6 @@ return [
     'claim_book_twice' => 'This claim already has a receipt (:no).',
     'claim_book_account' => 'Choose an active money account.',
     'van_count_empty' => 'Enter the count of at least one product.',
+    'part_replacement_not_waiting' => 'This return is not waiting for a replacement.',
+    'claim_book_skipped' => 'No receipt was made for: :list',
 ];

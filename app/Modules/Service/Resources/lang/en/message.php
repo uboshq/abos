@@ -180,4 +180,5 @@ return [
     'claim_booked' => ':n receipt drafts made — post them on the voucher screen.',
     'van_count_narration' => 'Van count — :name',
     'van_counted' => 'Count draft :no made — waiting for stock approval.',
+    'part_replacement_in' => 'Replacement marked as in.',
 ];

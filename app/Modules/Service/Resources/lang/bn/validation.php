@@ -227,4 +227,6 @@ return [
     'claim_book_twice' => 'এই দাবির রসিদ আগেই আছে (:no)।',
     'claim_book_account' => 'টাকার একটা চালু হিসাব বাছুন।',
     'van_count_empty' => 'অন্তত একটা পণ্যের গোনা লিখুন।',
+    'part_replacement_not_waiting' => 'এই ফেরত বদলির অপেক্ষায় নেই।', // ⭐ ফাঁক ২০৪
+    'claim_book_skipped' => 'এগুলোর রসিদ হয়নি: :list', // ⭐ ফাঁক ২০১ (abos-64)
 ];

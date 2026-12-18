@@ -77,6 +77,8 @@ $menu = [
         ['label' => 'service::menu.today', 'icon' => 'calendar', 'route' => 'service.today', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৮৬
         ['label' => 'service::menu.picklist', 'icon' => 'inbox', 'route' => 'service.picklist', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৯১
         ['label' => 'service::menu.unbilled', 'icon' => 'wallet', 'route' => 'service.unbilled', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২০২
+        ['label' => 'service::menu.part_returns', 'icon' => 'swap', 'route' => 'service.part_returns', 'permission' => 'service.part_return'], // ⭐ ফাঁক ২০৪
+        ['label' => 'service::menu.books_match', 'icon' => 'wallet', 'route' => 'service.books', 'permission' => 'accounts.report'], // ⭐ ফাঁক ২০৫, ২০৬
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.pickups', 'icon' => 'calendar', 'route' => 'service.pickup.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪৫
         // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট

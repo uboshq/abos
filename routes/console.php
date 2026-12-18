@@ -178,14 +178,17 @@ Schedule::command('service:parts-arrived')
  */
 Schedule::command('service:hold-resume')
     ->dailyAt('06:10')
+    ->onOneServer()
     ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ১৯৫ — আটকের শেষ দিনে কাজ নিজে ছাড়া পায় ([[ServiceHoldResume]])
 
 Schedule::command('service:clock-stop')
     ->everyFifteenMinutes()
+    ->onOneServer()
     ->withoutOverlapping(10); // ⭐ সার্ভিসের ফাঁক ২০০ — দিনের শেষের সময় পেরোলে ভুলে চলা কাজের ঘড়ি থামে ([[ServiceClockStop]])
 
 Schedule::command('service:late-notice')
     ->dailyAt('10:15')
+    ->onOneServer()
     ->withoutOverlapping(60);
 
 /*

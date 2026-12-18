@@ -51,4 +51,6 @@ return [
     'today' => 'Today at the counter', // ⭐ gap 186
     'picklist' => 'Parts pick list', // ⭐ gap 191
     'unbilled' => 'Unbilled work',
+    'part_returns' => 'Part returns match',
+    'books_match' => 'Match with the books',
 ];

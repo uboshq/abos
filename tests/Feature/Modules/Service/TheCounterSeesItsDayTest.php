@@ -300,7 +300,7 @@ final class TheCounterSeesItsDayTest extends TestCase
         $late = $this->job(JobCard::IN_REPAIR, ['work_started_at' => now()->setTime(20, 30)]);
         $this->assertGreaterThanOrEqual(1, app(JobWorkflow::class)->autoStopClocks());
         $this->assertNull($job->fresh()->work_started_at);
-        $this->assertSame(240, (int) $job->fresh()->work_minutes);
+        $this->assertSame(180, (int) $job->fresh()->work_minutes, '⛔ মিনিট গোনা হলো রানের সময় পর্যন্ত, দিনের শেষ পর্যন্ত নয়।');
         $this->assertSame('end_of_day', WorkSession::query()->where('job_card_id', $job->id)->value('stop_reason'));
         $this->assertNotNull($late->fresh()->work_started_at, '⛔ সময়ের পরে চালু করা রাতের কাজের ঘড়ি থামল।');
     }

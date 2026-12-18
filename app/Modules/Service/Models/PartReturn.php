@@ -33,11 +33,11 @@ class PartReturn extends Model
     protected $table = 'svc_part_returns';
 
     protected $fillable = ['company_id', 'branch_id', 'job_card_id', 'quote_line_id', 'product_id', 'qty', 'reason', 'outcome', 'note',
-        'purchase_return_id', 'created_by'];
+        'purchase_return_id', 'created_by', 'replacement_in_at', 'replacement_in_by'];
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:4'];
+        return ['qty' => 'decimal:4', 'replacement_in_at' => 'datetime'];
     }
 
     public function job(): BelongsTo
@@ -62,6 +62,26 @@ class PartReturn extends Model
     {
         return $this->state() === \App\Core\Support\DocumentStatus::CANCELLED && \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()
             ->where('source_type', PurchaseReturn::STOCK_SOURCE)->where('source_id', (int) $this->purchase_return_id)->exists();
+    }
+
+    /**
+     * ⭐ ফাঁক ২০৪ — সরবরাহকারীর দিক থেকে কোথায় দাঁড়িয়ে: কাগজ খসড়া (পাঠানো বাকি), টাকা ফেরত পাকা (দায় কমেছে),
+     *   বদলির অপেক্ষা, বদলি এসেছে, বা বাতিল।
+     */
+    public function settlement(): string
+    {
+        $state = $this->state();
+        if ($state === \App\Core\Support\DocumentStatus::CANCELLED) {
+            return 'cancelled';
+        }
+        if ($state !== \App\Core\Support\DocumentStatus::CONFIRMED) {
+            return 'not_sent';
+        }
+        if ($this->outcome === 'credit') {
+            return 'credited';
+        }
+
+        return $this->replacement_in_at === null ? 'awaiting_replacement' : 'replaced';
     }
 
     /** ⓘ ক্রয়-ফেরতের কাগজের অবস্থা — 'draft' | 'confirmed' | 'cancelled' (কাগজ না পেলে 'draft') */

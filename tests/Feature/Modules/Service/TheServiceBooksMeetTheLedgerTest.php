@@ -121,4 +121,43 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $this->assertSame(\App\Core\Support\DocumentStatus::DRAFT, (string) $paper->status);
         $this->assertSame(0, bccomp('5', app(StockService::class)->statesFor($part, $van)['on_hand'], 4), '⛔ অনুমোদনের আগেই মজুদ বদলাল।');
     }
+
+    /** ⭐ ফাঁক ২০৪ — ফেরতের অবস্থা: কাগজ খসড়া, টাকা ফেরতে দায় কমেছে, বদলির অপেক্ষা → এসেছে; পাতা খোলে */
+    public function test_a_part_return_says_where_it_stands_with_the_supplier(): void
+    {
+        $credit = new \App\Modules\Service\Models\PartReturn(['outcome' => 'credit']);
+        $this->assertSame('not_sent', $credit->settlement());
+        $credit->setRelation('purchaseReturn', new \App\Modules\Purchase\Models\PurchaseReturn(['status' => 'confirmed', 'total' => '450']));
+        $this->assertSame('credited', $credit->settlement());
+
+        $swap = new \App\Modules\Service\Models\PartReturn(['outcome' => 'replacement']);
+        $swap->setRelation('purchaseReturn', new \App\Modules\Purchase\Models\PurchaseReturn(['status' => 'confirmed']));
+        $this->assertSame('awaiting_replacement', $swap->settlement());
+        $swap->replacement_in_at = now();
+        $this->assertSame('replaced', $swap->settlement());
+        $swap->setRelation('purchaseReturn', new \App\Modules\Purchase\Models\PurchaseReturn(['status' => 'cancelled']));
+        $this->assertSame('cancelled', $swap->settlement());
+
+        $this->get(route('service.part_returns', ['show' => 'all']))->assertOk()->assertSee(__('service::field.part_returns_title'));
+    }
+
+    /** ⭐ ফাঁক ২০৫, ২০৬ — হাতে থাকা জামানত সার্ভিসের হিসাবে ওঠে; খাতে না থাকলে পার্থক্য ঠিক ততটা; পাতা দেখায় */
+    public function test_service_liabilities_are_matched_with_the_accounts(): void
+    {
+        $ledger = app(\App\Modules\Accounts\Services\CashOnHand::class);
+        $before = \App\Modules\Service\Http\Controllers\BooksMatchController::deposits($ledger);
+        $job = $this->job(JobCard::OWN_PAID, JobCard::IN_REPAIR);
+        $loaner = \App\Modules\Service\Models\Loaner::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'Loaner 205', 'status' => 'out']);
+        $issue = \App\Modules\Service\Models\LoanerIssue::query()->create(['loaner_id' => $loaner->id, 'job_card_id' => $job->id, 'issued_at' => now(),
+            'deposit_amount' => '500', 'issued_by' => $this->owner->id]);
+        $issue->forceFill(['deposit_voucher_id' => 99999999])->save();
+
+        $after = \App\Modules\Service\Http\Controllers\BooksMatchController::deposits($ledger);
+        $this->assertSame(0, bccomp(bcadd($before['service'], '500', 4), $after['service'], 4));
+        $this->assertSame(0, bccomp(bcsub($before['gap'], '500', 4), $after['gap'], 4), '⛔ খাতে নেই এমন জামানত পার্থক্যে দেখাল না।');
+        $this->assertArrayHasKey('expired', \App\Modules\Service\Http\Controllers\BooksMatchController::packages($ledger));
+
+        $this->get(route('service.books'))->assertOk()->assertSee('data-books-deposits', false)->assertSee('data-books-packages', false)
+            ->assertSee('data-held-deposit="'.$issue->id.'"', false);
+    }
 }

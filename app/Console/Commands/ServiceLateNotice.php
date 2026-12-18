@@ -21,7 +21,7 @@ final class ServiceLateNotice extends Command
     public function handle(): int
     {
         $n = 0;
-        foreach (Company::query()->pluck('id') as $companyId) {
+        foreach (Company::query()->where('is_active', true)->pluck('id') as $companyId) {
             CompanyContext::forCompany((int) $companyId, function () use (&$n): void {
                 $n += app(LateNotice::class)->run();
             });

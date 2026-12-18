@@ -543,17 +543,26 @@ final class JobWorkflow
             ->orderBy('id')->limit(500)->pluck('id');
         $n = 0;
         foreach ($ids as $id) {
-            $job = JobCard::query()->withoutGlobalScope('user-branch')->find($id);
-            if ($job === null || $job->hold_since === null) {
+            // ⓘ abos-64 — লকের ভেতরে আবার দেখা: মাঝে কেউ নতুন দিন দিয়ে আবার আটকালে বা অন্য রান আগেই ছেড়ে দিলে বাদ (দুবার খবর নয়)
+            $job = DB::transaction(function () use ($id): ?JobCard {
+                $locked = JobCard::acrossBranches()->lockForUpdate()->find($id);
+                if ($locked === null || $locked->hold_since === null || $locked->hold_until === null
+                    || $locked->hold_until->gt(Carbon::today()) || ! in_array($locked->status, JobCard::OPEN_STATES, true)) {
+                    return null;
+                }
+                $reason = (string) $locked->hold_reason;
+                $job = $this->hold($locked, null);
+                JobEvent::query()->create([
+                    'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
+                    'note' => mb_substr(__('service::message.hold_resumed', ['reason' => $reason]), 0, 300),
+                    'technician_id' => $job->technician_id, 'user_id' => null, 'happened_at' => Carbon::now(),
+                ]);
+
+                return $job;
+            });
+            if ($job === null) {
                 continue;
             }
-            $reason = (string) $job->hold_reason;
-            $job = $this->hold($job, null);
-            JobEvent::query()->create([
-                'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
-                'note' => mb_substr(__('service::message.hold_resumed', ['reason' => $reason]), 0, 300),
-                'technician_id' => $job->technician_id, 'user_id' => null, 'happened_at' => Carbon::now(),
-            ]);
             $this->tellTechnician($job, 'service::notify.hold_resumed', 'normal');
             $n++;
         }
@@ -687,12 +696,12 @@ final class JobWorkflow
     }
 
     /** ⓘ সহকারীর চলা ঘড়ি থামা — মিনিট কাজের মোটে (লাভের মজুরি) আর তাঁর নামের পালায় (টাইমশিট) */
-    private function stopHelper(JobCard $locked, \App\Modules\Service\Models\JobHelper $row): void
+    private function stopHelper(JobCard $locked, \App\Modules\Service\Models\JobHelper $row, ?Carbon $at = null): void
     {
         if ($row->work_started_at === null) {
             return;
         }
-        $now = Carbon::now();
+        $now = $at ?? Carbon::now();
         $minutes = max(0, (int) $row->work_started_at->diffInMinutes($now));
         \App\Modules\Service\Models\WorkSession::query()->create(['company_id' => $locked->company_id, 'job_card_id' => $locked->id,
             'technician_id' => $row->technician_id, 'started_at' => $row->work_started_at, 'ended_at' => $now, 'minutes' => $minutes]);
@@ -726,10 +735,10 @@ final class JobWorkflow
     }
 
     /** ⓘ কেবল মূল টেকনিশিয়ানের ঘড়ি থামা (নিজের থামা বা হাতবদল) */
-    private function stopLead(JobCard $job, ?string $reason = null): void
+    private function stopLead(JobCard $job, ?string $reason = null, ?Carbon $at = null): void
     {
         if ($job->work_started_at !== null) {
-            $now = Carbon::now();
+            $now = $at ?? Carbon::now(); // ⓘ ফাঁক ২০০ (abos-64) — দিনের শেষে থামলে মিনিট গোনা থামার সময় পর্যন্ত, দেরিতে চলা রানের সময় পর্যন্ত নয়
             $minutes = max(0, (int) $job->work_started_at->diffInMinutes($now));
             $job->work_minutes = (int) $job->work_minutes + $minutes;
             // ⭐ ফাঁক ৭৬ (CRM রিভিউ) — এই চালু-থামা কার নামে আর কখন, তা আলাদা লেখা (হাতবদলের আগেই থামে)
@@ -1009,11 +1018,11 @@ final class JobWorkflow
                 }
                 foreach (\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->whereNotNull('work_started_at')
                     ->where('work_started_at', '<', $cut)->get() as $row) {
-                    $this->stopHelper($locked, $row);
+                    $this->stopHelper($locked, $row, $cut->copy());
                     $n++;
                 }
                 if ($locked->work_started_at !== null && $locked->work_started_at->lt($cut)) {
-                    $this->stopLead($locked, 'end_of_day');
+                    $this->stopLead($locked, 'end_of_day', $cut->copy());
                     $locked->save();
                     $n++;
                 }
