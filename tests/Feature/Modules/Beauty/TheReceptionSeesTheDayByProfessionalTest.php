@@ -56,6 +56,22 @@ class TheReceptionSeesTheDayByProfessionalTest extends TestCase
         $page->assertSee('data-calendar-revenue', false);
     }
 
+    public function test_the_card_moves_through_arrived_in_service_completed_and_a_cancel_needs_a_reason(): void
+    {
+        $this->test_the_booking_sits_in_its_professionals_column_with_its_state_in_words();
+        $pid = (string) DB::table('bw_appointments')->value('public_id');
+        $url = route('beauty.appointment.move', ['appointment' => $pid]);
+
+        $this->post($url, ['to' => 'cancelled'])->assertSessionHasErrors('reason');
+        foreach (['arrived', 'in_service', 'completed'] as $to) {
+            $this->post($url, ['to' => $to])->assertSessionHasNoErrors();
+        }
+
+        $this->assertSame('completed', DB::table('bw_appointments')->value('state'));
+        $this->assertSame(['confirmed', 'arrived', 'in_service', 'completed'], DB::table('bw_appointment_states')->orderBy('id')->pluck('to')->all());
+        $this->post($url, ['to' => 'arrived'])->assertSessionHasErrors('state');
+    }
+
     public function test_a_stranger_is_sent_to_the_login(): void
     {
         $this->get('/beauty/calendar')->assertRedirect();
