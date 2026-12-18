@@ -12,6 +12,9 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Prepaid\Holding;
+use App\Core\Engines\Prepaid\PrepaidEngine;
+use App\Core\Engines\Prepaid\PrepaidRefused;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BillLine;
@@ -33,7 +36,7 @@ use Illuminate\Validation\ValidationException;
  *
  * ⓘ বিউটির নিজের খাতা নেই (B0 নিয়ম): বিল = Sales/POS, ভ্যাট পণ্যের কর থেকে কাউন্টার নিজে ধরে, ভাগে পরিশোধ (বিকাশ + ক্যাশ)
  *   কাউন্টারের মাল্টি-টেন্ডারে। ⓘ ছাড় এখানে নয় — কাউন্টারের ছাড়ের নিয়ম আর সই একই থাকে।
- * ⓘ প্যাকেজ/সদস্যপদ থেকে কাটা (CRM-এর ভাগ) এলে লাইনের দাম শূন্য হয়ে এখানেই বসবে, সার্ভিসের প্যাকেজের মতো।
+ * ⓘ প্যাকেজ বা ওয়ালেট থেকে কাটা (CRM-এর ভাগ): লাইনের দাম শূন্য, কাটা আগাম-ইঞ্জিনে ([[payFromPrepaid()]])।
  */
 final class BeautyCheckout
 {
@@ -86,9 +89,10 @@ final class BeautyCheckout
      *
      * @param  list<array{product_id: int|string, qty?: string|null, rate?: string|null, by?: string|null}>  $products
      * @param  list<array{name: string, amount: string, professional_id?: int|null}>  $tips
+     * @param  array<int, string>  $prepaid  বুকিং-লাইনের id => "package:<id>" বা "wallet:<id>" — সেই সেবা আগাম থেকে ([[payFromPrepaid()]])
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
-    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null): array
+    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = []): array
     {
         $tips = $this->cleanTips($tips);
         $tipTotal = array_reduce($tips, fn (string $sum, array $t) => bcadd($sum, $t['amount'], 4), '0');
@@ -96,7 +100,7 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
         }
 
-        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId): array {
+        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid): array {
             /** @var Appointment $booking */
             $booking = Appointment::query()->lockForUpdate()->findOrFail($appointmentId);
             if ($booking->state !== BookingFlow::IN_SERVICE || $booking->sales_invoice_id !== null) {
@@ -110,7 +114,8 @@ final class BeautyCheckout
                 if ($product === null) {
                     throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.service_without_product', ['service' => (string) $service?->name_en])]);
                 }
-                $lines[] = $this->line($product, '1', (string) $l->price, $l->professional_id, null, BillLine::SERVICE);
+                $rate = isset($prepaid[(int) $l->id]) ? $this->payFromPrepaid($prepaid[(int) $l->id], $booking, $l) : (string) $l->price;
+                $lines[] = $this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE);
             }
             $lines = [...$lines, ...$this->productLines($products)];
             if ($lines === []) {
@@ -125,6 +130,33 @@ final class BeautyCheckout
 
             return ['invoice' => $invoice, 'tips' => $made];
         });
+    }
+
+    /**
+     * ⭐ সেবাটা প্যাকেজ বা ওয়ালেট থেকে (মালিকের পরিকল্পনা ৫৪: "প্যাকেজ, সদস্যপদ, গিফট কার্ড, পয়েন্ট দিয়ে পরিশোধ") — কাটা কেবল
+     *   [[PrepaidEngine::use()]] দিয়ে (দায় → আয়ের ভাউচার সেখানে), বিলের লাইন শূন্য দামে। একই বুকিং-লাইন দুবার কাটে না (চাবি `bwline:<id>`)।
+     *
+     * ⓘ কাটা এখানে, কাউন্টারের টাকা নেওয়ায় নয়: সেবা দেওয়া হয়ে গেছে, তাই আগাম-দায় তখনই আয় (IFRS 15 — কাজ শেষ হলে আয়)।
+     *   ভুল কাটা ফেরে কেবল ইঞ্জিনের reverse() দিয়ে, উল্টো সারিতে।
+     * ⓘ গিফট কার্ড আর পয়েন্ট এখানে নয় — ধরে রাখা বিল কাউন্টারে খুললে সেখানকার টেন্ডারেই কাটে, আর পয়েন্ট জমাও সেখানে (এক ইঞ্জিন)।
+     *
+     * @return string বিলের লাইনের দাম — সবসময় '0'
+     */
+    private function payFromPrepaid(string $pick, Appointment $booking, AppointmentLine $line): string
+    {
+        $field = 'prepaid.'.$line->id;
+        if (preg_match('/^(package|wallet):(\d+)$/', $pick, $m) !== 1 || $booking->customer_id === null) {
+            throw ValidationException::withMessages([$field => __('beauty::prepaid.pick_bad')]);
+        }
+
+        try {
+            app(PrepaidEngine::class)->use($m[1], (int) $m[2], (int) $booking->customer_id, (int) $booking->branch_id, (int) $line->service_id,
+                'bwline:'.$line->id, $m[1] === Holding::WALLET ? (string) $line->price : null, 'beauty_appointment_line', (int) $line->id, auth()->id());
+        } catch (PrepaidRefused $e) {
+            throw ValidationException::withMessages([$field => $e->getMessage()]);
+        }
+
+        return '0';
     }
 
     /**
