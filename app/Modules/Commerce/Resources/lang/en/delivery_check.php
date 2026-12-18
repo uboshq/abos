@@ -7,6 +7,7 @@ return [
     'title' => 'Delivery to your area',
     'area' => 'Your area',
     'check' => 'Check',
+    'free_over' => 'Free delivery on goods of :min or more.',
     'hub' => 'We deliver to :area within :n minutes.',
     'zone' => 'We deliver to :area. Delivery charge: :charge.',
     'by' => 'It should arrive by :day.',

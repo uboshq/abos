@@ -307,7 +307,7 @@ final class StorefrontController extends Controller
             'viewed' => $viewed,
             // ⭐ গ্যাপ ৪৮ — "আপনার এলাকায় ডেলিভারি" (কেবল দেখানো; ?area= থেকে)
             'deliveryCheck' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->for($store, is_string($request->query('area')) ? $request->query('area') : null),
-            'deliveryAreas' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->areas(),
+            'deliveryAreas' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->areas($store),
             'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed, ...$picked]))
                 ->pluck('slug', 'product_id')->all(),
         ]);

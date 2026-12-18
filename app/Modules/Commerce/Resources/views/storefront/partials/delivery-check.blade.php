@@ -25,6 +25,9 @@
             @else
                 {{ __('commerce::delivery_check.'.$check['state'], ['area' => $check['area']]) }}
             @endif
+            @if ($check['free_over'] ?? null)
+                <span data-delivery-free>{{ __('commerce::delivery_check.free_over', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($check['free_over'], 2)]) }}</span>
+            @endif
         </p>
     @endif
 </section>
