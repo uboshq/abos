@@ -35,15 +35,18 @@ Route::prefix('v1/sales-intel')
         Route::post('/entries/{id}/submit', [PhoneEntryController::class, 'submit'])->whereUuid('id')->middleware(RemembersAPhoneWrite::class.':required')->name('phone.entries.submit');
     });
 
-Route::prefix('v1/sales-intel/ext')
-    ->middleware(['throttle:120,1,si-ext', AuthenticatesAnApiKey::class])
-    ->group(function (): void {
-        Route::get('/products', [ExternalApiController::class, 'products'])->name('ext.products');
-        Route::get('/distributors', [ExternalApiController::class, 'distributors'])->name('ext.distributors');
-        Route::get('/outlets', [ExternalApiController::class, 'outlets'])->name('ext.outlets');
-        Route::get('/team', [ExternalApiController::class, 'team'])->name('ext.team');
-        Route::get('/results', [ExternalApiController::class, 'results'])->name('ext.results');
-        Route::post('/entries', [ExternalApiController::class, 'store'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.entries.store');
-        // ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫) — দিনশেষের ছবি
-        Route::post('/stock', [ExternalApiController::class, 'stock'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.stock.store');
-    });
+// ⓘ `picks_its_company` — চাবি থেকে কোম্পানি; স্থগিত বা বন্ধ কোম্পানির চাবি ৪০৪ ([[\App\Http\Middleware\GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬)
+Route::group([\App\Http\Middleware\RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::prefix('v1/sales-intel/ext')
+        ->middleware(['throttle:120,1,si-ext', AuthenticatesAnApiKey::class])
+        ->group(function (): void {
+            Route::get('/products', [ExternalApiController::class, 'products'])->name('ext.products');
+            Route::get('/distributors', [ExternalApiController::class, 'distributors'])->name('ext.distributors');
+            Route::get('/outlets', [ExternalApiController::class, 'outlets'])->name('ext.outlets');
+            Route::get('/team', [ExternalApiController::class, 'team'])->name('ext.team');
+            Route::get('/results', [ExternalApiController::class, 'results'])->name('ext.results');
+            Route::post('/entries', [ExternalApiController::class, 'store'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.entries.store');
+            // ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫) — দিনশেষের ছবি
+            Route::post('/stock', [ExternalApiController::class, 'stock'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.stock.store');
+        });
+});
