@@ -27,10 +27,8 @@
                     <x-ui.button type="submit" tone="primary">{{ __('service::field.package_sell') }}</x-ui.button>
                 </form>
             @else
-                <form method="GET" action="{{ route('service.package.index') }}" class="flex flex-wrap items-end gap-3">
-                    <div class="w-72"><x-ui.field name="q" :label="__('service::field.package_find_customer')" :value="request('q')" /></div>
-                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.package_find') }}</x-ui.button>
-                </form>
+                {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
+                <form method="GET" action="{{ route('service.package.index') }}"><x-ui.toolbar :search-placeholder="__('service::field.package_find_customer')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form>
                 @if ($found->isNotEmpty())
                     <ul class="mt-2 space-y-1 text-sm" data-package-found>
                         @foreach ($found as $c)
