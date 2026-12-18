@@ -335,6 +335,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/assignment/{rule}', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'update'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.update');
     Route::post('/assignment/{rule}/members', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'members'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.members');
     Route::post('/assignment/{rule}/toggle', [\App\Modules\Crm\Http\Controllers\AssignmentController::class, 'toggle'])->where('rule', '[0-9A-Za-z_-]{8,40}')->name('assignment.toggle');
+    /* ⭐ পঞ্চম ফাঁক ৩৯ — হারানো ডিল ফেরানো */
+    Route::get('/winback', [\App\Modules\Crm\Http\Controllers\WinBackController::class, 'index'])->name('winback.index');
+    Route::post('/winback', [\App\Modules\Crm\Http\Controllers\WinBackController::class, 'store'])->name('winback.store');
+    Route::post('/winback/{rule}/toggle', [\App\Modules\Crm\Http\Controllers\WinBackController::class, 'toggle'])->whereNumber('rule')->name('winback.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম */
     Route::get('/sharing', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'index'])->name('sharing.index');
     Route::post('/sharing', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'store'])->name('sharing.store');
