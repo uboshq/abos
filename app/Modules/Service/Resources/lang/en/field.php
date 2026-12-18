@@ -1284,4 +1284,8 @@ return [
     'kpi_backlog_now' => 'This week',
     'kpi_ticket' => 'Average ticket and parts / labour mix',
     'kpi_ticket_is' => ['jobs' => 'Billed jobs', 'avg' => 'Average ticket', 'median' => 'Median ticket', 'max' => 'Largest ticket', 'parts' => 'Parts', 'labour' => 'Labour', 'diagnosis' => 'Diagnosis fees', 'mix' => 'Parts / labour'],
+    'kpi_branches' => 'Branches side by side',
+    'kpi_branches_one' => 'One branch is chosen in the header — choose "all branches" to compare.',
+    'kpi_branch_is' => ['branch' => 'Branch', 'received' => 'Received', 'delivered' => 'Delivered', 'open' => 'Open now', 'avg_hours' => 'Average time (hours)', 'revenue' => 'Billed (ex tax)'],
+    'kpi_branch_total' => 'Total',
 ];

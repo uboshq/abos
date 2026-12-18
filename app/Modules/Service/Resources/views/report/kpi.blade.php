@@ -206,4 +206,39 @@
             </div>
         </dl>
     </section>
+
+    {{-- ⭐ ফাঁক ২২৩ — শাখা পাশাপাশি --}}
+    <section data-boxed data-kpi-branches class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_branches') }}</h2>
+        @if ($branches->count() < 2)
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.kpi_branches_one') }}</p>
+        @endif
+        <table class="ui-list w-full text-sm">
+            <thead><tr>
+                @foreach (['branch', 'received', 'delivered', 'open', 'avg_hours', 'revenue'] as $k)
+                    <th class="{{ $k === 'branch' ? 'text-start' : 'text-end' }}">{{ __('service::field.kpi_branch_is.'.$k) }}</th>
+                @endforeach
+            </tr></thead>
+            <tbody>
+                @foreach ($branches as $b)
+                    <tr data-kpi-branch>
+                        <td>{{ $b['branch'] }}</td>
+                        <td class="text-end tabular-nums">{{ $b['received'] }}</td>
+                        <td class="text-end tabular-nums">{{ $b['delivered'] }}</td>
+                        <td class="text-end tabular-nums">{{ $b['open'] }}</td>
+                        <td class="text-end tabular-nums">{{ $b['avg_hours'] ?? '—' }}</td>
+                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($b['revenue']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+            <tfoot><tr class="font-semibold">
+                <td>{{ __('service::field.kpi_branch_total') }}</td>
+                <td class="text-end tabular-nums">{{ $branches->sum('received') }}</td>
+                <td class="text-end tabular-nums">{{ $branches->sum('delivered') }}</td>
+                <td class="text-end tabular-nums">{{ $branches->sum('open') }}</td>
+                <td></td>
+                <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($branches->reduce(fn ($s, $b) => bcadd($s, $b['revenue'], 2), '0')) }}</td>
+            </tr></tfoot>
+        </table>
+    </section>
 </x-layouts.app>

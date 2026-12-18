@@ -267,4 +267,39 @@ final class ServiceKpis
             'labour_pct' => $pct($labour),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২২৩ — শাখা পাশাপাশি (FSM-এর "location comparison"): দেখার অধিকারের প্রতিটা শাখায় — সময়ে জমা, সময়ে হাতে দেওয়া, এখন
+     *   খোলা, গড় সময় (জমা → হাতে দেওয়া, ঘণ্টা), আর হাতে দেওয়া কাজের নিশ্চিত বিল (কর আর ফেরত বাদে, bcmath)। হেডারে এক শাখা বাছা
+     *   থাকলে একটাই সারি — তুলনার জন্য "সব শাখা" বাছতে হয়। সবচেয়ে বেশি জমা আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, array{branch: string, received: int, delivered: int, open: int, avg_hours: ?float, revenue: string}>
+     */
+    public function branchComparison(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        $q = fn () => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id');
+        $received = $q()->whereBetween('received_at', [$from, $to])->selectRaw('branch_id, COUNT(*) AS n')->groupBy('branch_id')->pluck('n', 'branch_id');
+        $open = $q()->whereIn('status', JobCard::OPEN_STATES)->selectRaw('branch_id, COUNT(*) AS n')->groupBy('branch_id')->pluck('n', 'branch_id');
+        $delivered = $q()->where('status', JobCard::DELIVERED)->whereBetween('delivered_at', [$from, $to])->with('invoice')
+            ->get(['id', 'branch_id', 'received_at', 'delivered_at', 'sales_invoice_id'])->groupBy('branch_id');
+        $ids = collect([...$received->keys(), ...$open->keys(), ...$delivered->keys()])->filter()->unique();
+        $names = \App\Models\Branch::query()->whereIn('id', $ids)->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()]);
+
+        return $ids->map(function ($id) use ($received, $open, $delivered, $names): array {
+            $done = $delivered->get($id, collect());
+            $timed = $done->filter(fn (JobCard $j) => $j->received_at !== null && $j->delivered_at !== null);
+            $revenue = '0';
+            foreach ($done as $j) {
+                $bill = $j->invoice;
+                if ($bill !== null && in_array($bill->status, \App\Core\Support\DocumentStatus::POSTED, true) && $bill->cancelled_at === null) {
+                    $revenue = bcadd($revenue, bcsub(bcsub((string) $bill->total, (string) ($bill->tax ?? '0'), 4), $bill->returnedAmount(), 4), 4);
+                }
+            }
+
+            return ['branch' => (string) ($names[$id] ?? '—'), 'received' => (int) ($received[$id] ?? 0), 'delivered' => $done->count(),
+                'open' => (int) ($open[$id] ?? 0),
+                'avg_hours' => $timed->isEmpty() ? null : round($timed->avg(fn (JobCard $j) => $j->received_at->diffInMinutes($j->delivered_at)) / 60, 1),
+                'revenue' => bcadd($revenue, '0', 2)];
+        })->sortByDesc('received')->values();
+    }
 }
