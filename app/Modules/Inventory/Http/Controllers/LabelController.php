@@ -221,11 +221,22 @@ class LabelController extends Controller implements HasMiddleware
                 continue;
             }
 
+            /*
+             * ⭐ সিরিয়াল/IMEI-র পণ্যে রং থাকে **প্রতিটা পিসের গায়ে** (ক্রয়ের সময় লেখা, inv_serial_numbers.color) —
+             *   স্টিকার পিস ধরে: মজুদে থাকা পিসগুলোর রং একে একে (মালিক, ১৮ ডিসেম্বর ২০২৬: "Label e color to ase ni")
+             */
+            $pieceColours = $product->track_serial
+                ? \App\Modules\Inventory\Models\SerialNumber::query()->inReach()->inStock()->where('product_id', $product->id)
+                    ->orderBy('color')->orderBy('id')->pluck('color')->map(fn ($c) => trim((string) $c))->values()->all()
+                : [];
+            $ownColour = $product->variant_of_id !== null ? trim((string) $product->variant_label) : self::trailingColour($product->name());
+
             for ($copy = 0, $n = $perProduct[$product->id] ?? $copies; $copy < $n; $copy++) {
+                $piece = $ownColour === '' ? ($pieceColours[$copy] ?? '') : '';
                 $labels->push([
-                    'name' => $product->name(),
+                    'name' => $piece !== '' ? $product->name().' '.$piece : $product->name(),
                     // ⓘ রঙের পণ্য — নাম ছাঁটা পড়লেও রংটা স্টিকারে থাকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
-                    'colour' => $product->variant_of_id !== null ? trim((string) $product->variant_label) : self::trailingColour($product->name()),
+                    'colour' => $piece !== '' ? $piece : $ownColour,
                     'payload' => $payload,
                     // ⓘ দাম বসানো না থাকলে "0.00" ছাপা হয় না
                     'price' => $withPrice && bccomp((string) ($product->sale_price ?? '0'), '0', 4) > 0 ? (string) $product->sale_price : null,
