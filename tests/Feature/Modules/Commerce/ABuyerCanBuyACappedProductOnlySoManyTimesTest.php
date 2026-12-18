@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlineReturn;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
@@ -19,6 +20,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
+use App\Modules\Sales\Models\SalesOrderLine;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -87,6 +89,29 @@ final class ABuyerCanBuyACappedProductOnlySoManyTimesTest extends TestCase
         auth()->logout();
         $this->checkout('01719450001', '2')->assertSessionHasNoErrors();
         $this->assertSame(4, OnlineOrder::query()->count());
+    }
+
+    /** ⓘ রিভিউ (abos-64) — নিট পরিমাণ: ফেরানো সারি আর মেনে নেওয়া ফেরত বাদ, কেবল চাওয়া ফেরত নয় */
+    public function test_rejected_lines_and_accepted_returns_free_the_cap(): void
+    {
+        $this->listing->forceFill(['max_per_buyer' => '3'])->save();
+
+        $this->checkout('01719450011', '3')->assertSessionHasNoErrors();
+        $this->checkout('01719450011', '1')->assertSessionHasErrors('qty.'.$this->tea->id);
+
+        $first = OnlineOrder::query()->orderBy('id')->firstOrFail();
+        SalesOrderLine::query()->where('sales_order_id', $first->sales_order_id)->where('product_id', $this->tea->id)->update(['rejected_qty' => '1']);
+        $this->checkout('01719450011', '1')->assertSessionHasNoErrors();
+        $this->checkout('01719450011', '1')->assertSessionHasErrors('qty.'.$this->tea->id);
+
+        $back = fn (string $status) => OnlineReturn::query()->create(['company_id' => $first->company_id, 'online_order_id' => $first->id, 'status' => $status,
+            'lines' => [['product_id' => (int) $this->tea->id, 'qty' => '1']], 'reason' => 'Damaged']);
+        $back(OnlineReturn::REQUESTED);
+        $this->checkout('01719450011', '1')->assertSessionHasErrors('qty.'.$this->tea->id);
+
+        $back(OnlineReturn::APPROVED);
+        $this->checkout('01719450011', '1')->assertSessionHasNoErrors();
+        $this->assertSame(3, OnlineOrder::query()->count());
     }
 
     public function test_no_cap_means_the_old_way(): void

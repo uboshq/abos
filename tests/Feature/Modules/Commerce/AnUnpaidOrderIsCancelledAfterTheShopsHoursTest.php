@@ -97,6 +97,11 @@ final class AnUnpaidOrderIsCancelledAfterTheShopsHoursTest extends TestCase
 
         $shop->update(['unpaid_cancel_hours' => 2, 'unpaid_cancel_since' => now()->subDay()]);
         $this->artisan('commerce:unpaid-cancels')->assertSuccessful();
+        // ⓘ গ্যাপ ৪৩ রিভিউ — প্রথম দফায় কেবল মনে করানো, বাতিল নয় (মনে করানোর পরে অর্ধেক সময়)
+        $this->assertSame(0, OnlineOrder::query()->where('status', OnlineOrderStatus::CANCELLED->value)->count(), 'মনে করানো ছাড়া বাতিল নয়');
+        $this->assertNotNull($old->fresh()->unpaid_reminded_at);
+        OnlineOrder::query()->whereNotNull('unpaid_reminded_at')->update(['unpaid_reminded_at' => now()->subHour()]);
+        $this->artisan('commerce:unpaid-cancels')->assertSuccessful();
 
         $this->assertSame(OnlineOrderStatus::CANCELLED, $old->fresh()->status);
         $this->assertSame(OnlineOrderStatus::CANCELLED, $left->fresh()->status, 'ছেড়ে যাওয়া চেষ্টা অর্ডার চিরকাল ধরে রাখে না');

@@ -68,6 +68,21 @@ final class StaffTagOrdersAndFilterTheListByTagTest extends TestCase
         $this->get(route('commerce.order.index', ['tag' => 'urgent']))->assertOk()->assertSee('data-tag-filter', false)
             ->assertSee('Tagged Tanvir')->assertDontSee('Plain Parvin');
 
+        // ⓘ রিভিউ (abos-64) — এক রূপে (ছোট হাতের) রাখা, ছাঁকনিতে বড়-ছোট মেলে
+        $this->put(route('commerce.order.tags', $tagged), ['tags' => 'VIP, Urgent'])->assertSessionHasNoErrors();
+        $this->assertSame(['vip', 'urgent'], $tagged->fresh()->tags);
+        $this->get(route('commerce.order.index', ['tag' => 'Vip']))->assertOk()->assertSee('Tagged Tanvir')->assertDontSee('Plain Parvin');
+
+        // ⓘ Flow-এর ট্যাগ একই নিয়মে: অচল চিহ্ন বাদ, তালায়; আগের অচল ট্যাগ ফর্মে পরিষ্কার হয়ে আসে, কর্মী সেভ করতে পারেন
+        $this->assertTrue(app(\App\Modules\Commerce\Services\OrderTags::class)->add($plain, 'COD!'));
+        $this->assertSame(['cod'], $plain->fresh()->tags);
+        $this->assertFalse(app(\App\Modules\Commerce\Services\OrderTags::class)->add($plain, 'cod'), 'একই ট্যাগ একবার');
+        $plain->forceFill(['tags' => ['Old: Tag!']])->save();
+        $this->get(route('commerce.order.show', $plain))->assertOk()->assertSee('value="old tag"', false);
+        $this->put(route('commerce.order.tags', $plain), ['tags' => \App\Modules\Commerce\Services\OrderTags::shown($plain->fresh()->tags)])->assertSessionHasNoErrors();
+        $this->assertSame(['old tag'], $plain->fresh()->tags);
+        $plain->forceFill(['tags' => null])->save();
+
         // ⓘ খালি = সব মোছে
         $this->put(route('commerce.order.tags', $tagged), ['tags' => ''])->assertSessionHasNoErrors();
         $this->assertNull($tagged->fresh()->tags);

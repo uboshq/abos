@@ -27,7 +27,7 @@ use Tests\TestCase;
 
 /**
  * ⭐ গ্যাপ ৪৩ — বাতিলের আগে একবার মনে করানো: সময়ের অর্ধেক পেরোলে, এখনো বাতিলের সময় না হলে, অর্ডারপ্রতি একবার;
- *    SMS-এ টাকা দেওয়ার লিংক; সময় পেরোনো অর্ডার মনে করানো নয়, বাতিল।
+ *    SMS-এ টাকা দেওয়ার লিংক; সময় পেরোনো অর্ডারও আগে মনে করানো, বাতিল মনে করানোর অর্ধেক সময় পরে; লিংক ছাড়া অর্ডার বাদ।
  */
 final class AnUnpaidOrderIsRemindedOnceBeforeItIsCancelledTest extends TestCase
 {
@@ -59,28 +59,38 @@ final class AnUnpaidOrderIsRemindedOnceBeforeItIsCancelledTest extends TestCase
         $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
         StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
 
-        foreach (['01719140001', '01719140002', '01719140003'] as $phone) {
+        foreach (['01719140001', '01719140002', '01719140003', '01719140004'] as $phone) {
             $this->post(route('commerce.storefront.checkout', $shop->public_id),
                 ['name' => 'Remind Buyer', 'phone' => $phone, 'fulfilment' => 'pickup', 'pay_mode' => 'prepaid', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
         }
-        [$halfway, $fresh, $late] = OnlineOrder::query()->orderBy('id')->get()->all();
+        [$halfway, $fresh, $late, $noLink] = OnlineOrder::query()->orderBy('id')->get()->all();
         OnlineOrder::query()->whereKey($halfway->id)->update(['created_at' => now()->subHours(3)]);
+        // ⓘ রাতে সময় পেরোনো (চালনা ০৮–২১টা) — আগে মনে করানো, বাতিল পরে
         OnlineOrder::query()->whereKey($late->id)->update(['created_at' => now()->subHours(5)]);
+        // ⓘ রিভিউ — টাকা দেওয়ার লিংক নেই: বাদ, দাগও নয়
+        OnlineOrder::query()->whereKey($noLink->id)->update(['created_at' => now()->subHours(3), 'pay_token' => null]);
 
         $service = app(UnpaidOrderCancels::class);
-        $this->assertSame(1, $service->remindDue());
-        $this->assertSame(0, $service->remindDue(), 'একবারই');
+        $this->assertSame([2, 2], $service->remindDue(), '[দাগ, পাঠানো]');
+        $this->assertSame([0, 0], $service->remindDue(), 'একবারই');
 
-        $sms = SmsOutbox::query()->where('source', 'commerce_unpaid_reminder')->get();
-        $this->assertCount(1, $sms);
+        $sms = SmsOutbox::query()->where('source', 'commerce_unpaid_reminder')->orderBy('id')->get();
+        $this->assertCount(2, $sms);
         $this->assertStringContainsString((string) $halfway->fresh()->pay_token, (string) $sms->first()->body);
         $this->assertNotNull($halfway->fresh()->unpaid_reminded_at);
+        $this->assertNotNull($late->fresh()->unpaid_reminded_at);
         $this->assertNull($fresh->fresh()->unpaid_reminded_at);
-        $this->assertNull($late->fresh()->unpaid_reminded_at);
+        $this->assertNull($noLink->fresh()->unpaid_reminded_at);
 
-        // ⓘ সময় পেরোনোটা বাতিল হয়, মনে করানোটা এখনো খোলা
+        // ⓘ সদ্য মনে করানো — সময় পেরোলেও এখনই বাতিল নয়
+        $service->runDue();
+        $this->assertSame(OnlineOrderStatus::PLACED, $late->fresh()->status, 'মনে করানোর পরে অর্ধেক সময় অপেক্ষা');
+
+        // ⓘ মনে করানোর দুই ঘণ্টা পরে — সময় পেরোনোটা বাতিল, অর্ধেক-পথেরটা এখনো খোলা
+        OnlineOrder::query()->whereNotNull('unpaid_reminded_at')->update(['unpaid_reminded_at' => now()->subHours(2)]);
         $service->runDue();
         $this->assertSame(OnlineOrderStatus::CANCELLED, $late->fresh()->status);
         $this->assertSame(OnlineOrderStatus::PLACED, $halfway->fresh()->status);
+        $this->assertSame(OnlineOrderStatus::PLACED, $noLink->fresh()->status);
     }
 }

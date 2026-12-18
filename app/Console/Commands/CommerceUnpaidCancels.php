@@ -27,6 +27,7 @@ final class CommerceUnpaidCancels extends Command
         $cancelled = 0;
         $skipped = 0;
         $reminded = 0;
+        $texted = 0;
         $module = $modules->get('commerce');
 
         if ($module === null) {
@@ -34,20 +35,22 @@ final class CommerceUnpaidCancels extends Command
         }
 
         foreach (Company::query()->pluck('id') as $companyId) {
-            CompanyContext::forCompany((int) $companyId, function () use ($switches, $module, &$cancelled, &$skipped, &$reminded): void {
+            CompanyContext::forCompany((int) $companyId, function () use ($switches, $module, &$cancelled, &$skipped, &$reminded, &$texted): void {
                 if (! $switches->moduleIsOn(app(SettingsService::class), $module)) {
                     return;
                 }
 
                 // ⭐ গ্যাপ ৪৩ — আগে মনে করানো (অর্ধেক সময়ে), তারপর বাতিল
-                $reminded += app(UnpaidOrderCancels::class)->remindDue();
+                [$r, $t] = app(UnpaidOrderCancels::class)->remindDue();
+                $reminded += $r;
+                $texted += $t;
                 [$c, $s] = app(UnpaidOrderCancels::class)->runDue();
                 $cancelled += $c;
                 $skipped += $s;
             });
         }
 
-        $this->info("reminded: {$reminded}, cancelled: {$cancelled}, skipped: {$skipped}");
+        $this->info("reminded: {$reminded} (texted {$texted}), cancelled: {$cancelled}, skipped: {$skipped}");
 
         return self::SUCCESS;
     }

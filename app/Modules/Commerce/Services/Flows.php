@@ -171,10 +171,8 @@ final class Flows
 
                 return 'email_staff';
             case 'tag':
-                $tag = mb_substr(trim((string) ($action['text'] ?? '')), 0, 30);
-                $fresh = OnlineOrder::query()->findOrFail($order->id);
-                $tags = array_values(array_unique(array_merge($fresh->tags ?? [], $tag !== '' ? [$tag] : [])));
-                $fresh->forceFill(['tags' => array_slice($tags, 0, 20)])->save();
+                // ⓘ রিভিউ (abos-64) — কর্মীর ট্যাগের একই নিয়মে আর তালায় ([[OrderTags::add()]])
+                app(OrderTags::class)->add($order, (string) ($action['text'] ?? ''));
 
                 return 'tag';
             default:

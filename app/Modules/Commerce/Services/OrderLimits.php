@@ -73,6 +73,9 @@ final class OrderLimits
      * ⛔ ডাকতে হবে অর্ডার বসার লেনদেনের ভেতরে, অর্ডার লেখার আগে: সীমার পণ্যের সারিতে তালা, তাই একই ক্রেতার
      *    একসাথে দুই অর্ডার দুটোই পার পায় না; আগের অর্ডার গোনা হয় তালা দিয়ে পড়ে (সবশেষ লেখা দেখে)।
      * ⓘ কেবল দোকানের চেকআউটে ([[OnlineOrders::place()]]-এর `checkout`) — কর্মীর হাতের অর্ডার আর নিয়মিত অর্ডারের পরের দফা আগেই মেনে নেওয়া।
+     * ⓘ রিভিউ (abos-64) — নিট পরিমাণ: অর্ডারের পরিমাণ − ফেরানো সারি (rejected_qty) − মেনে নেওয়া/পাওয়া ফেরত।
+     * ⚠ সীমাবদ্ধতা (জেনে রাখা): মাপ গ্রাহক ধরে (customer_id; একই ফোন = একই গ্রাহক, শাখাপিছু আলাদা গ্রাহক — মালিকের নিয়ম)।
+     *    নতুন ফোন নম্বরে অতিথি হয়ে কেউ সীমা পেরোতে পারেন — Shopify/Magento-র মতোই; কড়া চাইলে দোকান "কেবল নিজের ক্রেতা" চালু করে।
      *
      * @param  array<int|string, int|string|float>  $lines  পণ্য => পরিমাণ (কিটের উপাদান যোগ করা)
      *
@@ -97,13 +100,30 @@ final class OrderLimits
             ->join('sal_order_lines as l', 'l.sales_order_id', '=', 'so.id')->whereNull('so.deleted_at')
             ->where('o.storefront_id', $shop->id)->where('o.customer_id', $customerId)
             ->where('o.status', '!=', OnlineOrderStatus::CANCELLED->value)->whereIn('l.product_id', $caps->keys()->all())
-            ->groupBy('l.product_id')->sharedLock()->selectRaw('l.product_id, COALESCE(SUM(l.ordered_qty), 0) as q')->pluck('q', 'product_id');
+            ->groupBy('l.product_id')->sharedLock()->selectRaw('l.product_id, COALESCE(SUM(l.ordered_qty - COALESCE(l.rejected_qty, 0)), 0) as q')->pluck('q', 'product_id')->all();
+
+        // ⓘ মেনে নেওয়া বা হাতে পাওয়া ফেরত বাদ (চাওয়া বা না-করা ফেরত নয়)
+        $returns = \App\Modules\Commerce\Models\OnlineReturn::query()
+            ->whereIn('status', [\App\Modules\Commerce\Models\OnlineReturn::APPROVED, \App\Modules\Commerce\Models\OnlineReturn::RECEIVED])
+            ->whereIn('online_order_id', \App\Modules\Commerce\Models\OnlineOrder::query()->select('id')->where('storefront_id', $shop->id)
+                ->where('customer_id', $customerId)->where('status', '!=', OnlineOrderStatus::CANCELLED->value))
+            ->sharedLock()->get(['lines']);
+
+        foreach ($returns as $return) {
+            foreach ((array) $return->lines as $l) {
+                $pid = (int) ($l['product_id'] ?? 0);
+                if (isset($had[$pid])) {
+                    $had[$pid] = bcsub((string) $had[$pid], (string) ($l['qty'] ?? '0'), 4);
+                }
+            }
+        }
 
         $names = Product::query()->whereIn('id', $caps->keys())->get()->mapWithKeys(fn (Product $p) => [(int) $p->id => $p->name()]);
         $errors = [];
 
         foreach ($caps as $productId => $row) {
             $before = (string) ($had[$productId] ?? '0');
+            $before = bccomp($before, '0', 4) < 0 ? '0' : $before;
             $wanted = bcadd($before, (string) $lines[$productId], 4);
 
             if (bccomp($wanted, (string) $row->max_per_buyer, 4) > 0) {
