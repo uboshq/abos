@@ -10,7 +10,7 @@
         @if ($unclaimed->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::doc.job') }}</th>
                     <th class="text-start">{{ __('service::field.device') }}</th>
@@ -41,7 +41,7 @@
         @if ($storage->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::doc.job') }}</th>
                     <th class="text-start">{{ __('service::field.customer_name') }}</th>
@@ -72,7 +72,7 @@
         @if ($orders->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::doc.job') }}</th>
                     <th class="text-start">{{ __('service::field.loose_order_paper') }}</th>
@@ -104,7 +104,7 @@
         @if ($stuck->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::doc.job') }}</th>
                     <th class="text-start">{{ __('service::field.status') }}</th>
@@ -143,7 +143,7 @@
         @if ($loaners->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::doc.job') }}</th>
                     <th class="text-start">{{ __('service::field.loose_loaner') }}</th>

@@ -68,34 +68,34 @@
             </ul>
         @endif
 
-        <table class="w-full">
+        <table class="ui-list">
             <tbody class="divide-y divide-(--color-border)">
                 @foreach ($so?->lines ?? [] as $line)
                     <tr>
-                        <td class="py-1">{{ app()->getLocale() === 'bn' && filled($line->product?->name_bn) ? $line->product->name_bn : $line->product?->name_en }}@if ($line->narration)<br><span class="text-xs text-(--color-ink-muted)">{{ $line->narration }}</span>@endif</td>
+                        <td>{{ app()->getLocale() === 'bn' && filled($line->product?->name_bn) ? $line->product->name_bn : $line->product?->name_en }}@if ($line->narration)<br><span class="text-xs text-(--color-ink-muted)">{{ $line->narration }}</span>@endif</td>
                         {{-- ⓘ ভ্যাটসহ দোকানে এককের দাম যা দোকানে দেখানো হয়েছিল (সারির মোট ÷ পরিমাণ) --}}
-                        <td class="py-1 text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ \App\Core\Support\Money::format($shop->showsVatInside() && bccomp(\App\Core\Support\Money::of($line->ordered_qty), '0', 4) === 1 ? bcdiv(\App\Core\Support\Money::of($line->amount), \App\Core\Support\Money::of($line->ordered_qty), 6) : $line->rate, 2) }}</td>
-                        <td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($line->amount, 2) }}</td>
+                        <td class="text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ \App\Core\Support\Money::format($shop->showsVatInside() && bccomp(\App\Core\Support\Money::of($line->ordered_qty), '0', 4) === 1 ? bcdiv(\App\Core\Support\Money::of($line->amount), \App\Core\Support\Money::of($line->ordered_qty), 6) : $line->rate, 2) }}</td>
+                        <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($line->amount, 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot class="border-t border-(--color-border)">
                 @unless ($shop->showsVatInside())
-                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->subtotal, 2) }}</td></tr>
-                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
+                    <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->subtotal, 2) }}</td></tr>
+                    <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
                 @endunless
                 {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের --}}
                 @if ($order->free_delivery_rule_id)
                     {{-- ⭐ ফ্রি ডেলিভারি — নিয়মে ছাড়া চার্জ --}}
-                    <tr data-free-delivery><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::free_delivery.line', ['code' => 'FD-'.$order->free_delivery_rule_id]) }}</td><td class="py-1 text-end tabular-nums">0.00</td></tr>
+                    <tr data-free-delivery><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::free_delivery.line', ['code' => 'FD-'.$order->free_delivery_rule_id]) }}</td><td class="text-end tabular-nums">0.00</td></tr>
                 @endif
                 @if (bccomp(\App\Core\Support\Money::of($order->delivery_charge), '0', 4) === 1)
-                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($order->delivery_charge, 2) }}</td></tr>
+                    <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($order->delivery_charge, 2) }}</td></tr>
                 @endif
-                <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($so?->total), \App\Core\Support\Money::of($order->delivery_charge), 4), 2) }}</td></tr>
+                <tr><td colspan="2" class="text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="text-end font-semibold tabular-nums">{{ $shop->currency }} {{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($so?->total), \App\Core\Support\Money::of($order->delivery_charge), 4), 2) }}</td></tr>
                 {{-- ⭐ ভ্যাটসহ দোকানে মোটের নিচে "এর মধ্যে ভ্যাট" --}}
                 @if ($shop->showsVatInside() && bccomp(\App\Core\Support\Money::of($so?->tax), '0', 4) === 1)
-                    <tr><td colspan="2" class="py-1 text-end text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_of_which') }}</td><td class="py-1 text-end text-xs tabular-nums text-(--color-ink-muted)">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
+                    <tr><td colspan="2" class="text-end text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_of_which') }}</td><td class="text-end text-xs tabular-nums text-(--color-ink-muted)">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
                 @endif
                 {{-- ⭐ D5ঘ — কার্ডে দেওয়া (কার্ডের শেষ চার অঙ্ক) --}}
                 @foreach ($giftRows as $g)

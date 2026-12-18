@@ -47,7 +47,7 @@
                         </td>
                         <td class="tabular-nums">{{ $p->published_at?->format('d M Y, H:i') ?? $p->publish_at?->format('d M Y, H:i') ?? __('crm::social.asap') }}</td>
                         <td>
-                            <x-ui.badge :tone="match ($p->status) { 'published' => 'success', 'failed' => 'danger', 'cancelled' => 'draft', default => 'info' }">{{ __('crm::social.states.' . $p->status) }}</x-ui.badge>
+                            <x-ui.badge :tone="match ($p->status) { 'published' => 'success', 'failed', 'cancelled' => 'danger', default => 'info' }">{{ __('crm::social.states.' . $p->status) }}</x-ui.badge>
                             @if ($p->status === 'published' && \App\Modules\Crm\Services\SocialPosts::url($p))
                                 <a href="{{ \App\Modules\Crm\Services\SocialPosts::url($p) }}" target="_blank" rel="noopener noreferrer" class="text-xs underline">{{ __('crm::social.open_on', ['network' => __('crm::social.networks.' . $p->network)]) }}</a>
                             @endif

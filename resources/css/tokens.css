@@ -1077,6 +1077,8 @@
     /* ⭐ সার্ভিস ম্যানেজমেন্ট আর প্ল্যাটফর্ম (১৮ ডিসেম্বর ২০২৬) — নিজের রং; কমার্স নিজের সারি আলাদা বসায় */
     --color-module-service: #1e3a5f;      /* নেভি-স্লেট — সার্ভিস — ১১.৭ */
     --color-module-platform: #581c87;     /* বেগুনি ৯০০ — প্ল্যাটফর্ম — ১০.৯ */
+    /* ⭐ CRM (look19 লাল, ১৯ ডিসেম্বর ২০২৬) — গাঢ় কমলা-বাদামি; রেলের অন্য কোনো মডিউলের রং নয় */
+    --color-module-crm: #7c2d12;          /* কমলা ৯০০ — CRM — ৯.৯ */
 
     /*
      * ⭐ রঙিন ড্যাশবোর্ড — মালিকের নমুনা "সব মডিউলের রঙিন ড্যাশবোর্ড" (৩১ অক্টোবর ২০২৬: "desh board e multi color ba 10 12 ti color
@@ -1150,6 +1152,7 @@
     --color-module-commerce: var(--color-brand-700);
     --color-module-service: var(--color-brand-700);
     --color-module-platform: var(--color-brand-700);
+    --color-module-crm: var(--color-brand-700);
     /* ⓘ সাজের বারো রং আর সঙ্গী রংও এক রঙে; মানের রং (`--color-card-*`) থাকে */
     --color-pal-blue: var(--color-brand-700);
     --color-pal-green: var(--color-brand-700);
@@ -1459,6 +1462,7 @@
     --color-launcher-pos: #9d174d;            /* গাঢ় গোলাপি — POS কাউন্টার — ৭.৮৮ঃ১ */
     --color-launcher-service: #1e3a5f;        /* নেভি-স্লেট — সার্ভিস — ১১.৭ঃ১ */
     --color-launcher-platform: #581c87;       /* বেগুনি ৯০০ — প্ল্যাটফর্ম — ১০.৯ঃ১ */
+    --color-launcher-crm: #9333ea;            /* বেগুনি ৬০০ — CRM — ৫.৩৮ঃ১ */
 }
 
 /* ─────────────────────────────────────────────────────────────────

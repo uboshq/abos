@@ -34,7 +34,7 @@
         @elseif ($a->kind === 'call' && $recordingOn && $a->status !== 'cancelled')
             <form method="POST" action="{{ route('crm.activity.recording.keep', $a->id) }}" enctype="multipart/form-data" class="mt-1 flex flex-wrap items-center gap-2 text-xs" data-call-recording-form>
                 @csrf
-                <input type="file" name="recording" required accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.amr" aria-label="{{ __('crm::activity.rec_file') }}" class="text-xs">
+                <x-ui.file-input name="recording" required accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.amr" :aria-label="__('crm::activity.rec_file')" />
                 <label class="flex items-center gap-1">
                     <input type="checkbox" name="told" value="1" required>
                     {{ __('crm::activity.rec_told') }}

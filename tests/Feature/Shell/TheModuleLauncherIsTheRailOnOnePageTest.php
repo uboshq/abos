@@ -157,8 +157,12 @@ final class TheModuleLauncherIsTheRailOnOnePageTest extends TestCase
         $product = strpos($bar, 'data-shell-product');
         $menu = strpos($bar, 'data-menu-toggle');
         $logo = strpos($bar, 'data-shell-logo');
-        $this->assertTrue($product !== false && $menu !== false && $logo !== false && $button < $product && $product < $menu && $menu < $logo,
-            '⛔ বারের ক্রম ⊞ → ABOS → "≡" → লোগো নয়।');
+        // ⭐ নেভি (UBOS) রূপে "≡" বারে নেই — মেনু লুকান/খুলুন রেলের কোণের ছোট তীর (`data-rail-menu-toggle`; মালিক, ১৮ ডিসেম্বর ২০২৬);
+        //   তাই ক্রম ⊞ → ABOS → লোগো, আর তীরটা রেলে
+        $this->assertFalse($menu, '⛔ নেভি রূপে বারে আবার "≡" — মেনুর তীর রেলের কোণে।');
+        $this->assertStringContainsString('data-rail-menu-toggle', $html, '⛔ নেভি রূপে মেনু লুকান/খুলুনের তীর রেলে নেই।');
+        $this->assertTrue($product !== false && $logo !== false && $button < $product && $product < $logo,
+            '⛔ বারের ক্রম ⊞ → ABOS → লোগো নয়।');
         // ⭐ মেনু গুটালেও উপরের লোগো/নাম থাকে, গুটায় শুধু নিচের মেনু — মালিক, ১৬ ডিসেম্বর ২০২৬
         //   (2de122c75, ১ নভেম্বরের নিয়মের বদলে)। তাই নামের ঘরে গুটানোর x-show থাকবে না।
         $this->assertDoesNotMatchRegularExpression('/data-shell-product[^>]*x-show="! \$store\.sidebar\.collapsed"/', $bar, '⛔ মেনু গুটালে বারের লোগো/নামও লুকায় — মালিক ১৬ ডিসেম্বর: নাম থাকবে।');

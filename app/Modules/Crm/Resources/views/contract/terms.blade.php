@@ -36,25 +36,25 @@
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('crm::desk.terms_hours') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('crm::desk.terms_hours_hint') }}</p>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead>
                     <tr class="text-start">
-                        <th scope="col" class="py-1 text-start">{{ __('crm::desk.priority_label') }}</th>
-                        <th scope="col" class="py-1 text-start">{{ __('crm::desk.first_hours') }}</th>
-                        <th scope="col" class="py-1 text-start">{{ __('crm::desk.resolve_hours') }}</th>
+                        <th scope="col" class="text-start">{{ __('crm::desk.priority_label') }}</th>
+                        <th scope="col" class="text-start">{{ __('crm::desk.first_hours') }}</th>
+                        <th scope="col" class="text-start">{{ __('crm::desk.resolve_hours') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (\App\Modules\Crm\Services\TicketDesk::PRIORITIES as $priority)
                         <tr>
-                            <th scope="row" class="py-1 text-start font-normal">{{ __('crm::desk.priority.' . $priority) }}</th>
-                            <td class="py-1 pe-2">
+                            <th scope="row" class="text-start font-normal">{{ __('crm::desk.priority.' . $priority) }}</th>
+                            <td>
                                 <input type="number" min="1" name="hours[{{ $priority }}][first]"
                                        aria-label="{{ __('crm::desk.priority.' . $priority) }} · {{ __('crm::desk.first_hours') }}"
                                        value="{{ old('hours.' . $priority . '.first', $hours[$priority]->first_hours ?? '') }}"
                                        class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
                             </td>
-                            <td class="py-1">
+                            <td>
                                 <input type="number" min="1" name="hours[{{ $priority }}][resolve]"
                                        aria-label="{{ __('crm::desk.priority.' . $priority) }} · {{ __('crm::desk.resolve_hours') }}"
                                        value="{{ old('hours.' . $priority . '.resolve', $hours[$priority]->resolve_hours ?? '') }}"

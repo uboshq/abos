@@ -32,7 +32,7 @@
         @if ($deposits['rows']->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
         @else
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr class="text-xs text-(--color-ink-muted)">
                     <th class="text-start">{{ __('service::doc.job') }}</th>
                     <th class="text-start">{{ __('service::field.books_match_since') }}</th>

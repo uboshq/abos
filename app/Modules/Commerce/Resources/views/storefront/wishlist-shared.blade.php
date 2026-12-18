@@ -12,7 +12,7 @@
 
 @section('page')
     <section data-boxed data-wishlist-shared class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h1 class="text-lg font-semibold">{{ __('commerce::saved.shared_title') }}</h1>
+        <h1 data-page-title class="text-lg font-semibold">{{ __('commerce::saved.shared_title') }}</h1>
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::saved.shared_lead') }}</p>
         @forelse ($items as $item)
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-(--color-border) pt-2">
