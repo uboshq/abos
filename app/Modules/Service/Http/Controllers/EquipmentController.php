@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet', 'servicesCsv']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet', 'servicesCsv', 'downtimesCsv']),
             new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'areaTechnician', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move', 'down', 'up']),
         ];
     }
@@ -569,5 +569,31 @@ final class EquipmentController extends Controller implements HasMiddleware
                     report($e);
                 }
             });
+    }
+
+    /**
+     * ⭐ ফাঁক ৩৪৬ — বন্ধ থাকার খাতা CSV (ServiceTitan/Zoho FSM-এর "asset downtime log", চুক্তির SLA হিসাবের জন্য):
+     *   সময়ের সঙ্গে মেলে এমন প্রতিটা বন্ধ — ট্যাগ, যন্ত্র, গ্রাহক, কবে বন্ধ, কবে চালু, সময়ের ভেতরের ঘণ্টা, কারণ, কে লিখলেন।
+     */
+    public function downtimesCsv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        [$from, $to] = \App\Modules\Service\Http\Controllers\KpiController::span($request);
+        $query = \App\Modules\Service\Models\EquipmentDowntime::query()->with(['equipment', 'downUser', 'upUser'])
+            ->where('down_at', '<=', $to)->where(fn ($q) => $q->whereNull('up_at')->orWhere('up_at', '>=', $from))
+            ->orderBy('down_at')->orderBy('id');
+        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
+        $safe = fn (mixed $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($query, $safe, $from, $to): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.downtime_csv.'.$k), ['tag', 'equipment', 'customer', 'down_at', 'up_at', 'hours', 'note', 'down_by', 'up_by']));
+            foreach ($query->lazy(500) as $d) {
+                $e = $d->equipment;
+                fputcsv($out, array_map($safe, [$e?->tagNo(), trim(($e->name ?? '').' '.($e->brand ?? '').' '.($e->model ?? '')), $e?->customer_name,
+                    $d->down_at->format('Y-m-d H:i'), $d->up_at?->format('Y-m-d H:i'), $d->hours($from, $to), $d->note, $d->downUser?->name, $d->upUser?->name]));
+            }
+            fclose($out);
+        }, 'downtimes-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

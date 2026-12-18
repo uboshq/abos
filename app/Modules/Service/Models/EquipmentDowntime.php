@@ -32,6 +32,17 @@ class EquipmentDowntime extends Model
         return $this->belongsTo(Equipment::class);
     }
 
+    /** ⭐ ফাঁক ৩৪৬ — কে বন্ধ লিখলেন, কে চালু */
+    public function downUser(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'down_by');
+    }
+
+    public function upUser(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'up_by');
+    }
+
     /** বন্ধ থাকার ঘণ্টা — সময়কালের ভেতরের অংশটুকু (না দিলে পুরোটা; এখনও বন্ধ হলে এখন পর্যন্ত) */
     public function hours(?Carbon $from = null, ?Carbon $to = null): int
     {

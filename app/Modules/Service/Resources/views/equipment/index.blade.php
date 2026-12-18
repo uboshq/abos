@@ -99,6 +99,7 @@
         <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null, 'retired' => $retired ? 1 : null, 'down' => $down ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
         <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.route_sheet', array_filter(['area' => $area])) }}" target="_blank" data-route-sheet>{{ __('service::field.route_sheet') }}</a>
         <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.services_csv') }}" data-services-csv>{{ __('service::field.service_log_csv_link') }}</a>
+        <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.downtimes_csv') }}" data-downtimes-csv>{{ __('service::field.downtime_csv_link') }}</a>{{-- ⭐ ফাঁক ৩৪৬ --}}
     </form>
 
     {{-- ⭐ ফাঁক ৩০১ — টিক দেওয়াগুলো একসাথে এক এলাকায় --}}

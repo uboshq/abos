@@ -326,6 +326,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/area-technician', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'areaTechnician'])->name('area_technician.store'); // ⭐ ফাঁক ৩১১
         Route::get('/route-sheet.pdf', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'routeSheet'])->name('route_sheet'); // ⭐ ফাঁক ৩০২
         Route::get('/services.csv', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'servicesCsv'])->name('services_csv'); // ⭐ ফাঁক ৩২০
+        Route::get('/downtimes.csv', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'downtimesCsv'])->name('downtimes_csv'); // ⭐ ফাঁক ৩৪৬
         Route::post('/import', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'import'])->name('import.store'); // ⭐ ফাঁক ২৫৩
         Route::get('/{equipment}/tag', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'tag'])->whereNumber('equipment')->name('tag'); // ⭐ ফাঁক ২৫৪
         Route::get('/{equipment}', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'show'])->whereNumber('equipment')->name('show'); // ⭐ ফাঁক ২৫৯
