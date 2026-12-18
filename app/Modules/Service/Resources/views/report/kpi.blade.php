@@ -201,6 +201,17 @@
         </dl>
     </section>
 
+    {{-- ⭐ ফাঁক ২৭২ — বসানো যন্ত্রের সার্ভিস সময়মতো --}}
+    <section data-boxed data-kpi-compliance class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_compliance') }}</h2>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-6">
+            @foreach (['done', 'with_due', 'on_time', 'rate', 'late_avg_days', 'overdue_now'] as $k)
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.kpi_compliance_is.'.$k) }}</dt>
+                <dd class="text-end tabular-nums" data-compliance="{{ $k }}">{{ $compliance[$k] === null ? '—' : ($k === 'rate' ? $compliance[$k].'%' : $compliance[$k]) }}</dd>
+            @endforeach
+        </dl>
+    </section>
+
     {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
     <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
         <div>

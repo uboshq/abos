@@ -544,4 +544,29 @@ final class ServiceKpis
 
         return $counts;
     }
+
+    /**
+     * ⭐ ফাঁক ২৭২ — বসানো যন্ত্রের সার্ভিস সময়মতো (FSM-এর "PM compliance"): সময়ে হওয়া সার্ভিস ([[EquipmentService]]), যেগুলোর বাকির দিন
+     *   ছিল তার কয়টা সেই দিনে বা আগে — হার bcmath-এ; দেরিগুলোর গড় দিন; এখন দিন পেরোনো চালু যন্ত্র কয়টা। খাতা কোম্পানির (শাখার নয়)।
+     *
+     * @return array{done: int, with_due: int, on_time: int, rate: ?string, late_avg_days: ?int, overdue_now: int}
+     */
+    public function equipmentCompliance(Carbon $from, Carbon $to): array
+    {
+        $rows = \App\Modules\Service\Models\EquipmentService::query()->whereBetween('done_on', [$from->toDateString(), $to->toDateString()])
+            ->get(['id', 'done_on', 'was_due_on']);
+        $withDue = $rows->filter(fn ($r) => $r->was_due_on !== null);
+        $onTime = $withDue->filter(fn ($r) => $r->done_on->lte($r->was_due_on))->count();
+        $late = $withDue->filter(fn ($r) => $r->done_on->gt($r->was_due_on));
+
+        return [
+            'done' => $rows->count(),
+            'with_due' => $withDue->count(),
+            'on_time' => $onTime,
+            'rate' => $withDue->isEmpty() ? null : bcdiv(bcmul((string) $onTime, '100', 2), (string) $withDue->count(), 1),
+            'late_avg_days' => $late->isEmpty() ? null : (int) round($late->avg(fn ($r) => (int) $r->was_due_on->diffInDays($r->done_on))),
+            'overdue_now' => \App\Modules\Service\Models\Equipment::query()->where('is_active', true)->whereNotNull('next_service_on')
+                ->whereDate('next_service_on', '<', Carbon::today())->count(),
+        ];
+    }
 }

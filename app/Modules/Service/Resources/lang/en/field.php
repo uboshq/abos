@@ -1448,4 +1448,7 @@ return [
     // gap 271
     'site_report' => 'Customer site report',
     'site_report_hint' => 'All equipment of a customer by mobile or name',
+    // gap 272
+    'kpi_compliance' => 'Equipment maintenance on time',
+    'kpi_compliance_is' => ['done' => 'Services done', 'with_due' => 'Had a due date', 'on_time' => 'On time', 'rate' => 'Rate', 'late_avg_days' => 'Avg days late', 'overdue_now' => 'Overdue now'],
 ];
