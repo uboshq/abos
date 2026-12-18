@@ -1267,4 +1267,6 @@ return [
     'kpi_quotes' => 'Diagnosis to customer approval',
     'kpi_quote_is' => ['sent' => 'Quotes sent', 'approved' => 'Approved', 'declined' => 'Declined', 'waiting' => 'Waiting',
         'rate' => 'Approval rate', 'diagnose_hours' => 'Intake to quote', 'decide_hours' => 'Quote to approval'],
+    'kpi_parts_wait' => 'Parts wait',
+    'kpi_wait_is' => ['count' => 'Jobs that stopped waiting', 'avg_hours' => 'Average wait', 'median_hours' => 'Median wait', 'max_hours' => 'Longest', 'waiting_now' => 'Waiting now'],
 ];

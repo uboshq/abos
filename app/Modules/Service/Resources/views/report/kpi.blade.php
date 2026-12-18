@@ -99,4 +99,27 @@
             @endforeach
         </dl>
     </section>
+
+    {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
+    <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
+        <div>
+            <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_parts_wait') }}</h2>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                @foreach (['count', 'avg_hours', 'median_hours', 'max_hours', 'waiting_now'] as $k)
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.kpi_wait_is.'.$k) }}</dt>
+                    <dd class="text-end tabular-nums" data-parts-wait="{{ $k }}">{{ $partsWait[$k] === null ? '—' : (str_ends_with($k, '_hours') ? __('service::field.kpi_hours', ['n' => $partsWait[$k]]) : $partsWait[$k]) }}</dd>
+                @endforeach
+            </dl>
+        </div>
+        <table class="w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.brand') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.kpi_wait_is.avg_hours') }}</th></tr></thead>
+            <tbody>
+                @forelse ($partsWait['brands'] as $b)
+                    <tr class="border-t border-(--color-border)"><td>{{ $b['brand'] }}</td><td class="text-end tabular-nums">{{ $b['jobs'] }}</td><td class="text-end tabular-nums">{{ __('service::field.kpi_hours', ['n' => $b['avg_hours']]) }}</td></tr>
+                @empty
+                    <tr><td colspan="3" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 </x-layouts.app>

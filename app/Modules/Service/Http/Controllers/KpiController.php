@@ -45,6 +45,7 @@ final class KpiController extends Controller implements HasMiddleware
 
         return view('service::report.kpi', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to, 'kpi' => $kpis->compare($from, $to),
             'techs' => $kpis->technicianScorecard($from, $to), // ⭐ ফাঁক ২১৭
-            'quotes' => $kpis->quoteFunnel($from, $to)]); // ⭐ ফাঁক ২১৮
+            'quotes' => $kpis->quoteFunnel($from, $to), // ⭐ ফাঁক ২১৮
+            'partsWait' => $kpis->partsWait($from, $to)]); // ⭐ ফাঁক ২১৯
     }
 }

@@ -129,4 +129,37 @@ final class ServiceKpis
             'decide_hours' => $hours($approved, fn (JobCard $j) => $j->quote_sent_at, fn (JobCard $j) => $j->consent_at),
         ];
     }
+
+    /** ⓘ দেখার শাখার কাজের ধাপ বদল (আসল বদল — একই ধাপের নোট নয়), সময়কালে, ধাপে কত মিনিট ছিল জানা */
+    private function stageExits(Carbon $from, Carbon $to): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Modules\Service\Models\JobEvent::query()
+            ->whereIn('job_card_id', ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->select('id'))
+            ->whereBetween('happened_at', [$from, $to])->whereNotNull('from_state')->whereColumn('from_state', '!=', 'to_state')
+            ->whereNotNull('minutes_in_stage');
+    }
+
+    /**
+     * ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা (ServiceTitan-এর "parts wait time"): "যন্ত্রাংশের অপেক্ষা" ধাপ ছেড়ে যাওয়া কাজ — কয়টা, গড়, মাঝের
+     *   আর সবচেয়ে লম্বা অপেক্ষা (ঘণ্টা), ব্র্যান্ড ধরে গড় (সবচেয়ে লম্বা আগে, ১০টা)। এখনো অপেক্ষায় কয়টা।
+     *
+     * @return array{count: int, avg_hours: ?float, median_hours: ?float, max_hours: ?float, waiting_now: int, brands: \Illuminate\Support\Collection<int, array{brand: string, jobs: int, avg_hours: float}>}
+     */
+    public function partsWait(Carbon $from, Carbon $to): array
+    {
+        $exits = $this->stageExits($from, $to)->where('from_state', JobCard::AWAITING_PARTS)->with('job:id,brand')->get(['job_card_id', 'minutes_in_stage']);
+        $hours = $exits->map(fn ($e) => round((int) $e->minutes_in_stage / 60, 1))->sort()->values();
+        $n = $hours->count();
+
+        return [
+            'count' => $n,
+            'avg_hours' => $n === 0 ? null : round($hours->avg(), 1),
+            'median_hours' => $n === 0 ? null : ($n % 2 === 1 ? $hours[intdiv($n, 2)] : round(($hours[$n / 2 - 1] + $hours[$n / 2]) / 2, 1)),
+            'max_hours' => $n === 0 ? null : $hours->last(),
+            'waiting_now' => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::AWAITING_PARTS)->count(),
+            'brands' => $exits->groupBy(fn ($e) => mb_strtolower(trim((string) $e->job?->brand)) ?: '—')
+                ->map(fn ($g, string $b) => ['brand' => (string) (trim((string) $g->first()->job?->brand) ?: '—'), 'jobs' => $g->count(), 'avg_hours' => round($g->avg('minutes_in_stage') / 60, 1)])
+                ->sortByDesc('avg_hours')->take(10)->values(),
+        ];
+    }
 }
