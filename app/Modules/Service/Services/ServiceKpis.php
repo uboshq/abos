@@ -681,4 +681,23 @@ final class ServiceKpis
             ->groupBy(fn ($r) => (string) ($r->technician?->name() ?? ''))->reject(fn ($g, $n) => $n === '')
             ->map(fn ($g) => ['n' => $g->count(), 'won' => $g->where('state', \App\Modules\Service\Models\VisitRecommendation::WON)->count()])->all();
     }
+
+    /**
+     * @return array{visits: int, avg_on_site: ?int, avg_planned: ?int, over: int} ⭐ ফাঁক ৩৬৪ — বাসায় থাকার সময় বনাম ধরা সময়
+     *   (Salesforce FSM / Zoho FSM-এর "actual vs estimated duration"): সময়ে শেষ হওয়া ভিজিটে পৌঁছানো থেকে শেষ — গড় মিনিট, ধরা গড় মিনিট,
+     *   আর কয়টা ধরা সময়ের দেড় গুণের বেশি নিল; দেখার শাখার। ভবিষ্যতে ভিজিটের সময় ঠিক করে ধরার জন্য।
+     */
+    public function onSite(Carbon $from, Carbon $to): array
+    {
+        $rows = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
+            ->where('state', \App\Modules\Service\Models\FieldVisit::DONE)->whereNotNull('arrived_at')->whereBetween('finished_at', [$from, $to])
+            ->get(['id', 'arrived_at', 'finished_at', 'duration_minutes'])
+            ->map(fn ($v) => ['on' => max(0, (int) $v->arrived_at->diffInMinutes($v->finished_at)), 'plan' => (int) $v->duration_minutes]);
+        if ($rows->isEmpty()) {
+            return ['visits' => 0, 'avg_on_site' => null, 'avg_planned' => null, 'over' => 0];
+        }
+
+        return ['visits' => $rows->count(), 'avg_on_site' => (int) round($rows->avg('on')), 'avg_planned' => (int) round($rows->avg('plan')),
+            'over' => $rows->filter(fn (array $r): bool => $r['plan'] > 0 && $r['on'] * 2 > $r['plan'] * 3)->count()];
+    }
 }

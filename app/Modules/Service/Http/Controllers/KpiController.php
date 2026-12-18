@@ -63,6 +63,7 @@ final class KpiController extends Controller implements HasMiddleware
             'moves' => $kpis->rescheduleRate($from, $to), // ⭐ ফাঁক ৩১৬
             'safety' => $kpis->fieldSafety($from, $to), // ⭐ ফাঁক ৩৩৪
             'downtime' => $kpis->downtime($from, $to), // ⭐ ফাঁক ৩৪১
+            'onSite' => $kpis->onSite($from, $to), // ⭐ ফাঁক ৩৬৪
             'targets' => $kpis->targets($kpi['now']), // ⭐ ফাঁক ২২৫
             'warranty' => $kpis->warrantyCost($from, $to)]); // ⭐ ফাঁক ২২৬
     }

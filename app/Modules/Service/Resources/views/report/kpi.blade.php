@@ -438,6 +438,14 @@
         </section>
     @endif
 
+    {{-- ⭐ ফাঁক ৩৬৪ — বাসায় থাকার সময় বনাম ধরা সময় --}}
+    @if (($onSite['visits'] ?? 0) > 0)
+        <section data-boxed data-kpi-on-site class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="font-semibold">{{ __('service::field.kpi_on_site', ['on' => $onSite['avg_on_site'], 'plan' => $onSite['avg_planned'], 'n' => $onSite['visits']]) }}</h2>
+            @if ($onSite['over'] > 0)<p class="mt-1"><x-ui.badge tone="pending">{{ __('service::field.kpi_on_site_over', ['n' => $onSite['over']]) }}</x-ui.badge></p>@endif
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ৩০৪ — বসানো যন্ত্রের বহর আজ --}}
     @if ($fleet['active'] > 0)
         <section data-boxed data-kpi-fleet class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

@@ -1591,4 +1591,6 @@ return [
     'internal_note_hint' => 'For the team only — never on the customer\'s report.',
     'internal_note_save' => 'Save note',
     'equipment_preferred_tech' => 'Preferred technician', // ⭐ gap 359
+    'kpi_on_site' => 'On site: :on min on average against :plan min planned (:n visits)', // ⭐ gap 364
+    'kpi_on_site_over' => ':n visits took over 1.5× the planned time',
 ];
