@@ -359,7 +359,11 @@ class EveryRouteIsGuardedTest extends TestCase
      *   দরজার পেছনের **প্রতিটা** রুট চাবি ছাড়া সত্যিই ৪০১ দেয়। সেই টেস্ট না থাকলে বা দরজার নাম না ধরলে এখানেই লাল
      *   ([[test_every_key_door_is_proved_by_its_own_test()]])। দরজার রুট অন্য কোনো ছাড়ের তালিকায় থাকলেও লাল।
      *
-     * @var array<class-string, array{0: string, 1: class-string, 2: int}> দরজা => [কারণ, যে টেস্ট প্রমাণ করে, না মিললে যে উত্তর]
+     * ⓘ চতুর্থ ঘর `true` = সাধারণ দরজা: রুট আসে মডিউল থেকে, প্রতিটার নিজের ধরন (`TokenDoor:<ধরন>`); তখন দরজার নিজের রুট না
+     *   থাকলেও চলে, কিন্তু রুটে বসা **প্রতিটা ধরন** দরজার চুক্তি মানবে, কারণ লিখবে, আর কোনো টেস্ট ধরনটার নাম ধরে ৪০৪ দেখবে
+     *   (মেয়াদ-পেরোনো/বাতিল টোকেন) — [[test_every_token_door_kind_is_proved()]]।
+     *
+     * @var array<class-string, array{0: string, 1: class-string, 2: int, 3?: bool}> দরজা => [কারণ, প্রমাণের টেস্ট, না-উত্তর, সাধারণ?]
      */
     private const DOORS_THAT_CHECK_THEIR_OWN_KEY = [
         \App\Http\Middleware\AuthenticatesCompanyKey::class => [
@@ -382,6 +386,14 @@ class EveryRouteIsGuardedTest extends TestCase
             .'প্রতিটা সারি নিজের গ্রাহক-id ধরে ছাঁকা, অন্যেরটায় ৪০৪',
             \Tests\Feature\Modules\Commerce\ABuyerDoorShutsEveryAccountPageWithoutTheBuyerTest::class,
             403,
+        ],
+        // ⭐ টোকেন-লিংকের দরজা (CO-র "খ") — কোটেশন, জরিপ, বুকিং, ইভেন্ট, ভাগ করা কাগজ, পেমেন্ট লিংক, মেরামতের খোঁজ…
+        \App\Http\Middleware\TokenDoor::class => [
+            'লগইন ছাড়া লিংকের পাতা — চাবি লিংকের এলোমেলো টোকেন (আকার মেলানো), ধরন নিজে খোঁজে আর মেয়াদ-বাতিল-বন্ধ দেখে; '
+            .'কোম্পানি বন্ধ/স্থগিত, শাখা বন্ধ, মডিউল বন্ধ বা লাইসেন্সে নেই হলে ৪০৪; সব না-উত্তর ৪০৪, কোন টোকেন আছে তা জানা যায় না',
+            \Tests\Feature\Core\ATokenDoorOpensOnlyForALiveTokenTest::class,
+            404,
+            true,
         ],
     ];
 
@@ -1138,18 +1150,63 @@ class EveryRouteIsGuardedTest extends TestCase
             }
         }
 
-        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => [$why, $proof, $refusal]) {
+        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => $row) {
+            [$why, $proof, $refusal] = $row;
+            $generic = (bool) ($row[3] ?? false);
             $this->assertTrue(class_exists($door), "{$door} — দরজার ক্লাসটাই নেই");
             $this->assertNotSame('', trim($why), "{$door} — কারণ লেখা নেই");
-            $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+            if (! $generic) {
+                $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+            }
 
             $file = base_path('tests/'.str_replace('\\', '/', substr($proof, strlen('Tests\\'))).'.php');
             $this->assertFileExists($file, "{$door} — প্রমাণের টেস্ট {$proof} নেই");
             $source = (string) file_get_contents($file);
             $this->assertStringContainsString(class_basename($door), $source, "{$proof} দরজাটার নামই ধরে না");
-            $this->assertContains($refusal, [401, 403], "{$door} — না-উত্তর ৪০১ বা ৪০৩ হতে হবে");
+            $this->assertContains($refusal, [401, 403, 404], "{$door} — না-উত্তর ৪০১, ৪০৩ বা ৪০৪ হতে হবে");
             $this->assertStringContainsString('assertStatus('.$refusal.')', $source, "{$proof} চাবি ছাড়া {$refusal} দেখে না");
         }
+    }
+
+    /**
+     * ⭐ সাধারণ দরজার প্রতিটা ধরন — রুটে বসা প্রতিটা `TokenDoor:<ধরন>`: ধরনটা চুক্তি মানে, কারণ লেখে, আর tests/-এর কোনো
+     *   টেস্ট ধরনটার নাম ধরে ৪০৪ দেখে (সেখানে মেয়াদ-পেরোনো বা বাতিল টোকেন)। নইলে দরজা থাকলেও ধরনের নিজের খোঁজ অপ্রমাণিত।
+     */
+    public function test_every_token_door_kind_is_proved(): void
+    {
+        $kinds = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (is_string($middleware) && str_starts_with($middleware, \App\Http\Middleware\TokenDoor::class.':')) {
+                    $kinds[substr($middleware, strlen(\App\Http\Middleware\TokenDoor::class) + 1)][] = $route->getName() ?? $route->uri();
+                }
+            }
+        }
+
+        $tests = '';
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('tests'), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_ends_with((string) $file, 'Test.php')) {
+                $tests .= "\n".file_get_contents((string) $file);
+            }
+        }
+
+        $unproved = [];
+        foreach ($kinds as $kind => $routes) {
+            if (! class_exists($kind) || ! is_subclass_of($kind, \App\Core\Contracts\OpensByToken::class)) {
+                $unproved[] = "{$kind} — OpensByToken নয় (".implode(', ', $routes).')';
+
+                continue;
+            }
+            if (trim(app($kind)->reason()) === '') {
+                $unproved[] = "{$kind} — reason() খালি";
+            }
+            if (! preg_match('/'.preg_quote(class_basename($kind), '/').'.{0,4000}?(assertNotFound\(\)|assertStatus\(404\))/s', $tests)) {
+                $unproved[] = "{$kind} — কোনো টেস্ট ধরনটার নাম ধরে ৪০৪ দেখে না";
+            }
+        }
+
+        $this->assertSame([], $unproved, implode("\n", ['টোকেন-দরজার এই ধরনগুলো অপ্রমাণিত:', ...$unproved]));
     }
 
     /** রুটটা কোন নিজের-চাবির দরজার পেছনে — `Class` বা `Class:scope` */
