@@ -10,7 +10,7 @@ use App\Modules\Service\Models\CommissionPayout;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\CommissionPayouts;
 use App\Modules\Service\Services\ServiceReports;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;

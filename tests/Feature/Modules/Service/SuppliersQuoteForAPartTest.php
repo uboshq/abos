@@ -49,8 +49,11 @@ final class SuppliersQuoteForAPartTest extends TestCase
     {
         $warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
         $product = Product::query()->where('track_batch', false)->where('is_service', false)->where('is_active', true)->orderBy('id')->firstOrFail();
-        $suppliers = Supplier::query()->whereNotNull('code')->orderBy('id')->limit(2)->get();
+        // ⓘ sv23: সরবরাহকারী খোঁজা হয় কাজের শাখায় (d67df44e8) — ডেমোর সরবরাহকারীতে শাখা নাও থাকতে পারে, তাই কাজের শাখায় বসানো
+        $branch = $warehouse->branch_id ?? CompanyContext::branchId();
+        $suppliers = Supplier::query()->whereNotNull('code')->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branch))->orderBy('id')->limit(2)->get();
         $this->assertCount(2, $suppliers, 'ⓘ ডেমোতে দুটো সরবরাহকারী লাগে');
+        $suppliers->each(fn (Supplier $s) => $s->forceFill(['branch_id' => $branch])->save());
         $have = app(StockService::class)->availableQty($product, $warehouse);
 
         $job = JobCard::query()->create([

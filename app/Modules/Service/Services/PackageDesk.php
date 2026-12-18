@@ -57,7 +57,7 @@ final class PackageDesk
             if (bccomp($price, '0', 4) > 0) {
                 $this->mustBe($moneyAccountId !== null && Account::query()->whereKey($moneyAccountId)->whereIn('money_kind', Account::MONEY_KINDS)
                     ->where('is_group', false)->where('is_active', true)
-                    ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branchId))->exists(), 'money_account_id', 'deposit_account_needed');
+                    ->where(JobLogistics::tillWall($branchId))->exists(), 'money_account_id', 'deposit_account_needed');
             }
 
             $sale = PackageSale::query()->create([

@@ -177,7 +177,7 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
 
         $billing = app(JobBilling::class);
         $invoice = $billing->bill($job->fresh(), $this->warehouse->id);
-        app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500');
+        $this->payInFull(app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500'));
         $billing->deliver($job->fresh(), 'Rahim', null);
 
         $row = $reports->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
@@ -194,7 +194,7 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $job->forceFill(['technician_id' => $tech->id])->save();
         $billing = app(JobBilling::class);
         $invoice = $billing->bill($job->fresh(), $this->warehouse->id);
-        app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500');
+        $this->payInFull(app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500'));
         $billing->deliver($job->fresh(), 'Rahim', null);
         $period = ['technician_id' => $tech->id, 'from' => now()->subDays(29)->toDateString(), 'to' => now()->addDay()->toDateString()];
 
@@ -261,7 +261,7 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
 
         $billing = app(JobBilling::class);
         $invoice = $billing->bill($job->fresh(), $this->warehouse->id);
-        app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500');
+        $this->payInFull(app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500'));
         $billing->deliver($job->fresh(), 'Rahim', null);
 
         $row = app(ServiceReports::class)->technicians(now()->subDays(29), now()->endOfDay()->addDay())->first();
@@ -352,6 +352,25 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
     }
 
     /** ⓘ sv22 — লাল হলে বিলের অবস্থা সাথে (মজুরি গোনার শর্ত: পাকা, বাকি নেই, ফেরত নেই, হাতে দেওয়া) */
+    /**
+     * ⓘ sv23: confirm()-এর দ্বিতীয় অঙ্ক কেবল বাকির সীমা দেখে, টাকা খাতায় বসায় না — "শোধ হওয়া" কাজের প্রণোদনা দেখতে
+     *   বিলের পুরো বাকি একটা নগদ আদায়ে, সেই বিলেই বসানো (কাউন্টারের টাকা নেওয়ার মতো)।
+     */
+    private function payInFull(\App\Modules\Sales\Models\SalesInvoice $bill): void
+    {
+        $bill = $bill->fresh();
+        $due = bcadd((string) $bill->dueAmount(), '0', 4);
+        if (bccomp($due, '0', 4) <= 0) {
+            return;
+        }
+        $collections = app(\App\Modules\Sales\Services\CollectionService::class);
+        $collections->confirm($collections->createFrom(new \App\Modules\Sales\Services\CollectionInput(
+            customerId: (int) $bill->customer_id, accountId: null, trxDate: now()->toDateString(), amount: $due, method: 'cash',
+            lines: [['kind' => 'bill', 'id' => (int) $bill->id, 'amount' => $due]],
+        )));
+        $this->assertSame(0, bccomp((string) $bill->fresh()->dueAmount(), '0', 4), 'ⓘ আদায়ের পরেও বিলে বাকি');
+    }
+
     private function billState(JobCard $job): string
     {
         $j = $job->fresh(['invoice']);

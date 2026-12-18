@@ -97,7 +97,8 @@ final class TheBatchIsHandedOverTogetherTest extends TestCase
         $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id], 'handover_checks' => [0, 1], 'handover_checks_hash' => $hash])
             ->assertSessionHasNoErrors();
         $this->assertSame(JobCard::DELIVERED, $a->fresh()->status);
-        $this->assertSame([0, 1], array_map('intval', (array) $a->fresh()->handover_checks));
+        // ⓘ sv23: রাখা হয় টিক দেওয়া তালিকার লেখাগুলো, ক্রমিক নম্বর নয় (একক হস্তান্তরের মতোই)
+        $this->assertSame(\App\Modules\Service\Services\JobBilling::handoverChecklist(), $a->fresh()->handover_checks);
     }
 
     public function test_a_job_of_another_batch_cannot_ride_along(): void

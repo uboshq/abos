@@ -65,7 +65,7 @@ final class APriceIsGivenBeforeTheDeviceComesTest extends TestCase
 
         app(\App\Modules\Service\Services\JobCardService::class)->receive([
             'customer_name' => 'Rahim', 'customer_phone' => '01711000111', 'device_type' => 'phone', 'brand' => 'Acme', 'model' => 'X1',
-            'problem' => 'Cracked screen', 'intake_kind' => JobCard::OWN_PAID, 'source' => JobCard::FROM_ESTIMATE, 'source_ref' => $estimate->public_id,
+            'problem' => 'Cracked screen', 'intake_kind' => JobCard::OUTSIDE, 'source' => JobCard::FROM_ESTIMATE, 'source_ref' => $estimate->public_id,
         ]);
         $this->assertNotNull($estimate->fresh()->job_card_id, '⛔ জমা হলেও এস্টিমেট কাজে বাঁধা হলো না।');
     }
