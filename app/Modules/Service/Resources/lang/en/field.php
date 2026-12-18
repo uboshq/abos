@@ -1556,4 +1556,5 @@ return [
     'equipment_down_only' => 'Only machines down now', // ⭐ gap 340
     'kpi_downtime' => 'Uptime :uptime% — :hours hours down across :machines machines', // ⭐ gap 341
     'kpi_down_now' => ':n down now',
+    'contract_uptime' => 'Uptime :pct% (:hours h down)', // ⭐ gap 343
 ];

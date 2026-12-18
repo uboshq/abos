@@ -1574,4 +1574,5 @@ return [
     'equipment_down_only' => 'কেবল এখন বন্ধ যন্ত্র', // ⭐ ফাঁক ৩৪০
     'kpi_downtime' => 'চালু ছিল :uptime% — :machinesটা যন্ত্র মিলে :hours ঘণ্টা বন্ধ', // ⭐ ফাঁক ৩৪১
     'kpi_down_now' => 'এখন :nটা বন্ধ',
+    'contract_uptime' => 'চালু :pct% (:hours ঘণ্টা বন্ধ)', // ⭐ ফাঁক ৩৪৩
 ];

@@ -89,7 +89,8 @@ class ContractController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'contract' => $contract->load(['customer', 'items', 'visits.job', 'invoice']),
             'jobs' => JobCard::query()->where('contract_id', $contract->id)->latest('received_at')->limit(30)->get(),
-            'equipment' => $contract->equipment()->orderByDesc('is_active')->orderBy('next_service_on')->limit(200)->get(),
+            'equipment' => $equipment = $contract->equipment()->with('openDowntime')->orderByDesc('is_active')->orderBy('next_service_on')->limit(200)->get(),
+            'uptime' => $this->uptime($contract, $equipment), // ⭐ ফাঁক ৩৪৩
             'warehouses' => Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
         ]);
     }
@@ -184,5 +185,27 @@ class ContractController extends Controller implements HasMiddleware
         unset($data['items'], $data['customer']);
 
         return [[...$data, 'customer_id' => $customer->id, 'visits_per_year' => (int) ($data['visits_per_year'] ?? 0)], array_values($items)];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, \App\Modules\Service\Models\Equipment>  $equipment
+     * @return array{hours: int, pct: ?string} ⭐ ফাঁক ৩৪৩ — চুক্তির সময়ে (শুরু থেকে আজ বা শেষ দিন পর্যন্ত) আওতার চালু যন্ত্রগুলো কত ঘণ্টা বন্ধ ছিল,
+     *   আর কত শতাংশ সময় চালু (চুক্তির "uptime" কথা রাখা হচ্ছে কি না)
+     */
+    private function uptime(Contract $contract, \Illuminate\Support\Collection $equipment): array
+    {
+        $active = $equipment->where('is_active', true);
+        $from = $contract->starts_on?->copy()->startOfDay();
+        if ($from === null || $active->isEmpty() || $from->isFuture()) {
+            return ['hours' => 0, 'pct' => null];
+        }
+        $to = $contract->ends_on !== null && $contract->ends_on->copy()->endOfDay()->lt(now()) ? $contract->ends_on->copy()->endOfDay() : now();
+        $hours = (int) \App\Modules\Service\Models\EquipmentDowntime::query()->whereIn('equipment_id', $active->pluck('id'))
+            ->where('down_at', '<=', $to)->where(fn ($q) => $q->whereNull('up_at')->orWhere('up_at', '>=', $from))->get()
+            ->sum(fn ($d) => $d->hours($from, $to));
+        $span = max(1, (int) floor($from->diffInMinutes($to) / 60)) * $active->count();
+        $pct = bcsub('100', bcdiv(bcmul((string) $hours, '100', 4), (string) $span, 4), 1);
+
+        return ['hours' => $hours, 'pct' => bccomp($pct, '0', 1) < 0 ? '0.0' : $pct];
     }
 }
