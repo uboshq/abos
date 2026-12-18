@@ -245,6 +245,8 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::delete('/store/{shop}/account/addresses/{address}', [BuyerAccountController::class, 'deleteAddress'])->whereNumber('address')
         ->middleware('throttle:20,1')->name('account.address.destroy');
     Route::post('/store/{shop}/logout', [BuyerAccountController::class, 'logOut'])->name('account.logout');
+    // ⭐ গ্যাপ ২৪ — নিজের বিলের PDF (ক্রেতা সেশন থেকে, বিল নিজের অর্ডারের হতে হবে)
+    Route::get('/store/{shop}/account/bills/{bill}', [BuyerAccountController::class, 'bill'])->whereUuid('bill')->middleware('throttle:20,1')->name('account.bill');
     // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন থামানো, চালু, একবার বাদ, বন্ধ
     Route::post('/store/{shop}/account/subscriptions/{subscription}/{action}', [BuyerAccountController::class, 'subscription'])
         ->whereNumber('subscription')->whereIn('action', ['pause', 'resume', 'skip', 'cancel'])->middleware('throttle:20,1')->name('account.subscription');

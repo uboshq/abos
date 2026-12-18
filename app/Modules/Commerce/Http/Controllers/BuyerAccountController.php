@@ -13,16 +13,19 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\QuoteRequest;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\TradeRequest;
+use App\Modules\Commerce\Services\BuyerBills;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\TradeMembers;
 use App\Modules\Commerce\Services\WebBuyers;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Sales\Http\Controllers\SalesPrintController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * ক্রেতার অ্যাকাউন্ট — D5খ (22 Dec 2026): ফোনে কোড দিয়ে লগইন, নিজের অর্ডার (এই দোকানের), ঠিকানার খাতা।
@@ -107,8 +110,10 @@ final class BuyerAccountController extends Controller
             'tradeNames' => \App\Modules\Inventory\Models\Product::query()
                 ->whereIn('id', $tradeAsks->flatMap(fn (TradeRequest $r) => array_map(fn ($l) => (int) $l['product_id'], (array) $r->lines))->unique()->all())
                 ->pluck('name_en', 'id')->all(),
-            'orders' => OnlineOrder::query()->with('salesOrder')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
+            'orders' => $orders = OnlineOrder::query()->with('salesOrder')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
                 ->latest('id')->limit(50)->get(),
+            // ⭐ গ্যাপ ২৪ — নিজের বিল (PDF), অর্ডার ধরে
+            'bills' => app(BuyerBills::class)->forOrders($orders, $customer),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
@@ -306,6 +311,27 @@ final class BuyerAccountController extends Controller
         $recorder->record((int) $customer->id, $data['channel'], (bool) $data['yes'], 'web account '.$shop->code);
 
         return back()->with('saved', __('commerce::account.offers_saved'));
+    }
+
+    /**
+     * ⭐ গ্যাপ ২৪ — নিজের বিলের PDF; ক্রেতা সেশন থেকে, বিল তাঁর নিজের অর্ডারের হতে হবে ([[BuyerBills::find()]])।
+     * ⓘ কাগজ বিক্রয়ের নিজের বিলের ছাপা — নতুন অনুরোধে কেবল কাগজের মাপ যায়, কর্মীর কোনো বাছাই নয়।
+     */
+    public function bill(Request $request, string $shop, string $bill): Response
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $invoice = app(BuyerBills::class)->find($store, $customer, $bill);
+        abort_if($invoice === null, 404);
+
+        $paper = $request->query('paper');
+        $clean = Request::create($request->url(), 'GET', is_string($paper) ? ['paper' => $paper] : []);
+
+        $response = app(SalesPrintController::class)->invoice($clean, $invoice);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
     }
 
     private function mustBeIn(Request $request, Storefront $shop): Customer

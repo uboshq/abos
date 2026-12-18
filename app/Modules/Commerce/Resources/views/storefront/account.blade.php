@@ -142,7 +142,13 @@
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
                                 <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}</td>
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($o->salesOrder?->total), \App\Core\Support\Money::of($o->delivery_charge), 4), 2) }}</td>
-                                <td class="text-end"><a href="{{ route('commerce.storefront.show', [$shop->public_id, 'reorder' => $o->id]) }}" class="underline">{{ __('commerce::account.reorder') }}</a></td>
+                                <td class="text-end">
+                                    {{-- ⭐ গ্যাপ ২৪ — নিজের বিল (PDF) --}}
+                                    @foreach ($bills[$o->id] ?? [] as $b)
+                                        <a href="{{ route('commerce.account.bill', [$shop->public_id, $b->public_id]) }}" class="me-2 underline" target="_blank" rel="noopener">{{ __('commerce::account.bill_pdf', ['no' => $b->document_no]) }}</a>
+                                    @endforeach
+                                    <a href="{{ route('commerce.storefront.show', [$shop->public_id, 'reorder' => $o->id]) }}" class="underline">{{ __('commerce::account.reorder') }}</a>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
