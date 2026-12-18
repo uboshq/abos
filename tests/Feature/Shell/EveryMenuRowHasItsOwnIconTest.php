@@ -86,7 +86,15 @@ final class EveryMenuRowHasItsOwnIconTest extends TestCase
             foreach ($looks as $i => $look) {
                 $rows++;
                 $label = $module['code'].' '.($panel[$i]['key'] ?? '?');
-                $this->assertNotNull($look['kind'], "⛔ {$label}: মেনুর সারি দল আর রং ছাড়া — রঙিন মেনুর তালিকায় বসানো নেই");
+                /*
+                 * ⓘ "সরাসরি" সারি (মালিক, ১৬ ডিসেম্বর ২০২৬) — দলের মাথা ছাড়া একা সারি, নিজের চিহ্নসহ, ইচ্ছে করেই দল আর রং ছাড়া
+                 *   ([[MenuLook::forRows()]])। ⛔ তবু তালিকায় বসানো থাকতেই হবে — না থাকা সারি আর "সরাসরি" সারি আলাদা।
+                 */
+                $placed = MenuLook::data()['modules'][$module['code']][(string) ($panel[$i]['key'] ?? '')] ?? null;
+                $this->assertNotNull($placed, "⛔ {$label}: মেনুর সারি রঙিন মেনুর তালিকায় বসানো নেই");
+                if ($placed[0] !== 'direct') {
+                    $this->assertNotNull($look['kind'], "⛔ {$label}: মেনুর সারি দল আর রং ছাড়া — রঙিন মেনুর তালিকায় বসানো নেই");
+                }
                 $this->assertNotNull($look['icon'], "⛔ {$label}: সারির নিজের আইকন নেই");
                 $this->assertNotContains($look['icon'], $seen, "⛔ {$label}: আইকনটা এই মেনুতে আগেই বসেছে");
                 $seen[] = $look['icon'];

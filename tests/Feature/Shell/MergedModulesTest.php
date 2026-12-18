@@ -81,7 +81,8 @@ final class MergedModulesTest extends TestCase
         foreach (self::FAMILIES as $host => $family) {
             $entry = $this->entry($menu, $host);
             $this->assertSame($family['label'], $entry['label'], "⛔ {$host}: এক করা মডিউলের নাম");
-            $urls = collect($entry['groups'])->flatten(1)->pluck('url')->filter()->all();
+            // ⓘ `_via` = কোন টাইল থেকে এলেন (মালিক, ১৬ ডিসেম্বর ২০২৬, 22ac6d0bb6) — ঠিকানা একই পাতা, তাই তুলনা তা বাদে
+            $urls = array_map(fn (string $u): string => $this->withoutVia($u), collect($entry['groups'])->flatten(1)->pluck('url')->filter()->all());
 
             foreach ([$host, ...$family['guests']] as $member) {
                 $this->assertContains($member, $entry['codes'], "⛔ {$member} {$host}-এর ভিতরে নেই");
@@ -91,7 +92,7 @@ final class MergedModulesTest extends TestCase
                         continue;
                     }
 
-                    $this->assertContains($row['url'], $urls, "⛔ {$member} › {$row['key']} ({$row['url']}) — {$host}-এর মেনুতে নেই, সারিটা হারিয়েছে");
+                    $this->assertContains($this->withoutVia((string) $row['url']), $urls, "⛔ {$member} › {$row['key']} ({$row['url']}) — {$host}-এর মেনুতে নেই, সারিটা হারিয়েছে");
                     $checked++;
                 }
             }
@@ -160,9 +161,11 @@ final class MergedModulesTest extends TestCase
     {
         $this->owner->forceFill(['ui' => 'rose'])->save();
 
+        // ⓘ সরবরাহকারীর তালিকা নিজের মেনুতে ধরন ধরে (১৬ ডিসেম্বর ২০২৬) — ধরনহীন /suppliers কেবল মাস্টার ডাটার পথ
         foreach (['finance.budget.index' => 'accounts', 'customer.index' => 'customer', 'supplier.index' => 'supplier',
             'governance.audit.index' => 'system_admin', 'backup.index' => 'system_admin'] as $route => $host) {
-            $xpath = $this->xpath((string) $this->actingAs($this->owner->fresh())->get(route($route))->assertOk()->getContent());
+            $at = $route === 'supplier.index' ? route($route, ['kind' => 'VENDOR']) : route($route);
+            $xpath = $this->xpath((string) $this->actingAs($this->owner->fresh())->get($at)->assertOk()->getContent());
             $panel = $xpath->query('//*[@data-site-map]')->item(0);
             $this->assertNotNull($panel);
             $this->assertSame($host, $panel->getAttribute('data-active-module'), "⛔ {$route}: পাশের মেনু {$host}-এর নয়");
@@ -206,9 +209,13 @@ final class MergedModulesTest extends TestCase
         $menu = $this->menu();
         $codes = array_column($menu, 'code');
 
-        foreach (['customer' => 'customer.index', 'supplier' => 'supplier.index'] as $code => $route) {
+        /*
+         * ⓘ সরবরাহকারীর মেনু ধরন ধরে (মালিক, ১৬ ডিসেম্বর ২০২৬ — পরিবেশক/প্রিন্সিপাল, সরাসরি সরবরাহকারী): তালিকার প্রথম সারি
+         *   `?kind=VENDOR`; ধরনহীন তালিকা কেবল মাস্টার ডাটার পথে। গ্রাহকের ডিলারের তালিকা ধরনহীন।
+         */
+        foreach (['customer' => route('customer.index'), 'supplier' => route('supplier.index', ['kind' => 'VENDOR'])] as $code => $listUrl) {
             $this->assertContains($code, $codes, "⛔ {$code} নিজের মেনু নয়");
-            $this->assertContains(route($route), collect($this->entry($menu, $code)['groups'])->flatten(1)->pluck('url')->filter()->all(), "⛔ {$code}: তালিকার সারি নিজের মেনুতে নেই");
+            $this->assertContains($listUrl, array_map(fn (string $u): string => $this->withoutVia($u), collect($this->entry($menu, $code)['groups'])->flatten(1)->pluck('url')->filter()->all()), "⛔ {$code}: তালিকার সারি নিজের মেনুতে নেই");
         }
         $this->assertNotContains('customer', $this->entry($menu, 'sales')['codes'], '⛔ গ্রাহক এখনো বিক্রয়ের ভিতরে');
         $this->assertNotContains('supplier', $this->entry($menu, 'purchase')['codes'] ?? [], '⛔ সরবরাহকারী এখনো ক্রয়ের ভিতরে');
@@ -494,6 +501,14 @@ final class MergedModulesTest extends TestCase
      * @param  list<array<string, mixed>>  $menu
      * @return array<string, mixed>
      */
+    /** ⓘ ঠিকানা থেকে `_via` বাদ — কোন টাইল থেকে এলেন, পাতা একই ([[MenuBuilder::keepTheHost()]]) */
+    private function withoutVia(string $url): string
+    {
+        $url = (string) preg_replace('/([?&])_via=[a-z_]+(&|$)/', '$1', $url);
+
+        return rtrim($url, '?&');
+    }
+
     private function entry(array $menu, string $code): array
     {
         $entry = collect($menu)->firstWhere('code', $code);
