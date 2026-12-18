@@ -124,6 +124,7 @@ class TechnicianController extends Controller implements HasMiddleware
             'off_until' => ['nullable', 'date'], // ⭐ ফাঁক ৬০
             'grade' => ['nullable', Rule::in(Technician::GRADES)], // ⭐ ফাঁক ১২২
             'daily_target' => ['nullable', 'integer', 'min:1', 'max:200'], // ⭐ ফাঁক ১৫২
+            'max_visits_per_day' => ['nullable', 'integer', 'min:1', 'max:30'], // ⭐ ফাঁক ৩৩৬
             // ⭐ ফাঁক ৯৮ — দক্ষতার সনদের শেষ দিন
             'skill_valid_until' => ['nullable', 'array'],
             'skill_valid_until.*' => ['nullable', 'date_format:Y-m-d'],

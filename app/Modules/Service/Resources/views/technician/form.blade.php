@@ -23,6 +23,7 @@
                 {{-- ⭐ ফাঁক ১২২ — গ্রেড; হার সেটিংসে (১০০%-এর নিচে নয়) --}}
                 <x-ui.select name="grade" :label="__('service::field.grade')" :options="collect(Technician::GRADES)->mapWithKeys(fn ($g) => [$g => __('service::field.grade_is.'.$g)])->all()" :selected="old('grade', $technician->grade ?? 'standard')" />
                 <x-ui.field name="daily_target" type="number" min="1" max="200" :label="__('service::field.daily_target')" :value="old('daily_target', $technician->daily_target ?? '')" />
+                <x-ui.field name="max_visits_per_day" type="number" min="1" max="30" :label="__('service::field.max_visits_per_day')" :value="old('max_visits_per_day', $technician->max_visits_per_day ?? '')" />{{-- ⭐ ফাঁক ৩৩৬ --}}
             </div>
 
             <fieldset class="mt-3">

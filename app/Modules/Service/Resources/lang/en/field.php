@@ -1545,4 +1545,5 @@ return [
     'kpi_safety' => 'Safety checked on :rate% of visits (:checked of :all)', // ⭐ gap 334
     'kpi_safety_more' => ':hazards with a hazard noted · :crew with two technicians',
     'tools_held' => 'Tools held', // ⭐ gap 335
+    'max_visits_per_day' => 'Most visits a day', // ⭐ gap 336
 ];

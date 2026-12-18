@@ -41,6 +41,7 @@ final class FieldService
         }
         $minutes = max(15, min(720, (int) ($data['duration_minutes'] ?? 60)));
         $this->assertFree($technician->id, $start, $minutes, null);
+        $this->assertRoom($technician, $start, 'technician_id'); // ⭐ ফাঁক ৩৩৬
         // ⭐ ফাঁক ৩২৯ — সহকারী: চালু, প্রধান নন, ছুটিতে নন, সেই সময়ে ফাঁকা
         $helper = null;
         if (($data['helper_technician_id'] ?? null) !== null) {
@@ -52,6 +53,7 @@ final class FieldService
                 throw ValidationException::withMessages(['helper_technician_id' => __('service::validation.technician_on_leave', ['date' => $helper->off_until->format('d/m/Y')])]);
             }
             $this->assertFree((int) $helper->id, $start, $minutes, null, 'helper_technician_id');
+            $this->assertRoom($helper, $start, 'helper_technician_id');
         }
         [$surcharge, $reason] = self::surcharge($start, $minutes, (bool) ($data['emergency'] ?? false));
 
@@ -345,6 +347,20 @@ final class FieldService
         $raw = base64_decode(substr($value, 22), true);
 
         return $raw !== false && strlen($raw) > 200 && str_starts_with($raw, "\x89PNG\r\n\x1a\n");
+    }
+
+    /** ⭐ ফাঁক ৩৩৬ — সেদিন তাঁর (প্রধান বা সহকারী) চালু ভিজিট সীমায় পৌঁছালে আর নয় */
+    private function assertRoom(Technician $technician, Carbon $start, string $field): void
+    {
+        $cap = (int) ($technician->max_visits_per_day ?? 0);
+        if ($cap < 1) {
+            return;
+        }
+        $n = FieldVisit::query()->where(fn ($q) => $q->where('technician_id', $technician->id)->orWhere('helper_technician_id', $technician->id))
+            ->whereNotIn('state', [FieldVisit::CANCELLED, FieldVisit::FAILED])->whereDate('scheduled_at', $start->toDateString())->count();
+        if ($n >= $cap) {
+            throw ValidationException::withMessages([$field => __('service::validation.technician_day_full', ['n' => $cap, 'date' => $start->format('d/m/Y')])]);
+        }
     }
 
     private function assertFree(int $technicianId, Carbon $start, int $minutes, ?int $except, string $field = 'scheduled_at'): void
