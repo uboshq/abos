@@ -24,4 +24,7 @@ return [
     // gap 257
     'aging_title' => ':n old open jobs',
     'aging_body' => ':n jobs open for more than :d days (all branches) — see the aging report.',
+    // gap 258 — customer SMS
+    'on_way_sms' => ':company: job :no — technician :tech is on the way to you.',
+    'on_way_sms_eta' => ':company: job :no — technician :tech is on the way, about :eta minutes away.',
 ];

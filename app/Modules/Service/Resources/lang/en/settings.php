@@ -152,4 +152,5 @@ return [
     'field_km_rate' => 'Travel allowance per km (0 = off)',
     'aging_notice' => 'Morning notice of old open jobs',
     'aging_notice_days' => 'Open longer than this many days counts as old',
+    'field_on_way_sms' => 'Text the customer when the technician sets off',
 ];

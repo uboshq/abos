@@ -1393,4 +1393,5 @@ return [
     'skills_matrix_hint' => 'Who has which skill, whose certificate ends soon or has ended',
     'skills_state' => ['ok' => 'Yes', 'soon' => 'Ends in 30 days', 'expired' => 'Expired'],
     'skills_able' => 'Able to take work',
+    'eta_minutes' => 'Arriving in (min)',
 ];

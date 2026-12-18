@@ -159,7 +159,16 @@ class FieldVisitController extends Controller implements HasMiddleware
 
     public function start(Request $request, FieldVisit $visit): RedirectResponse
     {
+        $data = $request->validate(['eta_minutes' => ['nullable', 'integer', 'min:5', 'max:240']]); // ⭐ ফাঁক ২৫৮
         $this->field->start($visit);
+        // ⭐ ফাঁক ২৫৮ — "পথে" — গ্রাহককে SMS, কত মিনিটে পৌঁছাবেন (সেটিং `service.field.on_way_sms`, ডিফল্ট বন্ধ);
+        //   কাজের SMS-এর একই পথ ([[JobWorkflow::text()]]: ফোন, ভাষা, অগ্রগতির SMS-এর সুইচ)
+        if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.field.on_way_sms', false) && $visit->job !== null) {
+            $eta = isset($data['eta_minutes']) ? (int) $data['eta_minutes'] : null;
+            app(\App\Modules\Service\Services\JobWorkflow::class)->text($visit->job,
+                $eta === null ? 'service::notify.on_way_sms' : 'service::notify.on_way_sms_eta',
+                ['tech' => (string) ($visit->technician?->name() ?? ''), 'eta' => (string) $eta]);
+        }
 
         // ⭐ ফাঁক ৭৮ — হাতের পর্দা থেকে "পথে" চাপলে সেখানেই ফেরা
         return $request->input('from') === 'my'

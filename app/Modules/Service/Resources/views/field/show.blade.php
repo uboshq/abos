@@ -44,8 +44,10 @@
 
         @can('work', $visit)
             @if ($visit->state === FieldVisit::PLANNED)
-                <form method="POST" action="{{ route('service.field.start', ['visit' => $visit->id]) }}">
+                <form method="POST" action="{{ route('service.field.start', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
                     @csrf
+                    {{-- ⭐ ফাঁক ২৫৮ — কত মিনিটে পৌঁছাবেন (চালু থাকলে গ্রাহককে SMS) --}}
+                    <div class="w-36"><x-ui.field name="eta_minutes" type="number" min="5" max="240" :label="__('service::field.eta_minutes')" /></div>
                     <x-ui.button type="submit" tone="primary">{{ __('service::field.visit_start') }}</x-ui.button>
                 </form>
             @endif
