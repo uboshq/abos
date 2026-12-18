@@ -148,4 +148,5 @@ return [
     'equipment_due_days' => 'Equipment service shows as due this many days ahead',
     'equipment_due_notice' => 'Morning notice to field managers when equipment service is due',
     'ready_bulk_remind_days' => 'Bulk ready reminder: waiting at least this many days',
+    'intake_warranty_proof' => 'Warranty intake needs a receipt or warranty-card photo',
 ];

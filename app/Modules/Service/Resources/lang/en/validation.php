@@ -230,4 +230,5 @@ return [
     'cost_book_nothing' => 'This row has no money to book.',
     'cost_book_account' => 'Choose an active money account and an active expense account.',
     'cost_book_skipped' => ':n rows got no voucher (already booked, no money, or outside the viewed branch).',
+    'warranty_proof_needed' => 'For a warranty job, add a photo of the purchase receipt or warranty card.',
 ];

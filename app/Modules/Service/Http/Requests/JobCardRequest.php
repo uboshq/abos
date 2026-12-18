@@ -32,6 +32,14 @@ class JobCardRequest extends FormRequest
     }
 
     /** @return array<string, mixed> */
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        // ⭐ ফাঁক ২৪৪ — ওয়ারেন্টির কাজে ছবি না থাকলে কেন লাগবে তা বলা
+        return in_array($this->input('intake_kind'), [JobCard::BRAND_WARRANTY, JobCard::SHOP_WARRANTY], true)
+            ? ['intake_photos.required' => (string) __('service::validation.warranty_proof_needed')] : [];
+    }
+
     public function rules(): array
     {
         $imei = function (string $attribute, mixed $value, Closure $fail): void {
@@ -82,7 +90,10 @@ class JobCardRequest extends FormRequest
             'data_backup' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.data_consent', true) ? 'required' : 'nullable', Rule::in(JobCard::DATA_BACKUP)],
             // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
             // ⭐ ফাঁক ১০০ — জমার সময়ের ছবি (সেটিং `service.intake_photo_required` চালু হলে অন্তত একটা)
-            'intake_photos' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false) ? 'required' : 'nullable', 'array', 'max:4'],
+            // ⭐ ফাঁক ২৪৪ — ওয়ারেন্টির কাজে কেনার রসিদ / ওয়ারেন্টি কার্ডের ছবি (সেটিং `service.intake.warranty_proof` চালু হলে)
+            'intake_photos' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_photo_required', false)
+                || ((bool) app(\App\Core\Services\SettingsService::class)->get('service.intake.warranty_proof', false)
+                    && in_array($this->input('intake_kind'), [JobCard::BRAND_WARRANTY, JobCard::SHOP_WARRANTY], true)) ? 'required' : 'nullable', 'array', 'max:4'],
             // ⓘ কেবল এই চার ধরন (abos-64: .bmp-এ কাজ হয়ে ৫০০); ছবিপ্রতি ৪MB, চারটায় ১৬MB — সার্ভারের post_max_size এর ওপরে রাখতে হবে
             'intake_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             // ⭐ ফাঁক ২০ — জমার সই (সেটিং `service.intake_signature` চালু হলে বাধ্যতামূলক)
