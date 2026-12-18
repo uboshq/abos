@@ -15,6 +15,7 @@ return [
     'turn_off' => 'Turn the guard off',
     'now_on' => 'Field guard turned on.',
     'now_off' => 'Field guard turned off.',
+    'forecast_needs_value' => 'The forecast shows deal amounts only — it needs the key "See deal amounts" while the field guard is on.',
     'setting' => 'CRM field guard',
     'owned_where' => 'changed on CRM → Field access',
     'recording' => 'Call recording',

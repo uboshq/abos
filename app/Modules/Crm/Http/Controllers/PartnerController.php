@@ -6,7 +6,6 @@ namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
-use App\Core\Support\Money;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
@@ -99,7 +98,8 @@ class PartnerController extends Controller implements HasMiddleware
             'rows' => (clone $base)->with(['partner', 'branch', 'decider'])->latest('id')->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'count' => (clone $base)->count(),
-                'value' => Money::format((string) ((clone $base)->selectRaw('COALESCE(SUM(expected_value), 0) as s')->value('s'))),
+                /* ⛔ ঘরের পাহারা (চতুর্থ ফাঁক ২৬) — সারিতে ঢাকা অঙ্ক যোগফলে ফাঁস হত (রিভিউ abos-64) */
+                'value' => app(\App\Modules\Crm\Services\FieldGuard::class)->money((string) ((clone $base)->selectRaw('COALESCE(SUM(expected_value), 0) as s')->value('s')), $request->user()),
             ],
             'status' => $status,
         ]);

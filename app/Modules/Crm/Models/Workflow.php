@@ -20,10 +20,10 @@ class Workflow extends Model
 
     protected $table = 'crm_workflows';
 
-    protected $fillable = ['company_id', 'name', 'trigger', 'conditions', 'actions', 'sort_order', 'is_active', 'created_by'];
+    protected $fillable = ['company_id', 'name', 'trigger', 'conditions', 'actions', 'wait_days', 'sort_order', 'is_active', 'created_by'];
 
     protected function casts(): array
     {
-        return ['conditions' => 'array', 'actions' => 'array', 'sort_order' => 'integer', 'is_active' => 'boolean'];
+        return ['conditions' => 'array', 'actions' => 'array', 'sort_order' => 'integer', 'wait_days' => 'integer', 'is_active' => 'boolean'];
     }
 }

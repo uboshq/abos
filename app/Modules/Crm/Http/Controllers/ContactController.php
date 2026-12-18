@@ -72,7 +72,9 @@ class ContactController extends Controller implements HasMiddleware
     {
         return view('crm::contact.edit', [
             'menu' => $this->menu->forUser($request->user()),
-            'contact' => $this->contacts->visibleTo($request->user())->findOrFail($contact),
+            'contact' => $row = $this->contacts->visibleTo($request->user())->findOrFail($contact),
+            /* ⭐ চতুর্থ ফাঁক ২৮ — যার অধীনে বাছার তালিকা: একই দলের বাকিরা */
+            'bosses' => $this->contacts->groupOf($row)->reject(fn ($c) => (int) $c->id === (int) $row->id)->values(),
         ]);
     }
 
@@ -91,7 +93,12 @@ class ContactController extends Controller implements HasMiddleware
     public function destroy(Request $request, int $contact): RedirectResponse
     {
         $row = $this->contacts->visibleTo($request->user())->findOrFail($contact);
-        $row->delete();
+        /* ⭐ চতুর্থ ফাঁক ২৮ — মানুষটা সরলে তাঁর অধীনেরা শিকড়ে (সারি নরম-মোছা, তাই FK-র nullOnDelete এখানে খাটে না) */
+        \Illuminate\Support\Facades\DB::transaction(function () use ($row): void {
+            \App\Modules\Crm\Models\Contact::query()->where('reports_to_id', $row->id)->lockForUpdate()->get()
+                ->each(fn ($c) => $c->forceFill(['reports_to_id' => null])->save());
+            $row->delete();
+        });
 
         return back()->with('saved', __('crm::contact.removed'));
     }
@@ -130,6 +137,9 @@ class ContactController extends Controller implements HasMiddleware
             'email' => ['nullable', 'email', 'max:191'],
             'is_primary' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'reports_to_id' => ['nullable', 'integer'],
+            'influence' => ['nullable', Rule::in(\App\Modules\Crm\Models\Contact::INFLUENCE)],
+            'attitude' => ['nullable', Rule::in(\App\Modules\Crm\Models\Contact::ATTITUDE)],
         ]);
     }
 

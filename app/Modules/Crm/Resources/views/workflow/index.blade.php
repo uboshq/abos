@@ -28,6 +28,7 @@
                     <th scope="col" class="text-left">{{ __('crm::workflow.when') }}</th>
                     <th scope="col" class="text-right">{{ __('crm::workflow.if_count') }}</th>
                     <th scope="col" class="text-right">{{ __('crm::workflow.then_count') }}</th>
+                    <th scope="col" class="text-right">{{ __('crm::workflow.waiting') }}</th>
                     <th scope="col" class="text-right">{{ __('crm::workflow.done') }}</th>
                     <th scope="col" class="text-right">{{ __('crm::workflow.skipped') }}</th>
                     <th scope="col" class="text-right">{{ __('crm::workflow.failed') }}</th>
@@ -48,6 +49,7 @@
                         <td>{{ __('crm::workflow.triggers.' . $r->trigger) }}</td>
                         <td class="text-right tabular-nums">{{ count((array) $r->conditions) }}</td>
                         <td class="text-right tabular-nums">{{ count((array) $r->actions) }}</td>
+                        <td class="text-right tabular-nums" data-waiting>{{ $waiting[$r->id] ?? 0 }}@if ($r->wait_days > 0)<span class="block text-xs text-(--color-ink-muted)">{{ __('crm::workflow.after_days', ['n' => $r->wait_days]) }}</span>@endif</td>
                         <td class="text-right tabular-nums">{{ $n['done'] ?? 0 }}</td>
                         <td class="text-right tabular-nums">{{ $n['skipped'] ?? 0 }}</td>
                         <td class="text-right tabular-nums">{{ $n['failed'] ?? 0 }}</td>

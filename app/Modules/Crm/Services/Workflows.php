@@ -14,11 +14,13 @@ use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Models\WonDeal;
 use App\Modules\Crm\Models\Workflow;
 use App\Modules\Crm\Models\WorkflowRun;
+use App\Modules\Crm\Models\WorkflowWait;
 use App\Modules\Crm\Support\ConsentChannel;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Throwable;
@@ -31,6 +33,8 @@ use Throwable;
  * - কাজ: assign_user · create_todo · add_mark · set_priority (শুধু অভিযোগ) · send_sms (সম্মতি দেখে)।
  * - একটা নিয়ম একটা জিনিসে একবারই চলে (crm_workflow_runs unique) — দুবার ডাকলেও দুবার নয়।
  * - কোনো কাজ আটকালে সেই নিয়মের সব কাজ ফিরে যায়, "failed" আর কারণ খাতায় থাকে — আসল কাজ (লিড, অভিযোগ) থামে না।
+ * - ⭐ অপেক্ষা (চতুর্থ ফাঁক ২৭): wait_days > 0 হলে শর্ত মিললে সাথে সাথে নয় — অপেক্ষার সারি বসে; সময় হলে ঘড়ি ([[CrmClock]])
+ *   জিনিসটা নতুন করে পড়ে শর্ত আবার দেখে: তখনো সত্য হলে কাজ, নইলে "skipped" (no_longer)। নিয়ম বন্ধ বা জিনিস মুছে গেলেও skipped।
  * - কাজের লেখা অন্য ইঞ্জিন দিয়েই: করণীয় Activities, চিহ্ন CustomerMarks, অগ্রাধিকার TicketDesk, বণ্টন TicketRouting,
  *   SMS SmsOutbox — এখানে নতুন করে কিছু লেখা হয় না।
  */
@@ -49,6 +53,18 @@ final class Workflows
 
     public const ACTIONS = ['assign_user', 'create_todo', 'add_mark', 'set_priority', 'send_sms'];
 
+    /** ⭐ অপেক্ষার সীমা (দিন) — ০ = সাথে সাথে */
+    public const MOST_WAIT_DAYS = 90;
+
+    /** বিষয়ের নাম => মডেল — অপেক্ষার পরে জিনিসটা নতুন করে পড়তে */
+    public const SUBJECTS = [
+        'lead' => Lead::class,
+        'ticket' => Ticket::class,
+        'deal' => WonDeal::class,
+        'conversation' => Conversation::class,
+        'survey' => Survey::class,
+    ];
+
     /**
      * ⛔ SMS কেন — ঘটনাই ঠিক করে, কর্মী নয় (abos-64): নিজের অভিযোগ/কথা/জরিপের উত্তর = সেবা; নতুন লিড বা জেতা চুক্তিতে লেখা = প্রচার,
      *   তাই "না" বলা মানুষ পায় না। আগে কর্মী "service" বেছে opt-out পার হতে পারতেন।
@@ -65,8 +81,9 @@ final class Workflows
      * @param  list<array{field:string, op:string, value?:mixed}>  $conditions
      * @param  list<array<string, mixed>>  $actions
      */
-    public function save(int $companyId, string $name, string $trigger, array $conditions, array $actions, ?int $by = null, ?Workflow $workflow = null): Workflow
+    public function save(int $companyId, string $name, string $trigger, array $conditions, array $actions, ?int $by = null, ?Workflow $workflow = null, ?int $waitDays = null): Workflow
     {
+        $this->mustBe($waitDays === null || ($waitDays >= 0 && $waitDays <= self::MOST_WAIT_DAYS), 'Wait 0–'.self::MOST_WAIT_DAYS.' days.');
         $this->mustBe(trim($name) !== '', 'A workflow needs a name.');
         $this->mustBe(isset(self::TRIGGERS[$trigger]), "Unknown trigger: {$trigger}");
         $fields = self::TRIGGERS[$trigger][1];
@@ -88,7 +105,8 @@ final class Workflows
         }
 
         $workflow ??= new Workflow(['company_id' => $companyId, 'created_by' => $by]);
-        $workflow->fill(['name' => trim($name), 'trigger' => $trigger, 'conditions' => array_values($conditions), 'actions' => array_values($actions)]);
+        $workflow->fill(['name' => trim($name), 'trigger' => $trigger, 'conditions' => array_values($conditions), 'actions' => array_values($actions)]
+            + ($waitDays !== null ? ['wait_days' => $waitDays] : []));
         $workflow->save();
 
         return $workflow;
@@ -110,7 +128,9 @@ final class Workflows
 
         foreach ($workflows as $workflow) {
             $ran = WorkflowRun::query()->withoutGlobalScopes()->where('workflow_id', $workflow->id)
-                ->where('subject_type', $type)->where('subject_id', $subject->getKey())->exists();
+                ->where('subject_type', $type)->where('subject_id', $subject->getKey())->exists()
+                || WorkflowWait::query()->withoutGlobalScopes()->where('workflow_id', $workflow->id)
+                    ->where('subject_type', $type)->where('subject_id', $subject->getKey())->exists();
             if ($ran) {
                 continue;
             }
@@ -122,23 +142,100 @@ final class Workflows
                 continue;
             }
 
-            try {
-                $detail = CompanyContext::forCompany($companyId, fn () => DB::transaction(function () use ($workflow, $subject, $now) {
-                    $out = [];
-                    foreach ((array) $workflow->actions as $action) {
-                        $out[] = [$action['type'] => $this->act($action, $subject, $now, (string) $workflow->trigger)];
-                    }
+            /* ⭐ অপেক্ষার ধাপ — এখন কিছু করা নয়, সময়টা লিখে রাখা */
+            if ((int) $workflow->wait_days > 0) {
+                /* ⛔ রিভিউ (abos-64) — দুটো ঘটনা একসাথে এলে দ্বিতীয়টা unique-এ ধাক্কা খেত, আর লিড/টিকিটের সংরক্ষণটাই ভুল দেখাত */
+                try {
+                    WorkflowWait::query()->create(['company_id' => $companyId, 'workflow_id' => $workflow->id, 'subject_type' => $type,
+                        'subject_id' => (int) $subject->getKey(), 'due_at' => $now->addDays((int) $workflow->wait_days)]);
+                } catch (UniqueConstraintViolationException) {
+                    // ⓘ অন্যজন আগেই বসিয়েছে — একবারই
+                }
 
-                    return $out;
-                }));
-                WorkflowRun::query()->create($row + ['status' => 'done', 'detail' => $detail]);
-                $done++;
-            } catch (Throwable $e) {
-                WorkflowRun::query()->create($row + ['status' => 'failed', 'detail' => ['error' => mb_substr($e->getMessage(), 0, 300)]]);
+                continue;
             }
+
+            $done += $this->runActions($workflow, $subject, $row, $now) ? 1 : 0;
         }
 
         return $done;
+    }
+
+    /**
+     * ⭐ চতুর্থ ফাঁক ২৭ — সময় হওয়া অপেক্ষাগুলো জাগানো (পাঁচ মিনিটের ঘড়ি)। ফেরত: কয়টা নিয়ম কাজ করল।
+     * ⛔ প্রতিটা সারি তালা দিয়ে নেওয়া আর সরানো একই লেনদেনে — দুটো ঘড়ি একসাথে চললেও একবারই চলে।
+     */
+    public function wake(int $companyId, ?CarbonImmutable $now = null): int
+    {
+        $now ??= CarbonImmutable::now();
+        $done = 0;
+        $ids = WorkflowWait::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('due_at', '<=', $now)
+            ->orderBy('due_at')->orderBy('id')->limit(500)->pluck('id');
+
+        /*
+         * ⛔ রিভিউ (abos-64) — আগে সারি মুছে তারপর লেনদেনের বাইরে কাজ: মাঝে প্রসেস মরলে অপেক্ষা চুপচাপ হারাত। ⇒ এখন তালা, শর্ত দেখা,
+         *   কাজ, চলার খাতা আর সারি মোছা — সব একই লেনদেনে। মরলে সব ফিরে যায়, সারি থাকে, পরের পালায় আবার।
+         *   কাজের ভুল ভেতরের লেনদেনে (savepoint) ফেরে, "failed" খাতায় থাকে, সারি সরে।
+         */
+        foreach ($ids as $id) {
+            $done += DB::transaction(function () use ($id, $companyId, $now): int {
+                $wait = WorkflowWait::query()->withoutGlobalScopes()->whereKey($id)->lockForUpdate()->first();
+                if ($wait === null) {
+                    return 0;
+                }
+                $ran = $this->wakeOne($wait, $companyId, $now);
+                $wait->delete();
+
+                return $ran;
+            });
+        }
+
+        return $done;
+    }
+
+    private function wakeOne(WorkflowWait $wait, int $companyId, CarbonImmutable $now): int
+    {
+        $row = ['company_id' => $companyId, 'workflow_id' => $wait->workflow_id, 'subject_type' => $wait->subject_type,
+            'subject_id' => $wait->subject_id, 'at' => $now];
+        $workflow = Workflow::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey($wait->workflow_id)->first();
+        $class = self::SUBJECTS[$wait->subject_type] ?? null;
+        $subject = $class !== null ? $class::query()->withoutGlobalScopes()->where('company_id', $companyId)->whereKey($wait->subject_id)->first() : null;
+
+        $why = match (true) {
+            $workflow === null || ! $workflow->is_active => 'workflow_off',
+            $subject === null => 'gone',
+            ! $this->matches((array) $workflow->conditions, $subject, self::TRIGGERS[$workflow->trigger][1] ?? []) => 'no_longer',
+            default => null,
+        };
+        if ($why !== null) {
+            WorkflowRun::query()->create($row + ['status' => 'skipped', 'detail' => ['why' => $why, 'waited' => (int) ($workflow?->wait_days ?? 0)]]);
+
+            return 0;
+        }
+
+        return $this->runActions($workflow, $subject, $row, $now) ? 1 : 0;
+    }
+
+    /** @param array<string, mixed> $row */
+    private function runActions(Workflow $workflow, Model $subject, array $row, CarbonImmutable $now): bool
+    {
+        try {
+            $detail = CompanyContext::forCompany((int) $row['company_id'], fn () => DB::transaction(function () use ($workflow, $subject, $now) {
+                $out = [];
+                foreach ((array) $workflow->actions as $action) {
+                    $out[] = [$action['type'] => $this->act($action, $subject, $now, (string) $workflow->trigger)];
+                }
+
+                return $out;
+            }));
+            WorkflowRun::query()->create($row + ['status' => 'done', 'detail' => $detail]);
+
+            return true;
+        } catch (Throwable $e) {
+            WorkflowRun::query()->create($row + ['status' => 'failed', 'detail' => ['error' => mb_substr($e->getMessage(), 0, 300)]]);
+
+            return false;
+        }
     }
 
     /** @param list<array{field:string, op:string, value?:mixed}> $conditions */

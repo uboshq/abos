@@ -92,6 +92,8 @@ final class CrmClock extends Command
             'campaigns' => fn () => $this->dueCampaigns($now),
             /* ⭐ চতুর্থ ফাঁক ২৩ — রাখা রিপোর্ট নিজে থেকে, সময় হলে */
             'report subscriptions' => fn () => app(\App\Modules\Crm\Services\ReportSubscriptions::class)->sendDue($companyId, $now),
+            /* ⭐ চতুর্থ ফাঁক ২৭ — অপেক্ষায় থাকা নিয়ম: সময় হলে শর্ত আবার দেখে কাজ ([[Workflows::wake()]]) */
+            'workflow waits' => fn () => app(\App\Modules\Crm\Services\Workflows::class)->wake($companyId, $now),
             'sla' => fn () => app(SlaWatch::class)->watch($companyId, $now),
             /* ⓘ অপেক্ষার টিকিট কারো হাতে — দক্ষদের অপেক্ষার মিনিট পেরোলেও এখানেই অন্যের কাছে যায় ([[TicketRouting]]) */
             'ticket routing' => fn () => app(TicketRouting::class)->route($companyId, $now),

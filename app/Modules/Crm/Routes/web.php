@@ -22,7 +22,9 @@ use App\Modules\Crm\Http\Controllers\PartnerController;
 use App\Modules\Crm\Http\Controllers\PipelineInspectionController;
 use App\Modules\Crm\Http\Controllers\SpeedToLeadController;
 use App\Modules\Crm\Http\Controllers\BulkChangeController;
+use App\Modules\Crm\Http\Controllers\CrmExportLogController;
 use App\Modules\Crm\Http\Controllers\DataQualityController;
+use App\Modules\Crm\Http\Controllers\DuplicateReportController;
 use App\Modules\Crm\Http\Controllers\FieldAccessController;
 use App\Modules\Crm\Http\Controllers\PartnerPortalController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
@@ -65,7 +67,9 @@ use App\Modules\Crm\TokenDoors\ChatWidgetDoor;
 use App\Modules\Crm\TokenDoors\CalendarFeedDoor;
 use App\Modules\Crm\TokenDoors\EventCancelDoor;
 use App\Modules\Crm\TokenDoors\EventLinkDoor;
+use App\Modules\Crm\TokenDoors\LandingPageDoor;
 use App\Modules\Crm\TokenDoors\MailTrackDoor;
+use App\Modules\Crm\TokenDoors\PartnerDoor;
 use App\Modules\Crm\TokenDoors\QuoteLinkDoor;
 use App\Modules\Crm\TokenDoors\SharedDocDoor;
 use App\Modules\Crm\TokenDoors\SurveyLinkDoor;
@@ -323,6 +327,11 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/bulk-change', [BulkChangeController::class, 'apply'])->middleware('throttle:20,1')->name('bulk.apply');
     /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
     Route::get('/data-quality', [DataQualityController::class, 'index'])->name('quality.index');
+    /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর রপ্তানির খাতা */
+    Route::get('/export-log', [CrmExportLogController::class, 'index'])->name('exports.index');
+    /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
+    Route::get('/possible-duplicates', [DuplicateReportController::class, 'index'])->name('duplicates.index');
+    Route::post('/possible-duplicates/not-same', [DuplicateReportController::class, 'dismiss'])->middleware('throttle:30,1')->name('duplicates.dismiss');
     /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি */
     Route::get('/field-access', [FieldAccessController::class, 'index'])->name('fields.index');
     Route::post('/field-access', [FieldAccessController::class, 'update'])->middleware('throttle:20,1')->name('fields.update');
@@ -459,8 +468,8 @@ Route::group(['prefix' => 'crm/calendar', 'as' => 'calendar.', 'middleware' => '
 
 /* ⭐ ল্যান্ডিং পেজ — বাইরের মানুষ; লগইন নেই, ঠিকানার slug-ই চাবি; জমা ওয়েব-ফর্মের দরজায় ([[LandingPublicController]]) */
 Route::group(['prefix' => 'crm/p', 'as' => 'landing.', 'middleware' => 'throttle:60,1,crm-landing', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{slug}', [LandingPublicController::class, 'show'])->where('slug', '[a-z0-9-]{8,90}')->name('public');
-    Route::post('/{slug}', [LandingPublicController::class, 'submit'])->where('slug', '[a-z0-9-]{8,90}')->middleware('throttle:10,1')->name('submit');
+    Route::get('/{slug}', [LandingPublicController::class, 'show'])->where('slug', '[a-z0-9-]{8,90}')->middleware(TokenDoor::for(LandingPageDoor::class))->name('public');
+    Route::post('/{slug}', [LandingPublicController::class, 'submit'])->where('slug', '[a-z0-9-]{8,90}')->middleware('throttle:10,1')->middleware(TokenDoor::for(LandingPageDoor::class))->name('submit');
 });
 
 /* ⭐ ইভেন্টের খোলা পাতা — লগইন নেই, ইভেন্টের চাবি; নিজের পাতা বাতিলের আলাদা চাবিতে ([[EventPublicController]]) */
@@ -476,10 +485,10 @@ Route::group(['prefix' => 'crm/event', 'as' => 'event.', 'middleware' => 'thrott
  * ⓘ `picks_its_company` — কোম্পানি লিংক থেকে; দরজা খোলা কিনা নিয়ন্ত্রক দেখে। পাসওয়ার্ডের দরজায় মিনিটে ৫ বার।
  */
 Route::group(['prefix' => 'crm/partner', 'as' => 'partner.', 'middleware' => 'throttle:60,1,crm-partner', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{door}', [PartnerPortalController::class, 'door'])->where('door', '[A-Za-z0-9]{40}')->name('door');
-    Route::post('/{door}/password', [PartnerPortalController::class, 'password'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->name('password');
-    Route::post('/{door}/login', [PartnerPortalController::class, 'login'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->name('login');
-    Route::get('/{door}/home', [PartnerPortalController::class, 'home'])->where('door', '[A-Za-z0-9]{40}')->name('home');
-    Route::post('/{door}/deals', [PartnerPortalController::class, 'register'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('register');
-    Route::post('/{door}/logout', [PartnerPortalController::class, 'logout'])->where('door', '[A-Za-z0-9]{40}')->name('logout');
+    Route::get('/{door}', [PartnerPortalController::class, 'door'])->where('door', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(PartnerDoor::class))->name('door');
+    Route::post('/{door}/password', [PartnerPortalController::class, 'password'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->middleware(TokenDoor::for(PartnerDoor::class))->name('password');
+    Route::post('/{door}/login', [PartnerPortalController::class, 'login'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:5,1,crm-partner-login')->middleware(TokenDoor::for(PartnerDoor::class))->name('login');
+    Route::get('/{door}/home', [PartnerPortalController::class, 'home'])->where('door', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(PartnerDoor::class))->name('home');
+    Route::post('/{door}/deals', [PartnerPortalController::class, 'register'])->where('door', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->middleware(TokenDoor::for(PartnerDoor::class))->name('register');
+    Route::post('/{door}/logout', [PartnerPortalController::class, 'logout'])->where('door', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(PartnerDoor::class))->name('logout');
 });

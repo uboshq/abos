@@ -23,12 +23,12 @@ class ReportSubscription extends Model
     protected $table = 'crm_report_subscriptions';
 
     protected $fillable = ['company_id', 'report_id', 'user_id', 'frequency', 'weekday', 'monthday', 'hour', 'is_active',
-        'last_sent_on', 'last_count', 'last_total', 'stopped_because'];
+        'last_sent_on', 'last_count', 'last_total', 'stopped_because', 'failures'];
 
     protected function casts(): array
     {
         return ['weekday' => 'integer', 'monthday' => 'integer', 'hour' => 'integer', 'is_active' => 'boolean',
-            'last_sent_on' => 'immutable_date', 'last_count' => 'integer', 'last_total' => 'decimal:2'];
+            'last_sent_on' => 'immutable_date', 'last_count' => 'integer', 'last_total' => 'decimal:2', 'failures' => 'integer'];
     }
 
     public function report(): BelongsTo

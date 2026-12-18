@@ -69,6 +69,74 @@ final class Contacts
             ->orderByDesc('is_primary')->orderBy('name')->get();
     }
 
+    /** @return Collection<int, Contact> একজন মানুষের দল — যার অধীনে বাছার তালিকা */
+    public function groupOf(Contact $contact): Collection
+    {
+        if ($contact->customer_id !== null) {
+            $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $contact->company_id)->find($contact->customer_id);
+
+            return $customer !== null ? $this->ofCustomer($customer) : collect();
+        }
+        $lead = Lead::query()->withoutGlobalScopes()->where('company_id', $contact->company_id)->find($contact->lead_id);
+        if ($lead !== null && $lead->customer_id !== null) {
+            $customer = Customer::query()->withoutGlobalScopes()->where('company_id', $contact->company_id)->find($lead->customer_id);
+            if ($customer !== null) {
+                return $this->ofCustomer($customer);
+            }
+        }
+
+        return $lead !== null ? $this->ofLead($lead) : collect();
+    }
+
+    /**
+     * ⭐ চতুর্থ ফাঁক ২৮ — গাছ: [মানুষ, গভীরতা] ক্রমে, বস আগে, তারপর তাঁর অধীনেরা। দলের বাইরের বস = শিকড়।
+     *
+     * @param  Collection<int, Contact>  $contacts
+     * @return list<array{0: Contact, 1: int}>
+     */
+    public function tree(Collection $contacts): array
+    {
+        $ids = $contacts->pluck('id')->map(fn ($v) => (int) $v)->flip();
+        $under = $contacts->groupBy(fn (Contact $c) => $c->reports_to_id !== null && $ids->has((int) $c->reports_to_id) ? (int) $c->reports_to_id : 0);
+        $out = [];
+        $seen = [];
+        $walk = function (int $parent, int $depth) use (&$walk, &$out, &$seen, $under): void {
+            foreach ($under->get($parent, collect()) as $c) {
+                if (isset($seen[$c->id]) || $depth > 10) {
+                    continue;
+                }
+                $seen[$c->id] = true;
+                $out[] = [$c, $depth];
+                $walk((int) $c->id, $depth + 1);
+            }
+        };
+        $walk(0, 0);
+        /* ⓘ পুরনো চক্র থাকলে (হাতে লেখা ডেটা) বাদ না পড়ে — শিকড়ে */
+        foreach ($contacts as $c) {
+            if (! isset($seen[$c->id])) {
+                $out[] = [$c, 0];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * ⭐ চতুর্থ ফাঁক ২৮ — কেনায় কে কোন ভূমিকায় (খোলা-বন্ধ সব সুযোগ মিলিয়ে, ভূমিকা একবার করে)।
+     *
+     * @param  Collection<int, Contact>  $contacts
+     * @return array<int, list<string>>
+     */
+    public function rolesByContact(Collection $contacts): array
+    {
+        if ($contacts->isEmpty()) {
+            return [];
+        }
+
+        return DealContact::query()->whereIn('contact_id', $contacts->pluck('id'))->get(['contact_id', 'role'])
+            ->groupBy('contact_id')->map(fn ($g) => $g->pluck('role')->unique()->values()->all())->all();
+    }
+
     /** @return Collection<int, Contact> */
     public function ofLead(Lead $lead): Collection
     {
@@ -94,7 +162,7 @@ final class Contacts
         $email = ConsentRegister::email($data['email'] ?? null);
         $this->mustBe(trim((string) $data['name']) !== '', 'A name is needed.');
 
-        return DB::transaction(function () use ($actor, $customer, $lead, $data, $contact, $phone, $email) {
+        return DB::transaction(function () use ($actor, $customer, $lead, $data, $contact, $phone, $email): Contact {
             $key = $customer !== null ? ['customer_id' => $customer->id] : ['lead_id' => $lead->id];
             /*
              * ⛔ abos-64-এর রিভিউ (১৯ ডিসেম্বর ২০২৬): প্রথম মানুষের বেলায় ভাইবোনের তালা ফাঁকা সেটে পড়ত — দুজন একসাথে যোগ
@@ -117,6 +185,23 @@ final class Contacts
                 $this->mustBe(! ($phone !== null && $otherPhone !== null && substr($phone, -10) === substr($otherPhone, -10)), __('crm::contact.same_phone', ['name' => $other->name]));
                 $this->mustBe(! ($email !== null && ConsentRegister::email($other->email) === $email), __('crm::contact.same_email', ['name' => $other->name]));
             }
+            /*
+             * ⭐ চতুর্থ ফাঁক ২৮ — যার অধীনে: একই দলের (একই গ্রাহক বা লিড) অন্য কেউ; নিজে নয়, আর ঘুরে নিজের কাছে ফেরা নয়।
+             * ⓘ দল আগেই তালা দেওয়া, তাই দুজন একসাথে বদলালেও চক্র তৈরি হয় না।
+             */
+            $bossId = filled($data['reports_to_id'] ?? null) ? (int) $data['reports_to_id'] : null;
+            if ($bossId !== null) {
+                $this->mustBe($siblings->contains('id', $bossId), __('crm::contact.boss_not_here'));
+                $up = $siblings->pluck('reports_to_id', 'id');
+                for ($at = $bossId, $steps = 0; $at !== null && $steps <= $siblings->count(); $steps++) {
+                    $this->mustBe($contact === null || $at !== (int) $contact->id, __('crm::contact.boss_loop'));
+                    $at = $up[$at] ?? null;
+                    $at = $at !== null ? (int) $at : null;
+                }
+            }
+            $influence = in_array($data['influence'] ?? null, Contact::INFLUENCE, true) ? (string) $data['influence'] : null;
+            $attitude = in_array($data['attitude'] ?? null, Contact::ATTITUDE, true) ? (string) $data['attitude'] : null;
+
             $primary = (bool) ($data['is_primary'] ?? false) || $siblings->isEmpty();
             if ($primary) {
                 Contact::query()->whereKey($siblings->pluck('id'))->where('is_primary', true)->get()->each(fn ($c) => $c->forceFill(['is_primary' => false])->save());
@@ -127,6 +212,9 @@ final class Contacts
             $contact->fill([
                 'name' => trim((string) $data['name']),
                 'job_title' => filled($data['job_title'] ?? null) ? trim((string) $data['job_title']) : null,
+                'reports_to_id' => $bossId,
+                'influence' => $influence,
+                'attitude' => $attitude,
                 'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
                 'email' => $email,
                 'is_primary' => $primary,

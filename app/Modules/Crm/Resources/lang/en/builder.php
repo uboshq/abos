@@ -49,6 +49,7 @@ return [
         'person_off' => 'Stopped: your account is off',
         'report_gone' => 'Stopped: the report was removed',
         'report_hidden' => 'Stopped: you no longer see this report',
+        'failing' => 'Stopped: it failed three times in a row — choose again to restart',
         'no_key' => 'Stopped: you no longer may see what it shows',
     ],
     'forget' => 'Remove',

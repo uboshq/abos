@@ -1,4 +1,5 @@
 {{-- বুকিং লিংক — কর্মীর দিক: লিংক, সামনের সাক্ষাৎ, নতুন লিংক ([[BookingPageController]]) --}}
+@inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::booking.title') }}</x-slot:title>
 
@@ -74,7 +75,7 @@
                 @forelse ($upcoming as $b)
                     <tr>
                         <td class="tabular-nums">{{ $b->starts_at->format('d M Y, H:i') }}</td>
-                        <td>{{ $b->name }} <span class="text-(--color-ink-muted)">{{ $b->phone ?? $b->email }}</span></td>
+                        <td>{{ $b->name }} <span class="text-(--color-ink-muted)">{{ $b->phone !== null ? $fieldGuard->phone($b->phone) : $fieldGuard->email($b->email) }}</span></td>
                         <td>{{ $titles[$b->page_id] ?? '-' }}</td>
                         <td>
                             <form method="POST" action="{{ route('crm.booking.cancel', $b->id) }}" class="flex items-center gap-2">

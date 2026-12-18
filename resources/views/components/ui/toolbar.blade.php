@@ -721,7 +721,7 @@
             {{-- ⭐ নামান ▾ — Excel, CSV, PDF আর প্রিন্ট এক মেনুতে (পরিকল্পনা §৩.১)। যা দেখছেন আর যে কলাম দেখানো, ঠিক সেটাই নামে।
                  ⛔ নতুন চাবি "তালিকা নামানো" (`system_admin.list.export`): যার নেই তার কাছে মেনুই দেখায় না, আর ঠিকানায় `?export=`
                  লিখলেও ৪০৩ ([[ExportListing]]); কে কখন কী নামাল তা নিরীক্ষার খাতায় ([[ExportJournal]])। --}}
-            @php $canDownload = auth()->user()?->can('system_admin.list.export') ?? false; @endphp
+            @php $canDownload = \App\Core\Services\ListExport::mayExport(auth()->user()); @endphp
             @if ($canDownload && $print && $printView)
                 <a href="{{ $printHref ?? url()->current().'?'.http_build_query(request()->query() + ['export' => 'print']) }}"
                    target="_blank" rel="noopener" data-no-prefetch data-print-view aria-label="{{ __('core.action.print_view') }}"

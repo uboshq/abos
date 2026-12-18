@@ -12,7 +12,7 @@
 @props(['id', 'actions' => []])
 @php
     $shows = \App\Core\Bulk\BulkRun::showsHere();
-    $canExport = $shows && (auth()->user()?->can('system_admin.list.export') ?? false);
+    $canExport = $shows && \App\Core\Services\ListExport::mayExport(auth()->user());
     $actions = $shows ? array_values(array_filter($actions, fn ($a) => ! empty($a['url']))) : [];
     $result = $shows ? session(\App\Core\Bulk\BulkOutcome::FLASH) : null;
     $tones = [\App\Core\Bulk\BulkRun::SUBMIT => 'primary', \App\Core\Bulk\BulkRun::APPROVE => 'success', \App\Core\Bulk\BulkRun::CANCEL => 'danger'];

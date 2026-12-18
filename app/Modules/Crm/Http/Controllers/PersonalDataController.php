@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * গ্রাহকের ব্যক্তিগত তথ্যের অনুরোধ — খাতা, নতুন, ফাইল নামানো, মোছা সইয়ে ([[PersonalData]])।
  *
  * ⛔ একটাই চাবি crm.privacy.manage — এই কাজ সবার নয়। গ্রাহক দেখার শাখার হতে হবে (শাখাপিছু আলাদা গ্রাহক)।
+ * ⓘ ঘরের পাহারা ([[FieldGuard]]) এখানে ইচ্ছাকৃতভাবে খাটে না — রপ্তানি মানুষটার নিজের তথ্য, তাঁরই অনুরোধে (রিভিউ abos-64, ২৬)।
  */
 final class PersonalDataController extends Controller implements HasMiddleware
 {

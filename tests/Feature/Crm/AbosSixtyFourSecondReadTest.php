@@ -43,6 +43,10 @@ final class AbosSixtyFourSecondReadTest extends TestCase
         $this->branchId = (int) $this->company->defaultBranch()?->id;
         CompanyContext::set($this->company->id, $this->branchId);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        /* ⓘ CRM চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে সাধারণ চাবির ওপরে crm.export ([[CrmExportRules]]) */
+        \Spatie\Permission\Models\Permission::findOrCreate('crm.export', 'web');
+        $this->owner->givePermissionTo('crm.export');
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         $this->actingAs($this->owner);
     }
 

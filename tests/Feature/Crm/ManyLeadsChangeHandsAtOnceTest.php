@@ -98,6 +98,39 @@ final class ManyLeadsChangeHandsAtOnceTest extends TestCase
         $this->assertSame((int) $this->colleague->id, (int) DB::table('sal_opportunities')->where('id', $deal)->value('salesperson_user_id'));
     }
 
+    /* ⛔ রিভিউ (abos-64) ১ — একার ফর্মের মতোই: সুযোগ সামলানোর চাবি ছাড়া বাল্কে বিক্রয়কর্মী বদলায় না */
+    public function test_a_deal_changes_salesperson_in_bulk_only_with_the_deal_manage_key(): void
+    {
+        $stage = DB::table('sal_opportunity_stages')->insertGetId(['company_id' => $this->company->id, 'code' => 'BK2', 'name_en' => 'Bulk stage 2',
+            'probability' => 40, 'is_won' => false, 'is_lost' => false, 'is_active' => true, 'sort_order' => 96, 'created_at' => now(), 'updated_at' => now()]);
+        $deal = DB::table('sal_opportunities')->insertGetId(['public_id' => (string) Str::uuid7(), 'company_id' => $this->company->id, 'document_no' => 'OP-BK2',
+            'title' => 'Own deal', 'stage_id' => $stage, 'estimated_value' => '500.00', 'probability' => 40, 'salesperson_user_id' => $this->colleague->id,
+            'created_at' => now(), 'updated_at' => now()]);
+        Permission::findOrCreate('sales.opportunity.view', 'web');
+        $this->colleague->givePermissionTo(['crm.bulk.change', 'sales.opportunity.view']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($this->colleague->fresh())->post(route('crm.bulk.apply'), ['tab' => 'deals', 'ids' => [$deal], 'owner_user_id' => $this->owner->id])
+            ->assertSessionHasErrors('owner_user_id');
+        $this->assertSame((int) $this->colleague->id, (int) DB::table('sal_opportunities')->where('id', $deal)->value('salesperson_user_id'));
+    }
+
+    /* ⛔ রিভিউ ২ — হাতে পাঠানো id-তে জেতা বা হারানো সুযোগ বাদ যায়, কারণসহ */
+    public function test_a_won_or_lost_deal_sent_by_hand_is_skipped(): void
+    {
+        $ids = [];
+        foreach ([['BKW', true, false], ['BKL', false, true]] as [$code, $won, $lost]) {
+            $stage = DB::table('sal_opportunity_stages')->insertGetId(['company_id' => $this->company->id, 'code' => $code, 'name_en' => $code,
+                'probability' => $won ? 100 : 0, 'is_won' => $won, 'is_lost' => $lost, 'is_active' => true, 'sort_order' => 97, 'created_at' => now(), 'updated_at' => now()]);
+            $ids[] = DB::table('sal_opportunities')->insertGetId(['public_id' => (string) Str::uuid7(), 'company_id' => $this->company->id, 'document_no' => 'OP-'.$code,
+                'title' => 'Closed '.$code, 'stage_id' => $stage, 'estimated_value' => '700.00', 'probability' => 0, 'salesperson_user_id' => $this->owner->id,
+                'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $this->post(route('crm.bulk.apply'), ['tab' => 'deals', 'ids' => $ids, 'owner_user_id' => $this->colleague->id])->assertSessionHas('skipped');
+        $this->assertSame(2, DB::table('sal_opportunities')->whereIn('id', $ids)->where('salesperson_user_id', $this->owner->id)->count());
+    }
+
     public function test_the_page_needs_its_key(): void
     {
         $this->actingAs($this->colleague)->get(route('crm.bulk.index'))->assertForbidden();

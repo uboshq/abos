@@ -1,5 +1,11 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১১ — গ্রাহক বা লিডের মানুষেরা ([[CrmPanels]], [[Contacts]]) --}}
 @inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
+@php
+    /* ⭐ চতুর্থ ফাঁক ২৮ — গাছ: বস আগে, অধীনেরা ভিতরে সরানো; কেনায় ভূমিকা সব সুযোগ মিলিয়ে */
+    $contactDesk = app(\App\Modules\Crm\Services\Contacts::class);
+    $tree = $contactDesk->tree($contacts);
+    $buyingRoles = $contactDesk->rolesByContact($contacts);
+@endphp
 <section data-record-contacts class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="mb-2 font-semibold">{{ __('crm::contact.panel_title') }}</h2>
 
@@ -19,9 +25,16 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($contacts as $contact)
-                    <tr>
-                        <td>{{ $contact->name }}@if ($contact->is_primary) <x-ui.badge>{{ __('crm::contact.primary') }}</x-ui.badge>@endif</td>
+                @foreach ($tree as [$contact, $depth])
+                    <tr data-contact-depth="{{ $depth }}">
+                        <td>
+                            <span class="block" style="padding-inline-start: {{ $depth * 1.25 }}rem">@if ($depth > 0)<span aria-hidden="true">└ </span>@endif{{ $contact->name }}@if ($contact->is_primary) <x-ui.badge>{{ __('crm::contact.primary') }}</x-ui.badge>@endif</span>
+                            <span class="flex flex-wrap gap-1 text-xs" style="padding-inline-start: {{ $depth * 1.25 }}rem">
+                                @if ($contact->influence)<x-ui.badge tone="info">{{ __('crm::contact.influence') }}: {{ __('crm::contact.influences.' . $contact->influence) }}</x-ui.badge>@endif
+                                @if ($contact->attitude)<x-ui.badge :tone="match ($contact->attitude) { 'supporter' => 'success', 'opponent' => 'danger', default => 'draft' }">{{ __('crm::contact.attitudes.' . $contact->attitude) }}</x-ui.badge>@endif
+                                @foreach ($buyingRoles[$contact->id] ?? [] as $role)<x-ui.badge tone="pending">{{ __('crm::contact.roles.' . $role) }}</x-ui.badge>@endforeach
+                            </span>
+                        </td>
                         <td>{{ $contact->job_title }}</td>
                         <td class="tabular-nums">{{ $fieldGuard->phone($contact->phone) }}</td>
                         <td>{{ $fieldGuard->email($contact->email) }}</td>
@@ -52,7 +65,7 @@
             @csrf
             <input type="hidden" name="type" value="{{ $type }}">
             <input type="hidden" name="id" value="{{ $id }}">
-            @include('crm::contact.fields', ['contact' => null, 'prefix' => 'contact-new-' . $type])
+            @include('crm::contact.fields', ['contact' => null, 'prefix' => 'contact-new-' . $type, 'bosses' => $contacts])
             <div class="sm:col-span-2">
                 <x-ui.button type="submit" tone="primary">{{ __('crm::contact.add') }}</x-ui.button>
             </div>
