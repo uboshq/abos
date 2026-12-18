@@ -50,8 +50,8 @@
     <div class="sticker">
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
         {{-- ⓘ দোকানের নাম সবার উপরে, ছোট করে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-        @if (! $small && filled($company?->name))
-            <div class="shop">{{ \Illuminate\Support\Str::limit($company->name, 28, '') }}</div>
+        @if (! $small && filled($company?->name_en))
+            <div class="shop">{{ \Illuminate\Support\Str::limit($company->name_en, 28, '') }}</div>
         @endif
         @unless ($small)
             <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / (($paper->fontSize + 3) * 0.22)) * ($sh >= 40 ? 2 : 1))) }}</div>
