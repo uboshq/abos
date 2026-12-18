@@ -20,6 +20,13 @@ interface PrepaidBooks
     /** উল্টো: আয় → দায় (ভুল ব্যবহার ফেরানো)। */
     public function unrelease(Holding $holding, int $branchId, string $amount, string $memo): ?int;
 
+    /**
+     * ⭐ বিক্রির দিন — ডেবিট গ্রাহকের পাওনা (total) / ক্রেডিট দায় (net) আর ভ্যাট (vat); টাকা আগেই রসিদে গ্রাহকের অগ্রিমে।
+     *
+     * @param  array{net: string, vat: string, total: string, vat_account_id: ?int}  $quote
+     */
+    public function sold(string $kind, int $customerId, int $branchId, array $quote, string $memo): ?int;
+
     /** মেয়াদ পেরোনো বাকি দায় → অন্যান্য আয়, বেচা শাখায়। */
     public function breakage(Holding $holding, string $amount, string $memo): ?int;
 }

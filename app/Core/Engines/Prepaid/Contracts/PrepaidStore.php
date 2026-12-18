@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Engines\Prepaid\Contracts;
 
 use App\Core\Engines\Prepaid\Holding;
+use App\Core\Engines\Prepaid\Sale;
 use App\Core\Engines\Prepaid\UseLine;
 use Carbon\CarbonImmutable;
 
@@ -38,6 +39,22 @@ interface PrepaidStore
      * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, reversed: bool, source_type?: ?string, source_id?: ?int}
      */
     public function lockUse(int $useId): array;
+
+    /**
+     * ⭐ বিক্রির আগের দাম — পরিকল্পনার দাম আর বিক্রির দিনের ভ্যাট; পরিকল্পনা না থাকলে বা বন্ধ হলে null।
+     *
+     * @return array{net: string, vat: string, total: string, vat_account_id: ?int}|null
+     */
+    public function quote(string $kind, int $planId, int $branchId): ?array;
+
+    /** নতুন জিনিস বসানো (প্যাকেজ/সদস্যপদ পরিকল্পনা থেকে; ওয়ালেটে গ্রাহকের একটাই — জের বাড়ে); জিনিসের id */
+    public function issueHolding(string $kind, ?int $planId, int $customerId, int $branchId, string $net, CarbonImmutable $today, ?int $by): int;
+
+    /** এই চাবিতে আগে বিক্রি হয়েছে কি না — হলে জিনিসের id */
+    public function findSale(string $idempotencyKey): ?int;
+
+    /** বিক্রির সারি — চাবিতে একবারই (অনন্য) */
+    public function insertSale(Sale $sale): void;
 
     /** ওয়ালেটে টাকা ভরা (বিক্রির বিল দায়টা বসায়; এখানে কেবল জের)। */
     public function addValue(string $kind, int $id, string $amount, ?string $sourceType, ?int $sourceId): void;
