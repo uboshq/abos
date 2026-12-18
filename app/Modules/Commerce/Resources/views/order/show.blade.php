@@ -153,6 +153,11 @@
                         <dd class="col-span-2">{{ $order->shown_currency }} · 1 = {{ rtrim(rtrim(\App\Core\Support\Money::round($order->shown_rate, 6), '0'), '.') }} {{ $order->storefront?->currency }}</dd>
                     @endif
                     @include('commerce::order.partials.gift-note')
+                    @if ($order->assignee)
+                        {{-- ⭐ গ্যাপ ৫০ — যে কর্মীকে দেওয়া --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order_assign.shown') }}</dt>
+                        <dd class="col-span-2" data-assignee>{{ $order->assignee->name }}</dd>
+                    @endif
                     @if (! empty($order->tags))
                         {{-- ⭐ D6 Flow — নিয়মের বসানো ট্যাগ --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::flow.tags') }}</dt>
@@ -278,6 +283,7 @@
 
                 @include('commerce::order.partials.hold')
                 @include('commerce::order.partials.tags')
+                @include('commerce::order.partials.assign')
                 @include('commerce::order.partials.shipment')
                 @include('commerce::order.partials.return')
                 @include('commerce::order.partials.gift')

@@ -60,6 +60,8 @@ class OnlineOrder extends Model
         'tags', 'kits', 'slot_date', 'slot_window', 'expected_on', 'terms_slug', 'terms_accepted_at', 'terms_hash', 'unpaid_reminded_at', 'coupon_code', 'is_gift', 'gift_message', 'gift_wrap',
         // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রা/হারে দেখেছিলেন
         'shown_currency', 'shown_rate',
+        // ⭐ গ্যাপ ৫০ — কোন কর্মী দেখভাল করছেন
+        'assigned_to', 'assigned_at',
     ];
 
     /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */
@@ -107,6 +109,8 @@ class OnlineOrder extends Model
             // ⭐ D6গ — বিজ্ঞাপনের ক্লিকের চিহ্ন
             'click_ids' => 'array',
             'tags' => 'array',
+            'assigned_to' => 'integer',
+            'assigned_at' => 'datetime',
             'kits' => 'array',
             'slot_date' => 'date',
             'expected_on' => 'date',
@@ -158,6 +162,12 @@ class OnlineOrder extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** ⭐ গ্যাপ ৫০ — যে কর্মীকে অর্ডারটা দেওয়া @return BelongsTo<\App\Models\User, $this> */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'assigned_to');
     }
 
     /** @return BelongsTo<Warehouse, $this> */
