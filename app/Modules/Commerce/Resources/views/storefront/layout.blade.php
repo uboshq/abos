@@ -13,6 +13,26 @@
     @endif
     <title>@yield('title', $shop->name())</title>
     @yield('head')
+    {{-- Gap 83: OpenGraph + Twitter card for link previews; a page may set og_type / og_title / og_description / og_image. Not on an order's own page (its address holds the order's key) --}}
+    @unless (isset($order))
+        <meta property="og:site_name" content="{{ $shop->name() }}">
+        <meta property="og:type" content="@yield('og_type', 'website')">
+        <meta property="og:title" content="@yield('og_title', $shop->name())">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta property="og:locale" content="{{ app()->getLocale() === 'bn' ? 'bn_BD' : 'en_US' }}">
+        @hasSection('og_description')
+            <meta property="og:description" content="@yield('og_description')">
+        @endif
+        @hasSection('og_image')
+            <meta property="og:image" content="@yield('og_image')">
+            <meta name="twitter:card" content="summary_large_image">
+        @elseif ($shop->theme_banner_id || $shop->theme_logo_id)
+            <meta property="og:image" content="{{ route('commerce.storefront.brand', [$shop->public_id, $shop->theme_banner_id ? 'banner' : 'logo']) }}">
+            <meta name="twitter:card" content="{{ $shop->theme_banner_id ? 'summary_large_image' : 'summary' }}">
+        @else
+            <meta name="twitter:card" content="summary">
+        @endif
+    @endunless
     {{-- ⭐ গ্যাপ ৭৪ — দোকানের নিজের রং (কেবল সংখ্যা; nonce-ওয়ালা style, CSP অটুট) --}}
     @if (($themeCss = \App\Modules\Commerce\Services\ShopTheme::css($shop)) !== '')
         <style data-shop-theme @nonce>{{ $themeCss }}</style>

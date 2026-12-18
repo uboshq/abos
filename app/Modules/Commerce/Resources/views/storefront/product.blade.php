@@ -3,7 +3,21 @@
 
 @section('title', ($page->seo_title ?: (app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en)).' · '.$shop->name())
 
+{{-- Gap 83: link previews for this product --}}
+@section('og_type', 'product')
+@section('og_title', app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en)
+@if (filled($page->seo_description))
+    @section('og_description', $page->seo_description)
+@endif
+@if ($line['product']->primary_image_id)
+    @section('og_image', route('commerce.storefront.image', [$shop->public_id, $line['product']->id]))
+@elseif ($photos !== [])
+    @section('og_image', route('commerce.storefront.photo', [$shop->public_id, $line['product']->id, $photos[0]]))
+@endif
+
 @section('head')
+    <meta property="product:price:amount" content="{{ \App\Core\Support\Money::round($line['price'], 2) }}">
+    <meta property="product:price:currency" content="{{ $shop->currency }}">
     @if (filled($page->seo_description))
         <meta name="description" content="{{ $page->seo_description }}">
     @endif
