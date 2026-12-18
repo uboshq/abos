@@ -1,0 +1,38 @@
+<?php
+
+/* ⭐ CRM তৃতীয় ফাঁক ১৭ — সুযোগের সারির আয়ের কিস্তি ([[RevenueSchedules]]) */
+
+return [
+    'title' => 'Revenue schedules',
+    'title_note' => 'How the value of deal lines falls across the months ahead — open and won apart, lost left out',
+    'from' => 'From',
+    'show' => 'Show',
+    'deal_no' => 'Opportunity number',
+    'open_deal' => 'Open',
+    'no_such_deal' => 'No opportunity with that number that you can see.',
+    'month' => 'Month',
+    'open' => 'Open',
+    'won' => 'Won',
+    'total' => 'Total',
+    'none' => 'No schedule in these months yet.',
+    'deal' => 'Opportunity',
+    'state' => 'State',
+    'in_window' => 'In these months',
+    'states' => ['open' => 'Open', 'won' => 'Won', 'lost' => 'Lost'],
+    'deal_note' => 'Spread each line\'s value over months, in equal parts to the paisa — the parts add up to the line.',
+    'to_deal' => 'Back to the opportunity',
+    'no_lines' => 'This opportunity has no product lines.',
+    'no_plan' => 'No schedule yet.',
+    'amount' => 'Amount',
+    'start' => 'First month',
+    'months' => 'Months',
+    'make_plan' => 'Make schedule',
+    'redo_plan' => 'Make again',
+    'clear' => 'Remove schedule',
+    'planned' => 'Schedule made over :n months.',
+    'cleared' => 'Schedule removed.',
+    'not_yours' => 'You cannot change this opportunity.',
+    'lost' => 'A lost opportunity has no schedule.',
+    'months_range' => 'Between 1 and :most months.',
+    'not_a_line' => 'That line is not on this opportunity.',
+];

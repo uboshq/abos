@@ -17,6 +17,7 @@ use App\Modules\Crm\Http\Controllers\ChatWidgetController;
 use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
+use App\Modules\Crm\Http\Controllers\RevenueController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
 use App\Modules\Crm\Http\Controllers\CardScanController;
 use App\Modules\Crm\Http\Controllers\TeamController;
@@ -289,6 +290,13 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১৭ — সুযোগের সারির আয়ের কিস্তি */
+    Route::get('/revenue', [RevenueController::class, 'index'])->name('revenue.index');
+    Route::post('/revenue/find', [RevenueController::class, 'find'])->name('revenue.find');
+    Route::get('/revenue/{deal}', [RevenueController::class, 'show'])->whereNumber('deal')->name('revenue.show');
+    Route::post('/revenue/{deal}', [RevenueController::class, 'plan'])->whereNumber('deal')->name('revenue.plan');
+    Route::post('/revenue/{deal}/{line}/clear', [RevenueController::class, 'clear'])->whereNumber('deal')->whereNumber('line')->name('revenue.clear');
+
     /* ⭐ তৃতীয় ফাঁক ১৬ — লিড আর সুযোগের হাতবদল */
     Route::get('/handover', [HandoverController::class, 'index'])->name('handover.index');
     Route::post('/handover', [HandoverController::class, 'store'])->name('handover.store');
