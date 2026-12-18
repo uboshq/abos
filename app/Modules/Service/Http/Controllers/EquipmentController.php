@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet']),
             new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
@@ -429,5 +429,20 @@ final class EquipmentController extends Controller implements HasMiddleware
         $items->each(fn (Equipment $e) => $e->forceFill(['area' => $area === '' ? null : $area])->save());
 
         return back()->with('saved', __('service::message.equipment_area_set', ['n' => $items->count()]));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩০২ — এলাকার রুট-কাগজ (PDF, A4): `service.equipment.due_days`-এর মধ্যে সার্ভিস বাকি চালু যন্ত্র, এলাকা দিলে সেই এলাকার —
+     *   এলাকা, ঠিকানা ধরে সাজানো, গ্রাহক আর ফোনসহ; টেকনিশিয়ান হাতে নিয়ে বের হয়, পাশে টিক আর সইয়ের ঘর।
+     */
+    public function routeSheet(Request $request, \App\Core\Engines\Print\PrintEngine $print): \Illuminate\Http\Response
+    {
+        $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
+        $area = trim((string) $request->query('area', ''));
+        $items = $this->filtered('', true, $days, $area)->reorder()->orderBy('area')->orderBy('location')->orderBy('next_service_on')->limit(300)->get();
+        $pdf = $print->render(template: 'service::print.equipment-route', data: ['title' => __('service::field.route_sheet'), 'items' => $items, 'area' => $area, 'days' => $days],
+            paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="route-sheet.pdf"']);
     }
 }

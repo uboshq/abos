@@ -1508,4 +1508,6 @@ return [
     'day_sheet_total' => 'মোট :minutes মিনিট · শেষ :done/:all · :km কিমি · পথের খরচ :cost',
     'customer_machines' => 'গ্রাহকের :nটি যন্ত্র বসানো',
     'area_set_ticked' => 'টিক দেওয়াগুলো এই এলাকায়',
+    'route_sheet' => 'রুট-কাগজ',
+    'route_sheet_sign' => 'গ্রাহকের সই',
 ];

@@ -79,6 +79,7 @@
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="warranty" value="1" class="size-4" @checked($warranty) data-warranty-filter> {{ __('service::field.equipment_warranty_ending') }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
         <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
+        <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.route_sheet', array_filter(['area' => $area])) }}" target="_blank" data-route-sheet>{{ __('service::field.route_sheet') }}</a>
     </form>
 
     {{-- ⭐ ফাঁক ৩০১ — টিক দেওয়াগুলো একসাথে এক এলাকায় --}}
