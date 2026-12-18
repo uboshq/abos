@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Customers;
+
+use App\Core\Engines\Audit\AuditEngine;
+use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Prepaid\Holding;
+use App\Core\Engines\Prepaid\PrepaidEngine;
+use App\Models\Branch;
+use App\Models\User;
+use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\ColourFormula;
+use App\Modules\Beauty\Models\CustomerProfile;
+use App\Modules\Beauty\Models\FamilyMember;
+use App\Modules\Beauty\Models\ProfileConsent;
+use App\Modules\Customer\Models\Customer;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ বিউটির গ্রাহক-পাতা — মালিকের নমুনা B0 (ট্যাব ৬): মাথা, আগাম আর পয়েন্ট, তালাবন্ধ গোপন অংশ, সময়রেখা, পরিবার, সম্মতি;
+ * আর ট্যাব ৮-এর রঙের ফর্মুলা কার্ড। পর্দা আর ফোনের API একই উৎস পড়ে।
+ *
+ * ⛔ গোপন অংশ (অ্যালার্জি, প্যাচ-টেস্ট, গোপন নোট) কেবল `beauty.consent.view_sensitive` চাবিতে; খোলার আগেই অডিটে লেখা
+ *    ([[AuditEngine::recordAction()]] — সম্মতি-ইঞ্জিনের একই দরজা)। চাবি না থাকলে `locked` আর কোনো মান নয়।
+ * ⓘ গ্রাহক কোম্পানি-জোড়া এক প্রোফাইল; মেশানো প্রোফাইল খুললে রেখে-দেওয়াটা ([[CustomerProfiles::current()]])।
+ */
+final class BeautyProfileCard
+{
+    public const TIMELINE = 20;
+
+    public const FORMULAS = 30;
+
+    public function __construct(
+        private readonly CustomerProfiles $profiles,
+        private readonly PrepaidEngine $prepaid,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function card(int $customerId, User $viewer): array
+    {
+        $this->must($viewer->can('beauty.view'));
+        $customer = Customer::query()->findOrFail($this->profiles->current($customerId));
+        $id = (int) $customer->id;
+        $profile = CustomerProfile::query()->where('customer_id', $id)->first();
+
+        $done = Appointment::query()->where('customer_id', $id)->where('state', BookingFlow::COMPLETED);
+        $next = Appointment::query()->where('customer_id', $id)->where('starts_at', '>', now())
+            ->whereNotIn('state', [BookingFlow::CANCELLED, BookingFlow::NO_SHOW, BookingFlow::RESCHEDULED])->orderBy('starts_at')->value('starts_at');
+
+        return [
+            'customer' => ['id' => $id, 'public_id' => $customer->public_id, 'name' => $customer->name(), 'phone' => $customer->phone],
+            'home_branch' => $customer->home_branch_id !== null ? Branch::query()->find($customer->home_branch_id)?->name() : null,
+            'first_visit' => (clone $done)->min('starts_at'),
+            'visits' => (clone $done)->count(),
+            'next_visit' => $next,
+            'favourite_professional' => $profile?->favourite_professional_id !== null
+                ? DB::table('bw_professionals')->where('id', $profile->favourite_professional_id)->value('display_name') : null,
+            'preferences' => $profile?->preferences,
+            'prepaid' => $this->prepaidOf($id),
+            'sensitive' => $this->sensitive($profile, $viewer),
+            'consents' => $this->consents($id),
+            'family' => $this->family($id),
+            'timeline' => $this->timeline($id),
+            'formulas' => $viewer->can('beauty.appointment.view') ? $this->formulas($id) : [],
+        ];
+    }
+
+    /** পছন্দ আর প্রিয় কর্মী — যিনি বুকিং বদলাতে পারেন। */
+    public function savePreferences(int $customerId, ?string $preferences, ?int $favouriteProfessionalId, User $by): CustomerProfile
+    {
+        $this->must($by->can('beauty.appointment.update'));
+
+        return $this->write($customerId, ['preferences' => $this->clip($preferences, 500), 'favourite_professional_id' => $favouriteProfessionalId], $by);
+    }
+
+    /** গোপন অংশ লেখা — কেবল গোপন দেখার চাবিতে। */
+    public function saveSensitive(int $customerId, ?string $allergies, ?string $patchTestOn, ?string $patchTestResult, ?string $note, User $by): CustomerProfile
+    {
+        $this->must($by->can('beauty.consent.view_sensitive'));
+
+        if ($patchTestResult !== null && $patchTestResult !== '' && ! in_array($patchTestResult, CustomerProfile::PATCH_RESULTS, true)) {
+            throw ValidationException::withMessages(['patch_test_result' => __('beauty::profile.patch_result')]);
+        }
+
+        return $this->write($customerId, [
+            'allergies' => $this->clip($allergies, 500),
+            'patch_test_on' => filled($patchTestOn) ? CarbonImmutable::parse((string) $patchTestOn)->toDateString() : null,
+            'patch_test_result' => filled($patchTestResult) ? $patchTestResult : null,
+            'sensitive_note' => $this->clip($note, 1000),
+        ], $by);
+    }
+
+    /**
+     * রঙের ফর্মুলার নতুন লাইন — প্রতি ভিজিটে একটা, আগেরগুলো অক্ষত।
+     *
+     * @param  array{shades: string, done_on?: ?string, shade_grams?: ?string, developer_percent?: ?string, developer_grams?: ?string, processing_minutes?: ?int, note?: ?string, appointment_id?: ?int, professional_id?: ?int}  $data
+     */
+    public function addFormula(int $customerId, int $branchId, array $data, User $by): ColourFormula
+    {
+        $this->must($by->can('beauty.appointment.update'));
+        $shades = trim((string) ($data['shades'] ?? ''));
+
+        if ($shades === '') {
+            throw ValidationException::withMessages(['shades' => __('beauty::profile.formula_shades')]);
+        }
+
+        $customer = Customer::query()->findOrFail($this->profiles->current($customerId));
+
+        return ColourFormula::query()->create([
+            'customer_id' => $customer->id, 'branch_id' => $branchId,
+            'appointment_id' => $data['appointment_id'] ?? null, 'professional_id' => $data['professional_id'] ?? null,
+            'done_on' => filled($data['done_on'] ?? null) ? CarbonImmutable::parse((string) $data['done_on'])->toDateString() : now()->toDateString(),
+            'shades' => mb_substr($shades, 0, 120),
+            'shade_grams' => $this->amount($data['shade_grams'] ?? null, 'shade_grams'),
+            'developer_percent' => $this->amount($data['developer_percent'] ?? null, 'developer_percent', '100'),
+            'developer_grams' => $this->amount($data['developer_grams'] ?? null, 'developer_grams'),
+            'processing_minutes' => isset($data['processing_minutes']) && $data['processing_minutes'] !== '' ? max(0, min(600, (int) $data['processing_minutes'])) : null,
+            'note' => $this->clip($data['note'] ?? null, 500),
+            'recorded_by' => $by->id,
+        ]);
+    }
+
+    /** @return list<array<string, mixed>> নতুন আগে */
+    public function formulas(int $customerId): array
+    {
+        return ColourFormula::query()->where('customer_id', $customerId)->orderByDesc('done_on')->orderByDesc('id')->limit(self::FORMULAS)->get()
+            ->map(fn (ColourFormula $f) => [
+                'id' => $f->public_id, 'done_on' => $f->done_on?->toDateString(), 'shades' => $f->shades,
+                'shade_grams' => $f->shade_grams, 'developer_percent' => $f->developer_percent, 'developer_grams' => $f->developer_grams,
+                'processing_minutes' => $f->processing_minutes, 'note' => $f->note,
+                'professional' => $f->professional_id !== null ? DB::table('bw_professionals')->where('id', $f->professional_id)->value('display_name') : null,
+            ])->all();
+    }
+
+    /** @return array{items: list<array<string, mixed>>, gift_cards: string, points: string, points_worth: string} */
+    private function prepaidOf(int $customerId): array
+    {
+        $all = $this->prepaid->balances($customerId);
+
+        return [
+            'items' => array_map(fn (Holding $h) => [
+                'kind' => $h->kind, 'label' => $h->label, 'own' => $h->customerId === $customerId,
+                'left' => $h->left(), 'units_left' => $h->unitsLeft, 'units_total' => $h->unitsTotal,
+                'expires_on' => $h->expiresOn?->toDateString(),
+            ], $all['holdings']),
+            'gift_cards' => $all['gift_cards'], 'points' => $all['points'], 'points_worth' => $all['points_worth'],
+        ];
+    }
+
+    /** @return array{locked: bool, allergies?: ?string, patch_test_on?: ?string, patch_test_result?: ?string, note?: ?string} */
+    private function sensitive(?CustomerProfile $profile, User $viewer): array
+    {
+        if (! $viewer->can('beauty.consent.view_sensitive')) {
+            return ['locked' => true];
+        }
+
+        // ⛔ আগে লগ, তারপর দেখানো — লগ ছাড়া দেখা নেই
+        if ($profile !== null) {
+            app(AuditEngine::class)->recordAction($profile, 'viewed_sensitive');
+        }
+
+        return [
+            'locked' => false, 'allergies' => $profile?->allergies, 'patch_test_on' => $profile?->patch_test_on?->toDateString(),
+            'patch_test_result' => $profile?->patch_test_result, 'note' => $profile?->sensitive_note,
+        ];
+    }
+
+    /** @return array<string, bool> প্রতিটা পথের সবচেয়ে নতুন কথা; না বলা = না */
+    private function consents(int $customerId): array
+    {
+        $out = [];
+        foreach (ProfileConsent::CHANNELS as $channel) {
+            $out[$channel] = $this->profiles->may($customerId, $channel);
+        }
+
+        return $out;
+    }
+
+    /** @return list<array{customer_id: int, name: string, relation: ?string, role: string, may_use: bool}> */
+    private function family(int $customerId): array
+    {
+        $rows = FamilyMember::query()->where('head_customer_id', $customerId)->orWhere('member_customer_id', $customerId)->limit(50)->get();
+        $names = Customer::query()->whereKey($rows->pluck('head_customer_id')->merge($rows->pluck('member_customer_id'))->unique())
+            ->get()->mapWithKeys(fn (Customer $c) => [(int) $c->id => $c->name()]);
+
+        return $rows->map(function (FamilyMember $f) use ($customerId, $names) {
+            $head = (int) $f->head_customer_id === $customerId;
+            $other = $head ? (int) $f->member_customer_id : (int) $f->head_customer_id;
+
+            return ['customer_id' => $other, 'name' => (string) ($names[$other] ?? ''), 'relation' => $f->relation,
+                'role' => $head ? 'member' : 'head', 'may_use' => (bool) $f->may_use];
+        })->values()->all();
+    }
+
+    /** @return list<array{at: string, state: string, branch: ?string, services: list<string>, professionals: list<string>}> */
+    private function timeline(int $customerId): array
+    {
+        $rows = Appointment::query()->where('customer_id', $customerId)->orderByDesc('starts_at')->limit(self::TIMELINE)->get(['id', 'branch_id', 'state', 'starts_at']);
+        $lines = DB::table('bw_appointment_lines as l')
+            ->leftJoin('bw_services as s', 's.id', '=', 'l.service_id')
+            ->leftJoin('bw_professionals as p', 'p.id', '=', 'l.professional_id')
+            ->whereIn('l.appointment_id', $rows->pluck('id'))
+            ->get(['l.appointment_id', 's.name_en', 's.name_bn', 'p.display_name'])->groupBy('appointment_id');
+        $branches = Branch::query()->whereKey($rows->pluck('branch_id')->unique())->get()->mapWithKeys(fn (Branch $b) => [(int) $b->id => $b->name()]);
+        $bn = app()->getLocale() === 'bn';
+
+        return $rows->map(fn (Appointment $a) => [
+            'at' => (string) $a->starts_at,
+            'state' => (string) $a->state,
+            'branch' => $branches[(int) $a->branch_id] ?? null,
+            'services' => collect($lines[$a->id] ?? [])->map(fn ($l) => (string) ($bn && filled($l->name_bn) ? $l->name_bn : $l->name_en))->unique()->values()->all(),
+            'professionals' => collect($lines[$a->id] ?? [])->pluck('display_name')->filter()->unique()->values()->all(),
+        ])->all();
+    }
+
+    /** @param  array<string, mixed>  $attrs */
+    private function write(int $customerId, array $attrs, User $by): CustomerProfile
+    {
+        $id = (int) Customer::query()->findOrFail($this->profiles->current($customerId))->id;
+
+        return DB::transaction(function () use ($id, $attrs, $by): CustomerProfile {
+            $row = CustomerProfile::query()->where('customer_id', $id)->lockForUpdate()->first() ?? new CustomerProfile(['customer_id' => $id]);
+            $row->fill([...$attrs, 'updated_by' => $by->id])->save();
+
+            return $row;
+        });
+    }
+
+    private function amount(mixed $value, string $field, string $max = '9999'): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_numeric($value) || bccomp((string) $value, '0', 2) < 0 || bccomp((string) $value, $max, 2) > 0) {
+            throw ValidationException::withMessages([$field => __('beauty::profile.formula_amount')]);
+        }
+
+        return bcadd((string) $value, '0', 2);
+    }
+
+    private function clip(?string $text, int $max): ?string
+    {
+        $text = trim((string) $text);
+
+        return $text === '' ? null : mb_substr($text, 0, $max);
+    }
+
+    private function must(bool $ok): void
+    {
+        if (! $ok) {
+            throw new AuthorizationException;
+        }
+    }
+}
