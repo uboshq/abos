@@ -199,6 +199,16 @@ interface SalesOffers
     public function showcase(int $branchId, int $limit = 3): array;
 
     /**
+     * ⭐ কোন পণ্যে আজ অফার চলছে — কাউন্টারের ছাঁকনি "অফারে আছে" (নমুনা-v2 s7, ১৯ ডিসেম্বর ২০২৬)।
+     * ⓘ পণ্য, তার ভাগ বা ব্র্যান্ড ধরে বাঁধা চলমান অফার, এই শাখার সবার জন্য খোলা ([[showcase()]]-এর একই নিয়ম); পুরো বিলের
+     *   অফার কোনো পণ্যকে "অফারে" করে না। বন্ধ থাকলে খালি।
+     *
+     * @param  list<array{id: int, category_id: int|null, brand_id: int|null}>  $products
+     * @return list<int> অফারে থাকা পণ্যের id
+     */
+    public function onOffer(array $products, int $branchId): array;
+
+    /**
      * ⭐ কয়েকজন ক্রেতার জমা পয়েন্ট একসাথে — কাউন্টারের গ্রাহক-খোঁজার তালিকায় (fc20: বিক্রয় লয়্যালটির খাতা চেনে না)।
      *
      * @param  list<int>  $customerIds

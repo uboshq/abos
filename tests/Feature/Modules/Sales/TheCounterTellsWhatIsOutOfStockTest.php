@@ -106,4 +106,47 @@ final class TheCounterTellsWhatIsOutOfStockTest extends TestCase
             $this->assertFalse($features[$feature], "⛔ ফার্মেসি-ধরন ছাড়া {$feature} বন্ধ");
         }
     }
+
+    /**
+     * ⭐ নমুনা-v2 s7 "মজুদ: সব শাখা" — ছাঁকনি থেকে (`all=1`) এলে শূন্য-এখানে পণ্য আসে কেবল নাগালের কোনো শাখায় থাকলে।
+     */
+    public function test_every_branch_mode_lists_only_what_some_reachable_branch_holds(): void
+    {
+        [$product] = $this->emptiedHere();
+
+        $rows = $this->getJson(route('sales.pos.out_of_stock', ['q' => $product->code, 'all' => 1]))->assertOk()->json();
+        $row = collect($rows)->firstWhere('id', $product->id);
+        $this->assertNotNull($row, '⛔ "সব শাখা"-য় অন্য গুদামে থাকা পণ্য এল না');
+        $this->assertNotEmpty($row['elsewhere']);
+
+        // ⓘ সব মজুদ মুছে দিলে — কোথাও নেই, তাই "সব শাখা"-র উত্তরে আসে না (সাধারণ OOS-এ আগের মতো আসে)
+        DB::table('inv_stock_movements')->where('product_id', $product->id)->delete();
+        $this->assertNull(collect($this->getJson(route('sales.pos.out_of_stock', ['q' => $product->code, 'all' => 1]))->json())->firstWhere('id', $product->id),
+            '⛔ কোথাও মজুদ নেই, তবু "সব শাখা"-য় এল');
+        $this->assertNotNull(collect($this->getJson(route('sales.pos.out_of_stock', ['q' => $product->code]))->json())->firstWhere('id', $product->id),
+            '⛔ সাধারণ OOS বদলে গেছে');
+    }
+
+    /**
+     * ⭐ নমুনা-v2 s7 "অন্য" — কিস্তি: চালু EMI প্ল্যান আর দাম প্ল্যানের ন্যূনতমের ওপরে; অফার: আজকের খোলা অফার না থাকলে কেউ "অফারে" নয়।
+     */
+    public function test_the_catalogue_says_which_products_have_emi_and_which_are_on_offer(): void
+    {
+        $products = collect($this->get(route('sales.pos.index'))->assertOk()->viewData('products'));
+        $this->assertNotEmpty($products);
+        $this->assertFalse($products->contains(fn ($p) => $p->emi), '⛔ কোনো EMI প্ল্যান নেই, তবু "কিস্তিতে পাওয়া যায়"');
+        $this->assertFalse($products->contains(fn ($p) => $p->offer), '⛔ কোনো অফার নেই, তবু "অফারে আছে"');
+
+        $method = \App\Modules\MasterData\Models\PaymentMethod::query()->where('is_active', true)->firstOrFail();
+        $cheapest = $products->min(fn ($p) => (float) $p->rate);
+        \App\Modules\MasterData\Models\EmiPlan::query()->create([
+            'company_id' => $this->company->id, 'payment_method_id' => $method->id, 'months' => 6,
+            'merchant_rate' => '3', 'min_amount' => (string) ($cheapest + 1), 'is_active' => true,
+        ]);
+
+        $products = collect($this->get(route('sales.pos.index'))->assertOk()->viewData('products'));
+        foreach ($products as $p) {
+            $this->assertSame(bccomp((string) $p->rate, (string) ($cheapest + 1), 4) >= 0, $p->emi, "⛔ {$p->code}: কিস্তির দাগ প্ল্যানের ন্যূনতম মানে না");
+        }
+    }
 }

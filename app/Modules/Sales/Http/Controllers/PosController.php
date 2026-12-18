@@ -1734,7 +1734,10 @@ class PosController extends Controller implements HasMiddleware
      */
     public function outOfStock(Request $request): JsonResponse
     {
-        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']]);
+        $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60'], 'all' => ['sometimes', 'boolean']]);
+        // ⭐ নমুনা-v2 s7 "মজুদ: সব শাখা" — ছাঁকনি থেকে এলে কেবল যে শাখায় মানুষটার প্রবেশাধিকার আছে ([[DataScope]]; CO, ১৯ ডিসেম্বর ২০২৬)
+        $everyBranch = (bool) ($data['all'] ?? false);
+        $reach = $everyBranch ? app(\App\Core\Services\DataScope::class)->idsFor($request->user(), \App\Models\UserDataScope::BRANCH) : null;
 
         if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', $this->featureBranch())) {
             return response()->json([]);
@@ -1758,7 +1761,7 @@ class PosController extends Controller implements HasMiddleware
             ->limit(20)
             ->get()
             ->filter(fn (Product $p) => bccomp($this->sellable($p, $warehouse), '0', 4) <= 0)
-            ->take(6)
+            ->take($everyBranch ? 20 : 6)
             ->values();
 
         if ($products->isEmpty()) {
@@ -1772,6 +1775,7 @@ class PosController extends Controller implements HasMiddleware
             ->where('inv_warehouses.is_active', true)
             ->whereIn('inv_stock_movements.product_id', $products->pluck('id'))
             ->when($warehouse, fn ($q) => $q->where('inv_stock_movements.warehouse_id', '<>', $warehouse->id))
+            ->when($reach !== null, fn ($q) => $q->whereIn('inv_warehouses.branch_id', $reach))
             ->groupBy('inv_stock_movements.product_id', 'inv_warehouses.branch_id')
             ->selectRaw('inv_stock_movements.product_id, inv_warehouses.branch_id, SUM('.StockService::availableSql('inv_stock_movements.').') as qty')
             ->get()
@@ -1780,6 +1784,11 @@ class PosController extends Controller implements HasMiddleware
 
         $branches = \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $company)
             ->get()->keyBy('id');
+
+        // ⓘ "সব শাখা"-য় কেবল যা নাগালের কোনো শাখায় সত্যিই আছে — শূন্য-সব-জায়গার পণ্য ছাঁকনির উত্তর নয়
+        if ($everyBranch) {
+            $products = $products->filter(fn (Product $p) => isset($stock[$p->id]))->values();
+        }
 
         return response()->json($products->map(fn (Product $p) => [
             'id' => $p->id,
@@ -2017,6 +2026,11 @@ class PosController extends Controller implements HasMiddleware
             ->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse->id));
 
         $favourites = $this->favourites();
+        // ⭐ নমুনা-v2 s7 "কিস্তিতে পাওয়া যায়" — কোনো ব্যাংকের চালু EMI প্ল্যান আছে আর দাম প্ল্যানের ন্যূনতমের সমান বা বেশি (CO, ১৯ ডিসেম্বর ২০২৬)
+        $emiMin = \App\Modules\MasterData\Models\EmiPlan::query()->where('is_active', true)
+            ->whereHas('paymentMethod', fn ($q) => $q->where('is_active', true))
+            ->min('min_amount');
+        $emiMin = $emiMin === null ? null : bcadd((string) $emiMin, '0', 4);
 
         /** @var Collection<int, object> $rows */
         $rows = Product::query()->soldInViewedBranch()
@@ -2032,8 +2046,14 @@ class PosController extends Controller implements HasMiddleware
             ->limit(self::INLINE_CATALOGUE_LIMIT)
             ->get()
             // ⭐ হাঁটা খদ্দেরের দর তালিকার দাম, নাহলে পণ্যের ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — বিলের পাহারা একই গ্রাহক ধরে মাপে
-            ->tap(function ($rows) use (&$prices, &$snKinds, &$usedGrades, $warehouse) {
+            ->tap(function ($rows) use (&$prices, &$snKinds, &$usedGrades, &$onOffer, $warehouse) {
                 $snKinds = $this->serialKinds($rows);
+                // ⭐ নমুনা-v2 s7 "অফারে আছে" — পণ্য, ভাগ বা ব্র্যান্ড ধরে আজকের খোলা অফার ([[SalesOffers::onOffer()]])
+                $onOffer = array_flip(app(\App\Core\Contracts\SalesOffers::class)->onOffer(
+                    $rows->map(fn (Product $p) => ['id' => (int) $p->id, 'category_id' => $p->category_id === null ? null : (int) $p->category_id,
+                        'brand_id' => $p->brand_id === null ? null : (int) $p->brand_id])->values()->all(),
+                    (int) CompanyContext::branchId(),
+                ));
                 $usedGrades = $this->usedGrades($rows, $warehouse);
                 $prices = app(SalesPrice::class)->forMany(
                     Customer::query()->inViewedBranch()->find((int) $this->settings->get('sales.walkin_customer_id', 0)),
@@ -2062,6 +2082,8 @@ class PosController extends Controller implements HasMiddleware
                 'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
+                'offer' => isset($onOffer[(int) $p->id]),
+                'emi' => $emiMin !== null && bccomp(bcadd((string) $prices[(int) $p->id]->price, '0', 4), $emiMin, 4) >= 0,
                 // ⭐ ওষুধের তথ্য (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — জেনেরিক (১৩), MRP আর ৯০ দিনের মধ্যে বদলালে পুরনোটা (১৫), নিয়ন্ত্রিত (১৪), পাতার মাপ (১৬)
                 'generic' => filled($p->generic_name) ? trim($p->generic_name.' '.(string) $p->strength) : '',
                 'mrp' => $p->mrp !== null ? (string) $p->mrp : null,

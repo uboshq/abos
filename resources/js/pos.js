@@ -1537,7 +1537,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         oos: [],
         oosFor: '',
         oosTimer: null,
-        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' },
+        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', flags: [], stock: 'here', sort: 'best' },
 
         get brands() {
             const counts = new Map();
@@ -1575,7 +1575,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get filterCount() {
             return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.cond !== '' ? 1 : 0)
-                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + this.f.flags.length + (this.f.stock !== 'here' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
         },
 
         /** নমুনা s7 "রং" — তালিকার রং-পণ্যের রঙের নাম, বেশি থেকে কম */
@@ -1612,6 +1612,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (this.f.cond !== '') parts.push(this.f.cond.startsWith('g:') ? (texts.kindGrade || '') + ' ' + this.f.cond.slice(2) : ((texts.filterCond || {})[this.f.cond] || this.f.cond));
             parts.push(...this.f.colours);
             if (this.f.kind !== '') parts.push((texts.filterKind || {})[this.f.kind] || this.f.kind);
+            for (const flag of this.f.flags) parts.push((texts.filterFlag || {})[flag] || flag);
+            if (this.f.stock !== 'here') parts.push(texts.filterAllBranches || '');
             if (parts.length === 0) return texts.filterHint || '';
 
             return (texts.filterPicked || '').replace(':n', String(parts.length)).replace(':list', parts.join(', '));
@@ -1626,7 +1628,39 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 && (max === null || Number(p.rate) <= max)
                 && (this.f.cond === '' || (this.f.cond.startsWith('g:') ? !! p.used && String(p.grade || '').split('/').includes(this.f.cond.slice(2)) : (this.f.cond === 'used') === !! p.used))
                 && (this.f.colours.length === 0 || (p.colour && this.f.colours.includes(p.colour.name)))
-                && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial));
+                && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial)
+                && this.f.flags.every((flag) => this.hasFlag(p, flag)));
+        },
+
+        /*
+         * ⭐ নমুনা-v2 s7 "অন্য" — অফারে আছে (সার্ভারের [[SalesOffers::onOffer()]]), দ্বৈত সিম (পিসে IMEI ×2), কিস্তিতে পাওয়া যায়।
+         * ⓘ চাপলে চালু, আবার চাপলে বন্ধ; কয়েকটা একসাথে চালু হলে সবগুলোই মিলতে হয়।
+         */
+        hasFlag(p, flag) {
+            if (flag === 'offer') return !! p.offer;
+            if (flag === 'dual') return p.snkind === 'imei2';
+            if (flag === 'emi') return !! p.emi;
+
+            return true;
+        },
+
+        toggleFlag(flag) {
+            this.f.flags = this.f.flags.includes(flag) ? this.f.flags.filter((x) => x !== flag) : [...this.f.flags, flag];
+            this.cursor = 0;
+        },
+
+        stockPressed(where) {
+            return this.f.stock === where ? 'true' : 'false';
+        },
+
+        pickStock(where) {
+            this.f.stock = where;
+            this.cursor = 0;
+            this.lookOos();
+        },
+
+        flagPressed(flag) {
+            return this.f.flags.includes(flag) ? 'true' : 'false';
         },
 
         sorted(rows) {
@@ -1652,7 +1686,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearFilters() {
-            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' };
+            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', flags: [], stock: 'here', sort: 'best' };
             this.cursor = 0;
         },
 
@@ -1683,21 +1717,25 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         lookOos() {
             const term = this.term.trim();
 
-            if (! this.features.oos || ! urls.oos || this.visible.length > 0 || term.length < 2) {
+            // ⭐ নমুনা-v2 s7 "মজুদ: সব শাখা" — মিল থাকলেও অন্য (নাগালের) শাখার মজুদ আনো
+            const every = this.f.stock === 'all';
+            const key = (every ? 'all:' : '') + term;
+
+            if (! this.features.oos || ! urls.oos || (this.visible.length > 0 && ! every) || term.length < 2) {
                 if (this.oos.length > 0) this.oos = [];
                 this.oosFor = '';
 
                 return;
             }
 
-            if (term === this.oosFor) return;
+            if (key === this.oosFor) return;
 
             clearTimeout(this.oosTimer);
             this.oosTimer = setTimeout(async () => {
-                this.oosFor = term;
+                this.oosFor = key;
 
                 try {
-                    const response = await fetch(urls.oos + '?q=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } });
+                    const response = await fetch(urls.oos + '?q=' + encodeURIComponent(term) + (every ? '&all=1' : ''), { headers: { 'Accept': 'application/json' } });
                     const rows = response.ok ? await response.json() : [];
 
                     if (this.term.trim() === term) this.oos = Array.isArray(rows) ? rows : [];

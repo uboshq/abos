@@ -375,6 +375,39 @@ final class PromotionSalesOffers implements SalesOffers
             ])->values()->all();
     }
 
+    public function onOffer(array $products, int $branchId): array
+    {
+        if ($products === [] || ! $this->enabled()) {
+            return [];
+        }
+
+        // ⓘ ডিসপ্লের একই "সবার জন্য খোলা" নিয়ম — ক্রেতা, ধরন, এলাকা, গুদাম বা পথ বাঁধা অফার বাদ
+        $private = [ScopeKind::CUSTOMER->value, ScopeKind::PARTY_TYPE->value, ScopeKind::LOCATION->value,
+            ScopeKind::CHANNEL->value, ScopeKind::WAREHOUSE->value];
+        $itemKinds = [ScopeKind::PRODUCT->value, ScopeKind::CATEGORY->value, ScopeKind::BRAND->value];
+
+        $targets = \App\Modules\Promotion\Models\PromotionScope::query()
+            ->whereIn('kind', $itemKinds)
+            ->whereHas('promotion', fn ($q) => $q->liveOn(now())
+                ->whereDoesntHave('scopes', fn ($s) => $s->whereIn('kind', $private))
+                ->where(fn ($w) => $w->whereDoesntHave('scopes', fn ($s) => $s->where('kind', ScopeKind::BRANCH->value))
+                    ->orWhereHas('scopes', fn ($s) => $s->where('kind', ScopeKind::BRANCH->value)->where('target_id', $branchId))))
+            ->get(['kind', 'target_id'])
+            ->groupBy('kind')
+            ->map(fn ($rows) => $rows->pluck('target_id')->map(fn ($id) => (int) $id)->flip()->all());
+
+        $out = [];
+        foreach ($products as $p) {
+            if (isset($targets[ScopeKind::PRODUCT->value][(int) $p['id']])
+                || ($p['category_id'] !== null && isset($targets[ScopeKind::CATEGORY->value][(int) $p['category_id']]))
+                || ($p['brand_id'] !== null && isset($targets[ScopeKind::BRAND->value][(int) $p['brand_id']]))) {
+                $out[] = (int) $p['id'];
+            }
+        }
+
+        return $out;
+    }
+
     public function pointsOfMany(array $customerIds): array
     {
         if ($customerIds === []) {

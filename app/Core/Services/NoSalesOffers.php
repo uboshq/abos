@@ -90,6 +90,11 @@ final class NoSalesOffers implements SalesOffers
         return '0';
     }
 
+    public function onOffer(array $products, int $branchId): array
+    {
+        return [];
+    }
+
     public function showcase(int $branchId, int $limit = 3): array
     {
         return [];
