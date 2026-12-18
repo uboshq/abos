@@ -154,4 +154,50 @@ final class TheServiceKpisTest extends TestCase
             $this->assertNull($t['avg']);
         }
     }
+
+    /** ⭐ ফাঁক ২২৩, ২২৬ — শাখার সারি জমা গোনে; ওয়ারেন্টির খরচ থেকে দাবির ফেরত বাদ */
+    public function test_branches_count_intake_and_warranty_cost_nets_the_claims(): void
+    {
+        $kpis = app(ServiceKpis::class);
+        $before = $kpis->branchComparison(now()->subDay(), now()->addMinute())->sum('received');
+        $this->job();
+        $this->assertSame($before + 1, $kpis->branchComparison(now()->subDay(), now()->addMinute())->sum('received'));
+
+        $w0 = $kpis->warrantyCost(now()->subDay(), now()->addMinute());
+        $this->job(['intake_kind' => JobCard::OWN_REPAIR, 'status' => JobCard::DELIVERED, 'delivered_at' => now(), 'parts_issue_cost' => '500', 'claim_received' => '200']);
+        $w = $kpis->warrantyCost(now()->subDay(), now()->addMinute());
+        $this->assertSame($w0['jobs'] + 1, $w['jobs']);
+        $this->assertSame(bcadd($w0['net'], '300', 2), $w['net']);
+    }
+
+    /** ⭐ ফাঁক ২২৪ — ছাড়ের মধ্যে পৌঁছানো সময়মতো, তার পরে দেরি */
+    public function test_on_time_arrival_uses_the_grace(): void
+    {
+        app(SettingsService::class)->set('service.field.arrive_grace_minutes', 10);
+        $kpis = app(ServiceKpis::class);
+        $base = $kpis->fieldOnTime(now()->subDay(), now()->addMinute());
+        foreach ([5, 40] as $late) {
+            \App\Modules\Service\Models\FieldVisit::query()->create(['branch_id' => CompanyContext::branchId(), 'job_card_id' => $this->job()->id, 'address' => 'x',
+                'scheduled_at' => now()->subHours(2), 'state' => \App\Modules\Service\Models\FieldVisit::ARRIVED])
+                ->forceFill(['arrived_at' => now()->subHours(2)->addMinutes($late)])->save();
+        }
+        $a = $kpis->fieldOnTime(now()->subDay(), now()->addMinute());
+        $this->assertSame($base['visits'] + 2, $a['visits']);
+        $this->assertSame($base['on_time'] + 1, $a['on_time']);
+        $this->assertSame(10, $a['grace']);
+    }
+
+    /** ⭐ ফাঁক ২২৫ — লক্ষ্য: বাড়া-ভালো মাপে মান ≥ লক্ষ্য, কমা-ভালো মাপে মান ≤ লক্ষ্য; লক্ষ্য না থাকলে কিছু নয় */
+    public function test_targets_judge_by_the_better_side(): void
+    {
+        $settings = app(SettingsService::class);
+        $settings->set('service.kpi.target.first_time_fix', 80);
+        $settings->set('service.kpi.target.tat_avg', 24);
+        $t = app(ServiceKpis::class)->targets(['first_time_fix' => 85.0, 'tat_avg' => 30.0, 'csat' => 4.0]);
+        $this->assertTrue($t['first_time_fix']['met']);
+        $this->assertFalse($t['tat_avg']['met'], '⛔ কমা-ভালো মাপে বেশি সময়কে পূরণ বলল।');
+        $this->assertArrayNotHasKey('csat', $t);
+        $this->get(route('service.report.kpi'))->assertOk()->assertSee('data-kpi-target="first_time_fix"', false)
+            ->assertSee('data-kpi-arrive', false)->assertSee('data-kpi-warranty', false)->assertSee('data-kpi-branches', false);
+    }
 }
