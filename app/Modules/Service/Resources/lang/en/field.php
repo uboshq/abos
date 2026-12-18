@@ -1495,4 +1495,5 @@ return [
     'contract_machines' => 'Machines',
     'kpi_fleet' => 'Installed base (today)',
     'kpi_fleet_line' => 'Active :active · overdue :overdue · due soon :due · under contract :contract (:rate%) · in warranty :warranty',
+    'equipment_upcoming' => 'Coming service dates',
 ];

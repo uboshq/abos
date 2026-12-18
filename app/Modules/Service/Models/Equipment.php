@@ -125,4 +125,21 @@ class Equipment extends Model
             'mttr_hours' => $done->isEmpty() ? null : intdiv((int) $done->sum(fn ($j) => (int) $j->received_at->diffInHours($j->delivered_at)), $done->count()),
         ];
     }
+
+    /**
+     * @return list<Carbon> ⭐ ফাঁক ৩০৫ — সামনের সার্ভিসের সূচি (planned maintenance schedule): পরের দিন থেকে ব্যবধান ধরে :n টা দিন;
+     *   চালু না থাকলে বা ব্যবধান/পরের দিন না থাকলে ফাঁকা।
+     */
+    public function upcoming(int $n = 4): array
+    {
+        if (! $this->is_active || $this->next_service_on === null || $this->interval_months === null || $this->interval_months < 1) {
+            return [];
+        }
+        $out = [];
+        for ($k = 0; $k < $n; $k++) {
+            $out[] = $this->next_service_on->copy()->addMonthsNoOverflow($this->interval_months * $k);
+        }
+
+        return $out;
+    }
 }

@@ -22,6 +22,11 @@
             <dd>@if ($equipment->contract)<a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $equipment->contract_id]) }}">{{ $equipment->contract->document_no }}</a>@else — @endif</dd>
         </dl>
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
+        {{-- ⭐ ফাঁক ৩০৫ — সামনের সার্ভিসের সূচি --}}
+        @if ($equipment->upcoming() !== [])
+            <p class="mt-2" data-equipment-upcoming><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_upcoming') }}:</span>
+                {{ collect($equipment->upcoming())->map(fn ($d) => $d->format('d/m/Y'))->implode(' · ') }}</p>
+        @endif
         @if ($equipment->manual_url)<p class="mt-2"><a class="text-(--color-link) underline" href="{{ $equipment->manual_url }}" target="_blank" rel="noopener noreferrer" data-equipment-manual>{{ __('service::field.equipment_manual') }}</a></p>@endif
         {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
         @if ($equipment->retired_on)
