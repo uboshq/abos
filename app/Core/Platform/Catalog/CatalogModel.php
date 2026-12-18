@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int $category_id
  * @property string $name
  * @property string|null $generic_name
+ * @property string|null $drug_class
  * @property string|null $strength
  * @property string|null $dosage_form
  * @property int|null $pack_size
@@ -45,7 +46,7 @@ final class CatalogModel extends Model
 
     protected $table = 'platform_catalog_models';
 
-    protected $fillable = ['brand_id', 'category_id', 'name', 'generic_name', 'strength', 'dosage_form', 'pack_size', 'rx_required', 'track_serial', 'status', 'published_at'];
+    protected $fillable = ['brand_id', 'category_id', 'name', 'generic_name', 'drug_class', 'strength', 'dosage_form', 'pack_size', 'rx_required', 'track_serial', 'status', 'published_at'];
 
     protected function casts(): array
     {
