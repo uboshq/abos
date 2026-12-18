@@ -42,6 +42,9 @@
         // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]]); খালি = সীমা নেই
         $columns[] = ['key' => 'limits', 'label' => __('commerce::limits.column'), 'width' => '15rem',
          'render' => fn ($p) => $listed->has($p->id) ? view('commerce::listing.partials.limits', ['row' => $listed->get($p->id)]) : '—'];
+        // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন" ([[RelatedPickController]])
+        $columns[] = ['key' => 'related', 'label' => __('commerce::related.column'), 'width' => '14rem',
+         'render' => fn ($p) => $listed->has($p->id) ? view('commerce::listing.partials.related', ['row' => $listed->get($p->id)]) : '—'];
     }
 @endphp
 

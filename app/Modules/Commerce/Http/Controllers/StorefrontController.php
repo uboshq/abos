@@ -262,6 +262,12 @@ final class StorefrontController extends Controller
         $request->session()->put(self::VIEWED.$store->id, array_slice([(int) $page->product_id, ...$seen], 0, self::VIEWED_KEEP));
         $viewed = collect($seen)->map(fn (int $id) => $shelf->get($id))->filter()->take(4)->values()->all();
 
+        // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন": লেখার ক্রমে, কেবল এখন তাকে আছে আর বিক্রি শেষ নয় এমন
+        $pickedIds = array_map('intval', (array) (\App\Modules\Commerce\Models\StorefrontProduct::query()->where('storefront_id', $store->id)
+            ->where('product_id', $page->product_id)->value('related') ?? []));
+        $picked = collect($pickedIds)->map(fn (int $id) => $shelf->get($id))
+            ->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(\App\Modules\Commerce\Services\RelatedPicks::MAX)->values()->all();
+
         // ⭐ একসাথে কেনা হয় — এই দোকানের অর্ডার থেকে, কেবল এখন কেনা যায় এমন, চারটা
         $together = collect(app(\App\Modules\Commerce\Services\BoughtTogether::class)->with($store, (int) $page->product_id))
             ->map(fn (int $id) => $shelf->get($id))->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(4)->values()->all();
@@ -289,8 +295,9 @@ final class StorefrontController extends Controller
             'waiting' => app(Questions::class)->waiting($store, $buyer, (int) $page->product_id),
             'buyer' => $buyer,
             'together' => $together,
+            'picked' => $picked,
             'viewed' => $viewed,
-            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed]))
+            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed, ...$picked]))
                 ->pluck('slug', 'product_id')->all(),
         ]);
     }

@@ -29,7 +29,7 @@ class StorefrontProduct extends Model
 
     protected $table = 'commerce_storefront_products';
 
-    protected $fillable = ['company_id', 'storefront_id', 'product_id', 'published', 'publish_from', 'publish_to', 'created_by', 'min_qty', 'max_qty'];
+    protected $fillable = ['company_id', 'storefront_id', 'product_id', 'published', 'publish_from', 'publish_to', 'created_by', 'min_qty', 'max_qty', 'related'];
 
     protected function casts(): array
     {
@@ -40,6 +40,8 @@ class StorefrontProduct extends Model
             // ⭐ E9 — অর্ডারপ্রতি সীমা ([[OrderLimits]])
             'min_qty' => 'decimal:4',
             'max_qty' => 'decimal:4',
+            // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা পণ্যের id ([[RelatedPicks]])
+            'related' => 'array',
         ];
     }
 

@@ -85,6 +85,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/listings/{listing}', [ListingController::class, 'update'])->name('listing.update');
     // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]])
     Route::put('/listings/{listing}/limits', [OrderLimitController::class, 'update'])->name('listing.limits');
+    // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন"
+    Route::put('/listings/{listing}/related', [\App\Modules\Commerce\Http\Controllers\RelatedPickController::class, 'update'])->name('listing.related');
     Route::get('/listings/page/{product}/edit', [ListingController::class, 'editPage'])->whereNumber('product')->name('listing.page.edit');
     Route::put('/listings/page/{product}', [ListingController::class, 'updatePage'])->whereNumber('product')->name('listing.page.update');
     // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি
