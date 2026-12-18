@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Contracts\RecordRules;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
@@ -87,6 +88,10 @@ final class LeadService
         $ownerNamed = filled($data['owner_user_id_given'] ?? null);
 
         $branchId = $this->branchFor($data, $actor, $system);
+        /* ⭐ কোম্পানির নিজের রেকর্ড-নিয়ম (CRM তৃতীয় ফাঁক ১৯, [[RecordRules]]) — বাইরের লিডে (ফর্ম, বুকিং, ইভেন্ট) নয় */
+        if (! $system) {
+            app(RecordRules::class)->check('lead', $this->only($data), $branchId);
+        }
 
         return DB::transaction(function () use ($data, $actor, $ownerNamed, $branchId) {
             $lead = Lead::create([
@@ -116,6 +121,7 @@ final class LeadService
             $this->assertPlaceIn($this->placeBranch($data['location_id']), (int) $lead->branch_id);
         }
 
+        app(RecordRules::class)->check('lead', [...$lead->getAttributes(), ...$this->only($data)], $lead->branch_id !== null ? (int) $lead->branch_id : null);
         $lead->update($this->only($data));
         event(LeadWritten::from($lead, false, true));
 

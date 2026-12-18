@@ -17,6 +17,7 @@ use App\Modules\Crm\Http\Controllers\ChatWidgetController;
 use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
 use App\Modules\Crm\Http\Controllers\ReportBuilderController;
+use App\Modules\Crm\Http\Controllers\RecordRuleController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
 use App\Modules\Crm\Http\Controllers\VisitController;
 use App\Modules\Crm\Http\Controllers\DocShareController;
@@ -292,6 +293,12 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
+    /* ⭐ তৃতীয় ফাঁক ১৯ — লিড আর গ্রাহকের রেকর্ডের নিয়ম */
+    Route::get('/record-rules', [RecordRuleController::class, 'index'])->name('rules.index');
+    Route::post('/record-rules', [RecordRuleController::class, 'store'])->name('rules.store');
+    Route::post('/record-rules/{rule}/toggle', [RecordRuleController::class, 'toggle'])->whereNumber('rule')->name('rules.toggle');
+    Route::post('/record-rules/{rule}/remove', [RecordRuleController::class, 'destroy'])->whereNumber('rule')->name('rules.destroy');
+
     /* ⭐ তৃতীয় ফাঁক ১৮ — ওয়েবসাইটের পাতা-দেখা, কেবল সম্মতিতে */
     Route::get('/visits', [VisitController::class, 'index'])->name('visits.index');
     Route::get('/visits/{visitor}', [VisitController::class, 'show'])->whereNumber('visitor')->name('visits.show');

@@ -80,6 +80,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\DealStageGate::class, \App\Core\Services\NoDealStageGate::class);
         // ⭐ সুযোগ আর গ্রাহকের দল — CRM বন্ধ থাকলে দল নেই ([[DealTeams]])
         $this->app->bind(\App\Core\Contracts\DealTeams::class, \App\Core\Services\NoDealTeams::class);
+        // ⭐ লিড আর গ্রাহকের রেকর্ডের নিজের নিয়ম — CRM বন্ধ থাকলে নেই ([[RecordRules]], CRM তৃতীয় ফাঁক ১৯)
+        $this->app->bind(\App\Core\Contracts\RecordRules::class, \App\Core\Services\NoRecordRules::class);
         // ⭐ লিড আর সুযোগের হাতবদল — বিক্রয় বন্ধ থাকলে কিছু নেই ([[SalesHandover]], CRM তৃতীয় ফাঁক ১৬)
         $this->app->bind(\App\Core\Contracts\SalesHandover::class, \App\Core\Services\NoSalesHandover::class);
         // ⭐ সুযোগের সারি, আয়ের কিস্তির জন্য — বিক্রয় বন্ধ থাকলে কিছু নেই ([[DealLines]], CRM তৃতীয় ফাঁক ১৭)

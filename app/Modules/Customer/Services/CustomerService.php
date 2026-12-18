@@ -57,6 +57,9 @@ final class CustomerService
         $this->assertNotADuplicate($data);
         $this->assertOnlyOneDistributorPerPoint($data);
         $this->assertPointIsInTheCustomersBranch($data['location_id'] ?? null, $data['branch_id'] ?? CompanyContext::branchId());
+        /* ⭐ কোম্পানির নিজের রেকর্ড-নিয়ম (CRM তৃতীয় ফাঁক ১৯, [[RecordRules]]) */
+        $branch = $data['branch_id'] ?? CompanyContext::branchId();
+        app(\App\Core\Contracts\RecordRules::class)->check('customer', $data, $branch !== null ? (int) $branch : null);
 
         return DB::transaction(function () use ($data) {
             // কোড না দিলে সিরিজ থেকে — নম্বর ইস্যু ট্রানজেকশনের ভেতরে,
@@ -136,6 +139,8 @@ final class CustomerService
             array_key_exists('location_id', $data) ? $data['location_id'] : $customer->location_id,
             array_key_exists('branch_id', $data) ? $data['branch_id'] : $customer->branch_id,
         );
+        $branch = array_key_exists('branch_id', $data) ? $data['branch_id'] : $customer->branch_id;
+        app(\App\Core\Contracts\RecordRules::class)->check('customer', [...$customer->getAttributes(), ...$data], $branch !== null ? (int) $branch : null);
 
         if (isset($data['code']) && $data['code'] !== $customer->code) {
             $this->assertCodeIsFree($data['code'], $customer->id);

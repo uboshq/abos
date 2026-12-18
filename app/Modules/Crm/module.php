@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ তৃতীয় ফাঁক ১৯ — রেকর্ডের নিয়ম */
+            ['label' => 'crm::rules.title', 'icon' => 'documents', 'route' => 'crm.rules.index',
+                'permission' => 'crm.rules.manage'],
             /* ⭐ তৃতীয় ফাঁক ১৮ — ওয়েবসাইটের পাতা-দেখা */
             ['label' => 'crm::visits.title', 'icon' => 'people', 'route' => 'crm.visits.index',
                 'permission' => 'crm.visits.view'],
@@ -132,6 +135,8 @@ return [
         \App\Core\Contracts\DealStageGate::class => \App\Modules\Crm\Services\StageGates::class,
         /* ⭐ দ্বিতীয় ফাঁক ১০ — সুযোগ আর গ্রাহকের দল ([[Teams]]) */
         \App\Core\Contracts\DealTeams::class => \App\Modules\Crm\Services\Teams::class,
+        /* ⭐ তৃতীয় ফাঁক ১৯ — লিড আর গ্রাহকের রেকর্ডের নিজের নিয়ম ([[RecordRuleBook]]) */
+        \App\Core\Contracts\RecordRules::class => \App\Modules\Crm\Services\RecordRuleBook::class,
         /* ⭐ দোকানের চেকআউট/অ্যাকাউন্টে ক্রেতার হ্যাঁ/না একই খাতায় ([[CrmConsentRecorder]], কমার্স D6) */
         \App\Core\Contracts\ConsentRecorder::class => \App\Modules\Crm\Services\CrmConsentRecorder::class,
     ],
@@ -229,6 +234,7 @@ return [
         'crm.revenue.view',
         'crm.revenue.manage',
         'crm.visits.view',
+        'crm.rules.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
