@@ -14,12 +14,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_refunds', function (Blueprint $table): void {
-            $table->string('ref', 120)->nullable()->change();
-            $table->string('status', 16)->default('done')->after('reason');
-            $table->foreignId('approval_id')->nullable()->after('status')->constrained('approvals')->nullOnDelete();
-            $table->timestamp('decided_at')->nullable()->after('approval_id');
-        });
+        if (! Schema::hasColumn('commerce_refunds', 'ref')) {
+            Schema::table('commerce_refunds', function (Blueprint $table): void {
+                $table->string('ref', 120)->nullable()->change();
+                $table->string('status', 16)->default('done')->after('reason');
+                $table->foreignId('approval_id')->nullable()->after('status')->constrained('approvals')->nullOnDelete();
+                $table->timestamp('decided_at')->nullable()->after('approval_id');
+            });
+        }
     }
 
     public function down(): void

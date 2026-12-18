@@ -16,26 +16,28 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_returns', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmrt_co_fk')->cascadeOnDelete();
-            $table->foreignId('online_order_id')->constrained('commerce_orders', 'id', 'cmrt_or_fk')->restrictOnDelete();
-            /* ⓘ requested, approved, received, rejected — [[OnlineReturn]] */
-            $table->string('status', 12)->default('requested');
-            $table->json('lines');
-            $table->string('reason', 500);
-            /* ⓘ buyer (পেমেন্ট লিংকের পাতা থেকে) বা staff */
-            $table->string('asked_by', 8)->default('buyer');
-            $table->string('answer', 500)->nullable();
-            $table->foreignId('sales_return_id')->nullable()->constrained('sal_returns', 'id', 'cmrt_sr_fk')->nullOnDelete();
-            $table->foreignId('decided_by')->nullable()->constrained('users', 'id', 'cmrt_dby_fk')->nullOnDelete();
-            $table->timestamp('decided_at')->nullable();
-            $table->timestamp('received_at')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_returns')) {
+            Schema::create('commerce_returns', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmrt_co_fk')->cascadeOnDelete();
+                $table->foreignId('online_order_id')->constrained('commerce_orders', 'id', 'cmrt_or_fk')->restrictOnDelete();
+                /* ⓘ requested, approved, received, rejected — [[OnlineReturn]] */
+                $table->string('status', 12)->default('requested');
+                $table->json('lines');
+                $table->string('reason', 500);
+                /* ⓘ buyer (পেমেন্ট লিংকের পাতা থেকে) বা staff */
+                $table->string('asked_by', 8)->default('buyer');
+                $table->string('answer', 500)->nullable();
+                $table->foreignId('sales_return_id')->nullable()->constrained('sal_returns', 'id', 'cmrt_sr_fk')->nullOnDelete();
+                $table->foreignId('decided_by')->nullable()->constrained('users', 'id', 'cmrt_dby_fk')->nullOnDelete();
+                $table->timestamp('decided_at')->nullable();
+                $table->timestamp('received_at')->nullable();
+                $table->timestamps();
 
-            $table->index(['company_id', 'status'], 'cmrt_status_ix');
-        });
+                $table->index(['company_id', 'status'], 'cmrt_status_ix');
+            });
+        }
     }
 
     public function down(): void

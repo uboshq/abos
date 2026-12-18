@@ -15,21 +15,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_refunds', function (Blueprint $table): void {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies');
-            $table->foreignId('online_payment_id')->constrained('commerce_payments');
-            $table->decimal('amount', 18, 4);
-            $table->string('ref', 120);
-            $table->boolean('by_gateway')->default(false);
-            $table->string('reason', 255);
-            $table->foreignId('voucher_id')->nullable()->constrained('vouchers');
-            $table->string('books_note', 255)->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users');
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_refunds')) {
+            Schema::create('commerce_refunds', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies');
+                $table->foreignId('online_payment_id')->constrained('commerce_payments');
+                $table->decimal('amount', 18, 4);
+                $table->string('ref', 120);
+                $table->boolean('by_gateway')->default(false);
+                $table->string('reason', 255);
+                $table->foreignId('voucher_id')->nullable()->constrained('vouchers');
+                $table->string('books_note', 255)->nullable();
+                $table->foreignId('created_by')->nullable()->constrained('users');
+                $table->timestamps();
 
-            $table->index(['company_id', 'online_payment_id'], 'cmrf_payment_idx');
-        });
+                $table->index(['company_id', 'online_payment_id'], 'cmrf_payment_idx');
+            });
+        }
     }
 
     public function down(): void

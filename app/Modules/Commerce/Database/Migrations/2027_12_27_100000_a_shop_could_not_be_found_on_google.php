@@ -14,10 +14,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->char('feed_token', 40)->nullable()->after('referral_min_order');
-            $table->unique('feed_token', 'cmsf_feed_uq');
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'feed_token')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->char('feed_token', 40)->nullable()->after('referral_min_order');
+                $table->unique('feed_token', 'cmsf_feed_uq');
+            });
+        }
     }
 
     public function down(): void

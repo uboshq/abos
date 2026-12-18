@@ -13,24 +13,26 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_questions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmq_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmq_sf_fk')->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmq_pr_fk')->cascadeOnDelete();
-            $table->foreignId('customer_id')->constrained('customers', 'id', 'cmq_cu_fk')->cascadeOnDelete();
-            $table->text('body');
-            /* ⓘ pending, answered, hidden — দোকানে কেবল answered */
-            $table->string('status', 10)->default('pending');
-            $table->text('answer')->nullable();
-            $table->foreignId('answered_by')->nullable()->constrained('users', 'id', 'cmq_us_fk')->nullOnDelete();
-            $table->timestamp('answered_at')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_questions')) {
+            Schema::create('commerce_questions', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmq_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmq_sf_fk')->cascadeOnDelete();
+                $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmq_pr_fk')->cascadeOnDelete();
+                $table->foreignId('customer_id')->constrained('customers', 'id', 'cmq_cu_fk')->cascadeOnDelete();
+                $table->text('body');
+                /* ⓘ pending, answered, hidden — দোকানে কেবল answered */
+                $table->string('status', 10)->default('pending');
+                $table->text('answer')->nullable();
+                $table->foreignId('answered_by')->nullable()->constrained('users', 'id', 'cmq_us_fk')->nullOnDelete();
+                $table->timestamp('answered_at')->nullable();
+                $table->timestamps();
 
-            $table->index(['storefront_id', 'product_id', 'status'], 'cmq_show_ix');
-            $table->index(['storefront_id', 'customer_id', 'status'], 'cmq_mine_ix');
-            $table->index(['company_id', 'status'], 'cmq_queue_ix');
-        });
+                $table->index(['storefront_id', 'product_id', 'status'], 'cmq_show_ix');
+                $table->index(['storefront_id', 'customer_id', 'status'], 'cmq_mine_ix');
+                $table->index(['company_id', 'status'], 'cmq_queue_ix');
+            });
+        }
     }
 
     public function down(): void

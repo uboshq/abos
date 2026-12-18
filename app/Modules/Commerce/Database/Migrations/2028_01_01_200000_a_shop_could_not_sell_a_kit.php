@@ -15,28 +15,32 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_bundles', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmbun_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmbun_sf_fk')->cascadeOnDelete();
-            $table->string('name_en', 120);
-            $table->string('name_bn', 120)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->unsignedSmallInteger('sort')->default(0);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmbun_by_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_bundles')) {
+            Schema::create('commerce_bundles', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmbun_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmbun_sf_fk')->cascadeOnDelete();
+                $table->string('name_en', 120);
+                $table->string('name_bn', 120)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->unsignedSmallInteger('sort')->default(0);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmbun_by_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['storefront_id', 'is_active'], 'cmbun_shop_ix');
-        });
+                $table->index(['storefront_id', 'is_active'], 'cmbun_shop_ix');
+            });
+        }
 
-        Schema::create('commerce_bundle_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('bundle_id')->constrained('commerce_bundles', 'id', 'cmbuni_bu_fk')->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmbuni_pr_fk')->restrictOnDelete();
-            $table->decimal('qty', 18, 4);
+        if (! Schema::hasTable('commerce_bundle_items')) {
+            Schema::create('commerce_bundle_items', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('bundle_id')->constrained('commerce_bundles', 'id', 'cmbuni_bu_fk')->cascadeOnDelete();
+                $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmbuni_pr_fk')->restrictOnDelete();
+                $table->decimal('qty', 18, 4);
 
-            $table->unique(['bundle_id', 'product_id'], 'cmbuni_one_uq');
-        });
+                $table->unique(['bundle_id', 'product_id'], 'cmbuni_one_uq');
+            });
+        }
     }
 
     public function down(): void

@@ -14,15 +14,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->foreignId('gift_wrap_product_id')->nullable()->constrained('inv_products', 'id', 'cmsf_wrap_fk')->nullOnDelete();
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'gift_wrap_product_id')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->foreignId('gift_wrap_product_id')->nullable()->constrained('inv_products', 'id', 'cmsf_wrap_fk')->nullOnDelete();
+            });
+        }
 
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->boolean('is_gift')->default(false);
-            $table->string('gift_message', 250)->nullable();
-            $table->boolean('gift_wrap')->default(false);
-        });
+        if (! Schema::hasColumn('commerce_orders', 'is_gift')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->boolean('is_gift')->default(false);
+                $table->string('gift_message', 250)->nullable();
+                $table->boolean('gift_wrap')->default(false);
+            });
+        }
     }
 
     public function down(): void

@@ -16,35 +16,39 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_buyer_codes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmbc_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmbc_sf_fk')->cascadeOnDelete();
-            $table->string('phone', 20);
-            $table->char('code_hash', 64);
-            $table->unsignedTinyInteger('tries')->default(0);
-            $table->timestamp('expires_at');
-            $table->timestamp('used_at')->nullable();
-            $table->string('ip', 45)->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_buyer_codes')) {
+            Schema::create('commerce_buyer_codes', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmbc_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmbc_sf_fk')->cascadeOnDelete();
+                $table->string('phone', 20);
+                $table->char('code_hash', 64);
+                $table->unsignedTinyInteger('tries')->default(0);
+                $table->timestamp('expires_at');
+                $table->timestamp('used_at')->nullable();
+                $table->string('ip', 45)->nullable();
+                $table->timestamps();
 
-            $table->index(['storefront_id', 'phone', 'created_at'], 'cmbc_phone_ix');
-        });
+                $table->index(['storefront_id', 'phone', 'created_at'], 'cmbc_phone_ix');
+            });
+        }
 
-        Schema::create('commerce_buyer_addresses', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmba_co_fk')->cascadeOnDelete();
-            $table->foreignId('customer_id')->constrained('customers', 'id', 'cmba_cu_fk')->cascadeOnDelete();
-            $table->string('label', 40);
-            $table->string('name', 120);
-            $table->string('phone', 20);
-            $table->string('address', 500);
-            $table->string('area', 120)->nullable();
-            $table->boolean('is_default')->default(false);
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_buyer_addresses')) {
+            Schema::create('commerce_buyer_addresses', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmba_co_fk')->cascadeOnDelete();
+                $table->foreignId('customer_id')->constrained('customers', 'id', 'cmba_cu_fk')->cascadeOnDelete();
+                $table->string('label', 40);
+                $table->string('name', 120);
+                $table->string('phone', 20);
+                $table->string('address', 500);
+                $table->string('area', 120)->nullable();
+                $table->boolean('is_default')->default(false);
+                $table->timestamps();
 
-            $table->index('customer_id', 'cmba_cu_ix');
-        });
+                $table->index('customer_id', 'cmba_cu_ix');
+            });
+        }
     }
 
     public function down(): void

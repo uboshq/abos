@@ -18,12 +18,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->string('pay_token', 48)->nullable()->after('status');
-            /* ⓘ unpaid, paid, refunded — D3 পর্যন্ত কেবল unpaid (ক্যাশ অন ডেলিভারি) */
-            $table->string('payment_state', 12)->default('unpaid')->after('pay_token');
-            $table->unique('pay_token', 'cmor_pay_uq');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'pay_token')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->string('pay_token', 48)->nullable()->after('status');
+                /* ⓘ unpaid, paid, refunded — D3 পর্যন্ত কেবল unpaid (ক্যাশ অন ডেলিভারি) */
+                $table->string('payment_state', 12)->default('unpaid')->after('pay_token');
+                $table->unique('pay_token', 'cmor_pay_uq');
+            });
+        }
     }
 
     public function down(): void

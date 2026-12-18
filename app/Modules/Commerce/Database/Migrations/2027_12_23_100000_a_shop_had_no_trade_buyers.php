@@ -14,15 +14,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->boolean('trade_open')->default(false)->after('show_sold_out');
-            $table->foreignId('trade_price_list_id')->nullable()->after('trade_open')->constrained('mdm_price_lists')->nullOnDelete();
-            $table->decimal('trade_min_order', 18, 4)->default(0)->after('trade_price_list_id');
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'trade_open')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->boolean('trade_open')->default(false)->after('show_sold_out');
+                $table->foreignId('trade_price_list_id')->nullable()->after('trade_open')->constrained('mdm_price_lists')->nullOnDelete();
+                $table->decimal('trade_min_order', 18, 4)->default(0)->after('trade_price_list_id');
+            });
+        }
 
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->string('buyer_ref', 60)->nullable()->after('pay_mode');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'buyer_ref')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->string('buyer_ref', 60)->nullable()->after('pay_mode');
+            });
+        }
     }
 
     public function down(): void

@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_orders', function (Blueprint $table): void {
-            $table->string('pay_mode', 8)->default('cod')->after('payment_state');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'pay_mode')) {
+            Schema::table('commerce_orders', function (Blueprint $table): void {
+                $table->string('pay_mode', 8)->default('cod')->after('payment_state');
+            });
+        }
     }
 
     public function down(): void

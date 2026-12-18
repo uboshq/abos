@@ -15,14 +15,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->json('show_currencies')->nullable()->after('currency');
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'show_currencies')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->json('show_currencies')->nullable()->after('currency');
+            });
+        }
 
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->char('shown_currency', 3)->nullable()->after('source');
-            $table->decimal('shown_rate', 18, 6)->nullable()->after('shown_currency');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'shown_currency')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->char('shown_currency', 3)->nullable()->after('source');
+                $table->decimal('shown_rate', 18, 6)->nullable()->after('shown_currency');
+            });
+        }
     }
 
     public function down(): void

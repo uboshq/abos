@@ -14,22 +14,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_shop_pauses', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmsp_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsp_sf_fk')->cascadeOnDelete();
-            $table->timestamp('starts_at');
-            /* ⓘ খালি = হাতে খোলা পর্যন্ত */
-            $table->timestamp('ends_at')->nullable();
-            $table->string('message_en', 300);
-            $table->string('message_bn', 300)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmsp_us_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_shop_pauses')) {
+            Schema::create('commerce_shop_pauses', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsp_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsp_sf_fk')->cascadeOnDelete();
+                $table->timestamp('starts_at');
+                /* ⓘ খালি = হাতে খোলা পর্যন্ত */
+                $table->timestamp('ends_at')->nullable();
+                $table->string('message_en', 300);
+                $table->string('message_bn', 300)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmsp_us_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['storefront_id', 'is_active'], 'cmsp_sf_ac_ix');
-        });
+                $table->index(['storefront_id', 'is_active'], 'cmsp_sf_ac_ix');
+            });
+        }
     }
 
     public function down(): void

@@ -15,13 +15,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sal_card_settlements', function (Blueprint $table): void {
-            $table->decimal('refunds', 18, 4)->default(0)->after('gross');
-        });
+        if (! Schema::hasColumn('sal_card_settlements', 'refunds')) {
+            Schema::table('sal_card_settlements', function (Blueprint $table): void {
+                $table->decimal('refunds', 18, 4)->default(0)->after('gross');
+            });
+        }
 
-        Schema::table('sal_card_settlement_lines', function (Blueprint $table): void {
-            $table->string('kind', 8)->default('receipt')->after('receipt_id');
-        });
+        if (! Schema::hasColumn('sal_card_settlement_lines', 'kind')) {
+            Schema::table('sal_card_settlement_lines', function (Blueprint $table): void {
+                $table->string('kind', 8)->default('receipt')->after('receipt_id');
+            });
+        }
     }
 
     public function down(): void

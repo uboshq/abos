@@ -16,30 +16,34 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_social_channels', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmsoc_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsoc_sf_fk')->cascadeOnDelete();
-            /* ⓘ meta (Facebook + Instagram), tiktok */
-            $table->string('kind', 10);
-            $table->string('pixel_id', 40);
-            $table->text('access_token');
-            $table->string('test_code', 40)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamp('last_sent_at')->nullable();
-            $table->string('last_error', 255)->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_social_channels')) {
+            Schema::create('commerce_social_channels', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsoc_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsoc_sf_fk')->cascadeOnDelete();
+                /* ⓘ meta (Facebook + Instagram), tiktok */
+                $table->string('kind', 10);
+                $table->string('pixel_id', 40);
+                $table->text('access_token');
+                $table->string('test_code', 40)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamp('last_sent_at')->nullable();
+                $table->string('last_error', 255)->nullable();
+                $table->timestamps();
 
-            $table->unique(['storefront_id', 'kind'], 'cmsoc_one_uq');
-        });
+                $table->unique(['storefront_id', 'kind'], 'cmsoc_one_uq');
+            });
+        }
 
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            /* ⓘ facebook, instagram, tiktok, google, other — null = সরাসরি */
-            $table->string('source', 20)->nullable()->after('channel');
-            /* ⓘ বিজ্ঞাপনের ক্লিকের চিহ্ন (fbc, ttclid) — কেবল ওই প্ল্যাটফর্মকে ফেরত দেওয়ার জন্য */
-            $table->json('click_ids')->nullable()->after('source');
-            $table->index(['storefront_id', 'source'], 'cmor_src_ix');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'source')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                /* ⓘ facebook, instagram, tiktok, google, other — null = সরাসরি */
+                $table->string('source', 20)->nullable()->after('channel');
+                /* ⓘ বিজ্ঞাপনের ক্লিকের চিহ্ন (fbc, ttclid) — কেবল ওই প্ল্যাটফর্মকে ফেরত দেওয়ার জন্য */
+                $table->json('click_ids')->nullable()->after('source');
+                $table->index(['storefront_id', 'source'], 'cmor_src_ix');
+            });
+        }
     }
 
     public function down(): void

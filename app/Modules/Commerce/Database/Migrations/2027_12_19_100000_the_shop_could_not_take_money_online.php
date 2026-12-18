@@ -19,52 +19,56 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_gateways', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmgw_co_fk')->cascadeOnDelete();
-            /* ⓘ sslcommerz, bkash, nagad */
-            $table->string('gateway', 16);
-            $table->foreignId('payment_method_id')->constrained('mdm_payment_methods', 'id', 'cmgw_pm_fk')->restrictOnDelete();
-            $table->text('credentials');
-            $table->boolean('sandbox')->default(true);
-            $table->boolean('emi')->default(false);
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmgw_cby_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_gateways')) {
+            Schema::create('commerce_gateways', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmgw_co_fk')->cascadeOnDelete();
+                /* ⓘ sslcommerz, bkash, nagad */
+                $table->string('gateway', 16);
+                $table->foreignId('payment_method_id')->constrained('mdm_payment_methods', 'id', 'cmgw_pm_fk')->restrictOnDelete();
+                $table->text('credentials');
+                $table->boolean('sandbox')->default(true);
+                $table->boolean('emi')->default(false);
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmgw_cby_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique(['company_id', 'gateway'], 'cmgw_one_uq');
-        });
+                $table->unique(['company_id', 'gateway'], 'cmgw_one_uq');
+            });
+        }
 
-        Schema::create('commerce_payments', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmpy_co_fk')->cascadeOnDelete();
-            $table->foreignId('online_order_id')->constrained('commerce_orders', 'id', 'cmpy_or_fk')->restrictOnDelete();
-            $table->foreignId('gateway_id')->constrained('commerce_gateways', 'id', 'cmpy_gw_fk')->restrictOnDelete();
-            $table->string('gateway', 16);
-            $table->decimal('amount', 18, 4);
-            $table->char('currency', 3)->default('BDT');
-            /* ⓘ started, paid, failed, cancelled, refunded — [[PaymentStatus]] */
-            $table->string('status', 12)->default('started');
-            $table->string('tran_id', 40);
-            /* ⓘ গেটওয়ের নিজের সেশন (bKash paymentID, Nagad paymentReferenceId) — ফেরার সময় মেলানোর জন্য */
-            $table->string('session_ref', 100)->nullable();
-            /* ⓘ গেটওয়ের লেনদেন নম্বর (SSLCommerz val_id/bank_tran_id, bKash trxID, Nagad issuerPaymentRefNo) */
-            $table->string('gateway_ref', 100)->nullable();
-            $table->foreignId('receipt_voucher_id')->nullable()->constrained('vouchers', 'id', 'cmpy_vo_fk')->nullOnDelete();
-            $table->decimal('refunded_amount', 18, 4)->default(0);
-            $table->string('refund_ref', 100)->nullable();
-            $table->string('failed_reason', 255)->nullable();
-            /* ⓘ গেটওয়ের উত্তর — চাবি, টোকেন, কার্ড নম্বর বাদ দিয়ে ([[OnlinePayments::clean()]]) */
-            $table->json('raw')->nullable();
-            $table->timestamp('paid_at')->nullable();
-            $table->timestamp('refunded_at')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_payments')) {
+            Schema::create('commerce_payments', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmpy_co_fk')->cascadeOnDelete();
+                $table->foreignId('online_order_id')->constrained('commerce_orders', 'id', 'cmpy_or_fk')->restrictOnDelete();
+                $table->foreignId('gateway_id')->constrained('commerce_gateways', 'id', 'cmpy_gw_fk')->restrictOnDelete();
+                $table->string('gateway', 16);
+                $table->decimal('amount', 18, 4);
+                $table->char('currency', 3)->default('BDT');
+                /* ⓘ started, paid, failed, cancelled, refunded — [[PaymentStatus]] */
+                $table->string('status', 12)->default('started');
+                $table->string('tran_id', 40);
+                /* ⓘ গেটওয়ের নিজের সেশন (bKash paymentID, Nagad paymentReferenceId) — ফেরার সময় মেলানোর জন্য */
+                $table->string('session_ref', 100)->nullable();
+                /* ⓘ গেটওয়ের লেনদেন নম্বর (SSLCommerz val_id/bank_tran_id, bKash trxID, Nagad issuerPaymentRefNo) */
+                $table->string('gateway_ref', 100)->nullable();
+                $table->foreignId('receipt_voucher_id')->nullable()->constrained('vouchers', 'id', 'cmpy_vo_fk')->nullOnDelete();
+                $table->decimal('refunded_amount', 18, 4)->default(0);
+                $table->string('refund_ref', 100)->nullable();
+                $table->string('failed_reason', 255)->nullable();
+                /* ⓘ গেটওয়ের উত্তর — চাবি, টোকেন, কার্ড নম্বর বাদ দিয়ে ([[OnlinePayments::clean()]]) */
+                $table->json('raw')->nullable();
+                $table->timestamp('paid_at')->nullable();
+                $table->timestamp('refunded_at')->nullable();
+                $table->timestamps();
 
-            $table->unique('tran_id', 'cmpy_tran_uq');
-            $table->unique(['gateway', 'gateway_ref'], 'cmpy_ref_uq');
-            $table->index(['company_id', 'status'], 'cmpy_status_ix');
-        });
+                $table->unique('tran_id', 'cmpy_tran_uq');
+                $table->unique(['gateway', 'gateway_ref'], 'cmpy_ref_uq');
+                $table->index(['company_id', 'status'], 'cmpy_status_ix');
+            });
+        }
     }
 
     public function down(): void

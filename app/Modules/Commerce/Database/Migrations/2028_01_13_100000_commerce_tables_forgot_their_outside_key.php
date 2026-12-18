@@ -59,7 +59,7 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::TABLES as $table) {
-            if (Schema::hasColumn($table, 'public_id')) {
+            if (! Schema::hasTable($table) || Schema::hasColumn($table, 'public_id')) {
                 continue;
             }
 
@@ -72,7 +72,7 @@ return new class extends Migration
     public function down(): void
     {
         foreach (self::TABLES as $table) {
-            if (Schema::hasColumn($table, 'public_id')) {
+            if (Schema::hasTable($table) && Schema::hasColumn($table, 'public_id')) {
                 Schema::table($table, function (Blueprint $t) {
                     $t->dropUnique(['public_id']);
                     $t->dropColumn('public_id');

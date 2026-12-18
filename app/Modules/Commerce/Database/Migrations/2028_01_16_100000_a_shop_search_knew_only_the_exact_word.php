@@ -14,19 +14,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_search_words', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmsw_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsw_sf_fk')->cascadeOnDelete();
-            /* ⓘ ছোট হাতের, কমা দিয়ে আলাদা, ২ থেকে ১০টা শব্দ */
-            $table->string('words', 500);
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmsw_us_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_search_words')) {
+            Schema::create('commerce_search_words', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmsw_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmsw_sf_fk')->cascadeOnDelete();
+                /* ⓘ ছোট হাতের, কমা দিয়ে আলাদা, ২ থেকে ১০টা শব্দ */
+                $table->string('words', 500);
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmsw_us_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['storefront_id', 'is_active'], 'cmsw_sf_ac_ix');
-        });
+                $table->index(['storefront_id', 'is_active'], 'cmsw_sf_ac_ix');
+            });
+        }
     }
 
     public function down(): void

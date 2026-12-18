@@ -14,10 +14,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->string('api_key_hash', 64)->nullable();
-            $table->string('api_key_hint', 4)->nullable();
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'api_key_hash')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->string('api_key_hash', 64)->nullable();
+                $table->string('api_key_hint', 4)->nullable();
+            });
+        }
     }
 
     public function down(): void

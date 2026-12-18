@@ -17,18 +17,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->json('cart_steps')->nullable();
-            $table->string('cart_coupon', 40)->nullable();
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'cart_steps')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->json('cart_steps')->nullable();
+                $table->string('cart_coupon', 40)->nullable();
+            });
+        }
 
-        Schema::table('commerce_carts', function (Blueprint $table) {
-            $table->string('coupon_code', 40)->nullable();
-        });
+        if (! Schema::hasColumn('commerce_carts', 'coupon_code')) {
+            Schema::table('commerce_carts', function (Blueprint $table) {
+                $table->string('coupon_code', 40)->nullable();
+            });
+        }
 
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->string('coupon_code', 40)->nullable();
-        });
+        if (! Schema::hasColumn('commerce_orders', 'coupon_code')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->string('coupon_code', 40)->nullable();
+            });
+        }
     }
 
     public function down(): void

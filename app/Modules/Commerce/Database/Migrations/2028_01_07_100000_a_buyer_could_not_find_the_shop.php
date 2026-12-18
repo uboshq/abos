@@ -15,12 +15,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->string('pickup_hours', 120)->nullable();
-            $table->string('pickup_note', 300)->nullable();
-            $table->decimal('pickup_lat', 10, 7)->nullable();
-            $table->decimal('pickup_lng', 10, 7)->nullable();
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'pickup_hours')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->string('pickup_hours', 120)->nullable();
+                $table->string('pickup_note', 300)->nullable();
+                $table->decimal('pickup_lat', 10, 7)->nullable();
+                $table->decimal('pickup_lng', 10, 7)->nullable();
+            });
+        }
     }
 
     public function down(): void

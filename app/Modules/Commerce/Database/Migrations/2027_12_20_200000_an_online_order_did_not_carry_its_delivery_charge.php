@@ -17,10 +17,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->foreignId('zone_id')->nullable()->after('ship_area')->constrained('commerce_delivery_zones', 'id', 'cmor_zn_fk')->nullOnDelete();
-            $table->decimal('delivery_charge', 18, 4)->default(0)->after('zone_id');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'zone_id')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->foreignId('zone_id')->nullable()->after('ship_area')->constrained('commerce_delivery_zones', 'id', 'cmor_zn_fk')->nullOnDelete();
+                $table->decimal('delivery_charge', 18, 4)->default(0)->after('zone_id');
+            });
+        }
     }
 
     public function down(): void

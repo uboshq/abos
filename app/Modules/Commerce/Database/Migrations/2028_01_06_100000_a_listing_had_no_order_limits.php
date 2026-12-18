@@ -14,10 +14,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefront_products', function (Blueprint $table) {
-            $table->decimal('min_qty', 18, 4)->nullable();
-            $table->decimal('max_qty', 18, 4)->nullable();
-        });
+        if (! Schema::hasColumn('commerce_storefront_products', 'min_qty')) {
+            Schema::table('commerce_storefront_products', function (Blueprint $table) {
+                $table->decimal('min_qty', 18, 4)->nullable();
+                $table->decimal('max_qty', 18, 4)->nullable();
+            });
+        }
     }
 
     public function down(): void

@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->boolean('prices_ex_vat')->default(false);
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'prices_ex_vat')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->boolean('prices_ex_vat')->default(false);
+            });
+        }
     }
 
     public function down(): void

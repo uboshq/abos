@@ -14,19 +14,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_registry_gifts', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmrg_co_fk')->cascadeOnDelete();
-            $table->foreignId('wishlist_share_id')->constrained('commerce_wishlist_shares', 'id', 'cmrg_ws_fk')->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmrg_pr_fk')->cascadeOnDelete();
-            $table->foreignId('online_order_id')->constrained('commerce_orders', 'id', 'cmrg_or_fk')->cascadeOnDelete();
-            $table->decimal('qty', 18, 4);
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_registry_gifts')) {
+            Schema::create('commerce_registry_gifts', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmrg_co_fk')->cascadeOnDelete();
+                $table->foreignId('wishlist_share_id')->constrained('commerce_wishlist_shares', 'id', 'cmrg_ws_fk')->cascadeOnDelete();
+                $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmrg_pr_fk')->cascadeOnDelete();
+                $table->foreignId('online_order_id')->constrained('commerce_orders', 'id', 'cmrg_or_fk')->cascadeOnDelete();
+                $table->decimal('qty', 18, 4);
+                $table->timestamps();
 
-            $table->unique(['online_order_id', 'product_id'], 'cmrg_or_pr_uq');
-            $table->index(['wishlist_share_id', 'product_id'], 'cmrg_ws_pr_ix');
-        });
+                $table->unique(['online_order_id', 'product_id'], 'cmrg_or_pr_uq');
+                $table->index(['wishlist_share_id', 'product_id'], 'cmrg_ws_pr_ix');
+            });
+        }
     }
 
     public function down(): void

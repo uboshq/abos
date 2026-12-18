@@ -14,18 +14,20 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_cod_blocks', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmcb_co_fk')->cascadeOnDelete();
-            $table->foreignId('customer_id')->constrained('customers', 'id', 'cmcb_cu_fk')->cascadeOnDelete();
-            $table->string('reason', 300);
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmcb_us_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_cod_blocks')) {
+            Schema::create('commerce_cod_blocks', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmcb_co_fk')->cascadeOnDelete();
+                $table->foreignId('customer_id')->constrained('customers', 'id', 'cmcb_cu_fk')->cascadeOnDelete();
+                $table->string('reason', 300);
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmcb_us_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['customer_id', 'is_active'], 'cmcb_cu_ac_ix');
-        });
+                $table->index(['customer_id', 'is_active'], 'cmcb_cu_ac_ix');
+            });
+        }
     }
 
     public function down(): void

@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_experiments', function (Blueprint $table) {
-            $table->unsignedInteger('sample_size')->default(400)->after('split_b');
-        });
+        if (! Schema::hasColumn('commerce_experiments', 'sample_size')) {
+            Schema::table('commerce_experiments', function (Blueprint $table) {
+                $table->unsignedInteger('sample_size')->default(400)->after('split_b');
+            });
+        }
     }
 
     public function down(): void

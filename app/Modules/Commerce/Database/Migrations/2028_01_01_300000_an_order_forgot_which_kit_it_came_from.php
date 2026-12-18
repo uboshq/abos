@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->json('kits')->nullable()->after('tags');
-        });
+        if (! Schema::hasColumn('commerce_orders', 'kits')) {
+            Schema::table('commerce_orders', function (Blueprint $table) {
+                $table->json('kits')->nullable()->after('tags');
+            });
+        }
     }
 
     public function down(): void

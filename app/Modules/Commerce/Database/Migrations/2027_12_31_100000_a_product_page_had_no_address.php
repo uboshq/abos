@@ -15,19 +15,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_page_redirects', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmredir_co_fk')->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmredir_pr_fk')->cascadeOnDelete();
-            $table->string('from_slug', 120);
-            /* ⓘ কতবার পুরনো ঠিকানায় কেউ এল — শূন্য থাকলে মোছা নিরাপদ */
-            $table->unsignedInteger('hits')->default(0);
-            $table->timestamp('last_hit_at')->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmredir_by_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_page_redirects')) {
+            Schema::create('commerce_page_redirects', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmredir_co_fk')->cascadeOnDelete();
+                $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmredir_pr_fk')->cascadeOnDelete();
+                $table->string('from_slug', 120);
+                /* ⓘ কতবার পুরনো ঠিকানায় কেউ এল — শূন্য থাকলে মোছা নিরাপদ */
+                $table->unsignedInteger('hits')->default(0);
+                $table->timestamp('last_hit_at')->nullable();
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmredir_by_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique(['company_id', 'from_slug'], 'cmredir_from_uq');
-        });
+                $table->unique(['company_id', 'from_slug'], 'cmredir_from_uq');
+            });
+        }
     }
 
     public function down(): void

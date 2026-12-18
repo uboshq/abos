@@ -15,9 +15,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_storefronts', function (Blueprint $table) {
-            $table->boolean('ads_consent')->default(true)->change();
-        });
+        if (! Schema::hasColumn('commerce_storefronts', 'ads_consent')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->boolean('ads_consent')->default(true)->change();
+            });
+        }
     }
 
     public function down(): void

@@ -14,9 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_returns', function (Blueprint $table) {
-            $table->foreignId('online_refund_id')->nullable()->after('sales_return_id')->constrained('commerce_refunds', 'id', 'cmrt_rf_fk')->nullOnDelete();
-        });
+        if (! Schema::hasColumn('commerce_returns', 'online_refund_id')) {
+            Schema::table('commerce_returns', function (Blueprint $table) {
+                $table->foreignId('online_refund_id')->nullable()->after('sales_return_id')->constrained('commerce_refunds', 'id', 'cmrt_rf_fk')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void

@@ -15,33 +15,37 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('commerce_trade_catalogs', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmtc_co_fk')->cascadeOnDelete();
-            $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmtc_sf_fk')->cascadeOnDelete();
-            $table->foreignId('customer_id')->constrained('customers', 'id', 'cmtc_cu_fk')->cascadeOnDelete();
-            /* ⓘ খালি = দোকানের পাইকারি তালিকা */
-            $table->foreignId('price_list_id')->nullable()->constrained('mdm_price_lists', 'id', 'cmtc_pl_fk')->nullOnDelete();
-            /* ⓘ চালু = কেবল নিচের পণ্যগুলো দেখে আর কেনে; বন্ধ = দোকানের সব পণ্য */
-            $table->boolean('only_listed')->default(false);
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmtc_us_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_trade_catalogs')) {
+            Schema::create('commerce_trade_catalogs', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmtc_co_fk')->cascadeOnDelete();
+                $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmtc_sf_fk')->cascadeOnDelete();
+                $table->foreignId('customer_id')->constrained('customers', 'id', 'cmtc_cu_fk')->cascadeOnDelete();
+                /* ⓘ খালি = দোকানের পাইকারি তালিকা */
+                $table->foreignId('price_list_id')->nullable()->constrained('mdm_price_lists', 'id', 'cmtc_pl_fk')->nullOnDelete();
+                /* ⓘ চালু = কেবল নিচের পণ্যগুলো দেখে আর কেনে; বন্ধ = দোকানের সব পণ্য */
+                $table->boolean('only_listed')->default(false);
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'cmtc_us_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique(['storefront_id', 'customer_id'], 'cmtc_sf_cu_uq');
-        });
+                $table->unique(['storefront_id', 'customer_id'], 'cmtc_sf_cu_uq');
+            });
+        }
 
-        Schema::create('commerce_trade_catalog_items', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'cmti_co_fk')->cascadeOnDelete();
-            $table->foreignId('trade_catalog_id')->constrained('commerce_trade_catalogs', 'id', 'cmti_tc_fk')->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmti_pr_fk')->cascadeOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('commerce_trade_catalog_items')) {
+            Schema::create('commerce_trade_catalog_items', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'cmti_co_fk')->cascadeOnDelete();
+                $table->foreignId('trade_catalog_id')->constrained('commerce_trade_catalogs', 'id', 'cmti_tc_fk')->cascadeOnDelete();
+                $table->foreignId('product_id')->constrained('inv_products', 'id', 'cmti_pr_fk')->cascadeOnDelete();
+                $table->timestamps();
 
-            $table->unique(['trade_catalog_id', 'product_id'], 'cmti_tc_pr_uq');
-        });
+                $table->unique(['trade_catalog_id', 'product_id'], 'cmti_tc_pr_uq');
+            });
+        }
     }
 
     public function down(): void
