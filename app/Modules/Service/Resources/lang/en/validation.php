@@ -239,4 +239,5 @@ return [
     'equipment_serial_taken' => 'Equipment with this serial number is already on the register.',
     'tool_already_retired' => 'This tool is already written off.', // ⭐ gap 325
     'tool_out_cannot_retire' => 'Take the tool back before writing it off.',
+    'visit_safety_needed' => 'Confirm before starting: :item', // ⭐ gap 328
 ];

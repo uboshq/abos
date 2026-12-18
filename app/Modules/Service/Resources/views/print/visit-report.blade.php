@@ -25,6 +25,12 @@
         <tr><th>{{ __('service::field.visit_purpose') }}</th><td>{{ $visit->purpose }}</td></tr>
         <tr><th>{{ __('service::field.work_done') }}</th><td>{{ $visit->work_done }}</td></tr>
         <tr><th>{{ __('service::field.travel') }}</th><td>{{ $visit->travel_minutes === null ? '—' : __('service::field.travel_is', ['m' => $visit->travel_minutes, 'km' => $visit->travel_km ?? '—']) }}</td></tr>
+        @if (! empty($visit->safety))
+            <tr><th>{{ __('service::field.visit_safety') }}</th><td>{{ implode(' · ', $visit->safety) }}</td></tr>
+        @endif
+        @if ($visit->hazard_note)
+            <tr><th>{{ __('service::field.visit_hazard_note') }}</th><td>{{ $visit->hazard_note }}</td></tr>
+        @endif
         <tr><th>{{ __('service::field.visit_photos') }}</th><td>{{ $photos['before'] }} / {{ $photos['after'] }}</td></tr>
     </tbody>
 </table>

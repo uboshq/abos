@@ -117,6 +117,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         return view('service::field.show', ['menu' => $this->menu->forUser($request->user()), 'visit' => $visit,
             'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
             'checklist' => FieldService::checklist($visit), 'photos' => FieldService::photos($visit), // ⭐ ফাঁক ৬৮
+            'safetyList' => FieldService::safetyList(), // ⭐ ফাঁক ৩২৮
             ...$this->collectView($visit)]);
     }
 
@@ -193,8 +194,10 @@ class FieldVisitController extends Controller implements HasMiddleware
 
     public function arrive(Request $request, FieldVisit $visit): RedirectResponse
     {
-        $data = $request->validate(['lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180']]);
-        $this->field->arrive($visit, isset($data['lat']) ? (string) $data['lat'] : null, isset($data['lng']) ? (string) $data['lng'] : null);
+        $data = $request->validate(['lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180'],
+            'safety' => ['nullable', 'array', 'max:15'], 'hazard_note' => ['nullable', 'string', 'max:300']]); // ⭐ ফাঁক ৩২৮
+        $this->field->arrive($visit, isset($data['lat']) ? (string) $data['lat'] : null, isset($data['lng']) ? (string) $data['lng'] : null,
+            (array) ($data['safety'] ?? []), $data['hazard_note'] ?? null);
 
         return $this->back($visit, 'visit_arrived');
     }

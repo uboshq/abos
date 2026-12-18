@@ -109,9 +109,19 @@ final class FieldService
         $this->move($visit, [FieldVisit::PLANNED], ['state' => FieldVisit::ON_THE_WAY, 'started_at' => Carbon::now()]);
     }
 
-    public function arrive(FieldVisit $visit, ?string $lat, ?string $lng): void
+    /** @param  array<int|string, mixed>  $safety  ⭐ ফাঁক ৩২৮ — নিরাপত্তা-তালিকার ক্রম => "1" (নিশ্চিত) */
+    public function arrive(FieldVisit $visit, ?string $lat, ?string $lng, array $safety = [], ?string $hazard = null): void
     {
         $fill = ['state' => FieldVisit::ARRIVED, 'arrived_at' => Carbon::now()];
+        // ⭐ ফাঁক ৩২৮ — তালিকা থাকলে প্রতিটা কথা নিশ্চিত না করে "পৌঁছেছি" নয়; বিপদের কথা থাকলে লেখা
+        $list = self::safetyList();
+        foreach ($list as $i => $item) {
+            if ((string) ($safety[$i] ?? '') !== '1') {
+                throw ValidationException::withMessages(['safety.'.$i => __('service::validation.visit_safety_needed', ['item' => $item])]);
+            }
+        }
+        $hazard = $hazard === null ? null : (trim($hazard) === '' ? null : trim($hazard));
+        $fill += ['safety' => $list === [] ? null : $list, 'hazard_note' => $hazard];
         // ⓘ abos-64 (fc20) — অবস্থান লেখা যেমন এসেছে (decimal:7), সীমা bccomp-এ; সংখ্যা না হলে বাদ
         $lat = \App\Core\Support\PlainNumber::from($lat);
         $lng = \App\Core\Support\PlainNumber::from($lng);
@@ -250,6 +260,15 @@ final class FieldService
      *
      * @return list<string>
      */
+    /** @return list<string> ⭐ ফাঁক ৩২৮ — কোম্পানির নিরাপত্তা-তালিকা (সেটিং `service.field.safety_checks`, এক লাইনে এক কথা; ফাঁকা = বন্ধ) */
+    public static function safetyList(): array
+    {
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.safety_checks', '');
+        $items = array_values(array_filter(array_map(fn (string $s): string => mb_substr(trim($s), 0, 100), preg_split('/\R+/', $raw) ?: []), fn (string $s): bool => $s !== ''));
+
+        return array_slice($items, 0, 15);
+    }
+
     public static function checklist(?FieldVisit $visit = null): array
     {
         $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.checklist', '');

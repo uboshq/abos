@@ -242,4 +242,5 @@ return [
     'equipment_serial_taken' => 'এই ক্রমিক নম্বরের যন্ত্র আগেই খাতায় আছে।',
     'tool_already_retired' => 'এই যন্ত্র আগেই বাদ দেওয়া।', // ⭐ ফাঁক ৩২৫
     'tool_out_cannot_retire' => 'বাদ দেওয়ার আগে যন্ত্রটা ফেরত নিন।',
+    'visit_safety_needed' => 'কাজের আগে নিশ্চিত করুন: :item', // ⭐ ফাঁক ৩২৮
 ];

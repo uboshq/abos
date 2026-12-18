@@ -1550,4 +1550,7 @@ return [
     'visit_report' => 'সার্ভিস রিপোর্ট', // ⭐ ফাঁক ৩২৬
     'equipment_access_note' => 'ঢোকার কথা', // ⭐ ফাঁক ৩২৭
     'equipment_access_hint' => 'গেটের কোড, চাবি কার কাছে, কখন আসা যায়, পার্কিং',
+    'visit_safety' => 'কাজের আগে নিরাপত্তা যাচাই', // ⭐ ফাঁক ৩২৮
+    'visit_hazard_note' => 'কোনো বিপদ দেখলে',
+    'visit_safety_done' => ':nটা কথা নিশ্চিত',
 ];

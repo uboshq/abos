@@ -37,6 +37,12 @@
                 @if ($visit->arrived_at)
                     <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.arrived_at') }}:</dt> <dd class="inline">{{ $visit->arrived_at->format('d/m H:i') }}</dd></div>
                 @endif
+                @if (! empty($visit->safety))
+                    <div data-visit-safety-done><dt class="inline text-(--color-ink-muted)">{{ __('service::field.visit_safety') }}:</dt> <dd class="inline"><x-ui.badge tone="success">{{ __('service::field.visit_safety_done', ['n' => count($visit->safety)]) }}</x-ui.badge></dd></div>
+                @endif
+                @if ($visit->hazard_note)
+                    <div data-visit-hazard><dt class="inline text-(--color-ink-muted)">{{ __('service::field.visit_hazard_note') }}:</dt> <dd class="inline"><x-ui.badge tone="danger">{{ $visit->hazard_note }}</x-ui.badge></dd></div>
+                @endif
             </dl>
             <div class="mt-3 flex flex-wrap gap-2">
                 @if ($visit->contact_phone)
@@ -60,6 +66,17 @@
                     @csrf
                     <input type="hidden" name="lat" x-ref="lat">
                     <input type="hidden" name="lng" x-ref="lng">
+                    {{-- ⭐ ফাঁক ৩২৮ — কাজের আগে নিরাপত্তা যাচাই --}}
+                    @if ($safetyList !== [])
+                        <fieldset class="w-full {{ $box }} grid gap-1 text-sm" data-visit-safety>
+                            <legend class="font-medium">{{ __('service::field.visit_safety') }}</legend>
+                            @foreach ($safetyList as $i => $item)
+                                <label class="flex min-h-(--spacing-touch) items-center gap-2"><input type="checkbox" name="safety[{{ $i }}]" value="1" class="size-4" @checked(old('safety.'.$i) === '1') required> {{ $item }}</label>
+                                @error('safety.'.$i)<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                            @endforeach
+                            <x-ui.field name="hazard_note" :label="__('service::field.visit_hazard_note')" :value="old('hazard_note')" />
+                        </fieldset>
+                    @endif
                     <x-ui.button type="button" tone="secondary" x-on:click="locate()" x-bind:disabled="asking">{{ __('service::field.visit_share_place') }}</x-ui.button>
                     <x-ui.button type="submit" tone="primary">{{ __('service::field.visit_arrive') }}</x-ui.button>
                 </form>
