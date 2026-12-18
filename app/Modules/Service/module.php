@@ -74,6 +74,13 @@ $menu = [
         // ⭐ ফাঁক ৬৩ — মাঠের ভিজিটের ক্যালেন্ডার
         ['label' => 'service::menu.field_board', 'icon' => 'calendar', 'route' => 'service.field.board', 'permission' => 'service.job.view'],
         // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
+        ['label' => 'service::menu.today', 'icon' => 'calendar', 'route' => 'service.today', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৮৬
+        ['label' => 'service::menu.picklist', 'icon' => 'inbox', 'route' => 'service.picklist', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৯১
+        ['label' => 'service::menu.unbilled', 'icon' => 'wallet', 'route' => 'service.unbilled', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২০২
+        ['label' => 'service::menu.part_returns', 'icon' => 'swap', 'route' => 'service.part_returns', 'permission' => 'service.part_return'], // ⭐ ফাঁক ২০৪
+        ['label' => 'service::menu.books_match', 'icon' => 'wallet', 'route' => 'service.books', 'permission' => 'accounts.report'], // ⭐ ফাঁক ২০৫, ২০৬
+        ['label' => 'service::menu.costs', 'icon' => 'outbox', 'route' => 'service.costs', 'permission' => 'service.job.bill'], // ⭐ ফাঁক ২০৭, ২০৮
+        ['label' => 'service::menu.van_shrinkage', 'icon' => 'inbox', 'route' => 'service.van_shrinkage', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২০৯
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.pickups', 'icon' => 'calendar', 'route' => 'service.pickup.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪৫
         // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
@@ -170,6 +177,7 @@ return [
     ],
 
     'listeners' => [
+        \App\Modules\Service\Events\JobCardStatusChanged::class => [\App\Modules\Service\Listeners\TellTheJobWatchers::class], // ⭐ ফাঁক ১৮৯
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\Service\Listeners\ActivateTheSignedPackage::class, \App\Modules\Service\Listeners\GrantTheSignedGoodwill::class],
     ],
 
@@ -305,6 +313,10 @@ return [
         ['key' => 'service.diag.checks.tablet', 'label' => 'service::settings.diag_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.laptop', 'label' => 'service::settings.diag_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.diag.checks.watch', 'label' => 'service::settings.diag_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.sms.on_late', 'label' => 'service::settings.sms_on_late', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৯৩
+        ['key' => 'service.handover_photo_required', 'label' => 'service::settings.handover_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৯৯
+        ['key' => 'service.clock.auto_stop_at', 'label' => 'service::settings.clock_auto_stop_at', 'type' => 'string', 'default' => '', 'group' => 'service'], // ⭐ ফাঁক ২০০
+        ['key' => 'service.handoff_note_required', 'label' => 'service::settings.handoff_note_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৮৭
         ['key' => 'service.board.wip_limits', 'label' => 'service::settings.wip_limits', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৮৪
         // ⭐ ফাঁক ১৭২ — কাজের ধাপের ছাঁচ, যন্ত্রের ধরন ধরে
         ['key' => 'service.steps.phone', 'label' => 'service::settings.steps_phone', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],

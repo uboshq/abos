@@ -32,7 +32,7 @@ class JobActionController extends Controller implements HasMiddleware
             new Middleware('can:update,job', only: ['ber', 'labels']), // ⭐ ফাঁক ১৫১, ১৫৩
             new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote', 'resendReady']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -105,9 +105,22 @@ class JobActionController extends Controller implements HasMiddleware
 
     public function assign(Request $request, JobCard $job): RedirectResponse
     {
-        $data = $request->validate(['technician_id' => ['required', 'integer']]);
+        $data = $request->validate(['technician_id' => ['required', 'integer'], 'handoff_note' => ['nullable', 'string', 'max:250']]);
         $technician = Technician::query()->findOrFail($data['technician_id']);
+        // ⭐ ফাঁক ১৮৭ — হাতবদলের টীকা (ServiceTitan-এর "reassign with note"): কাজ এক টেকনিশিয়ান থেকে আরেকজনের হাতে গেলে কী হয়েছে,
+        //   কী বাকি — নতুনজন খবর পান; সেটিং `service.handoff_note_required` চালু থাকলে জমা-ধাপের পরের হাতবদলে টীকা ছাড়া নয়
+        $before = $job->technician;
+        $handoff = trim((string) ($data['handoff_note'] ?? ''));
+        $isHandoff = $before !== null && (int) $before->id !== (int) $technician->id;
+        if ($isHandoff && $handoff === '' && $job->status !== \App\Modules\Service\Models\JobCard::RECEIVED
+            && (bool) app(\App\Core\Services\SettingsService::class)->get('service.handoff_note_required', false)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['handoff_note' => __('service::validation.handoff_note_needed')]);
+        }
         $this->workflow->assign($job, $technician);
+        if ($isHandoff && $handoff !== '') {
+            $this->workflow->note($job->fresh(), __('service::message.handoff_note', ['from' => $before->name(), 'to' => $technician->name(), 'note' => $handoff]),
+                array_filter([(int) $technician->user_id]));
+        }
 
         return $this->back($request, $job, __('service::message.assigned', ['name' => $technician->name()]));
     }
@@ -220,10 +233,18 @@ class JobActionController extends Controller implements HasMiddleware
 
     public function hold(Request $request, JobCard $job): RedirectResponse
     {
-        $data = $request->validate(['hold_reason' => ['nullable', 'string', 'max:200']]);
-        $this->workflow->hold($job, $data['hold_reason'] ?? null);
+        $data = $request->validate(['hold_reason' => ['nullable', 'string', 'max:200'], 'hold_until' => ['nullable', 'date']]); // ⭐ ফাঁক ১৯৫
+        $this->workflow->hold($job, $data['hold_reason'] ?? null, $data['hold_until'] ?? null);
 
         return $this->back($request, $job, __('service::message.hold_saved'));
+    }
+
+    /** ⭐ ফাঁক ১৯৮ — "প্রস্তুত" খবর আবার ([[JobWorkflow::resendReady()]]) */
+    public function resendReady(Request $request, JobCard $job): RedirectResponse
+    {
+        $this->workflow->resendReady($job);
+
+        return $this->back($request, $job, __('service::message.ready_resent'));
     }
 
     /**
@@ -276,8 +297,9 @@ class JobActionController extends Controller implements HasMiddleware
 
     public function clock(Request $request, JobCard $job): RedirectResponse
     {
-        $data = $request->validate(['run' => ['required', Rule::in(['start', 'stop'])]]);
-        $this->workflow->clock($job, $data['run'] === 'start');
+        $data = $request->validate(['run' => ['required', Rule::in(['start', 'stop'])],
+            'stop_reason' => ['nullable', Rule::in(\App\Modules\Service\Models\WorkSession::STOP_REASONS)]]); // ⭐ ফাঁক ১৮৮
+        $this->workflow->clock($job, $data['run'] === 'start', $data['run'] === 'stop' ? ($data['stop_reason'] ?? null) : null);
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
     }

@@ -88,7 +88,46 @@ final class RmaDesk
         });
     }
 
-    /** ⓘ ব্র্যান্ডের কাছে দাবির টাকা আর নিষ্পত্তি — খাতায় বসে না (আজ), কেবল লেখা আর তালিকা */
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২০১ — দাবির যে টাকা এল, তার রসিদের **খসড়া** ভাউচার (টাকার হিসাব ডেবিট, অন্যান্য আয় ক্রেডিট), কাজের শাখায়।
+     *   ⓘ খাতায় কিছু বসে না — হিসাবরক্ষক ভাউচারের পর্দায় দেখে পাকা করেন (লেখক ≠ পাকাকারী, কোম্পানির নিয়মে)। একটা কাজে একটাই;
+     *   আগেরটা বাতিল বা মুছে গেলে আবার বানানো যায়। ⓘ পরে "এল" বাড়লে পুরোনো রসিদ বাতিল করে নতুনটা।
+     */
+    public function book(JobCard $job, int $moneyAccountId): \App\Modules\Accounts\Models\Voucher
+    {
+        return DB::transaction(function () use ($job, $moneyAccountId): \App\Modules\Accounts\Models\Voucher {
+            /** @var JobCard $locked */
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
+            $received = (string) ($locked->claim_received ?? '0');
+            if ($locked->claim_state === 'rejected' || bccomp($received, '0', 4) <= 0) {
+                throw ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_nothing')]);
+            }
+            $old = $locked->claim_voucher_id === null ? null : \App\Modules\Accounts\Models\Voucher::query()->find($locked->claim_voucher_id);
+            if ($old !== null && ! $old->isCancelled()) {
+                throw ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_twice', ['no' => $old->document_no])]);
+            }
+            $money = \App\Modules\Accounts\Models\Account::query()->whereKey($moneyAccountId)->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+                ->where('is_group', false)->where('is_active', true)->first();
+            if ($money === null) {
+                throw ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_account')]);
+            }
+            // ⓘ CO-র প্রশ্ন (২০১): দাবি খোলায় ([[claim()]]) বা ব্র্যান্ডে পাঠানোয় (RmaService) খাতায় কোনো পাওনা বসে না — যন্ত্রাংশের খরচ খরচেই যায়, তাই টাকা এলে ক্রেডিট অন্যান্য আয়ে; আয় দুবার গোনা হয় না
+            $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+            $type = \App\Modules\Accounts\Models\Voucher::RECEIPT;
+            $voucher = $vouchers->create([
+                'type' => $type,
+                'trx_date' => Carbon::today()->toDateString(),
+                'branch_id' => $locked->branch_id,
+                'narration' => mb_substr((string) __('service::message.claim_book_narration', ['no' => $locked->document_no, 'brand' => (string) $locked->brand]), 0, 250),
+            ], $vouchers->twoLineEntry(type: $type, fromAccountId: (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::OTHER_INCOME)->id,
+                toAccountId: (int) $money->id, amount: $received));
+            $locked->forceFill(['claim_voucher_id' => $voucher->id])->save();
+
+            return $voucher;
+        });
+    }
+
+    /** ⓘ ব্র্যান্ডের কাছে দাবির টাকা আর নিষ্পত্তি — কাজে লেখা আর তালিকা; খাতায় যায় [[book()]]-এর খসড়া রসিদে */
     public function claim(JobCard $job, ?string $amount, string $state, ?string $note, ?string $received = null): JobCard
     {
         // ⭐ ফাঁক ৯৬ — যা এল তা দাবির বেশি নয়; "পাওয়া গেছে" মানে কিছু এসেছে; বাতিলে কিছু আসেনি (abos-64)

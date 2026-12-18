@@ -22,7 +22,10 @@ class WorkSession extends Model
 
     protected $table = 'svc_work_sessions';
 
-    protected $fillable = ['company_id', 'job_card_id', 'technician_id', 'started_at', 'ended_at', 'minutes'];
+    /** ⭐ ফাঁক ১৮৮ — ঘড়ি থামানোর কারণ */
+    public const STOP_REASONS = ['break', 'waiting_parts', 'customer_call', 'other_job', 'end_of_day', 'other'];
+
+    protected $fillable = ['company_id', 'job_card_id', 'technician_id', 'started_at', 'ended_at', 'minutes', 'stop_reason'];
 
     protected function casts(): array
     {

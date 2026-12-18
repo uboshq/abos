@@ -91,10 +91,19 @@
 
                 {{-- ⭐ ফাঁক ৭২ — কাজের ঘড়ি, এখান থেকেই --}}
                 @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true))
+                    {{-- ⭐ ফাঁক ১৯৬ — মানক সময় পেরোলে চোখে পড়ে --}}
+                    @if ($std = $job->standardTime())
+                        <p class="mt-2"><x-ui.badge :tone="$std['over'] ? 'danger' : 'info'" data-std-time="{{ $std['over'] ? 'over' : 'within' }}">{{ __('service::field.std_time', ['done' => $std['done'], 'std' => $std['std']]) }}</x-ui.badge></p>
+                    @endif
                     <form method="POST" action="{{ route('service.job.clock', ['job' => $job->id]) }}" class="mt-3" data-my-clock>
                         @csrf
                         <input type="hidden" name="from" value="my">
                         <input type="hidden" name="run" value="{{ $job->clockRunning() ? 'stop' : 'start' }}">
+                        @if ($job->clockRunning())
+                            {{-- ⭐ ফাঁক ১৮৮ — কেন থামছে --}}
+                            <x-ui.select name="stop_reason" :label="__('service::field.stop_reason')" placeholder="—"
+                                :options="collect(\App\Modules\Service\Models\WorkSession::STOP_REASONS)->mapWithKeys(fn ($r) => [$r => __('service::field.stop_reason_is.'.$r)])->all()" />
+                        @endif
                         <button type="submit" class="{{ $big }} border border-(--color-border)">
                             {{ $job->clockRunning() ? __('service::field.clock_stop').' · '.__('service::field.clock_since', ['at' => $job->work_started_at->format('H:i')]) : __('service::field.clock_start') }}
                         </button>
@@ -121,12 +130,24 @@
                     <div><x-ui.field name="qty" :id="'qty-'.$job->id" type="number" :label="__('service::field.qty')" value="1" required /></div>
                     <div class="col-span-4"><button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.ask_part') }}</button></div>
                 </form>
+
+                {{-- ⭐ ফাঁক ১৯৪ — কাউন্টারকে বলুন গ্রাহককে ফোন করতে --}}
+                <form method="POST" action="{{ route('service.my.call', ['job' => $job->id]) }}" class="mt-3 grid gap-2" data-my-call>
+                    @csrf
+                    <x-ui.field name="reason" :id="'call-'.$job->id" :label="__('service::field.call_reason')" maxlength="200" required />
+                    <button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.ask_call') }}</button>
+                </form>
             </article>
         @endforeach
 
         {{-- ⭐ ফাঁক ৭২ — কারো হাতে নেই এমন কাজ: নিজে নিন --}}
         @if ($free->isNotEmpty())
             <h2 class="mt-2 font-semibold">{{ __('service::field.my_free') }}</h2>
+            {{-- ⭐ ফাঁক ১৯২ — এক চাপে পরের কাজ --}}
+            <form method="POST" action="{{ route('service.my.next') }}" data-my-next>
+                @csrf
+                <button type="submit" class="{{ $big }} border border-(--color-border)">{{ __('service::field.my_next') }}</button>
+            </form>
             @foreach ($free as $job)
                 <article data-my-free="{{ $job->id }}" class="{{ $card }}">
                     <p class="flex flex-wrap items-center justify-between gap-2">

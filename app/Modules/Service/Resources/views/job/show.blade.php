@@ -38,6 +38,10 @@
     <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
                       :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
         <x-slot:actions>
+            {{-- ⭐ ফাঁক ১৯০ — এই যন্ত্রের নতুন কাজ: গ্রাহক আর যন্ত্র আগে থেকে ভরা জমার ফর্ম (নম্বর থাকলে ওয়ারেন্টি যাচাইও) --}}
+            @can('create', \App\Modules\Service\Models\JobCard::class)
+                <x-ui.button :href="route('service.job.create', $job->againQuery())" data-job-again>{{ __('service::field.job_again') }}</x-ui.button>
+            @endcan
             {{-- ⭐ ফাঁক ৪৫ — WhatsApp-এ গ্রাহককে এখনকার অবস্থা (লেখা আগেই ভরা) --}}
             @if ($wa = $job->whatsappUrl(\App\Models\Company::query()->find($job->company_id)?->name()))
                 <x-ui.button :href="$wa" target="_blank" rel="noopener" data-job-whatsapp>{{ __('service::field.whatsapp') }}</x-ui.button>
@@ -164,6 +168,7 @@
     </datalist>
     @include('service::job.partials.workflow')
     @include('service::job.partials.flags')
+    @include('service::job.partials.watch')
     @include('service::job.partials.steps')
     @include('service::job.partials.contacts')
     @include('service::job.partials.remote')
@@ -235,6 +240,21 @@
             <h2 class="mb-1 font-semibold">{{ __('service::field.handover_signed') }}</h2>
             <p class="text-sm">{{ $job->handover_signer }} · {{ $job->delivered_at?->format('d/m/Y H:i') }}</p>
             <img src="{{ $job->handover_signature }}" alt="{{ __('service::field.handover_signed') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
+        </section>
+    @endif
+
+    {{-- ⭐ ফাঁক ১৯৯ — হাতে দেওয়ার মুহূর্তের ছবি --}}
+    @if (! empty($job->handover_photo_ids))
+        <section data-handover-photos class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('service::field.handover_photos') }}</h2>
+            <div class="flex flex-wrap gap-2">
+                @foreach (\App\Models\Attachment::query()->whereKey($job->handover_photo_ids)->get() as $photo)
+                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener">
+                        <img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.handover_photos') }}" loading="lazy"
+                             class="h-24 w-24 rounded-(--radius-field) border border-(--color-border) object-cover">
+                    </a>
+                @endforeach
+            </div>
         </section>
     @endif
 

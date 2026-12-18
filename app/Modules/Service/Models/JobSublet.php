@@ -23,7 +23,7 @@ class JobSublet extends Model
     protected $table = 'svc_job_sublets';
 
     protected $fillable = ['company_id', 'job_card_id', 'vendor_name', 'vendor_phone', 'work', 'cost', 'expected_on',
-        'sent_at', 'returned_at', 'sent_by', 'received_by'];
+        'sent_at', 'returned_at', 'sent_by', 'received_by', 'voucher_id'];
 
     protected function casts(): array
     {
@@ -43,5 +43,11 @@ class JobSublet extends Model
     public function isLate(): bool
     {
         return ! $this->isBack() && $this->expected_on !== null && $this->expected_on->lt(now()->startOfDay());
+    }
+
+    /** ⭐ ফাঁক ২০৭, ২০৮ — খরচের ভাউচার (খসড়া বা পাকা) */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Accounts\Models\Voucher::class, 'voucher_id');
     }
 }

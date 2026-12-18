@@ -493,10 +493,18 @@ final class JobWorkflow
     }
 
     /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
-    public function hold(JobCard $job, ?string $reason): JobCard
+    public function hold(JobCard $job, ?string $reason, ?string $until = null): JobCard
     {
+        // ⭐ ফাঁক ১৯৫ — আটকের শেষ দিন: আজের পরে, ৯০ দিনের মধ্যে; কারণ ছাড়া (আটক ছাড়া) দিনের মানে নেই
+        if ($until !== null && trim($until) !== '') {
+            $day = Carbon::parse($until)->startOfDay();
+            if (trim((string) $reason) === '' || $day->lte(Carbon::today()) || $day->gt(Carbon::today()->addDays(90))) {
+                throw ValidationException::withMessages(['hold_until' => __('service::validation.hold_until_bad')]);
+            }
+        }
+
         // ⓘ তালার ভেতরে — দুজন একসাথে ছাড়লে ঘড়ি দুইবার সরত (abos-64)
-        return DB::transaction(function () use ($job, $reason): JobCard {
+        return DB::transaction(function () use ($job, $reason, $until): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $wasHeld = $locked->hold_since;
@@ -513,6 +521,7 @@ final class JobWorkflow
             }
             // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
             $locked->hold_since = $locked->hold_reason === null ? null : ($locked->hold_since ?? Carbon::now());
+            $locked->hold_until = $locked->hold_reason === null || $until === null || trim($until) === '' ? null : Carbon::parse($until)->toDateString(); // ⭐ ফাঁক ১৯৫
             $locked->save();
             // ⭐ ফাঁক ১২৮ — অলস বলে মাল তাকে ফিরেছিল; আটক ছাড়ায় কাজ আবার চলে, তাই আবার ধরা (যন্ত্রাংশের অপেক্ষায় থাকলে মেরামতে গেলে ধরে)
             if ($locked->hold_reason === null && $wasHeld !== null && $locked->parts_released_at !== null && $locked->status !== JobCard::AWAITING_PARTS) {
@@ -521,6 +530,44 @@ final class JobWorkflow
 
             return $locked;
         });
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৯৫ — আটকের শেষ দিন এসেছে এমন কাজ ছাড়া পায় ([[hold()]] কারণ খালি করে — SLA-র ঘড়ির হিসাব একই পথে),
+     *   ইতিহাসে লেখা, আর টেকনিশিয়ান খবর পান। কনসোল থেকে ([[ServiceHoldResume]])।
+     */
+    public function resumeHolds(): int
+    {
+        $ids = JobCard::query()->withoutGlobalScope('user-branch')->whereNotNull('hold_since')->whereNotNull('hold_until')
+            ->whereDate('hold_until', '<=', Carbon::today()->toDateString())->whereIn('status', JobCard::OPEN_STATES)
+            ->orderBy('id')->limit(500)->pluck('id');
+        $n = 0;
+        foreach ($ids as $id) {
+            // ⓘ abos-64 — লকের ভেতরে আবার দেখা: মাঝে কেউ নতুন দিন দিয়ে আবার আটকালে বা অন্য রান আগেই ছেড়ে দিলে বাদ (দুবার খবর নয়)
+            $job = DB::transaction(function () use ($id): ?JobCard {
+                $locked = JobCard::acrossBranches()->lockForUpdate()->find($id);
+                if ($locked === null || $locked->hold_since === null || $locked->hold_until === null
+                    || $locked->hold_until->gt(Carbon::today()) || ! in_array($locked->status, JobCard::OPEN_STATES, true)) {
+                    return null;
+                }
+                $reason = (string) $locked->hold_reason;
+                $job = $this->hold($locked, null);
+                JobEvent::query()->create([
+                    'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
+                    'note' => mb_substr(__('service::message.hold_resumed', ['reason' => $reason]), 0, 300),
+                    'technician_id' => $job->technician_id, 'user_id' => null, 'happened_at' => Carbon::now(),
+                ]);
+
+                return $job;
+            });
+            if ($job === null) {
+                continue;
+            }
+            $this->tellTechnician($job, 'service::notify.hold_resumed', 'normal');
+            $n++;
+        }
+
+        return $n;
     }
 
     /**
@@ -565,9 +612,14 @@ final class JobWorkflow
     }
 
     /** ⭐ কাজের ঘড়ি — মজুরির ঘণ্টা (অংশ ৫)। ⓘ কেবল মেরামত চলার সময়; ধাপ বদলালে নিজে থামে */
-    public function clock(JobCard $job, bool $start): JobCard
+    public function clock(JobCard $job, bool $start, ?string $reason = null): JobCard
     {
-        return DB::transaction(function () use ($job, $start): JobCard {
+        // ⭐ ফাঁক ১৮৮ — থামানোর কারণ (না দিলে খালি); অচেনা কারণ নয়
+        if ($reason !== null && ! in_array($reason, \App\Modules\Service\Models\WorkSession::STOP_REASONS, true)) {
+            throw ValidationException::withMessages(['stop_reason' => __('service::validation.stop_reason_unknown')]);
+        }
+
+        return DB::transaction(function () use ($job, $start, $reason): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($start) {
@@ -580,7 +632,7 @@ final class JobWorkflow
                 $locked->work_started_at ??= Carbon::now();
             } else {
                 // ⭐ abos-64 (১০৭) — মূলের নিজের থামায় সহকারীর ঘড়ি চলে (থামে কেবল ধাপ বদলালে বা কাজ বন্ধ হলে)
-                $this->stopLead($locked);
+                $this->stopLead($locked, $reason);
             }
             $locked->save();
 
@@ -644,12 +696,12 @@ final class JobWorkflow
     }
 
     /** ⓘ সহকারীর চলা ঘড়ি থামা — মিনিট কাজের মোটে (লাভের মজুরি) আর তাঁর নামের পালায় (টাইমশিট) */
-    private function stopHelper(JobCard $locked, \App\Modules\Service\Models\JobHelper $row): void
+    private function stopHelper(JobCard $locked, \App\Modules\Service\Models\JobHelper $row, ?Carbon $at = null): void
     {
         if ($row->work_started_at === null) {
             return;
         }
-        $now = Carbon::now();
+        $now = $at ?? Carbon::now();
         $minutes = max(0, (int) $row->work_started_at->diffInMinutes($now));
         \App\Modules\Service\Models\WorkSession::query()->create(['company_id' => $locked->company_id, 'job_card_id' => $locked->id,
             'technician_id' => $row->technician_id, 'started_at' => $row->work_started_at, 'ended_at' => $now, 'minutes' => $minutes]);
@@ -683,15 +735,15 @@ final class JobWorkflow
     }
 
     /** ⓘ কেবল মূল টেকনিশিয়ানের ঘড়ি থামা (নিজের থামা বা হাতবদল) */
-    private function stopLead(JobCard $job): void
+    private function stopLead(JobCard $job, ?string $reason = null, ?Carbon $at = null): void
     {
         if ($job->work_started_at !== null) {
-            $now = Carbon::now();
+            $now = $at ?? Carbon::now(); // ⓘ ফাঁক ২০০ (abos-64) — দিনের শেষে থামলে মিনিট গোনা থামার সময় পর্যন্ত, দেরিতে চলা রানের সময় পর্যন্ত নয়
             $minutes = max(0, (int) $job->work_started_at->diffInMinutes($now));
             $job->work_minutes = (int) $job->work_minutes + $minutes;
             // ⭐ ফাঁক ৭৬ (CRM রিভিউ) — এই চালু-থামা কার নামে আর কখন, তা আলাদা লেখা (হাতবদলের আগেই থামে)
             \App\Modules\Service\Models\WorkSession::query()->create(['company_id' => $job->company_id, 'job_card_id' => $job->id,
-                'technician_id' => $job->technician_id, 'started_at' => $job->work_started_at, 'ended_at' => $now, 'minutes' => $minutes]);
+                'technician_id' => $job->technician_id, 'started_at' => $job->work_started_at, 'ended_at' => $now, 'minutes' => $minutes, 'stop_reason' => $reason]);
             $job->work_started_at = null;
         }
     }
@@ -903,6 +955,81 @@ final class JobWorkflow
         $locked->forceFill(['pickup_code_hash' => JobCard::pickupHash((int) $locked->id, $code)])->save();
         $this->text($locked, 'service::sms.ready_code', ['code' => $code]);
         $this->storageText($locked);
+    }
+
+    /** ⭐ ফাঁক ১৯৮ — "প্রস্তুত" খবর আবার পাঠানোর মাঝে অন্তত এত ঘণ্টা (গ্রাহককে বারবার SMS নয়) */
+    public const READY_RESEND_HOURS = 6;
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৯৮ — গ্রাহক বলেন "SMS পাইনি": কাউন্টার এক চাপে "প্রস্তুত" খবর আবার পাঠায়। কেবল প্রস্তুত কাজে, ফোন থাকলে,
+     *   আর আগের বারের অন্তত [[READY_RESEND_HOURS]] ঘণ্টা পরে। নেওয়ার কোড চালু থাকলে নতুন কোড যায় (পুরোনোটা আর মেলে না)।
+     *   যোগাযোগের খাতায় লেখা থাকে (কে, কখন)।
+     */
+    public function resendReady(JobCard $job): JobCard
+    {
+        return DB::transaction(function () use ($job): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['resend' => __('service::validation.resend_not_ready')]);
+            }
+            if (PartyMessages::phone($locked->customer_phone) === null || ! $this->sms->hasPhone()) {
+                throw ValidationException::withMessages(['resend' => __('service::validation.resend_no_phone')]);
+            }
+            if ($locked->ready_resent_at !== null && $locked->ready_resent_at->gt(Carbon::now()->subHours(self::READY_RESEND_HOURS))) {
+                throw ValidationException::withMessages(['resend' => __('service::validation.resend_too_soon', ['hours' => self::READY_RESEND_HOURS])]);
+            }
+            $this->readyText($locked);
+            $locked->forceFill(['ready_resent_at' => Carbon::now()])->save();
+            \App\Modules\Service\Models\JobContact::query()->create([
+                'job_card_id' => $locked->id, 'channel' => 'sms', 'outcome' => 'informed',
+                'note' => mb_substr((string) __('service::message.ready_resent_note'), 0, 300), 'created_by' => Actor::userId(),
+            ]);
+
+            return $locked;
+        });
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২০০ — দিনের শেষে ভুলে চলা ঘড়ি থামে: সেটিং `service.clock.auto_stop_at` (যেমন 20:00) পেরোলে,
+     *   সেই সময়ের আগে চালু হওয়া সব ঘড়ি (মূল আর সহকারী) থামে, কারণ "দিনের শেষ"। খালি বা ভুল লেখা = বন্ধ।
+     *   ⓘ সময়ের পরে কেউ ইচ্ছে করে চালু করলে সেটা থামে না (রাতের কাজ)। কনসোল থেকে ([[ServiceClockStop]])।
+     */
+    public function autoStopClocks(): int
+    {
+        $at = trim((string) $this->settings->get('service.clock.auto_stop_at', ''));
+        if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $at) !== 1) {
+            return 0;
+        }
+        $cut = Carbon::today()->setTimeFromTimeString($at);
+        if (Carbon::now()->lt($cut)) {
+            return 0;
+        }
+        $ids = JobCard::query()->withoutGlobalScope('user-branch')->whereNotNull('work_started_at')->where('work_started_at', '<', $cut)
+            ->orderBy('id')->limit(500)->pluck('id');
+        $helperJobs = \App\Modules\Service\Models\JobHelper::query()->whereNotNull('work_started_at')->where('work_started_at', '<', $cut)
+            ->pluck('job_card_id');
+        $n = 0;
+        foreach ($ids->merge($helperJobs)->unique()->values() as $id) {
+            DB::transaction(function () use ($id, $cut, &$n): void {
+                $locked = JobCard::acrossBranches()->lockForUpdate()->find($id);
+                if ($locked === null) {
+                    return;
+                }
+                foreach (\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->whereNotNull('work_started_at')
+                    ->where('work_started_at', '<', $cut)->get() as $row) {
+                    $this->stopHelper($locked, $row, $cut->copy());
+                    $n++;
+                }
+                if ($locked->work_started_at !== null && $locked->work_started_at->lt($cut)) {
+                    $this->stopLead($locked, 'end_of_day', $cut->copy());
+                    $locked->save();
+                    $n++;
+                }
+            });
+        }
+
+        return $n;
     }
 
     /** ⓘ অন্য শাখায় পাঠানো যায় কেবল দাম বলার আগে — তারপর কোটেশন, ধরা মাল আর গ্রাহকের খাতা এই শাখার */

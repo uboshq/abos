@@ -98,6 +98,19 @@
         @endif
 
         @if (! $charge || $paid)
+            {{-- ⭐ ফাঁক ১৯৮ — "SMS পাইনি": প্রস্তুত খবর আবার --}}
+            @if ($job->status === JobCard::READY)
+                @can('update', $job)
+                    <form method="POST" action="{{ route('service.job.resend_ready', ['job' => $job->id]) }}" class="mt-3 flex flex-wrap items-center gap-2" data-resend-ready>
+                        @csrf
+                        <x-ui.button type="submit" tone="secondary" icon="send">{{ __('service::field.resend_ready') }}</x-ui.button>
+                        @if ($job->ready_resent_at)
+                            <span class="text-xs text-(--color-ink-muted)">{{ __('service::field.ready_resent_at', ['at' => $job->ready_resent_at->format('d/m/Y H:i')]) }}</span>
+                        @endif
+                        @error('resend')<span class="text-sm text-(--color-danger)">{{ $message }}</span>@enderror
+                    </form>
+                @endcan
+            @endif
             {{-- ⭐ ফাঁক ১০০ — জমার সময়ের ছবি পাশে: দাগ-ফাটল মিলিয়ে তারপর হাতে দেওয়া --}}
             @if (! empty($job->intake_photo_ids))
                 <div data-intake-photos class="mt-3">
@@ -112,7 +125,7 @@
                     </div>
                 </div>
             @endif
-            <form method="POST" action="{{ route('service.job.deliver', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-3">
+            <form method="POST" action="{{ route('service.job.deliver', ['job' => $job->id]) }}" enctype="multipart/form-data" class="mt-3 grid gap-2 sm:grid-cols-3">
                 @csrf
                 <x-ui.field name="collected_by" :label="__('service::field.collected_by')" :value="$job->customer_name" />
                 <x-ui.field name="note" id="deliver_note" :label="__('service::field.note')" />
@@ -149,6 +162,13 @@
                         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="pickup_override" value="1" class="size-4"> {{ __('service::field.pickup_override') }}</label>
                     @endcan
                 @endif
+                {{-- ⭐ ফাঁক ১৯৯ — হাতে দেওয়ার মুহূর্তের ছবি --}}
+                <div class="sm:col-span-3" data-handover-photos-input>
+                    <label for="handover_photos" class="block text-sm font-medium">{{ __('service::field.handover_photos') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_photo_required', false)) <span class="text-(--color-danger)">*</span>@endif</label>
+                    <input id="handover_photos" type="file" name="handover_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple
+                           @required((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_photo_required', false)) class="mt-1 block w-full text-sm">
+                    @error('handover_photos')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+                </div>
                 {{-- ⭐ ফাঁক ১০১ — বুঝে পেয়ে গ্রাহকের সই (নাম = যিনি নিলেন) --}}
                 <div x-data="signaturePad" class="sm:col-span-3" data-handover-signature>
                     <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>

@@ -96,6 +96,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
         Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
+        Route::post('/{job}/resend-ready', [JobActionController::class, 'resendReady'])->whereNumber('job')->name('resend_ready'); // ⭐ ফাঁক ১৯৮
         Route::post('/{job}/sms-locale', [JobActionController::class, 'smsLocale'])->whereNumber('job')->name('sms_locale');
         Route::post('/{job}/express', [JobActionController::class, 'express'])->whereNumber('job')->name('express');
         Route::post('/{job}/transfer', [JobActionController::class, 'transfer'])->whereNumber('job')->name('transfer');
@@ -115,6 +116,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/battery', [JobActionController::class, 'battery'])->whereNumber('job')->name('battery'); // ⭐ ফাঁক ১৩৮
         Route::post('/{job}/seal', [JobActionController::class, 'seal'])->whereNumber('job')->name('seal'); // ⭐ ফাঁক ১৩৬
         Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪
+        Route::post('/{job}/watch', [\App\Modules\Service\Http\Controllers\JobWatchController::class, 'toggle'])->whereNumber('job')->name('watch'); // ⭐ ফাঁক ১৮৯
         Route::post('/{job}/step', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'store'])->whereNumber('job')->name('step'); // ⭐ ফাঁক ১৭১
         Route::post('/{job}/step/{step}/toggle', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'toggle'])->whereNumber('job')->whereNumber('step')->name('step.toggle'); // ⭐ ফাঁক ১৭১
         Route::post('/{job}/steps/template', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'template'])->whereNumber('job')->name('step.template'); // ⭐ ফাঁক ১৭২
@@ -146,6 +148,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
 
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
     Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
+    Route::post('/claims/book', [RmaController::class, 'book'])->name('claim.book'); // ⭐ ফাঁক ২০১
     Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
     Route::post('/parts/asks/{event}/done', [RmaController::class, 'askDone'])->whereNumber('event')->name('parts.ask.done');
     // ⭐ S5 — পড়ে থাকা যন্ত্র
@@ -156,6 +159,15 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}/stock', [AbandonedController::class, 'stock'])->whereNumber('job')->name('abandoned.stock');
 
     Route::get('/board', BoardController::class)->name('board');
+    Route::get('/pick-list', \App\Modules\Service\Http\Controllers\PickListController::class)->name('picklist'); // ⭐ ফাঁক ১৯১
+    Route::get('/today', \App\Modules\Service\Http\Controllers\TodayController::class)->name('today'); // ⭐ ফাঁক ১৮৬
+    Route::get('/unbilled', \App\Modules\Service\Http\Controllers\UnbilledController::class)->name('unbilled'); // ⭐ ফাঁক ২০২
+    Route::get('/part-returns', \App\Modules\Service\Http\Controllers\PartReturnListController::class)->name('part_returns'); // ⭐ ফাঁক ২০৪
+    Route::post('/part-returns/{partReturn}/replaced', [\App\Modules\Service\Http\Controllers\PartReturnListController::class, 'replaced'])->name('part_returns.replaced');
+    Route::get('/books-match', \App\Modules\Service\Http\Controllers\BooksMatchController::class)->name('books'); // ⭐ ফাঁক ২০৫, ২০৬
+    Route::get('/costs', \App\Modules\Service\Http\Controllers\CostBookingController::class)->name('costs'); // ⭐ ফাঁক ২০৭, ২০৮
+    Route::post('/costs/book', [\App\Modules\Service\Http\Controllers\CostBookingController::class, 'book'])->name('costs.book');
+    Route::get('/van-shrinkage', \App\Modules\Service\Http\Controllers\VanShrinkageController::class)->name('van_shrinkage'); // ⭐ ফাঁক ২০৯
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
     Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');
@@ -165,7 +177,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/contacts-due', [\App\Modules\Service\Http\Controllers\JobContactController::class, 'due'])->name('contacts.due'); // ⭐ ফাঁক ১৩২
     Route::get('/my', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'index'])->name('my.index');
     Route::post('/my/{job}/photo', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'photo'])->whereNumber('job')->name('my.photo');
+    Route::post('/my/next', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'next'])->name('my.next'); // ⭐ ফাঁক ১৯২
     Route::post('/my/{job}/take', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'take'])->whereNumber('job')->name('my.take'); // ⭐ ফাঁক ৭২
+    Route::post('/my/{job}/call', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'askCall'])->whereNumber('job')->name('my.call'); // ⭐ ফাঁক ১৯৪
     Route::post('/my/{job}/part', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'askPart'])->whereNumber('job')->name('my.part');
 
     // ⭐ S6 — সেবা চুক্তি (AMC), বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচি
@@ -294,6 +308,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{technician}/van', [\App\Modules\Service\Http\Controllers\VanController::class, 'open'])->whereNumber('technician')->name('van.open');
         Route::post('/{technician}/van/levels', [\App\Modules\Service\Http\Controllers\VanController::class, 'level'])->whereNumber('technician')->name('van.level');
         Route::post('/{technician}/van/refill', [\App\Modules\Service\Http\Controllers\VanController::class, 'refill'])->whereNumber('technician')->name('van.refill');
+        Route::post('/{technician}/van/count', [\App\Modules\Service\Http\Controllers\VanController::class, 'count'])->whereNumber('technician')->name('van.count'); // ⭐ ফাঁক ২০৩
     });
 });
 

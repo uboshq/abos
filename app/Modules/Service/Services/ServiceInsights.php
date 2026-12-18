@@ -15,6 +15,7 @@ use App\Modules\Service\Models\JobSublet;
 use App\Modules\Service\Models\Loaner;
 use App\Modules\Service\Models\PackageSale;
 use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Models\WorkSession;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -339,6 +340,19 @@ final class ServiceInsights
                 ->map(fn (Collection $g) => ['to' => (string) $g->first()->to_state, 'reason' => trim((string) $g->first()->note) ?: '—', 'count' => $g->count()])
                 ->sortByDesc('count')->take(15)->values(),
         ];
+    }
+
+    /**
+     * ⭐ ফাঁক ১৮৮ — কাজের ঘড়ি কেন থামে: সময়কালে থামা ঘড়ি, কারণ ধরে (কারণ না দেওয়া আলাদা) — কতবার আর থামার আগে কত মিনিট কাজ।
+     *
+     * @return Collection<int, array{reason: ?string, count: int, minutes: int}>
+     */
+    public function clockStops(Carbon $from, Carbon $to): Collection
+    {
+        return WorkSession::query()->whereIn('job_card_id', $this->jobs()->select('svc_job_cards.id'))->whereBetween('ended_at', [$from, $to])
+            ->get(['stop_reason', 'minutes'])->groupBy(fn ($s) => (string) $s->stop_reason)
+            ->map(fn (Collection $g, string $r) => ['reason' => $r === '' ? null : $r, 'count' => $g->count(), 'minutes' => (int) $g->sum('minutes')])
+            ->sortByDesc('count')->values();
     }
 
     /** ⓘ এক কাজের নিজের খরচ: মজুদ থেকে যাওয়া যন্ত্রাংশ + ঘড়ির সময় × ঘণ্টার মজুরি + বাইরের মেরামত ([[ServiceReports::profit()]]-এর একই ভাগ) */

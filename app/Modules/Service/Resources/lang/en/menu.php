@@ -48,4 +48,11 @@ return [
     'insurance' => 'Insurance claims',
     'tech_trend' => 'Technicians by month',
     'insights' => 'More reports', // ⭐ gaps 173–185
+    'today' => 'Today at the counter', // ⭐ gap 186
+    'picklist' => 'Parts pick list', // ⭐ gap 191
+    'unbilled' => 'Unbilled work',
+    'part_returns' => 'Part returns match',
+    'books_match' => 'Match with the books',
+    'costs' => 'Costs to book',
+    'van_shrinkage' => 'Van shrinkage',
 ];

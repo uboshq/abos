@@ -167,4 +167,20 @@ return [
     'insurance_saved' => 'Insurance claim saved.',
     'step_saved' => 'Work step saved.', // ⭐ gap 171
     'steps_loaded' => ':count step(s) added from the template.', // ⭐ gap 172
+    'handoff_note' => 'Handoff :from → :to: :note', // ⭐ gap 187
+    'watching' => 'You are watching this job — you will hear when its stage changes.', // ⭐ gap 189
+    'not_watching' => 'You no longer watch this job.',
+    'no_free_job' => 'There is no free job to take now.', // ⭐ gap 192
+    'call_asked' => 'The counter knows — it is on today\'s call list.', // ⭐ gap 194
+    'call_asked_note' => 'The technician asks: :reason',
+    'hold_resumed' => 'The hold day came — the job was released (the reason was: :reason)', // ⭐ gap 195
+    'ready_resent' => 'The ready message was sent again.',
+    'ready_resent_note' => 'Ready message sent again (customer said it did not arrive).',
+    'claim_book_narration' => 'Brand warranty claim money — :no (:brand)',
+    'claim_booked' => ':n receipt drafts made — post them on the voucher screen.',
+    'van_count_narration' => 'Van count — :name',
+    'van_counted' => 'Count draft :no made — waiting for stock approval.',
+    'part_replacement_in' => 'Replacement marked as in.',
+    'sublet_book_narration' => 'Outside repair cost — :no (:vendor)',
+    'payout_book_narration' => 'Technician commission — :name (:from – :to)',
 ];
