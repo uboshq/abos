@@ -31,7 +31,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         return [
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
             new Middleware('can:view,visit', only: ['show']),
-            new Middleware('can:create,'.FieldVisit::class, only: ['schedule', 'revisit', 'stop']),
+            new Middleware('can:create,'.FieldVisit::class, only: ['schedule', 'revisit', 'stop', 'reschedule']),
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
             new Middleware('can:collect,visit', only: ['collect', 'travel']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
             new Middleware('can:cancel,visit', only: ['cancel']),
@@ -231,6 +231,26 @@ class FieldVisitController extends Controller implements HasMiddleware
         $visit->forceFill(['stop_no' => isset($data['stop_no']) ? (int) $data['stop_no'] : null])->save();
 
         return redirect()->route('service.field.day_sheet', ['date' => $visit->scheduled_at->toDateString()])->with('saved', __('service::message.stop_saved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩০৬ — ভিজিট অন্য সময়ে (ServiceTitan-এর "reschedule"): কেবল রওনা না দেওয়া ভিজিট; নতুন সময় আজ বা পরে, কারণ লাগে;
+     *   কতবার সরল গোনা হয়, পথের ক্রম মোছে (নতুন দিনের ক্রম আলাদা)। কাজের খাতায় ঘটনা।
+     */
+    public function reschedule(Request $request, FieldVisit $visit): RedirectResponse
+    {
+        abort_unless($visit->state === FieldVisit::PLANNED, 422);
+        $data = $request->validate(['scheduled_at' => ['required', 'date', 'after_or_equal:today'], 'reschedule_reason' => ['required', 'string', 'max:200']]);
+        $old = $visit->scheduled_at;
+        $visit->forceFill(['scheduled_at' => $data['scheduled_at'], 'reschedule_count' => (int) $visit->reschedule_count + 1,
+            'reschedule_reason' => $data['reschedule_reason'], 'stop_no' => null])->save();
+        if ($visit->job !== null) {
+            \App\Modules\Service\Models\JobEvent::query()->create(['job_card_id' => $visit->job_card_id, 'from_state' => $visit->job->status, 'to_state' => $visit->job->status,
+                'user_id' => $request->user()?->id, 'happened_at' => now(),
+                'note' => mb_substr((string) __('service::field.visit_moved_note', ['from' => $old?->format('d/m/Y H:i') ?? '—', 'to' => $visit->scheduled_at->format('d/m/Y H:i'), 'why' => $data['reschedule_reason']]), 0, 300)]);
+        }
+
+        return $this->back($visit, 'visit_moved');
     }
 
     /** ⭐ ফাঁক ২৩১ — শেষ হওয়া ভিজিটের যাওয়া-আসা: মিনিট আর কিলোমিটার (দশমিকে এক ঘর, লেখা হিসেবে রাখা) */

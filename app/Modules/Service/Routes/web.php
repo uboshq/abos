@@ -201,6 +201,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{visit}/travel', [FieldVisitController::class, 'travel'])->whereNumber('visit')->name('travel'); // ⭐ ফাঁক ২৩১
         Route::post('/{visit}/revisit', [FieldVisitController::class, 'revisit'])->whereNumber('visit')->name('revisit'); // ⭐ ফাঁক ২৩২
         Route::post('/{visit}/stop', [FieldVisitController::class, 'stop'])->whereNumber('visit')->name('stop'); // ⭐ ফাঁক ২৭০
+        Route::post('/{visit}/reschedule', [FieldVisitController::class, 'reschedule'])->whereNumber('visit')->name('reschedule'); // ⭐ ফাঁক ৩০৬
         Route::post('/{visit}/collect', [FieldVisitController::class, 'collect'])->whereNumber('visit')->name('collect'); // ⭐ ফাঁক ৭৭
         Route::post('/{visit}/cancel', [FieldVisitController::class, 'cancel'])->whereNumber('visit')->name('cancel');
     });

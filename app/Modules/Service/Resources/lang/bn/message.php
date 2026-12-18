@@ -203,4 +203,5 @@ return [
     'day_handover_done' => ':nটি ভিজিট হাতবদল হলো।',
     'equipment_serviced_many' => ':nটি যন্ত্রের সার্ভিস লেখা হলো।',
     'equipment_area_set' => ':nটি যন্ত্রের এলাকা বদলাল।',
+    'visit_moved' => 'ভিজিট নতুন সময়ে সরানো হলো।',
 ];

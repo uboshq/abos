@@ -152,6 +152,20 @@
         @foreach ($visit->revisits as $rv)
             <p class="text-sm" data-revisit>{{ __('service::field.revisit_booked_for') }}: <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $rv->id]) }}">{{ $rv->scheduled_at?->format('d/m/Y H:i') }}</a></p>
         @endforeach
+        {{-- ⭐ ফাঁক ৩০৬ — অন্য সময়ে সরানো --}}
+        @if ($visit->reschedule_count > 0)
+            <p class="text-sm" data-visit-moved>{{ __('service::field.visit_moved_times', ['n' => $visit->reschedule_count, 'why' => $visit->reschedule_reason]) }}</p>
+        @endif
+        @if ($visit->state === FieldVisit::PLANNED)
+            @can('create', FieldVisit::class)
+                <form method="POST" action="{{ route('service.field.reschedule', ['visit' => $visit->id]) }}" data-reschedule-form class="{{ $box }} flex flex-wrap items-end gap-2 text-sm">
+                    @csrf
+                    <x-ui.field name="scheduled_at" :id="'resched-at'" type="datetime-local" :label="__('service::field.visit_move_when')" required />
+                    <x-ui.field name="reschedule_reason" :label="__('service::field.visit_move_why')" required />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_move') }}</x-ui.button>
+                </form>
+            @endcan
+        @endif
         @if (in_array($visit->state, [FieldVisit::DONE, FieldVisit::FAILED], true) && $visit->job?->isOpen())
             @can('create', FieldVisit::class)
                 <form method="POST" action="{{ route('service.field.revisit', ['visit' => $visit->id]) }}" data-revisit-form class="{{ $box }} flex flex-wrap items-end gap-2 text-sm">

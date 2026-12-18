@@ -1496,4 +1496,9 @@ return [
     'kpi_fleet' => 'Installed base (today)',
     'kpi_fleet_line' => 'Active :active · overdue :overdue · due soon :due · under contract :contract (:rate%) · in warranty :warranty',
     'equipment_upcoming' => 'Coming service dates',
+    'visit_move_when' => 'New time',
+    'visit_move_why' => 'Why moved',
+    'visit_move' => 'Move to another time',
+    'visit_moved_times' => 'Moved :n times — last: :why',
+    'visit_moved_note' => 'Visit moved from :from to :to — :why',
 ];

@@ -1514,4 +1514,9 @@ return [
     'kpi_fleet' => 'বসানো যন্ত্রের বহর (আজ)',
     'kpi_fleet_line' => 'চালু :active · দিন পেরোনো :overdue · শিগগির বাকি :due · চুক্তিতে :contract (:rate%) · ওয়ারেন্টিতে :warranty',
     'equipment_upcoming' => 'সামনের সার্ভিসের দিন',
+    'visit_move_when' => 'নতুন সময়',
+    'visit_move_why' => 'কেন সরানো',
+    'visit_move' => 'অন্য সময়ে সরান',
+    'visit_moved_times' => ':n বার সরানো হয়েছে — শেষবার: :why',
+    'visit_moved_note' => 'ভিজিট :from থেকে :to-এ সরানো — :why',
 ];
