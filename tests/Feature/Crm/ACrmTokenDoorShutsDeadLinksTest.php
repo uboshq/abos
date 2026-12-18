@@ -11,7 +11,9 @@ use App\Modules\Crm\TokenDoors\CalendarFeedDoor;
 use App\Modules\Crm\TokenDoors\ChatWidgetDoor;
 use App\Modules\Crm\TokenDoors\EventCancelDoor;
 use App\Modules\Crm\TokenDoors\EventLinkDoor;
+use App\Modules\Crm\TokenDoors\LandingPageDoor;
 use App\Modules\Crm\TokenDoors\MailTrackDoor;
+use App\Modules\Crm\TokenDoors\PartnerDoor;
 use App\Modules\Crm\TokenDoors\QuoteLinkDoor;
 use App\Modules\Crm\TokenDoors\SharedDocDoor;
 use App\Modules\Crm\TokenDoors\SurveyLinkDoor;
@@ -20,7 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * ⭐ ১৯ ডিসেম্বর ২০২৬ — CRM-এর ১০ টোকেন-দরজার প্রমাণ (CO-র কাজ "খ"; [[EveryRouteIsGuardedTest::test_every_token_door_kind_is_proved()]]).
+ * ⭐ ১৯ ডিসেম্বর ২০২৬ — CRM-এর ১২ টোকেন-দরজার প্রমাণ (২০ ডিসেম্বর: পার্টনার আর ল্যান্ডিং পেজ যোগ) (CO-র কাজ "খ"; [[EveryRouteIsGuardedTest::test_every_token_door_kind_is_proved()]]).
  *
  * ⓘ যা ধরে: প্রতিটা ধরনের কারণ লেখা আর মডিউল crm; অচেনা চাবি আর ভুল আকার দরজার পেছনের ২১টা পথের প্রতিটায় 404, আর ধরন নিজে
  *   কিছু খোলে না। চালু চাবি, বন্ধ বুকিং-পাতা, বাতিল কোটেশন-লিংক, শুরু হয়ে যাওয়া সাক্ষাৎ — মডিউলের নিজের টেস্টগুলো একই
@@ -35,6 +37,7 @@ final class ACrmTokenDoorShutsDeadLinksTest extends TestCase
         QuoteLinkDoor::class => 48, SurveyLinkDoor::class => 40, BookingPageDoor::class => 40, BookingCancelDoor::class => 40,
         EventLinkDoor::class => 40, EventCancelDoor::class => 40, SharedDocDoor::class => 40, MailTrackDoor::class => 40,
         CalendarFeedDoor::class => 48, ChatWidgetDoor::class => 40,
+        PartnerDoor::class => 40, LandingPageDoor::class => 12,
     ];
 
     protected function setUp(): void
@@ -88,5 +91,17 @@ final class ACrmTokenDoorShutsDeadLinksTest extends TestCase
         // ChatWidgetDoor
         $this->get('/crm/chat/'.$k.'?v='.$k)->assertNotFound();
         $this->getJson('/api/v1/crm/chat/'.$k.'/messages?v='.$k)->assertStatus(404);
+        // PartnerDoor — অচেনা লিংকে দরজার ৬টা পথের প্রতিটায় 404 (বন্ধ পার্টনার: APartnerRegistersADealTest)
+        $this->get('/crm/partner/'.$k)->assertNotFound();
+        $this->post('/crm/partner/'.$k.'/password', ['password' => 'a-long-pass-9', 'password_confirmation' => 'a-long-pass-9'])->assertStatus(404);
+        $this->post('/crm/partner/'.$k.'/login', ['password' => 'a-long-pass-9'])->assertStatus(404);
+        $this->get('/crm/partner/'.$k.'/home')->assertNotFound();
+        $this->post('/crm/partner/'.$k.'/deals', ['prospect' => 'X', 'phone' => '01711000113'])->assertStatus(404);
+        $this->post('/crm/partner/'.$k.'/logout')->assertStatus(404);
+        // LandingPageDoor — অচেনা ঠিকানায় দেখা আর জমা দুটোতেই 404, কোনো লিড বসে না (বন্ধ পাতা: APageThatBringsLeadsTest)
+        $leads = \Illuminate\Support\Facades\DB::table('sal_leads')->count();
+        $this->get('/crm/p/no-such-page-zz9z9z')->assertNotFound();
+        $this->post('/crm/p/no-such-page-zz9z9z', ['name' => 'X', 'phone' => '01711000114'])->assertStatus(404);
+        $this->assertSame($leads, \Illuminate\Support\Facades\DB::table('sal_leads')->count());
     }
 }
