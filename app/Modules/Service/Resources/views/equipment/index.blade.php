@@ -81,11 +81,23 @@
         <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
     </form>
 
+    {{-- ⭐ ফাঁক ৩০১ — টিক দেওয়াগুলো একসাথে এক এলাকায় --}}
+    @can('service.field.manage')
+        @if ($equipment->isNotEmpty())
+            <form method="POST" id="equipment-area" action="{{ route('service.equipment.area.store') }}" class="mb-3 flex flex-wrap items-end gap-2" data-equipment-area-bulk>
+                @csrf
+                <x-ui.field name="set_area" :label="__('service::field.equipment_area')" />
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.area_set_ticked') }}</x-ui.button>
+            </form>
+        @endif
+    @endcan
+
     <section data-boxed data-equipment-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">
             @forelse ($equipment as $e)
                 <li class="flex flex-wrap items-start justify-between gap-2 py-2" data-equipment="{{ $e->id }}">
                     <div>
+                        @can('service.field.manage')<input type="checkbox" form="equipment-area" name="ids[]" value="{{ $e->id }}" class="size-4" aria-label="{{ $e->tagNo() }}"> @endcan
                         <a class="font-mono text-xs text-(--color-link) underline" href="{{ route('service.equipment.tag', ['equipment' => $e->id]) }}" target="_blank" data-equipment-tag>{{ $e->tagNo() }}</a>
                         <a class="font-semibold text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $e->id]) }}" data-equipment-open>{{ $e->name }}</a> {{ trim($e->brand.' '.$e->model) }} @if ($e->serial_no) · <span class="font-mono">{{ $e->serial_no }}</span> @endif
                         @if (! $e->is_active)

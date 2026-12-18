@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf']),
-            new Middleware('can:service.field.manage', only: ['store', 'update', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
+            new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
 
@@ -418,5 +418,16 @@ final class EquipmentController extends Controller implements HasMiddleware
                 .'sum(case when next_service_on is not null and next_service_on < ? then 1 else 0 end) as overdue', [$soon, $today])
             ->toBase()->get()->map(fn ($r) => (object) ['area' => $r->area, 'active' => (int) $r->active, 'due' => (int) $r->due, 'overdue' => (int) $r->overdue])
             ->sortByDesc(fn ($r) => [$r->overdue, $r->due])->values();
+    }
+
+    /** ⭐ ফাঁক ৩০১ — টিক দেওয়া যন্ত্রগুলোকে একসাথে একটা এলাকায় (রুট সাজানোর জন্য); ফাঁকা দিলে এলাকা মোছে */
+    public function areaMany(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer'], 'set_area' => ['nullable', 'string', 'max:80']]);
+        $area = trim((string) ($data['set_area'] ?? ''));
+        $items = Equipment::query()->whereIn('id', array_map('intval', $data['ids']))->get();
+        $items->each(fn (Equipment $e) => $e->forceFill(['area' => $area === '' ? null : $area])->save());
+
+        return back()->with('saved', __('service::message.equipment_area_set', ['n' => $items->count()]));
     }
 }

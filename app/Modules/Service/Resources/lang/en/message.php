@@ -199,4 +199,5 @@ return [
     'stop_saved' => 'Route order saved.',
     'day_handover_done' => ':n visits handed over.',
     'equipment_serviced_many' => 'Service written for :n machines.',
+    'equipment_area_set' => 'Area set for :n machines.',
 ];
