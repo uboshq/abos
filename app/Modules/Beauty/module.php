@@ -18,6 +18,8 @@ $menu = [
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
+        // ⭐ গ্রাহক-পাতা — কোম্পানি-জোড়া এক প্রোফাইল (CRM-এর ভাগ)
+        ['label' => 'beauty::menu.customers', 'icon' => 'users', 'route' => 'beauty.customer.index', 'permission' => 'beauty.view'],
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],

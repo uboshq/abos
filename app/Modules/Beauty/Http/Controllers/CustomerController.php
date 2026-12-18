@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Http\Controllers;
+
+use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Customers\BeautyProfileCard;
+use App\Modules\Beauty\Customers\CustomerProfiles;
+use App\Modules\Beauty\Models\CustomerProfile;
+use App\Modules\Beauty\Models\ProfileConsent;
+use App\Modules\Customer\Models\Customer;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ বিউটির গ্রাহক-পাতা (CRM-এর অংশ; মালিকের নমুনা B0 ট্যাব ৬ আর ৮) — তালিকা আর একজনের পাতা; লেখা সব [[BeautyProfileCard]] আর
+ * [[CustomerProfiles]]-এ (চাবি সেখানেও দেখা হয়)। ফোনের API একই উৎস পড়ে ([[Api\CustomerProfileApiController]])।
+ */
+final class CustomerController extends Controller
+{
+    public function __construct(
+        private readonly MenuBuilder $menu,
+        private readonly BeautyProfileCard $card,
+        private readonly CustomerProfiles $profiles,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $q = trim((string) $request->query('q', ''));
+        $visits = fn ($w) => $w->selectRaw('COUNT(*)')->from('bw_appointments')->whereColumn('bw_appointments.customer_id', 'customers.id')
+            ->where('bw_appointments.state', BookingFlow::COMPLETED);
+
+        $rows = Customer::query()
+            ->when($q !== '', function ($w) use ($q): void {
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
+                $w->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like));
+            })
+            ->select('customers.*')
+            ->selectSub($visits, 'beauty_visits')
+            ->orderByDesc('id')
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+
+        return view('beauty::customer.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'rows' => $rows,
+            'q' => $q,
+            'totals' => ['count' => $rows->total(), 'visits' => (int) $rows->getCollection()->sum('beauty_visits')],
+        ]);
+    }
+
+    public function show(Request $request, Customer $customer): View
+    {
+        $card = $this->card->card((int) $customer->id, $request->user());
+
+        return view('beauty::customer.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'customer' => $customer,
+            'card' => $card,
+            // ⓘ পরিবারের সদস্যের public_id — সারি-প্রতি খোঁজ নয়, এক খোঁজে
+            'members' => Customer::query()->whereIn('id', array_column($card['family'], 'customer_id'))->get()->keyBy('id'),
+            'professionals' => \Illuminate\Support\Facades\DB::table('bw_professionals')->where('company_id', CompanyContext::id())
+                ->orderBy('display_name')->pluck('display_name', 'id')->all(),
+        ]);
+    }
+
+    public function preferences(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate([
+            'preferences' => ['nullable', 'string', 'max:500'],
+            'favourite_professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
+        ]);
+        $this->card->savePreferences((int) $customer->id, $data['preferences'] ?? null, isset($data['favourite_professional_id']) ? (int) $data['favourite_professional_id'] : null, $request->user());
+
+        return back()->with('status', __('beauty::guest.saved'));
+    }
+
+    public function sensitive(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate([
+            'allergies' => ['nullable', 'string', 'max:500'],
+            'patch_test_on' => ['nullable', 'date'],
+            'patch_test_result' => ['nullable', Rule::in(CustomerProfile::PATCH_RESULTS)],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $this->card->saveSensitive((int) $customer->id, $data['allergies'] ?? null, $data['patch_test_on'] ?? null,
+            $data['patch_test_result'] ?? null, $data['note'] ?? null, $request->user());
+
+        return back()->with('status', __('beauty::guest.saved'));
+    }
+
+    public function formula(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate([
+            'shades' => ['required', 'string', 'max:120'],
+            'done_on' => ['nullable', 'date'],
+            'shade_grams' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'developer_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'developer_grams' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'processing_minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
+            'note' => ['nullable', 'string', 'max:500'],
+            'professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
+        ]);
+        $this->card->addFormula((int) $customer->id, (int) (CompanyContext::branchId() ?? $request->user()->branch_id), $data, $request->user());
+
+        return back()->with('status', __('beauty::guest.formula_added'));
+    }
+
+    public function family(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate([
+            'member_phone' => ['required', 'string', 'max:30'],
+            'relation' => ['nullable', 'string', 'max:20'],
+            'may_use' => ['nullable', 'boolean'],
+        ]);
+        $member = app(\App\Core\Contracts\CustomerByPhone::class)->forPhone((int) CompanyContext::id(), $data['member_phone'], null,
+            (int) (CompanyContext::branchId() ?? $request->user()->branch_id));
+        $this->profiles->addFamily((int) $customer->id, $member, $data['relation'] ?? null, $request->boolean('may_use'), $request->user());
+
+        return back()->with('status', __('beauty::guest.saved'));
+    }
+
+    public function unfamily(Request $request, Customer $customer, Customer $member): RedirectResponse
+    {
+        $this->profiles->removeFamily((int) $customer->id, (int) $member->id, $request->user());
+        $this->profiles->removeFamily((int) $member->id, (int) $customer->id, $request->user());
+
+        return back()->with('status', __('beauty::guest.saved'));
+    }
+
+    public function consent(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($request->user()->can('beauty.appointment.update'), 403);
+        $data = $request->validate([
+            'channel' => ['required', Rule::in(ProfileConsent::CHANNELS)],
+            'granted' => ['required', 'boolean'],
+        ]);
+        $this->profiles->consent((int) $customer->id, $data['channel'], (bool) $data['granted'], 'reception',
+            CompanyContext::branchId(), (int) $request->user()->id);
+
+        return back()->with('status', __('beauty::guest.saved'));
+    }
+}

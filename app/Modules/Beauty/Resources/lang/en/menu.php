@@ -12,4 +12,5 @@ return [
     'resources' => 'Chairs, rooms and equipment',
     'reports' => 'Reports',
     'franchise' => 'Franchise',
+    'customers' => 'Guests',
 ];
