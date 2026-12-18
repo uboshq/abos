@@ -724,7 +724,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get tradeGradeName() {
             const g = this.tradeGrades.find((x) => String(x.id) === String(this.trade.grade_id));
 
-            return g ? g.name : '';
+            return g ? (g.code || g.name) : '';
         },
 
         openTrade() {
@@ -1599,6 +1599,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         clearFilters() {
             this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' };
             this.cursor = 0;
+        },
+
+        /** নমুনা-v2 s3: বদলে খোঁজার সারি কেবল পপআপ খোলা থাকলে (F2) */
+        get scanRowShown() {
+            return this.mode !== 'swap' || this.popOpen;
         },
 
         /** F2 / বারকোডের ঘরে চাপ — পণ্যের পপআপ খোলা, লেখার ঘরে */
@@ -3666,10 +3671,6 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         pieceColour(piece) {
             return piece.color || '—';
-        },
-
-        piece06Is(v) {
-            return this.piece06 === v ? 'true' : 'false';
         },
 
         /** গুদামে কত দিন — 0 দিনও দেখায়; নেই হলে — (CSP বাঁধনে ?? চলে না, তাই এখানে) */

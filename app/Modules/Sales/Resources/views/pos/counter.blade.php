@@ -167,7 +167,9 @@
 
         {{-- ── বাঁয়ে: বারকোডের ঘর · পণ্যের পপআপ · বিল (নমুনা s1/s1b: দুই ভাগ, বাঁয়ের পণ্যতালিকা নেই) ── --}}
         <div class="pos-main">
-            <div class="pos-scanrow">
+            {{-- ⓘ নমুনা-v2 s3: বদলে মাঝের কলাম সরাসরি "বদলের বিল" দিয়ে শুরু — খোঁজার সারি (ABV, সব মুছুন সহ) লুকানো;
+                 নতুন পণ্য তুলতে F2 চাপলে সারিটা ফিরে আসে আর পপআপ খোলে, তাই স্ক্যানারও কাজ করে --}}
+            <div class="pos-scanrow" x-show="scanRowShown" data-pos-scanrow>
             <label class="pos-search" :class="popOpen ? 'is-on' : ''">
                 <x-ui.icon name="scan" :size="22" />
                 <span class="sr-only">{{ __('sales::counter.scan_box') }}</span>
@@ -423,7 +425,7 @@
                             <tr>
                                 <th scope="col">{{ __('sales::counter.col_no') }}</th>
                                 <th scope="col">{{ __('sales::counter.col_product_facts') }}</th>
-                                <th scope="col" class="pos-r">{{ __('sales::counter.col_price') }}</th>
+                                <th scope="col" class="pos-r pos-pcol">{{ __('sales::counter.col_price') }}</th>
                                 <th scope="col" class="pos-c">{{ __('sales::counter.col_qty') }}</th>
                                 <th scope="col" class="pos-r">{{ __('sales::counter.col_total') }}</th>
                                 <th scope="col"><span class="sr-only">{{ __('sales::counter.row_menu') }}</span></th>
@@ -441,7 +443,7 @@
                                         <span class="pos-tag is-plain">{{ __('sales::counter.swap_goes') }}</span>
                                     </span>
                                 </td>
-                                <td class="pos-r is-neg" x-text="gotPriceText"></td>
+                                <td class="pos-r pos-pcol is-neg" x-text="gotPriceText"></td>
                                 <td class="pos-c">1</td>
                                 <td class="pos-r is-neg"><b x-text="gotPriceText"></b></td>
                                 <td></td>
@@ -514,7 +516,7 @@
                                             <input type="hidden" :name="'lines[' + i + '][offers][]'" :value="chosenOffer(line).id">
                                         </template>
                                     </td>
-                                    <td class="pos-r">
+                                    <td class="pos-r pos-pcol">
                                         <s x-show="offerOff(line) > 0" x-text="'৳' + money(line.rate)"></s>
                                         <span x-text="'৳' + money(offerOff(line) > 0 ? netRate(line) : line.rate)"></span>
                                     </td>
@@ -588,7 +590,7 @@
                                             <input type="hidden" :name="'voided[' + k + '][serials][]'" :value="piece.number">
                                         </template>
                                     </td>
-                                    <td class="pos-r" x-text="'৳' + money(v.rate)"></td>
+                                    <td class="pos-r pos-pcol" x-text="'৳' + money(v.rate)"></td>
                                     <td class="pos-c" x-text="qty(v.qty)"></td>
                                     <td class="pos-r"><b x-text="'৳' + money(v.total)"></b></td>
                                     <td class="pos-act">
@@ -605,7 +607,8 @@
                             </tbody>
                         </template>
                     </table>
-                    <p x-show="lines.length === 0 && voided.length === 0 && gotRows === 0" x-cloak class="pos-empty">{{ __('sales::counter.empty_bill') }}</p>
+                    <p x-show="lines.length === 0 && voided.length === 0 && gotRows === 0" x-cloak class="pos-empty">
+                        <span x-show="scanRowShown">{{ __('sales::counter.empty_bill') }}</span><span x-show="! scanRowShown">{{ __('sales::counter.empty_bill_swap') }}</span></p>
                     {{-- ⭐ বদল — পুরনো ফোনের দাম টাকা নয়, বিলের পরিশোধ (নমুনা s3, সবুজাভ নীল) --}}
                     <div class="pos-note is-t pos-swapnote" x-show="mode === 'swap'" x-cloak>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
