@@ -177,6 +177,11 @@ return [
     ],
 
     /* ⭐ সম্মতির খাতা অন্য মডিউলের জন্য — কমার্সের কার্ট-রিমাইন্ডার CRM-এর "না" মানে ([[CrmCustomerConsent]]) */
+    // ⭐ সপ্তম তালিকা ১ — হোমের CRM সংখ্যা ([[CrmWidgets]])
+    'widgets' => [
+        \App\Modules\Crm\Dashboard\CrmWidgets::class,
+    ],
+
     'bindings' => [
         \App\Core\Contracts\CustomerConsent::class => \App\Modules\Crm\Services\CrmCustomerConsent::class,
         /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের ধাপের শর্ত আর ধাপ বদলের খাতা ([[StageGates]]) */

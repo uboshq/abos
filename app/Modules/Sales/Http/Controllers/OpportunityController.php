@@ -62,6 +62,9 @@ class OpportunityController extends Controller implements HasMiddleware
                     ->orWhere('document_no', 'like', $like));
             })
             ->when($request->filled('stage'), fn ($q) => $q->where('stage_id', (int) $request->query('stage')))
+            // ⭐ CRM সপ্তম তালিকা ১ — হোমের ঘর থেকে আসা ছাঁকনি, সংখ্যার একই scope
+            ->when($request->boolean('overdue'), fn ($q) => $q->overdue(now()->toDateString()))
+            ->when($request->query('won') === 'month', fn ($q) => $q->wonBetween(now()->startOfMonth(), now()))
             // ⭐ ৪৯ — নিজস্ব ঘরে ছাঁকা
             ->tap(fn ($q) => app(\App\Core\Services\CustomFieldService::class)->filter($q, Opportunity::drillSourceType(), (array) $request->query('cf', [])))
             // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম

@@ -72,6 +72,8 @@ class TicketController extends Controller implements HasMiddleware
             ->when($request->filled('customer'), fn ($q) => $q->where('customer_id', (int) $request->query('customer')))
             ->when(in_array($status, TicketDesk::STATUSES, true), fn ($q) => $q->where('status', $status))
             ->when($status === null || $status === '', fn ($q) => $q->whereIn('status', ['open', 'in_progress']))
+            // ⭐ CRM সপ্তম তালিকা ১ — হোমের "সময় পেরোনো টিকিট" ঘরের একই scope
+            ->when($request->boolean('late'), fn ($q) => $q->late())
             ->when(in_array($priority, TicketDesk::PRIORITIES, true), fn ($q) => $q->where('priority', $priority))
             ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, [
                 'due_soon' => ['resolve_due', 'asc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'],
