@@ -37,6 +37,7 @@ return new class extends Migration
                 // ⓘ ধরন (staff | chair_rental | freelance) bw_professionals.engagement-এ — এক জিনিস এক জায়গায়; এখানে কেবল হার/ভাড়া
                 $t->decimal('rent_amount', 18, 4)->nullable();
                 $t->decimal('freelance_percent', 7, 4)->nullable();
+                $t->json('rules')->nullable(); // ⓘ কর্মীর নিজের নিয়ম — পরিকল্পনার ওপরে বসে (সবচেয়ে নির্দিষ্টটা জেতে)
                 $t->timestamps();
 
                 $t->unique('professional_id', 'bwcmt_one');
@@ -56,7 +57,8 @@ return new class extends Migration
                 $t->decimal('amount', 18, 4);
                 $t->char('period', 7);
                 $t->string('state', 10)->default('open'); // open | approved | paid
-                $t->string('payroll_ref', 60)->nullable();
+                $t->string('payroll_ref', 60)->nullable(); // payroll:<run> বা payout:<voucher> (ফ্রিল্যান্স)
+                $t->string('accrual_ref', 60)->nullable(); // ফ্রিল্যান্স: মাস বন্ধে খাতায় তোলা ভাউচার
                 $t->string('note', 200)->nullable();
                 $t->foreignId('approved_by')->nullable()->constrained('users', 'id', 'bwcml_approved_by_fk')->nullOnDelete();
                 $t->timestamp('approved_at')->nullable();

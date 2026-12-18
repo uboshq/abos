@@ -34,6 +34,7 @@ final class CommissionEngineTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(\App\Modules\Accounts\Services\StandardChart::class)->install(); // মাস বন্ধে ফ্রিল্যান্সের দাখিলা ২১৫৯/৫২২৯
     }
 
     private function pro(string $model, array $rules = [], array $terms = []): Professional

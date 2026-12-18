@@ -287,6 +287,10 @@ final class SalesReturnService
                 app(\App\Core\Contracts\CounterGiftCards::class)->clawback($bill, 'return:'.$return->id, bcdiv((string) $return->total, (string) $bill->total, 6));
             }
 
+            // ⓘ লেনদেন শেষ হলে — শ্রোতা (বিউটির কমিশন) খাতায় কিছু লেখে না, কেবল নিজের সারি
+            $done = $return;
+            DB::afterCommit(fn () => event(\App\Modules\Sales\Events\SalesReturnConfirmed::from($done->fresh())));
+
             return $return->fresh(['lines']);
         });
     }

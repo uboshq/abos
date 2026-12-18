@@ -412,6 +412,15 @@ final class StandardChart implements ProvisionsCompany
      */
     public const TIPS_PAYABLE = '2158';
 
+    /**
+     * ⭐ ফ্রিল্যান্সারের প্রাপ্য (বিউটি, ১৯ ডিসেম্বর ২০২৬) — কর্মচারী নন, তাই বেতনে নয়: মাস বন্ধে কাজের পাওনা এখানে জমে
+     *   (ডেবিট ৫২২৯), নিষ্পত্তিতে এখান থেকে কমে (টাকা + উৎসে কর ২১২১) ([[\App\Core\Engines\Commission\CommissionEngine::settleFreelance()]])।
+     */
+    public const FREELANCE_PAYABLE = '2159';
+
+    /** ⭐ ফ্রিল্যান্স পেশাজীবীর ফি — কাজ ধরে পাওনা, বেতন-খরচ (৫২০১) থেকে আলাদা (বিউটি, ১৯ ডিসেম্বর ২০২৬) */
+    public const FREELANCE_FEES = '5229';
+
     public const OTHER_INCOME = '4300';
 
     public const RENT_INCOME = '4320';
@@ -1376,6 +1385,7 @@ final class StandardChart implements ProvisionsCompany
             ['2156', 'Customer Security Deposits', 'গ্রাহকের জামানত', $L, '2100', false, []],
             ['2157', 'Service Packages Paid in Advance', 'আগে কেনা সার্ভিস প্যাকেজের দায়', $L, '2100', false, []],
             ['2158', 'Tips Payable to Staff', 'কর্মীর প্রাপ্য টিপ', $L, '2100', false, []],
+            ['2159', 'Freelancer Fees Payable', 'ফ্রিল্যান্সারের প্রাপ্য', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
             ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে
@@ -1622,6 +1632,7 @@ final class StandardChart implements ProvisionsCompany
             ['5225', 'Provident Fund — Employer Contribution', 'ভবিষ্য তহবিলে প্রতিষ্ঠানের চাঁদা', $X, '5200', false, []],
             // ⭐ উৎসব ভাতা (a6, ২১ অক্টোবর ২০২৬; [[FESTIVAL_BONUS_EXPENSE]])
             ['5226', 'Festival Bonus', 'উৎসব ভাতা', $X, '5200', false, []],
+            ['5229', 'Freelance Professional Fees', 'ফ্রিল্যান্স পেশাজীবীর ফি', $X, '5200', false, []],
             // ⭐ গ্র্যাচুইটির খরচ (a6, ২১ অক্টোবর ২০২৬; [[GRATUITY_EXPENSE]])
             ['5227', 'Gratuity Expense', 'গ্র্যাচুইটি খরচ', $X, '5200', false, []],
             // ⭐ শ্রমিকের মুনাফায় অংশগ্রহণ তহবিলের খরচ — নিট মুনাফার ৫% ([[WPPF_EXPENSE]]; a6, ২১ অক্টোবর ২০২৬)

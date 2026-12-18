@@ -13,7 +13,8 @@ use Carbon\CarbonImmutable;
 interface CommissionStore
 {
     /**
-     * কর্মীর পাওনার ধরন (staff | chair_rental | freelance) আর নিয়ম; কর্মী না থাকলে null।
+     * কর্মীর পাওনার ধরন (staff | chair_rental | freelance) আর নিয়ম — পরিকল্পনার নিয়মের ওপরে কর্মীর নিজের নিয়ম মেলানো
+     *   (per_service চাবি ধরে মেলে); কর্মী না থাকলে null।
      *
      * @return array{model: string, rules: array<string, mixed>, rent_amount: ?string, freelance_percent: ?string}|null
      */
@@ -61,4 +62,25 @@ interface CommissionStore
 
     /** @param list<int> $ids */
     public function markPaid(array $ids, string $payrollRef): void;
+
+    /** ফ্রিল্যান্সারের নিষ্পত্তির পালা: per_job | daily | weekly | monthly (সেটিং)। */
+    public function freelanceCadence(): string;
+
+    /** ফ্রিল্যান্সারের পাওনায় উৎসে করের হার % (সেটিং, ডিফল্ট '0')। */
+    public function freelanceWhtPercent(): string;
+
+    /** কর্মীর নিষ্পত্তি না হওয়া ফ্রিল্যান্স সারি (সময় পর্যন্ত), তালা দিয়ে। @return array{ids: list<int>, gross: string} */
+    public function lockFreelanceDue(int $professionalId, CarbonImmutable $upTo): array;
+
+    /**
+     * টাকা দেওয়ার ভাউচার (ডেবিট প্রাপ্য মোট / ক্রেডিট টাকার খাত নিট, উৎসে কর) আর সারিগুলো "দেওয়া"। @param list<int> $ids
+     * @return string সূত্র (payout:<ভাউচার>)
+     */
+    public function payout(int $professionalId, string $gross, string $wht, string $net, int $moneyAccountId, array $ids, ?int $by): string;
+
+    /** মাসের খাতায় না তোলা ফ্রিল্যান্স সারি আর যোগ। @return array{ids: list<int>, total: string} */
+    public function unaccruedFreelance(string $period): array;
+
+    /** মাসের পাওনা খাতায় (ডেবিট ফি / ক্রেডিট প্রাপ্য; ঋণাত্মক হলে উল্টো) আর সারিতে সূত্র। @param list<int> $ids */
+    public function postAccrual(string $period, string $total, array $ids): void;
 }

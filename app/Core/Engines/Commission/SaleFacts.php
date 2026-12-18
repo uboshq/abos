@@ -7,6 +7,7 @@ namespace App\Core\Engines\Commission;
 /**
  * ⭐ কমিশন ইঞ্জিন — বিক্রির এক সারির খবর (বিল থেকে): কে করলেন (ভাগাভাগি হলে কে কত %), সেবা না পণ্য, মোট, ছাড়, ভ্যাট।
  *   ভিত্তি = মোট − ছাড় − ভ্যাট (মালিকের পরিকল্পনা ৭/১২: ছাড়, ফেরত আর ভ্যাট বাদ দিয়ে)। টাকা string।
+ *   মালের খরচ (সেবার রেসিপির, বিল যে দেয়) পরিকল্পনায় চালু থাকলে ভাগের আগে কাটে ([[CommissionEngine::accrueSale()]]); quantity = কয়টা কাজ।
  */
 final class SaleFacts
 {
@@ -21,6 +22,8 @@ final class SaleFacts
         public readonly string $discount,
         public readonly string $vat,
         public readonly array $shares,
+        public readonly string $materialCost = '0',
+        public readonly string $quantity = '1',
     ) {}
 
     public function base(): string
