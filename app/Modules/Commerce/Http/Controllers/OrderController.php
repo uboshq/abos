@@ -36,6 +36,8 @@ use Illuminate\View\View;
  */
 final class OrderController implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu, private readonly OnlineOrders $orders) {}
 
     public static function middleware(): array
@@ -129,7 +131,7 @@ final class OrderController implements HasMiddleware
 
     private function list(Request $request, ?Fulfilment $only): View
     {
-        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch'])
+        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
             ->when($only, fn ($q, Fulfilment $f) => $q->where('fulfilment', $f->value))
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
                 ->where('ship_phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%')
@@ -151,6 +153,8 @@ final class OrderController implements HasMiddleware
         return view('commerce::order.index', [
             'menu' => $this->menu->forUser($request->user()),
             'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            // ⓘ সর্বমোট গোটা ছাঁকা তালিকার — অর্ডারের দাম তার বিক্রয়াদেশে (fc20)
+            'grand' => $this->grandTotals($list, ['total' => '(select so.total from sal_orders so where so.id = t.sales_order_id)']),
             'orders' => $list->paginate(PerPage::of())->withQueryString(),
             'only' => $only,
             'q' => $request->query('q'),
@@ -173,7 +177,7 @@ final class OrderController implements HasMiddleware
             'shop' => $shop,
             'products' => Product::query()->whereIn('id', $productIds)->where('is_active', true)->orderBy('code')->limit(2000)->get()
                 ->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
-            'customers' => Customer::query()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
+            'customers' => Customer::query()->inViewedBranch()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
             'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
             'fulfilments' => collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all(),
         ]);

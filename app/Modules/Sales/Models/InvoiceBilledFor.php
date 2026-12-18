@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class InvoiceBilledFor extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
+    use \App\Core\Concerns\IsAudited;
     use BelongsToCompany;
 
     protected $table = 'sal_invoice_billed_for';

@@ -408,4 +408,9 @@ return [
             // ⭐ টেবিলের অর্ডারের বিল পাকা → অর্ডার বন্ধ, টেবিল পরিষ্কার বাকি (১৭ ডিসেম্বর ২০২৬)
             \App\Modules\Restaurant\Listeners\CloseTheOrderWhenItsBillIsPaid::class],
     ],
+
+    // ⓘ একই নামের দুই মেনু-কার্ড — অর্ডারে কোনটা চলছে বোঝা যেত না (DuplicationEngine)
+    'duplicates' => [
+        ['model' => \App\Modules\Restaurant\Models\MenuCard::class, 'name' => ['name_en', 'name_bn']],
+    ],
 ];

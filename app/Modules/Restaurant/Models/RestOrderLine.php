@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class RestOrderLine extends Model
 {
+    use \App\Core\Concerns\HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

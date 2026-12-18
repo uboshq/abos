@@ -79,7 +79,7 @@ class PaymentRequest extends FormRequest
         return array_values(array_filter(
             $this->validated()['lines'] ?? [],
             fn (array $line) => filled($line['purchase_bill_id'] ?? null)
-                && (float) ($line['amount'] ?? 0) > 0,
+                && bccomp(\App\Core\Support\PlainNumber::from($line['amount'] ?? 0) ?? '0', '0', 6) === 1,
         ));
     }
 }

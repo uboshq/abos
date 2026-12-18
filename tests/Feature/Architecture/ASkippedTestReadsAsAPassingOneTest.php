@@ -45,7 +45,8 @@ final class ASkippedTestReadsAsAPassingOneTest extends TestCase
      * ⓘ ২৪ অক্টোবর ২০২৬: ২৫ → ২৪ — টাকার maker-checker-এর দরজা ([[AMoneyPaperPostedWithNobodyToSignTest]]) তোলা হলো।
      * ⭐ এখন গোনা ঠিক ছাদের সমান হতে হয় — কমলেও লাল, যাতে খালি হওয়া জায়গা নিঃশব্দে আবার ভরা না যায় (fe)।
      */
-    private const CEILING = 24;
+    // ⓘ ২৪ → ১৭ (fc20, abos-64): সাতটা দাবি ডেমোর বীজে যা আছে তা না পেলে এখন থামে, এড়িয়ে যায় না; নতুন দুইটা নিজেই ডেটা বানায়/থামে
+    private const CEILING = 17;
 
     /**
      * যে কারণগুলো এড়িয়ে যাওয়ার বৈধ কারণ নয়।
@@ -173,17 +174,10 @@ final class ASkippedTestReadsAsAPassingOneTest extends TestCase
         'tests/Feature/Core/TheChartCountedEveryAccountOneAtATimeTest.php' => 1,
         'tests/Feature/Modules/Accounts/TheBooksWorkedOutOfSightTest.php' => 1,
         'tests/Feature/Modules/BatchOnPaperTest.php' => 1,
-        'tests/Feature/Modules/BatchRecallTest.php' => 1,
-        'tests/Feature/Modules/BatchTest.php' => 1,
         'tests/Feature/Modules/Governance/NobodyCouldSayHowLongAPaperIsKeptTest.php' => 1,
-        'tests/Feature/Modules/LabelsComeOutOfThePrinterTest.php' => 1,
         'tests/Feature/Modules/PackedDocumentTest.php' => 1,
-        'tests/Feature/Modules/PosIdempotencyTest.php' => 1,
-        'tests/Feature/Modules/PosParkedBillTest.php' => 1,
         'tests/Feature/Modules/Purchase/TheSecondPurchaseRemembersTheFirstTest.php' => 1,
         'tests/Feature/Modules/SixSpecialLedgersAreOneFilterTest.php' => 2,
-        'tests/Feature/Modules/TheSameSlipWentInTwiceAndTheMoneyDoubledTest.php' => 1,
-        'tests/Feature/Modules/WhatTheMonthWasSupposedToBeTest.php' => 1,
     ];
 
     public function test_no_new_claim_steps_aside_merely_because_the_demo_is_thin(): void

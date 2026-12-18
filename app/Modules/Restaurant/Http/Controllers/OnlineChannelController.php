@@ -77,7 +77,7 @@ class OnlineChannelController extends Controller implements HasMiddleware
         return view('restaurant::online.form', [
             'menu' => $this->menu->forUser($request->user()),
             'channel' => $channel,
-            'customers' => Customer::query()->where('is_active', true)->orderBy('name_en')->limit(2000)->get()
+            'customers' => Customer::query()->inViewedBranch()->where('is_active', true)->orderBy('name_en')->limit(2000)->get()
                 ->map(fn (Customer $c) => ['id' => $c->id, 'label' => $c->name(), 'hint' => (string) $c->phone, 'find' => mb_strtolower($c->name().' '.$c->code)])->all(),
         ]);
     }
@@ -90,7 +90,7 @@ class OnlineChannelController extends Controller implements HasMiddleware
             'name' => ['required', 'string', 'max:120'],
             'store_ref' => ['nullable', 'string', 'max:80'],
             'commission_pct' => ['required', 'numeric', 'min:0', 'max:60'],
-            'customer_id' => ['nullable', 'integer', Rule::in(Customer::query()->pluck('id')->all())],
+            'customer_id' => ['nullable', 'integer', Rule::in(Customer::query()->inViewedBranch()->pluck('id')->all())],
             'prep_minutes' => ['nullable', 'integer', 'min:1', 'max:240'],
             'is_active' => ['nullable', 'boolean'],
         ]);

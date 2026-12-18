@@ -96,6 +96,8 @@ return [
      * ১০ অক্টোবর ২০২৬)। ⓘ ক্রয় বন্ধ থাকলে কোরের শূন্য-বাস্তবায়ন — তালিকা খালি।
      */
     'bindings' => [
+        // ⓘ কাউন্টারে সিরিয়ালের পিস কোন GRN/বিলে এসেছিল ([[PieceSources]], fc20)
+        \App\Core\Contracts\PieceSources::class => \App\Modules\Purchase\Services\PurchasePieceSources::class,
         CapitalisesABillLine::class => BillLinesForAssets::class,
         // ⭐ পরিশোধ ভাউচারের খোলা বিল — সরবরাহকারীর বিল, ক্রয়ের নিজের বাকিতে (cb-ma-5)
         \App\Core\Contracts\PayableOpenBills::class => \App\Modules\Purchase\Services\PurchasePayableOpenBills::class,
@@ -161,7 +163,7 @@ return [
              *   দোকানের "সরাসরি ক্রয়" রিটেইল ম্যানেজমেন্টে।
              */
             ['label' => 'purchase::menu.direct_receipt', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'direct'],
-                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct',
+                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct', 'also_closes' => ['purchase.direct.'],
                 'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
             ['label' => 'purchase::menu.orders', 'icon' => 'book', 'route' => 'purchase.order.index', 'permission' => 'purchase.order.view',
                 'setting' => 'purchase.screen_orders'],

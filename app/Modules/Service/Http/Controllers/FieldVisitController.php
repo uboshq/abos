@@ -170,7 +170,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     public function arrive(Request $request, FieldVisit $visit): RedirectResponse
     {
         $data = $request->validate(['lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180']]);
-        $this->field->arrive($visit, isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null);
+        $this->field->arrive($visit, isset($data['lat']) ? (string) $data['lat'] : null, isset($data['lng']) ? (string) $data['lng'] : null);
 
         return $this->back($visit, 'visit_arrived');
     }

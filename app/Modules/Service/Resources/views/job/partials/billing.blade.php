@@ -15,7 +15,7 @@
 <section data-boxed class="{{ $box }} mt-4">
     <h2 class="mb-2 font-semibold">{{ __('service::field.advance') }}</h2>
     @if ($job->customer)
-        <p class="text-sm">{{ $job->customer->name() }} · {{ __('service::field.advance_held') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) ($advance ?? '0')) }}</b></p>
+        <p class="text-sm">{{ $job->customer->nameWithPoint() }} · {{ __('service::field.advance_held') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) ($advance ?? '0')) }}</b></p>
         {{-- ⭐ ফাঁক ৮১ — চাওয়া অগ্রিম (সেটিংয়ের %) --}}
         @php($deposit = \App\Modules\Service\Services\JobWorkflow::deposit($job))
         @if (bccomp($deposit['need'], '0', 4) > 0)
@@ -57,7 +57,7 @@
 
     <p class="text-sm">
         @if ($charge)
-            {{ __('service::field.bill_total') }}: <b class="tabular-nums">{{ \App\Core\Support\Money::format($billTotal) }}</b>
+            {{ __('service::field.bill_total') }}: <b class="tabular-nums">{{ \App\Core\Support\Money::format((string) $billTotal) }}</b>
         @else
             {{ $job->isChargeable() ? __('service::field.nothing_to_charge') : __('service::field.warranty_no_bill') }}
         @endif

@@ -5,6 +5,7 @@
 <html lang="bn">
 <head>
     <meta charset="utf-8">
+    <x-view-transition-quiet />
     <title>মূসক-৬.৩ · {{ $invoice->document_no }}</title>
     @vite(['resources/css/app.css'])
     <style @nonce>
@@ -61,14 +62,14 @@
         @foreach ($lines as $l)
             <tr>
                 <td class="n">{{ $l['n'] }}</td><td>{{ $l['name'] }}</td><td>{{ $l['unit'] }}</td><td class="n">{{ $l['qty'] }}</td>
-                <td class="n">{{ number_format($l['qty'] > 0 ? $l['net'] / (float) $l['qty'] : $l['rate'], 2) }}</td><td class="n">{{ number_format($l['net'], 2) }}</td>
-                <td class="n">০%</td><td class="n">0.00</td><td class="n">{{ rtrim(rtrim(number_format($l['vat_rate'], 2), '0'), '.') }}%</td>
-                <td class="n">{{ number_format($l['vat'], 2) }}</td><td class="n">{{ number_format($l['gross'], 2) }}</td>
+                <td class="n">{{ \App\Core\Support\Money::format($l['unit_price']) }}</td><td class="n">{{ \App\Core\Support\Money::format($l['net']) }}</td>
+                <td class="n">0%</td><td class="n">0.00</td><td class="n">{{ $l['vat_rate'] }}%</td>
+                <td class="n">{{ \App\Core\Support\Money::format($l['vat']) }}</td><td class="n">{{ \App\Core\Support\Money::format($l['gross']) }}</td>
             </tr>
         @endforeach
         <tr>
-            <td colspan="5" class="n"><b>সর্বমোট</b></td><td class="n"><b>{{ number_format($totals['net'], 2) }}</b></td>
-            <td></td><td class="n"><b>0.00</b></td><td></td><td class="n"><b>{{ number_format($totals['vat'], 2) }}</b></td><td class="n"><b>{{ number_format($totals['gross'], 2) }}</b></td>
+            <td colspan="5" class="n"><b>সর্বমোট</b></td><td class="n"><b>{{ \App\Core\Support\Money::format($totals['net']) }}</b></td>
+            <td></td><td class="n"><b>0.00</b></td><td></td><td class="n"><b>{{ \App\Core\Support\Money::format($totals['vat']) }}</b></td><td class="n"><b>{{ \App\Core\Support\Money::format($totals['gross']) }}</b></td>
         </tr>
         </tbody>
     </table>

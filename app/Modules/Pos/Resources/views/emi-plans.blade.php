@@ -72,6 +72,7 @@
                 </table>
             @endif
         </section>
+        <x-ui.list-totals :rows="$plans" />
         <x-ui.pager :rows="$plans" />
     </div>
 </x-layouts.app>

@@ -25,6 +25,8 @@ use Illuminate\View\View;
  */
 class RmaController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -50,9 +52,11 @@ class RmaController extends Controller implements HasMiddleware
         $state = (string) $request->query('state', 'open');
         $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
-            ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->orderByDesc('id');
+        $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
+        $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state,
+        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state, 'grand' => $grand,
             'recon' => self::reconcile()]);
     }
 
@@ -125,7 +129,7 @@ class RmaController extends Controller implements HasMiddleware
         $job = JobCard::query()->findOrFail($event->job_card_id); // ⓘ শাখার দেয়াল কাজের — দেখা না গেলে 404
         $event->forceFill(['part_done_at' => now(), 'part_done_by' => $request->user()->id])->save();
 
-        $asker = $event->user_id === null ? null : \App\Models\User::query()->where('is_active', true)->find($event->user_id);
+        $asker = $event->user_id === null ? null : \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->where('is_active', true)->find($event->user_id);
         if ($asker !== null && $asker->id !== $request->user()->id) {
             $notify->send($asker, 'service.part_given', __('service::message.part_given', ['part' => $event->part_ask, 'no' => $job->document_no]), null,
                 route('service.my.index'), priority: 'normal', key: 'svc-part-given:'.$event->id, about: $job);

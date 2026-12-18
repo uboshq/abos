@@ -70,12 +70,12 @@ final class CounterBatchController extends Controller
                 'no' => (string) $b->batch_no,
                 'expiry' => $b->expiry_date?->format('m/Y') ?? '',
                 'days' => $b->daysLeft(),
-                'qty' => (string) (0 + (float) $rows[$b->id]->qty),
+                'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $rows[$b->id]->qty, 3)),
             ])->all();
 
         $expired = $batches->filter(fn (Batch $b): bool => $b->hasExpired())
             ->reduce(fn (string $sum, Batch $b): string => bccomp((string) $rows[$b->id]->floor, '0', 4) > 0 ? bcadd($sum, (string) $rows[$b->id]->floor, 4) : $sum, '0');
 
-        return response()->json(['list' => $list, 'expired' => (string) (0 + (float) $expired)]);
+        return response()->json(['list' => $list, 'expired' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $expired, 3))]);
     }
 }

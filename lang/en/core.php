@@ -109,6 +109,8 @@ return [
         'reason_code' => 'Reason Code',
         'sales_order' => 'Sales Order',
         'sales_return' => 'Sales Return',
+        'trade_in' => 'Buy-back',
+        'service_job' => 'Service job',
         'trade_voucher' => 'Stock-free voucher',
         'sales_voucher' => 'Sales voucher',
         'purchase_voucher' => 'Purchase voucher',

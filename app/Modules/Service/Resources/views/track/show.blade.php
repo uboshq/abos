@@ -13,6 +13,7 @@
     };
 @endphp
 <x-auth.plain :title="__('service::field.track_title')" :lead="($company?->name() ?? '').' · '.$job->document_no">
+    <x-ui.errors />
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
@@ -90,10 +91,10 @@
             <ul class="mt-2 text-sm">
                 @foreach ($job->lines as $l)
                     <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->customer_supplied) ({{ __('service::field.own_part_note') }})@elseif ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif @if ($l->option_no) · <b>{{ __('service::field.option_n', ['n' => $l->option_no]) }}</b>@endif</span>
-                        <span class="tabular-nums">{{ \App\Core\Support\Money::format($l->amount) }}</span></li>
+                        <span class="tabular-nums">{{ \App\Core\Support\Money::format((string) $l->amount) }}</span></li>
                 @endforeach
             </ul>
-            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($job->quote_total) }}</span></p>
+            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $job->quote_total) }}</span></p>
             @if ($validUntil = app(\App\Modules\Service\Services\JobWorkflow::class)->quoteValidUntil($job))
                 <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.quote_valid_until', ['date' => $validUntil->format('d/m/Y')]) }}</p>
             @endif
@@ -128,7 +129,7 @@
                         aria-label="{{ __('service::field.signature') }}"
                         x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                     <input type="hidden" name="signature" x-ref="out">
-                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear()">{{ __('service::field.signature_clear') }}</button>
                     @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @error('signer_name')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                 </div>
@@ -139,7 +140,7 @@
     @endif
 
     @if ($job->status === JobCard::READY && bccomp((string) $billTotal, '0', 4) > 0)
-        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format($billTotal) }}</b></p>
+        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $billTotal) }}</b></p>
     @endif
 
     {{-- ⭐ ফাঁক ১৪৫ — প্রস্তুত: কখন নিতে আসবেন --}}

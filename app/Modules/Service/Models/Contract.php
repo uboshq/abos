@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  */
 class Contract extends Model
 {
+    use \App\Core\Concerns\ScopedToUserDealers;
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

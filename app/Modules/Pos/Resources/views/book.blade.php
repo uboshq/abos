@@ -65,8 +65,12 @@
                         @endforeach
                     </tbody>
                 </table>
-                @if ($rows->count() >= $limit)
+                @if ($limit !== null && $rows->count() >= $limit)
                     <p class="border-t border-(--color-border) px-3 py-2 text-xs text-(--color-ink-muted)">{{ __('pos::books.limited', ['n' => $limit]) }}</p>
+                @endif
+                @if (($pager ?? null) !== null)
+                    <x-ui.list-totals :rows="$pager" />
+                    <x-ui.pager :rows="$pager" />
                 @endif
             @endif
         </section>

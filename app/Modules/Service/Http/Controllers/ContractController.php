@@ -26,6 +26,8 @@ use Illuminate\View\View;
 /** ⭐ S6 — সেবা চুক্তি (AMC) আর বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচিসহ ([[ContractService]]) */
 class ContractController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     use AuthorizesResource;
 
     public function __construct(private readonly MenuBuilder $menu, private readonly ContractService $contracts) {}
@@ -46,19 +48,21 @@ class ContractController extends Controller implements HasMiddleware
         // ⭐ ফাঁক ১০৩ — "শিগগির শেষ": চালু, নবায়ন হয়নি, শেষ সেটিংয়ের দিনের ভেতরে (০ হলে ৩০)
         $ending = $request->boolean('ending');
         $days = (int) app(\App\Core\Services\SettingsService::class)->get('service.contract_remind_days', 0);
-        $contracts = Contract::query()->with(['customer', 'items'])
+        $contracts = Contract::query()->with(['customer', 'items', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
             ->when($ending, fn ($w) => $w->where('status', Contract::ACTIVE)->whereNull('renewed_by_id')
                 ->whereDate('ends_on', '<=', today()->addDays($days > 0 ? $days : 30)))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('document_no', 'like', "%{$q}%")->orWhere('title', 'like', "%{$q}%")
                 ->orWhereHas('items', fn ($i) => $i->where('code', 'like', "%{$q}%"))))
-            ->when($ending, fn ($w) => $w->orderBy('ends_on'), fn ($w) => $w->orderByDesc('id'))->paginate(PerPage::of())->withQueryString();
+            ->when($ending, fn ($w) => $w->orderBy('ends_on'), fn ($w) => $w->orderByDesc('id'));
+        $grand = $this->grandTotals($contracts, ['price' => 't.price']);
+        $contracts = $contracts->paginate(PerPage::of())->withQueryString();
 
-        return view('service::contract.index', ['menu' => $this->menu->forUser($request->user()), 'contracts' => $contracts, 'ending' => $ending]);
+        return view('service::contract.index', ['menu' => $this->menu->forUser($request->user()), 'contracts' => $contracts, 'ending' => $ending, 'grand' => $grand]);
     }
 
     public function visits(Request $request): View
     {
-        $visits = ContractVisit::query()->with('contract.customer')->where('state', ContractVisit::DUE)
+        $visits = ContractVisit::query()->with(['contract.customer', ...\App\Modules\Customer\Models\Customer::placeVia('contract.customer')])->where('state', ContractVisit::DUE)
             ->whereDate('due_on', '<=', today()->addDays(14))->orderBy('due_on')->paginate(PerPage::of());
 
         return view('service::contract.visits', ['menu' => $this->menu->forUser($request->user()), 'visits' => $visits]);
@@ -164,9 +168,9 @@ class ContractController extends Controller implements HasMiddleware
 
         // ⓘ গ্রাহক কোড দিয়ে, নাহলে ফোনে (এই শাখায়, একজনই মিললে) — চুক্তি সবসময় খাতার গ্রাহকের সাথে, হাঁটা-গ্রাহকে নয়
         $key = trim($data['customer']);
-        $customer = Customer::query()->where('code', $key)->first();
+        $customer = Customer::query()->inViewedBranch()->where('code', $key)->first();
         if ($customer === null && ($phone = PartyMessages::phone($key)) !== null) {
-            $hits = Customer::query()->where('phone', 'like', '%'.substr($phone, -10))->get(['id', 'phone'])
+            $hits = Customer::query()->inViewedBranch()->where('phone', 'like', '%'.substr($phone, -10))->get(['id', 'phone'])
                 ->filter(fn (Customer $c) => PartyMessages::phone($c->phone) === $phone);
             $customer = $hits->count() === 1 ? $hits->first() : null;
         }
