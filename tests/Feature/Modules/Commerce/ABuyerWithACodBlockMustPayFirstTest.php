@@ -71,7 +71,9 @@ final class ABuyerWithACodBlockMustPayFirstTest extends TestCase
         // ⓘ আবার বসালেও একটাই চালু
         $this->post(route('commerce.cod_block.store'), ['customer_code' => $customer->code, 'reason' => 'Again'])->assertSessionHasNoErrors();
         $this->assertSame(1, CodBlock::query()->where('is_active', true)->count());
-        $this->get(route('commerce.cod_block.index'))->assertOk()->assertSee('Refused three parcels');
+        // ⓘ নতুন কারণটাই থাকে
+        $this->assertSame('Again', CodBlock::query()->where('is_active', true)->value('reason'));
+        $this->get(route('commerce.cod_block.index'))->assertOk()->assertSee('Again');
         auth()->logout();
 
         $checkout()->assertSessionHasErrors('pay_mode');

@@ -77,28 +77,46 @@ class CompanyWebhook extends Model
      */
     public static function pinnedAddress(string $url): ?array
     {
+        $address = self::resolveAddress($url);
+
+        return is_array($address) ? $address : null;
+    }
+
+    /** নাম এই মুহূর্তে মেলেনি — সাময়িক; পাঠানো পরে আবার চেষ্টা করে */
+    public const UNRESOLVED = 'unresolved';
+
+    /** http, ব্যক্তিগত/ভেতরের ঠিকানা, বা ঠিকানায় লগইন — স্থায়ী মানা */
+    public const REFUSED = 'refused';
+
+    /**
+     * ঠিকানা মেলানো — মিললে বাঁধার তথ্য, নইলে কেন নয় ([[UNRESOLVED]] সাময়িক, [[REFUSED]] স্থায়ী)।
+     *
+     * @return array{host: string, port: int, ip: string}|string
+     */
+    public static function resolveAddress(string $url): array|string
+    {
         $parts = parse_url($url);
 
         if (! is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https' || ! isset($parts['host']) || isset($parts['user'])) {
-            return null;
+            return self::REFUSED;
         }
 
         $host = strtolower(trim((string) $parts['host'], '[]'));
         $port = (int) ($parts['port'] ?? 443);
 
         if (self::namesThisMachine($host)) {
-            return null;
+            return self::REFUSED;
         }
 
         $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : self::addressesOf($host);
 
         if ($ips === []) {
-            return null;
+            return self::UNRESOLVED;
         }
 
         foreach ($ips as $ip) {
             if (! self::isPublicIp($ip)) {
-                return null;
+                return self::REFUSED;
             }
         }
 

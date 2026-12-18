@@ -150,6 +150,11 @@ final class TradeMembers
             $placed = null;
 
             if ($yes) {
+                // ⛔ দোকান সাময়িক বন্ধ থাকলে অনুমোদনেও অর্ডার বসে না — চেকআউটের একই নিয়ম ([[ShopPauses]]); অনুরোধ অপেক্ষাতেই থাকে
+                if (app(ShopPauses::class)->current($shop) !== null) {
+                    throw ValidationException::withMessages(['trade' => __('commerce::shop_pause.refuse.closed')]);
+                }
+
                 $payload = (array) $row->payload;
                 $slot = app(TimeSlots::class)->take($shop, isset($payload['_slot']) ? (string) $payload['_slot'] : null);
                 unset($payload['_slot']);
