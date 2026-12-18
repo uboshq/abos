@@ -358,6 +358,13 @@ class EveryRouteIsGuardedTest extends TestCase
             401,
         ],
         // ⭐ টোকেন-লিংকের দরজা (CO-র "খ") — কোটেশন, জরিপ, বুকিং, ইভেন্ট, ভাগ করা কাগজ, পেমেন্ট লিংক, মেরামতের খোঁজ…
+        // ⭐ CRM খ-৩ — গ্রাহক-পোর্টালের অভিযোগ-ডেস্ক: CUSTOMER_PORTAL-এর ৮ সারি থেকে এই ১টা দরজা
+        \App\Modules\Crm\Http\Middleware\OpensTheSupportDeskForItsCustomer::class => [
+            'গ্রাহক-পোর্টালের নিজের অভিযোগ আর জ্ঞানভান্ডার — `auth:portal` আর পোর্টাল খোলা থাকার পরে; প্রসঙ্গ গ্রাহকের কোম্পানি/শাখা, '
+            .'CRM-এর অতিথির দরজা বন্ধে ৪০৪; প্রতিটা সারি নিজের গ্রাহক-id ধরে ছাঁকা, অন্যেরটায় ৪০৪; কেবল প্রকাশিত, গ্রাহকের লেখা',
+            \Tests\Feature\Crm\ASupportDeskDoorShutsThePortalWhenCrmIsClosedTest::class,
+            404,
+        ],
         \App\Http\Middleware\TokenDoor::class => [
             'লগইন ছাড়া লিংকের পাতা — চাবি লিংকের এলোমেলো টোকেন (আকার মেলানো), ধরন নিজে খোঁজে আর মেয়াদ-বাতিল-বন্ধ দেখে; '
             .'কোম্পানি বন্ধ/স্থগিত, শাখা বন্ধ, মডিউল বন্ধ বা লাইসেন্সে নেই হলে ৪০৪; সব না-উত্তর ৪০৪, কোন টোকেন আছে তা জানা যায় না',
@@ -499,14 +506,6 @@ class EveryRouteIsGuardedTest extends TestCase
      * মিশে যেত।
      */
     private const CUSTOMER_PORTAL = [
-        'crm.portal.index' => 'C7 — নিজের অভিযোগের তালিকা, নিজের গ্রাহক-id ধরে ছাঁকা',
-        'crm.portal.create' => 'C7 — নতুন অভিযোগের ফর্ম',
-        'crm.portal.store' => 'C7 — নিজের নামেই অভিযোগ, গ্রাহক পোর্টালের পরিচয় থেকে; throttle:10,1',
-        'crm.portal.show' => 'C7 — নিজের একটা অভিযোগ (UUID), অন্যেরটায় ৪০৪',
-        'crm.portal.reply' => 'C7 — নিজের অভিযোগে উত্তর; অন্যেরটায় ৪০৪; throttle:20,1',
-        'crm.portal.help' => 'জ্ঞানভান্ডার — কেবল প্রকাশিত, গ্রাহকের জন্য খোলা লেখা',
-        'crm.portal.article' => 'জ্ঞানভান্ডারের একটা প্রকাশিত লেখা; অপ্রকাশিত/ভেতরেরটায় ৪০৪',
-        'crm.portal.article.vote' => 'লেখাটা কাজে লাগল কি না — কেবল একটা গোনা বাড়ে; throttle:10,1',
         'sales.portal.home' => 'নিজের বকেয়া ও বিল',
         'sales.portal.logout' => 'বেরোনোর দরজা',
         'sales.portal.claim.create' => 'নিজের জমার দাবি তোলার ফর্ম',
