@@ -163,6 +163,8 @@ final class NotificationKinds
             'crm.partner_deal' => 'core.notify.kind.partner_deal',
             // ⭐ নিজের নেওয়া রিপোর্ট নিজে থেকে এল ([[ReportSubscriptions]], চতুর্থ ফাঁক ২৩)
             'crm.report_ready' => 'core.notify.kind.report_ready',
+            // ⭐ গ্রাহকের রাগ বাড়ছে — টিকিট আবার খুলল, বারবার লিখলেন, বা বিপদের শব্দ ([[AngerWatch]], পঞ্চম ফাঁক ৩৬)
+            'crm.ticket_anger' => 'core.notify.kind.ticket_anger',
         ];
     }
 

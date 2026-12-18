@@ -73,11 +73,17 @@ final class DeskSetupController extends Controller implements HasMiddleware
             'warn_percent' => ['required', 'integer', 'between:0,99'],
             'supervisor_user_id' => ['nullable', 'integer', Rule::in($workers)],
             'skill_wait_minutes' => ['required', 'integer', 'between:0,1440'],
+            'anger_repeat_count' => ['nullable', 'integer', 'between:0,50', 'not_in:1'],
+            'anger_repeat_days' => ['nullable', 'integer', 'between:1,30'],
+            'anger_words' => ['nullable', 'string', 'max:2000'],
         ]);
         DeskSetting::query()->updateOrCreate(['company_id' => (int) CompanyContext::id()], [
             'warn_percent' => (int) $data['warn_percent'],
             'supervisor_user_id' => $data['supervisor_user_id'] ?? null,
             'skill_wait_minutes' => (int) $data['skill_wait_minutes'],
+            'anger_repeat_count' => (int) ($data['anger_repeat_count'] ?? 0),
+            'anger_repeat_days' => (int) ($data['anger_repeat_days'] ?? 2),
+            'anger_words' => trim((string) ($data['anger_words'] ?? '')) ?: null,
         ]);
 
         return back()->with('saved', __('crm::deskset.saved'));
