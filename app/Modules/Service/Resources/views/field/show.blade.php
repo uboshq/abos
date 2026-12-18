@@ -151,6 +151,17 @@
                         @endforeach
                     </ul>
                 @endif
+                {{-- ⭐ ফাঁক ২৩১ — যাওয়া-আসা --}}
+                <p class="mt-1" data-visit-travel><span class="text-(--color-ink-muted)">{{ __('service::field.travel') }}:</span>
+                    {{ $visit->travel_minutes === null ? '—' : __('service::field.travel_is', ['m' => $visit->travel_minutes, 'km' => $visit->travel_km ?? '—']) }}</p>
+                @can('collect', $visit)
+                    <form method="POST" action="{{ route('service.field.travel', ['visit' => $visit->id]) }}" data-travel-form class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <x-ui.field name="travel_minutes" type="number" min="0" max="1440" :label="__('service::field.travel_minutes')" :value="$visit->travel_minutes" required />
+                        <x-ui.field name="travel_km" inputmode="decimal" :label="__('service::field.travel_km')" :value="$visit->travel_km" />
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.travel_save') }}</x-ui.button>
+                    </form>
+                @endcan
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.visit_photos') }}:</span> {{ $photos['before'] }} / {{ $photos['after'] }}</p>
                 @if ($signature)
                     <img src="{{ $signature }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-32 rounded-(--radius-field) border border-(--color-border) bg-white">

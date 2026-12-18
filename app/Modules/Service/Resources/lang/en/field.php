@@ -1294,4 +1294,10 @@ return [
     'kpi_target' => 'Target :v',
     'kpi_warranty' => 'Warranty cost',
     'kpi_warranty_is' => ['jobs' => 'Warranty jobs', 'cost' => 'Parts cost', 'recovered' => 'Recovered by claims', 'net' => 'Borne by us', 'revenue' => 'Paid revenue', 'pct' => 'Share of revenue'],
+    // gap 231
+    'travel' => 'Travel',
+    'travel_is' => ':m min · :km km',
+    'travel_minutes' => 'Travel minutes',
+    'travel_km' => 'Distance (km)',
+    'travel_save' => 'Save travel',
 ];

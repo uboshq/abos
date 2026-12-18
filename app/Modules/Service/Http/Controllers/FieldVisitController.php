@@ -33,7 +33,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             new Middleware('can:view,visit', only: ['show']),
             new Middleware('can:create,'.FieldVisit::class, only: ['schedule']),
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
-            new Middleware('can:collect,visit', only: ['collect']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
+            new Middleware('can:collect,visit', only: ['collect', 'travel']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
             new Middleware('can:cancel,visit', only: ['cancel']),
         ];
     }
@@ -188,6 +188,18 @@ class FieldVisitController extends Controller implements HasMiddleware
         $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []), $data['checklist_hash'] ?? null);
 
         return $this->back($visit, 'visit_done');
+    }
+
+    /** ⭐ ফাঁক ২৩১ — শেষ হওয়া ভিজিটের যাওয়া-আসা: মিনিট আর কিলোমিটার (দশমিকে এক ঘর, লেখা হিসেবে রাখা) */
+    public function travel(Request $request, FieldVisit $visit): RedirectResponse
+    {
+        $data = $request->validate([
+            'travel_minutes' => ['required', 'integer', 'min:0', 'max:1440'],
+            'travel_km' => ['nullable', 'regex:/^\d{1,5}(\.\d)?$/'],
+        ]);
+        $visit->forceFill(['travel_minutes' => (int) $data['travel_minutes'], 'travel_km' => ($data['travel_km'] ?? '') === '' ? null : (string) $data['travel_km']])->save();
+
+        return $this->back($visit, 'travel_saved');
     }
 
     /** ⭐ ফাঁক ৭৭ — বাসাতেই বিল আর টাকা ([[JobBilling::collectAtVisit()]]); ভিজিটের কাজের চাবি + কাজের বিলের চাবি দুটোই */
