@@ -552,6 +552,14 @@ final class StorefrontController extends Controller
             $data['_cod_ok'] = true;
         }
 
+        // ⭐ CO 18 Dec — দোকানে "অর্ডারে ফোনের কোড লাগবে" চালু: প্রতিটা অতিথি চেকআউটে কোড (লগইন করা ক্রেতা পার, COD-র নিয়মের মতো);
+        //    কোড না দিলে এখনই পাঠানো আর ফেরত
+        if ((bool) $shop->phone_code_required && ! $data['_cod_ok']) {
+            $this->logins->sendCode($shop, (string) $data['phone'], $request->ip(), anyPhone: true);
+
+            throw ValidationException::withMessages(['phone_code' => __('commerce::cod_check.needed_all')]);
+        }
+
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
             throw ValidationException::withMessages(['repeat_every' => __('commerce::subscription.refuse.login')]);
         }
