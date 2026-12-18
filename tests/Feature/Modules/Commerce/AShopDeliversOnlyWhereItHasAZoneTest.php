@@ -65,5 +65,12 @@ final class AShopDeliversOnlyWhereItHasAZoneTest extends TestCase
         $this->post(route('commerce.storefront.checkout', $shop->public_id), ['name' => 'Zone Buyer', 'phone' => '01719700004',
             'fulfilment' => 'pickup', 'pay_mode' => 'cod', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
         $this->assertSame(3, OnlineOrder::query()->count());
+
+        // ⓘ রিভিউ — নিয়মিত অর্ডারের পরের দফা (channel web, কিন্তু চেকআউট নয়, যেমন [[Subscriptions::runOne()]]) আটকায় না
+        $buyer = OnlineOrder::query()->firstOrFail()->customer_id;
+        app(\App\Modules\Commerce\Services\OnlineOrders::class)->place($shop->fresh(), ['customer_id' => (int) $buyer, 'fulfilment' => 'delivery',
+            'channel' => 'web', 'pay_mode' => 'cod', 'ship_name' => 'Zone Buyer', 'ship_phone' => '01719700001', 'ship_address' => 'House 1', 'ship_area' => 'Sylhet'],
+            [['product_id' => $tea->id, 'qty' => '1']]);
+        $this->assertSame(4, OnlineOrder::query()->count());
     }
 }

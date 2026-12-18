@@ -46,6 +46,8 @@
         @enderror
         @if ($canCancel ?? false)
             @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.pay.cancel', $order->pay_token)])
+        @elseif ($cancelWhy ?? null)
+            <p class="text-(--color-ink-muted)" data-cancel-why>{{ __('commerce::buyer_cancel.refuse.'.$cancelWhy) }}</p>
         @endif
 
         {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}

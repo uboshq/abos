@@ -121,6 +121,11 @@
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.slot') }}</dt>
                         <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
                     @endif
+                    @if ($order->terms_accepted_at)
+                        {{-- ⭐ গ্যাপ ৪০ — ক্রেতার শর্তে সম্মতি --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::terms.accepted') }}</dt>
+                        <dd class="col-span-2" data-terms-accepted>{{ $order->terms_accepted_at->format('d M Y H:i') }} · /{{ $order->terms_slug }}</dd>
+                    @endif
                     @if ($order->expected_on)
                         {{-- ⭐ গ্যাপ ৩৫ — ক্রেতাকে বলা দিন; পেরোলে লাল --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}</dt>
@@ -264,6 +269,7 @@
                 @include('commerce::order.partials.return')
                 @include('commerce::order.partials.gift')
                 @include('commerce::order.partials.notes')
+                @include('commerce::order.partials.timeline')
             </section>
         </div>
     </div>

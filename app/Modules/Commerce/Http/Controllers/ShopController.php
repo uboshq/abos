@@ -296,6 +296,7 @@ final class ShopController implements HasMiddleware
             'trade_price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'cod_max' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             // ⭐ D5ছ — রেফারাল
             'referral_on' => ['sometimes', 'boolean'],
             'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -322,6 +323,8 @@ final class ShopController implements HasMiddleware
             'robots_txt' => ['nullable', 'string', 'max:5000'],
             // ⭐ গ্যাপ ৩০ — খালি = বন্ধ
             'unpaid_cancel_hours' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS],
+            // ⭐ গ্যাপ ৪০ — শর্তের পাতা: এই দোকানের নিজের পাতা কেবল (নতুন দোকানে পাতা নেই — আগে দোকান, তারপর পাতা, তারপর এখানে)
+            'terms_slug' => ['nullable', 'string', 'max:120', Rule::exists('commerce_content_pages', 'slug')->where('storefront_id', $shop?->id ?? 0)],
             'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
@@ -343,6 +346,7 @@ final class ShopController implements HasMiddleware
 
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
         $data['min_order'] = (string) ($data['min_order'] ?? '0');
+        $data['cod_max'] = (string) ($data['cod_max'] ?? '0');
 
         foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
             $data[$num] = (string) ($data[$num] ?? '0');

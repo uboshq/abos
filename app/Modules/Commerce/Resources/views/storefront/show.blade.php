@@ -115,6 +115,10 @@
                     {{ __('commerce::checkout.trade_badge') }}@if (bccomp(\App\Core\Support\Money::of($shop->trade_min_order), '0', 4) === 1) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->trade_min_order, 2)]) }}@endif
                 </p>
             @endif
+            {{-- ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ --}}
+            @if (bccomp(\App\Core\Support\Money::of($shop->cod_max), '0', 4) === 1)
+                <p class="mb-3 text-sm text-(--color-ink-muted)" data-cod-max>{{ __('commerce::checkout.cod_max', ['max' => $shop->currency.' '.\App\Core\Support\Money::format($shop->cod_max, 2)]) }}</p>
+            @endif
             {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার --}}
             @if (! $trade && bccomp(\App\Core\Support\Money::of($shop->min_order), '0', 4) === 1)
                 <p class="mb-3 text-sm text-(--color-ink-muted)" data-min-order>{{ __('commerce::checkout.min_order', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->min_order, 2)]) }}</p>
@@ -307,6 +311,14 @@
                         <input type="checkbox" name="offers_email" value="1" @checked(old('offers_email')) class="mt-1">
                         <span>{{ __('commerce::checkout.offers_email') }}</span>
                     </label>
+                @endif
+                {{-- ⭐ গ্যাপ ৪০ — দোকানের শর্তে সম্মতি; শুরুতে খালি --}}
+                @if ($termsOn ?? false)
+                    <label class="flex items-start gap-2 text-sm" data-accept-terms>
+                        <input type="checkbox" name="accept_terms" value="1" @checked(old('accept_terms')) class="mt-1">
+                        <span>{{ __('commerce::terms.accept_before') }} <a href="{{ route('commerce.storefront.page', [$shop->public_id, $shop->terms_slug]) }}" class="underline" target="_blank" rel="noopener">{{ __('commerce::terms.link') }}</a></span>
+                    </label>
+                    @error('accept_terms')<p role="alert" class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
                 @endif
                 <div class="flex flex-wrap items-center gap-3">
                     <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>

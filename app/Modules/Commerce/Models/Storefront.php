@@ -62,14 +62,14 @@ class Storefront extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
-        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'min_order',
+        'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order', 'min_order', 'cod_max',
         'slots_on', 'slot_windows', 'slot_days', 'slot_capacity', 'slot_lead_minutes', 'cart_steps', 'cart_coupon', 'gift_wrap_product_id',
         'pickup_hours', 'pickup_note', 'pickup_lat', 'pickup_lng', 'prices_ex_vat',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by', 'robots_txt',
         // ⭐ গ্যাপ ৩০ — টাকা না এলে কত ঘণ্টা পরে নিজে বাতিল; খালি = বন্ধ ([[UnpaidOrderCancels]])
         'unpaid_cancel_hours', 'unpaid_cancel_since', 'buyer_cancel_minutes',
         // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ায় কোড লাগে ([[PickupCodes]])
-        'pickup_code_required', 'zones_only', 'buyers_only',
+        'pickup_code_required', 'zones_only', 'buyers_only', 'terms_slug',
     ];
 
     // ⭐ D6খ — ফিডের চাবিও গোপন
@@ -115,6 +115,7 @@ class Storefront extends Model
             'trade_price_list_id' => 'integer',
             'trade_min_order' => 'decimal:4',
             'min_order' => 'decimal:4',
+            'cod_max' => 'decimal:4',
             'slots_on' => 'boolean',
             'slot_windows' => 'array',
             'slot_days' => 'integer',

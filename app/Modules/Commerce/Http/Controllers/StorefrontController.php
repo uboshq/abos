@@ -169,6 +169,8 @@ final class StorefrontController extends Controller
             'remindCart' => $this->openCart($request, $shop),
             // ⭐ D4 — জোন আর চার্জ, এলাকার ঘরের নিচে দেখানোর জন্য (চার্জ অর্ডারে বসে সার্ভারের হিসাবে)
             'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
+            // ⭐ গ্যাপ ৪০ — শর্তের টিক কেবল প্রকাশিত পাতায়
+            'termsOn' => $this->termsPage($shop) !== null,
         ]);
     }
 
@@ -505,6 +507,8 @@ final class StorefrontController extends Controller
             'ship_area' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
             'pay_mode' => ['nullable', Rule::in($this->payModes($trade, $buyer?->id))],
+            // ⭐ গ্যাপ ৪০ — দোকানের শর্তের পাতা থাকলে (প্রকাশিত) টিক বাধ্যতামূলক
+            'accept_terms' => [$this->termsPage($shop) !== null ? 'accepted' : 'nullable'],
             'qty' => ['nullable', 'array', 'max:50'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")
@@ -581,6 +585,11 @@ final class StorefrontController extends Controller
             throw $e;
         }
 
+        // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন সম্মতি (অর্ডারেই লেখা — পরে পাতা বদলালেও কোন পাতা ছিল জানা যায়)
+        if (($terms = $this->termsPage($shop)) !== null) {
+            $order->forceFill(['terms_slug' => $terms->slug, 'terms_accepted_at' => now()])->save();
+        }
+
         // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের কোন লোক দিলেন
         if ($member !== null) {
             $order->forceFill(['trade_member_id' => $member->id])->save();
@@ -643,8 +652,8 @@ final class StorefrontController extends Controller
             // ⭐ E4 — বাছা ঘর আবার যাচাই, দোকানের সারি আটকে (শেষ জায়গা একজনই পান)
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
-            // ⓘ গ্যাপ ৩৪ — দোকানের সর্বনিম্ন অর্ডার কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
-            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'min_order' => true], $lines);
+            // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true], $lines);
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
@@ -711,6 +720,8 @@ final class StorefrontController extends Controller
             'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
             // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (দোকানের সুইচ, সময়, টাকা নেই)
             'canCancel' => app(BuyerCancels::class)->allowed($order),
+            // ⓘ রিভিউ — বোতাম না থাকলে কারণ (আটকানো, সময় পেরোনো, টাকা এসেছে বা টাকা দেওয়া চলছে)
+            'cancelWhy' => app(BuyerCancels::class)->reason($order),
         ]);
     }
 
@@ -729,6 +740,13 @@ final class StorefrontController extends Controller
 
         return redirect()->route('commerce.pay.show', $order->pay_token)
             ->with('saved', __('commerce::payment.gift_paid', ['amount' => Money::format($row->amount, 2)]));
+    }
+
+    /** ⭐ গ্যাপ ৪০ — দোকানের শর্তের পাতা, কেবল প্রকাশিত থাকলে (নইলে শর্ত চাওয়া হয় না — অচল লিংকে সম্মতি নয়) */
+    private function termsPage(Storefront $shop): ?\App\Modules\Commerce\Models\ContentPage
+    {
+        return blank($shop->terms_slug) ? null : \App\Modules\Commerce\Models\ContentPage::query()
+            ->where('storefront_id', $shop->id)->where('slug', $shop->terms_slug)->where('is_published', true)->first();
     }
 
     /** ⭐ গ্যাপ ৩৩ — ক্রেতা লিংকের পাতা থেকে নিজে বাতিল; নিয়ম আর তালা [[BuyerCancels::cancel()]]-এ */

@@ -114,6 +114,16 @@ final class ABuyerCancelsTheirOwnOrderBeforeAnyMoneyTest extends TestCase
             $this->post(route('commerce.pay.cancel', $order->pay_token))->assertSessionHasErrors('cancel');
             $this->assertSame(OnlineOrderStatus::PLACED, $order->fresh()->status);
         }
+
+        // ⓘ রিভিউ — বোতামের জায়গায় কারণ
+        $this->get(route('commerce.pay.show', $started->pay_token))->assertOk()->assertDontSee('data-buyer-cancel', false)
+            ->assertSee(__('commerce::buyer_cancel.refuse.money'));
+        $this->get(route('commerce.pay.show', $late->pay_token))->assertOk()->assertSee(__('commerce::buyer_cancel.refuse.late'));
+
+        // ⓘ রিভিউ — তালিকায় একবারে (allowedIds) একই উত্তর, প্রতি অর্ডারের allowed()-এর মতোই
+        $fresh = $this->order('01719300009', 'cod');
+        $all = OnlineOrder::query()->whereIn('id', [$started->id, $part->id, $held->id, $late->id, $fresh->id])->get();
+        $this->assertSame([(int) $fresh->id], app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowedIds($all, $this->shop->fresh()));
     }
 
     public function test_the_buyer_cancels_from_their_account_but_never_someone_elses_order(): void

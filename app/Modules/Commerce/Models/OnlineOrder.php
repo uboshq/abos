@@ -54,11 +54,11 @@ class OnlineOrder extends Model
     protected $fillable = [
         'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'source', 'click_ids', 'status',
         'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'zone_id', 'delivery_charge', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
-        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'held_at', 'hold_reason', 'held_by', 'pickup_code', 'pickup_code_misses', 'pay_token', 'payment_state', 'pay_mode', 'buyer_ref', 'created_by',
+        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'held_at', 'hold_reason', 'held_by', 'pickup_code', 'pickup_code_misses', 'pickup_code_renewals', 'pickup_code_renewed_on', 'pay_token', 'payment_state', 'pay_mode', 'buyer_ref', 'created_by',
         // ⭐ D7 — কুইক কমার্স: হাব, কথা দেওয়া সময়, তোলা
         'hub_id', 'promised_at', 'pick_started_at', 'picked_at', 'picked_by',
         // ⭐ D6 Flow — নিয়মের বসানো ট্যাগ
-        'tags', 'kits', 'slot_date', 'slot_window', 'expected_on', 'coupon_code', 'is_gift', 'gift_message', 'gift_wrap',
+        'tags', 'kits', 'slot_date', 'slot_window', 'expected_on', 'terms_slug', 'terms_accepted_at', 'coupon_code', 'is_gift', 'gift_message', 'gift_wrap',
         // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রা/হারে দেখেছিলেন
         'shown_currency', 'shown_rate',
     ];
@@ -111,6 +111,7 @@ class OnlineOrder extends Model
             'kits' => 'array',
             'slot_date' => 'date',
             'expected_on' => 'date',
+            'terms_accepted_at' => 'datetime',
             // ⭐ E7 — উপহার ([[GiftOptions]])
             'is_gift' => 'boolean',
             'gift_wrap' => 'boolean',
@@ -122,6 +123,8 @@ class OnlineOrder extends Model
             // ⭐ গ্যাপ ৩২ — নেওয়ার কোড এনক্রিপ্ট করা
             'pickup_code' => 'encrypted',
             'pickup_code_misses' => 'integer',
+            'pickup_code_renewals' => 'integer',
+            'pickup_code_renewed_on' => 'date',
             'promised_at' => 'datetime',
             'pick_started_at' => 'datetime',
             'picked_at' => 'datetime',

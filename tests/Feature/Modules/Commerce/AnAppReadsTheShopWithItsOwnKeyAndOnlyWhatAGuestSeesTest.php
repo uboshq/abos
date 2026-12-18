@@ -99,6 +99,12 @@ final class AnAppReadsTheShopWithItsOwnKeyAndOnlyWhatAGuestSeesTest extends Test
         // ⛔ লেখা নেই — কেবল GET
         $this->postJson($products, [], ['X-Storefront-Key' => $key])->assertStatus(405);
 
+        // ⭐ গ্যাপ ৩৮-এর রিভিউ — কেবল নিজের ক্রেতার দোকানে হেডলেস API-ও বন্ধ (চাবি ব্রাউজারে থাকলেও তালিকা আর দাম বাইরে যায় না)
+        $shop->update(['buyers_only' => true]);
+        $this->getJson($products, ['X-Storefront-Key' => $key])->assertNotFound();
+        $shop->update(['buyers_only' => false]);
+        $this->getJson($products, ['X-Storefront-Key' => $key])->assertOk();
+
         // ⛔ নতুন চাবি দিলে পুরনোটা বন্ধ; API বন্ধ করলে সব বন্ধ
         $this->actingAs($owner)->post(route('commerce.shop.api_key', $shop))->assertSessionHasNoErrors();
         $newKey = (string) session('api_key');

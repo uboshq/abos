@@ -36,33 +36,7 @@ final class APickupNeedsTheBuyersCodeTest extends TestCase
 
     public function test_a_pickup_is_handed_over_only_with_the_buyers_code(): void
     {
-        $this->app->instance(CustomerConsent::class, new class implements CustomerConsent
-        {
-            public function allows(int $customerId, string $channel): ?bool
-            {
-                return true;
-            }
-        });
-
-        $this->seed(DemoSeeder::class);
-        Queue::fake();
-        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
-        $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
-        CompanyContext::set($company->id, $branch->id);
-        app(SettingsService::class)->set('commerce.enabled', true);
-        app(SettingsService::class)->set('sales.reserve_on_order', false);
-
-        $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
-        $list = PriceList::query()->create(['code' => 'TWEBPK', 'name_en' => 'Web', 'is_active' => true]);
-        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
-        $shop = Storefront::query()->create(['code' => 'WEBPK', 'name_en' => 'Web Pickup Code', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
-            'status' => StorefrontStatus::LIVE, 'pickup_code_required' => true, 'default_locale' => 'en', 'currency' => 'BDT']);
-        $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
-        StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
-
-        $this->post(route('commerce.storefront.checkout', $shop->public_id),
-            ['name' => 'Code Buyer', 'phone' => '01719900061', 'fulfilment' => 'pickup', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
-        $order = OnlineOrder::query()->sole();
+        $order = $this->pickupOrder();
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($owner);
 
@@ -102,5 +76,82 @@ final class APickupNeedsTheBuyersCodeTest extends TestCase
         }
         $this->post(route('commerce.order.hand_over', $order), ['pickup_code' => $renewed])->assertSessionHasNoErrors();
         $this->assertSame(OnlineOrderStatus::HANDED_OVER, $order->fresh()->status);
+    }
+
+    public function test_new_codes_stop_after_three_renewals_a_day(): void
+    {
+        $order = $this->pickupOrder();
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->post(route('commerce.order.ready', $order))->assertSessionHasNoErrors();
+        $orders = app(\App\Modules\Commerce\Services\OnlineOrders::class);
+        $sent = fn () => SmsOutbox::query()->where('source', 'commerce_pickup_code')->count();
+        $this->assertSame(1, $sent());
+
+        // ⓘ সেবা থেকে সরাসরি (পথের মিনিটে ২০-র সীমা এড়াতে) — প্রতি পাঁচ ভুলে এক নতুন কোড, দিনে তিনবার
+        $wrongFor = fn () => (string) $order->fresh()->pickup_code === '000000' ? '111111' : '000000';
+        foreach (range(1, PickupCodes::MAX_MISSES * PickupCodes::MAX_RENEWALS_PER_DAY) as $n) {
+            try {
+                $orders->handOver($order->fresh(), $wrongFor());
+                $this->fail('ভুল কোডে হাতে দেওয়া হলো');
+            } catch (\Illuminate\Validation\ValidationException) {
+            }
+        }
+        $this->assertSame(1 + PickupCodes::MAX_RENEWALS_PER_DAY, $sent());
+
+        // ⛔ আজ আর নতুন কোড নয়, SMS নয় — ঠিক কোডেও আজ নয়
+        $last = (string) $order->fresh()->pickup_code;
+        foreach (range(1, PickupCodes::MAX_MISSES + 1) as $n) {
+            try {
+                $orders->handOver($order->fresh(), $wrongFor());
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->assertArrayHasKey('pickup_code', $e->errors());
+            }
+        }
+        $this->assertSame($last, (string) $order->fresh()->pickup_code);
+        $this->assertSame(1 + PickupCodes::MAX_RENEWALS_PER_DAY, $sent());
+        try {
+            $orders->handOver($order->fresh(), $last);
+            $this->fail('আজ বন্ধ থাকার কথা');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertSame(__('commerce::pickup_code.refuse.locked'), $e->errors()['pickup_code'][0]);
+        }
+
+        // ⓘ পরের দিন — ঠিক কোডে হাতে দেওয়া যায়
+        $this->travel(1)->days();
+        $orders->handOver($order->fresh(), $last);
+        $this->assertSame(OnlineOrderStatus::HANDED_OVER, $order->fresh()->status);
+    }
+
+    private function pickupOrder(): OnlineOrder
+    {
+        $this->app->instance(CustomerConsent::class, new class implements CustomerConsent
+        {
+            public function allows(int $customerId, string $channel): ?bool
+            {
+                return true;
+            }
+        });
+
+        $this->seed(DemoSeeder::class);
+        Queue::fake();
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
+        CompanyContext::set($company->id, $branch->id);
+        app(SettingsService::class)->set('commerce.enabled', true);
+        app(SettingsService::class)->set('sales.reserve_on_order', false);
+
+        $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
+        $list = PriceList::query()->create(['code' => 'TWEBPK', 'name_en' => 'Web', 'is_active' => true]);
+        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
+        $shop = Storefront::query()->create(['code' => 'WEBPK', 'name_en' => 'Web Pickup Code', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+            'status' => StorefrontStatus::LIVE, 'pickup_code_required' => true, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
+        StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
+
+        $this->post(route('commerce.storefront.checkout', $shop->public_id),
+            ['name' => 'Code Buyer', 'phone' => '01719900061', 'fulfilment' => 'pickup', 'qty' => [$tea->id => '1']])->assertSessionHasNoErrors();
+        $order = OnlineOrder::query()->sole();
+
+        return $order;
     }
 }

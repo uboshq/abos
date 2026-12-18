@@ -113,7 +113,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ E7 — উপহারের রসিদ, দাম ছাড়া ([[GiftReceiptController]])
     Route::get('/orders/{order}/gift-receipt', [GiftReceiptController::class, 'show'])->name('order.gift_receipt');
     Route::post('/orders/{order}/ready', [OrderController::class, 'ready'])->name('order.ready');
-    Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->name('order.hand_over');
+    // ⓘ গ্যাপ ৩২-এর রিভিউ — কোড আন্দাজ আর নতুন-কোডের SMS ঠেকাতে মিনিটে ২০
+    Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->middleware('throttle:20,1')->name('order.hand_over');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
     // ⭐ গ্যাপ ১২ — পাঠানোর আগে অর্ডার বদল (পরিমাণ কমানো / লাইন বাদ)
     Route::get('/orders/{order}/edit-lines', [OrderEditController::class, 'edit'])->name('order.edit_lines');
