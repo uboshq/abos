@@ -160,4 +160,5 @@ return [
     'field_arrival_window' => 'ভিজিটে পৌঁছানোর সময়ের ফালি (মিনিট, ০ = বন্ধ)', // ⭐ ফাঁক ২৬৯
     'equipment_customer_sms' => 'যন্ত্রের মালিককে সার্ভিসের আগে SMS', // ⭐ ফাঁক ২৭৩
     'equipment_customer_remind_days' => 'সার্ভিসের কত দিন আগে SMS',
+    'field_day_plan_notice' => 'সকালে প্রত্যেক টেকনিশিয়ানকে আজকের ভিজিটের খবর',
 ];

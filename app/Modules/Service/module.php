@@ -370,6 +370,7 @@ return [
         ['key' => 'service.intake.warranty_proof', 'label' => 'service::settings.intake_warranty_proof', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৪৪
         ['key' => 'service.field.km_rate', 'label' => 'service::settings.field_km_rate', 'type' => 'number', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৪৫
         ['key' => 'service.skills.expiry_notice', 'label' => 'service::settings.skills_expiry_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৬৮
+        ['key' => 'service.field.day_plan_notice', 'label' => 'service::settings.field_day_plan_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৮২
         ['key' => 'service.field.arrival_window_minutes', 'label' => 'service::settings.field_arrival_window', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৬৯
         ['key' => 'service.equipment.customer_sms', 'label' => 'service::settings.equipment_customer_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৭৩
         ['key' => 'service.equipment.customer_remind_days', 'label' => 'service::settings.equipment_customer_remind_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],

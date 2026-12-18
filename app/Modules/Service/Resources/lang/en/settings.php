@@ -158,4 +158,5 @@ return [
     'field_arrival_window' => 'Visit arrival window (minutes, 0 = off)',
     'equipment_customer_sms' => 'Text equipment owners before maintenance',
     'equipment_customer_remind_days' => 'Days before the service date to text',
+    'field_day_plan_notice' => 'Tell each technician their visits for the day each morning',
 ];

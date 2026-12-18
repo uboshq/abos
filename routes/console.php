@@ -191,6 +191,10 @@ Schedule::command('service:aging-notice')
     ->onOneServer()
     ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৫৭ — পুরনো খোলা কাজের খবর ([[ServiceAgingNotice]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 
+Schedule::command('service:day-plan')
+    ->dailyAt('07:30')
+    ->onOneServer()
+    ->withoutOverlapping(60); // ⭐ সার্ভিসের ফাঁক ২৮২ — সকালে টেকনিশিয়ানকে আজকের ভিজিট ([[ServiceDayPlan]]); কোম্পানির সুইচে, ডিফল্ট বন্ধ
 Schedule::command('service:skills-expiring')
     ->weeklyOn(1, '08:20')
     ->onOneServer()
