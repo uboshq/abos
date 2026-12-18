@@ -1553,4 +1553,5 @@ return [
     'equipment_down' => 'Mark down',
     'equipment_up' => 'Running again',
     'equipment_still_down' => 'still down',
+    'equipment_down_only' => 'Only machines down now', // ⭐ gap 340
 ];
