@@ -26,8 +26,16 @@ final class CodBlocks
         return DB::transaction(function () use ($customer, $reason, $userId): CodBlock {
             Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
 
-            return CodBlock::query()->where('customer_id', $customer->id)->where('is_active', true)->first()
-                ?? CodBlock::query()->create(['customer_id' => $customer->id, 'reason' => $reason, 'is_active' => true, 'created_by' => $userId]);
+            $open = CodBlock::query()->where('customer_id', $customer->id)->where('is_active', true)->first();
+
+            // ⓘ আগেই বন্ধ — নতুন কারণটাই থাকে (নিরীক্ষার খাতায় আগেরটা), দ্বিতীয় সারি নয়
+            if ($open !== null) {
+                $open->update(['reason' => $reason]);
+
+                return $open;
+            }
+
+            return CodBlock::query()->create(['customer_id' => $customer->id, 'reason' => $reason, 'is_active' => true, 'created_by' => $userId]);
         });
     }
 

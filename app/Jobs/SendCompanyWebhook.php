@@ -46,11 +46,20 @@ final class SendCompanyWebhook implements ShouldQueue
             return;
         }
 
-        // ⛔ শুধু https, আর নাম একবারই মেলানো — সব IP সাধারণ হলে তবেই, আর ঐ IP-তেই বাঁধা ([[CompanyWebhook::pinnedAddress()]])
-        $address = CompanyWebhook::pinnedAddress((string) $hook->url);
+        // ⛔ শুধু https, আর নাম একবারই মেলানো — সব IP সাধারণ হলে তবেই, আর ঐ IP-তেই বাঁধা ([[CompanyWebhook::resolveAddress()]])
+        $address = CompanyWebhook::resolveAddress((string) $hook->url);
 
-        if ($address === null) {
-            $this->record($hook, null, 'refused: not https, or the address is private, loopback or does not resolve');
+        // ⓘ নাম এই মুহূর্তে মেলেনি (DNS-এর সাময়িক ঝামেলা) — ঘটনা হারায় না, আগের মতোই পরে আবার চেষ্টা আর ব্যর্থতার গোনায়
+        if ($address === CompanyWebhook::UNRESOLVED) {
+            $this->record($hook, null, 'dns: the address does not resolve right now');
+            $this->failedAttempt($hook, null);
+
+            return;
+        }
+
+        // ⛔ http, ব্যক্তিগত/ভেতরের ঠিকানা বা ঠিকানায় লগইন — কখনো নয়; আবার চেষ্টা নয়, গোনায়ও নয় (সেভের সময়েই এগুলো আটকায়)
+        if (! is_array($address)) {
+            $this->record($hook, null, 'refused: not https, or the address is private, loopback or carries a login');
 
             return;
         }
@@ -65,27 +74,50 @@ final class SendCompanyWebhook implements ShouldQueue
 
         $status = null;
         $error = null;
+        $location = null;
 
         try {
-            // ⓘ ছোট সময় (যোগ ৩ সে., মোট ৫ সে.) — পরের চেষ্টা সারিতে; ⛔ redirect মানা নয় (অন্য ঠিকানায় ঘুরিয়ে ভেতরে ঢোকানো যায়)
-            $ip = str_contains($address['ip'], ':') ? '['.$address['ip'].']' : $address['ip'];
-            $response = Http::connectTimeout(3)->timeout(5)->withOptions([
-                'allow_redirects' => false,
-                'curl' => [CURLOPT_RESOLVE => [$address['host'].':'.$address['port'].':'.$ip]],
-            ])->withHeaders([
+            // ⓘ যোগ ৩ সে., মোট ১০ সে. (আগের গ্রহীতারা যেন না ভাঙে); ⛔ redirect মানা নয় (অন্য ঠিকানায় ঘুরিয়ে ভেতরে ঢোকানো যায়)
+            // ⓘ ঠিকানা নিজেই IP হলে বাঁধার দরকার নেই — curl নাম মেলায় না
+            $options = ['allow_redirects' => false];
+
+            if (! filter_var($address['host'], FILTER_VALIDATE_IP)) {
+                $options['curl'] = [CURLOPT_RESOLVE => [$address['host'].':'.$address['port'].':'.(str_contains($address['ip'], ':') ? '['.$address['ip'].']' : $address['ip'])]];
+            }
+
+            $response = Http::connectTimeout(3)->timeout(10)->withOptions($options)->withHeaders([
                 'Content-Type' => 'application/json',
                 'X-Managio-Event' => $this->event,
                 'X-Managio-Delivery' => $this->delivery,
                 'X-Managio-Signature' => 'sha256='.hash_hmac('sha256', $body, $hook->secret),
             ])->withBody($body, 'application/json')->post($hook->url);
             $status = $response->status();
+            $location = $response->header('Location');
         } catch (Throwable $e) {
             $error = mb_substr($e->getMessage(), 0, 500);
         }
 
-        $ok = $this->record($hook, $status, $error);
+        // ⓘ redirect — গ্রহীতার ঠিকানা বদলেছে; খাতায় নতুন ঠিকানা, আবার চেষ্টা নয়, আর নিজে-বন্ধের গোনায় নয়
+        if ($status !== null && $status >= 300 && $status < 400) {
+            $this->record($hook, $status, mb_substr('redirect refused — new address: '.($location !== '' ? $location : '?'), 0, 500));
+            $hook->forceFill(['last_status' => $status, 'last_sent_at' => now()])->saveQuietly();
 
-        $fails = $ok ? 0 : $hook->fails + 1;
+            return;
+        }
+
+        if ($this->record($hook, $status, $error)) {
+            $hook->forceFill(['last_status' => $status, 'last_sent_at' => now(), 'fails' => 0])->saveQuietly();
+
+            return;
+        }
+
+        $this->failedAttempt($hook, $status);
+    }
+
+    /** ব্যর্থ চেষ্টা — গোনা বাড়ে, দশে নিজে বন্ধ; চেষ্টা বাকি থাকলে সারিতে পরে আবার */
+    private function failedAttempt(CompanyWebhook $hook, ?int $status): void
+    {
+        $fails = $hook->fails + 1;
         $hook->forceFill([
             'last_status' => $status,
             'last_sent_at' => now(),
@@ -93,7 +125,7 @@ final class SendCompanyWebhook implements ShouldQueue
             'is_active' => $fails < CompanyWebhook::GIVE_UP_AFTER,
         ])->saveQuietly();
 
-        if (! $ok && $this->attempts() < $this->tries) {
+        if ($this->attempts() < $this->tries) {
             $this->release($this->backoff[$this->attempts() - 1] ?? 3600);
         }
     }
