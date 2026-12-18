@@ -24,6 +24,10 @@
                 <span class="text-sm font-medium">{{ __('service::field.equipment_installed') }}</span>
                 <x-ui.date name="installed_on" :value="old('installed_on')" />
             </label>
+            <label class="flex flex-col gap-1">
+                <span class="text-sm font-medium">{{ __('service::field.equipment_warranty_until') }}</span>
+                <x-ui.date name="warranty_until" :value="old('warranty_until')" />
+            </label>
             <x-ui.field name="interval_months" type="number" min="1" max="120" :label="__('service::field.equipment_interval')" />
             <x-ui.field name="note" :label="__('service::field.note')" />
             <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.equipment_add') }}</x-ui.button></div>
@@ -48,6 +52,9 @@
                             <x-ui.badge tone="danger">{{ __('service::field.equipment_overdue') }}</x-ui.badge>
                         @elseif ($e->isDue($days))
                             <x-ui.badge tone="pending">{{ __('service::field.equipment_due_soon') }}</x-ui.badge>
+                        @endif
+                        @if ($e->underWarranty())
+                            <x-ui.badge tone="info" data-equipment-warranty>{{ __('service::field.equipment_in_warranty', ['date' => $e->warranty_until->format('d/m/Y')]) }}</x-ui.badge>
                         @endif
                         <div class="text-xs text-(--color-ink-muted)">{{ $e->customer_name }} {{ $e->customer_phone }} @if ($e->location) · {{ $e->location }} @endif</div>
                         <div class="text-xs" data-equipment-jobs>{{ __('service::field.equipment_jobs', ['n' => $e->jobs_count, 'last' => $e->jobs_max_received_at ? \Illuminate\Support\Carbon::parse($e->jobs_max_received_at)->format('d/m/Y') : '—']) }}</div>

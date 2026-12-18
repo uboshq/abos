@@ -1393,4 +1393,7 @@ return [
     'kpi_duration_actual' => 'গড় আসল (মিনিট)',
     'kpi_duration_planned' => 'গড় ধরা (মিনিট)',
     'kpi_duration_over' => 'ছাড়িয়েছে',
+    // ⭐ ফাঁক ২৫০
+    'equipment_warranty_until' => 'ওয়ারেন্টি শেষ',
+    'equipment_in_warranty' => ':date পর্যন্ত ওয়ারেন্টিতে',
 ];

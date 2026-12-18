@@ -20,11 +20,11 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until'];
 
     protected function casts(): array
     {
-        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
+        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'warranty_until' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
     }
 
     /** ⭐ ফাঁক ২৪৩ — এই যন্ত্রের কাজ (সব শাখার — যন্ত্র কোম্পানির) */
@@ -37,6 +37,12 @@ class Equipment extends Model
     public static function nextFrom(?Carbon $base, ?int $months): ?Carbon
     {
         return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
+    }
+
+    /** ⭐ ফাঁক ২৫০ — আজও ওয়ারেন্টিতে */
+    public function underWarranty(): bool
+    {
+        return $this->warranty_until !== null && $this->warranty_until->gte(Carbon::today());
     }
 
     public function isDue(int $withinDays = 0): bool

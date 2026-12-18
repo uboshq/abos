@@ -62,6 +62,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'location' => ['nullable', 'string', 'max:300'],
             'installed_on' => ['nullable', 'date', 'before_or_equal:today'],
             'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'warranty_until' => ['nullable', 'date'], // ⭐ ফাঁক ২৫০
             'note' => ['nullable', 'string', 'max:300'],
         ]);
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;

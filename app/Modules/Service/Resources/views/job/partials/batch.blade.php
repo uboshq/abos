@@ -5,7 +5,8 @@
         <span>{{ __('service::field.batch') }}: <b>{{ $job->batch_ref ?? '—' }}</b>
             @if ($job->equipment)
                 {{-- ⭐ ফাঁক ২৪৩ --}}
-                · <span data-job-equipment>{{ __('service::field.equipment_name') }}: <b>{{ $job->equipment->name }}</b> {{ $job->equipment->serial_no }}</span>
+                · <span data-job-equipment>{{ __('service::field.equipment_name') }}: <b>{{ $job->equipment->name }}</b> {{ $job->equipment->serial_no }}
+                    @if ($job->equipment->underWarranty())<x-ui.badge tone="info">{{ __('service::field.equipment_in_warranty', ['date' => $job->equipment->warranty_until->format('d/m/Y')]) }}</x-ui.badge>@endif</span>
             @endif
         </span>
         @can('create', \App\Modules\Service\Models\JobCard::class)

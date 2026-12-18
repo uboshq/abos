@@ -1375,4 +1375,7 @@ return [
     'kpi_duration_actual' => 'Avg actual (min)',
     'kpi_duration_planned' => 'Avg planned (min)',
     'kpi_duration_over' => 'Ran over',
+    // gap 250
+    'equipment_warranty_until' => 'Warranty ends',
+    'equipment_in_warranty' => 'Under warranty till :date',
 ];
