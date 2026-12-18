@@ -1,0 +1,37 @@
+{{-- ⭐ সার্ভিসের ফাঁক ২৫৯ — একটা যন্ত্রের পাতা আর সার্ভিসের ইতিহাস ([[EquipmentController::show()]]) --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ $equipment->tagNo() }} · {{ $equipment->name }}</x-slot:title>
+
+    <x-ui.page-header :title="$equipment->tagNo().' · '.$equipment->name" :subtitle="trim($equipment->brand.' '.$equipment->model.' '.$equipment->serial_no)" />
+
+    <section data-boxed data-equipment-detail class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.customer') }}</dt><dd>{{ $equipment->customer_name }} {{ $equipment->customer_phone }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_location') }}</dt><dd>{{ $equipment->location ?? '—' }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_installed') }}</dt><dd>{{ $equipment->installed_on?->format('d/m/Y') ?? '—' }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_interval') }}</dt><dd>{{ $equipment->interval_months ?? '—' }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_csv.last_service_on') }}</dt><dd>{{ $equipment->last_service_on?->format('d/m/Y') ?? '—' }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_csv.next_service_on') }}</dt><dd>{{ $equipment->next_service_on?->format('d/m/Y') ?? '—' }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_warranty_until') }}</dt><dd>{{ $equipment->warranty_until?->format('d/m/Y') ?? '—' }}</dd>
+            <dt class="text-(--color-ink-muted)">{{ __('service::field.equipment_contract') }}</dt>
+            <dd>@if ($equipment->contract)<a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $equipment->contract_id]) }}">{{ $equipment->contract->document_no }}</a>@else — @endif</dd>
+        </dl>
+        @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
+    </section>
+
+    <section data-boxed data-equipment-history class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_history') }}</h2>
+        <table class="ui-list w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.equipment_received') }}</th><th class="text-start">{{ __('service::field.status') }}</th><th class="text-start">{{ __('service::field.equipment_problem') }}</th></tr></thead>
+            <tbody>
+                @forelse ($jobs as $j)
+                    <tr class="border-t border-(--color-border)" data-equipment-job="{{ $j->id }}"><td><a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $j->id]) }}">{{ $j->document_no }}</a></td><td>{{ $j->received_at?->format('d/m/Y') }}</td><td>{{ __('service::field.state_is.'.$j->status) }}</td><td>{{ \Illuminate\Support\Str::limit((string) $j->problem, 80) }}</td></tr>
+                @empty
+                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+        <x-ui.list-totals :rows="$jobs" />
+        <div class="mt-3">{{ $jobs->links() }}</div>
+    </section>
+</x-layouts.app>

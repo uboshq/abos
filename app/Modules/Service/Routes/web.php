@@ -311,6 +311,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/export', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'export'])->name('export'); // ⭐ ফাঁক ২৫২
         Route::post('/import', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'import'])->name('import.store'); // ⭐ ফাঁক ২৫৩
         Route::get('/{equipment}/tag', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'tag'])->whereNumber('equipment')->name('tag'); // ⭐ ফাঁক ২৫৪
+        Route::get('/{equipment}', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'show'])->whereNumber('equipment')->name('show'); // ⭐ ফাঁক ২৫৯
         Route::post('/{equipment}/serviced', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'serviced'])->whereNumber('equipment')->name('serviced');
         Route::post('/{equipment}/toggle', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'toggle'])->whereNumber('equipment')->name('toggle');
     });

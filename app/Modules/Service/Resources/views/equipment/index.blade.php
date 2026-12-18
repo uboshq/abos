@@ -62,7 +62,7 @@
                 <li class="flex flex-wrap items-start justify-between gap-2 py-2" data-equipment="{{ $e->id }}">
                     <div>
                         <a class="font-mono text-xs text-(--color-link) underline" href="{{ route('service.equipment.tag', ['equipment' => $e->id]) }}" target="_blank" data-equipment-tag>{{ $e->tagNo() }}</a>
-                        <b>{{ $e->name }}</b> {{ trim($e->brand.' '.$e->model) }} @if ($e->serial_no) · <span class="font-mono">{{ $e->serial_no }}</span> @endif
+                        <a class="font-semibold text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $e->id]) }}" data-equipment-open>{{ $e->name }}</a> {{ trim($e->brand.' '.$e->model) }} @if ($e->serial_no) · <span class="font-mono">{{ $e->serial_no }}</span> @endif
                         @if (! $e->is_active)
                             <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge>
                         @elseif ($e->isDue())

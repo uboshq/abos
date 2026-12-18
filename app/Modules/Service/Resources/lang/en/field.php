@@ -1394,4 +1394,8 @@ return [
     'skills_state' => ['ok' => 'Yes', 'soon' => 'Ends in 30 days', 'expired' => 'Expired'],
     'skills_able' => 'Able to take work',
     'eta_minutes' => 'Arriving in (min)',
+    // gap 259
+    'equipment_history' => 'Service history',
+    'equipment_received' => 'Received',
+    'equipment_problem' => 'Problem',
 ];

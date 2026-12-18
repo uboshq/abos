@@ -1412,4 +1412,8 @@ return [
     'skills_state' => ['ok' => 'আছে', 'soon' => '৩০ দিনে শেষ', 'expired' => 'সনদ শেষ'],
     'skills_able' => 'কাজ পাওয়ার মতো',
     'eta_minutes' => 'কত মিনিটে পৌঁছাবেন', // ⭐ ফাঁক ২৫৮
+    // ⭐ ফাঁক ২৫৯
+    'equipment_history' => 'সার্ভিসের ইতিহাস',
+    'equipment_received' => 'জমার দিন',
+    'equipment_problem' => 'সমস্যা',
 ];

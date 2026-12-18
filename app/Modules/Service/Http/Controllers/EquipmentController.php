@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export', 'tag']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show']),
             new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import']),
         ];
     }
@@ -213,5 +213,15 @@ final class EquipmentController extends Controller implements HasMiddleware
         $pdf = $print->render(template: 'service::print.equipment-tag', data: ['title' => $equipment->tagNo(), 'equipment' => $equipment], paper: $paper);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$equipment->tagNo().'.pdf"']);
+    }
+
+    /** ⭐ ফাঁক ২৫৯ — একটা যন্ত্রের পাতা: খুঁটিনাটি আর সার্ভিসের ইতিহাস (তার সব কাজ, নতুন আগে) */
+    public function show(Request $request, Equipment $equipment): View
+    {
+        return view('service::equipment.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'equipment' => $equipment->load('contract'),
+            'jobs' => $equipment->jobs()->latest('received_at')->paginate(20, ['id', 'document_no', 'received_at', 'status', 'problem', 'delivered_at']),
+        ]);
     }
 }
