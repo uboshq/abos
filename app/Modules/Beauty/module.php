@@ -172,6 +172,8 @@ return [
         ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // D5 - gift card amounts sold on the site (comma list; empty = none) and their life in days (0 = no end)
         ['key' => 'beauty.web_gift_amounts', 'label' => 'beauty::settings.web_gift_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
+        ['key' => 'beauty.web_sell_plans', 'label' => 'beauty::settings.web_sell_plans', 'type' => 'boolean', 'default' => true, 'group' => 'beauty'],
+        ['key' => 'beauty.web_wallet_amounts', 'label' => 'beauty::settings.web_wallet_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
         ['key' => 'beauty.web_gift_days', 'label' => 'beauty::settings.web_gift_days', 'type' => 'integer', 'default' => 365, 'group' => 'beauty'],
         ['key' => 'beauty.remind_hours', 'label' => 'beauty::settings.remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)

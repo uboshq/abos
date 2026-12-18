@@ -190,7 +190,7 @@ final class ACustomerBuysAGiftCardOnlineAndGetsItOnceTest extends TestCase
         $this->signIn('01719800032');
 
         self::$giftCards = false;
-        $this->get(route('beauty.public.me.shop', 'glow'))->assertOk()->assertSee('data-shop-closed', false)->assertDontSee('data-gift-card-form', false);
+        $this->get(route('beauty.public.me.shop', 'glow'))->assertOk()->assertDontSee('data-gift-card-form', false);
         $this->post(route('beauty.public.me.shop.gift_card', 'glow'), ['amount' => '2000', 'branch' => $this->branch->public_id])->assertNotFound();
 
         self::$giftCards = true;
