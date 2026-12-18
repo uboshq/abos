@@ -1586,4 +1586,5 @@ return [
     'rec_declined' => 'Declined',
     'rec_csv_link' => 'Recommendations CSV (30 days)', // ⭐ gap 356
     'rec_csv' => ['on' => 'Recommended on', 'job' => 'Job no', 'customer' => 'Customer', 'phone' => 'Phone', 'equipment' => 'Machine', 'work' => 'Work', 'technician' => 'Technician', 'urgency' => 'How soon', 'amount' => 'Rough price', 'state' => 'Status', 'note' => 'Note'],
+    'kpi_t_recs' => 'Recommendations sold / made', // ⭐ gap 357
 ];
