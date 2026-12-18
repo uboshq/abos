@@ -37,6 +37,9 @@ return [
     /* ⭐ পর্দা শুরু: অভিযোগ (CO-র মাধ্যমে মালিকের আদেশ, ১৭ ডিসেম্বর ২০২৬ — "কেউ বসে থাকবে না") */
     'menu' => [
         'transactions' => [
+            /* ⭐ পঞ্চম ফাঁক ৩১ — আজকের কাজ: এক কর্মীর এক তালিকা */
+            ['label' => 'crm::today.title', 'icon' => 'inbox', 'route' => 'crm.today.index',
+                'permission' => 'crm.today.view'],
             /* ⭐ C4 — এক ইনবক্স: সব মাধ্যমের কথা এক জায়গায় (১৭ ডিসেম্বর ২০২৬) */
             ['label' => 'crm::inbox.inbox', 'icon' => 'inbox', 'route' => 'crm.inbox.index',
                 'permission' => 'crm.inbox.view'],
@@ -287,6 +290,7 @@ return [
         'crm.partners.manage',
         'crm.pipeline.inspect',
         'crm.speed.view',
+        'crm.today.view',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */

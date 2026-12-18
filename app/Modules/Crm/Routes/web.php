@@ -21,6 +21,7 @@ use App\Modules\Crm\Http\Controllers\RecordRuleController;
 use App\Modules\Crm\Http\Controllers\PartnerController;
 use App\Modules\Crm\Http\Controllers\PipelineInspectionController;
 use App\Modules\Crm\Http\Controllers\SpeedToLeadController;
+use App\Modules\Crm\Http\Controllers\TodayController;
 use App\Modules\Crm\Http\Controllers\BulkChangeController;
 use App\Modules\Crm\Http\Controllers\CrmExportLogController;
 use App\Modules\Crm\Http\Controllers\DataQualityController;
@@ -320,6 +321,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
     /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
     Route::get('/pipeline-inspection', [PipelineInspectionController::class, 'index'])->name('pipeline.inspect');
+    /* ⭐ পঞ্চম ফাঁক ৩১ — আজকের কাজ */
+    Route::get('/today', [TodayController::class, 'index'])->name('today.index');
     /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
     Route::get('/speed-to-lead', [SpeedToLeadController::class, 'index'])->name('speed.index');
     /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
