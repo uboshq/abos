@@ -21,6 +21,7 @@ use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderEditController;
 use App\Modules\Commerce\Http\Controllers\OrderExportController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
+use App\Modules\Commerce\Http\Controllers\OrderNoteController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\PickListController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
@@ -106,6 +107,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
     // ⭐ গ্যাপ ১২ — পাঠানোর আগে অর্ডার বদল (পরিমাণ কমানো / লাইন বাদ)
     Route::get('/orders/{order}/edit-lines', [OrderEditController::class, 'edit'])->name('order.edit_lines');
+    // ⭐ গ্যাপ ২৬ — কর্মীর ভেতরের নোট
+    Route::post('/orders/{order}/notes', [OrderNoteController::class, 'store'])->middleware('throttle:60,1')->name('order.notes.store');
     Route::post('/orders/{order}/lines/{line}/cut', [OrderEditController::class, 'cut'])->whereNumber('line')->middleware('throttle:30,1')->name('order.lines.cut');
     Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
 
