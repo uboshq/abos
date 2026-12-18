@@ -245,4 +245,6 @@ return [
     'technician_day_full' => 'This technician already has :n visits on :date.', // ⭐ gap 336
     'technician_day_off' => 'This technician does not work on :day.', // ⭐ gap 337
     'visit_on_holiday' => ':date is a company holiday — only emergency visits.', // ⭐ gap 338
+    'equipment_already_down' => 'This machine is already marked down.', // ⭐ gap 339
+    'equipment_not_down' => 'This machine is not marked down.',
 ];

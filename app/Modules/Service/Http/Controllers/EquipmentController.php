@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf', 'routeSheet', 'servicesCsv']),
-            new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'areaTechnician', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move']),
+            new Middleware('can:service.field.manage', only: ['store', 'update', 'areaMany', 'areaTechnician', 'serviced', 'servicedMany', 'toggle', 'import', 'reading', 'retire', 'move', 'down', 'up']),
         ];
     }
 
@@ -280,6 +280,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'contracts' => $this->contracts(), // ⭐ ফাঁক ২৮৬
             'reliability' => $equipment->reliability(), // ⭐ ফাঁক ২৯১
             'parentChoices' => $equipment->parentChoices(), // ⭐ ফাঁক ৩৩০
+            'downtimes' => $equipment->downtimes()->limit(50)->get(), // ⭐ ফাঁক ৩৩৯
             'children' => $equipment->children()->orderBy('name')->limit(100)->get(),
             // ⭐ ফাঁক ২৯৫ — এই যন্ত্রে বসানো যন্ত্রাংশ, সব কাজ জুড়ে (নতুন আগে)
             'parts' => \App\Modules\Service\Models\QuoteLine::query()->where('kind', \App\Modules\Service\Models\QuoteLine::PART)->where('used_qty', '>', 0)
@@ -510,5 +511,35 @@ final class EquipmentController extends Controller implements HasMiddleware
             }
             fclose($out);
         }, 'equipment-services-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** ⭐ ফাঁক ৩৩৯ — যন্ত্র বন্ধ হলো (কারণ লাগে); আগেই বন্ধ থাকলে আবার নয় */
+    public function down(Request $request, Equipment $equipment): RedirectResponse
+    {
+        abort_unless($equipment->is_active, 422);
+        $data = $request->validate(['down_note' => ['required', 'string', 'max:200']]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($equipment, $data, $request): void {
+            Equipment::query()->lockForUpdate()->findOrFail($equipment->id);
+            if (\App\Modules\Service\Models\EquipmentDowntime::query()->where('equipment_id', $equipment->id)->whereNull('up_at')->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['down_note' => __('service::validation.equipment_already_down')]);
+            }
+            \App\Modules\Service\Models\EquipmentDowntime::query()->create(['equipment_id' => $equipment->id, 'down_at' => now(), 'note' => $data['down_note'], 'down_by' => $request->user()?->id]);
+        });
+
+        return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_down'));
+    }
+
+    /** ⭐ ফাঁক ৩৩৯ — যন্ত্র আবার চালু */
+    public function up(Request $request, Equipment $equipment): RedirectResponse
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($equipment, $request): void {
+            $open = \App\Modules\Service\Models\EquipmentDowntime::query()->where('equipment_id', $equipment->id)->whereNull('up_at')->lockForUpdate()->first();
+            if ($open === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['down_note' => __('service::validation.equipment_not_down')]);
+            }
+            $open->forceFill(['up_at' => now(), 'up_by' => $request->user()?->id])->save();
+        });
+
+        return redirect()->route('service.equipment.show', ['equipment' => $equipment->id])->with('saved', __('service::message.equipment_up'));
     }
 }

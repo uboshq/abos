@@ -37,6 +37,34 @@
         @endif
         @if ($equipment->access_note)<p class="mt-2" data-equipment-access><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_access_note') }}:</span> {{ $equipment->access_note }}</p>@endif
         @if ($equipment->manual_url)<p class="mt-2"><a class="text-(--color-link) underline" href="{{ $equipment->manual_url }}" target="_blank" rel="noopener noreferrer" data-equipment-manual>{{ __('service::field.equipment_manual') }}</a></p>@endif
+        {{-- ⭐ ফাঁক ৩৩৯ — বন্ধ / চালু --}}
+        @php($downNow = $downtimes->first(fn ($d) => $d->up_at === null))
+        <div class="mt-2" data-equipment-downtime>
+            @if ($downNow)
+                <x-ui.badge tone="danger" data-equipment-down>{{ __('service::field.equipment_down_since', ['date' => $downNow->down_at->format('d/m/Y H:i')]) }}</x-ui.badge> {{ $downNow->note }}
+            @endif
+            @can('service.field.manage')
+                @if ($downNow)
+                    <form method="POST" action="{{ route('service.equipment.up', ['equipment' => $equipment->id]) }}" class="mt-2">
+                        @csrf
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.equipment_up') }}</x-ui.button>
+                    </form>
+                @elseif ($equipment->is_active)
+                    <form method="POST" action="{{ route('service.equipment.down', ['equipment' => $equipment->id]) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <x-ui.field name="down_note" :label="__('service::field.equipment_down_note')" required />
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.equipment_down') }}</x-ui.button>
+                    </form>
+                @endif
+            @endcan
+            @if ($downtimes->isNotEmpty())
+                <ul class="mt-2 text-xs" data-equipment-downtimes>
+                    @foreach ($downtimes as $d)
+                        <li>{{ $d->down_at->format('d/m/Y H:i') }} – {{ $d->up_at?->format('d/m/Y H:i') ?? __('service::field.equipment_still_down') }} · {{ __('service::field.hours_n', ['n' => $d->hours()]) }} · {{ $d->note }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
         {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
         @if ($equipment->retired_on)
             <p class="mt-2" data-equipment-retired><x-ui.badge tone="draft">{{ __('service::field.retired_is', ['date' => $equipment->retired_on->format('d/m/Y')]) }}</x-ui.badge> {{ $equipment->retire_reason }}</p>

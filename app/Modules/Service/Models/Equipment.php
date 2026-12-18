@@ -164,4 +164,16 @@ class Equipment extends Model
             ->when($this->customer_id !== null, fn ($q) => $q->where('customer_id', $this->customer_id), fn ($q) => $q->where('customer_name', $this->customer_name))
             ->orderBy('name')->limit(200)->get()->mapWithKeys(fn (self $e) => [$e->id => $e->tagNo().' · '.$e->name])->all();
     }
+
+    /** ⭐ ফাঁক ৩৩৯ — বন্ধ থাকার খাতা, নতুন আগে */
+    public function downtimes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EquipmentDowntime::class)->latest('down_at')->latest('id');
+    }
+
+    /** ⭐ ফাঁক ৩৩৯ — এখন বন্ধ থাকলে সেই খাতা */
+    public function openDowntime(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(EquipmentDowntime::class)->whereNull('up_at')->latestOfMany('down_at');
+    }
 }

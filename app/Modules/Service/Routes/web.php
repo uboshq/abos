@@ -331,6 +331,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{equipment}', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'show'])->whereNumber('equipment')->name('show'); // ⭐ ফাঁক ২৫৯
         Route::put('/{equipment}', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'update'])->whereNumber('equipment')->name('update'); // ⭐ ফাঁক ২৮৬
         Route::post('/{equipment}/readings', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'reading'])->whereNumber('equipment')->name('reading'); // ⭐ ফাঁক ২৬১
+        Route::post('/{equipment}/down', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'down'])->whereNumber('equipment')->name('down'); // ⭐ ফাঁক ৩৩৯
+        Route::post('/{equipment}/up', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'up'])->whereNumber('equipment')->name('up');
         Route::post('/{equipment}/retire', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'retire'])->whereNumber('equipment')->name('retire'); // ⭐ ফাঁক ২৬৪
         Route::post('/{equipment}/move', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'move'])->whereNumber('equipment')->name('move'); // ⭐ ফাঁক ২৬৫
         Route::get('/{equipment}/history.pdf', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'historyPdf'])->whereNumber('equipment')->name('history_pdf'); // ⭐ ফাঁক ২৭৫

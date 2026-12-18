@@ -1548,4 +1548,9 @@ return [
     'max_visits_per_day' => 'Most visits a day', // ⭐ gap 336
     'work_days' => 'Work days (none ticked = every day)', // ⭐ gap 337
     'weekday_is' => [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'],
+    'equipment_down_since' => 'Down since :date', // ⭐ gap 339
+    'equipment_down_note' => 'Why it is down',
+    'equipment_down' => 'Mark down',
+    'equipment_up' => 'Running again',
+    'equipment_still_down' => 'still down',
 ];

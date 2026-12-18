@@ -202,4 +202,6 @@ return [
     'equipment_area_set' => 'Area set for :n machines.',
     'visit_moved' => 'Visit moved to the new time.',
     'tool_retired' => 'Tool written off.', // ⭐ gap 325
+    'equipment_down' => 'Machine marked down.', // ⭐ gap 339
+    'equipment_up' => 'Machine running again.',
 ];
