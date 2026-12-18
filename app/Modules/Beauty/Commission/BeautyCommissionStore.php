@@ -253,6 +253,58 @@ final class BeautyCommissionStore implements CommissionStore
         $this->accrue($total, $ids, min($last->toDateString(), CarbonImmutable::today()->toDateString()), __('beauty::commission.accrual_narration', ['period' => $period]));
     }
 
+    public function unaccruedRent(string $period): array
+    {
+        $lines = CommissionLine::query()->lockForUpdate()->where('period', $period)->where('source', 'rent')->where('amount', '<', 0)
+            ->whereNull('accrual_ref')->get(['id', 'amount']);
+
+        return ['ids' => $lines->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+            'total' => $lines->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0')];
+    }
+
+    public function postRentCharge(string $period, string $owed, array $ids): void
+    {
+        [, $last] = \App\Core\Engines\Commission\CommissionEngine::month($period);
+        $narration = __('beauty::commission.rent_narration', ['period' => $period]);
+        $vouchers = app(VoucherService::class);
+        $voucher = $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => min($last->toDateString(), CarbonImmutable::today()->toDateString()),
+            'branch_id' => CompanyContext::branchId(), 'narration' => $narration], [
+                ['account_id' => (int) StandardChart::accountFor(StandardChart::RENT_RECEIVABLE)->id, 'debit' => $owed, 'credit' => '0', 'narration' => $narration],
+                ['account_id' => (int) StandardChart::accountFor(StandardChart::RENT_INCOME)->id, 'debit' => '0', 'credit' => $owed, 'narration' => $narration],
+            ]));
+        CommissionLine::query()->whereKey($ids)->whereNull('accrual_ref')->update(['accrual_ref' => 'journal:'.$voucher->id]);
+    }
+
+    public function lockRentDue(int $professionalId): string
+    {
+        $lines = CommissionLine::query()->lockForUpdate()->where('professional_id', $professionalId)->where('source', 'rent')->whereNotNull('accrual_ref')->get(['amount']);
+
+        return bcmul('-1', $lines->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0'), 4);
+    }
+
+    public function rentReceipt(int $professionalId, string $amount, int $moneyAccountId, ?int $by): string
+    {
+        $vouchers = app(VoucherService::class);
+        if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['money_account_id' => __('beauty::commission.v.money_account_in')]);
+        }
+        $name = (string) Professional::query()->whereKey($professionalId)->value('display_name');
+        $narration = __('beauty::commission.rent_receipt_narration', ['name' => $name]);
+        // ⓘ ডেবিট টাকার খাত / ক্রেডিট ১১২৫ ভাড়া প্রাপ্য
+        $voucher = $vouchers->post($vouchers->create(['type' => Voucher::RECEIPT, 'trx_date' => CarbonImmutable::today()->toDateString(),
+            'branch_id' => CompanyContext::branchId(), 'narration' => $narration], [
+                ['account_id' => $moneyAccountId, 'debit' => $amount, 'credit' => '0', 'narration' => $narration],
+                ['account_id' => (int) StandardChart::accountFor(StandardChart::RENT_RECEIVABLE)->id, 'debit' => '0', 'credit' => $amount, 'narration' => $narration],
+            ]));
+        $ref = 'receipt:'.$voucher->id;
+        // ⓘ আদায়ও ভাড়ার সারি (ধনাত্মক) — বিবরণীতে পাওনা আর আদায় এক জায়গায়, যোগফলই বাকি
+        CommissionLine::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $professionalId, 'source' => 'rent', 'source_ref' => 'rentpaid:'.$voucher->id,
+            'base' => '0', 'amount' => $amount, 'period' => CarbonImmutable::today()->format('Y-m'), 'note' => $voucher->document_no,
+            'state' => 'paid', 'accrual_ref' => $ref, 'payroll_ref' => $ref, 'approved_by' => $by, 'approved_at' => now()]);
+
+        return $ref;
+    }
+
     /**
      * ডেবিট ৫২২৯ ফি / ক্রেডিট ২১৫৯ প্রাপ্য (ঋণাত্মক হলে উল্টো) আর সারিতে সূত্র।
      *
