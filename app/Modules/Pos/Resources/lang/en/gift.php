@@ -58,5 +58,6 @@ return [
     'clawback_short' => 'Cashback already spent — charged to the customer, bill :no',
     'clawback_audit' => 'Card :code: ৳:taken taken back, ৳:short charged to the customer (bill :no)',
     'pin_wrong' => "The card's secret code does not match.",
+    'pin_locked' => 'Too many wrong codes for this card. Try again in 15 minutes.',
     'sold_pin' => 'Gift card :code issued. Secret code :pin. Give it to the buyer; it is not shown again.',
 ];

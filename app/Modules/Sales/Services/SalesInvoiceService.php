@@ -376,6 +376,40 @@ final class SalesInvoiceService
     /** ⓘ [[createForHeldCounterSale()]] চলাকালীন কেবল — বাকি সময় খালি। */
     private ?int $heldChallanId = null;
 
+    /** ⓘ [[wholeTaka()]] চলাকালীন কেবল — কাউন্টারের বিল, রাউন্ডিং খাতা নিজে কষে। */
+    private bool $wholeTaka = false;
+
+    /**
+     * ⭐ কাউন্টারের বিল পূর্ণ টাকায় — রাউন্ডিং সার্ভার নিজে কষে: round(মোট) − মোট, ৫০ পয়সা ওপরে, ৪৯ নিচে
+     * (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)। ⛔ ব্রাউজারের অঙ্ক এখানে খাটে না — মোট ভ্যাট, ছাড় আর খরচের পরে, তার ওপর।
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public function wholeTaka(callable $work): mixed
+    {
+        $this->wholeTaka = true;
+
+        try {
+            return $work();
+        } finally {
+            $this->wholeTaka = false;
+        }
+    }
+
+    /** ⓘ পূর্ণ টাকায় যেতে কত লাগে — পয়সায়, bcmath-এ; ধনাত্মক মোটে ৫০ পয়সা ওপরে */
+    public static function roundingFor(string $total): string
+    {
+        // ⓘ আগে পয়সায় গোল (৪ ঘরের লেজ), তারপর টাকায়; ফল = পূর্ণ টাকা − মোট, যাতে মোট + ফল ঠিক পূর্ণ টাকা
+        $half = bccomp($total, '0', 4) < 0 ? '-0.5' : '0.5';
+        $paisa = bcadd(bcmul($total, '100', 4), $half, 0);
+        $taka = bcdiv(bcadd($paisa, bccomp($paisa, '0', 0) < 0 ? '-50' : '50', 0), '100', 0);
+
+        return bcsub($taka, $total, 4);
+    }
+
     public function create(array $data, array $lines): SalesInvoice
     {
         if ($lines === []) {
@@ -476,6 +510,8 @@ final class SalesInvoiceService
                 // ⭐ বিলে যোগ করা গাড়িভাড়া ("Prepaid & Add", ৪ অক্টোবর ২০২৬) — মোটের ভিতরে ([[replaceLines()]])
                 // ⭐ D4 (20 Dec 2026): কাউন্টার না বললে, অনলাইন অর্ডারের জোনের ডেলিভারি চার্জ — বিক্রয় আদেশের প্রথম বিলে, একবারই ([[orderFreight()]])
                 'freight_charge' => $data['freight_charge'] ?? $this->orderFreight($lines),
+                // ⭐ হাতের বিলের নম্বর ([[PosController::manualBill()]]) — আগে এখানে বসত না, তাই কাউন্টার পাঠালেও বিলে থাকত না (Mac fa20)
+                'manual_no' => $data['manual_no'] ?? null,
                 'status' => DocumentStatus::DRAFT,
                 'created_by' => auth()->id(),
             ]);
@@ -606,6 +642,8 @@ final class SalesInvoiceService
                 'vat_exempt_reason' => array_key_exists('vat_exempt_reason', $data) ? $data['vat_exempt_reason'] : $invoice->vat_exempt_reason,
                 'vat_exempt_ref' => array_key_exists('vat_exempt_ref', $data) ? $data['vat_exempt_ref'] : $invoice->vat_exempt_ref,
                 'freight_charge' => $data['freight_charge'] ?? $invoice->freight_charge,
+                // ⭐ হাতের বিলের নম্বর — ধরে-রাখা বিল তুলে বেচলেও বসে; না এলে আগেরটাই
+                'manual_no' => $data['manual_no'] ?? $invoice->manual_no,
             ]);
 
             /*
@@ -1510,6 +1548,13 @@ final class SalesInvoiceService
          * আয়ের খাতে বসে ([[postToLedger()]])।
          */
         $totals['total'] = bcadd($totals['total'], $this->money((string) ($invoice->freight_charge ?? '0')), 4);
+
+        // ⭐ কাউন্টারের বিল — রাউন্ডিং খাতার নিজের হিসাবে, সব কিছুর পরের মোটের ওপর ([[wholeTaka()]])
+        if ($this->wholeTaka) {
+            $before = bcsub($totals['total'], $rounding, 4);
+            $totals['rounding_amount'] = self::roundingFor($before);
+            $totals['total'] = bcadd($before, $totals['rounding_amount'], 4);
+        }
 
         $invoice->update([...$totals, 'cost_of_goods' => $cost]);
 

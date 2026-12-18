@@ -288,6 +288,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             serial: !! l.serial,
             serials: [],
             warranty: '',
+            vat: Number(l.vat) || 0,
         })),
 
         term: '',
@@ -759,13 +760,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.giftInfo = null;
             this.giftMsg = '';
             if (!urls.giftCard || String(this.giftCode).trim() === '') return;
+            // ⓘ বিলের যা বাকি — বান্ডল আর খরচসহ; giftInfo এইমাত্র খালি, তাই total-এ পুরনো গিফট নেই
+            const due = Math.max(0, this.total);
             try {
-                const r = await fetch(urls.giftCard + '?code=' + encodeURIComponent(String(this.giftCode).trim()) + '&pin=' + encodeURIComponent(String(this.giftPin || '').trim()), { headers: { Accept: 'application/json' } });
+                // ⛔ PIN ঠিকানায় নয় — POST-এর দেহে, CSRF সহ; নইলে নম্বর+PIN সার্ভারের access log আর ইতিহাসে থাকত (লাইভ-পূর্ব রিভিউ)
+                const r = await fetch(urls.giftCard, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ code: String(this.giftCode).trim(), pin: String(this.giftPin || '').trim() }),
+                });
                 const j = await r.json();
                 this.giftInfo = j;
                 this.giftMsg = j.message || '';
                 if (j.ok) {
-                    const due = Math.max(0, this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit);
                     this.giftAmount = String(Math.min(Number(j.balance) || 0, due).toFixed(2));
                 }
             } catch (e) {
@@ -892,6 +899,20 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const seen = this.tradeWalkin || !trade || !trade.sold_before ? null : trade.sold_before[String(this.custId)];
             if (!seen) return '';
             return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
+        },
+
+        /** নমুনা s4 ওপরের বার — এবারেরটা এই বিক্রেতার কততম পুরনো বিক্রি (আগের পুরনো কেনা + ১); বিক্রেতা বাছা না হলে "—" */
+        get buySoldNth() {
+            if (this.tradeWalkin || !this.custId) return '—';
+            const seen = trade && trade.sold_before ? trade.sold_before[String(this.custId)] : null;
+            const n = (seen ? Number(seen.n) || 0 : 0) + 1;
+            const list = Array.isArray(texts.soldNth) ? texts.soldNth : [];
+            return list[n - 1] || (texts.soldNthMore || '').replace(':n', String(n));
+        },
+
+        /** নমুনা s4 r2 "সদস্য: যাচাই করা আইডি" — কেবল NID নম্বর আর NID-র ছবি পাওয়ার পরে (বিক্রেতার ধাপ হয়ে গেলে); তার আগে "—" */
+        get buyIdShown() {
+            return !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid ? (texts.idVerified || '') : '—';
         },
 
         /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
@@ -2328,6 +2349,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     serial: !! product.serial,
                     serials: piece ? [piece] : [],
                     warranty: '',
+                    // ⭐ দামের বাইরের ভ্যাট % — মোটে যোগ, যাতে পর্দা আর চালান এক ([[vatTaka]]); ভিতরের ভ্যাট = 0
+                    vat: Number(product.vat ?? this.catalogueItem(product.id).vat) || 0,
                 });
             }
 
@@ -2431,7 +2454,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (! v) return;
 
             this.voided.splice(k, 1);
-            this.lines.push(v.line ?? { id: v.product_id, name: v.name, rate: v.rate, qty: Number(v.qty), discount: '', serial: false, serials: [], warranty: '' });
+            this.lines.push(v.line ?? { id: v.product_id, name: v.name, rate: v.rate, qty: Number(v.qty), discount: '', serial: false, serials: [], warranty: '', vat: Number(this.catalogueItem(v.product_id).vat) || 0 });
         },
 
         voidRibbon(v) {
@@ -4091,8 +4114,28 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⭐ রাউন্ডিং নিজে থেকে (মালিক, ১৯ ডিসেম্বর ২০২৬): ৫০ পয়সা বা বেশি হলে ওপরের টাকায়, কম হলে নিচে।
          * ⓘ হাতের +/− নেই — বাড়তি কমাতে চাইলে বিলের ছাড়। হিসাব পয়সায়, float-এর ভুল এড়াতে।
          */
+        /*
+         * ⭐ দামের বাইরের ভ্যাট (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) — বিলের নিয়মে: সারির নিট (পয়েন্ট আর বান্ডল সারিতে
+         * ভাগ হয়ে ছাড় হয়, তাই অনুপাতে বাদ) × হার, সারিপ্রতি পয়সায় গোল। ⓘ খাতার হিসাবই চূড়ান্ত — রাউন্ডিং সার্ভার কষে।
+         */
+        get vatTaka() {
+            const sum = this.lineSum;
+            const off = this.pointsTaka + this.bundleTaka;
+            let paisa = 0;
+            for (const l of this.lines) {
+                const rate = Number(l.vat) || 0;
+                if (rate <= 0) continue;
+                const net = this.lineTotal(l);
+                const share = sum > 0 ? off * net / sum : 0;
+                paisa += Math.round(Math.max(0, net - share) * rate);
+            }
+
+            return paisa / 100;
+        },
+
+        /* ⓘ রাউন্ডিং চালানের মোটে — বদল আর গিফট পরিশোধ, মোট কমায় না (খাতাও তাই কষে: [[SalesInvoiceService::wholeTaka()]]) */
         get roundingValue() {
-            const base = this.lineSum - this.pointsTaka - this.bundleTaka - this.tradeCredit - this.giftCredit + this.chargeTaka;
+            const base = this.lineSum - this.pointsTaka - this.bundleTaka + this.vatTaka + this.chargeTaka;
             const paisa = Math.round(base * 100);
             const off = Math.round(paisa / 100) * 100 - paisa;
 
@@ -4105,7 +4148,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get total() {
             // ⓘ পয়সায় গোল — float-এর 100.00000000000001 যেন "বাকি" বা তুলনায় না ঢোকে
-            const t = this.lineSum - this.pointsTaka - this.bundleTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
+            const t = this.lineSum - this.pointsTaka - this.bundleTaka + this.vatTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
 
             return Math.round(t * 100) / 100;
         },

@@ -162,13 +162,19 @@ class Storefront extends Model
     }
 
     /** ⭐ E10 — পিকআপের জায়গার ম্যাপ-লিংক (দুই স্থানাঙ্কই থাকলে); কেবল লিংক — পাতায় বাইরের কিছু চলে না (CSP) */
+    private static function plainDegrees(string $value): string
+    {
+        return str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
+    }
+
     public function mapLink(): ?string
     {
         if ($this->pickup_lat === null || $this->pickup_lng === null) {
             return null;
         }
 
-        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(((float) $this->pickup_lat).','.((float) $this->pickup_lng));
+        // ⓘ ক-৬ (১৯ ডিসেম্বর ২০২৬): decimal:7 লেখাটাই, শেষের শূন্য ছাঁটা — float-এ ঘোরানো লাগে না
+        return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(self::plainDegrees((string) $this->pickup_lat).','.self::plainDegrees((string) $this->pickup_lng));
     }
 
     /** ⓘ পর্দার ভাষায় নাম; বাংলা না থাকলে ইংরেজি। */

@@ -95,7 +95,7 @@ final class Reviews
 
     /**
      * @param  list<int>  $productIds
-     * @return array<int, array{avg: float, count: int}>
+     * @return array<int, array{avg: string, count: int}> গড় এক দশমিকে, SQL-এর ROUND থেকে (ক-৬, float নয়)
      */
     public function summary(Storefront $shop, array $productIds): array
     {
@@ -104,7 +104,7 @@ final class Reviews
         }
 
         return Review::query()->where('storefront_id', $shop->id)->where('status', Review::PUBLISHED)->whereIn('product_id', $productIds)
-            ->groupBy('product_id')->selectRaw('product_id, AVG(rating) as avg_rating, COUNT(*) as n')->get()
-            ->mapWithKeys(fn ($r) => [(int) $r->product_id => ['avg' => round((float) $r->avg_rating, 1), 'count' => (int) $r->n]])->all();
+            ->groupBy('product_id')->selectRaw('product_id, ROUND(AVG(rating), 1) as avg_rating, COUNT(*) as n')->get()
+            ->mapWithKeys(fn ($r) => [(int) $r->product_id => ['avg' => (string) $r->avg_rating, 'count' => (int) $r->n]])->all();
     }
 }

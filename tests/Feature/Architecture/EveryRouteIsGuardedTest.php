@@ -39,17 +39,6 @@ class EveryRouteIsGuardedTest extends TestCase
      * সিদ্ধান্তের কারণ পাশেই লেখা থাকে।
      */
     private const OPEN_TO_THE_WORLD = [
-        'api.open.company' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.customers' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.products' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.sales_invoices' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.config' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.destroy' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.patch' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.replace' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.show' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.store' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
         // ⭐ দোকানের কার্ড মেশিন (ECR) নিজে ডাকে — মানুষের লগইন নয় (মালিক, ১২ ডিসেম্বর ২০২৬: "সবভাবেই"; [[CardChargeService::asTerminal()]])
         'api.sales.api.card-terminals.next' => 'কার্ড মেশিন জিজ্ঞেস করে কোন অঙ্ক নেবে — ঠিকানার কোম্পানি আর চালু, সই-করা মেশিন মিললে, মেশিনের নিজের গোপন চাবিতে HMAC-SHA256 (X-ABOS-Signature, hash_equals) আর ৩০০ সেকেন্ডের সময়-সীমা, নইলে ৪০১/৪০৪; ফেরে কেবল সেই মেশিনের ১২০ সেকেন্ডের ভেতরের অঙ্ক আর বিল নম্বর, throttle:120,1',
         'api.sales.api.card-terminals.result' => 'কার্ড মেশিনের ফল (অনুমোদিত/বাতিল) — একই সই আর সময়-সীমা, বডি ৪ KB-র কম, অঙ্ক চার্জের সাথে ২ ঘরে মিলতে হবে, কেবল সেই মেশিনের নিজের অপেক্ষমাণ চার্জ বদলায়; টাকা খাতায় ওঠে না (তা ওঠে কাউন্টারের বিক্রিতে, can:sales.pos), throttle:120,1',
@@ -90,28 +79,14 @@ class EveryRouteIsGuardedTest extends TestCase
         'api.commerce.pay.return' => 'গেটওয়ে থেকে ক্রেতার ফেরা — চাবি আমাদের tran_id (আকার মেলানো); ব্রাউজারের কথা বিশ্বাস নয়: SSLCommerz-এ verify_sign হ্যাশ + validator API, bKash-এ আমাদের চাবিতে execute/query; একবারই বসে; throttle:60,1',
         'api.commerce.pay.ipn' => 'গেটওয়ের সার্ভারের খবর (IPN) — একই যাচাই আর একবারই-বসা; অচেনা tran_id-এ ৪০৪; throttle:600,1',
         'api.commerce.marketplace.hook' => 'D6ঘ — Shopify/WooCommerce-এর নতুন অর্ডার; চাবি ঠিকানার ৪০ অক্ষর আর দেহের HMAC-SHA256 সই, না মিললে 404/401; বসে কেবল জোড়ার দোকানের প্রকাশিত পণ্যে, জোড়ার গ্রাহকে, একই নম্বর একবারই; throttle:600,1',
-        'api.commerce.storefront.shop' => 'গ্যাপ ৬ — হেডলেস দোকান, শুধু পড়া: দোকানের নাম, মুদ্রা, প্রকাশিত পাতার তালিকা; দোকানের নিজের চাবি (sha256) না থাকলে 404, ভুলে 401; throttle:60,1',
-        'api.commerce.storefront.products' => 'গ্যাপ ৬ — দোকানের তাক, অতিথির দামে (পাইকারি নয়), মজুদের সংখ্যা নয়, কেবল প্রকাশিত আর দেখানো পণ্য; দোকানের চাবি; throttle:60,1',
-        'api.commerce.storefront.product' => 'গ্যাপ ৬ — একটা পণ্য, এই দোকানে প্রকাশিত হলে তবেই (নইলে 404); দোকানের চাবি; throttle:60,1',
-        'api.commerce.storefront.page' => 'গ্যাপ ৬ — দোকানের প্রকাশিত পাতা (Markdown থেকে HTML কাটা নিরাপদ লেখা); দোকানের চাবি; throttle:60,1',
         'api.commerce.courier.hook' => 'কুরিয়ারের খবর (D4) — চাবি ঠিকানার ৪০ অক্ষরের গোপন hook_token (অচেনায় ৪০৪) + চালকের সই/Bearer; খবরের ধাপ বিশ্বাস নয়, কুরিয়ারের সার্ভারে আবার জিজ্ঞেস; throttle:600,1',
         'commerce.return.request' => 'D5ক — একই পেমেন্ট লিংকের চাবি; কেবল সেই অর্ডারের ফেরতের অনুরোধ তোলে (টাকা বা মাল নড়ে না), সীমা আর পরিমাণ সার্ভারে; throttle:5,1',
         'commerce.pay.gift' => 'D5ঘ — একই পেমেন্ট লিংকের চাবি আর 16 অঙ্কের কার্ড নম্বর; কেবল সেই অর্ডারের বাকির ভেতরে, স্টোর ক্রেডিট কেবল অর্ডারের ক্রেতার, অর্ডারে তালা; throttle:5,1',
         'commerce.account.login' => 'D5খ — ক্রেতার লগইনের পাতা (ফোন আর কোডের ঘর); কিছু বদলায় না; লগইন থাকলে নিজের অ্যাকাউন্টে',
         'commerce.account.code' => 'D5খ — ফোনে এককালীন কোড; উত্তর চেনা-অচেনা ফোনে একই, SMS কেবল চেনা ফোনে; ফোনে ১৫ মিনিটে ৩টা; throttle:5,1',
         'commerce.account.enter' => 'D5খ — কোড মেলানো (HMAC, ১০ মিনিট, ৫ ভুলে শেষ, একবারই), সেশনে কেবল এই দোকানের গ্রাহক, নতুন সেশন-আইডি; throttle:10,1',
-        'commerce.account.show' => 'D5খ — সেশনের নিজের গ্রাহকের অর্ডার আর ঠিকানা; লগইন না থাকলে লগইনের পাতায়',
-        'commerce.account.address.store' => 'D5খ — সেশনের নিজের গ্রাহকের ঠিকানা যোগ (লগইন না থাকলে ৪০৩), সর্বোচ্চ ১০টা; throttle:20,1',
-        'commerce.account.address.destroy' => 'D5খ — সেশনের নিজের গ্রাহকের ঠিকানাই মোছে; অন্যের নম্বরে ৪০৪; throttle:20,1',
-        'commerce.saved.store' => 'E5 — সেশনের নিজের ক্রেতার কার্ট রাখা (লগইন না থাকলে ৪০৩); কেবল এই দোকানের প্রকাশিত পণ্য, ১০টা কার্ট, ৫০টা পণ্য; টাকা বা মাল নড়ে না; throttle:20,1',
-        'commerce.saved.open' => 'E5 — নিজের, এই দোকানের কার্ট (অন্যেরটা ৪০৪) দোকানের পাতার ঘরে বসায় কেবল; কিছু কেনা বা লেখা হয় না',
-        'commerce.saved.rename' => 'E5 — নিজের কার্টের নাম বদল (অন্যেরটা ৪০৪, লগইন না থাকলে ৪০৩); throttle:20,1',
-        'commerce.saved.destroy' => 'E5 — নিজের কার্ট মোছা (অন্যেরটা ৪০৪, লগইন না থাকলে ৪০৩); throttle:20,1',
-        'commerce.wishlist.share' => 'E5 — নিজের পছন্দের তালিকার পড়ার-লিংক বানানো বা নতুন করা (৪০ অক্ষরের টোকেন; লগইন না থাকলে ৪০৩); throttle:10,1',
-        'commerce.wishlist.unshare' => 'E5 — নিজের শেয়ার-লিংক বন্ধ (লগইন না থাকলে ৪০৩); throttle:10,1',
         'commerce.wishlist.shared' => 'E5 — শেয়ার করা পছন্দের তালিকা; চাবি ৪০ অক্ষরের টোকেন (আকার মেলানো), এই দোকানের; দেখায় কেবল পণ্যের নাম, খুচরো দাম আর অবস্থা — ক্রেতার নাম-ফোন নয়; কিছু বদলায় না; noindex; throttle:60,1',
         'commerce.wishlist.give' => 'গ্যাপ ১৪ — উপহারের তালিকা থেকে "উপহার দিন": ৪০ অক্ষরের টোকেন, এই দোকানের; কেবল নিজের সেশনে তালিকার নম্বর রাখে আর দোকানে পাঠায়; throttle:60,1',
-        'commerce.account.logout' => 'D5খ — সেশন থেকে এই দোকানের ক্রেতা মোছে; আর কিছু নয়',
         'commerce.storefront.feed' => 'D6খ — দোকানের পণ্যের ফিড (Google/Facebook/TikTok নিজে আনে); ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; দোকান যা দেখায় তাই (নাম, দাম, মজুদ আছে কি না); পড়া কেবল; throttle:30,1',
         'commerce.storefront.image' => 'D6খ — কেবল এই দোকানে প্রকাশিত পণ্যের প্রধান ছবি, কেবল ছবির ফাইল (অন্য সংযুক্তি কখনো নয়); পড়া কেবল; throttle:300,1',
         'commerce.storefront.photo' => 'গ্যাপ ১১ — কেবল এই দোকানে প্রকাশিত পণ্যের বাড়তি ছবি (web_photo), কেবল ছবির ধরন; পড়া কেবল; throttle:300,1',
@@ -123,17 +98,9 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.quote' => 'E2 — লগইন করা প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া কেবল (নইলে ফেরানো): বিক্রয়ের উদ্ধৃতি খসড়া, মাল বা টাকা নড়ে না; throttle:10,1',
         'commerce.storefront.compare' => 'গ্যাপ ৯ — পণ্য তুলনার পাতা; কেবল ক্রেতার নিজের সেশনের তালিকা, কেবল তাকে দেখানো পণ্য, দেখানো দামে; কিছু বদলায় না',
         'commerce.storefront.compare.toggle' => 'গ্যাপ ৯ — তুলনায় যোগ/বাদ, কেবল ক্রেতার নিজের সেশনে (খাতায় কিছু নয়); তাকে না থাকা পণ্যে 404; সর্বোচ্চ ৪টা; throttle:30,1',
-        'commerce.account.trade' => 'গ্যাপ ৫ — সেশনের নিজের প্রতিষ্ঠানের চাওয়া (অন্যের হলে 404); কেবল প্রতিষ্ঠান নিজে বা অনুমোদনকারী, নিজের চাওয়ায় নয়; হ্যাঁ হলে বিক্রয়ের পথে অর্ডার; throttle:20,1',
-        'commerce.account.quote' => 'E2 — নিজের চাওয়া, দোকানের পাঠানো দরে রাজি/রাজি নই কেবল (অন্যের হলে 404); throttle:10,1',
         'commerce.storefront.reviews' => 'D6ক — একটা পণ্যের প্রকাশিত রিভিউ কেবল (এই দোকানের প্রকাশিত পণ্য, নইলে 404); নাম প্রথম নাম + আদ্যক্ষর, ফোন নয়; পড়া কেবল',
-        'commerce.account.review' => 'D6ক — সেশনের নিজের ক্রেতা, কেবল হাতে পাওয়া পণ্যে, পণ্যপ্রতি একটা; লগইন না থাকলে 403; অপেক্ষায় বসে, কর্মী প্রকাশ করেন; throttle:10,1',
-        'commerce.account.ask' => 'E8 — সেশনের নিজের ক্রেতা, এই দোকানে প্রকাশিত পণ্যে; লগইন না থাকলে 403; অপেক্ষায় সর্বোচ্চ ৫টা; কর্মী উত্তর দিলে তবেই দেখায়; throttle:10,1',
-        'commerce.account.wish' => 'D5ঝ — সেশনের নিজের ক্রেতার পছন্দের তালিকা, এই দোকানের প্রকাশিত পণ্যই; লগইন না থাকলে 403; টাকা বা মাল নড়ে না; throttle:30,1',
         'commerce.storefront.ads_consent' => 'D6 কনসেন্ট — এই সেশনে বিজ্ঞাপনের মাপে হ্যাঁ/না রাখা কেবল (না বললে ক্লিকের চিহ্নও মোছে); টাকা, মাল বা গ্রাহক নড়ে না; throttle:20,1',
-        'commerce.account.bill' => 'গ্যাপ ২৪ — সেশনের নিজের ক্রেতার বিলের PDF; লগইন না থাকলে 403; বিল তাঁর নিজের, বসানো, আর এই দোকানে তাঁর অনলাইন অর্ডারের — নইলে 404 (BuyerBills::find); throttle:20,1',
-        'commerce.account.offers' => 'D6 কনসেন্ট — সেশনের নিজের ক্রেতার অফারের হ্যাঁ/না, sms বা email; লগইন না থাকলে 403; সম্মতির খাতায় নতুন সারি কেবল; throttle:10,1',
         'commerce.cart.stop' => 'D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো; কেবল ৪০ অক্ষরের টোকেনে, এই দোকানের; শুধু থামায়, টাকা বা মাল নড়ে না; throttle:10,1',
-        'commerce.account.subscription' => 'D5ঙ — সেশনের নিজের ক্রেতার নিজের, এই দোকানের সাবস্ক্রিপশন (অন্যেরটা 404); কেবল থামানো/চালু/বাদ/বন্ধ, টাকা বা মাল নড়ে না; throttle:20,1',
         'commerce.pay.show' => 'পেমেন্ট লিংক — চাবি ৪০ অক্ষরের এলোমেলো টোকেন (আকার মেলানো); দেখায় কেবল সেই অর্ডারের পণ্য, দাম, ভ্যাট আর অবস্থা; কিছু বদলায় না; noindex',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])
         'service.book.form' => 'অনুরোধের ফর্ম কেবল — কোম্পানির নাম ছাড়া কোনো ডেটা দেখায় না',
@@ -380,6 +347,44 @@ class EveryRouteIsGuardedTest extends TestCase
      * ফোনের ও সার্ভারের দুইটা রূপই থাকে, তাই ওটার দরজায় সত্যিই একটা
      * চাবি আছে (`governance.audit.view`)।
      */
+    /**
+     * ⭐ নিজের চাবি নিজে মেলায় এমন দরজা — রুটপ্রতি নয়, দরজাপ্রতি একটা সারি (১৯ ডিসেম্বর ২০২৬, CO-র কাজ "ক-১")।
+     *
+     * ⓘ আগে প্রতিটা রুট OPEN_TO_THE_WORLD-এ আলাদা সারি হত, একই কারণ এগারোবার (`api.open.*` ৪, `api.scim.*` ৭), আর CRM-এর
+     *   খোলা API এলে আরও পাঁচ। অথচ পাহারা একটাই: middleware চাবি না মিললে ৪০১, ক্ষমতা না থাকলে ৪০৩, কোম্পানি বন্ধে ৪০৩,
+     *   তারপর প্রসঙ্গ চাবি থেকে। সারি গুনলে দরজার সংখ্যা নয়, রুটের সংখ্যা বাড়ত।
+     *
+     * ⛔ নিয়ম ঢিলা নয়, জায়গা বদল: দরজাটা এখানে থাকলে তবেই রুটটা ছাড় পায়, আর পাশের টেস্টটা (দ্বিতীয় ঘর) দরজা খুলে
+     *   প্রমাণ করে যে চাবি ছাড়া, অচেনা চাবি, বাতিল চাবি, ভুল ক্ষমতা আর বন্ধ কোম্পানিতে পরের ধাপে যাওয়া হয় না — আর
+     *   দরজার পেছনের **প্রতিটা** রুট চাবি ছাড়া সত্যিই ৪০১ দেয়। সেই টেস্ট না থাকলে বা দরজার নাম না ধরলে এখানেই লাল
+     *   ([[test_every_key_door_is_proved_by_its_own_test()]])। দরজার রুট অন্য কোনো ছাড়ের তালিকায় থাকলেও লাল।
+     *
+     * @var array<class-string, array{0: string, 1: class-string, 2: int}> দরজা => [কারণ, যে টেস্ট প্রমাণ করে, না মিললে যে উত্তর]
+     */
+    private const DOORS_THAT_CHECK_THEIR_OWN_KEY = [
+        \App\Http\Middleware\AuthenticatesCompanyKey::class => [
+            'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (Bearer mgo_…, ডাটাবেজে কেবল sha256) — মানুষের লগইন নয়; '
+            .'চাবি না মিললে বা বাতিল হলে ৪০১, ক্ষমতা (read/scim) না থাকলে বা কোম্পানি বন্ধে ৪০৩, প্ল্যাটফর্ম বন্ধে ৪০৪; '
+            .'প্রসঙ্গ চাবি থেকেই, চাবিপ্রতি মিনিটের সীমা',
+            \Tests\Feature\Core\ACompanyKeyDoorRefusesWithoutItsKeyTest::class,
+            401,
+        ],
+        // ⭐ কমার্স (ক-২, ক-৩) — দোকান আগে চেনে [[OpensTheShopDoor]], তারপর এই দরজা
+        \App\Modules\Commerce\Http\Middleware\ChecksTheShopsOwnKey::class => [
+            'হেডলেস দোকান, শুধু পড়া (দোকানের নাম, তাক, পণ্য, পাতা) — দোকানের নিজের চাবি (X-Storefront-Key বা Bearer, খাতায় কেবল '
+            .'sha256, hash_equals); দোকানে চাবি না থাকলে API-ই নেই (৪০৪), না মিললে ৪০১; দেখায় কেবল অতিথি যা দেখেন; throttle:60,1',
+            \Tests\Feature\Modules\Commerce\AShopKeyDoorShutsTheHeadlessShopWithoutItsKeyTest::class,
+            401,
+        ],
+        \App\Modules\Commerce\Http\Middleware\RequiresTheShopsBuyer::class => [
+            'দোকানের লগইন করা ক্রেতার নিজের পাতা — অর্ডার, ঠিকানা, বিল, কার্ট, পছন্দ, রিভিউ, প্রশ্ন, দর, সাবস্ক্রিপশন, অফারের হ্যাঁ/না; '
+            .'সেশনের ক্রেতা না থাকলে (বা গ্রাহক বন্ধ, অন্য শাখায় সরা, প্রতিষ্ঠানের বন্ধ লোক) ৪০৩, নিজের পাতা আর লগআউটে লগইনের পাতায়; '
+            .'প্রতিটা সারি নিজের গ্রাহক-id ধরে ছাঁকা, অন্যেরটায় ৪০৪',
+            \Tests\Feature\Modules\Commerce\ABuyerDoorShutsEveryAccountPageWithoutTheBuyerTest::class,
+            403,
+        ],
+    ];
+
     private const TOKEN_SYNC = [
         'api.sync.capabilities' => 'এই সার্ভার কী সিঙ্ক করে — তালিকাটাই, কোনো ব্যবসার ডেটা নয়',
         'api.sync.push' => 'ছাঁকনি হ্যান্ডলারে: acceptsPush() আর মডিউলের নিজের নিয়ম',
@@ -863,7 +868,7 @@ class EveryRouteIsGuardedTest extends TestCase
         foreach ($this->ourRoutes() as $route) {
             $name = $route->getName() ?? $route->uri();
 
-            if (array_key_exists($name, self::OPEN_TO_THE_WORLD)) {
+            if (array_key_exists($name, self::OPEN_TO_THE_WORLD) || $this->doorOf($route) !== null) {
                 continue;
             }
 
@@ -911,7 +916,8 @@ class EveryRouteIsGuardedTest extends TestCase
                 || array_key_exists($name, self::ANY_SIGNED_IN_USER)
                 || array_key_exists($name, self::CUSTOMER_PORTAL)
                 || array_key_exists($name, self::TOKEN_SYNC)
-                || array_key_exists($name, self::GUARDED_INSIDE_THE_METHOD)) {
+                || array_key_exists($name, self::GUARDED_INSIDE_THE_METHOD)
+                || $this->doorOf($route) !== null) {
                 continue;
             }
 
@@ -1084,6 +1090,83 @@ class EveryRouteIsGuardedTest extends TestCase
             'রুট লোডই হয়নি — এই ফাইলের পাহারাগুলো তখন কিছুই দেখছে না।');
 
         return $ours;
+    }
+
+    /**
+     * ⭐ দরজার পেছনের রুট আর কোনো ছাড়ের তালিকায় নয় — নইলে একই রুট দুবার গোনা হত, আর দরজা সরালেও পুরনো সারিটা
+     *   রুটটাকে নিঃশব্দে খোলা রাখত।
+     */
+    public function test_a_route_behind_a_key_door_is_on_no_other_list(): void
+    {
+        $twice = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            $name = $route->getName() ?? $route->uri();
+
+            if ($this->doorOf($route) === null) {
+                continue;
+            }
+
+            foreach (['OPEN_TO_THE_WORLD' => self::OPEN_TO_THE_WORLD, 'ANY_SIGNED_IN_USER' => self::ANY_SIGNED_IN_USER,
+                'CUSTOMER_PORTAL' => self::CUSTOMER_PORTAL, 'TOKEN_SYNC' => self::TOKEN_SYNC,
+                'GUARDED_INSIDE_THE_METHOD' => self::GUARDED_INSIDE_THE_METHOD] as $list => $rows) {
+                if (array_key_exists($name, $rows)) {
+                    $twice[] = $list.' → '.$name;
+                }
+            }
+        }
+
+        $this->assertSame([], $twice, implode("\n", [
+            'এই রুটগুলো নিজের চাবির দরজার পেছনে (DOORS_THAT_CHECK_THEIR_OWN_KEY), তবু ছাড়ের তালিকাতেও আছে — সারিটা মুছুন:',
+            ...$twice,
+        ]));
+    }
+
+    /**
+     * ⭐ দরজাপ্রতি একটা প্রমাণের টেস্ট — ছাড়টা দরজার ওপর ভরসা, তাই দরজা কাজ করে কি না সেটা টেস্টেই দেখা চাই।
+     *   টেস্টটা থাকতে হবে, দরজার নাম ধরতে হবে, আর দরজার নিজের না-উত্তর (৪০১ বা ৪০৩) দেখতে হবে; দরজার পেছনে অন্তত একটা রুট
+     *   থাকতে হবে (মরা সারি নয়)।
+     */
+    public function test_every_key_door_is_proved_by_its_own_test(): void
+    {
+        $used = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            $door = $this->doorOf($route);
+            if ($door !== null) {
+                $used[$door] = true;
+            }
+        }
+
+        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => [$why, $proof, $refusal]) {
+            $this->assertTrue(class_exists($door), "{$door} — দরজার ক্লাসটাই নেই");
+            $this->assertNotSame('', trim($why), "{$door} — কারণ লেখা নেই");
+            $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+
+            $file = base_path('tests/'.str_replace('\\', '/', substr($proof, strlen('Tests\\'))).'.php');
+            $this->assertFileExists($file, "{$door} — প্রমাণের টেস্ট {$proof} নেই");
+            $source = (string) file_get_contents($file);
+            $this->assertStringContainsString(class_basename($door), $source, "{$proof} দরজাটার নামই ধরে না");
+            $this->assertContains($refusal, [401, 403], "{$door} — না-উত্তর ৪০১ বা ৪০৩ হতে হবে");
+            $this->assertStringContainsString('assertStatus('.$refusal.')', $source, "{$proof} চাবি ছাড়া {$refusal} দেখে না");
+        }
+    }
+
+    /** রুটটা কোন নিজের-চাবির দরজার পেছনে — `Class` বা `Class:scope` */
+    private function doorOf(Route $route): ?string
+    {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+            foreach (array_keys(self::DOORS_THAT_CHECK_THEIR_OWN_KEY) as $door) {
+                if ($middleware === $door || str_starts_with($middleware, $door.':')) {
+                    return $door;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function hasCanMiddleware(Route $route): bool

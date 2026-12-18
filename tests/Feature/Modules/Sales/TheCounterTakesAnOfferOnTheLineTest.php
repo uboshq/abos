@@ -208,12 +208,15 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $this->assertSame(0, bccomp((string) $bill->freight_charge, '50', 4), '⛔ খরচ বিলে বসেনি');
         $this->assertSame(0, bccomp((string) $bill->total, '500', 4), '⛔ খরচসহ মোট 500 নয়');
 
+        // ⓘ ২০ ডিসেম্বর ২০২৬ থেকে রাউন্ডিং খাতা নিজে কষে — 450 পূর্ণ টাকা, তাই পর্দার −0.25 অমিল, বিল ফেরে
+        //   (পয়সাসহ বিলের রাউন্ডিং: [[TheCounterRoundsItsOwnBillTest]])
         app(SettingsService::class)->set('sales.pos_rounding', true);
-        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'rnd-25'), 'rounding_amount' => '-0.25'])
+        $this->from(route('sales.pos.index'))->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'rnd-25'), 'rounding_amount' => '-0.25'])
+            ->assertSessionHasErrors('rounding_amount');
+        $this->assertNull(SalesInvoice::query()->where('idempotency_key', 'rnd-25')->first(), '⛔ খাতার সাথে না-মেলা রাউন্ডিংয়ে বিল বসল');
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'rnd-0'), 'rounding_amount' => '0'])
             ->assertSessionHasNoErrors();
-        $round = SalesInvoice::query()->where('idempotency_key', 'rnd-25')->firstOrFail();
-        $this->assertSame(0, bccomp((string) $round->rounding_amount, '-0.25', 4), '⛔ রাউন্ডিং খাতায় বসেনি');
-        $this->assertSame(0, bccomp((string) $round->total, '449.75', 4), '⛔ রাউন্ডিংসহ মোট মেলেনি');
+        $this->assertSame(0, bccomp((string) SalesInvoice::query()->where('idempotency_key', 'rnd-0')->firstOrFail()->total, '450', 4));
     }
 
     /**

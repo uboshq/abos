@@ -208,7 +208,6 @@ return [
     'rework_of' => 'Back under our repair warranty',
     'repair_report' => 'Repair report',
     'print_report' => 'Print repair report',
-    'work_done' => 'Work done',
     'parts_and_work' => 'Parts and work',
     'received_in_order' => 'Device received in good order — customer signature',
     'handed_by' => 'Handed over by (signature)',

@@ -64,6 +64,11 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryRightWeHandOutStopsSomethingTest::NOT_YET_CHECKED',
         'EveryRouteIsGuardedTest::ANY_SIGNED_IN_USER',
         'EveryRouteIsGuardedTest::CUSTOMER_PORTAL',
+        // ⭐ ১৯ ডিসেম্বর ২০২৬ (CO-র "ক-১"): নিজের চাবি মেলানো দরজা, দরজাপ্রতি এক সারি — OPEN_TO_THE_WORLD থেকে api.open.* ৪ আর api.scim.* ৭ উঠে এখানে ১ (−১০)
+        //   কমার্স (ক-২, ক-৩): api.commerce.storefront.* ৪ আর ক্রেতার নিজের ১৮টা পথ OPEN_TO_THE_WORLD থেকে উঠে এখানে ২ (−২০)
+        //   কমার্স (ক-৫, ক-৬): BuyerAddress, SavedCart, WishlistItem এখন অডিটে (EveryChangeableRowRemembersWhoChangedItTest::EXEMPT −৩);
+        //   Storefront-এর ম্যাপ-লিংক আর Reviews-এর গড় তারা float ছাড়া (MoneyIsNeverAFloatTest::FLOAT_IS_DELIBERATE −২)
+        'EveryRouteIsGuardedTest::DOORS_THAT_CHECK_THEIR_OWN_KEY',
         'EveryRouteIsGuardedTest::GUARDED_INSIDE_THE_METHOD',
         'EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD',
         'EveryRouteIsGuardedTest::TOKEN_SYNC',
