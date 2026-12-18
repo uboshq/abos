@@ -9,10 +9,10 @@ use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Beauty\Models\QueueTicket;
-use App\Modules\Beauty\Services\QueueDesk;
+use App\Core\Engines\Queue\QueueEngine;
+use App\Core\Engines\Queue\QueueRefused;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -43,13 +43,13 @@ final class TheWalkInQueueTest extends TestCase
 
     public function test_tokens_count_up_and_vip_and_elder_are_called_first(): void
     {
-        $desk = app(QueueDesk::class);
-        $a = $desk->issue($this->branch, ['name' => 'Rubina', 'services' => ['Brow']]);
-        $b = $desk->issue($this->branch, ['name' => 'Zahid', 'priority' => 'vip', 'services' => ['Cut', 'Beard']]);
-        $c = $desk->issue($this->branch, ['name' => 'Nana', 'priority' => 'elder']);
+        $desk = app(QueueEngine::class);
+        $a = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Rubina', 'services' => ['Brow']]));
+        $b = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Zahid', 'priority' => 'vip', 'services' => ['Cut', 'Beard']]));
+        $c = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Nana', 'priority' => 'elder']));
 
         $this->assertSame(['W-01', 'W-02', 'W-03'], [$a->token(), $b->token(), $c->token()]);
-        $this->assertSame(['W-02', 'W-03', 'W-01'], $desk->waiting($this->branch)->map->token()->all());
+        $this->assertSame(['W-02', 'W-03', 'W-01'], array_map(fn (array $t) => QueueEngine::token($t['number']), $desk->waiting($this->branch)));
         $this->assertSame('Cut + Beard', $b->servicesText());
 
         $this->get(route('beauty.queue.index'))->assertOk()->assertSee('data-queue-waiting', false)->assertSee('W-02');
@@ -57,8 +57,8 @@ final class TheWalkInQueueTest extends TestCase
 
     public function test_calling_texts_the_phone_and_leaving_is_counted_as_lost(): void
     {
-        $desk = app(QueueDesk::class);
-        $t = $desk->issue($this->branch, ['name' => 'Zahid', 'phone' => '01711-000000']);
+        $desk = app(QueueEngine::class);
+        $t = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Zahid', 'phone' => '01711-000000']));
 
         $this->post(route('beauty.queue.call', $t->id), ['station' => 'Chair 3'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('sms_outbox', ['phone' => '01711000000', 'source' => 'beauty.queue', 'source_id' => $t->id]);
@@ -69,13 +69,13 @@ final class TheWalkInQueueTest extends TestCase
         $this->assertSame(QueueTicket::DONE, $t->fresh()->state);
 
         $gone = $desk->issue($this->branch, ['name' => 'Late']);
-        $this->post(route('beauty.queue.leave', $gone->id), ['reason' => 'late'])->assertSessionHasNoErrors();
-        $this->assertSame(['waiting' => 0, 'serving' => 0, 'done' => 1, 'left' => 1], array_slice(app(QueueDesk::class)->stats($this->branch), 0, 4));
+        $this->post(route('beauty.queue.leave', $gone), ['reason' => 'late'])->assertSessionHasNoErrors();
+        $this->assertSame(['waiting' => 0, 'serving' => 0, 'done' => 1, 'left' => 1], array_slice($desk->stats($this->branch), 0, 4));
     }
 
     public function test_the_tv_shows_numbers_only_and_wants_the_key(): void
     {
-        app(QueueDesk::class)->issue($this->branch, ['name' => 'Secret Name', 'phone' => '01711000001']);
+        app(QueueEngine::class)->issue($this->branch, ['name' => 'Secret Name', 'phone' => '01711000001']);
         $token = 'k'.str_repeat('x', 39);
         app(SettingsService::class)->set('beauty.queue_token', $token);
         $code = strtolower($this->company->code);
@@ -87,12 +87,12 @@ final class TheWalkInQueueTest extends TestCase
 
     public function test_one_phone_takes_at_most_three_tokens_a_day_from_the_door(): void
     {
-        $desk = app(QueueDesk::class);
+        $desk = app(QueueEngine::class);
         for ($i = 0; $i < 3; $i++) {
             $desk->issue($this->branch, ['name' => 'Guest', 'phone' => '01711000002'], 'qr');
         }
 
-        $this->expectException(ValidationException::class);
+        $this->expectException(QueueRefused::class);
         $desk->issue($this->branch, ['name' => 'Guest', 'phone' => '01711000002'], 'qr');
     }
 }

@@ -13,7 +13,7 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Tip;
-use App\Modules\Beauty\Services\QueueDesk;
+use App\Core\Engines\Queue\QueueEngine;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -56,9 +56,11 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
 
     private function seated(): QueueTicket
     {
-        $desk = app(QueueDesk::class);
+        $desk = app(QueueEngine::class);
+        $id = $desk->issue($this->branch, ['name' => 'Sharmin']);
+        $desk->serve($id, 'Room 1');
 
-        return $desk->serve($desk->issue($this->branch, ['name' => 'Sharmin']), 'Room 1');
+        return QueueTicket::query()->findOrFail($id);
     }
 
     public function test_the_bill_waits_at_the_counter_with_the_service_charge_and_the_tip_goes_to_staff(): void
@@ -100,8 +102,8 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
             'tips' => [['name' => 'Tania', 'amount' => '50']],
         ])->assertSessionHasErrors('money_account_id');
 
-        $waiting = app(QueueDesk::class)->issue($this->branch, ['name' => 'Next']);
-        $this->post(route('beauty.checkout.store', $waiting->id), [
+        $waiting = app(QueueEngine::class)->issue($this->branch, ['name' => 'Next']);
+        $this->post(route('beauty.checkout.store', $waiting), [
             'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $this->facial->id]],
         ])->assertSessionHasErrors('state');
 

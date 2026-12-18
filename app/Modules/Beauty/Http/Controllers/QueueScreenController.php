@@ -10,7 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Modules\Beauty\Models\QueueTicket;
-use App\Modules\Beauty\Services\QueueDesk;
+use App\Core\Engines\Queue\QueueEngine;
+use App\Modules\Beauty\Queue\QueueErrors;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,8 +28,7 @@ final class QueueScreenController extends Controller
     {
         $this->forgetStaff($request);
         $this->open($company, $branch, $token);
-        $desk = app(QueueDesk::class);
-        $waiting = $desk->waiting($branch);
+        $waiting = QueueController::models(app(QueueEngine::class)->waiting($branch));
 
         return view('beauty::foh.queue.tv', [
             'calling' => $waiting->where('state', QueueTicket::CALLED)->values()->map(fn (QueueTicket $t) => ['token' => $t->token(), 'station' => (string) $t->station])->all(),
@@ -52,9 +52,9 @@ final class QueueScreenController extends Controller
             'services' => ['nullable', 'string', 'max:200'],
         ]);
         $data['services'] = array_values(array_filter(array_map('trim', explode('+', (string) ($data['services'] ?? '')))));
-        $ticket = app(QueueDesk::class)->issue($branch, $data, 'qr');
+        $id = QueueErrors::wrap(fn () => app(QueueEngine::class)->issue($branch, $data, 'qr'));
 
-        return redirect()->route('beauty.queue.mine', ['company' => $company, 'ticket' => $ticket->public_id]);
+        return redirect()->route('beauty.queue.mine', ['company' => $company, 'ticket' => QueueTicket::query()->withoutGlobalScope('user-branch')->findOrFail($id)->public_id]);
     }
 
     /** নিজের টোকেন — নম্বর, সামনে কতজন, আনুমানিক মিনিট; ঠিকানায় অনুমানযোগ্য নয় এমন public_id */
@@ -63,7 +63,7 @@ final class QueueScreenController extends Controller
         $c = $this->company($company);
         $row = QueueTicket::query()->withoutGlobalScope('user-branch')->where('company_id', $c->id)->where('public_id', $ticket)->firstOrFail();
         CompanyContext::set((int) $c->id, (int) $row->branch_id);
-        $ahead = app(QueueDesk::class)->waiting((int) $row->branch_id)->search(fn (QueueTicket $t) => $t->id === $row->id);
+        $ahead = collect(app(QueueEngine::class)->waiting((int) $row->branch_id))->search(fn (array $t) => $t['id'] === (int) $row->id);
 
         return view('beauty::foh.queue.mine', ['ticket' => $row, 'ahead' => $ahead === false ? null : (int) $ahead]);
     }

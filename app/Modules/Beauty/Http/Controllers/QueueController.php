@@ -11,7 +11,8 @@ use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Beauty\Models\QueueTicket;
-use App\Modules\Beauty\Services\QueueDesk;
+use App\Core\Engines\Queue\QueueEngine;
+use App\Modules\Beauty\Queue\QueueErrors;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,11 +21,11 @@ use Illuminate\View\View;
 
 /**
  * ⭐ রিসেপশনের ওয়াক-ইন লাইন (বিউটি B0, নমুনা ট্যাব ২) — টোকেন দিন, ডাকুন, চেয়ারে বসান, শেষ, চলে গেছেন।
- * ⓘ অবস্থার সব বদল [[QueueDesk]]-এ; এখানে কেবল ফর্ম পড়া আর পর্দা।
+ * ⓘ অবস্থার সব বদল লাইন ইঞ্জিনে ([[QueueEngine]]); এখানে কেবল ফর্ম পড়া আর পর্দা।
  */
 final class QueueController extends Controller
 {
-    public function __construct(private readonly QueueDesk $desk, private readonly MenuBuilder $menu) {}
+    public function __construct(private readonly QueueEngine $desk, private readonly MenuBuilder $menu) {}
 
     public function index(Request $request): View
     {
@@ -33,7 +34,7 @@ final class QueueController extends Controller
 
         return view('beauty::foh.queue.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'waiting' => $this->desk->waiting($branch),
+            'waiting' => self::models($this->desk->waiting($branch)),
             'serving' => (clone $today)->where('state', QueueTicket::SERVING)->orderBy('serving_at')->get(),
             'finished' => (clone $today)->whereIn('state', [QueueTicket::DONE, QueueTicket::LEFT])->orderByDesc('number')->limit(50)->get(),
             'stats' => $this->desk->stats($branch),
@@ -52,35 +53,35 @@ final class QueueController extends Controller
         ]);
         $data['services'] = array_values(array_filter(array_map('trim', explode('+', (string) ($data['services'] ?? '')))));
 
-        $ticket = $this->desk->issue($this->branch(), $data);
+        $id = QueueErrors::wrap(fn () => $this->desk->issue($this->branch(), [...$data, 'created_by' => $request->user()?->id]));
 
-        return back()->with('status', __('beauty::foh.queue.issued', ['token' => $ticket->token()]));
+        return back()->with('status', __('beauty::foh.queue.issued', ['token' => QueueTicket::query()->findOrFail($id)->token()]));
     }
 
     public function call(Request $request, QueueTicket $ticket): RedirectResponse
     {
-        $this->desk->call($ticket, $request->string('station')->toString());
+        QueueErrors::wrap(fn () => $this->desk->call((int) $ticket->id, $request->string('station')->toString()));
 
         return back()->with('status', __('beauty::foh.queue.called', ['token' => $ticket->token()]));
     }
 
     public function serve(Request $request, QueueTicket $ticket): RedirectResponse
     {
-        $this->desk->serve($ticket, $request->string('station')->toString());
+        QueueErrors::wrap(fn () => $this->desk->serve((int) $ticket->id, $request->string('station')->toString()));
 
         return back();
     }
 
     public function finish(QueueTicket $ticket): RedirectResponse
     {
-        $this->desk->finish($ticket);
+        QueueErrors::wrap(fn () => $this->desk->finish((int) $ticket->id));
 
         return back();
     }
 
     public function leave(Request $request, QueueTicket $ticket): RedirectResponse
     {
-        $this->desk->leave($ticket, $request->string('reason')->toString());
+        QueueErrors::wrap(fn () => $this->desk->leave((int) $ticket->id, $request->string('reason')->toString()));
 
         return back();
     }
@@ -98,6 +99,20 @@ final class QueueController extends Controller
         $params = ['company' => $code, 'branch' => $this->branch(), 'token' => $token];
 
         return redirect()->route($what === 'join' ? 'beauty.queue.join' : 'beauty.queue.tv', $params);
+    }
+
+    /**
+     * ইঞ্জিনের সারি (ক্রমে) → পর্দার মডেল, একই ক্রমে।
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return \Illuminate\Support\Collection<int, QueueTicket>
+     */
+    public static function models(array $rows): \Illuminate\Support\Collection
+    {
+        $ids = array_map(fn (array $r) => (int) $r['id'], $rows);
+        $found = QueueTicket::query()->withoutGlobalScope('user-branch')->whereIn('id', $ids)->get()->keyBy('id');
+
+        return collect($ids)->map(fn (int $id) => $found->get($id))->filter()->values();
     }
 
     private function branch(): int

@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
+use App\Core\Engines\Queue\QueueEngine;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Tip;
 use App\Modules\Inventory\Models\Product;
@@ -35,7 +36,7 @@ final class BeautyCheckout
     public function __construct(
         private readonly SettingsService $settings,
         private readonly PosService $pos,
-        private readonly QueueDesk $queue,
+        private readonly QueueEngine $queue,
     ) {}
 
     /**
@@ -86,7 +87,7 @@ final class BeautyCheckout
                 }
             }
 
-            $this->queue->finish($locked, (int) $invoice->id);
+            $this->queue->finish((int) $locked->id, (int) $invoice->id);
 
             return ['invoice' => $invoice, 'tips' => $made];
         });
