@@ -37,7 +37,7 @@
 
     {{-- ⭐ ফাঁক ২৫৩ — CSV থেকে অনেক যন্ত্র --}}
     @can('service.field.manage')
-        <form method="POST" action="{{ route('service.equipment.import') }}" enctype="multipart/form-data" data-equipment-import class="mb-4 flex flex-wrap items-end gap-2 text-sm">
+        <form method="POST" action="{{ route('service.equipment.import.store') }}" enctype="multipart/form-data" data-equipment-import class="mb-4 flex flex-wrap items-end gap-2 text-sm">
             @csrf
             <label class="flex flex-col gap-1">
                 <span class="font-medium">{{ __('service::field.equipment_import') }}</span>
