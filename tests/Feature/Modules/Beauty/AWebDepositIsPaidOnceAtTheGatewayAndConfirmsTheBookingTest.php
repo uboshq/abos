@@ -107,7 +107,7 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
         $this->assertNotNull(SmsOutbox::query()->where('source', 'beauty_pay_link')->where('source_id', $booking->id)->value('body'));
 
         $html = (string) $this->get($page)->assertOk()->assertSee('data-deposit-owed', false)->getContent();
-        $this->assertSame(1, preg_match('#/pay/([A-Za-z0-9]{40})#', $html, $m), 'the pay link is on the booking page');
+        $this->assertSame(1, preg_match('#/book-pay/([A-Za-z0-9]{40})#', $html, $m), 'the pay link is on the booking page');
         $token = $m[1];
 
         $this->get(route('beauty.public.pay', $token))->assertOk()->assertSee('data-gateway="sslcommerz"', false)->assertSee('data-pay-amount="200.00"', false);
@@ -123,8 +123,8 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
         // a second try: IPN and return both arrive - booked once
         $second = $this->startTry($token);
         $paid = ['tran_id' => $second->tran_id, 'status' => 'VALID', 'val_id' => 'V-2', 'amount' => '200.00', 'currency' => 'BDT'];
-        $this->post(route('api.beauty.pay.ipn'), $paid)->assertOk();
-        $this->post(route('api.beauty.pay.ipn'), $paid)->assertOk();
+        $this->post(route('api.beauty.pay.ipn', $second->tran_id), $paid)->assertOk();
+        $this->post(route('api.beauty.pay.ipn', $second->tran_id), $paid)->assertOk();
         $this->get(route('api.beauty.pay.return', $second->tran_id).'?'.http_build_query($paid))->assertRedirect();
 
         $this->assertSame(WebPayment::PAID, $second->fresh()?->status);
@@ -141,20 +141,20 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
     {
         [, $page] = $this->bookAndProve('01719800012');
         $html = (string) $this->get($page)->getContent();
-        preg_match('#/pay/([A-Za-z0-9]{40})#', $html, $m);
+        preg_match('#/book-pay/([A-Za-z0-9]{40})#', $html, $m);
         $a = $this->startTry($m[1]);
         $b = $this->startTry($m[1]);
 
-        $this->post(route('api.beauty.pay.ipn'), ['tran_id' => $a->tran_id, 'status' => 'VALID', 'val_id' => 'SAME', 'amount' => '200.00', 'currency' => 'BDT'])->assertOk();
-        $this->post(route('api.beauty.pay.ipn'), ['tran_id' => $b->tran_id, 'status' => 'VALID', 'val_id' => 'SAME', 'amount' => '200.00', 'currency' => 'BDT'])->assertOk();
+        $this->post(route('api.beauty.pay.ipn', $a->tran_id), ['tran_id' => $a->tran_id, 'status' => 'VALID', 'val_id' => 'SAME', 'amount' => '200.00', 'currency' => 'BDT'])->assertOk();
+        $this->post(route('api.beauty.pay.ipn', $b->tran_id), ['tran_id' => $b->tran_id, 'status' => 'VALID', 'val_id' => 'SAME', 'amount' => '200.00', 'currency' => 'BDT'])->assertOk();
         $this->assertSame(WebPayment::PAID, $a->fresh()?->status);
         $this->assertSame(WebPayment::FAILED, $b->fresh()?->status);
         $this->assertSame('duplicate_gateway_ref', $b->fresh()?->failed_reason);
 
         // an unknown try number or a bad token is not found
-        $this->post(route('api.beauty.pay.ipn'), ['tran_id' => 'B000000AAAAAAAAAAAAAA', 'status' => 'VALID'])->assertNotFound();
-        $this->get('/pay/'.str_repeat('x', 40))->assertNotFound();
-        $this->get('/pay/short')->assertNotFound();
+        $this->post('/api/beauty/pay/B000000AAAAAAAAAAAAAA/ipn', ['status' => 'VALID'])->assertNotFound();
+        $this->get('/book-pay/'.str_repeat('x', 40))->assertNotFound();
+        $this->get('/book-pay/short')->assertNotFound();
     }
 
     public function test_no_gateway_means_no_deposit_and_staff_send_a_balance_link(): void
@@ -172,7 +172,7 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
         $link = PayLink::query()->sole();
         $this->assertSame(PayLink::BALANCE, $link->purpose);
         $this->assertSame('1000.0000', (string) $link->amount, 'the whole balance by default');
-        $this->assertStringContainsString('/pay/', (string) SmsOutbox::query()->where('source', 'beauty_pay_link')->latest('id')->value('body'));
+        $this->assertStringContainsString('/book-pay/', (string) SmsOutbox::query()->where('source', 'beauty_pay_link')->latest('id')->value('body'));
     }
 
     /** @return array{0: Appointment, 1: string} */
