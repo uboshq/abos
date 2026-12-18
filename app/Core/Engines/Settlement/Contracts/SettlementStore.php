@@ -33,6 +33,12 @@ interface SettlementStore
 
     public function markRunApproved(int $runId, ?int $by): void;
 
+    /** রানের চালান দুই খাতায় বসানো (লেনদেনের ভেতরে)। @return array{ours: int, theirs: int} */
+    public function postRoyaltyInvoice(int $runId, ?int $by): array;
+
+    /** @param array{ours: int, theirs: int} $refs */
+    public function markRunInvoiced(int $runId, array $refs): void;
+
     /** দুই কোম্পানির চালু চুক্তিতে লেখা ক্রস-রিডেম্পশনের হার (যেকোনো দিকে), না থাকলে null। */
     public function redemptionRate(int $companyId, int $otherCompanyId): ?string;
 

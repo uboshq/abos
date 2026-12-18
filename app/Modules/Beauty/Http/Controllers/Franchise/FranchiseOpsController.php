@@ -193,8 +193,14 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         abort_unless((int) $run->agreement_id === (int) $agreement->id, 404);
         $agreement->load('franchisee');
 
+        // ⓘ চালান হলে দুই খাতার ভাউচার নম্বর — ফ্র্যাঞ্চাইজিরটা তাদের কোম্পানিতে, তাই কোম্পানি ধরে খোঁজা
+        $no = fn (?int $id, int $company): ?string => $id === null ? null : \App\Modules\Accounts\Models\Voucher::withoutGlobalScopes()
+            ->where('company_id', $company)->whereKey($id)->value('document_no');
+
         return view('beauty::franchise.royalty-print', ['agreement' => $agreement, 'run' => $run,
-            'company' => \App\Models\Company::query()->find(CompanyContext::id())]);
+            'company' => \App\Models\Company::query()->find(CompanyContext::id()),
+            'ours' => $no($run->franchisor_voucher_id === null ? null : (int) $run->franchisor_voucher_id, (int) CompanyContext::id()),
+            'theirs' => $no($run->franchisee_voucher_id === null ? null : (int) $run->franchisee_voucher_id, (int) $agreement->franchisee_company_id)]);
     }
 
     // ── ভেতরের কাজ ──────────────────────────────────────────────────

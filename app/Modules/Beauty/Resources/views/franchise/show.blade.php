@@ -122,6 +122,14 @@
                                     </form>
                                 @endcan
                             @endif
+                            @if ($r->state === 'approved')
+                                @can('beauty.franchise.royalty')
+                                    <form method="POST" action="{{ route('beauty.franchise.invoice', ['agreement' => $agreement->id, 'run' => $r->id]) }}" class="print-hide inline" data-run-invoice>
+                                        @csrf
+                                        <button type="submit" class="text-(--color-link) hover:underline">{{ __('beauty::franchise.rs.invoice') }}</button>
+                                    </form>
+                                @endcan
+                            @endif
                         </td>
                     </tr>
                 @empty

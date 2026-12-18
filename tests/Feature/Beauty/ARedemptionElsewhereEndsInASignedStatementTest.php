@@ -7,7 +7,10 @@ namespace Tests\Feature\Beauty;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\LedgerEntry;
 use App\Models\User;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Beauty\Models\Franchise\CrossRedemption;
 use App\Modules\Beauty\Models\Franchise\FranchiseAgreement;
 use App\Modules\Beauty\Models\Franchise\Inspection;
@@ -21,7 +24,7 @@ use Tests\TestCase;
  * ⭐ বিউটি ফ্র্যাঞ্চাইজের পর্দা ([[FranchiseOpsController]]):
  *   ক্রস-রিডেম্পশন — চুক্তির হারে পাওনা, মাসের বিবরণী একবারই, ছাপায় দুই কোম্পানির সই; নিজের কোম্পানিতে রিডেম্পশন না;
  *   পরিদর্শন — ভার ধরে স্কোর, সব প্রশ্নের উত্তর লাগে, ফ্র্যাঞ্চাইজির শাখাও বাছা যায়;
- *   রয়্যালটির বিবরণী ছাপা, অন্য চুক্তির রানে 404।
+ *   রয়্যালটির বিবরণী ছাপা, অন্য চুক্তির রানে 404; অনুমোদিত মাস দুই খাতায় চালান — একবারই, ভ্যাট আর কাটা করসহ।
  */
 final class ARedemptionElsewhereEndsInASignedStatementTest extends TestCase
 {
@@ -107,5 +110,36 @@ final class ARedemptionElsewhereEndsInASignedStatementTest extends TestCase
         $second = FranchiseAgreement::query()->create(['franchisee_company_id' => $this->other->id, 'document_no' => 'FA-T-2', 'type' => 'unit',
             'royalty' => ['mode' => 'percent', 'percent' => '5'], 'starts_on' => now()->toDateString(), 'state' => 'draft']);
         $this->get(route('beauty.franchise.royalty.statement', ['agreement' => $second->id, 'run' => $run->id]))->assertNotFound();
+    }
+
+    public function test_an_approved_royalty_month_is_billed_once_into_both_books_with_vat_and_tax_withheld(): void
+    {
+        $run = RoyaltyRun::query()->create(['agreement_id' => $this->agreement->id, 'period' => now()->subMonth()->format('Y-m'), 'net_sales' => '100000',
+            'royalty' => '6000', 'marketing' => '1000', 'vat' => '1050', 'wht' => '700', 'total_due' => '7350', 'workings' => [], 'state' => 'draft']);
+        $invoice = fn () => $this->post(route('beauty.franchise.invoice', ['agreement' => $this->agreement->id, 'run' => $run->id]));
+
+        $invoice()->assertSessionHasErrors('period'); // ⓘ খসড়া — আগে অনুমোদন
+        $run->forceFill(['state' => 'approved'])->save();
+        $invoice()->assertSessionHasNoErrors();
+        $run->refresh();
+        $this->assertSame('invoiced', $run->state);
+
+        $sides = [[(int) CompanyContext::id(), (int) $run->franchisor_voucher_id, [
+            StandardChart::INTER_COMPANY => '7350.0000', StandardChart::ADVANCE_INCOME_TAX => '700.0000', StandardChart::FRANCHISE_ROYALTY_INCOME => '-6000.0000',
+            StandardChart::FRANCHISE_MARKETING_FUND => '-1000.0000', StandardChart::VAT_PAYABLE => '-1050.0000']],
+            [(int) $this->other->id, (int) $run->franchisee_voucher_id, [
+            StandardChart::FRANCHISE_ROYALTY_EXPENSE => '6000.0000', StandardChart::FRANCHISE_MARKETING_LEVY => '1000.0000', StandardChart::INPUT_VAT_RECOVERABLE => '1050.0000',
+            StandardChart::INTER_COMPANY => '-7350.0000', StandardChart::TAX_DEDUCTED_AT_SOURCE => '-700.0000']]];
+        foreach ($sides as [$company, $voucherId, $want]) {
+            $voucher = Voucher::withoutGlobalScopes()->findOrFail($voucherId);
+            $this->assertSame($company, (int) $voucher->company_id);
+            $got = CompanyContext::forCompany($company, fn () => collect($want)->map(fn ($_, $code) => bcadd((string) LedgerEntry::withoutGlobalScopes()
+                ->where('company_id', $company)->where('source_type', 'journal_voucher')->where('source_id', $voucherId)->where('account_id', StandardChart::accountFor((string) $code)->id)
+                ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as b')->value('b'), '0', 4))->all());
+            $this->assertSame($want, $got);
+        }
+
+        $invoice()->assertSessionHasErrors('period'); // ⓘ একবারই
+        $this->get(route('beauty.franchise.royalty.statement', ['agreement' => $this->agreement->id, 'run' => $run->id]))->assertOk()->assertSee('data-royalty-vouchers', false);
     }
 }
