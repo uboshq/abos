@@ -38,6 +38,12 @@
                         <x-ui.badge :tone="$c['good'] ? 'success' : 'danger'">{{ bccomp($c['delta'], '0', 2) > 0 ? '▲' : '▼' }} {{ ltrim($c['delta'], '-') }}</x-ui.badge>
                     @endif
                 </p>
+                {{-- ⭐ ফাঁক ২২৫ — লক্ষ্য বসানো থাকলে পূরণ হলো কি না --}}
+                @isset($targets[$k])
+                    <p class="mt-1 text-xs" data-kpi-target="{{ $k }}" data-met="{{ $targets[$k]['met'] === null ? 'none' : ($targets[$k]['met'] ? 'yes' : 'no') }}">
+                        <x-ui.badge :tone="$targets[$k]['met'] === null ? 'draft' : ($targets[$k]['met'] ? 'success' : 'danger')">{{ __('service::field.kpi_target', ['v' => $show($k, $targets[$k]['target'])]) }}</x-ui.badge>
+                    </p>
+                @endisset
             </section>
         @endforeach
     </div>

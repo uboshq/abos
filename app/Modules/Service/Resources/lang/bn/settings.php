@@ -138,4 +138,10 @@ return [
     'handover_photo_required' => 'হাতে দেওয়ার সময় ছবি তোলা বাধ্যতামূলক',
     'clock_auto_stop_at' => 'এই সময়ে (যেমন 20:00) ভুলে চলা কাজের ঘড়ি নিজে থামবে — খালি রাখলে বন্ধ',
     'field_arrive_grace' => 'বাড়ির ভিজিটে সময়মতো ধরার ছাড় (মিনিট)', // ⭐ ফাঁক ২২৪
+    'kpi_target_tat_avg' => 'KPI লক্ষ্য — গড় সময় (ঘণ্টা, এর বেশি নয়)',
+    'kpi_target_promise_kept' => 'KPI লক্ষ্য — কথা রাখা (%)',
+    'kpi_target_first_time_fix' => 'KPI লক্ষ্য — প্রথমবারেই ঠিক (%)',
+    'kpi_target_comeback_rate' => 'KPI লক্ষ্য — ফেরত আসা (%, এর বেশি নয়)',
+    'kpi_target_avg_ticket' => 'KPI লক্ষ্য — গড় বিল (টাকা)',
+    'kpi_target_csat' => 'KPI লক্ষ্য — গ্রাহকের নম্বর (৫-এর মধ্যে)',
 ];

@@ -332,4 +332,32 @@ final class ServiceKpis
                 ->sortBy('rate')->values(),
         ];
     }
+
+    /** ⓘ ফাঁক ২২৫ — যে মাপগুলোর লক্ষ্য বসানো যায় (সেটিং `service.kpi.target.<মাপ>`; ০ বা খালি = লক্ষ্য নেই) */
+    public const TARGETED = ['tat_avg', 'promise_kept', 'first_time_fix', 'comeback_rate', 'avg_ticket', 'csat'];
+
+    /**
+     * ⭐ ফাঁক ২২৫ — KPI-র লক্ষ্য আর লাল-সবুজ (ServiceTitan-এর "goals"): কোম্পানির বসানো লক্ষ্যের সাথে এই সময়কালের মান — বাড়া-ভালো
+     *   মাপে মান ≥ লক্ষ্য হলে পূরণ, কমা-ভালো মাপে (সময়, ফেরত আসা) মান ≤ লক্ষ্য হলে। মান না থাকলে বিচার নেই। তুলনা bcmath-এ।
+     *
+     * @param  array<string, mixed>  $now  [[snapshot()]]
+     * @return array<string, array{target: string, met: ?bool}>
+     */
+    public function targets(array $now): array
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $out = [];
+        foreach (self::TARGETED as $k) {
+            $raw = trim((string) $settings->get('service.kpi.target.'.$k, ''));
+            if ($raw === '' || ! is_numeric($raw) || bccomp($raw, '0', 4) <= 0) {
+                continue;
+            }
+            $target = bcadd($raw, '0', 2);
+            $v = $now[$k] ?? null;
+            $out[$k] = ['target' => $target, 'met' => $v === null ? null
+                : ((self::BETTER_UP[$k] ?? true) ? bccomp((string) $v, $target, 2) >= 0 : bccomp((string) $v, $target, 2) <= 0)];
+        }
+
+        return $out;
+    }
 }

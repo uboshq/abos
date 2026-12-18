@@ -43,7 +43,7 @@ final class KpiController extends Controller implements HasMiddleware
     {
         [$from, $to] = self::span($request);
 
-        return view('service::report.kpi', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to, 'kpi' => $kpis->compare($from, $to),
+        return view('service::report.kpi', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to, 'kpi' => $kpi = $kpis->compare($from, $to),
             'techs' => $kpis->technicianScorecard($from, $to), // ⭐ ফাঁক ২১৭
             'quotes' => $kpis->quoteFunnel($from, $to), // ⭐ ফাঁক ২১৮
             'partsWait' => $kpis->partsWait($from, $to), // ⭐ ফাঁক ২১৯
@@ -51,6 +51,7 @@ final class KpiController extends Controller implements HasMiddleware
             'backlog' => $kpis->backlogTrend(), // ⭐ ফাঁক ২২১
             'ticket' => $kpis->ticketMix($from, $to), // ⭐ ফাঁক ২২২
             'branches' => $kpis->branchComparison($from, $to), // ⭐ ফাঁক ২২৩
-            'arrive' => $kpis->fieldOnTime($from, $to)]); // ⭐ ফাঁক ২২৪
+            'arrive' => $kpis->fieldOnTime($from, $to), // ⭐ ফাঁক ২২৪
+            'targets' => $kpis->targets($kpi['now'])]); // ⭐ ফাঁক ২২৫
     }
 }

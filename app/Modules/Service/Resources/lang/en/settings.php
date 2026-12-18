@@ -136,4 +136,10 @@ return [
     'handover_photo_required' => 'A photo at handover is required',
     'clock_auto_stop_at' => 'Stop forgotten work clocks at this time (e.g. 20:00) — blank = off',
     'field_arrive_grace' => 'Grace for an on-time house visit arrival (minutes)',
+    'kpi_target_tat_avg' => 'KPI target — average time (hours, at most)',
+    'kpi_target_promise_kept' => 'KPI target — promises kept (%)',
+    'kpi_target_first_time_fix' => 'KPI target — first-time fix (%)',
+    'kpi_target_comeback_rate' => 'KPI target — comebacks (%, at most)',
+    'kpi_target_avg_ticket' => 'KPI target — average ticket',
+    'kpi_target_csat' => 'KPI target — customer score (out of 5)',
 ];
