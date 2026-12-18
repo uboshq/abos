@@ -27,6 +27,7 @@ final class RecommendationController extends Controller implements HasMiddleware
         return [
             new Middleware('can:collect,visit', only: ['store']),
             new Middleware('can:service.report.view', only: ['index']), // ⭐ ফাঁক ৩৫৪
+            new Middleware('can:service.field.manage', only: ['decide']), // ⭐ ফাঁক ৩৫৫
         ];
     }
 
@@ -67,5 +68,25 @@ final class RecommendationController extends Controller implements HasMiddleware
 
         return view('service::recommendation.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'q' => $q,
             'rows' => $rows->paginate(\App\Core\Support\PerPage::of())->withQueryString(), 'grand' => $grand]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৩৫৫ — পরামর্শের ফল: বিক্রি হলো, না গ্রাহক "না" বললেন (কারণসহ); একবারই — খোলা থাকলেই।
+     */
+    public function decide(Request $request, VisitRecommendation $recommendation): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'string', \Illuminate\Validation\Rule::in([VisitRecommendation::WON, VisitRecommendation::DECLINED])],
+            'decided_note' => ['nullable', 'string', 'max:200', 'required_if:decision,declined'],
+        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($recommendation, $data, $request): void {
+            $locked = VisitRecommendation::query()->lockForUpdate()->findOrFail($recommendation->id);
+            if ($locked->state !== VisitRecommendation::OPEN) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['decision' => __('service::validation.recommendation_decided')]);
+            }
+            $locked->forceFill(['state' => $data['decision'], 'decided_note' => $data['decided_note'] ?? null, 'decided_at' => now(), 'decided_by' => $request->user()?->id])->save();
+        });
+
+        return back()->with('saved', __('service::message.recommendation_decided'));
     }
 }

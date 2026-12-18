@@ -208,4 +208,5 @@ return [
     'equipment_down' => 'যন্ত্র বন্ধ লেখা হলো।', // ⭐ ফাঁক ৩৩৯
     'equipment_up' => 'যন্ত্র আবার চালু।',
     'recommendation_saved' => 'পরামর্শ রাখা হলো।', // ⭐ ফাঁক ৩৫৩
+    'recommendation_decided' => 'পরামর্শের ফল রাখা হলো।', // ⭐ ফাঁক ৩৫৫
 ];

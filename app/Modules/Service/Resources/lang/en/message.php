@@ -205,4 +205,5 @@ return [
     'equipment_down' => 'Machine marked down.', // ⭐ gap 339
     'equipment_up' => 'Machine running again.',
     'recommendation_saved' => 'Recommendation saved.', // ⭐ gap 353
+    'recommendation_decided' => 'Recommendation updated.', // ⭐ gap 355
 ];

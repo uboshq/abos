@@ -1581,4 +1581,7 @@ return [
     'rec_state_is' => ['open' => 'Open', 'won' => 'Sold', 'declined' => 'Declined'],
     'rec_on' => 'Recommended on', // ⭐ gap 354
     'rec_all' => 'All',
+    'rec_note' => 'Note (reason if declined)', // ⭐ gap 355
+    'rec_won' => 'Sold',
+    'rec_declined' => 'Declined',
 ];

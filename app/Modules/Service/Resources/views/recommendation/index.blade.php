@@ -11,8 +11,17 @@
         ['key' => 'technician', 'label' => __('service::field.technician'), 'width' => '9rem', 'render' => fn ($r) => $r->technician?->name() ?? '—'],
         ['key' => 'urgency', 'label' => __('service::field.rec_urgency'), 'width' => '6rem', 'render' => fn ($r) => __('service::field.rec_urgency_is.'.$r->urgency)],
         ['key' => 'est_amount', 'label' => __('service::field.rec_amount'), 'width' => '8rem', 'render' => fn ($r) => $r->est_amount === null ? '—' : \App\Core\Support\Money::format((string) $r->est_amount)],
-        ['key' => 'state', 'label' => __('service::field.status'), 'width' => '7rem', 'render' => fn ($r) => __('service::field.rec_state_is.'.$r->state)],
+        ['key' => 'state', 'label' => __('service::field.status'), 'width' => '7rem', 'render' => fn ($r) => __('service::field.rec_state_is.'.$r->state).($r->decided_note ? ' — '.$r->decided_note : '')],
     ];
+    // ⭐ ফাঁক ৩৫৫ — খোলা পরামর্শে বিক্রি / না (কারণ)
+    if (auth()->user()?->can('service.field.manage')) {
+        $columns[] = ['key' => 'decide', 'label' => '', 'width' => '16rem',
+            'render' => fn ($r) => $r->state !== 'open' ? '' : new HtmlString('<form method="POST" class="flex flex-wrap items-center gap-1" data-rec-decide="'.$r->id.'" action="'.e(route('service.recommendation.decide', ['recommendation' => $r->id])).'">'
+                .'<input type="hidden" name="_token" value="'.e(csrf_token()).'">'
+                .'<input type="text" name="decided_note" maxlength="200" class="w-28 rounded border border-(--color-border) text-xs" aria-label="'.e(__('service::field.rec_note')).'" placeholder="'.e(__('service::field.rec_note')).'">'
+                .'<button type="submit" name="decision" value="won" class="text-xs text-(--color-link) hover:underline">'.e(__('service::field.rec_won')).'</button>'
+                .'<button type="submit" name="decision" value="declined" class="text-xs text-(--color-link) hover:underline">'.e(__('service::field.rec_declined')).'</button></form>')];
+    }
 @endphp
 
 <x-layouts.app :menu="$menu">

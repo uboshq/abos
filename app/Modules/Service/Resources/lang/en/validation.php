@@ -247,4 +247,5 @@ return [
     'visit_on_holiday' => ':date is a company holiday — only emergency visits.', // ⭐ gap 338
     'equipment_already_down' => 'This machine is already marked down.', // ⭐ gap 339
     'equipment_not_down' => 'This machine is not marked down.',
+    'recommendation_decided' => 'This recommendation is already decided.', // ⭐ gap 355
 ];
