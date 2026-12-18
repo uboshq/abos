@@ -734,6 +734,8 @@ return [
             'beauty::menu.resources' => ['master', 'armchair'],
             'beauty::menu.branches' => ['master', 'store'],
             'beauty::menu.franchise' => ['contracts', 'handshake'],
+            'beauty::menu.redemptions' => ['contracts', 'arrow-left-right'],
+            'beauty::menu.inspections' => ['contracts', 'clipboard-list'],
             'beauty::menu.reports' => ['reports', 'chart-pie'],
         ],
         // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
