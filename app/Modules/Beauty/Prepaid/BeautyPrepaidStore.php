@@ -113,6 +113,8 @@ final class BeautyPrepaidStore implements PrepaidStore
             'revenue_branch_id' => (int) $use->revenue_branch_id, 'units' => (int) $use->units,
             'value' => bcadd((string) $use->value, '0', 4), 'service_id' => $use->service_id !== null ? (int) $use->service_id : null,
             'reversed' => PrepaidUse::query()->where('reversal_of', $use->id)->exists(),
+            'source_type' => $use->source_type !== null ? (string) $use->source_type : null,
+            'source_id' => $use->source_id !== null ? (int) $use->source_id : null,
         ];
     }
 

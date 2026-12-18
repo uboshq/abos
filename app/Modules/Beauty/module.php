@@ -118,6 +118,10 @@ return [
      * ⭐ Core ইঞ্জিনের দরজা — ইঞ্জিন এক জায়গায় (Core), টেবিল এখানে (মালিক, ১৯ ডিসেম্বর ২০২৬: "ইঞ্জিন দিয়ে চালাও সব কিছু, সেন্ট্রালি")।
      */
     // ⭐ Service Mgt — বিল পাকা হলে কমিশন, ফেরতে উল্টো ([[BeautyCommissionFeed]])
+    // ⓘ আগাম-ইঞ্জিন (বিউটির দোকান) যা ঘোষণা করে — ব্যবহার উল্টালে কমিশনের মতো শ্রোতারা নিজের দিক ফেরায়
+    'events' => [
+        \App\Core\Events\PrepaidUseReversed::class,
+    ],
     'listeners' => [
         \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
         \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class],

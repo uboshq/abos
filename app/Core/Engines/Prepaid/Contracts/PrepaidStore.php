@@ -35,7 +35,7 @@ interface PrepaidStore
     /**
      * ফেরানোর জন্য একটা সারি — তালাসহ।
      *
-     * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, reversed: bool}
+     * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, reversed: bool, source_type?: ?string, source_id?: ?int}
      */
     public function lockUse(int $useId): array;
 
