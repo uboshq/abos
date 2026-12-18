@@ -142,6 +142,8 @@ return [
         'pos' => ['counter', 'setup'],
         'service' => ['start', 'orders', 'returns', 'stock', 'master', 'reports', 'setup'],
         'commerce' => ['master', 'promo', 'price', 'orders'],
+        // ⭐ বিউটি ও ওয়েলনেস (১৯ ডিসেম্বর ২০২৬) — বুকিং → সামনের ডেস্ক → কর্মীর দিন → তালিকা → ফ্র্যাঞ্চাইজ → রিপোর্ট
+        'beauty' => ['orders', 'counter', 'staff', 'master', 'contracts', 'reports'],
     ],
     'modules' => [
         /*
@@ -711,6 +713,20 @@ return [
             'purchase::menu.price_history' => ['reports', 'history'],
             'purchase::menu.by_supplier' => ['reports', 'truck'],
             'purchase::cost_report.menu' => ['reports', 'container'],
+        ],
+        // ⭐ বিউটি ও ওয়েলনেস (১৯ ডিসেম্বর ২০২৬) — এক মডিউলে কোনো আইকন দুবার নয়
+        'beauty' => [
+            'beauty::menu.new_booking' => ['orders', 'circle-plus'],
+            'beauty::menu.calendar' => ['orders', 'calendar-days'],
+            'beauty::menu.today' => ['orders', 'calendar-clock'],
+            'beauty::menu.queue' => ['counter', 'list-ordered'],
+            'beauty::menu.consent' => ['counter', 'clipboard-check'],
+            'beauty::menu.my_day' => ['staff', 'user-check'],
+            'beauty::menu.services' => ['master', 'sparkles'],
+            'beauty::menu.professionals' => ['master', 'users-round'],
+            'beauty::menu.resources' => ['master', 'armchair'],
+            'beauty::menu.franchise' => ['contracts', 'handshake'],
+            'beauty::menu.reports' => ['reports', 'chart-pie'],
         ],
         // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
         'service' => [
