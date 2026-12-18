@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Beauty\Http\Controllers\CalendarController;
+use App\Modules\Beauty\Http\Controllers\NewBookingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,4 +11,6 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware('auth')->prefix('beauty')->group(function () {
     Route::get('/calendar', CalendarController::class)->name('calendar');
+    Route::get('/bookings/new', [NewBookingController::class, 'create'])->name('booking.create');
+    Route::post('/bookings', [NewBookingController::class, 'store'])->middleware('throttle:60,1,beauty-desk-book')->name('booking.store');
 });
