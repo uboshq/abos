@@ -30,6 +30,7 @@
         ['key' => 'fulfilment', 'label' => __('commerce::order.field.fulfilment'), 'width' => '9rem',
          'render' => fn ($o) => __('commerce::order.fulfilment.'.$o->fulfilment->value)],
         ['key' => 'total', 'label' => __('commerce::order.field.total'), 'numeric' => true, 'width' => '8rem', 'total' => 'money',
+         'raw' => fn ($o) => $o->status->value === 'cancelled' ? '0' : (string) ($o->salesOrder?->total ?? '0'),
          'render' => fn ($o) => \App\Core\Support\Money::format((string) ($o->salesOrder?->total ?? '0'))],
         ['key' => 'risk', 'label' => __('commerce::order.field.risk'), 'numeric' => true, 'width' => '6rem',
          'render' => fn ($o) => $o->risk_score >= $risky
@@ -112,6 +113,7 @@
             :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('commerce::order.none')"
             :rows="$orders"
+            :grand="$grand ?? []"
             :columns="$columns" />
 
         <x-ui.list-totals :rows="$orders" :grand="$grand ?? []" :columns="$columns" />

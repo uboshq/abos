@@ -85,6 +85,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/listings/{listing}', [ListingController::class, 'update'])->name('listing.update');
     // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]])
     Route::put('/listings/{listing}/limits', [OrderLimitController::class, 'update'])->name('listing.limits');
+    // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন"
+    Route::put('/listings/{listing}/related', [\App\Modules\Commerce\Http\Controllers\RelatedPickController::class, 'update'])->name('listing.related');
     Route::get('/listings/page/{product}/edit', [ListingController::class, 'editPage'])->whereNumber('product')->name('listing.page.edit');
     Route::put('/listings/page/{product}', [ListingController::class, 'updatePage'])->whereNumber('product')->name('listing.page.update');
     // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি
@@ -326,4 +328,10 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('return.request');
     // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিটে পরিশোধ (কার্ড নম্বর 16 অঙ্ক; ভুল আন্দাজ ঠেকাতে মিনিটে 5)
     Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.gift');
+    // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (লিংকের টোকেন বা অ্যাকাউন্ট); নিয়ম [[BuyerCancels]]-এ, দোকানের সুইচে
+    Route::post('/pay/{token}/cancel', [StorefrontController::class, 'buyerCancel'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.cancel');
+    // ⭐ গ্যাপ ৩৬ — ক্রেতা নিজের তথ্য নামান (কেবল নিজের, এই দোকানের; ভেতরের ঘর নয় — [[BuyerData]])
+    Route::get('/store/{shop}/account/my-data', [BuyerAccountController::class, 'myData'])->middleware('throttle:3,1')->middleware(RequiresTheShopsBuyer::class)->name('account.data');
+    Route::post('/store/{shop}/account/orders/{order}/cancel', [BuyerAccountController::class, 'cancelOrder'])->whereUuid('order')
+        ->middleware('throttle:5,1')->middleware(RequiresTheShopsBuyer::class)->name('account.order.cancel');
 });

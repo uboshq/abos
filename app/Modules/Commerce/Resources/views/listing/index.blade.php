@@ -38,39 +38,13 @@
 
     if ($canManage && $shop) {
         $columns[] = ['key' => 'act', 'label' => __('commerce::listing.field.online'), 'width' => '10rem',
-         'render' => function ($p) use ($listed, $shop) {
-             $row = $listed->get($p->id);
-
-             if ($row === null) {
-                 return new \Illuminate\Support\HtmlString('<form method="POST" action="'.e(route('commerce.listing.store')).'">'.\Illuminate\Support\Facades\Blade::render('@csrf')
-                     .'<input type="hidden" name="storefront_id" value="'.e((string) $shop->id).'"><input type="hidden" name="product_id" value="'.e((string) $p->id).'">'
-                     .'<button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">'.e(__('commerce::listing.list')).'</button></form>');
-             }
-
-             return new \Illuminate\Support\HtmlString('<form method="POST" action="'.e(route('commerce.listing.update', $row)).'">'.\Illuminate\Support\Facades\Blade::render('@csrf').method_field('PUT')
-                 .'<input type="hidden" name="published" value="'.($row->published ? '0' : '1').'">'
-                 .'<input type="hidden" name="publish_from" value="'.e((string) $row->publish_from?->format('Y-m-d H:i:s')).'">'
-                 .'<input type="hidden" name="publish_to" value="'.e((string) $row->publish_to?->format('Y-m-d H:i:s')).'">'
-                 .'<button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">'
-                 .e($row->published ? __('commerce::listing.unpublish') : __('commerce::listing.publish')).'</button></form>');
-         }];
+         'render' => fn ($p) => view('commerce::listing.partials.online', ['row' => $listed->get($p->id), 'shop' => $shop, 'product' => $p])];
         // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]]); খালি = সীমা নেই
         $columns[] = ['key' => 'limits', 'label' => __('commerce::limits.column'), 'width' => '15rem',
-         'render' => function ($p) use ($listed) {
-             $row = $listed->get($p->id);
-
-             if ($row === null) {
-                 return '—';
-             }
-
-             $box = fn (string $name, $value, string $label) => '<input type="number" name="'.$name.'" value="'.e($value === null ? '' : \App\Modules\Commerce\Services\OrderLimits::show($value)).'"'
-                 .' min="0" step="any" inputmode="decimal" aria-label="'.e($label).'" placeholder="'.e($label).'"'
-                 .' class="w-16 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-1 py-0.5 text-end tabular-nums">';
-
-             return new \Illuminate\Support\HtmlString('<form method="POST" class="flex items-center gap-1" action="'.e(route('commerce.listing.limits', $row)).'">'.csrf_field().method_field('PUT')
-                 .$box('min_qty', $row->min_qty, __('commerce::limits.min')).$box('max_qty', $row->max_qty, __('commerce::limits.max'))
-                 .'<button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">'.e(__('commerce::limits.save')).'</button></form>');
-         }];
+         'render' => fn ($p) => $listed->has($p->id) ? view('commerce::listing.partials.limits', ['row' => $listed->get($p->id)]) : '—'];
+        // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন" ([[RelatedPickController]])
+        $columns[] = ['key' => 'related', 'label' => __('commerce::related.column'), 'width' => '14rem',
+         'render' => fn ($p) => $listed->has($p->id) ? view('commerce::listing.partials.related', ['row' => $listed->get($p->id)]) : '—'];
     }
 @endphp
 
@@ -129,7 +103,7 @@
                 :rows="$products"
                 :columns="$columns" />
 
-            <x-ui.list-totals :rows="$products" />
+            <x-ui.list-totals :rows="$products" :columns="$columns" />
             <x-ui.pager :rows="$products" />
         </div>
     @endif

@@ -9,10 +9,14 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
-            <form method="POST" action="{{ route('commerce.account.logout', $shop->public_id) }}">
-                @csrf
-                <x-ui.button type="submit" tone="secondary">{{ __('commerce::account.logout') }}</x-ui.button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                {{-- ⭐ গ্যাপ ৩৬ — নিজের তথ্য নামানো --}}
+                <a href="{{ route('commerce.account.data', $shop->public_id) }}" class="underline" data-my-data>{{ __('commerce::account.my_data') }}</a>
+                <form method="POST" action="{{ route('commerce.account.logout', $shop->public_id) }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::account.logout') }}</x-ui.button>
+                </form>
+            </div>
         </div>
 
         {{-- ⭐ D6 কনসেন্ট — অফারের খবরে নিজের হ্যাঁ/না (খাতা CRM-এর; থাকলে কেবল) --}}
@@ -116,6 +120,7 @@
 
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="font-semibold">{{ __('commerce::account.orders') }}</h2>
+            @error('cancel')<p role="alert" class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
             @if ($orders->isEmpty())
                 <p class="text-(--color-ink-muted)">{{ __('commerce::account.no_orders') }}</p>
             @else
@@ -140,7 +145,17 @@
                                     @endif
                                 </td>
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
-                                <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}</td>
+                                <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}
+                                    @include('commerce::storefront.partials.parcel', ['parcels' => $parcels[$o->id] ?? collect(), 'compact' => true])
+                                    @if ($o->expected_on && $o->status->value !== 'cancelled')
+                                        {{-- ⭐ গ্যাপ ৩৫ --}}
+                                        <span class="block text-xs text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}: {{ $o->expected_on->translatedFormat('d M Y') }}</span>
+                                    @endif
+                                    {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
+                                    @if (in_array($o->id, $cancellable ?? [], true))
+                                        @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.account.order.cancel', [$shop->public_id, $o->public_id])])
+                                    @endif
+                                </td>
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(bcadd(\App\Core\Support\Money::of($o->salesOrder?->total), \App\Core\Support\Money::of($o->delivery_charge), 4), 2) }}</td>
                                 <td class="text-end">
                                     {{-- ⭐ গ্যাপ ২৪ — নিজের বিল (PDF) --}}

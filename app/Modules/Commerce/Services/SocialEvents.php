@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Services;
 
 use App\Core\Contracts\CustomerConsent;
 use App\Core\Services\DuplicateGuard;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Jobs\SendSocialEvent;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\SocialChannel;
@@ -148,7 +149,7 @@ final class SocialEvents
                 'user_data' => $user,
                 'custom_data' => [
                     'currency' => $order->storefront?->currency ?? 'BDT',
-                    'value' => (float) ($order->salesOrder?->total ?? 0),
+                    'value' => Money::jsonNumber((string) ($order->salesOrder?->total ?? '0')),
                     'content_type' => 'product',
                     'content_ids' => $this->lines($order)->pluck('id')->all(),
                     'order_id' => (string) $order->public_id,
@@ -177,7 +178,7 @@ final class SocialEvents
                 'page' => ['url' => route('commerce.storefront.show', $order->storefront?->public_id)],
                 'properties' => [
                     'currency' => $order->storefront?->currency ?? 'BDT',
-                    'value' => (float) ($order->salesOrder?->total ?? 0),
+                    'value' => Money::jsonNumber((string) ($order->salesOrder?->total ?? '0')),
                     'content_type' => 'product',
                     'contents' => $this->lines($order)->map(fn (array $l) => ['content_id' => $l['id'], 'quantity' => $l['qty'], 'price' => $l['price']])->all(),
                     'order_id' => (string) $order->public_id,
@@ -186,13 +187,13 @@ final class SocialEvents
         ]);
     }
 
-    /** @return \Illuminate\Support\Collection<int, array{id: string, qty: float, price: float}> */
+    /** @return \Illuminate\Support\Collection<int, array{id: string, qty: int|float, price: int|float}> */
     private function lines(OnlineOrder $order): \Illuminate\Support\Collection
     {
         return collect($order->salesOrder?->lines ?? [])->map(fn ($l) => [
             'id' => (string) ($l->product?->code ?? $l->product_id),
-            'qty' => (float) $l->ordered_qty,
-            'price' => (float) $l->rate,
+            'qty' => Money::jsonNumber((string) $l->ordered_qty, 4),
+            'price' => Money::jsonNumber((string) $l->rate),
         ])->values();
     }
 

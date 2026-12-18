@@ -54,7 +54,7 @@
                 </div>
 
                 <div class="mt-3 flex flex-wrap gap-6">
-                    @foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'ads_consent'] as $flag)
+                    @foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'buyers_only', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'ads_consent'] as $flag)
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="{{ $flag }}" value="0">
                             <input type="checkbox" name="{{ $flag }}" value="1" class="size-4" @checked(old($flag, $shop->{$flag}))>
@@ -140,6 +140,13 @@
                     <x-ui.field name="unpaid_cancel_hours" type="number" min="1" :max="\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS" step="1"
                                 :label="__('commerce::unpaid_cancel.field')" :value="old('unpaid_cancel_hours', $shop->unpaid_cancel_hours)"
                                 :hint="__('commerce::unpaid_cancel.hint', ['max' => \App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS])" />
+                    {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার; 0 = নেই --}}
+                    <x-ui.field name="min_order" type="number" numeric :label="__('commerce::shop.field.min_order')"
+                                :value="old('min_order', $shop->min_order ?? '0')" :hint="__('commerce::shop.hint.min_order')" />
+                    {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল; খালি = বন্ধ --}}
+                    <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
+                                :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
+                                :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />
                     {{-- ⭐ গ্যাপ ২৫ — দোকানের robots.txt; খালি = নিরাপদ ডিফল্ট --}}
                     <label class="block text-sm sm:col-span-2" data-robots-txt>
                         <span class="mb-1 block font-medium">{{ __('commerce::shop.robots_txt') }}</span>

@@ -115,6 +115,10 @@
                     {{ __('commerce::checkout.trade_badge') }}@if (bccomp(\App\Core\Support\Money::of($shop->trade_min_order), '0', 4) === 1) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->trade_min_order, 2)]) }}@endif
                 </p>
             @endif
+            {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার --}}
+            @if (! $trade && bccomp(\App\Core\Support\Money::of($shop->min_order), '0', 4) === 1)
+                <p class="mb-3 text-sm text-(--color-ink-muted)" data-min-order>{{ __('commerce::checkout.min_order', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->min_order, 2)]) }}</p>
+            @endif
             @if ($lines === [])
                 <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.empty') }}</p>
             @else
@@ -257,7 +261,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" :value="$savedAddress?->address" maxlength="500" autocomplete="street-address" />
                     <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
-                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.\App\Core\Support\Money::format($z->charge, 2))->implode(' · ')])" />
+                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.\App\Core\Support\Money::format($z->charge, 2).((int) $z->days > 0 ? ' ('.__('commerce::delivery_promise.days', ['n' => $z->days]).')' : ''))->implode(' · ')])" />
                 </div>
                 @if ($trade)
                     <div class="grid gap-3 sm:grid-cols-2">

@@ -6,6 +6,7 @@ declare(strict_types=1);
 return [
     // ⭐ D5গ — B2B
     'trade_badge' => 'Trade prices for your business account.',
+    'min_order' => 'Minimum order in this shop :min (before delivery)',
     'trade_min' => 'Minimum order :min',
     'buyer_ref' => 'Your PO number',
     'buyer_ref_hint' => 'Printed on our papers so your office can match it.',
@@ -86,6 +87,8 @@ return [
         'slot' => 'That time is no longer open. Please choose another.',
         'account_not_allowed' => 'Ordering on account is only for logged-in business buyers.',
         'account_over_limit' => 'This order is above your account limit. Pay online or on delivery, or call the shop.',
+        'outside_zones' => 'We do not deliver to this area yet — write an area from the list, or pick up from the shop.',
+        'below_min' => 'The order must be at least :min before delivery.',
         'below_trade_min' => 'The order must be at least :min for trade prices.',
         'quick_unknown' => 'These lines were not understood or are not in this shop: :rows',
         'cod_not_allowed' => 'Cash on delivery is not available for this order — please pay online now, or contact the shop.',

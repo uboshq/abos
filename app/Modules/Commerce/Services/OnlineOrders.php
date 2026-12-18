@@ -120,16 +120,20 @@ final class OnlineOrders
         }
 
         // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
-        if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0) {
-            $sum = '0';
+        $goods = '0';
 
-            foreach ($soLines as $l) {
-                $sum = bcadd($sum, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
-            }
+        foreach ($soLines as $l) {
+            $goods = bcadd($goods, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
+        }
 
-            if (bccomp($sum, (string) $shop->trade_min_order, 4) < 0) {
-                throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
-            }
+        if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->trade_min_order, 4) < 0) {
+            throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
+        }
+
+        // ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার, কেবল দোকানের চেকআউটে (কোড থেকে `min_order` = true; কর্মীর হাতের,
+        //    নিয়মিত অর্ডারের পরের দফা আর মার্কেটপ্লেসের জোড়া অর্ডারে নয় — সেগুলো আগেই মেনে নেওয়া)
+        if (! $trade && ($data['min_order'] ?? false) === true && bccomp((string) $shop->min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->min_order, 4) < 0) {
+            throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_min', ['min' => Money::format($shop->min_order, 2)])]);
         }
 
         // ⭐ D7 — এলাকা কোনো খোলা হাবের হলে সেই হাবের গুদাম আগে; মাল না থাকলে আগের মতো অন্য গুদাম, তখন হাব নয়
@@ -139,6 +143,12 @@ final class OnlineOrders
 
         // ⭐ D4 — হোম ডেলিভারিতে এলাকার জোনের চার্জ; ⓘ বিলে প্রথম বিলে একবার ([[OnlineOrderFreight]]), বাকিতে যোগ ([[OnlinePayments::due()]])
         $zone = $fulfilment === Fulfilment::DELIVERY ? DeliveryZone::forArea($data['ship_area'] ?? null) : null;
+
+        // ⭐ গ্যাপ ৩৭ — দোকান "কেবল জোনের এলাকায়" চাইলে জোন না মেলা এলাকায় ওয়েবের অর্ডার নয় (চার্জ 0-তে চুপচাপ নয়);
+        //    ⓘ কর্মীর হাতের আর মার্কেটপ্লেসের অর্ডারে নয় — সেগুলো মানুষ দেখে নিয়েছে
+        if ($fulfilment === Fulfilment::DELIVERY && $zone === null && (bool) $shop->zones_only && ($data['channel'] ?? null) === 'web') {
+            throw ValidationException::withMessages(['ship_area' => __('commerce::checkout.refuse.outside_zones')]);
+        }
 
         $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade) {
             $order = $this->orders->create([
@@ -190,6 +200,8 @@ final class OnlineOrders
                 // ⭐ E4 — ক্রেতার বাছা সময় ([[TimeSlots::take()]])
                 'slot_date' => $data['slot_date'] ?? null,
                 'slot_window' => $data['slot_window'] ?? null,
+                // ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানোর দিন, এই মুহূর্তে একবার
+                'expected_on' => $fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null,
                 // ⭐ E7 — উপহার ([[GiftOptions]]); বার্তা আবার শুধু-লেখা করা (কোড থেকে আসা ডেটাও)
                 'is_gift' => (bool) ($data['is_gift'] ?? false),
                 'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,
@@ -214,15 +226,28 @@ final class OnlineOrders
 
     public function markReady(OnlineOrder $order): OnlineOrder
     {
-        return $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY, ['ready_at' => now()]);
+        // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়া আর দোকানের সুইচ চালু হলে নেওয়ার কোড, তৈরির মুহূর্তেই ([[PickupCodes]])
+        $codes = app(PickupCodes::class);
+        $code = $codes->issueFor($order);
+        $ready = $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY,
+            ['ready_at' => now()] + ($code !== null ? ['pickup_code' => $code, 'pickup_code_misses' => 0] : []));
+
+        if ($code !== null) {
+            $codes->tell($ready);
+        }
+
+        return $ready;
     }
 
     /**
      * ⓘ হাতে দেওয়া — দোকান থেকে নিলে ক্রেতার হাতে, বাড়িতে পাঠালে কুরিয়ারের হাতে (কুরিয়ারের জোড়া D4-এ)।
      * ⛔ চালান আর বিল বিক্রয় আদেশ থেকে বিক্রয়ের পর্দায় — এখানে নতুন চালান বা বিল তৈরি হয় না।
      */
-    public function handOver(OnlineOrder $order): OnlineOrder
+    public function handOver(OnlineOrder $order, ?string $pickupCode = null): OnlineOrder
     {
+        // ⛔ গ্যাপ ৩২ — নেওয়ার কোড লাগলে আগে মেলানো (সারির তালায়, ভুল গোনা থাকে)
+        app(PickupCodes::class)->check($order, $pickupCode);
+
         return $this->move($order, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()]);
     }
 

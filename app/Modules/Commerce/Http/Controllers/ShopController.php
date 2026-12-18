@@ -286,12 +286,16 @@ final class ShopController implements HasMiddleware
             // ⭐ D6 কনসেন্ট
             'ads_consent' => ['sometimes', 'boolean'],
             'phone_code_required' => ['sometimes', 'boolean'],
+            'pickup_code_required' => ['sometimes', 'boolean'],
+            'zones_only' => ['sometimes', 'boolean'],
+            'buyers_only' => ['sometimes', 'boolean'],
             'sign_in_google' => ['sometimes', 'boolean'],
             'sign_in_microsoft' => ['sometimes', 'boolean'],
             // ⭐ D5গ — B2B দোকান
             'trade_open' => ['sometimes', 'boolean'],
             'trade_price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             // ⭐ D5ছ — রেফারাল
             'referral_on' => ['sometimes', 'boolean'],
             'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -318,6 +322,7 @@ final class ShopController implements HasMiddleware
             'robots_txt' => ['nullable', 'string', 'max:5000'],
             // ⭐ গ্যাপ ৩০ — খালি = বন্ধ
             'unpaid_cancel_hours' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS],
+            'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
@@ -337,12 +342,13 @@ final class ShopController implements HasMiddleware
         $data['show_currencies'] = array_values(array_unique($data['show_currencies'] ?? []));
 
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
+        $data['min_order'] = (string) ($data['min_order'] ?? '0');
 
         foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
             $data[$num] = (string) ($data[$num] ?? '0');
         }
 
-        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat'] as $flag) {
+        foreach (['show_sold_out', 'phone_code_required', 'pickup_code_required', 'zones_only', 'buyers_only', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

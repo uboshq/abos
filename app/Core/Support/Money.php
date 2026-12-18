@@ -78,6 +78,22 @@ final class Money
     }
 
     /**
+     * ⭐ বাইরের JSON-এ সংখ্যা — কুরিয়ারের COD, বিজ্ঞাপনের পিক্সেলের value/qty/price (১৯ ডিসেম্বর ২০২৬, CO-র কাজ "খ-১")।
+     *
+     * ⓘ কিছু বাইরের API অঙ্কটা স্ট্রিং নয়, JSON সংখ্যা চায়। হিসাব আর খাতা স্ট্রিং আর bcmath-এই থাকে; কেবল পাঠানোর মুহূর্তে,
+     *   আগে bcmath-এ গোল করে, তারপর এখানে একবার রূপ বদলায় — পূর্ণ সংখ্যা হলে int, নইলে float।
+     * ⛔ ফেরত আসা মান আর কোনো হিসাবে ঢোকে না — এটা কেবল বাইরে পাঠানোর রূপ। নতুন কুরিয়ার বা পিক্সেল এটা ডাকবে,
+     *   নিজে `(float)` লিখবে না ([[MoneyIsNeverAFloatTest]])।
+     */
+    public static function jsonNumber(int|string|null $value, int $decimals = 2): int|float
+    {
+        $rounded = self::round($value, $decimals);
+        [$whole, $fraction] = array_pad(explode('.', $rounded, 2), 2, '');
+
+        return rtrim($fraction, '0') === '' ? (int) $whole : (float) $rounded;
+    }
+
+    /**
      * পর্দায় ও কাগজে দেখানোর রূপ — লাখ-কোটির কমা, ঠিক দশমিক ঘর।
      *
      * ── কেন নিজের হাতে কমা বসানো ────────────────────────────────────

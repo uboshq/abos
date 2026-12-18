@@ -121,6 +121,15 @@
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.slot') }}</dt>
                         <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
                     @endif
+                    @if ($order->expected_on)
+                        {{-- ⭐ গ্যাপ ৩৫ — ক্রেতাকে বলা দিন; পেরোলে লাল --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}</dt>
+                        <dd class="col-span-2" data-expected-on>{{ $order->expected_on->translatedFormat('D, d M Y') }}
+                            @if (app(\App\Modules\Commerce\Services\DeliveryPromise::class)->late($order))
+                                <x-ui.badge tone="danger">{{ __('commerce::delivery_promise.late') }}</x-ui.badge>
+                            @endif
+                        </dd>
+                    @endif
                     @if ($order->coupon_code)
                         {{-- ⭐ E6 — কার্টের শেষ ধাপে পাঠানো অনুমোদিত কুপন; বিলে খাটানো হয় --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.coupon') }}</dt>
@@ -232,8 +241,12 @@
                             {{-- ⭐ গ্যাপ ১২ — পাঠানোর আগে পরিমাণ কমানো --}}
                             <x-ui.button tone="secondary" :href="route('commerce.order.edit_lines', $order)">{{ __('commerce::order_edit.open') }}</x-ui.button>
                         @else
-                            <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}">
+                            <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}" class="flex flex-wrap items-end gap-2">
                                 @csrf
+                                {{-- ⭐ গ্যাপ ৩২ — নেওয়ার কোড লাগলে ক্রেতার মুখ থেকে; কোডটা এখানে দেখায় না --}}
+                                @if (app(\App\Modules\Commerce\Services\PickupCodes::class)->needed($order))
+                                    <x-ui.field name="pickup_code" :label="__('commerce::pickup_code.ask')" required inputmode="numeric" maxlength="6" autocomplete="off" />
+                                @endif
                                 <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.hand_over') }}</x-ui.button>
                             </form>
                         @endif

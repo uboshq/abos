@@ -164,6 +164,11 @@ return [
      * ⭐ D4 (20 Dec 2026) — অনলাইন অর্ডারের জোনের ডেলিভারি চার্জ, বিক্রয় আদেশ থেকে বিল হলে Sales জিজ্ঞেস করে
      *    ([[OnlineOrderFreight]]); মডিউল না থাকলে কোরের খালি বাস্তবায়ন।
      */
+    // ⭐ নকল-পাহারা — একই নামের দুটো দোকান নয় (sv23 লাল; DuplicationEngine)
+    'duplicates' => [
+        ['model' => \App\Modules\Commerce\Models\Storefront::class, 'name' => ['name_en', 'name_bn']],
+    ],
+
     'bindings' => [
         \App\Core\Contracts\SalesOrderFreight::class => \App\Modules\Commerce\Services\OnlineOrderFreight::class,
         // ⭐ গ্যাপ ২৯-এর রিভিউ — আটকানো অনলাইন অর্ডারের চালান/বিল নয়

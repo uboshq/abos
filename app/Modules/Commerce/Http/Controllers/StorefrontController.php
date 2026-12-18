@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Contracts\ConsentRecorder;
-use App\Core\Support\PlainNumber;
 use App\Core\Support\Money;
+use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\BuyerAddress;
@@ -19,6 +19,7 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\Subscription;
 use App\Modules\Commerce\Services\Bundles;
+use App\Modules\Commerce\Services\BuyerCancels;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\CodBlocks;
@@ -261,6 +262,12 @@ final class StorefrontController extends Controller
         $request->session()->put(self::VIEWED.$store->id, array_slice([(int) $page->product_id, ...$seen], 0, self::VIEWED_KEEP));
         $viewed = collect($seen)->map(fn (int $id) => $shelf->get($id))->filter()->take(4)->values()->all();
 
+        // ⭐ গ্যাপ ৩৯ — কর্মীর বাছা "এগুলোও দেখুন": লেখার ক্রমে, কেবল এখন তাকে আছে আর বিক্রি শেষ নয় এমন
+        $pickedIds = array_map('intval', (array) (\App\Modules\Commerce\Models\StorefrontProduct::query()->where('storefront_id', $store->id)
+            ->where('product_id', $page->product_id)->value('related') ?? []));
+        $picked = collect($pickedIds)->map(fn (int $id) => $shelf->get($id))
+            ->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(\App\Modules\Commerce\Services\RelatedPicks::MAX)->values()->all();
+
         // ⭐ একসাথে কেনা হয় — এই দোকানের অর্ডার থেকে, কেবল এখন কেনা যায় এমন, চারটা
         $together = collect(app(\App\Modules\Commerce\Services\BoughtTogether::class)->with($store, (int) $page->product_id))
             ->map(fn (int $id) => $shelf->get($id))->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(4)->values()->all();
@@ -288,8 +295,9 @@ final class StorefrontController extends Controller
             'waiting' => app(Questions::class)->waiting($store, $buyer, (int) $page->product_id),
             'buyer' => $buyer,
             'together' => $together,
+            'picked' => $picked,
             'viewed' => $viewed,
-            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed]))
+            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed, ...$picked]))
                 ->pluck('slug', 'product_id')->all(),
         ]);
     }
@@ -635,7 +643,8 @@ final class StorefrontController extends Controller
             // ⭐ E4 — বাছা ঘর আবার যাচাই, দোকানের সারি আটকে (শেষ জায়গা একজনই পান)
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
-            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot], $lines);
+            // ⓘ গ্যাপ ৩৪ — দোকানের সর্বনিম্ন অর্ডার কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'min_order' => true], $lines);
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);
@@ -698,6 +707,10 @@ final class StorefrontController extends Controller
             // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
             'giftOn' => app(OrderGiftCards::class)->isOn(),
             'giftRows' => OrderGiftCard::query()->where('online_order_id', $order->id)->orderBy('id')->get(),
+            // ⭐ গ্যাপ ৩১ — পার্সেল কোথায়
+            'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders([$order->id])[$order->id] ?? collect(),
+            // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (দোকানের সুইচ, সময়, টাকা নেই)
+            'canCancel' => app(BuyerCancels::class)->allowed($order),
         ]);
     }
 
@@ -716,6 +729,18 @@ final class StorefrontController extends Controller
 
         return redirect()->route('commerce.pay.show', $order->pay_token)
             ->with('saved', __('commerce::payment.gift_paid', ['amount' => Money::format($row->amount, 2)]));
+    }
+
+    /** ⭐ গ্যাপ ৩৩ — ক্রেতা লিংকের পাতা থেকে নিজে বাতিল; নিয়ম আর তালা [[BuyerCancels::cancel()]]-এ */
+    public function buyerCancel(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:200']]);
+
+        app(BuyerCancels::class)->cancel($order, $data['note'] ?? null);
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::buyer_cancel.done'));
     }
 
     /**

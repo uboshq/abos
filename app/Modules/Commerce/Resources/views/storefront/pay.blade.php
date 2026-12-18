@@ -25,8 +25,28 @@
                 <dt class="text-(--color-ink-muted)">{{ __('commerce::checkout.slot') }}</dt>
                 <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
             @endif
+            @if ($order->expected_on && $order->status->value !== 'cancelled')
+                {{-- ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানো --}}
+                <dt class="text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}</dt>
+                <dd class="col-span-2" data-expected-on>{{ $order->expected_on->translatedFormat('D, d M Y') }}</dd>
+            @endif
         </dl>
         @include('commerce::storefront.partials.gift-message')
+        {{-- ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ার কোড: কেবল তৈরি অবস্থায়, ক্রেতার নিজের লিংকে --}}
+        @if ($order->status->value === 'ready' && app(\App\Modules\Commerce\Services\PickupCodes::class)->needed($order))
+            <p class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-pickup-code>
+                {{ __('commerce::pickup_code.show') }} <span class="font-mono text-lg font-semibold tracking-widest">{{ $order->pickup_code }}</span>
+            </p>
+        @endif
+        {{-- ⭐ গ্যাপ ৩১ — পার্সেল কোথায় --}}
+        @include('commerce::storefront.partials.parcel', ['parcels' => $parcels ?? collect()])
+        {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
+        @error('cancel')
+            <p role="alert" class="text-(--color-danger)">{{ $message }}</p>
+        @enderror
+        @if ($canCancel ?? false)
+            @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.pay.cancel', $order->pay_token)])
+        @endif
 
         {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}
         @if (! empty($order->kits))

@@ -71,7 +71,7 @@
             :rows="$shops"
             :columns="$columns" />
 
-        <x-ui.list-totals :rows="$shops" />
+        <x-ui.list-totals :rows="$shops" :columns="$columns" />
         <x-ui.pager :rows="$shops" />
     </div>
     </x-ui.filter-layout>
