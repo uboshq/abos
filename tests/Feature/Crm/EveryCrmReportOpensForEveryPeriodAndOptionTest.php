@@ -61,7 +61,7 @@ final class EveryCrmReportOpensForEveryPeriodAndOptionTest extends TestCase
             'crm.outlet.index' => [[], ['view' => 'quiet'], ['view' => 'dues'], ['view' => 'gaps'], ['view' => 'other']],
             'crm.health.index' => [[], ['band' => 'healthy'], ['band' => 'watch'], ['band' => 'at_risk'], ['band' => 'other']],
             'crm.quality.index' => [[], ['object' => 'leads'], ['object' => 'customers'], ['object' => 'contacts'], ['object' => 'leads', 'owner' => $owner]],
-            'crm.duplicates.index' => [[], ['kind' => 'customers'], ['kind' => 'contacts']],
+            'crm.duplicates.index' => [[], ['kind' => 'customers'], ['kind' => 'contacts'], ['kind' => 'leads']],
             'crm.credit.index' => $months,
             'crm.forecast.index' => $months,
             'crm.forecast.products' => $months,

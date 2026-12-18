@@ -135,6 +135,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৪ — রেকর্ড থেকে ১:১ মেইল, খোলা/ক্লিকের খবর, তৈরি লেখা */
+    /* ⭐ ষষ্ঠ তালিকা ৪৮ — গ্রাহকের পুরো টাইমলাইন, ছাঁকা আর পাতায় পাতায় */
+    Route::get('/customers/{customer}/timeline', [\App\Modules\Crm\Http\Controllers\CustomerTimelineController::class, 'show'])
+        ->whereNumber('customer')->name('timeline.show');
+
     Route::prefix('emails')->name('email.')->group(function (): void {
         Route::get('/', [SalesEmailController::class, 'index'])->name('index');
         Route::get('/write', [SalesEmailController::class, 'compose'])->name('compose');
