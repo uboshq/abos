@@ -157,6 +157,7 @@ return [
         \App\Core\Engines\Waitlist\Contracts\WaitlistStore::class => \App\Modules\Beauty\Waitlist\BeautyWaitlistStore::class, // abos-64 — অপেক্ষার তালিকা
         \App\Core\Engines\Backbar\Contracts\BackbarStore::class => \App\Modules\Beauty\Backbar\BeautyBackbarStore::class, // abos-64 — সেবায় মাল খরচ
         \App\Core\Engines\Booking\Contracts\ServiceDone::class => \App\Modules\Beauty\Backbar\BeautyServiceDone::class,
+        \App\Core\Engines\Kiosk\Contracts\KioskStore::class => \App\Modules\Beauty\Kiosk\BeautyKioskStore::class, // শাখার ট্যাবলেটে নিজে চেক-ইন
         \App\Core\Engines\Queue\Contracts\TicketDone::class => \App\Modules\Beauty\Backbar\BeautyTicketDone::class, // ওয়াক-ইন টোকেন শেষ → ব্যাকবারের মাল
         \App\Core\Engines\Booking\Contracts\SlotFreed::class => \App\Modules\Beauty\Waitlist\BeautySlotFreed::class, // বাতিল/না-আসা → অপেক্ষার প্রথম জনকে SMS
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
