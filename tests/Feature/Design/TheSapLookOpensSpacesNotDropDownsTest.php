@@ -98,9 +98,12 @@ final class TheSapLookOpensSpacesNotDropDownsTest extends TestCase
             }
         }
 
-        // ⓘ প্রতিটা মেনু-সারি একটা টালি — কেবল এই পাতার নিজের সারিটা (মডিউলের ড্যাশবোর্ড) বাদ
+        // ⓘ প্রতিটা মেনু-সারি একটা টালি — কেবল এই পাতার নিজের সারিটা (বিক্রয়ের নিজের ড্যাশবোর্ড, যার ঠিকানা এই পাতাই) বাদ।
+        //   ⓘ অন্য মডিউলের ড্যাশবোর্ডের সারি এই মেনুতে থাকলে সেটা আলাদা পাতা খোলে, তাই টালি (fc22, ১৮ ডিসেম্বর ২০২৬ — আগে সব
+        //   `module.dashboard` সারি বাদ যেত, পাতার নিয়মের চেয়ে বেশি)
+        $here = FioriLaunchpad::spaceUrl('sales');
         $rows = collect($sales['groups'])->flatten(1)
-            ->reject(fn (array $row): bool => $row['route'] === 'module.dashboard')
+            ->reject(fn (array $row): bool => $row['route'] === 'module.dashboard' && (($row['url'] ?? null) === null || $row['url'] === $here))
             ->count();
         $this->assertSame($rows, $tiles);
         $this->assertSame($tiles, substr_count($body, 'data-fiori-tile'));

@@ -36,7 +36,7 @@ final class EmiPlanController implements HasMiddleware
 
         return view('pos::emi-plans', [
             'menu' => $this->menu->forUser($request->user()),
-            'plans' => EmiPlan::query()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->paginate(50)->withQueryString(),
+            'plans' => EmiPlan::query()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'methods' => $methods,
             'months' => EmiPlan::MONTHS,
         ]);

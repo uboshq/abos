@@ -54,10 +54,12 @@ final class PermissionSyncer
      * ⛔ যে চাবি কেবল সুপার অ্যাডমিন হাতছাড়া করেন — রোলে বসানো ([[RoleController::grantable()]]) আর রোলসহ মানুষকে দেওয়া
      * ([[UserPolicy::grantRole()]]) দুই পথেই। মালিকের উত্তর ৬, ১০ অক্টোবর ২০২৬: "অনলি আমি দেখব আর আমার একটা সেকেন্ড রোলেও".
      * ⓘ এক জায়গায় রাখা — ec, Executive লাইন-নিরীক্ষা, ১৪ অক্টোবর ২০২৬।
+     * ⓘ কোপাইলটের খাতা (`assistant.audit`) — মালিক, ১২ নভেম্বর ২০২৬: খাতা কেবল মালিকের। ব্যবসার অ্যাডমিন (১৪ ডিসেম্বর) সব চাবি পায়
+     *   এই তালিকা ছাড়া, তাই খাতাটা এখানে না থাকলে অ্যাডমিনের রোলে চলে যেত (fc22 লাল, ১৮ ডিসেম্বর ২০২৬)।
      *
      * @var list<string>
      */
-    public const SUPER_ADMIN_GRANTS = ['executive.view', 'executive.links.manage'];
+    public const SUPER_ADMIN_GRANTS = ['executive.view', 'executive.links.manage', 'assistant.audit'];
 
     /**
      * ⭐ ব্যবসার "অ্যাডমিন" — সুপার অ্যাডমিনের নিচে, ব্যবসা সামলানোর জন্য (মালিক, ১৪ ডিসেম্বর ২০২৬: *"সুপার অ্যাডমিনের নিচে অ্যাডমিন থাকবে

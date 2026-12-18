@@ -92,8 +92,12 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
     {
         $module = $this->posIn('managio');
         $this->assertSame(array_keys(self::SECTIONS), $module->nav['panel_sections']);
-        // ⓘ be529ce11 থেকে এক সারির ভাগও ভাঁজের মাথাসহ আঁকা হয় — `lone_rows_plain` আর বসে না (fc20)
-        $this->assertArrayNotHasKey('lone_rows_plain', $module->nav);
+        /*
+         * ⓘ এক সারির ভাগ (ড্যাশবোর্ড, রিপোর্ট) মাথা ছাড়া সরাসরি সারি — মালিক, ১২ ডিসেম্বর ২০২৬ (471c1a87e, নমুনা "ওকে")।
+         *   be529ce11 এটা বদলায়নি (কেবল Pos/module.php — ভাগ আর সারি), আর ১৬ ডিসেম্বরের fcca35186 এর উপরেই দাঁড়ানো;
+         *   [[ModuleDefinition::editionNav()]] ভাগ থাকলেই বসায়। ⛔ fc20-এ লেখা "আর বসে না" কোডের সাথে মেলেনি (fc22b)।
+         */
+        $this->assertTrue($module->nav['lone_rows_plain'] ?? false, '⛔ এক সারির ভাগ আবার মাথাসহ — মালিকের ১২ ডিসেম্বরের "ওকে"-র উল্টো');
 
         $bySection = [];
         foreach ($module->menu as $rows) {

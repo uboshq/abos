@@ -10,7 +10,7 @@
     @if (session('saved'))<div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>@endif
     @if ($errors->any())<div role="alert" class="mb-3 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">{{ $errors->first() }}</div>@endif
 
-    <div data-boxed class="mb-4 flex h-12 items-center gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-3">
+    <div data-boxed class="mb-4 flex min-h-(--spacing-field) items-center gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-3">
         <h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.cbk.title') }}</h1>
         <span class="truncate text-xs text-(--color-ink-muted)">{{ __('platform.cbk.note') }}</span>
         <span class="ms-auto"></span>

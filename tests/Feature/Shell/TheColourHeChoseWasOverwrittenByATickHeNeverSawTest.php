@@ -113,13 +113,14 @@ class TheColourHeChoseWasOverwrittenByATickHeNeverSawTest extends TestCase
     {
         $u = $this->someone();
         $u->forceFill(['ui' => 'navy', 'accent' => 'pink'])->save();
+        // ⓘ 'linear' রূপ মালিক ১৬ ডিসেম্বর লুকিয়েছেন (8385ddd55) — দেওয়া রূপের একটা, নিজের রং 'material' (গোলাপি নয়)
 
         $this->actingAs($u)
-            ->post('/appearance', $this->asTheScreenSends($u->fresh(), 'pink', 'linear'))
+            ->post('/appearance', $this->asTheScreenSends($u->fresh(), 'pink', 'material'))
             ->assertRedirect();
 
         $this->assertSame(
-            'linear',
+            'material',
             $u->fresh()->ui,
             'রূপটাই বদলায়নি — এই পরীক্ষাটা তাহলে কিছুই মাপছে না।',
         );
@@ -143,7 +144,7 @@ class TheColourHeChoseWasOverwrittenByATickHeNeverSawTest extends TestCase
         $u = $this->someone();
         $u->forceFill(['ui' => 'navy', 'accent' => 'pink'])->save();
 
-        $sent = $this->asTheScreenSends($u->fresh(), 'pink', 'linear');
+        $sent = $this->asTheScreenSends($u->fresh(), 'pink', 'material');
         unset($sent['match_accent']);
 
         $this->actingAs($u)->post('/appearance', $sent)->assertRedirect();

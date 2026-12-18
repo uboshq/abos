@@ -28,7 +28,7 @@ final class MushakController
         $q = trim((string) $request->input('q', ''));
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
-            ->latest('id')->paginate(50)->withQueryString();
+            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('pos::book', [
             'menu' => $this->menu->forUser($request->user()),

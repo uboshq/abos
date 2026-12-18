@@ -4,7 +4,7 @@
 --}}
 @php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
 @php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
-@php($tone = ['open' => 'info', 'billed' => 'pending', 'paid' => 'success', 'cancelled' => 'draft'])
+@php($tone = ['open' => 'info', 'billed' => 'pending', 'paid' => 'success', 'cancelled' => 'danger'])
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.orders') }}</x-slot:title>
 

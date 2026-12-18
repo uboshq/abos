@@ -40,7 +40,7 @@ class GuestController extends Controller implements HasMiddleware
             ->when($request->boolean('allergy'), fn ($b) => $b->whereNotNull('allergies')->where('allergies', '!=', ''))
             ->when($q !== '', fn ($b) => $b->whereHas('customer', fn ($c) => $c->where(fn ($w) => $w
                 ->where('name_en', 'like', "%{$q}%")->orWhere('name_bn', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%"))))
-            ->latest('updated_at')->paginate(50)->withQueryString();
+            ->latest('updated_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('restaurant::guest.index', ['menu' => $this->menu->forUser($request->user()), 'guests' => $guests, 'q' => $q]);
     }

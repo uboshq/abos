@@ -48,7 +48,7 @@ final class EfdController implements HasMiddleware
             'counts' => EfdSend::query()->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status'),
             'sends' => EfdSend::query()->with(['device', 'invoice'])
                 ->when(in_array($status, $statuses, true), fn ($q) => $q->where('status', $status))
-                ->latest('id')->paginate(50)->withQueryString(),
+                ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'canManage' => (bool) $request->user()?->can('pos.efd.manage'),
         ]);
     }

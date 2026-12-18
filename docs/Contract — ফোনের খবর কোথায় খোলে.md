@@ -242,6 +242,7 @@
 | `final_settlement` | Hr | FinalSettlement |
 | `gratuity_provision` | Hr | GratuityProvision |
 | `wppf_provision` | Hr | WppfProvision |
+| `service_job` | Service | JobCard |
 | `setting_change` | SystemAdmin | SettingChange |
 | `person` | MasterData | Person |
 | `price_list` | MasterData | PriceList |
@@ -270,6 +271,7 @@
 | `supplier` | Supplier | Supplier |
 | `tax` | MasterData | Tax |
 | `tenancy` | Finance | Tenancy |
+| `trade_in` | Sales | TradeIn |
 | `transfer_mode` | MasterData | TransferMode |
 | `unit` | MasterData | Unit |
 | `vehicle` | MasterData | Vehicle |

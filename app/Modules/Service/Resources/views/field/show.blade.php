@@ -99,7 +99,7 @@
                     <div>
                         <p class="text-sm font-medium">{{ __('service::field.signature') }}</p>
                         <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.signature_hint') }}</p>
-                        <canvas x-ref="pad" class="mt-1 h-44 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                        <canvas x-ref="pad" class="mt-1 h-(--spacing-sign-pad) w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                             aria-label="{{ __('service::field.signature') }}"
                             x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                         <input type="hidden" name="signature" x-ref="out">
@@ -153,7 +153,7 @@
                 @endif
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.visit_photos') }}:</span> {{ $photos['before'] }} / {{ $photos['after'] }}</p>
                 @if ($signature)
-                    <img src="{{ $signature }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-32 rounded-(--radius-field) border border-(--color-border) bg-white">
+                    <img src="{{ $signature }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-(--spacing-thumb) rounded-(--radius-field) border border-(--color-border) bg-white">
                 @endif
             </section>
         @elseif ($visit->fail_reason)

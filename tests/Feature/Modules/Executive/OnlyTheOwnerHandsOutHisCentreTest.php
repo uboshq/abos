@@ -193,14 +193,28 @@ final class OnlyTheOwnerHandsOutHisCentreTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    /** ⭐ সম্পূর্ণ আলাদা ভাঁজ, সিস্টেম প্রশাসনের ঠিক নিচে। */
+    /**
+     * ⭐ সম্পূর্ণ আলাদা ভাঁজ, সিস্টেমের ভাগে সবার আগে।
+     *
+     * ⓘ ১০ অক্টোবর ২০২৬-এ ছিল "সিস্টেম প্রশাসনের ঠিক নিচে"; মালিক ১৬ ডিসেম্বর ২০২৬ আন্তর্জাতিক ক্রম দিলেন (b570c646f) —
+     *   মালিকের কেন্দ্র সিস্টেমের ভাগের মাথায় (১), প্রশাসন শেষে (৮০)। দাবি এখন সেই ক্রম ধরে: একই ভাগ, আর ভাগের অন্য
+     *   প্রতিটা মডিউলের আগে (সমান ক্রমও নয়)।
+     */
     public function test_the_centre_sits_right_below_system_administration(): void
     {
         $executive = require base_path('app/Modules/Executive/module.php');
         $system = require base_path('app/Modules/SystemAdmin/module.php');
 
         $this->assertSame($system['nav']['section'], $executive['nav']['section']);
-        $this->assertSame($system['nav']['order'] + 1, $executive['nav']['order']);
+        $this->assertLessThan($system['nav']['order'], $executive['nav']['order'], 'the centre stands above administration');
+
+        foreach (app(\App\Core\Module\ModuleRegistry::class)->all() as $module) {
+            if ($module->code === 'executive' || ($module->nav['section'] ?? null) !== $executive['nav']['section']) {
+                continue;
+            }
+            $this->assertGreaterThan($executive['nav']['order'], (int) ($module->nav['order'] ?? 0),
+                "⛔ {$module->code} মালিকের কেন্দ্রের আগে বা সমান ক্রমে — কেন্দ্র সিস্টেমের ভাগের মাথায় (মালিক, ১৬ ডিসেম্বর ২০২৬)");
+        }
     }
 
     /** @param  list<string>  $keys */

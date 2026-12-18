@@ -32,7 +32,7 @@
                 <p class="pos-alert" role="alert" x-show="pieceErr !== ''" x-text="pieceErr"></p>
                 <p class="pos-hint" role="status" x-show="pieceLoading">{{ __('sales::counter.piece_loading') }}</p>
                 <div class="pos-scroll pos-piece-list" tabindex="0" role="region" aria-labelledby="pos-piece-h" x-show="! pieceLoading">
-                    <table class="pos-ctable pos-ptable tabular-nums">
+                    <table class="ui-lines pos-ctable pos-ptable tabular-nums">
                         <thead>
                             <tr>
                                 <th scope="col"><span class="sr-only">{{ __('sales::counter.piece_pick') }}</span></th>
@@ -117,7 +117,7 @@
                     <p class="pos-alert" role="alert" x-show="pieceErr !== ''" x-text="pieceErr"></p>
                     <p class="pos-hint" role="status" x-show="pieceLoading">{{ __('sales::counter.piece_loading') }}</p>
                     <div class="pos-scroll pos-piece-list" tabindex="0" role="region" aria-label="{{ __('sales::counter.tab_piece') }}" x-show="! pieceLoading">
-                        <table class="pos-ctable pos-ptable tabular-nums">
+                        <table class="ui-lines pos-ctable pos-ptable tabular-nums">
                             <thead>
                                 <tr>
                                     <th scope="col"><span class="sr-only">{{ __('sales::counter.piece_pick') }}</span></th>

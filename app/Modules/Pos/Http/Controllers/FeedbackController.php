@@ -25,7 +25,7 @@ final class FeedbackController extends Controller
     public function index(Request $request): View
     {
         $rows = Feedback::query()->inViewedBranch()->with(['invoice:id,document_no', 'customer', 'creator:id,name'])
-            ->latest('id')->paginate(50)->withQueryString();
+            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $base = Feedback::query()->inViewedBranch()->where('created_at', '>=', now()->subDays(30));
 
         return view('pos::feedback', [

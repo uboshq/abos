@@ -51,8 +51,7 @@
                           :count="$isToday ? __('restaurant::screen.hy_today', ['done' => $checks->count(), 'want' => $perDay]) : (string) $checks->count()"
                           :columns="$columns">
                 <x-slot:actions>
-                    <input type="date" name="day" value="{{ $day->toDateString() }}" max="{{ now()->toDateString() }}" aria-label="{{ __('restaurant::screen.hy_day') }}"
-                           class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm" data-submit-on-change>
+                    <x-ui.date name="day" :value="$day->toDateString()" :max="now()->toDateString()" :submit-on-change="true" aria-label="{{ __('restaurant::screen.hy_day') }}" />
                     <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
                         <input type="checkbox" name="failed" value="1" @checked(request()->boolean('failed')) class="size-4" data-submit-on-change>
                         {{ __('restaurant::screen.hy_only_failed') }}

@@ -62,7 +62,7 @@
                         </select>
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::gift.expires_on') }}
-                        <input type="date" name="expires_on" value="{{ old('expires_on') }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
+                        <x-ui.date name="expires_on" :value="old('expires_on')" />
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::gift.note') }}
                         <input name="note" value="{{ old('note') }}" maxlength="300" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
@@ -88,7 +88,7 @@
                         <input name="amount" value="{{ old('amount') }}" required inputmode="decimal" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal tabular-nums">
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::gift.expires_on') }}
-                        <input type="date" name="expires_on" value="{{ old('expires_on') }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
+                        <x-ui.date name="expires_on" :value="old('expires_on')" />
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::gift.reason') }}
                         <input name="note" value="{{ old('note') }}" required maxlength="300" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
@@ -102,23 +102,23 @@
             @if ($cards->isEmpty())
                 <p class="p-6 text-center text-sm text-(--color-ink-muted)" data-gift-empty>{{ __('pos::gift.empty') }}</p>
             @else
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="bg-(--color-surface-sunken) text-(--color-ink-muted)">
                         <tr>
                             @foreach (['code', 'when', 'customer', 'amount', 'balance', 'expires'] as $col)
-                                <th scope="col" class="px-3 py-2 font-semibold {{ in_array($col, ['amount', 'balance'], true) ? 'text-end' : 'text-start' }}">{{ __('pos::gift.col.'.$col) }}</th>
+                                <th scope="col" class="font-semibold {{ in_array($col, ['amount', 'balance'], true) ? 'text-end' : 'text-start' }}">{{ __('pos::gift.col.'.$col) }}</th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($cards as $card)
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2 tabular-nums font-medium">{{ $card->code }}</td>
-                                <td class="px-3 py-2 tabular-nums">{{ $card->created_at?->format('d-m-Y H:i') }}</td>
-                                <td class="px-3 py-2">{{ $card->customer?->name() ?? __('pos::gift.bearer') }}</td>
-                                <td class="px-3 py-2 text-end tabular-nums">{{ $money($card->amount) }}</td>
-                                <td class="px-3 py-2 text-end tabular-nums font-semibold">{{ $money($card->balance) }}</td>
-                                <td class="px-3 py-2 tabular-nums {{ $card->isExpired() ? 'text-(--color-danger)' : '' }}">{{ $card->expires_on?->format('d-m-Y') ?? '—' }}</td>
+                                <td class="tabular-nums font-medium">{{ $card->code }}</td>
+                                <td class="tabular-nums">{{ $card->created_at?->format('d-m-Y H:i') }}</td>
+                                <td>{{ $card->customer?->name() ?? __('pos::gift.bearer') }}</td>
+                                <td class="text-end tabular-nums">{{ $money($card->amount) }}</td>
+                                <td class="text-end tabular-nums font-semibold">{{ $money($card->balance) }}</td>
+                                <td class="tabular-nums {{ $card->isExpired() ? 'text-(--color-danger)' : '' }}">{{ $card->expires_on?->format('d-m-Y') ?? '—' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

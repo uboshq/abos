@@ -342,6 +342,9 @@ class OneChoiceChangesTheWholeErpTest extends TestCase
     /** বাছাইয়ের পর্দায় আটটাই দেখা যায় — একটাও লুকানো নয়। */
     public function test_the_chooser_offers_every_look(): void
     {
+        // ⓘ মালিক ১৬ ডিসেম্বর ২০২৬ কিছু রূপ লুকিয়েছেন (8385ddd55) — লুকানো রূপ ফেরে ABOS_LOOKS দিয়ে
+        //   (config abos.offered_looks)। দাবিটা মাপে: সব রূপ খুলে দিলে প্রতিটার দরজা পাতায় আছে।
+        config(['abos.offered_looks' => Ui::keys()]);
         $page = $this->actingAs($this->user)->get(route('appearance'))->getContent();
 
         foreach (Ui::keys() as $look) {

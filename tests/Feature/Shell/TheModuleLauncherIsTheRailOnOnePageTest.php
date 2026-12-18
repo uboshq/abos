@@ -159,8 +159,9 @@ final class TheModuleLauncherIsTheRailOnOnePageTest extends TestCase
         $logo = strpos($bar, 'data-shell-logo');
         $this->assertTrue($product !== false && $menu !== false && $logo !== false && $button < $product && $product < $menu && $menu < $logo,
             '⛔ বারের ক্রম ⊞ → ABOS → "≡" → লোগো নয়।');
-        // ⓘ মেনু গুটালে ABOS-এর লেখাও লুকায় (মালিক, ১ নভেম্বর ২০২৬: "menubar hide korle abos top bare hide hobe")
-        $this->assertMatchesRegularExpression('/data-shell-product[^>]*x-show="! \$store\.sidebar\.collapsed"/', $bar, '⛔ মেনু গুটালেও বারে ABOS-এর লেখা থাকে।');
+        // ⭐ মেনু গুটালেও উপরের লোগো/নাম থাকে, গুটায় শুধু নিচের মেনু — মালিক, ১৬ ডিসেম্বর ২০২৬
+        //   (2de122c75, ১ নভেম্বরের নিয়মের বদলে)। তাই নামের ঘরে গুটানোর x-show থাকবে না।
+        $this->assertDoesNotMatchRegularExpression('/data-shell-product[^>]*x-show="! \$store\.sidebar\.collapsed"/', $bar, '⛔ মেনু গুটালে বারের লোগো/নামও লুকায় — মালিক ১৬ ডিসেম্বর: নাম থাকবে।');
 
         $this->assertStringContainsString('aria-label="'.__('core.ui.all_modules').'"', $tag, '⛔ ⊞-এর নাম "সব মডিউল" নয়।');
         $this->assertStringContainsString('aria-keyshortcuts="Alt+M"', $tag, '⛔ ⊞-এর চাবি Alt+M ঘোষিত নয়।');

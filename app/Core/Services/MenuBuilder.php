@@ -409,12 +409,25 @@ final class MenuBuilder
         //   পুরনো "মাস্টার ডাটা" ফিরে না আসে
         if (is_string($host) && $activeIn !== [] && ! isset($activeIn[$host])) {
             request()->session()->forget('menu.host');
+            $host = null;
+        }
 
+        if (count($activeIn) < 2) {
             return $menu;
         }
 
-        if (count($activeIn) < 2 || ! is_string($host) || ! isset($activeIn[$host])) {
-            return $menu;
+        /*
+         * ⭐ কোন ঘর থেকে আসা মনে নেই, অথচ একই পাতা কয়েক ঘরে জ্বলছে (ধার-নেওয়া সারি, `'from'`: মাস্টার ডাটা আর ডিজিটাল কমার্সে
+         *   "পণ্য", ১৬ ডিসেম্বর ২০২৬) — তখন পাতার নিজের মডিউলের সারিটাই জ্বলে, ধার-নেওয়া কপিগুলো নয় (fc22 লাল, ১৮ ডিসেম্বর ২০২৬:
+         *   /inventory/products-এ তিনটা সারি একসাথে)। ⓘ নিজের সারি = যে সারির রুট তার ঘোষণাকারী মডিউলের নামে শুরু।
+         *   নিজের সারি কোথাও না জ্বললে আগের মতোই সব থাকে।
+         */
+        if (! is_string($host) || ! isset($activeIn[$host])) {
+            $host = $this->ownHomeOfTheLitRow($menu);
+
+            if ($host === null) {
+                return $menu;
+            }
         }
 
         foreach ($menu as $i => $entry) {
@@ -578,6 +591,26 @@ final class MenuBuilder
             static fn (int $i): bool => ! isset($absorbed[$i]),
             ARRAY_FILTER_USE_KEY,
         ));
+    }
+
+    /**
+     * জ্বলা সারিগুলোর মধ্যে যেটা তার নিজের মডিউলের (রুট `<মডিউল>.`-এ শুরু) — সেই সারির ঘরের কোড; না থাকলে null।
+     *
+     * @param  list<array<string, mixed>>  $menu
+     */
+    private function ownHomeOfTheLitRow(array $menu): ?string
+    {
+        foreach ($menu as $entry) {
+            foreach ($entry['groups'] as $rows) {
+                foreach ($rows as $row) {
+                    if (($row['active'] ?? false) && str_starts_with((string) $row['route'], ((string) ($row['module'] ?? '')).'.')) {
+                        return (string) $entry['code'];
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -860,7 +893,12 @@ final class MenuBuilder
     private function paramsMatch(array $params): bool
     {
         foreach ($params as $key => $value) {
-            if ((string) request()->route($key) !== (string) $value) {
+            /*
+             * ⓘ রুটের নিজের অংশ না হলে ঠিকানার প্রশ্ন (`?kind=VENDOR`) — গ্রাহক আর সরবরাহকারীর ধরন ধরে
+             *   সারি (মালিক, ১৬ ডিসেম্বর ২০২৬) প্রশ্নেই আসে; কেবল রুট দেখলে ঐ সারি কখনো জ্বলত না (fc22b)।
+             */
+            $actual = request()->route($key) ?? request()->query($key);
+            if (! is_scalar($actual) || (string) $actual !== (string) $value) {
                 return false;
             }
         }

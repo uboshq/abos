@@ -14,10 +14,10 @@
             @if ($from !== null)
                 <form method="GET" class="flex flex-wrap items-end gap-2" data-book-range>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::books.from') }}
-                        <input type="date" name="from" value="{{ $from }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
+                        <x-ui.date name="from" :value="$from" />
                     </label>
                     <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::books.to') }}
-                        <input type="date" name="to" value="{{ $to }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
+                        <x-ui.date name="to" :value="$to" />
                     </label>
                     <x-ui.button type="submit">{{ __('pos::books.show') }}</x-ui.button>
                 </form>
@@ -39,11 +39,11 @@
             @if ($rows->isEmpty())
                 <p class="p-6 text-center text-sm text-(--color-ink-muted)" data-book-empty>{{ __('pos::books.empty') }}</p>
             @else
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="bg-(--color-surface-sunken) text-(--color-ink-muted)">
                         <tr>
                             @foreach ($columns as $column)
-                                <th scope="col" class="px-3 py-2 text-start font-semibold">{{ $column === '' ? '' : __('pos::books.col.'.$column) }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ $column === '' ? '' : __('pos::books.col.'.$column) }}</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -53,7 +53,7 @@
                                 @foreach ($row as $cell)
                                     @php($c = is_array($cell) ? $cell : ['text' => $cell])
                                     @php($tone = match ($c['tone'] ?? null) { 'ok' => 'text-(--color-success)', 'bad' => 'text-(--color-danger) font-semibold', 'warn' => 'text-(--color-warning)', 'muted' => 'text-(--color-ink-muted)', default => '' })
-                                    <td class="px-3 py-2 {{ ($c['num'] ?? false) ? 'text-end tabular-nums' : '' }} {{ $tone }}">
+                                    <td class="{{ ($c['num'] ?? false) ? 'text-end tabular-nums' : '' }} {{ $tone }}">
                                         @if (isset($c['href']))
                                             <a href="{{ $c['href'] }}" class="font-medium text-(--color-link) hover:underline" @if ($c['blank'] ?? false) target="_blank" rel="noopener" @endif>{{ $c['text'] }}</a>
                                         @else
