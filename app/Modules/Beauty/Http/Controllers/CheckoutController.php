@@ -45,6 +45,9 @@ final class CheckoutController extends Controller
             'bookingLines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->orderBy('starts_at')->orderBy('id')->get()
                 ->map(fn ($l) => ['id' => (int) $l->id, 'service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price,
                     'guest' => $l->guest_name !== null ? (string) $l->guest_name : null, 'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
+            'records' => \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::forLines(
+                \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                $appointment->customer_id !== null ? (int) $appointment->customer_id : null),
             'guests' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')
                 ->whereNotNull('guest_name')->orderBy('id')->pluck('guest_name')->unique()->values()->all(),
             'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),

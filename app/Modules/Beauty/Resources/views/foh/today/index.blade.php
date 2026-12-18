@@ -52,7 +52,7 @@
                                 <x-ui.button :href="route('beauty.checkout.receipt', $a->sales_invoice_id)" target="_blank" data-today-action="receipt">{{ __('beauty::foh.receipt.print') }}</x-ui.button>
                             @endcan
                         @endif
-                        @if ($a->state === 'in_service')
+                        @if ($a->state === 'in_service' || ($a->state === 'completed' && ! $a->sales_invoice_id))
                             @can('beauty.checkout')
                                 <x-ui.button :href="route('beauty.checkout.booking', $a->id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>
                             @endcan

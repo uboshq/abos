@@ -12,6 +12,7 @@ use App\Modules\Beauty\Http\Controllers\KioskController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
 use App\Modules\Beauty\Http\Controllers\ReceiptController;
+use App\Modules\Beauty\Http\Controllers\VisitRecordController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use App\Modules\Beauty\Http\Controllers\WaitlistController;
 use App\Http\Middleware\TokenDoor;
@@ -60,6 +61,7 @@ Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/consent')
 Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my-day')->name('my_day')->group(function () {
     Route::get('/', [MyDayController::class, 'show']);
     Route::post('/{appointment}/start', [MyDayController::class, 'start'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-my-day')->name('.start');
+    Route::post('/{appointment}/finish', [MyDayController::class, 'finish'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-my-day-finish')->name('.finish');
 });
 
 // ⭐ গ্রাহকের ফোনে পূরণ — লগইন ছাড়া, চাবির লিংক
@@ -99,4 +101,11 @@ Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScre
         ->middleware(['throttle:60,1,beauty-public-kiosk-view', TokenDoor::for(BeautyKioskDoor::class)])->name('show');
     Route::post('/{token}', [KioskController::class, 'checkIn'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware(['throttle:20,1,beauty-public-kiosk', TokenDoor::for(BeautyKioskDoor::class)])->name('check_in');
+});
+
+// ⭐ সেবার পরের নোট আর আগে/পরের ছবি (abos-64, B3): লেখা — রিসেপশন বা লাইনের নিজের কর্মী (নিয়ন্ত্রকে); ছবি private disk থেকে
+Route::middleware(['auth', 'can:beauty.appointment.view'])->prefix('beauty/visit')->name('visit.')->group(function () {
+    Route::post('/{line:public_id}/note', [VisitRecordController::class, 'note'])->middleware('throttle:60,1,beauty-visit-note')->name('note');
+    Route::post('/{line:public_id}/photo', [VisitRecordController::class, 'photo'])->middleware('throttle:30,1,beauty-visit-photo')->name('photo');
+    Route::get('/photo/{attachment}', [VisitRecordController::class, 'show'])->whereNumber('attachment')->name('photo.show');
 });
