@@ -119,4 +119,6 @@ return [
         'copy_now' => 'Copy this key now - it is not shown again:',
         'on' => 'API on, key ending :hint. Products address:',
     ],
+    'robots_txt' => 'robots.txt for search engines',
+    'robots_txt_hint' => 'Leave empty for the safe default. Only User-agent, Allow, Disallow, Crawl-delay and Sitemap lines are kept. A shop that is not live always says Disallow: /.',
 ];

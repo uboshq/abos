@@ -54,4 +54,8 @@ return [
         'not_published' => 'দোকানে নেই',
         'shop_not_live' => 'দোকান চালু নয়',
     ],
+    'video_url' => 'ভিডিওর লিংক (YouTube বা Vimeo)',
+    'video_hint' => 'কেবল YouTube বা Vimeo-র ঠিকানা — ফাইল তোলা নয়; কুকি ছাড়া চলে।',
+    'video_bad' => 'কেবল YouTube বা Vimeo-র ভিডিওর ঠিকানা।',
+    'video_title' => 'ভিডিও: :name',
 ];

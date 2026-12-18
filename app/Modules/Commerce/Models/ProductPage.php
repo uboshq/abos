@@ -29,7 +29,7 @@ class ProductPage extends Model
 
     protected $table = 'commerce_product_pages';
 
-    protected $fillable = ['company_id', 'product_id', 'slug', 'title_en', 'title_bn', 'description_en', 'description_bn', 'seo_title', 'seo_description', 'created_by'];
+    protected $fillable = ['company_id', 'product_id', 'slug', 'title_en', 'title_bn', 'description_en', 'description_bn', 'seo_title', 'seo_description', 'video_url', 'created_by'];
 
     protected function casts(): array
     {

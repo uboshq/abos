@@ -314,10 +314,15 @@ final class ShopController implements HasMiddleware
             // ⭐ E10 — পিকআপের বাড়তি কথা (ঠিকানা আর ফোন শাখার নিজের ঘরে)
             'pickup_hours' => ['nullable', 'string', 'max:120'],
             'pickup_note' => ['nullable', 'string', 'max:300'],
+            // ⭐ গ্যাপ ২৫ — দোকানের robots.txt; চেনা নির্দেশ ছাড়া সব বাদ ([[ShopRobots::clean()]])
+            'robots_txt' => ['nullable', 'string', 'max:5000'],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
         ]);
+
+        $robots = \App\Modules\Commerce\Support\ShopRobots::clean((string) ($data['robots_txt'] ?? ''));
+        $data['robots_txt'] = $robots === '' ? null : $robots;
 
         $data['cart_steps'] = $this->cartSteps((string) ($data['cart_steps'] ?? ''));
         $data['cart_coupon'] = $this->cartCoupon($data['cart_coupon'] ?? null, $data['cart_steps'], $shop);

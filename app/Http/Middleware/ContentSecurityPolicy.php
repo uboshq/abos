@@ -139,6 +139,11 @@ class ContentSecurityPolicy
                 .' https://securepay.sslcommerz.com https://sandbox.sslcommerz.com https://epay.sslcommerz.com'
                 .' https://tokenized.pay.bka.sh https://tokenized.sandbox.bka.sh https://payment.bkash.com https://sandbox.payment.bkash.com'
                 .' https://api.mynagad.com https://sandbox-ssl.mynagad.com:10061 http://sandbox.mynagad.com:10080',
+            /*
+             * ⭐ কমার্সের গ্যাপ ২৭ — পণ্যের পাতার ভিডিও: কেবল কুকি-ছাড়া YouTube আর Vimeo-র প্লেয়ার ([[ProductVideo::FRAMES]]);
+             *   বাকি সব iframe আগের মতো কেবল নিজের।
+             */
+            "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com",
             "base-uri 'self'",
             "frame-ancestors 'self'",
             "object-src 'none'",

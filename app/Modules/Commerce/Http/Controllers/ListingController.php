@@ -139,6 +139,12 @@ final class ListingController implements HasMiddleware
             'description_bn' => ['nullable', 'string', 'max:20000'],
             'seo_title' => ['nullable', 'string', 'max:70'],
             'seo_description' => ['nullable', 'string', 'max:160'],
+            // ⭐ গ্যাপ ২৭ — কেবল YouTube/Vimeo-র লিংক, ফাইল নয় ([[ProductVideo]])
+            'video_url' => ['nullable', 'string', 'max:300', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (\App\Modules\Commerce\Support\ProductVideo::embed((string) $value) === null) {
+                    $fail(__('commerce::listing.video_bad'));
+                }
+            }],
         ]);
 
         if (! $page->exists) {

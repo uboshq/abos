@@ -136,6 +136,13 @@
                     <x-ui.field name="pickup_hours" :label="__('commerce::shop.field.pickup_hours')" maxlength="120" :value="old('pickup_hours', $shop->pickup_hours)"
                                 :hint="__('commerce::shop.hint.pickup_hours')" />
                     <x-ui.field name="pickup_note" :label="__('commerce::shop.field.pickup_note')" maxlength="300" :value="old('pickup_note', $shop->pickup_note)" />
+                    {{-- ⭐ গ্যাপ ২৫ — দোকানের robots.txt; খালি = নিরাপদ ডিফল্ট --}}
+                    <label class="block text-sm sm:col-span-2" data-robots-txt>
+                        <span class="mb-1 block font-medium">{{ __('commerce::shop.robots_txt') }}</span>
+                        <textarea name="robots_txt" rows="5" maxlength="5000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-xs">{{ old('robots_txt', $shop->robots_txt) }}</textarea>
+                        <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('commerce::shop.robots_txt_hint') }}</span>
+                        @error('robots_txt')<span class="block text-xs text-(--color-danger)">{{ $message }}</span>@enderror
+                    </label>
                     <x-ui.field name="pickup_lat" type="number" step="0.0000001" :label="__('commerce::shop.field.pickup_lat')" :value="old('pickup_lat', $shop->pickup_lat)" />
                     <x-ui.field name="pickup_lng" type="number" step="0.0000001" :label="__('commerce::shop.field.pickup_lng')" :value="old('pickup_lng', $shop->pickup_lng)"
                                 :hint="__('commerce::shop.hint.pickup_map')" />

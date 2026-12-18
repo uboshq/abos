@@ -96,6 +96,15 @@
         @if (filled($body))
             <div class="whitespace-pre-line text-sm">{{ $body }}</div>
         @endif
+        {{-- ⭐ গ্যাপ ২৭ — ভিডিও কেবল কুকি-ছাড়া ঠিকানায় --}}
+        @php($videoSrc = \App\Modules\Commerce\Support\ProductVideo::embed($page->video_url))
+        @if ($videoSrc !== null)
+            <div class="aspect-video w-full overflow-hidden rounded-(--radius-card)" data-product-video>
+                <iframe src="{{ $videoSrc }}" title="{{ __('commerce::listing.video_title', ['name' => $page->title_en]) }}" class="size-full" loading="lazy"
+                        referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation"
+                        allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            </div>
+        @endif
         @if ($line['state']->value !== 'sold_out')
             <p><x-ui.button tone="primary" :href="route('commerce.storefront.show', $shop->public_id).'#p-'.$product->id">{{ __('commerce::checkout.page_buy') }}</x-ui.button></p>
         @endif

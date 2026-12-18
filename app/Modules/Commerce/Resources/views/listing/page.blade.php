@@ -45,6 +45,7 @@
                 </label>
                 <x-ui.field name="seo_title" maxlength="70" :label="__('commerce::listing.field.seo_title')" :value="old('seo_title', $page->seo_title)" />
                 <x-ui.field name="seo_description" maxlength="160" :label="__('commerce::listing.field.seo_description')" :value="old('seo_description', $page->seo_description)" />
+                <x-ui.field name="video_url" type="url" maxlength="300" :label="__('commerce::listing.video_url')" :hint="__('commerce::listing.video_hint')" :value="old('video_url', $page->video_url)" />
             </div>
         </section>
 

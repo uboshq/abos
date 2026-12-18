@@ -119,4 +119,6 @@ return [
         'copy_now' => 'চাবিটা এখনই কপি করুন — আর দেখানো হবে না:',
         'on' => 'API চালু, চাবির শেষে :hint। পণ্যের ঠিকানা:',
     ],
+    'robots_txt' => 'সার্চ ইঞ্জিনের জন্য robots.txt',
+    'robots_txt_hint' => 'খালি রাখলে নিরাপদ ডিফল্ট। কেবল User-agent, Allow, Disallow, Crawl-delay আর Sitemap লাইন থাকে। খোলা নয় এমন দোকান সবসময় Disallow: / বলে।',
 ];

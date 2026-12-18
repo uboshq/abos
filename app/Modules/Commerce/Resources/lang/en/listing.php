@@ -53,4 +53,8 @@ return [
         'not_published' => 'Not in the shop',
         'shop_not_live' => 'Shop not live',
     ],
+    'video_url' => 'Video link (YouTube or Vimeo)',
+    'video_hint' => 'Only a YouTube or Vimeo address — no file upload; it plays without cookies.',
+    'video_bad' => 'Only a YouTube or Vimeo video address.',
+    'video_title' => 'Video: :name',
 ];

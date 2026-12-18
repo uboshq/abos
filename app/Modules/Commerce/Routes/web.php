@@ -222,6 +222,11 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
  * ⛔ চেকআউটে আলাদা হার-সীমা (`commerce-checkout`: ফোন আর IP ধরে); পাতা দেখায় IP-তে মিনিটে ১২০।
  */
 // ⓘ `picks_its_company` — অতিথির কোম্পানি ঠিকানা থেকে; স্থগিত/বন্ধ কোম্পানির দোকান 404 ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]], abos-64)
+// ⭐ গ্যাপ ২৫ — দোকানের robots.txt: দরজার বাইরে (খসড়া/বন্ধ দোকানেও "Disallow: /"), কোম্পানি `picks_its_company`-এর পাহারায়
+Route::group(['middleware' => ['throttle:60,1'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/store/{shop}/robots.txt', [\App\Modules\Commerce\Http\Controllers\ShopRobotsController::class, 'show'])->name('storefront.robots');
+});
+
 Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
