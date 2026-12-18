@@ -143,6 +143,10 @@
                                 <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
                                 <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}
                                     @include('commerce::storefront.partials.parcel', ['parcels' => $parcels[$o->id] ?? collect(), 'compact' => true])
+                                    @if ($o->expected_on && $o->status->value !== 'cancelled')
+                                        {{-- ⭐ গ্যাপ ৩৫ --}}
+                                        <span class="block text-xs text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}: {{ $o->expected_on->translatedFormat('d M Y') }}</span>
+                                    @endif
                                     {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
                                     @if (in_array($o->id, $cancellable ?? [], true))
                                         @include('commerce::storefront.partials.buyer-cancel', ['action' => route('commerce.account.order.cancel', [$shop->public_id, $o->public_id])])

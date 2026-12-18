@@ -261,7 +261,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" :value="$savedAddress?->address" maxlength="500" autocomplete="street-address" />
                     <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
-                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.\App\Core\Support\Money::format($z->charge, 2))->implode(' · ')])" />
+                                :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.\App\Core\Support\Money::format($z->charge, 2).((int) $z->days > 0 ? ' ('.__('commerce::delivery_promise.days', ['n' => $z->days]).')' : ''))->implode(' · ')])" />
                 </div>
                 @if ($trade)
                     <div class="grid gap-3 sm:grid-cols-2">

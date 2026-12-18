@@ -194,6 +194,8 @@ final class OnlineOrders
                 // ⭐ E4 — ক্রেতার বাছা সময় ([[TimeSlots::take()]])
                 'slot_date' => $data['slot_date'] ?? null,
                 'slot_window' => $data['slot_window'] ?? null,
+                // ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানোর দিন, এই মুহূর্তে একবার
+                'expected_on' => $fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null,
                 // ⭐ E7 — উপহার ([[GiftOptions]]); বার্তা আবার শুধু-লেখা করা (কোড থেকে আসা ডেটাও)
                 'is_gift' => (bool) ($data['is_gift'] ?? false),
                 'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,

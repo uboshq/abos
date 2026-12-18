@@ -25,6 +25,11 @@
                 <dt class="text-(--color-ink-muted)">{{ __('commerce::checkout.slot') }}</dt>
                 <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
             @endif
+            @if ($order->expected_on && $order->status->value !== 'cancelled')
+                {{-- ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানো --}}
+                <dt class="text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}</dt>
+                <dd class="col-span-2" data-expected-on>{{ $order->expected_on->translatedFormat('D, d M Y') }}</dd>
+            @endif
         </dl>
         @include('commerce::storefront.partials.gift-message')
         {{-- ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ার কোড: কেবল তৈরি অবস্থায়, ক্রেতার নিজের লিংকে --}}

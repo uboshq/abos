@@ -121,6 +121,15 @@
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.slot') }}</dt>
                         <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
                     @endif
+                    @if ($order->expected_on)
+                        {{-- ⭐ গ্যাপ ৩৫ — ক্রেতাকে বলা দিন; পেরোলে লাল --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::delivery_promise.label') }}</dt>
+                        <dd class="col-span-2" data-expected-on>{{ $order->expected_on->translatedFormat('D, d M Y') }}
+                            @if (app(\App\Modules\Commerce\Services\DeliveryPromise::class)->late($order))
+                                <x-ui.badge tone="danger">{{ __('commerce::delivery_promise.late') }}</x-ui.badge>
+                            @endif
+                        </dd>
+                    @endif
                     @if ($order->coupon_code)
                         {{-- ⭐ E6 — কার্টের শেষ ধাপে পাঠানো অনুমোদিত কুপন; বিলে খাটানো হয় --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.coupon') }}</dt>
