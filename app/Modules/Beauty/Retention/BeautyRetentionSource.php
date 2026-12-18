@@ -109,7 +109,7 @@ final class BeautyRetentionSource implements RetentionSource
     {
         $hours = max(0, (int) $this->settings->get('beauty.retention.review_hours', 3));
         $rows = DB::table('bw_appointments as a')
-            ->join('sales_invoices as si', 'si.id', '=', 'a.sales_invoice_id')
+            ->join((new \App\Modules\Sales\Models\SalesInvoice)->getTable().' as si', 'si.id', '=', 'a.sales_invoice_id') // ⓘ নাম মডেলের $table থেকে (sal_invoices) — আগে ভুল নাম ছিল (abos-64 ধরলেন)
             ->leftJoin('customers as c', 'c.id', '=', 'a.customer_id')
             ->where('a.company_id', CompanyContext::id())
             ->where('a.state', BookingFlow::COMPLETED)->whereNotNull('a.customer_id')
