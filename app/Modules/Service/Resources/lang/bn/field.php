@@ -1388,4 +1388,9 @@ return [
     'parts_by_model_part' => 'যন্ত্রাংশ',
     'parts_by_model_qty' => 'পরিমাণ',
     'parts_by_model_amount' => 'টাকা',
+    // ⭐ ফাঁক ২৪৯
+    'kpi_duration' => 'ভিজিটের সময়: গড়ে আসল :a মিনিট, ধরা :p মিনিট — :allটার :nটা ১৫ মিনিটের বেশি ছাড়িয়েছে',
+    'kpi_duration_actual' => 'গড় আসল (মিনিট)',
+    'kpi_duration_planned' => 'গড় ধরা (মিনিট)',
+    'kpi_duration_over' => 'ছাড়িয়েছে',
 ];

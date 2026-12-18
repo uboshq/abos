@@ -1370,4 +1370,9 @@ return [
     'parts_by_model_part' => 'Part',
     'parts_by_model_qty' => 'Qty',
     'parts_by_model_amount' => 'Amount',
+    // gap 249
+    'kpi_duration' => 'Visit time: actual :a min vs planned :p min on average — :n of :all ran over by 15+ min',
+    'kpi_duration_actual' => 'Avg actual (min)',
+    'kpi_duration_planned' => 'Avg planned (min)',
+    'kpi_duration_over' => 'Ran over',
 ];

@@ -503,4 +503,30 @@ final class ServiceKpis
                 ->sort(fn (array $a, array $b) => bccomp($b['rate'], $a['rate'], 1))->values(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২৪৯ — ভিজিটে আসল সময় বনাম ধরা সময় (Salesforce FSM-এর "actual vs estimated duration"): সময়ে শেষ হওয়া ভিজিট, পৌঁছানো
+     *   থেকে শেষ — গড় আসল মিনিট, গড় ধরা মিনিট, কয়টা ধরা সময় + ১৫ মিনিট ছাড়িয়েছে; টেকনিশিয়ান ধরে (বেশি ছাড়ানো আগে)।
+     *   পরের ভিজিটের সময় ধরতে কাজে লাগে। দেখার শাখার ভিজিট।
+     *
+     * @return array{visits: int, actual_avg: ?int, planned_avg: ?int, overran: int, techs: \Illuminate\Support\Collection<int, array{technician: string, visits: int, actual_avg: int, planned_avg: int, overran: int}>}
+     */
+    public function visitDuration(Carbon $from, Carbon $to): array
+    {
+        $visits = ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')
+            ->where('state', \App\Modules\Service\Models\FieldVisit::DONE)->whereBetween('finished_at', [$from, $to])->whereNotNull('arrived_at')
+            ->with('technician')->get(['id', 'technician_id', 'arrived_at', 'finished_at', 'duration_minutes']);
+        $actual = fn ($v): int => max(0, (int) $v->arrived_at->diffInMinutes($v->finished_at, false));
+        $over = fn ($g): int => $g->filter(fn ($v) => $actual($v) > (int) $v->duration_minutes + 15)->count();
+
+        return [
+            'visits' => $visits->count(),
+            'actual_avg' => $visits->isEmpty() ? null : (int) round($visits->avg($actual)),
+            'planned_avg' => $visits->isEmpty() ? null : (int) round($visits->avg('duration_minutes')),
+            'overran' => $over($visits),
+            'techs' => $visits->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
+                'actual_avg' => (int) round($g->avg($actual)), 'planned_avg' => (int) round($g->avg('duration_minutes')), 'overran' => $over($g)])
+                ->sortByDesc('overran')->values(),
+        ];
+    }
 }

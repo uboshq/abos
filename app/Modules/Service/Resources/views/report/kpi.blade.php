@@ -174,6 +174,21 @@
         </table>
     </section>
 
+    {{-- ⭐ ফাঁক ২৪৯ — ভিজিটে আসল সময় বনাম ধরা সময় --}}
+    <section data-boxed data-kpi-duration class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_duration', ['a' => $duration['actual_avg'] ?? '—', 'p' => $duration['planned_avg'] ?? '—', 'n' => $duration['overran'], 'all' => $duration['visits']]) }}</h2>
+        <table class="w-full text-sm">
+            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.kpi_duration_actual') }}</th><th class="text-end">{{ __('service::field.kpi_duration_planned') }}</th><th class="text-end">{{ __('service::field.kpi_duration_over') }}</th></tr></thead>
+            <tbody>
+                @forelse ($duration['techs'] as $t)
+                    <tr class="border-t border-(--color-border)" data-duration-tech><td>{{ $t['technician'] }}</td><td class="text-end tabular-nums">{{ $t['visits'] }}</td><td class="text-end tabular-nums">{{ $t['actual_avg'] }}</td><td class="text-end tabular-nums">{{ $t['planned_avg'] }}</td><td class="text-end tabular-nums">{{ $t['overran'] }}</td></tr>
+                @empty
+                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
+
     {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
     <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
         <div>
