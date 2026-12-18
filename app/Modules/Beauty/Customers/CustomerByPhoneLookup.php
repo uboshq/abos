@@ -38,12 +38,16 @@ class CustomerByPhoneLookup implements CustomerByPhone
                 throw ValidationException::withMessages(['phone' => __('beauty::booking.refuse.inactive')]);
             }
 
-            return (int) $known->id;
+            // ⭐ CRM — মেশানো প্রোফাইলের ফোন রেখে-দেওয়া প্রোফাইলে নিয়ে যায়; প্রথম দেখার শাখাই "নিজের শাখা" ([[CustomerProfiles]])
+            $id = app(CustomerProfiles::class)->current((int) $known->id);
+            $this->settleHomeBranch($id, $branchId);
+
+            return $id;
         }
 
         $name = trim((string) $name) !== '' ? trim((string) $name) : $phone;
 
-        return (int) $this->customers->create([
+        $id = (int) $this->customers->create([
             'name_en' => $name,
             'name_bn' => $name,
             'phone' => $phone,
@@ -51,5 +55,17 @@ class CustomerByPhoneLookup implements CustomerByPhone
             'opening_balance' => '0',
             'allow_duplicate' => true,
         ])->id;
+        $this->settleHomeBranch($id, $branchId);
+
+        return $id;
+    }
+
+    /**
+     * ⭐ CRM — "নিজের শাখা" একবারই বসে (প্রথম যেখানে দেখা), পরে বদলায় না; কেবল ট্যাগ, খাতা বা বাকির শাখা নয়।
+     * ⓘ সরাসরি সারিতে, শর্তসহ — দুই শাখা একসাথে প্রথমবার দেখলেও যে আগে পৌঁছায় তারটাই থাকে।
+     */
+    private function settleHomeBranch(int $customerId, int $branchId): void
+    {
+        Customer::query()->whereKey($customerId)->whereNull('home_branch_id')->toBase()->update(['home_branch_id' => $branchId]);
     }
 }
