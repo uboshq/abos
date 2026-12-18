@@ -1342,4 +1342,16 @@ return [
     // ⭐ ফাঁক ২৩৫
     'kpi_first_response' => 'প্রথম সাড়া (লক্ষ্য :h ঘণ্টা)',
     'kpi_first_is' => ['count' => 'কাজ', 'avg_hours' => 'গড়', 'median_hours' => 'মাঝের', 'within' => 'লক্ষ্যের ভেতরে', 'rate' => 'হার', 'overdue_now' => 'এখনো হাত পড়েনি, দেরি'],
+    // ⭐ ফাঁক ২৩৬
+    'equipment_hint' => 'গ্রাহকের জায়গায় বসানো যন্ত্র আর পরের সার্ভিসের দিন',
+    'equipment_name' => 'যন্ত্র',
+    'equipment_location' => 'কোথায় বসানো',
+    'equipment_installed' => 'বসানোর দিন',
+    'equipment_interval' => 'কত মাস পরপর সার্ভিস',
+    'equipment_add' => 'যন্ত্র যোগ করুন',
+    'equipment_due_only' => 'শুধু :d দিনের মধ্যে সার্ভিস বাকি',
+    'equipment_overdue' => 'সার্ভিসের দিন পেরিয়েছে',
+    'equipment_due_soon' => 'সার্ভিস শিগগির',
+    'equipment_dates' => 'শেষ সার্ভিস :last · পরের সার্ভিস :next',
+    'equipment_serviced' => 'সার্ভিস হলো',
 ];

@@ -61,4 +61,5 @@ return [
     'retention' => 'Returning customers',
     'utilisation' => 'Technician utilisation',
     'bulletins' => 'Service bulletins',
+    'equipment' => 'Customer equipment',
 ];

@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/** ⭐ ফাঁক ২৩৬ — গ্রাহকের জায়গায় বসানো যন্ত্র; পরের সার্ভিসের দিন = শেষ সার্ভিস (বা বসানো) + মাসের ব্যবধান। */
+class Equipment extends Model
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+
+    protected $table = 'svc_equipment';
+
+    protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
+    }
+
+    /** ব্যবধান না থাকলে পরের দিন নেই */
+    public static function nextFrom(?Carbon $base, ?int $months): ?Carbon
+    {
+        return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
+    }
+
+    public function isDue(int $withinDays = 0): bool
+    {
+        return $this->is_active && $this->next_service_on !== null && $this->next_service_on->lte(Carbon::today()->addDays($withinDays));
+    }
+}

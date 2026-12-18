@@ -1324,4 +1324,16 @@ return [
     // gap 235
     'kpi_first_response' => 'First response (target :h h)',
     'kpi_first_is' => ['count' => 'Jobs', 'avg_hours' => 'Average', 'median_hours' => 'Median', 'within' => 'Within target', 'rate' => 'Rate', 'overdue_now' => 'Untouched, overdue now'],
+    // gap 236
+    'equipment_hint' => 'Equipment installed at customer sites and the next service date',
+    'equipment_name' => 'Equipment',
+    'equipment_location' => 'Installed at',
+    'equipment_installed' => 'Installed on',
+    'equipment_interval' => 'Service every (months)',
+    'equipment_add' => 'Add equipment',
+    'equipment_due_only' => 'Only due within :d days',
+    'equipment_overdue' => 'Service overdue',
+    'equipment_due_soon' => 'Service due soon',
+    'equipment_dates' => 'Last service :last · next service :next',
+    'equipment_serviced' => 'Serviced',
 ];

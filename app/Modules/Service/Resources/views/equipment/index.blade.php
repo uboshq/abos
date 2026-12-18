@@ -1,0 +1,77 @@
+{{-- ⭐ সার্ভিসের ফাঁক ২৩৬ — গ্রাহকের জায়গার যন্ত্রের খাতা ([[EquipmentController]]) --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::menu.equipment') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('service::menu.equipment')" :subtitle="__('service::field.equipment_hint')" />
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+            {{ session('saved') }}
+        </div>
+    @endif
+
+    @can('service.field.manage')
+        <form method="POST" action="{{ route('service.equipment.store') }}" data-equipment-add class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-4">
+            @csrf
+            <x-ui.field name="customer_name" :label="__('service::field.customer')" required />
+            <x-ui.field name="customer_phone" :label="__('service::field.customer_phone')" />
+            <x-ui.field name="name" :label="__('service::field.equipment_name')" required />
+            <x-ui.field name="brand" :label="__('service::field.brand')" />
+            <x-ui.field name="model" :label="__('service::field.model')" />
+            <x-ui.field name="serial_no" :label="__('service::field.serial_no')" />
+            <x-ui.field name="location" :label="__('service::field.equipment_location')" />
+            <label class="flex flex-col gap-1">
+                <span class="text-sm font-medium">{{ __('service::field.equipment_installed') }}</span>
+                <x-ui.date name="installed_on" :value="old('installed_on')" />
+            </label>
+            <x-ui.field name="interval_months" type="number" min="1" max="120" :label="__('service::field.equipment_interval')" />
+            <x-ui.field name="note" :label="__('service::field.note')" />
+            <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.equipment_add') }}</x-ui.button></div>
+        </form>
+    @endcan
+
+    <form method="GET" class="mb-3 flex flex-wrap items-end gap-2" data-equipment-filter>
+        <x-ui.field name="q" :label="__('service::field.search')" :value="$q" />
+        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="due" value="1" class="size-4" @checked($due)> {{ __('service::field.equipment_due_only', ['d' => $days]) }}</label>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+    </form>
+
+    <section data-boxed data-equipment-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <ul class="divide-y divide-(--color-border) text-sm">
+            @forelse ($equipment as $e)
+                <li class="flex flex-wrap items-start justify-between gap-2 py-2" data-equipment="{{ $e->id }}">
+                    <div>
+                        <b>{{ $e->name }}</b> {{ trim($e->brand.' '.$e->model) }} @if ($e->serial_no) · <span class="font-mono">{{ $e->serial_no }}</span> @endif
+                        @if (! $e->is_active)
+                            <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge>
+                        @elseif ($e->isDue())
+                            <x-ui.badge tone="danger">{{ __('service::field.equipment_overdue') }}</x-ui.badge>
+                        @elseif ($e->isDue($days))
+                            <x-ui.badge tone="pending">{{ __('service::field.equipment_due_soon') }}</x-ui.badge>
+                        @endif
+                        <div class="text-xs text-(--color-ink-muted)">{{ $e->customer_name }} {{ $e->customer_phone }} @if ($e->location) · {{ $e->location }} @endif</div>
+                        <div class="text-xs">{{ __('service::field.equipment_dates', ['last' => $e->last_service_on?->format('d/m/Y') ?? '—', 'next' => $e->next_service_on?->format('d/m/Y') ?? '—']) }}</div>
+                    </div>
+                    @can('service.field.manage')
+                        <div class="flex gap-2">
+                            @if ($e->is_active)
+                                <form method="POST" action="{{ route('service.equipment.serviced', ['equipment' => $e->id]) }}">
+                                    @csrf
+                                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.equipment_serviced') }}</x-ui.button>
+                                </form>
+                            @endif
+                            <form method="POST" action="{{ route('service.equipment.toggle', ['equipment' => $e->id]) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ $e->is_active ? __('service::field.bulletin_off') : __('service::field.bulletin_on') }}</x-ui.button>
+                            </form>
+                        </div>
+                    @endcan
+                </li>
+            @empty
+                <li class="py-2 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</li>
+            @endforelse
+        </ul>
+        <x-ui.list-totals :rows="$equipment" />
+        <div class="mt-3">{{ $equipment->links() }}</div>
+    </section>
+</x-layouts.app>

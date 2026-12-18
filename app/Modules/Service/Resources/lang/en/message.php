@@ -188,4 +188,6 @@ return [
     'revisit_booked' => 'Revisit booked.',
     'customer_po_saved' => 'PO number saved.',
     'bulletin_saved' => 'Bulletin saved.',
+    'equipment_saved' => 'Equipment saved.',
+    'equipment_serviced' => 'Service recorded; next date set.',
 ];

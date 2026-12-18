@@ -61,6 +61,7 @@ $menu = [
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.tools', 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
         ['label' => 'service::menu.bulletins', 'icon' => 'list', 'route' => 'service.bulletin.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২৩৪
+        ['label' => 'service::menu.equipment', 'icon' => 'inventory', 'route' => 'service.equipment.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ২৩৬
         ['label' => 'service::menu.ewaste', 'icon' => 'settings', 'route' => 'service.ewaste.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৫৬
         // ⭐ S5 — সেবার দামের তালিকা
         ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
@@ -358,6 +359,7 @@ return [
         ['key' => 'service.tech.hours_per_week', 'label' => 'service::settings.tech_hours_per_week', 'type' => 'integer', 'default' => 48, 'group' => 'service'], // ⭐ ফাঁক ২৩০
         ['key' => 'service.field.arrive_grace_minutes', 'label' => 'service::settings.field_arrive_grace', 'type' => 'integer', 'default' => 15, 'group' => 'service'], // ⭐ ফাঁক ২২৪
         ['key' => 'service.kpi.first_response_hours', 'label' => 'service::settings.kpi_first_response_hours', 'type' => 'integer', 'default' => 4, 'group' => 'service'], // ⭐ ফাঁক ২৩৫
+        ['key' => 'service.equipment.due_days', 'label' => 'service::settings.equipment_due_days', 'type' => 'integer', 'default' => 14, 'group' => 'service'], // ⭐ ফাঁক ২৩৬
         ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

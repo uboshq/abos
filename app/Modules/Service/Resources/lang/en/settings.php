@@ -145,4 +145,5 @@ return [
     'kpi_weekly_notice' => 'Every Monday morning, the previous week\'s KPIs to those who may see service reports',
     'tech_hours_per_week' => 'Technician working hours per week (for utilisation)',
     'kpi_first_response_hours' => 'First response target (hours)',
+    'equipment_due_days' => 'Equipment service shows as due this many days ahead',
 ];
