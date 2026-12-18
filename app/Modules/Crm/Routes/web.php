@@ -99,6 +99,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/', [ReportBuilderController::class, 'save'])->name('save');
         Route::get('/{report}', [ReportBuilderController::class, 'open'])->whereNumber('report')->name('open');
         Route::post('/{report}/forget', [ReportBuilderController::class, 'forget'])->whereNumber('report')->name('forget');
+        /* ⭐ চতুর্থ ফাঁক ২৩ — নিজে থেকে আসা */
+        Route::post('/{report}/every', [ReportBuilderController::class, 'every'])->whereNumber('report')->name('every');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক: বানানো, আর ডিলে উত্তর */
