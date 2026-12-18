@@ -55,8 +55,10 @@
         @endif
         @unless ($small)
             @php
-                $fit = max(8, (int) (($sw - 2 * $paper->margin) / (($paper->fontSize + 3) * 0.22)) * ($sh >= 40 ? 2 : 1));
                 $colour = (string) ($label['colour'] ?? '');
+                // ⓘ রং থাকলে নাম এক ধাপ ছোট — মডেল আর রং দুটোই ধরে ("Awei KA5 Black+Yellow")
+                $nameSize = $paper->fontSize + ($colour !== '' ? 1.5 : 3);
+                $fit = max(8, (int) (($sw - 2 * $paper->margin) / ($nameSize * 0.2)) * ($sh >= 40 ? 2 : 1));
                 $full = (string) $label['name'];
                 // ⭐ লম্বা নামে মাঝখান ছাঁটা, রং শেষে থেকে যায় — "Awei Y887 Wireless… Orange"
                 if ($colour !== '' && mb_strlen($full) > $fit && mb_strlen($colour) < $fit - 4) {
@@ -66,7 +68,7 @@
                     $shown = \Illuminate\Support\Str::limit($full, $fit);
                 }
             @endphp
-            <div class="name">{{ $shown }}</div>
+            <div class="name" style="font-size: {{ $nameSize }}pt">{{ $shown }}</div>
         @endunless
 
         {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
