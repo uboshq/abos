@@ -29,6 +29,12 @@ final class PossibleDuplicates
     /** এক পাতায় যতগুলো সারি পড়া হয় — বেশি হলে পাতায় বলা থাকে */
     public const MOST = 5000;
 
+    /**
+     * ⛔ রিভিউ (abos-64) — শুধু নামে মেলা দল এর চেয়ে বড় হলে দেখানো হয় না: "মোঃ রহিম"-এর মতো সাধারণ নামে ত্রিশজনের দল কাজের তালিকা নয়।
+     *   ফোন বা ইমেইলে মিললে সীমা নেই।
+     */
+    public const NAME_GROUP_MOST = 5;
+
     public function __construct(private readonly Contacts $contacts) {}
 
     /**
@@ -54,7 +60,7 @@ final class PossibleDuplicates
                 $byKey[($r['branch_id'] ?? 0).'|'.$key][] = $r;
             }
             foreach ($byKey as $members) {
-                if (count($members) < 2) {
+                if (count($members) < 2 || ($why === 'name' && count($members) > self::NAME_GROUP_MOST)) {
                     continue;
                 }
                 $ids = array_map(fn ($m) => (int) $m['id'], $members);

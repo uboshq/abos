@@ -112,4 +112,21 @@ final class TwoRecordsMayBeOneTest extends TestCase
         $this->actingAs($this->owner->fresh());
         $this->get(route('crm.duplicates.index'))->assertForbidden();
     }
+
+    /* ⛔ রিভিউ (abos-64) ৪ — খুব সাধারণ নামের বড় দল দেখানো হয় না; ছোট দল দেখায় */
+    public function test_a_very_common_name_alone_does_not_make_a_huge_group(): void
+    {
+        $customer = Customer::query()->inViewedBranch()->firstOrFail();
+        foreach (range(1, PossibleDuplicates::NAME_GROUP_MOST + 1) as $i) {
+            Contact::query()->create(['company_id' => $this->company->id, 'branch_id' => $customer->branch_id, 'customer_id' => $customer->id, 'name' => 'Md Rahim']);
+        }
+        foreach (range(1, 2) as $i) {
+            Contact::query()->create(['company_id' => $this->company->id, 'branch_id' => $customer->branch_id, 'customer_id' => $customer->id, 'name' => 'Selina Parvin']);
+        }
+
+        $names = collect(app(PossibleDuplicates::class)->find('contacts', $this->owner)['groups'])
+            ->where('why', 'name')->map(fn ($g) => $g['members'][0]['name'])->all();
+        $this->assertContains('Selina Parvin', $names);
+        $this->assertNotContains('Md Rahim', $names);
+    }
 }

@@ -102,4 +102,18 @@ final class ARuleWaitsAndLooksAgainTest extends TestCase
         app(Workflows::class)->save($this->company->id, 'Too long', 'lead.created', [],
             [['type' => 'create_todo', 'subject' => 'x', 'days' => 0]], $this->owner->id, null, 91);
     }
+
+    /* ⛔ রিভিউ (abos-64) ১ — অন্যজন আগেই অপেক্ষা বসালে দ্বিতীয় ঘটনা ভাঙে না, একটাই সারি থাকে */
+    public function test_a_second_event_racing_in_does_not_break_the_save(): void
+    {
+        $rule = app(Workflows::class)->save($this->company->id, 'Race', 'lead.created', [],
+            [['type' => 'create_todo', 'subject' => 'Race task', 'days' => 0]], $this->owner->id, null, 2);
+        $lead = $this->lead('Race Lead');
+        $this->assertSame(1, WorkflowWait::query()->where('workflow_id', $rule->id)->count());
+
+        /* ⓘ আবার ঘটনা — একটাই সারি থাকে। ⚠️ সত্যিকারের একসাথে আসা (দুজনেই "নেই" দেখা) একক টেস্টে গড়া যায় না;
+         *   সেই পথে unique-এর ধাক্কা fire() গিলে ফেলে ([[Workflows::fire()]]) — কোড পড়ে দেখা। */
+        app(Workflows::class)->fire('lead.created', $lead->fresh());
+        $this->assertSame(1, WorkflowWait::query()->where('workflow_id', $rule->id)->count());
+    }
 }
