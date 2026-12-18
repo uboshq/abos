@@ -80,4 +80,29 @@ final class OpsReports
         return ['rows' => $rows, 'qty' => (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['qty'], 4), '0'),
             'amount' => (string) $rows->reduce(fn (string $s, array $r) => bcadd($s, $r['amount'], 4), '0')];
     }
+
+    /**
+     * ⭐ ফাঁক ২৭৪ — ব্যর্থ আর বাতিল ভিজিট (Salesforce FSM-এর "incomplete appointments"): সময়ে শেষ হওয়া ব্যর্থ/বাতিল ভিজিট কারণসহ,
+     *   টেকনিশিয়ান ধরে সংখ্যা, গ্রাহকের দোষে জরিমানা হওয়া কয়টা আর তার মোট (bcmath)। দেখার শাখার ভিজিট।
+     *
+     * @return array{rows: \Illuminate\Support\Collection<int, \App\Modules\Service\Models\FieldVisit>, failed: int, cancelled: int, charged: int, penalty: string, techs: \Illuminate\Support\Collection<int, array{technician: string, failed: int, cancelled: int}>}
+     */
+    public function lostVisits(Carbon $from, Carbon $to): array
+    {
+        $FV = \App\Modules\Service\Models\FieldVisit::class;
+        $rows = ViewedBranch::narrow($FV::query(), 'svc_field_visits.branch_id')->whereIn('state', [$FV::FAILED, $FV::CANCELLED])
+            ->whereBetween('finished_at', [$from, $to])->with(['technician.user', 'job'])->orderByDesc('finished_at')->limit(500)->get();
+        $charged = $rows->filter(fn ($v) => $v->penalty !== null && bccomp((string) $v->penalty, '0', 4) > 0);
+
+        return [
+            'rows' => $rows,
+            'failed' => $rows->where('state', $FV::FAILED)->count(),
+            'cancelled' => $rows->where('state', $FV::CANCELLED)->count(),
+            'charged' => $charged->count(),
+            'penalty' => (string) $charged->reduce(fn (string $s, $v) => bcadd($s, (string) $v->penalty, 4), '0'),
+            'techs' => $rows->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—',
+                'failed' => $g->where('state', $FV::FAILED)->count(), 'cancelled' => $g->where('state', $FV::CANCELLED)->count()])
+                ->sortByDesc(fn ($r) => $r['failed'] + $r['cancelled'])->values(),
+        ];
+    }
 }

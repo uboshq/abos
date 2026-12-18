@@ -1451,4 +1451,9 @@ return [
     // gap 272
     'kpi_compliance' => 'Equipment maintenance on time',
     'kpi_compliance_is' => ['done' => 'Services done', 'with_due' => 'Had a due date', 'on_time' => 'On time', 'rate' => 'Rate', 'late_avg_days' => 'Avg days late', 'overdue_now' => 'Overdue now'],
+    // gap 274
+    'lost_visits_hint' => 'Failed :f, cancelled :c — :n charged to the customer',
+    'lost_failed' => 'Failed',
+    'lost_cancelled' => 'Cancelled',
+    'lost_penalty' => 'Penalty',
 ];

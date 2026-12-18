@@ -1469,4 +1469,9 @@ return [
     // ⭐ ফাঁক ২৭২
     'kpi_compliance' => 'বসানো যন্ত্রের সার্ভিস সময়মতো',
     'kpi_compliance_is' => ['done' => 'সার্ভিস হলো', 'with_due' => 'দিন ঠিক ছিল', 'on_time' => 'সময়মতো', 'rate' => 'হার', 'late_avg_days' => 'দেরির গড় দিন', 'overdue_now' => 'এখন দিন পেরোনো'],
+    // ⭐ ফাঁক ২৭৪
+    'lost_visits_hint' => 'ব্যর্থ :f, বাতিল :c — গ্রাহকের দোষে জরিমানা :nটায়',
+    'lost_failed' => 'ব্যর্থ',
+    'lost_cancelled' => 'বাতিল',
+    'lost_penalty' => 'জরিমানা',
 ];

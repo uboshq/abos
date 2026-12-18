@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
         ];
@@ -87,5 +87,14 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::report.skills', ['menu' => $this->menu->forUser($request->user()), 'grid' => $grid,
             'able' => collect(\App\Modules\Service\Models\Technician::SKILLS)->mapWithKeys(fn (string $s) => [$s => $grid->filter(fn ($r) => in_array($r['cells'][$s], ['ok', 'soon'], true))->count()])->all()]);
+    }
+
+    /** ⭐ ফাঁক ২৭৪ — ব্যর্থ আর বাতিল ভিজিট */
+    public function lostVisits(Request $request, OpsReports $reports): View
+    {
+        [$from, $to] = KpiController::span($request);
+
+        return view('service::report.lost-visits', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
+            'lost' => $reports->lostVisits($from, $to)]);
     }
 }
