@@ -1236,6 +1236,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-bs-row.is-offer .pos-bs-l, [data-pos-sale] .pos-bs-row.is-offer .pos-bs-v { color: var(--pos-bs-offer); }
 [data-pos-sale] .pos-bs-row.is-disc { background: var(--pos-bs-disc-bg); }
 [data-pos-sale] .pos-bs-row.is-disc .pos-bs-l { color: var(--pos-bs-disc); }
+/* ⭐ নমুনা-v2 s4 — অবস্থার কাটা লাল, "দোকান দেবে" টিল */
+[data-pos-sale] .pos-bs-row.is-cut .pos-bs-l, [data-pos-sale] .pos-bs-row.is-cut .pos-bs-v { color: var(--color-danger); }
+[data-pos-sale] .pos-bs-row.is-sug .pos-bs-l, [data-pos-sale] .pos-bs-row.is-sug .pos-bs-v { color: var(--color-primary); font-weight: 600; }
 [data-pos-sale] .pos-bs-row.is-chg { background: var(--pos-bs-chg-bg); }
 [data-pos-sale] .pos-bs-row.is-chg .pos-bs-l { color: var(--pos-bs-chg); }
 [data-pos-sale] .pos-bs-row.is-rnd { background: var(--pos-bs-rnd-bg); }

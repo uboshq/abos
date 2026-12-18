@@ -24,6 +24,7 @@ use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\TradeIn;
 use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Support\BuyBackChecks;
+use App\Modules\Sales\Support\BuyBackCuts;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
@@ -145,6 +146,11 @@ final class TradeInService
     {
         $price = bcadd((string) $in['price'], '0', 4);
         $guide = TradeInGuide::priceFor((int) $in['product_id'], (int) $in['grade_id']);
+
+        // ⭐ পুরনো কেনায় (নগদের সীমা দেওয়া মানেই পুরনো কেনা) গাইড = দর − অবস্থার কাটা ([[BuyBackCuts]]); কাটা না থাকলে আগের মতো দর
+        if ($guide !== null && $cashLimit !== null && is_array($in['checks'] ?? null)) {
+            $guide = BuyBackCuts::for($in['checks'], $guide)['suggested'] ?? $guide;
+        }
 
         return match (true) {
             $guide === null => __('sales::trade_in.needs_approver_no_guide'),
@@ -376,10 +382,30 @@ final class TradeInService
         $trade->forceFill([
             'asked_price' => is_numeric($in['asked_price'] ?? null) ? bcadd((string) $in['asked_price'], '0', 4) : null,
             'checks' => $fromCounter ? BuyBackChecks::clean((array) ($in['checks'] ?? [])) : null,
+            // ⭐ প্রস্তাবিত দাম শেষ দামের পাশে — দর − কাটা, সার্ভারের হিসাবে (পর্দার পাঠানো নয়); দর না থাকলে খালি
+            ...$this->suggestedOf($in, $fromCounter),
             'pay_by' => $pay['by'],
             'pay_method_id' => $pay['method']?->id,
             'pay_ref' => $pay['ref'],
         ])->save();
+    }
+
+    /**
+     * ⓘ প্রস্তাবিত দাম আর কাটার সারি ([[BuyBackCuts]]) — কাউন্টার থেকে না এলে দুটোই খালি।
+     *
+     * @param  array<string, mixed>  $in
+     * @return array{suggested_price: string|null, price_cuts: list<array{rule: string, label: string, amount: string}>|null}
+     */
+    private function suggestedOf(array $in, bool $fromCounter): array
+    {
+        $guide = $fromCounter ? TradeInGuide::priceFor((int) ($in['product_id'] ?? 0), (int) ($in['grade_id'] ?? 0)) : null;
+        if ($guide === null) {
+            return ['suggested_price' => null, 'price_cuts' => null];
+        }
+
+        $cuts = BuyBackCuts::for(BuyBackChecks::clean((array) ($in['checks'] ?? [])), $guide);
+
+        return ['suggested_price' => $cuts['suggested'], 'price_cuts' => $cuts['lines']];
     }
 
     /**

@@ -174,6 +174,8 @@ class PosController extends Controller implements HasMiddleware
                 'guides' => \App\Modules\Sales\Models\TradeInGuide::query()->get(['model_product_id', 'grade_id', 'price'])
                     ->mapWithKeys(fn ($g) => [$g->model_product_id.':'.$g->grade_id => (string) $g->price]),
                 'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
+                // ⭐ নমুনা-v2 s4 — অবস্থার কাটা: চালু নিয়ম, লেখা, ব্যাটারির সীমা ([[BuyBackCuts]]); পর্দা কেবল দেখায়
+                'cuts' => \App\Modules\Sales\Support\BuyBackCuts::forCounter($this->settings),
                 // ⭐ নমুনা s4 "এই মানুষ আগে ২ বার বিক্রি করেছেন (শেষ: …)" — বিক্রেতা প্রতি পুরনো কেনার গোনা আর শেষ তারিখ
                 'sold_before' => \App\Modules\Sales\Models\TradeIn::query()->where('kind', \App\Modules\Sales\Models\TradeIn::KIND_BUY_BACK)
                     ->where('status', \App\Modules\Sales\Models\TradeIn::DONE)

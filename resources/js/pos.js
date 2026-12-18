@@ -689,10 +689,60 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.tradeGuide === null ? (texts.tradeNoGuide || '—') : '৳' + taka(this.tradeGuide);
         },
 
+        /*
+         * ⭐ নমুনা-v2 s4 — অবস্থার কাটা: যাচাইয়ের খারাপ উত্তরে দর থেকে বাদ ("চার্জার নেই −৳500")।
+         * ⛔ কেবল দেখানো; জমার হিসাব সার্ভারে ([[BuyBackCuts::for()]]) — একই নিয়ম, একই ক্রম।
+         */
+        get buyCuts() {
+            const cfg = trade && trade.cuts ? trade.cuts : null;
+            if (this.mode !== 'buy' || !cfg || !cfg.rules) return [];
+            const base = this.tradeGuide;
+            const below = Number(cfg.battery_below) || 80;
+            const out = [];
+            for (const [rule, r] of Object.entries(cfg.rules)) {
+                const given = String(this.buy.checks[r.q] ?? '').trim();
+                const hit = r.a === null ? /^\d{1,3}$/.test(given) && Number(given) < below : given === r.a;
+                if (!hit) continue;
+                let amount = 0;
+                if (r.pct !== null) {
+                    if (base === null) continue;
+                    amount = Math.round(base * Number(r.pct)) / 100;
+                } else {
+                    amount = Number(r.fixed) || 0;
+                }
+                out.push({ rule, label: r.label, amount, text: '−৳' + taka(amount) });
+            }
+
+            return out;
+        },
+
+        /** দর − কাটা, শূন্যের নিচে নয়; দর না থাকলে null */
+        get buySuggested() {
+            if (this.tradeGuide === null) return null;
+            const cut = this.buyCuts.reduce((s, c) => s + c.amount, 0);
+
+            return Math.max(0, Math.round((this.tradeGuide - cut) * 100) / 100);
+        },
+
+        get buySuggestedText() {
+            return this.buySuggested === null ? '—' : '৳' + taka(this.buySuggested);
+        },
+
+        get buyHasCuts() {
+            return this.buyCuts.length > 0;
+        },
+
+        /** প্রস্তাবিত দামটা "ঠিক হলো"-তে বসানো — ক্যাশিয়ার চাইলে পরে বদলান */
+        useSuggested() {
+            if (this.buySuggested !== null) this.trade.price = String(this.buySuggested);
+        },
+
         get tradeNeedsPin() {
             const price = Number(this.trade.price) || 0;
             if (price <= 0 || this.trade.product_id === '' || this.trade.grade_id === '') return false;
-            if (this.tradeGuide === null || price > this.tradeGuide) return true;
+            // ⓘ পুরনো কেনায় সীমা = দর − কাটা (সার্ভারের [[TradeInService::approvalReason()]]-এর একই নিয়ম)
+            const guide = this.mode === 'buy' ? this.buySuggested : this.tradeGuide;
+            if (guide === null || price > guide) return true;
 
             return this.mode === 'buy' && price > (Number(trade ? trade.limit : 0) || 0);
         },

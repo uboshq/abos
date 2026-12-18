@@ -187,6 +187,22 @@ return [
     'deposit_bank_line_first' => 'A reported deposit is matched to a bank statement line before it is taken into a bank or MFS account (the bank has the final word)', // ⭐ step C
     'deposit_match_days' => 'Days before or after the reported date to suggest a bank match', // ⭐ step C
     'buyback_cash_limit' => 'Used-goods buy: cash a cashier may pay alone (৳) — above it, a manager\'s PIN',
+    'buyback_cut_power_no' => 'Used-goods buy cut — Does not power on (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_screen_marks' => 'Used-goods buy cut — Screen marks (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_screen_broken' => 'Used-goods buy cut — Screen broken (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_body_dent' => 'Used-goods buy cut — Body dent (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_body_broken' => 'Used-goods buy cut — Body broken (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_battery_low' => 'Used-goods buy cut — Battery below the limit below% (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_camera_fault' => 'Used-goods buy cut — Camera fault (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_biometric_fault' => 'Used-goods buy cut — Face ID / fingerprint fault (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_ports_fault' => 'Used-goods buy cut — Charging port, speaker or mic fault (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_network_fault' => 'Used-goods buy cut — Wi-Fi, SIM or network fault (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_water_signs' => 'Used-goods buy cut — Signs of water (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_opened_yes' => 'Used-goods buy cut — Opened before / parts changed (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_box_no' => 'Used-goods buy cut — No box (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_charger_cable' => 'Used-goods buy cut — No charger (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_charger_none' => 'Used-goods buy cut — No charger or cable (৳ or %, e.g. 500 or 5%; 0 = off)',
+    'buyback_cut_battery_below' => 'Used-goods buy: battery health % below which the battery cut applies (default 80)',
     // ⓘ কাউন্টারের সুবিধার সুইচ ([[CounterFeatures]], ১৮ ডিসেম্বর ২০২৬)
     'pos_feat' => [
         'oos' => "Out of stock — show on search, with other branches' stock",

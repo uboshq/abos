@@ -332,6 +332,15 @@
                                 <span x-text="@js(__('sales::counter.buy_rate', ['grade' => '__G__', 'model' => '__M__'])).replace('__G__', tradeGradeName || '—').replace('__M__', tradeModelName || '—')"></span>
                                 <b x-text="tradeGuideText"></b>
                             </div>
+                            {{-- ⭐ নমুনা-v2 s4 — অবস্থার কাটা আর "দোকান দেবে" (কাটা চালু থাকলেই; সেটিংসে সব শূন্য হলে আগের মতো) --}}
+                            <template x-for="c in buyCuts" :key="c.rule">
+                                <div class="pos-bs-row is-cut" data-pos-buy-cut><span class="pos-bs-l" x-text="c.label"></span><span class="pos-bs-v" x-text="c.text"></span></div>
+                            </template>
+                            <div class="pos-bs-row is-sug" x-show="buyHasCuts" x-cloak data-pos-buy-suggested>
+                                <span class="pos-bs-l">{{ __('sales::counter.buy_shop_pays') }}</span>
+                                <span class="pos-bs-c"><button type="button" class="pos-trade-link" @click="useSuggested()">{{ __('sales::counter.buy_use_suggested') }}</button></span>
+                                <b class="pos-bs-v" x-text="buySuggestedText"></b>
+                            </div>
                             <div class="pos-bs-row is-disc"><label class="pos-bs-l" for="pos-buy-asked">{{ __('sales::counter.buy_asked') }}</label>
                                 <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-buy-asked" type="number" min="0" step="0.01" inputmode="decimal" autocomplete="off" class="tabular-nums" x-model="buy.asked" placeholder="0"></span></span>
                                 <span class="pos-bs-v" x-text="buy.asked ? '৳' + money(buy.asked) : '—'"></span></div>

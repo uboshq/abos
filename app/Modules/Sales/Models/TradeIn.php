@@ -87,6 +87,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
         'price', 'sales_invoice_id', 'voucher_id', 'approved_by', 'created_by',
         // ⭐ পুরনো কেনা, নমুনা s4 (১৮ ডিসেম্বর ২০২৬): বিক্রেতা কত চাইলেন, ১২টা যাচাইয়ের উত্তর, টাকা কোন পথে
         'asked_price', 'checks', 'pay_by', 'pay_method_id', 'pay_ref',
+        // ⭐ দর − অবস্থার কাটা = প্রস্তাবিত দাম, শেষ দামের পাশে ([[BuyBackCuts]], ১৯ ডিসেম্বর ২০২৬)
+        'suggested_price', 'price_cuts',
         // ⭐ সইয়ের অপেক্ষায় — IMEI দুটো আর ড্রয়ারের খাতা, পিস তখনো খাতায় নেই ([[WAITING]])
         'held_input',
     ];
@@ -100,6 +102,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
             'neir_checked_at' => 'datetime',
             'price' => 'decimal:4',
             'asked_price' => 'decimal:4',
+            'suggested_price' => 'decimal:4',
+            'price_cuts' => 'array',
             'checks' => 'array',
             'held_input' => 'array',
         ];
@@ -183,6 +187,9 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
                 ['label' => 'IMEI', 'value' => trim(((string) ($held['imei'] ?? '')).' '.((string) ($held['imei2'] ?? '')))],
                 ['label' => __('sales::trade_in.sheet.price'), 'value' => Money::format((string) $this->price, 2)],
                 ['label' => __('sales::trade_in.sheet.asked'), 'value' => $this->asked_price === null ? '' : Money::format((string) $this->asked_price, 2)],
+                ['label' => __('sales::trade_in.sheet.suggested'), 'value' => $this->suggested_price === null ? '' : Money::format((string) $this->suggested_price, 2)],
+                ['label' => __('sales::trade_in.sheet.cuts'), 'value' => collect((array) ($this->price_cuts ?? []))
+                    ->map(fn ($c) => is_array($c) ? ($c['label'] ?? '').' −'.Money::format((string) ($c['amount'] ?? '0'), 2) : '')->filter()->implode(' · ')],
                 ['label' => __('sales::trade_in.sheet.guide'), 'value' => $guide === null ? (string) __('sales::trade_in.sheet.no_guide') : Money::format($guide, 2)],
                 ['label' => __('sales::trade_in.sheet.pay'), 'value' => $this->pay_by === null ? '' : (string) __('sales::trade_in.pay_way.'.$this->pay_by)],
             ], fn (array $f) => trim($f['value']) !== '')),

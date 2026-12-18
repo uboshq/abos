@@ -601,6 +601,7 @@ return [
     'buy_guide_hint' => 'Price list: model × grade, by date — managers change it; every change is audited.',
     'buy_rate' => 'Grade :grade rate · :model',
     'buy_shop_pays' => 'Shop pays',
+    'buy_use_suggested' => 'Use this price',
     'buy_asked' => 'Seller asked',
     'buy_agreed' => 'Agreed',
     'buy_needs_manager' => '৳:amount — outside the guide or the cashier limit. A manager must approve (PIN).',

@@ -65,5 +65,23 @@ return [
     'sheet' => [
         'doc' => 'Document', 'seller' => 'Seller', 'model' => 'Model · grade', 'price' => 'Price offered', 'asked' => 'Seller asked',
         'guide' => 'Price guide', 'no_guide' => 'No guide', 'pay' => 'Paid by', 'col_check' => 'Check', 'col_answer' => 'Answer',
+        'suggested' => 'Suggested price (rate − cuts)', 'cuts' => 'Condition cuts',
+    ],
+    'cut' => [
+        'power_no' => 'Does not power on',
+        'screen_marks' => 'Screen marks',
+        'screen_broken' => 'Screen broken',
+        'body_dent' => 'Body dent',
+        'body_broken' => 'Body broken',
+        'battery_low' => 'Battery below :n%',
+        'camera_fault' => 'Camera fault',
+        'biometric_fault' => 'Face ID / fingerprint fault',
+        'ports_fault' => 'Charging port, speaker or mic fault',
+        'network_fault' => 'Wi-Fi, SIM or network fault',
+        'water_signs' => 'Signs of water',
+        'opened_yes' => 'Opened before / parts changed',
+        'box_no' => 'No box',
+        'charger_cable' => 'No charger',
+        'charger_none' => 'No charger or cable',
     ],
 ];
