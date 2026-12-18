@@ -84,6 +84,18 @@
                 </x-slot:actions>
             </x-ui.toolbar>
         </form>
+        {{-- ⭐ গ্যাপ ৫০ — আমার অর্ডার: খোঁজার সময়ও থাকে; মুছতে লিংক --}}
+        @if ($mine ?? false)
+            <input type="hidden" name="mine" value="1" form="list-form">
+            <p class="border-b border-(--color-border) px-3 py-2 text-sm" data-mine-filter>
+                {{ __('commerce::order_assign.filtered') }}
+                · <a href="{{ request()->fullUrlWithoutQuery(['mine', 'page']) }}" class="underline">{{ __('commerce::order_assign.clear') }}</a>
+            </p>
+        @else
+            <p class="border-b border-(--color-border) px-3 py-2 text-sm">
+                <a href="{{ request()->fullUrlWithQuery(['mine' => 1, 'page' => null]) }}" class="underline" data-mine-link>{{ __('commerce::order_assign.mine') }}</a>
+            </p>
+        @endif
         {{-- ⭐ গ্যাপ ৪৪ — ট্যাগে ছাঁকা: খোঁজার সময়ও থাকে; মুছতে লিংক --}}
         @if ($tag ?? null)
             <input type="hidden" name="tag" value="{{ $tag }}" form="list-form">

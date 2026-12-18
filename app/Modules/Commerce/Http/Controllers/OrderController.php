@@ -117,7 +117,7 @@ final class OrderController implements HasMiddleware
     {
         return view('commerce::order.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', ...Customer::placeVia('customer'), 'warehouse', 'pickupBranch']),
+            'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', ...Customer::placeVia('customer'), 'warehouse', 'pickupBranch', 'assignee']),
             // ⓘ ক্রেতাকে পাঠানোর লিংক — পুরনো অর্ডারে না থাকলে বোতাম দিয়ে বানানো হয় ([[payLink()]])
             'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
             // ⭐ D3 — এই অর্ডারের অনলাইন টাকার চেষ্টা (মিলানোর জন্য গেটওয়ের নম্বর আর খাতার রসিদসহ)
@@ -131,6 +131,8 @@ final class OrderController implements HasMiddleware
             'returnRows' => OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
             'returnRoom' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->room($order) : [],
             'returnKits' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->kitRoom($order) : [],
+            // ⭐ গ্যাপ ৫০ — কাকে দেওয়া যায়
+            'assignable' => $request->user()?->can('commerce.order.manage') ? app(\App\Modules\Commerce\Services\OrderAssignment::class)->staff((int) $order->company_id) : collect(),
         ]);
     }
 
@@ -228,6 +230,8 @@ final class OrderController implements HasMiddleware
                 ->orWhereHas('customer', fn ($c) => $c->where('name_en', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%"))))
             // ⭐ গ্যাপ ৪৪ — ট্যাগ ধরে ছাঁকা (অর্ডারের পাতার ট্যাগের লিংক থেকে)
             ->when($this->tagFilter($request), fn ($query, string $tag) => $query->whereJsonContains('tags', $tag))
+            // ⭐ গ্যাপ ৫০ — আমার অর্ডার: কেবল আমাকে দেওয়া
+            ->when($request->boolean('mine'), fn ($query) => $query->where('assigned_to', (int) $request->user()?->id))
             ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
         $status = collect(OnlineOrderStatus::cases())->mapWithKeys(fn (OnlineOrderStatus $s) => [$s->value => __('commerce::order.status.'.$s->value)])->all();
@@ -256,6 +260,7 @@ final class OrderController implements HasMiddleware
             'only' => $only,
             'q' => $request->query('q'),
             'tag' => $this->tagFilter($request),
+            'mine' => $request->boolean('mine'),
         ]);
     }
 
