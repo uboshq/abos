@@ -1321,4 +1321,7 @@ return [
     'bulletin_off' => 'Turn off',
     'any_brand' => 'Any brand',
     'bulletins_for_model' => 'Service bulletins for this model',
+    // gap 235
+    'kpi_first_response' => 'First response (target :h h)',
+    'kpi_first_is' => ['count' => 'Jobs', 'avg_hours' => 'Average', 'median_hours' => 'Median', 'within' => 'Within target', 'rate' => 'Rate', 'overdue_now' => 'Untouched, overdue now'],
 ];

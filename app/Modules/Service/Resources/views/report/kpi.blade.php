@@ -108,6 +108,17 @@
         </dl>
     </section>
 
+    {{-- ⭐ ফাঁক ২৩৫ — প্রথম সাড়া --}}
+    <section data-boxed data-kpi-first-response class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_first_response', ['h' => $firstResponse['target_hours']]) }}</h2>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+            @foreach (['count', 'avg_hours', 'median_hours', 'within', 'rate', 'overdue_now'] as $k)
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.kpi_first_is.'.$k) }}</dt>
+                <dd class="text-end tabular-nums" data-first-response="{{ $k }}">{{ $firstResponse[$k] === null ? '—' : (str_ends_with($k, '_hours') ? __('service::field.kpi_hours', ['n' => $firstResponse[$k]]) : ($k === 'rate' ? $firstResponse[$k].'%' : $firstResponse[$k])) }}</dd>
+            @endforeach
+        </dl>
+    </section>
+
     {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
     <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
         <div>

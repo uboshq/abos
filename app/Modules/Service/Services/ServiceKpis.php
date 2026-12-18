@@ -140,6 +140,33 @@ final class ServiceKpis
     }
 
     /**
+     * ⭐ ফাঁক ২৩৫ — প্রথম সাড়া (Zoho FSM / RepairShopr-এর "first response time"): যন্ত্র জমা থেকে প্রথম হাত লাগা (প্রথমবার
+     *   "জমা হয়েছে" ধাপ ছাড়া) পর্যন্ত ঘণ্টা — কয়টা, গড়, মাঝের; লক্ষ্যের ভেতরে কয়টা আর হার (সেটিং `service.kpi.first_response_hours`,
+     *   হার bcmath-এ লেখা); এখনো হাত না লাগা কাজের মধ্যে লক্ষ্য পেরোনো কয়টা। দেখার শাখার কাজ।
+     *
+     * @return array{count: int, avg_hours: ?float, median_hours: ?float, within: int, rate: ?string, target_hours: int, overdue_now: int}
+     */
+    public function firstResponse(Carbon $from, Carbon $to): array
+    {
+        $target = max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.kpi.first_response_hours', 4));
+        $hours = $this->stageExits($from, $to)->where('from_state', JobCard::RECEIVED)->orderBy('happened_at')->get(['job_card_id', 'minutes_in_stage'])
+            ->unique('job_card_id')->map(fn ($e) => round((int) $e->minutes_in_stage / 60, 1))->sort()->values();
+        $n = $hours->count();
+        $within = $hours->filter(fn (float $h) => $h <= $target)->count();
+
+        return [
+            'count' => $n,
+            'avg_hours' => $n === 0 ? null : round($hours->avg(), 1),
+            'median_hours' => $n === 0 ? null : ($n % 2 === 1 ? $hours[intdiv($n, 2)] : round(($hours[$n / 2 - 1] + $hours[$n / 2]) / 2, 1)),
+            'within' => $within,
+            'rate' => $n === 0 ? null : bcdiv(bcmul((string) $within, '100', 2), (string) $n, 1),
+            'target_hours' => $target,
+            'overdue_now' => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->where('status', JobCard::RECEIVED)
+                ->where('received_at', '<', Carbon::now()->subHours($target))->count(),
+        ];
+    }
+
+    /**
      * ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা (ServiceTitan-এর "parts wait time"): "যন্ত্রাংশের অপেক্ষা" ধাপ ছেড়ে যাওয়া কাজ — কয়টা, গড়, মাঝের
      *   আর সবচেয়ে লম্বা অপেক্ষা (ঘণ্টা), ব্র্যান্ড ধরে গড় (সবচেয়ে লম্বা আগে, ১০টা)। এখনো অপেক্ষায় কয়টা।
      *

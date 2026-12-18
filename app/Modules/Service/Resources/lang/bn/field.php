@@ -1339,4 +1339,7 @@ return [
     'bulletin_off' => 'বন্ধ করুন',
     'any_brand' => 'যেকোনো ব্র্যান্ড',
     'bulletins_for_model' => 'এই মডেলের সার্ভিস বুলেটিন',
+    // ⭐ ফাঁক ২৩৫
+    'kpi_first_response' => 'প্রথম সাড়া (লক্ষ্য :h ঘণ্টা)',
+    'kpi_first_is' => ['count' => 'কাজ', 'avg_hours' => 'গড়', 'median_hours' => 'মাঝের', 'within' => 'লক্ষ্যের ভেতরে', 'rate' => 'হার', 'overdue_now' => 'এখনো হাত পড়েনি, দেরি'],
 ];
