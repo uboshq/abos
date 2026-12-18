@@ -31,7 +31,7 @@ class OnlinePayment extends Model
 
     protected $fillable = [
         'company_id', 'online_order_id', 'gateway_id', 'gateway', 'amount', 'currency', 'status', 'tran_id', 'session_ref',
-        'gateway_ref', 'receipt_voucher_id', 'refunded_amount', 'refund_ref', 'failed_reason', 'raw', 'paid_at', 'refunded_at',
+        'gateway_ref', 'receipt_voucher_id', 'overpaid', 'refunded_amount', 'refund_ref', 'failed_reason', 'raw', 'paid_at', 'refunded_at',
     ];
 
     protected function casts(): array
@@ -40,6 +40,7 @@ class OnlinePayment extends Model
             'status' => PaymentStatus::class,
             'amount' => 'decimal:4',
             'refunded_amount' => 'decimal:4',
+            'overpaid' => 'decimal:4',
             'raw' => 'array',
             'paid_at' => 'datetime',
             'refunded_at' => 'datetime',

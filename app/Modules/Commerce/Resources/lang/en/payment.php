@@ -80,6 +80,8 @@ return [
     'refund_approval' => 'Online payment refund',
     'refund_doc' => 'Online refund',
     'refund_waiting' => 'Waiting for approval — :amount',
+    'overpaid' => 'Paid :amount more than was due — refund the extra to the buyer',
+    'refund_sending' => 'Refund of :amount is being sent to the gateway',
     'refund_awaiting_ref' => 'Approved; the gateway did not refund by itself — refund in the portal and enter the number (:amount)',
     'refund_asked' => 'Refund sent for approval — :amount.',
     'save_ref' => 'Save number',

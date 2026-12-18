@@ -184,12 +184,15 @@
                                     @if ($p->failed_reason)
                                         <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>
                                     @endif
+                                    @if ($p->overpaid !== null && bccomp(\App\Core\Support\Money::of($p->overpaid), '0', 4) > 0)
+                                        <span class="block text-xs text-(--color-badge-warning-ink)" data-overpaid>{{ __('commerce::payment.overpaid', ['amount' => \App\Core\Support\Money::format($p->overpaid, 2)]) }}</span>
+                                    @endif
                                     @if (bccomp(\App\Core\Support\Money::of($p->refunded_amount), '0', 4) > 0)
                                         <span class="block text-xs">{{ __('commerce::payment.refunded_so_far', ['amount' => \App\Core\Support\Money::format($p->refunded_amount, 2), 'ref' => $p->refund_ref]) }}</span>
                                     @endif
-                                    @foreach ($p->refunds->whereIn('status', ['pending', 'awaiting_ref']) as $r)
+                                    @foreach ($p->refunds->whereIn('status', ['pending', 'awaiting_ref', 'sending']) as $r)
                                         <span class="block text-xs text-(--color-badge-warning-ink)">
-                                            {{ $r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) }}
+                                            {{ $r->status === 'sending' ? __('commerce::payment.refund_sending', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : ($r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => \App\Core\Support\Money::format($r->amount, 2)])) }}
                                         </span>
                                         @if ($r->status === 'awaiting_ref' && $canRefund)
                                             <form method="POST" action="{{ route('commerce.refund.ref', $r) }}" class="mt-1 flex flex-wrap items-end gap-2">
