@@ -46,6 +46,18 @@
     </table>
 @endif
 
+{{-- ⭐ ফাঁক ৩৬৩ — আর যা করা দরকার --}}
+@if (($recommendations ?? collect())->isNotEmpty())
+    <table data-report-recommendations>
+        <thead><tr><th>{{ __('service::field.recommendations') }}</th><th>{{ __('service::field.rec_urgency') }}</th><th>{{ __('service::field.rec_amount') }}</th></tr></thead>
+        <tbody>
+            @foreach ($recommendations as $rec)
+                <tr><td>{{ $rec->work }}</td><td>{{ __('service::field.rec_urgency_is.'.$rec->urgency) }}</td><td>{{ $rec->est_amount === null ? '—' : \App\Core\Support\Money::format((string) $rec->est_amount) }}</td></tr>
+            @endforeach
+        </tbody>
+    </table>
+@endif
+
 <p>{{ __('service::field.signer_name') }}: {{ $visit->signer_name }} @if ($visit->visit_rating)· {{ __('service::field.visit_rating') }}: {{ $visit->visit_rating }}/5 {{ $visit->visit_comment }}@endif</p>
 @if ($signature)
     <img src="{{ $signature }}" alt="" class="sign">

@@ -133,7 +133,9 @@ class FieldVisitController extends Controller implements HasMiddleware
         abort_unless($visit->state === FieldVisit::DONE, 404);
         $visit->load(['job.customer', 'job.equipment', 'technician.user', 'helper.user']);
         $pdf = $print->render(template: 'service::print.visit-report', data: ['title' => __('service::field.visit_report'), 'visit' => $visit,
-            'signature' => $visit->getRawOriginal('signature'), 'photos' => FieldService::photos($visit)],
+            'signature' => $visit->getRawOriginal('signature'), 'photos' => FieldService::photos($visit),
+            // ⭐ ফাঁক ৩৬৩ — রিপোর্টে টেকনিশিয়ানের খোলা পরামর্শ (গ্রাহক জানুক আর কী করা দরকার)
+            'recommendations' => \App\Modules\Service\Models\VisitRecommendation::query()->where('field_visit_id', $visit->id)->where('state', \App\Modules\Service\Models\VisitRecommendation::OPEN)->orderBy('id')->get()],
             paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="visit-'.$visit->id.'.pdf"']);
