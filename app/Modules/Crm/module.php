@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
+            ['label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
+                'permission' => 'crm.speed.view'],
             /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
             ['label' => 'crm::pipeline.title', 'icon' => 'reports', 'route' => 'crm.pipeline.inspect',
                 'permission' => 'crm.pipeline.inspect'],
@@ -249,6 +252,7 @@ return [
         'crm.rules.manage',
         'crm.partners.manage',
         'crm.pipeline.inspect',
+        'crm.speed.view',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
