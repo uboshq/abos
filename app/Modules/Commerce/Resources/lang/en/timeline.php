@@ -12,6 +12,7 @@ return [
     'pay_failed' => 'Payment did not go through — :via',
     'pay_refunded' => 'Refunded — :amount',
     'gift_card' => 'Gift card or store credit — :amount',
+    'address_changed' => 'Buyer changed the delivery address (change :n)',
     'held' => 'Put on hold — :reason',
     'ready' => 'Made ready',
     'handed_over' => 'Handed over',

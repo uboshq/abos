@@ -122,6 +122,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/notes', [OrderNoteController::class, 'store'])->middleware('throttle:60,1')->name('order.notes.store');
     Route::post('/orders/{order}/hold', [OrderHoldController::class, 'hold'])->middleware('throttle:30,1')->name('order.hold');
     Route::post('/orders/{order}/release', [OrderHoldController::class, 'release'])->middleware('throttle:30,1')->name('order.release');
+    // ⭐ গ্যাপ ৪৪ — কর্মীর অর্ডার-ট্যাগ
+    Route::put('/orders/{order}/tags', [\App\Modules\Commerce\Http\Controllers\OrderTagController::class, 'update'])->middleware('throttle:30,1')->name('order.tags');
     Route::post('/orders/{order}/lines/{line}/cut', [OrderEditController::class, 'cut'])->whereNumber('line')->middleware('throttle:30,1')->name('order.lines.cut');
     Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
 
@@ -331,8 +333,12 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.gift');
     // ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল (লিংকের টোকেন বা অ্যাকাউন্ট); নিয়ম [[BuyerCancels]]-এ, দোকানের সুইচে
     Route::post('/pay/{token}/cancel', [StorefrontController::class, 'buyerCancel'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.cancel');
+    // ⭐ গ্যাপ ৪৬ — ক্রেতা পাঠানোর আগে ঠিকানা ঠিক করেন ([[BuyerAddressFix]])
+    Route::put('/pay/{token}/address', [StorefrontController::class, 'fixAddress'])->middleware('throttle:5,1')->middleware(TokenDoor::for(PayLinkDoor::class))->name('pay.address');
     // ⭐ গ্যাপ ৩৬ — ক্রেতা নিজের তথ্য নামান (কেবল নিজের, এই দোকানের; ভেতরের ঘর নয় — [[BuyerData]])
     Route::get('/store/{shop}/account/my-data', [BuyerAccountController::class, 'myData'])->middleware('throttle:3,1')->middleware(RequiresTheShopsBuyer::class)->name('account.data');
     Route::post('/store/{shop}/account/orders/{order}/cancel', [BuyerAccountController::class, 'cancelOrder'])->whereUuid('order')
         ->middleware('throttle:5,1')->middleware(RequiresTheShopsBuyer::class)->name('account.order.cancel');
+    Route::put('/store/{shop}/account/orders/{order}/address', [BuyerAccountController::class, 'fixAddress'])->whereUuid('order')
+        ->middleware('throttle:5,1')->middleware(RequiresTheShopsBuyer::class)->name('account.order.address');
 });

@@ -92,6 +92,8 @@
         {{-- ⭐ E9 --}}
         @php($limit = \App\Modules\Commerce\Services\OrderLimits::of($shop)[$product->id] ?? null)
         @include('commerce::storefront.partials.order-limit')
+        {{-- ⭐ গ্যাপ ৪৮ --}}
+        @include('commerce::storefront.partials.delivery-check', ['check' => $deliveryCheck ?? null, 'areas' => $deliveryAreas ?? []])
         @php($body = app()->getLocale() === 'bn' && filled($page->description_bn) ? $page->description_bn : $page->description_en)
         @if (filled($body))
             <div class="whitespace-pre-line text-sm">{{ $body }}</div>

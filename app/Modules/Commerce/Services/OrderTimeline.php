@@ -51,6 +51,8 @@ final class OrderTimeline
             $add($g->created_at, 'gift_card', ['amount' => Money::format($g->amount, 2)]);
         }
 
+        // ⭐ গ্যাপ ৪৬ — ক্রেতার শেষ ঠিকানা বদল (পুরো ইতিহাস অডিটে)
+        $add($order->address_changed_at, 'address_changed', ['n' => (string) (int) $order->address_changes]);
         $add($order->held_at, 'held', ['reason' => (string) $order->hold_reason]);
         $add($order->ready_at, 'ready');
         $add($order->handed_over_at, 'handed_over');
@@ -62,7 +64,9 @@ final class OrderTimeline
         }
         $events = ShipmentEvent::query()->whereIn('shipment_id', $shipments->pluck('id'))->latest('id')->limit(self::MAX_EVENTS)->get();
         foreach ($events as $e) {
-            $add($e->created_at, 'courier', ['status' => (string) $e->status]);
+            // ⓘ রিভিউ — চেনা অবস্থা নিজের ভাষায়, অচেনা কুরিয়ারের লেখা যেমন আছে
+            $status = (string) $e->status;
+            $add($e->created_at, 'courier', ['status' => \Illuminate\Support\Facades\Lang::has('commerce::shipment.status.'.$status) ? (string) __('commerce::shipment.status.'.$status) : $status]);
         }
 
         foreach (OnlineReturn::query()->where('online_order_id', $order->id)->orderBy('id')->get() as $r) {

@@ -118,6 +118,8 @@ final class BuyerAccountController extends Controller
             'parcels' => app(\App\Modules\Commerce\Services\BuyerParcels::class)->forOrders($orders->pluck('id')),
             // ⭐ গ্যাপ ৩৩ — কোন অর্ডার ক্রেতা নিজে বাতিল করতে পারেন
             'cancellable' => app(\App\Modules\Commerce\Services\BuyerCancels::class)->allowedIds($orders, $shop),
+            // ⭐ গ্যাপ ৪৬ — কোন অর্ডারের ঠিকানা ক্রেতা নিজে ঠিক করতে পারেন
+            'fixable' => app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->allowedIds($orders, $shop),
             'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
             // ⭐ D5ছ — বন্ধু আনার লিংক আর পুরস্কার (দোকানে চালু থাকলে)
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
@@ -364,6 +366,21 @@ final class BuyerAccountController extends Controller
         app(\App\Modules\Commerce\Services\BuyerCancels::class)->cancel($row, $data['note'] ?? null);
 
         return back()->with('saved', __('commerce::buyer_cancel.done'));
+    }
+
+    /** ⭐ গ্যাপ ৪৬ — নিজের অর্ডারের ঠিকানা ঠিক করা; ⓘ অর্ডার এই দোকানের আর এই ক্রেতার, নইলে 404 */
+    public function fixAddress(Request $request, string $shop, string $order): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $row = OnlineOrder::query()->where('public_id', $order)->where('storefront_id', $store->id)
+            ->where('customer_id', $customer->id)->first();
+        abort_if($row === null, 404);
+        $data = $request->validate(StorefrontController::ADDRESS_RULES);
+
+        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($row, $data['ship_address'], $data['ship_phone']);
+
+        return back()->with('saved', __('commerce::address_fix.done'));
     }
 
     private function mustBeIn(Request $request, Storefront $shop): Customer

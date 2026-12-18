@@ -69,7 +69,7 @@ class Storefront extends Model
         // ⭐ গ্যাপ ৩০ — টাকা না এলে কত ঘণ্টা পরে নিজে বাতিল; খালি = বন্ধ ([[UnpaidOrderCancels]])
         'unpaid_cancel_hours', 'unpaid_cancel_since', 'buyer_cancel_minutes',
         // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ায় কোড লাগে ([[PickupCodes]])
-        'pickup_code_required', 'zones_only', 'buyers_only', 'terms_slug',
+        'pickup_code_required', 'zones_only', 'buyers_only', 'terms_slug', 'buyer_address_edit',
     ];
 
     // ⭐ D6খ — ফিডের চাবিও গোপন
@@ -104,6 +104,8 @@ class Storefront extends Model
             'pickup_code_required' => 'boolean',
             'zones_only' => 'boolean',
             'buyers_only' => 'boolean',
+            // ⭐ গ্যাপ ৪৬ ([[BuyerAddressFix]])
+            'buyer_address_edit' => 'boolean',
             'sign_in_google' => 'boolean',
             'sign_in_microsoft' => 'boolean',
             'show_sold_out' => 'boolean',

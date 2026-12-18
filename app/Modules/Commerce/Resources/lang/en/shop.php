@@ -81,7 +81,7 @@ return [
         'show_currencies' => 'Buyers pick a currency on the shop and see approximate prices (today\'s Master Data rate). Orders, bills and payment stay in taka. A currency with no rate is not shown.',
         'referral' => 'Paid as store credit once the friend\'s first order is delivered and past its return days.',
         'trade_price_list' => 'Logged-in customers whose party type is in the B2B group see these prices; products not on it keep the shop price.',
-        'cod_max' => 'Goods plus delivery charge; above this the buyer must pay ahead. 0 = no limit. Shop checkout only.',
+        'cod_max' => 'Goods plus delivery charge; above this the buyer must pay ahead. 0 = no limit. Shop checkout, home delivery only. Careful: with no online payment turned on, orders above it cannot be placed at all.',
         'min_order' => 'Goods value before delivery charge; 0 = no minimum. Shop checkout only — not orders staff enter.',
         'trade_min_order' => 'Goods value before delivery charge; 0 = no minimum.',
         'branch' => 'Leave empty to pick warehouses of any branch.',

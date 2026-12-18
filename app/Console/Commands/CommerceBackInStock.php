@@ -19,7 +19,7 @@ final class CommerceBackInStock extends Command
 {
     protected $signature = 'commerce:back-in-stock';
 
-    protected $description = 'Tell web buyers once when a wishlisted item is back on the shelf (commerce on only)';
+    protected $description = 'Tell web buyers when a wishlisted item is back on the shelf or its price falls to a new low (commerce on only)';
 
     public function handle(ModuleRegistry $modules, MenuSwitches $switches): int
     {
@@ -34,6 +34,8 @@ final class CommerceBackInStock extends Command
             CompanyContext::forCompany((int) $companyId, function () use ($switches, $module, &$sent): void {
                 if ($switches->moduleIsOn(app(SettingsService::class), $module)) {
                     $sent += app(Wishlists::class)->runBackInStock();
+                    // ⭐ গ্যাপ ৪৭ — একই সকালে দাম কমার খবর ([[Wishlists::runPriceDrops()]])
+                    $sent += app(Wishlists::class)->runPriceDrops();
                 }
             });
         }

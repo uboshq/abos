@@ -40,6 +40,13 @@
         @endif
         {{-- ⭐ গ্যাপ ৩১ — পার্সেল কোথায় --}}
         @include('commerce::storefront.partials.parcel', ['parcels' => $parcels ?? collect()])
+        {{-- ⭐ গ্যাপ ৪৬ — ক্রেতা নিজে ঠিকানা ঠিক করেন --}}
+        @error('ship_address')
+            <p role="alert" class="text-(--color-danger)">{{ $message }}</p>
+        @enderror
+        @if ($canFixAddress ?? false)
+            @include('commerce::storefront.partials.address-fix', ['action' => route('commerce.pay.address', $order->pay_token)])
+        @endif
         {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল --}}
         @error('cancel')
             <p role="alert" class="text-(--color-danger)">{{ $message }}</p>

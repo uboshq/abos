@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
-use App\Modules\Commerce\Models\Storefront;
 use App\Core\Support\Money;
+use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Inventory\Models\Product;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -67,9 +69,59 @@ final class OrderLimits
     }
 
     /**
+     * ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা: এই দোকানে এই ক্রেতার আগের (বাতিল নয়) অর্ডার + এই অর্ডার।
+     * ⛔ ডাকতে হবে অর্ডার বসার লেনদেনের ভেতরে, অর্ডার লেখার আগে: সীমার পণ্যের সারিতে তালা, তাই একই ক্রেতার
+     *    একসাথে দুই অর্ডার দুটোই পার পায় না; আগের অর্ডার গোনা হয় তালা দিয়ে পড়ে (সবশেষ লেখা দেখে)।
+     * ⓘ কেবল দোকানের চেকআউটে ([[OnlineOrders::place()]]-এর `checkout`) — কর্মীর হাতের অর্ডার আর নিয়মিত অর্ডারের পরের দফা আগেই মেনে নেওয়া।
+     *
+     * @param  array<int|string, int|string|float>  $lines  পণ্য => পরিমাণ (কিটের উপাদান যোগ করা)
+     *
+     * @throws ValidationException চাবি `qty.{product_id}`
+     */
+    public function perBuyer(Storefront $shop, int $customerId, array $lines): void
+    {
+        $ids = array_map('intval', array_keys($lines));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $caps = StorefrontProduct::query()->where('storefront_id', $shop->id)->whereIn('product_id', $ids)->whereNotNull('max_per_buyer')
+            ->orderBy('id')->lockForUpdate()->get(['id', 'product_id', 'max_per_buyer'])->keyBy('product_id');
+
+        if ($caps->isEmpty()) {
+            return;
+        }
+
+        $had = DB::table('commerce_orders as o')->join('sal_orders as so', 'so.id', '=', 'o.sales_order_id')
+            ->join('sal_order_lines as l', 'l.sales_order_id', '=', 'so.id')->whereNull('so.deleted_at')
+            ->where('o.storefront_id', $shop->id)->where('o.customer_id', $customerId)
+            ->where('o.status', '!=', OnlineOrderStatus::CANCELLED->value)->whereIn('l.product_id', $caps->keys()->all())
+            ->groupBy('l.product_id')->sharedLock()->selectRaw('l.product_id, COALESCE(SUM(l.ordered_qty), 0) as q')->pluck('q', 'product_id');
+
+        $names = Product::query()->whereIn('id', $caps->keys())->get()->mapWithKeys(fn (Product $p) => [(int) $p->id => $p->name()]);
+        $errors = [];
+
+        foreach ($caps as $productId => $row) {
+            $before = (string) ($had[$productId] ?? '0');
+            $wanted = bcadd($before, (string) $lines[$productId], 4);
+
+            if (bccomp($wanted, (string) $row->max_per_buyer, 4) > 0) {
+                $left = bcsub((string) $row->max_per_buyer, $before, 4);
+                $errors['qty.'.$productId] = __('commerce::limits.refuse.per_buyer', ['product' => $names[(int) $productId] ?? '#'.$productId,
+                    'max' => self::show($row->max_per_buyer), 'left' => self::show(bccomp($left, '0', 4) > 0 ? $left : '0')]);
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
      * দোকানের পাতার জন্য: পণ্য => [min, max] (দেখানোর মতো লেখা, খালি = null); একই অনুরোধে একবারই পড়া।
      *
-     * @return array<int, array{min: ?string, max: ?string}>
+     * @return array<int, array{min: ?string, max: ?string, each: ?string}>
      */
     public static function of(Storefront $shop): array
     {
@@ -78,11 +130,12 @@ final class OrderLimits
 
         if (! $attributes->has($key)) {
             $attributes->set($key, StorefrontProduct::query()->where('storefront_id', $shop->id)
-                ->where(fn ($q) => $q->whereNotNull('min_qty')->orWhereNotNull('max_qty'))
-                ->get(['product_id', 'min_qty', 'max_qty'])
+                ->where(fn ($q) => $q->whereNotNull('min_qty')->orWhereNotNull('max_qty')->orWhereNotNull('max_per_buyer'))
+                ->get(['product_id', 'min_qty', 'max_qty', 'max_per_buyer'])
                 ->mapWithKeys(fn (StorefrontProduct $r) => [(int) $r->product_id => [
                     'min' => $r->min_qty === null ? null : self::show($r->min_qty),
                     'max' => $r->max_qty === null ? null : self::show($r->max_qty),
+                    'each' => $r->max_per_buyer === null ? null : self::show($r->max_per_buyer),
                 ]])->all());
         }
 

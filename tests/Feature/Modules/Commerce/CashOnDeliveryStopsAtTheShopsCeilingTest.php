@@ -63,5 +63,10 @@ final class CashOnDeliveryStopsAtTheShopsCeilingTest extends TestCase
 
         $buy('01719120004', '3', 'prepaid')->assertSessionHasNoErrors();
         $this->assertSame(3, OnlineOrder::query()->count());
+
+        // ⓘ রিভিউ — দোকান থেকে নেওয়ায় সীমা নেই (কুরিয়ারের ঝুঁকি নেই)
+        $this->post(route('commerce.storefront.checkout', $shop->public_id), ['name' => 'COD Buyer', 'phone' => '01719120005',
+            'fulfilment' => 'pickup', 'pay_mode' => 'cod', 'qty' => [$tea->id => '3']])->assertSessionHasNoErrors();
+        $this->assertSame(4, OnlineOrder::query()->count());
     }
 }

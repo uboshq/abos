@@ -226,6 +226,8 @@ final class OrderController implements HasMiddleware
                 ->orWhere('ship_name', 'like', "%{$term}%")
                 ->orWhereHas('salesOrder', fn ($s) => $s->where('document_no', 'like', "%{$term}%"))
                 ->orWhereHas('customer', fn ($c) => $c->where('name_en', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%"))))
+            // ⭐ গ্যাপ ৪৪ — ট্যাগ ধরে ছাঁকা (অর্ডারের পাতার ট্যাগের লিংক থেকে)
+            ->when($this->tagFilter($request), fn ($query, string $tag) => $query->whereJsonContains('tags', $tag))
             ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
 
         $status = collect(OnlineOrderStatus::cases())->mapWithKeys(fn (OnlineOrderStatus $s) => [$s->value => __('commerce::order.status.'.$s->value)])->all();
@@ -253,7 +255,24 @@ final class OrderController implements HasMiddleware
             'orders' => $list->paginate(PerPage::of())->withQueryString(),
             'only' => $only,
             'q' => $request->query('q'),
+            'tag' => $this->tagFilter($request),
         ]);
+    }
+
+    /** ⓘ গ্যাপ ৪৪ — ?tag= কেবল বৈধ এক ট্যাগ হলে; নইলে ছাঁকা নয় */
+    private function tagFilter(Request $request): ?string
+    {
+        $raw = $request->query('tag');
+
+        if (! is_string($raw) || trim($raw) === '' || str_contains($raw, ',')) {
+            return null;
+        }
+
+        try {
+            return \App\Modules\Commerce\Services\OrderTags::parse($raw)[0] ?? null;
+        } catch (\Illuminate\Validation\ValidationException) {
+            return null;
+        }
     }
 
     private function form(Request $request, Fulfilment $fulfilment): View
