@@ -164,6 +164,12 @@
                         <input type="checkbox" name="price_drop_sms" value="1" class="size-4" @checked(old('price_drop_sms', $shop->price_drop_sms))>
                         {{ __('commerce::wishlist.price_shop_field') }}
                     </label>
+                    {{-- ⭐ গ্যাপ ৬৯ — ক্রেতাকে অর্ডারের SMS; ডিফল্ট বন্ধ --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="order_sms" value="0">
+                        <input type="checkbox" name="order_sms" value="1" class="size-4" @checked(old('order_sms', $shop->order_sms))>
+                        {{ __('commerce::order_texts.field') }}
+                    </label>
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />

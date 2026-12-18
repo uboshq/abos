@@ -43,5 +43,7 @@ final class Webhooks
 
         // ⭐ D6 Flow — একই খবরে কোম্পানির নিজের নিয়ম
         app(Flows::class)->fire($order, $event);
+        // ⭐ গ্যাপ ৬৯ — ক্রেতাকে অর্ডারের SMS (দোকানে চালু থাকলে)
+        app(OrderTexts::class)->on($order, $event);
     }
 }
