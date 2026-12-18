@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'new_booking' => 'New booking',
     'calendar' => 'Calendar',
+    'today' => 'Today',
+    'my_day' => 'My day',
     'queue' => 'Walk-in queue',
     'consent' => 'Consent forms',
     'services' => 'Services',

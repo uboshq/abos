@@ -149,4 +149,14 @@ return [
         'moved' => ['arrive' => 'Checked in.', 'start' => 'Service started.', 'no_show' => 'Marked as no-show.', 'cancel' => 'Booking cancelled.'],
         'printed_at' => 'Printed :at',
     ],
+    'my_day' => [
+        'title' => 'My day',
+        'hint' => 'Only your own clients and your own tips. Shop income is not shown here.',
+        'empty' => 'No bookings for you today',
+        'tips' => 'My tips today',
+        'not_linked' => 'Your login is not linked to a professional. Link this user on the professional to see your own day here.',
+        'month' => 'This month so far',
+        'commission' => 'My commission',
+        'pool_tips' => 'My share of the tip pool',
+    ],
 ];

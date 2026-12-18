@@ -7,6 +7,7 @@ use App\Modules\Beauty\Http\Controllers\CheckoutController;
 use App\Modules\Beauty\Http\Controllers\ConsentController;
 use App\Modules\Beauty\Http\Controllers\ConsentFillController;
 use App\Modules\Beauty\Http\Controllers\FrontDeskController;
+use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,12 @@ Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/consent')
     Route::post('/forms', [ConsentController::class, 'saveForm'])->name('form.save');
     Route::post('/send', [ConsentController::class, 'send'])->middleware('throttle:30,1,beauty-consent-send')->name('send');
     Route::get('/{consent}', [ConsentController::class, 'show'])->whereNumber('consent')->name('show');
+});
+
+// ⭐ কর্মীর ফোন "আমার দিন" — নিজের বুকিং আর টিপ; কর্মী কে তা bw_professionals.user_id থেকে
+Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my-day')->name('my_day')->group(function () {
+    Route::get('/', [MyDayController::class, 'show']);
+    Route::post('/{appointment}/start', [MyDayController::class, 'start'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-my-day')->name('.start');
 });
 
 // ⭐ গ্রাহকের ফোনে পূরণ — লগইন ছাড়া, চাবির লিংক
