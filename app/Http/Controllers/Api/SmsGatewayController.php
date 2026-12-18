@@ -62,6 +62,12 @@ final class SmsGatewayController extends Controller
 
     private function phone(Request $request): ?SmsGatewayPhone
     {
-        return SmsGatewayPhone::byToken($request->bearerToken());
+        $phone = SmsGatewayPhone::byToken($request->bearerToken());
+        if ($phone !== null) {
+            // ⛔ স্থগিত বা বন্ধ কোম্পানির ফোন SMS নেয় না, খবরও দেয় না (৪০৪; [[GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬)
+            \App\Core\Support\CompanyContext::checkGuestCompany((int) $phone->company_id);
+        }
+
+        return $phone;
     }
 }
