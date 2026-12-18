@@ -120,6 +120,7 @@ return [
 
     'bindings' => [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
+        \App\Core\Engines\Booking\Contracts\ReminderSource::class => \App\Modules\Beauty\Booking\BeautyReminders::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
         // ⭐ আগাম-ইঞ্জিন (CRM-এর অংশ, নকশা §6) — প্যাকেজ/সদস্যপদ/ওয়ালেট বিউটির টেবিলে, দায় হিসাবের খাতে
@@ -149,6 +150,7 @@ return [
         ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
         // D3 - web deposit, percent of the booking's price (owner decision 19 Dec: 0 = no deposit); asked only with a gateway
         ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
+        ['key' => 'beauty.remind_hours', 'label' => 'beauty::settings.remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],

@@ -714,3 +714,8 @@ Schedule::command('commerce:marketplace-sync')->everyFifteenMinutes()->withoutOv
  * ⭐ D6ঙ — দোকান-ভিজিটের ছাপ ৯০ দিন পরে মোছা ([[ShopReports::prune()]]; 28 Dec 2026)।
  */
 Schedule::command('commerce:visits-prune')->dailyAt('03:40')->withoutOverlapping();
+
+// ⭐ বুকিং ইঞ্জিন — পাকা বুকিংয়ের আগে একবার মনে-করানো SMS ([[BookingRemind]])
+Schedule::command('booking:remind')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
