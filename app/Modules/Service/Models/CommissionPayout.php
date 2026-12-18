@@ -23,7 +23,7 @@ class CommissionPayout extends Model
 
     protected $table = 'svc_commission_payouts';
 
-    protected $fillable = ['company_id', 'technician_id', 'period_from', 'period_to', 'jobs', 'amount', 'note', 'paid_by', 'paid_at', 'voucher_id'];
+    protected $fillable = ['company_id', 'technician_id', 'period_from', 'period_to', 'jobs', 'amount', 'note', 'paid_by', 'paid_at', 'voucher_id', 'branch_id'];
 
     protected function casts(): array
     {

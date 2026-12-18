@@ -53,7 +53,7 @@ class RmaController extends Controller implements HasMiddleware
         $state = (string) $request->query('state', 'open');
         $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
-            ->with('claimVoucher')->orderByDesc('id');
+            ->with('claimVoucher.lines')->orderByDesc('id');
         $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
         $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
@@ -66,18 +66,20 @@ class RmaController extends Controller implements HasMiddleware
     /**
      * ⭐ ফাঁক ২০১ — দাবিতে "এল" টাকা খাতার সাথে মেলানো: পাকা রসিদে, খসড়ায়, আর কোনো রসিদ নেই (বা বাতিল) — শেষেরটা খাতায় তোলার বাকি।
      *
-     * @return array{posted: string, draft: string, unbooked: string, unbooked_jobs: int}
+     * ⓘ abos-64 — রসিদের অঙ্ক "এল"-এর সাথে না মিললে আলাদা ঘরে (খসড়ার অঙ্ক ভাউচারের পর্দায় বদলানো যায়)
+     *
+     * @return array{posted: string, draft: string, unbooked: string, unbooked_jobs: int, mismatch: string, mismatch_jobs: int}
      */
     public static function booksMatch(): array
     {
         $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
-            ->where('claim_received', '>', 0)->with('claimVoucher')->get(['id', 'claim_received', 'claim_voucher_id']);
-        $out = ['posted' => '0', 'draft' => '0', 'unbooked' => '0', 'unbooked_jobs' => 0];
+            ->where('claim_received', '>', 0)->with('claimVoucher.lines')->get(['id', 'claim_received', 'claim_voucher_id']);
+        $out = ['posted' => '0', 'draft' => '0', 'unbooked' => '0', 'unbooked_jobs' => 0, 'mismatch' => '0', 'mismatch_jobs' => 0];
         foreach ($rows as $j) {
-            $v = $j->claimVoucher;
-            $k = $v === null || $v->isCancelled() ? 'unbooked' : ($v->isPosted() ? 'posted' : 'draft');
+            $k = \App\Modules\Service\Services\CostBooking::state($j->claimVoucher, (string) $j->claim_received);
             $out[$k] = bcadd($out[$k], (string) $j->claim_received, 4);
             $out['unbooked_jobs'] += $k === 'unbooked' ? 1 : 0;
+            $out['mismatch_jobs'] += $k === 'mismatch' ? 1 : 0;
         }
 
         return $out;
@@ -102,7 +104,8 @@ class RmaController extends Controller implements HasMiddleware
             try {
                 $desk->book($job, (int) $data['money_account_id']);
                 $n++;
-            } catch (\Illuminate\Validation\ValidationException $e) {
+            } catch (\Throwable $e) {
+                report($e);
                 $skipped[] = $job->document_no;
             }
         }

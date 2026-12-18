@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Services\CashOnHand;
 use App\Modules\Accounts\Services\StandardChart;
@@ -46,8 +47,11 @@ final class BooksMatchController extends Controller implements HasMiddleware
         // ⓘ দায়ের খাত — ক্রেডিট বাকি; [[CashOnHand::balance()]] ডেবিট − ক্রেডিট দেয়, তাই উল্টো
         $book = bcmul($ledger->balance(StandardChart::accountFor(StandardChart::CUSTOMER_DEPOSITS)), '-1', 4);
 
+        // ⓘ abos-64 — মোট পুরো কোম্পানির (খাত কোম্পানির), কিন্তু সারির তালিকা কেবল দেখার শাখার কাজের
+        $mine = ViewedBranch::narrow(\App\Modules\Service\Models\JobCard::query(), 'svc_job_cards.branch_id')->select('id');
+
         return ['service' => $service, 'ledger' => $book, 'gap' => bcsub($book, $service, 4),
-            'rows' => $held->with(['job'])->orderBy('issued_at')->limit(100)->get()];
+            'rows' => (clone $held)->whereIn('job_card_id', $mine)->with(['job'])->orderBy('issued_at')->limit(100)->get()];
     }
 
     /** @return array{service: string, ledger: string, gap: string, expired: string} */

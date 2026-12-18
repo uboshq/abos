@@ -26,9 +26,19 @@ final class CostBooking
 
     public function __construct(private readonly VoucherService $vouchers) {}
 
-    public static function state(?Voucher $voucher): string
+    /**
+     * ⓘ abos-64 — খসড়ার অঙ্ক ভাউচারের পর্দায় বদলানো যায়: সার্ভিসের অঙ্ক দিলে ভাউচারের ডেবিটের সাথে মেলানো, না মিললে 'mismatch'
+     */
+    public static function state(?Voucher $voucher, ?string $amount = null): string
     {
-        return $voucher === null || $voucher->isCancelled() ? 'unbooked' : ($voucher->isPosted() ? 'posted' : 'draft');
+        if ($voucher === null || $voucher->isCancelled()) {
+            return 'unbooked';
+        }
+        if ($amount !== null && bccomp($voucher->totals()['debit'], bcadd($amount, '0', 4), 4) !== 0) {
+            return 'mismatch';
+        }
+
+        return $voucher->isPosted() ? 'posted' : 'draft';
     }
 
     public static function moneyAccount(int $id): ?Account
@@ -46,7 +56,7 @@ final class CostBooking
         return DB::transaction(function () use ($kind, $id, $money, $expense): Voucher {
             /** @var JobSublet|CommissionPayout $row */
             $row = ($kind === 'sublet' ? JobSublet::query() : CommissionPayout::query())->lockForUpdate()->findOrFail($id);
-            [$amount, $branch, $narration] = $this->facts($kind, $row);
+            [$amount, $branch, $narration, $on] = $this->facts($kind, $row);
             if ($amount === null || bccomp($amount, '0', 4) <= 0) {
                 throw ValidationException::withMessages(['ids' => __('service::validation.cost_book_nothing')]);
             }
@@ -56,7 +66,8 @@ final class CostBooking
             }
             $type = Voucher::PAYMENT;
             $voucher = $this->vouchers->create([
-                'type' => $type, 'trx_date' => Carbon::today()->toDateString(), 'branch_id' => $branch,
+                // ⓘ abos-64 — খরচের দিনের তারিখ (ফেরা বা টাকা দেওয়া), নইলে মাস পেরোলে খরচ ভুল মাসে
+                'type' => $type, 'trx_date' => ($on ?? Carbon::today())->toDateString(), 'branch_id' => $branch,
                 'narration' => mb_substr($narration, 0, 250),
             ], $this->vouchers->twoLineEntry(type: $type, fromAccountId: (int) $money->id, toAccountId: (int) $expense->id, amount: $amount));
             $row->forceFill(['voucher_id' => $voucher->id])->save();
@@ -65,19 +76,22 @@ final class CostBooking
         });
     }
 
-    /** @return array{0: ?string, 1: ?int, 2: string} অঙ্ক, শাখা, বিবরণ */
+    /** @return array{0: ?string, 1: ?int, 2: string, 3: ?Carbon} অঙ্ক, শাখা, বিবরণ, খরচের দিন */
     private function facts(string $kind, Model $row): array
     {
         if ($row instanceof JobSublet) {
             $job = \App\Modules\Service\Models\JobCard::acrossBranches()->find($row->job_card_id);
 
             return [$row->returned_at === null || $row->cost === null ? null : bcadd((string) $row->cost, '0', 4), $job?->branch_id === null ? null : (int) $job->branch_id,
-                (string) __('service::message.sublet_book_narration', ['no' => (string) $job?->document_no, 'vendor' => (string) $row->vendor_name])];
+                (string) __('service::message.sublet_book_narration', ['no' => (string) $job?->document_no, 'vendor' => (string) $row->vendor_name]), $row->returned_at];
         }
         /** @var CommissionPayout $row */
         $tech = \App\Modules\Service\Models\Technician::query()->withoutGlobalScopes()->find($row->technician_id);
 
-        return [bcadd((string) $row->amount, '0', 4), $tech?->branch_id === null ? null : (int) $tech->branch_id,
-            (string) __('service::message.payout_book_narration', ['name' => (string) $tech?->name(), 'from' => (string) $row->period_from?->format('d/m/Y'), 'to' => (string) $row->period_to?->format('d/m/Y')])];
+        // ⓘ abos-64 — টাকা দেওয়ার সময়ের শাখা (পরে টেকনিশিয়ান শাখা বদলালেও); পুরোনো সারিতে না থাকলে এখনকার
+        $branch = $row->branch_id ?? $tech?->branch_id;
+
+        return [bcadd((string) $row->amount, '0', 4), $branch === null ? null : (int) $branch,
+            (string) __('service::message.payout_book_narration', ['name' => (string) $tech?->name(), 'from' => (string) $row->period_from?->format('d/m/Y'), 'to' => (string) $row->period_to?->format('d/m/Y')]), $row->paid_at];
     }
 }

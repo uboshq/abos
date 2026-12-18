@@ -33,14 +33,14 @@
                         </tr></thead>
                         <tbody>
                             @foreach ($s['rows'] as $r)
-                                @php($state = CostBooking::state($r->voucher))
+                                @php($state = CostBooking::state($r->voucher, ($s['amount'])($r)))
                                 <tr class="border-t border-(--color-border)" data-cost-row="{{ $kind }}-{{ $r->id }}" data-cost-state="{{ $state }}">
                                     <td>@if ($canBook && $state === 'unbooked')<input type="checkbox" name="ids[]" value="{{ $r->id }}" aria-label="{{ ($s['what'])($r) }}">@endif</td>
                                     <td>{{ ($s['what'])($r) }}</td>
                                     <td>{{ ($s['when'])($r) }}</td>
                                     <td>
                                         @if ($r->voucher)<a class="text-(--color-link) hover:underline" href="{{ route('accounts.voucher.show', ['voucher' => $r->voucher->id]) }}">{{ $r->voucher->document_no }}</a> · @endif
-                                        <x-ui.badge :tone="$state === 'posted' ? 'success' : ($state === 'draft' ? 'pending' : 'draft')">{{ __('service::field.claim_books_state.'.$state) }}</x-ui.badge>
+                                        <x-ui.badge :tone="$state === 'posted' ? 'success' : ($state === 'draft' ? 'pending' : ($state === 'mismatch' ? 'danger' : 'draft'))">{{ __('service::field.claim_books_state.'.$state) }}</x-ui.badge>
                                     </td>
                                     <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format(($s['amount'])($r)) }}</td>
                                 </tr>

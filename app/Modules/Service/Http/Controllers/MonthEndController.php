@@ -42,8 +42,9 @@ final class MonthEndController extends Controller implements HasMiddleware
     public static function items(CashOnHand $ledger): array
     {
         $claims = RmaController::booksMatch();
-        $sublets = CostBookingController::sublets()->get()->filter(fn ($r) => CostBooking::state($r->voucher) === 'unbooked');
-        $payouts = CostBookingController::payouts()->get()->filter(fn ($r) => CostBooking::state($r->voucher) === 'unbooked');
+        // ⓘ বাকি = খাতায় নেই, বা ভাউচারের অঙ্ক সার্ভিসের সাথে মেলে না (abos-64)
+        $sublets = CostBookingController::sublets()->get()->filter(fn ($r) => in_array(CostBooking::state($r->voucher, (string) $r->cost), ['unbooked', 'mismatch'], true));
+        $payouts = CostBookingController::payouts()->get()->filter(fn ($r) => in_array(CostBooking::state($r->voucher, (string) $r->amount), ['unbooked', 'mismatch'], true));
         $unbilled = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_PAID, JobCard::OUTSIDE])
             ->whereNull('goodwill_at')->whereNull('sales_invoice_id')->whereIn('status', [JobCard::QC, JobCard::READY, JobCard::DELIVERED])->count();
         $deposits = BooksMatchController::deposits($ledger);
@@ -55,7 +56,7 @@ final class MonthEndController extends Controller implements HasMiddleware
         $sum = fn ($rows, \Closure $f) => (string) $rows->reduce(fn (string $s, $r) => bcadd($s, (string) $f($r), 4), '0');
 
         return [
-            ['key' => 'claims', 'count' => (int) $claims['unbooked_jobs'], 'amount' => $claims['unbooked'], 'route' => 'service.claim.index'],
+            ['key' => 'claims', 'count' => (int) $claims['unbooked_jobs'] + (int) $claims['mismatch_jobs'], 'amount' => $claims['unbooked'], 'route' => 'service.claim.index'],
             ['key' => 'sublets', 'count' => $sublets->count(), 'amount' => $sum($sublets, fn ($r) => $r->cost), 'route' => 'service.costs'],
             ['key' => 'payouts', 'count' => $payouts->count(), 'amount' => $sum($payouts, fn ($r) => $r->amount), 'route' => 'service.costs'],
             ['key' => 'unbilled', 'count' => $unbilled, 'amount' => null, 'route' => 'service.unbilled'],
