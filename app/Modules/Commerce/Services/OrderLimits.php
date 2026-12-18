@@ -21,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class OrderLimits
 {
+    public const MAX_PER_DAY = 100000;
+
     /**
      * @param  iterable<array{product_id: int|string, qty: int|string|float}>  $lines
      *
@@ -168,5 +170,32 @@ final class OrderLimits
         $text = Money::round($qty, 4);
 
         return rtrim(rtrim($text, '0'), '.');
+    }
+
+    /**
+     * ⭐ গ্যাপ ৫১ — দোকানে আজ সর্বোচ্চ অর্ডার ([[Storefront::$max_orders_per_day]]); কেবল দোকানের চেকআউটে।
+     * ⛔ ডাকতে হবে অর্ডার লেখার লেনদেনের ভেতরে: দোকানের সারিতে তালা, তাই দুই ক্রেতা একসাথে শেষ জায়গাটা নিতে পারেন না।
+     * ⓘ বাতিল অর্ডার গোনা হয় না (জায়গা ফেরে); কর্মীর হাতে লেখা অর্ডার সীমার বাইরে।
+     *
+     * @throws ValidationException চাবি `lines`
+     */
+    public function perDay(Storefront $shop): void
+    {
+        $cap = (int) ($shop->max_orders_per_day ?? 0);
+
+        if ($cap <= 0) {
+            return;
+        }
+
+        Storefront::query()->whereKey($shop->id)->lockForUpdate()->first(['id']);
+
+        $today = (int) DB::table('commerce_orders')->where('storefront_id', $shop->id)
+            ->where('created_at', '>=', now()->startOfDay())
+            ->where('status', '!=', OnlineOrderStatus::CANCELLED->value)
+            ->count();
+
+        if ($today >= $cap) {
+            throw ValidationException::withMessages(['lines' => __('commerce::limits.refuse.per_day')]);
+        }
     }
 }

@@ -164,6 +164,10 @@
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />
+                    {{-- ⭐ গ্যাপ ৫১ — দিনে সর্বোচ্চ অর্ডার; খালি = সীমা নেই --}}
+                    <x-ui.field name="max_orders_per_day" type="number" min="1" :max="\App\Modules\Commerce\Services\OrderLimits::MAX_PER_DAY" step="1"
+                                :label="__('commerce::limits.per_day_field')" :value="old('max_orders_per_day', $shop->max_orders_per_day)"
+                                :hint="__('commerce::limits.per_day_hint')" />
                     {{-- ⭐ গ্যাপ ২৫ — দোকানের robots.txt; খালি = নিরাপদ ডিফল্ট --}}
                     <label class="block text-sm sm:col-span-2" data-robots-txt>
                         <span class="mb-1 block font-medium">{{ __('commerce::shop.robots_txt') }}</span>

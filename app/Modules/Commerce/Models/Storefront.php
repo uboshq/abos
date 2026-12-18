@@ -67,7 +67,7 @@ class Storefront extends Model
         'pickup_hours', 'pickup_note', 'pickup_lat', 'pickup_lng', 'prices_ex_vat',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by', 'robots_txt',
         // ⭐ গ্যাপ ৩০ — টাকা না এলে কত ঘণ্টা পরে নিজে বাতিল; খালি = বন্ধ ([[UnpaidOrderCancels]])
-        'unpaid_cancel_hours', 'unpaid_cancel_since', 'buyer_cancel_minutes',
+        'unpaid_cancel_hours', 'unpaid_cancel_since', 'buyer_cancel_minutes', 'max_orders_per_day',
         // ⭐ গ্যাপ ৩২ — দোকান থেকে নেওয়ায় কোড লাগে ([[PickupCodes]])
         'pickup_code_required', 'zones_only', 'buyers_only', 'terms_slug', 'buyer_address_edit', 'price_drop_sms',
     ];
@@ -99,6 +99,7 @@ class Storefront extends Model
             'unpaid_cancel_hours' => 'integer',
             'unpaid_cancel_since' => 'datetime',
             'buyer_cancel_minutes' => 'integer',
+            'max_orders_per_day' => 'integer',
             'noindex' => 'boolean',
             'phone_code_required' => 'boolean',
             'pickup_code_required' => 'boolean',

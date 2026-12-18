@@ -174,6 +174,8 @@ final class OnlineOrders
             // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
             if ($atCheckout) {
                 app(OrderLimits::class)->perBuyer($shop, (int) $data['customer_id'], $lines);
+                // ⭐ গ্যাপ ৫১ — দোকানে দিনে সর্বোচ্চ অর্ডার, একই লেনদেনে দোকানের সারির তালায়
+                app(OrderLimits::class)->perDay($shop);
             }
 
             $order = $this->orders->create([

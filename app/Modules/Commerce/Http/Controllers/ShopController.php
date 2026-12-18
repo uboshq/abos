@@ -328,6 +328,8 @@ final class ShopController implements HasMiddleware
             // ⭐ গ্যাপ ৪০ — শর্তের পাতা: এই দোকানের নিজের পাতা কেবল (নতুন দোকানে পাতা নেই — আগে দোকান, তারপর পাতা, তারপর এখানে)
             'terms_slug' => ['nullable', 'string', 'max:120', Rule::exists('commerce_content_pages', 'slug')->where('storefront_id', $shop?->id ?? 0)],
             'buyer_cancel_minutes' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES],
+            // ⭐ গ্যাপ ৫১ — দিনে সর্বোচ্চ অর্ডার; খালি = সীমা নেই
+            'max_orders_per_day' => ['nullable', 'integer', 'between:1,'.\App\Modules\Commerce\Services\OrderLimits::MAX_PER_DAY],
             'pickup_lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_lng'],
             'pickup_lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_lat'],
             'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
