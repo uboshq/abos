@@ -42,6 +42,9 @@ class ListExport
      */
     private ?array $footer = null;
 
+    /** ⓘ মডিউলের নিয়মে কাটা হলে কত সারিতে ([[capRows()]]) — ফাইলের ভেতরেই লেখা থাকে, কেবল খাতায় নয় */
+    private ?int $cutAt = null;
+
     /**
      * এই পর্দাটা রপ্তানি করতে দেয় না।
      *
@@ -356,6 +359,7 @@ class ListExport
         $this->takenThisPage = false;
         $this->table = null;
         $this->footer = null;
+        $this->cutAt = null;
         $this->numeric = [];
         $this->meta = [];
         $this->kinds = [];
@@ -467,6 +471,9 @@ class ListExport
         if ($this->footer !== null) {
             $csv .= $this->line($this->plainRow($this->footer));
         }
+        if (($note = $this->cutNoteRow()) !== null) {
+            $csv .= $this->line($note);
+        }
 
         return $csv;
     }
@@ -497,6 +504,8 @@ class ListExport
             'rows' => $rows,
             'total' => $this->table['total'] ?? count($rows),
             'grand_total' => $this->footer === null ? null : array_combine($keys, $this->footer),
+            'cut_at' => $this->cutAt,
+            'note' => $this->cutNoteRow()[0] ?? null,
         ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
     }
 
@@ -591,7 +600,10 @@ class ListExport
         }
 
         if ($this->footer !== null) {
-            $rows .= $this->xlsxRow($r, $this->footer, true);
+            $rows .= $this->xlsxRow($r++, $this->footer, true);
+        }
+        if (($note = $this->cutNoteRow()) !== null) {
+            $rows .= $this->xlsxRow($r, $note);
         }
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -690,6 +702,59 @@ class ListExport
      * দশ সারির একটা ফাইল আর দশ হাজার সারির ফাইল দুইটার মানে সম্পূর্ণ
      * আলাদা, অথচ খাতায় দুইটাই "একটা রপ্তানি"।
      */
+    /**
+     * ⭐ সারির সীমা — একটা মডিউলের নিয়মে ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)। সীমা পেরোলে প্রথম $max সারি থাকে,
+     * আর সর্বমোটের সারি বাদ (কাটা ফাইলের মোট পুরো তালিকার মোট নয় — ভুল মোটের চেয়ে মোট না থাকা ভালো)।
+     *
+     * @return bool কাটা হলো কি না
+     */
+    /**
+     * ⭐ এই মানুষ এই পাতা থেকে নামাতে পারেন কি না — সাধারণ চাবি, আর পাতার মডিউলের বাড়তি চাবি থাকলে সেটাও
+     * ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)। বোতাম আর দরজা ([[ExportListing]]) একই প্রশ্ন করে — বোতাম থাকলে ৪০৩ নয়।
+     */
+    public static function mayExport(?\App\Models\User $user, ?\Illuminate\Http\Request $request = null): bool
+    {
+        if (! ($user?->can('system_admin.list.export') ?? false)) {
+            return false;
+        }
+        $rule = app(\App\Core\Contracts\ExportRules::class)->for($request ?? request());
+
+        return $rule === null || $user->can($rule['permission']);
+    }
+
+    public function capRows(int $max): bool
+    {
+        if ($this->table === null || count($this->table['values'] ?? []) <= $max) {
+            return false;
+        }
+        $this->table['values'] = array_slice($this->table['values'], 0, $max);
+        $this->kinds = array_slice($this->kinds, 0, $max);
+        $this->footer = null;
+        $this->cutAt = $max;
+
+        return true;
+    }
+
+    /** কাটা হলে কত সারিতে, নইলে null ([[capRows()]]) */
+    public function cutAt(): ?int
+    {
+        return $this->cutAt;
+    }
+
+    /** ⓘ কাটা ফাইলের শেষ সারির লেখা — প্রথম ঘরে কথাটা, বাকি ঘর খালি; না কাটলে null */
+    private function cutNoteRow(): ?array
+    {
+        if ($this->cutAt === null || $this->table === null) {
+            return null;
+        }
+        $row = array_fill(0, max(1, count($this->table['columns'])), '');
+        $row[0] = function_exists('app') && app()->bound('translator')
+            ? (string) __('core.listing.cut_by_rule', ['n' => $this->cutAt])
+            : 'core.listing.cut_by_rule:'.$this->cutAt;
+
+        return $row;
+    }
+
     public function rowCount(): int
     {
         return count($this->table['values'] ?? []);

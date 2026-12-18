@@ -49,7 +49,27 @@ interface CustomerSalesFilters
     /**
      * মেয়াদ (বিলের `due_on`, না থাকলে বিলের দিন) `$today`-র আগে পেরিয়েছে অথচ শোধ হয়নি — গ্রাহক ধরে, বড়টা আগে
      *
+     * @param  list<int>|null  $customerIds
      * @return list<array{customer_id: int, bills: int, amount: string}>|null
      */
-    public function overdueByCustomer(string $today): ?array;
+    /* ⓘ `$customerIds` দিলে কেবল তাঁদের (গ্রাহকের পাতা — গোটা কোম্পানির বকেয়া মেলাতে হয় না; abos-64, ১৯ ডিসেম্বর ২০২৬) */
+    public function overdueByCustomer(string $today, ?array $customerIds = null): ?array;
+
+    /**
+     * ⭐ CRM তৃতীয় ফাঁক ১৫ — কে কোন পণ্য-শ্রেণিতে কত কিনেছেন (ক্রস-সেলের ফাঁকা ঘর): পাকা বিলের সারি, দুই তারিখের মধ্যে,
+     * হেডারে বাছা শাখায়; শ্রেণিহীন পণ্য বাদ। টাকা সারির `amount` (bcmath স্ট্রিং)।
+     * ⓘ `$customerIds` খালি হলে সবার; `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @param  list<int>  $customerIds
+     * @return list<array{customer_id: int, category_id: int, name_en: string, name_bn: ?string, amount: string}>|null
+     */
+    public function categoriesBought(string $from, string $to, array $customerIds = []): ?array;
+
+    /**
+     * ⭐ CRM পঞ্চম ফাঁক ৩২ — একটা পণ্য-শ্রেণিতে প্রতিটা গ্রাহকের শেষ কেনার দিন (দুই তারিখের মধ্যে, পাকা বিল) — আবার কেনার মনে করানো।
+     * ⓘ শাখা বাছা হয় না (রাতের ঘড়ি ডাকে); গ্রাহকের সারিই তাঁর শাখার, তাই শাখা মেশে না। `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @return list<array{customer_id: int, last_on: string}>|null
+     */
+    public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array;
 }

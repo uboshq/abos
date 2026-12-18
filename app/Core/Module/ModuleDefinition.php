@@ -573,6 +573,24 @@ final class ModuleDefinition
          * @var list<string>
          */
         public readonly array $ownRoles = [],
+
+        /**
+         * ⭐ অন্য মডিউলের রেকর্ডের পাতায় এই মডিউলের প্যানেল (`panels`) — ১৭ ডিসেম্বর ২০২৬ (CO: লিডের পাতায় CRM)।
+         * ⓘ `facts`-এর ছাঁচ, কেবল এক সারির বদলে পুরো একটা অংশ ([[ContributesPanels]], [[PanelRegistry]])। পাতা কেবল
+         *    `<x-ui.record-panels entity="…">` ডাকে, কোন মডিউল কী আঁকে জানে না — তীর উল্টো দিকে যায় না।
+         *
+         * @var list<class-string<\App\Core\Contracts\ContributesPanels>>
+         */
+        public readonly array $panels = [],
+
+        /**
+         * ⭐ তালিকা-রপ্তানির নিজের নিয়ম (`export_rules`) — বাড়তি চাবি আর সারির সীমা ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)।
+         * ⓘ `bindings`-এ নয়: বাঁধন একটাই থাকে, তাই দ্বিতীয় মডিউলের নিয়ম প্রথমটাকে চুপচাপ মুছত। এখানে সব মডিউলের নিয়ম
+         *    পাশাপাশি থাকে, আর [[ExportRuleBook]] প্রথম অ-null উত্তর নেয় (abos-64-এর পর্যালোচনা, ২০ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<class-string<\App\Core\Contracts\ExportRules>>
+         */
+        public readonly array $exportRules = [],
     ) {}
 
     /**
@@ -825,6 +843,8 @@ final class ModuleDefinition
                 $path,
             ),
             ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
+            panels: self::validatePanels($raw['panels'] ?? [], $path),
+            exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
         );
     }
 
@@ -1223,6 +1243,10 @@ final class ModuleDefinition
     private static function validateBindings(array $bindings, string $path): array
     {
         foreach ($bindings as $contract => $implementation) {
+            /* ⓘ রপ্তানির নিয়ম পাশাপাশি থাকে (`export_rules`, [[ExportRuleBook]]) — এখানে বাঁধলে অন্য মডিউলের নিয়ম চুপচাপ হারাত */
+            if ($contract === \App\Core\Contracts\ExportRules::class) {
+                throw new InvalidArgumentException("{$path}: export rules go in 'export_rules', not 'bindings' — a binding would silently replace every other module's rule.");
+            }
             if (! is_string($contract) || ! interface_exists($contract)) {
                 throw new InvalidArgumentException(
                     "{$path}: binding key '".(is_string($contract) ? $contract : gettype($contract))
@@ -1438,6 +1462,25 @@ final class ModuleDefinition
         }
 
         return array_values($checks);
+    }
+
+    /**
+     * প্যানেল-সরবরাহকারীরা — তথ্যের মতোই: ক্লাসটা আছে কি না, চুক্তিটা মানে কি না।
+     *
+     * @param  array<mixed>  $panels
+     * @return list<class-string<\App\Core\Contracts\ContributesPanels>>
+     */
+    private static function validatePanels(array $panels, string $path): array
+    {
+        foreach ($panels as $class) {
+            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, \App\Core\Contracts\ContributesPanels::class)) {
+                throw new InvalidArgumentException(
+                    "{$path}: panel provider '".(is_string($class) ? $class : gettype($class))."' must exist and implement ContributesPanels."
+                );
+            }
+        }
+
+        return array_values($panels);
     }
 
     /**

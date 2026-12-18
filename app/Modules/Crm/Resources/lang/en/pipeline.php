@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Pipeline inspection',
+    'title_note' => 'What changed in the open deals: value, close date and stage, how fast deals move through each stage, and which deals are at risk.',
+    'from' => 'From',
+    'to' => 'To',
+    'owner' => 'Salesperson',
+    'everyone' => 'Everyone',
+    'show' => 'Show',
+    'totals' => ':open open deals worth :open_value · :changed changed in this period, value net :net · :pushed close dates pushed · :down values lowered · :moves stage moves · :overdue past their close date',
+    'changes' => 'What changed',
+    'no_changes' => 'No deal changed in this period.',
+    'deal' => 'Deal',
+    'value' => 'Value',
+    'close' => 'Close date',
+    'stages' => 'Stage moves',
+    'new' => 'New',
+    'pushed' => 'Pushed later',
+    'pulled' => 'Brought forward',
+    'won' => 'Won',
+    'lost' => 'Lost',
+    'velocity' => 'Stage speed',
+    'velocity_note' => 'For this period: deals that came into each stage, deals that left it, the average days they spent there before leaving, and how many went on rather than being lost.',
+    'no_stages' => 'No open stages are set up.',
+    'stage' => 'Stage',
+    'entered' => 'Came in',
+    'left' => 'Left',
+    'avg_days' => 'Average days',
+    'forward' => 'Went on',
+    'rate' => 'Went-on rate',
+    'overdue' => 'Past the close date (:count)',
+    'pushed_often' => 'Close date pushed twice or more in :days days',
+    'times' => ':n times',
+    'none' => 'None.',
+];

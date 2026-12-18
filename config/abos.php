@@ -142,6 +142,9 @@ return [
         'editions' => [
             'full' => null,
             'sales_intel' => ['sales_intel', 'approval', 'notification', 'messaging', 'backup'],
+            /* ⭐ শুধু CRM (মালিক, ১৬ ডিসেম্বর ২০২৬: CRM আলাদা পণ্য — শুধু CRM, CRM+কমার্স, পুরো ABOS)। বিক্রি, পয়েন্ট বা
+               পণ্যের পর্দা CRM-এর মেনুতে ধার-নেওয়া সারি হয়ে আসে, মূল মডিউল লাইসেন্সের বাইরে থাকে। */
+            'crm' => ['crm', 'customer', 'approval', 'notification', 'messaging', 'mail', 'backup'],
             /* ⭐ শুধু ডিজিটাল কমার্স, আর কমার্স+CRM (মালিক, ১৬ ডিসেম্বর ২০২৬) — পণ্য, মজুদ, অর্ডার, গ্রাহকের পর্দা কমার্সের মেনুতে
                অতিথি সারি হয়ে আসে, মূল মডিউল লাইসেন্সে নয় ([[RefuseSwitchedOffScreens]]-এর ধার দেওয়া দরজা)। */
             'commerce' => ['commerce', 'approval', 'notification', 'messaging', 'mail', 'backup'],

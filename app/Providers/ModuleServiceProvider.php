@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Contracts\CapitalisesABillLine;
+use App\Core\Contracts\ConsentRecorder;
 use App\Core\Contracts\CreditHolds;
 use App\Core\Contracts\CustomerSalesFilters;
 use App\Core\Contracts\CustomerTrade;
@@ -20,6 +21,7 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Core\Events\EventRegistry;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\NoCapitalisesABillLine;
+use App\Core\Services\NoConsentRecorder;
 use App\Core\Services\NoCreditHolds;
 use App\Core\Services\NoCustomerSalesFilters;
 use App\Core\Services\NoCustomerTrade;
@@ -74,6 +76,27 @@ class ModuleServiceProvider extends ServiceProvider
         // ⓘ বিক্রয় বন্ধ থাকলে ডিও বা খসড়া বিল নেই — আটকে থাকা টাকা শূন্য
         $this->app->bind(CreditHolds::class, NoCreditHolds::class);
 
+        // ⭐ ডিলের ধাপের শর্ত আর ধাপ বদলের খাতা — CRM বন্ধ থাকলে কিছু নেই ([[DealStageGate]])
+        $this->app->bind(\App\Core\Contracts\DealStageGate::class, \App\Core\Services\NoDealStageGate::class);
+        // ⭐ সুযোগ আর গ্রাহকের দল — CRM বন্ধ থাকলে দল নেই ([[DealTeams]])
+        $this->app->bind(\App\Core\Contracts\DealTeams::class, \App\Core\Services\NoDealTeams::class);
+        // ⭐ লিড আর গ্রাহকের রেকর্ডের নিজের নিয়ম — CRM বন্ধ থাকলে নেই ([[RecordRules]], CRM তৃতীয় ফাঁক ১৯)
+        $this->app->bind(\App\Core\Contracts\RecordRules::class, \App\Core\Services\NoRecordRules::class);
+        // ⭐ লিড আর সুযোগের হাতবদল — বিক্রয় বন্ধ থাকলে কিছু নেই ([[SalesHandover]], CRM তৃতীয় ফাঁক ১৬)
+        $this->app->bind(\App\Core\Contracts\SalesHandover::class, \App\Core\Services\NoSalesHandover::class);
+        // ⭐ সুযোগের সারি, আয়ের কিস্তির জন্য — বিক্রয় বন্ধ থাকলে কিছু নেই ([[DealLines]], CRM তৃতীয় ফাঁক ১৭)
+        $this->app->bind(\App\Core\Contracts\DealLines::class, \App\Core\Services\NoDealLines::class);
+        // ⭐ বাইরের পথের লিড — বিক্রয় বন্ধ থাকলে লিড নেই ([[LeadIntake]], CRM তৃতীয় ফাঁক ২০)
+        $this->app->bind(\App\Core\Contracts\LeadIntake::class, \App\Core\Services\NoLeadIntake::class);
+        // ⭐ পাইপলাইন পরিদর্শন — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
+        $this->app->bind(\App\Core\Contracts\PipelineFacts::class, \App\Core\Services\NoPipelineFacts::class);
+        // ⭐ নতুন লিড — বিক্রয় বন্ধ থাকলে কিছু নেই ([[LeadFacts]], CRM চতুর্থ ফাঁক ২২)
+        $this->app->bind(\App\Core\Contracts\LeadFacts::class, \App\Core\Services\NoLeadFacts::class);
+        // ⭐ একসাথে বদল — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)
+        $this->app->bind(\App\Core\Contracts\PipelineBulk::class, \App\Core\Services\NoPipelineBulk::class);
+        // ⭐ মডিউলের বাড়তি রপ্তানি-নিয়ম — না থাকলে কিছু নয় ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)
+        $this->app->bind(\App\Core\Contracts\ExportRules::class, \App\Core\Services\ExportRuleBook::class);
+
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের বাকির দেয়াল — বিক্রয় বন্ধ থাকলে নেই (নকশা v5, ২৩ নভেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\CreditWall::class, \App\Core\Services\NoCreditWall::class);
 
@@ -96,9 +119,23 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ বিক্রয় বন্ধ থাকলে গ্রাহকের তালিকায় টপ/বটম বিক্রি আর "ভালো কাস্টমার" কাউকে পায় না ([[CustomerSalesFilters]])
         $this->app->bind(CustomerSalesFilters::class, NoCustomerSalesFilters::class);
+        // ⓘ বিক্রয় বন্ধ থাকলে CRM বিল, আদায়, ফেরত বা ক্রেতা পায় না ([[CustomerSalesPapers]], CRM রিভিউ ৫)
+        $this->app->bind(\App\Core\Contracts\CustomerSalesPapers::class, \App\Core\Services\NoCustomerSalesPapers::class);
+        // ⓘ বিক্রয় বন্ধ থাকলে কোটেশন নেই — উত্তর বা আদেশ চাইলে না ([[CustomerQuotations]])
+        $this->app->bind(\App\Core\Contracts\CustomerQuotations::class, \App\Core\Services\NoCustomerQuotations::class);
+
+        // ⓘ ক্রেতার হ্যাঁ/না লেখা — CRM না থাকলে লেখা যায় না ([[ConsentRecorder]], কমার্স D6)
+        $this->app->bind(ConsentRecorder::class, NoConsentRecorder::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে রসিদে বাছার মতো খোলা বিল নেই ([[PartyOpenBills]], অডিট ম১)
         $this->app->bind(PartyOpenBills::class, NoPartyOpenBills::class);
+
+        // ⓘ সেবা মডিউল না থাকলে কারো সেবা-চুক্তি নেই — CRM-এর অভিযোগ কোম্পানির নিজের ঘণ্টায় চলে ([[CustomerServiceContracts]])
+        $this->app->bind(\App\Core\Contracts\CustomerServiceContracts::class, \App\Core\Services\NoCustomerServiceContracts::class);
+        // ⓘ মেইল মডিউল না থাকলে মেইলে উত্তর যায় না — CRM-এর ইনবক্সে মেইলের উত্তরের ঘর বন্ধ ([[CustomerMailbox]])
+        $this->app->bind(\App\Core\Contracts\CustomerMailbox::class, \App\Core\Services\NoCustomerMailbox::class);
+        // ⓘ মেইল মডিউল না থাকলে গ্রাহকের পাতায় রাখা মেইলও নেই — CRM-এর টাইমলাইনে মেইলের সারি আসে না ([[CustomerMailHistory]])
+        $this->app->bind(\App\Core\Contracts\CustomerMailHistory::class, \App\Core\Services\NoCustomerMailHistory::class);
         // ⓘ প্রশাসন মডিউল না থাকলে নতুন কোম্পানির শুরুর সাজ নেই ([[\App\Core\Contracts\ShapesANewCompany]], প্ল্যাটফর্ম ১৩ ডিসেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\ShapesANewCompany::class, \App\Core\Services\NoShapingOfANewCompany::class);
         // ⓘ ক্রয় বন্ধ থাকলে পরিশোধ ভাউচারে সরবরাহকারীর খোলা বিল নেই ([[\App\Core\Contracts\PayableOpenBills]], cb-ma-5)

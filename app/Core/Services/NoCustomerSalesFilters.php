@@ -40,7 +40,17 @@ final class NoCustomerSalesFilters implements CustomerSalesFilters
         return null;
     }
 
-    public function overdueByCustomer(string $today): ?array
+    public function overdueByCustomer(string $today, ?array $customerIds = null): ?array
+    {
+        return null;
+    }
+
+    public function categoriesBought(string $from, string $to, array $customerIds = []): ?array
+    {
+        return null;
+    }
+
+    public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array
     {
         return null;
     }

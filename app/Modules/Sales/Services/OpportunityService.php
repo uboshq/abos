@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Contracts\DealStageGate;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
@@ -32,11 +33,24 @@ final class OpportunityService
     public function __construct(
         private readonly NumberSeriesEngine $numbers,
         private readonly MasterListService $lists,
+        private readonly DealStageGate $gate,
+        private readonly \App\Core\Contracts\DealTeams $teams,
     ) {}
 
     public function visibleTo(User $user): Builder
     {
         return Opportunity::query()->visibleTo($user);
+    }
+
+    /**
+     * ⭐ লেখার অধিকার (CRM দ্বিতীয় ফাঁক ১০): ম্যানেজার, নিজের বিক্রয়কর্মী, আর দলের "edit" ভূমিকা।
+     * ⛔ দলের "read" ভূমিকা কেবল দেখেন — দেখা মানেই বদলানো নয়।
+     */
+    public function mayEdit(Opportunity $opportunity, User $user): bool
+    {
+        return $user->can('sales.opportunity.manage')
+            || (int) $opportunity->salesperson_user_id === (int) $user->id
+            || $this->teams->mayEdit($user, (int) $opportunity->id, $opportunity->customer_id !== null ? (int) $opportunity->customer_id : null);
     }
 
     /** না দেখতে পারলে ৪০৪ — [[LeadService::find()]]-এর একই কারণে। */
@@ -120,6 +134,8 @@ final class OpportunityService
 
             $this->writeLines($opportunity, $lines);
 
+            $this->gate->moved((int) $opportunity->id, null, (int) $opportunity->stage_id, (int) $actor->id);
+
             return $opportunity->fresh(['lines', 'stage']);
         });
     }
@@ -139,8 +155,14 @@ final class OpportunityService
 
         $header = $this->header($data, $lines, $actor, $opportunity);
 
-        return DB::transaction(function () use ($opportunity, $header, $lines) {
+        return DB::transaction(function () use ($opportunity, $header, $lines, $actor) {
+            $from = (int) $opportunity->stage_id;
             $opportunity->update($header);
+
+            // ⭐ ধাপ বদলের খাতা — কোন ধাপে কত দিন ([[DealStageGate]])
+            if ($from !== (int) $header['stage_id']) {
+                $this->gate->moved((int) $opportunity->id, $from, (int) $header['stage_id'], (int) $actor->id);
+            }
 
             $opportunity->lines()->delete();
             $this->writeLines($opportunity, $lines);
@@ -318,17 +340,46 @@ final class OpportunityService
 
         $closed = ! $stage->isOpen();
 
+        /*
+         * ⭐ হারানো সুযোগ কারণ ছাড়া নয় (লিডের lost_reason-এর মতো); অন্য ধাপে কারণ মুছে যায়।
+         * ⭐ ধাপে **ঢোকার** সময় CRM-এর শর্ত ([[DealStageGate]]) — একই ধাপে থেকে সম্পাদনা আটকায় না,
+         * যাতে পরে বসানো শর্ত পুরনো সুযোগের সাধারণ লেখা বন্ধ না করে।
+         */
+        $lostReason = $stage->is_lost ? trim((string) ($data['lost_reason'] ?? '')) : '';
+
+        if ($stage->is_lost && $lostReason === '') {
+            throw ValidationException::withMessages(['lost_reason' => __('sales::crm.lost_reason_required')]);
+        }
+
+        $salesperson = $this->salespersonFor($data['salesperson_user_id'] ?? null, $actor, $existing);
+
+        if ($existing === null || $stageChanged) {
+            $refusals = $this->gate->refusals((int) $stage->id, [
+                ...$data,
+                'customer_id' => $customerId,
+                'lead_id' => $leadId,
+                'salesperson_user_id' => $salesperson,
+                'lost_reason' => $lostReason,
+                'lines' => $lines,
+            ]);
+
+            if ($refusals !== []) {
+                throw ValidationException::withMessages($refusals);
+            }
+        }
+
         return [
             'title' => $data['title'],
             'customer_id' => $customerId,
             'lead_id' => $leadId,
-            'salesperson_user_id' => $this->salespersonFor($data['salesperson_user_id'] ?? null, $actor, $existing),
+            'salesperson_user_id' => $salesperson,
             'stage_id' => $stage->id,
             'estimated_value' => $total,
             'probability' => $probability,
             'expected_close_date' => $data['expected_close_date'] ?? null,
             'competitor' => $data['competitor'] ?? null,
             'remarks' => $data['remarks'] ?? null,
+            'lost_reason' => $lostReason === '' ? null : $lostReason,
             'closed_at' => $closed ? ($existing?->closed_at ?? now()) : null,
         ];
     }

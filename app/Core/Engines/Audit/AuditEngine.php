@@ -396,9 +396,11 @@ final class AuditEngine
     public function attributesOf(Model $subject): array
     {
         $changes = [];
+        /* ⛔ মডেলের নিজের "লিখো না" তালিকা জন্মের ছবিতেও — নইলে বাইরের লিংকের চাবি প্রথম সারিতেই খোলা থাকত */
+        $ignored = method_exists($subject, 'auditIgnores') ? $subject->auditIgnores() : [];
 
         foreach ($subject->getAttributes() as $field => $value) {
-            if (in_array($field, self::NEVER_LOGGED, true) || $value === null || $value === '') {
+            if (in_array($field, self::NEVER_LOGGED, true) || in_array($field, $ignored, true) || $value === null || $value === '') {
                 continue;
             }
 

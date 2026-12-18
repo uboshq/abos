@@ -441,6 +441,11 @@ return [
         'service_job' => JobCard::class,
     ],
 
+    /* ⭐ চুক্তির খাতা একটাই, এখানে — CRM-এর অভিযোগ আর নবায়নের কাজ এখান থেকে পড়ে (CO, ১৭ ডিসেম্বর ২০২৬) */
+    'bindings' => [
+        \App\Core\Contracts\CustomerServiceContracts::class => \App\Modules\Service\Services\ServiceCustomerContracts::class,
+    ],
+
     // ⓘ টাকা নড়ে বিক্রয় আর কাউন্টারে — এখানে নয় ([[EveryModuleSaysWhereMoneyMovesTest]])
     'moves_money' => [],
 

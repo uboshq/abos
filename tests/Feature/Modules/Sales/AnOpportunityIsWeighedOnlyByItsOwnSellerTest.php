@@ -354,10 +354,10 @@ final class AnOpportunityIsWeighedOnlyByItsOwnSellerTest extends TestCase
     {
         $beta = Company::query()->where('code', 'FMART')->firstOrFail();
 
-        $foreign = CompanyContext::forCompany($beta->id, function () {
+        $foreign = CompanyContext::forCompany($beta->id, function () use ($beta) {
             $service = app(OpportunityService::class);
             $service->ensureStages();
-            $lead = app(LeadService::class)->create(['name' => 'Foreign Lead', 'source' => 'other'], $this->owner);
+            $lead = app(LeadService::class)->create(['name' => 'Foreign Lead', 'source' => 'other', 'branch_id' => (int) $beta->defaultBranch()?->id], $this->owner);
 
             return $service->create([
                 'title' => 'Foreign deal',

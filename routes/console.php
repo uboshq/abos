@@ -623,6 +623,18 @@ Schedule::command('abos:mail-auto')
     ->hourlyAt(5)
     ->withoutOverlapping();
 
+/*
+ * ⭐ CRM-এর ঘড়ি ([[CrmClock]], ১৭ ডিসেম্বর ২০২৬) — পাঁচ মিনিটে সময় হওয়া প্রচারণা আর অভিযোগের সময়-সীমা;
+ *   ভোরে একবার পূর্বাভাসের ছবি, ফলো-আপ, গ্রাহকের স্তর, চুক্তি নবায়নের খবর। CRM বন্ধ কোম্পানিতে কিছুই চলে না।
+ */
+Schedule::command('abos:crm-clock')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Schedule::command('abos:crm-clock --daily')
+    ->dailyAt('05:40')
+    ->withoutOverlapping();
+
 // ⓘ "পরে পাঠান" — সময় হলে পাঠায় ([[MailOutboxRun]])
 Schedule::command('abos:mail-outbox')
     ->everyFiveMinutes()

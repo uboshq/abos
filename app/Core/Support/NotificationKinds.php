@@ -148,6 +148,21 @@ final class NotificationKinds
             'documents.renewal_required' => 'core.notify.kind.documents_renewal_required',
             'documents.updated' => 'core.notify.kind.documents_updated',
             'documents.permission_changed' => 'core.notify.kind.documents_permission_changed',
+
+            // ⭐ CRM — ধাপে পড়ে থাকা বা পরের কাজহীন ডিল, বিক্রয়কর্মীকে ([[DealAlerts]], দ্বিতীয় ফাঁক ২)
+            'crm.deal_stale' => 'core.notify.kind.deal_stale',
+            // ⭐ রেকর্ড থেকে পাঠানো মেইল প্রথমবার খোলা হল — পাঠানো কর্মীকে ([[SalesEmails]], দ্বিতীয় ফাঁক ৪)
+            'crm.email_opened' => 'core.notify.kind.email_opened',
+            // ⭐ পাঠানো কোটেশন বা ভাগ করা PDF খোলা হল — পাঠানো মানুষকে, কাগজে ঘণ্টায় একবার ([[DocViews]], দ্বিতীয় ফাঁক ৭)
+            'crm.doc_viewed' => 'core.notify.kind.doc_viewed',
+            // ⭐ কাউকে সুযোগের বা গ্রাহকের দলে নেওয়া হল ([[Teams]], দ্বিতীয় ফাঁক ১০)
+            'crm.team_added' => 'core.notify.kind.team_added',
+            // ⭐ কারো খোলা লিড আর সুযোগ আপনার হাতে এল ([[HandoverController]], তৃতীয় ফাঁক ১৬)
+            'crm.handover' => 'core.notify.kind.handover',
+            // ⭐ আপনার দেখভালের পার্টনার একটা ডিল রেজিস্টার করলেন ([[PartnerDesk]], তৃতীয় ফাঁক ২০)
+            'crm.partner_deal' => 'core.notify.kind.partner_deal',
+            // ⭐ নিজের নেওয়া রিপোর্ট নিজে থেকে এল ([[ReportSubscriptions]], চতুর্থ ফাঁক ২৩)
+            'crm.report_ready' => 'core.notify.kind.report_ready',
         ];
     }
 

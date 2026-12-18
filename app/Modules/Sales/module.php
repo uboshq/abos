@@ -111,6 +111,10 @@ return [
 
         // ⭐ গ্রাহকের তালিকার টপ/বটম বিক্রি আর "ভালো কাস্টমার" (মালিক, ১ অক্টোবর ২০২৬)
         \App\Core\Contracts\CustomerSalesFilters::class => \App\Modules\Sales\Services\SalesCustomerFilters::class,
+        // ⭐ CRM-এর টাইমলাইন, সেগমেন্ট, জরিপ, স্তর আর অভিযোগের ফেরত — বিক্রির মডেলে হাত না দিয়ে (CRM রিভিউ ৫; [[CustomerSalesPapers]])
+        \App\Core\Contracts\CustomerSalesPapers::class => \App\Modules\Sales\Services\SalesCustomerPapers::class,
+        // ⭐ CRM-এর অনলাইন উত্তরের লিংক আর জেতা চুক্তি — কোটেশনের মডেলে হাত না দিয়ে ([[CustomerQuotations]], রিভিউ ৫)
+        \App\Core\Contracts\CustomerQuotations::class => \App\Modules\Sales\Services\SalesCustomerQuotations::class,
         // ⓘ হোমের ছাঁকনির গুদাম, এলাকা আর SR — বিক্রয় জানে (মালিক, ৪ অক্টোবর ২০২৬; [[HomeSalesFilters]])
         \App\Core\Contracts\HomeSalesFilters::class => \App\Modules\Sales\Services\SalesHomeFilters::class,
         // ⓘ রসিদের "কোন বিলের বিপরীতে" — গ্রাহকের খোলা বিল, বিলের নিজের বাকিতে (Accounts-Finance অডিট ম১)
@@ -124,6 +128,18 @@ return [
 
         // ⭐ রসিদের তালিকায় আগের আদায় (COL-…), কেবল দেখা — টাকা ঢোকার কাগজ একটাই, রসিদ (মালিক, ২০ নভেম্বর ২০২৬)
         \App\Core\Contracts\OldReceiptPapers::class => \App\Modules\Sales\Services\SalesOldCollections::class,
+        // ⭐ CRM তৃতীয় ফাঁক ১৬ — একজনের খোলা লিড আর সুযোগ একসাথে আরেকজনের হাতে
+        \App\Core\Contracts\SalesHandover::class => \App\Modules\Sales\Services\SalesHandoverService::class,
+        // ⭐ CRM তৃতীয় ফাঁক ১৭ — সুযোগের সারি, আয়ের কিস্তির জন্য
+        \App\Core\Contracts\DealLines::class => \App\Modules\Sales\Services\SalesDealLines::class,
+        // ⭐ পার্টনারের অনুমোদিত রেজিস্ট্রেশনে লিড — একই LeadService ([[LeadIntake]], CRM তৃতীয় ফাঁক ২০)
+        \App\Core\Contracts\LeadIntake::class => \App\Modules\Sales\Services\SalesLeadIntake::class,
+        // ⭐ পাইপলাইন পরিদর্শন — খোলা সুযোগ আর তাদের বদল ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
+        \App\Core\Contracts\PipelineFacts::class => \App\Modules\Sales\Services\SalesPipelineFacts::class,
+        // ⭐ নতুন লিড, স্পিড-টু-লিডের জন্য ([[LeadFacts]], CRM চতুর্থ ফাঁক ২২)
+        \App\Core\Contracts\LeadFacts::class => \App\Modules\Sales\Services\SalesLeadFacts::class,
+        // ⭐ লিড আর সুযোগ একসাথে বদল — বিক্রয়ের নিজের নিয়মে ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)
+        \App\Core\Contracts\PipelineBulk::class => \App\Modules\Sales\Services\SalesPipelineBulk::class,
     ],
 
     'menu' => [
@@ -986,6 +1002,8 @@ return [
      */
     'events' => [
         InvoiceConfirmed::class,
+        // ⭐ লিড লেখা হলো — CRM স্কোর গোনে আর বণ্টনের নিয়মে মালিক বাছে (CRM ধাপ C2, ১৬ ডিসেম্বর ২০২৬)
+        \App\Modules\Sales\Events\LeadWritten::class,
         // ⭐ আদায় পাকা — টাকার জন্য আটকে থাকা DO আবার যাচাই (বিক্রয়ের কাজের ধারা, ২ অক্টোবর ২০২৬)
         \App\Modules\Sales\Events\CollectionConfirmed::class,
         // ⭐ ডেলিভারি অর্ডার — সুপারভাইজার পেরোল / থামল (২ অক্টোবর ২০২৬); শোনেন abos-86 (হিসাব, মজুদ)

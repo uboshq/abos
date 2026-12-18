@@ -35,6 +35,11 @@ return [
     'new_lead' => 'New lead',
     'all_statuses' => 'All statuses',
     'no_leads' => 'No leads yet',
+    'branch' => 'Branch',
+    'branch_code' => 'Branch code',
+    'lead_branch_pick' => 'Pick the branch for this lead (the header shows all branches).',
+    'lead_branch_wrong' => 'The branch for this lead is not one you can write in.',
+    'lead_place_other_branch' => 'The place belongs to another branch than this lead.',
     'lead_saved' => 'Lead saved',
 
     'lead_status' => [
@@ -49,7 +54,9 @@ return [
         'field_visit' => 'Field visit',
         'referral' => 'Referral',
         'phone_call' => 'Phone call',
+        'business_card' => 'Business card',
         'walk_in' => 'Walk-in',
+        'web_form' => 'Website form',
         'other' => 'Other',
     ],
 
@@ -104,6 +111,11 @@ return [
     // ── Refusals ───────────────────────────────────────────────────────
     'stage_both_won_and_lost' => 'A stage cannot be both won and lost',
     'probability_range' => 'Probability must be between 0 and 100',
+    'bulk_owner_needs_manage' => 'Only someone who manages leads can hand leads to another person',
+    'bulk_not_seen' => 'Not found among the leads and deals you see',
+    'bulk_may_not_edit' => 'You may not change this deal',
+    'bulk_deal_owner_needs_manage' => 'Changing the salesperson of deals needs the deal manage key',
+    'bulk_deal_closed' => 'This deal is already won or lost',
     'owner_not_member' => 'This person is not a member of this company',
     'status_not_settable' => 'This status cannot be set by hand',
     'lost_needs_reason' => 'Write why it was lost',
@@ -122,4 +134,6 @@ return [
     // ── Number series ──────────────────────────────────────────────────
     'doc_lead' => 'Lead',
     'doc_opportunity' => 'Opportunity',
+    'deal_lost_reason_hint' => 'Required when the stage is a lost stage',
+    'lost_reason_required' => 'Pick a lost stage only with the reason the deal was lost',
 ];

@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+// ⭐ CRM দ্বিতীয় ফাঁক ৯ — ভিজিটিং কার্ড থেকে লিড, আর একত্র করার ইতিহাস ([[CardReader]], [[LeadDuplicates]])
+return [
+    'title' => 'Lead from a business card',
+    'note' => 'Take a photo of the card: the text is read in your own browser (nothing goes to an outside service), the fields are suggested by plain rules with the reason beside each, and you check them before saving.',
+    'photo' => 'Card photo',
+    'reading' => 'Reading the card…',
+    'done' => 'Read. Check the fields below.',
+    'failed' => 'The card could not be read — type the fields yourself.',
+    'text' => 'Text read from the card',
+    'again' => 'Suggest fields again',
+    'name' => 'Company or name',
+    'contact_person' => 'Contact person',
+    'phone' => 'Phone',
+    'email' => 'Email',
+    'address' => 'Address',
+    'notes' => 'Notes',
+    'branch' => 'Branch',
+    'location' => 'Area',
+    'save' => 'Save lead',
+    'still_new' => 'This is a different person — save as a new lead',
+    'twins_here' => 'Leads with the same phone or email:',
+    'twins' => 'A lead with the same phone or email is already here (:list). Open it, or tick the box to save a new one.',
+    'saved' => 'Lead saved from the card.',
+    'open_card' => 'Card photo',
+    'scan' => 'From a card',
+    'merges' => 'Merge history',
+    'merged_in' => ':no merged in here by :who on :at',
+    'merged_into' => 'Merged into :no by :who on :at',
+    'merge_filled' => 'Fields taken: :list',
+    'merge_moved' => 'Moved: :a activities, :o deals, :w form entries; :f follow-ups stopped',
+    'merge_before' => 'Before: :name · :phone · :email',
+    'why' => [
+        'email' => 'looks like an email address',
+        'phone' => 'a Bangladesh mobile number',
+        'company_word' => 'has a company word (Ltd, Traders…)',
+        'short_line' => 'a short line of words, no digits',
+        'next_line' => 'the first line left over',
+        'person_only' => 'no company found — the person’s name',
+        'address_word' => 'has an address word (Road, House, Dhaka…)',
+        'rest' => 'title, website and other numbers',
+    ],
+];

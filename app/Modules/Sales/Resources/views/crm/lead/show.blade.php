@@ -139,5 +139,8 @@
                 </form>
             </section>
         @endif
+
+        {{-- ⓘ অন্য মডিউলের অংশ এই লিডের পাতায় — কে কী দেয়, পাতা জানে না ([[PanelRegistry]]) --}}
+        <x-ui.record-panels entity="sales_lead" :record="$lead" />
     </div>
 </x-layouts.app>

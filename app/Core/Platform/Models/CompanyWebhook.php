@@ -30,7 +30,7 @@ class CompanyWebhook extends Model
         return ['secret'];
     }
 
-    public const EVENTS = ['customer.created', 'sales_invoice.created', 'product.created'];
+    public const EVENTS = ['customer.created', 'sales_invoice.created', 'product.created', 'lead.created', 'ticket.created', 'deal.won', 'conversation.started'];
 
     public const GIVE_UP_AFTER = 10;
 
