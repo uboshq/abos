@@ -25,7 +25,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site']),
+            new Middleware('can:service.job.view', only: ['index', 'export', 'tag', 'show', 'site', 'historyPdf']),
             new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import', 'reading', 'retire', 'move']),
         ];
     }
@@ -310,5 +310,18 @@ final class EquipmentController extends Controller implements HasMiddleware
             ->orderBy('location')->orderBy('name')->limit(500)->get();
 
         return view('service::equipment.site', ['menu' => $this->menu->forUser($request->user()), 'phone' => $phone, 'name' => $name, 'items' => $items]);
+    }
+
+    /**
+     * ⭐ ফাঁক ২৭৫ — যন্ত্রের সার্ভিসের ইতিহাসের কাগজ (PDF, A4): খুঁটিনাটি, সার্ভিসের খাতা, মিটার, কাজ — গ্রাহক বা অডিটরকে দেওয়ার জন্য।
+     */
+    public function historyPdf(Request $request, Equipment $equipment, \App\Core\Engines\Print\PrintEngine $print): \Illuminate\Http\Response
+    {
+        $pdf = $print->render(template: 'service::print.equipment-history', data: ['title' => $equipment->tagNo(), 'equipment' => $equipment->load('contract'),
+            'services' => $equipment->services()->with('doer')->limit(200)->get(), 'readings' => $equipment->readings()->limit(50)->get(),
+            'jobs' => $equipment->jobs()->latest('received_at')->limit(100)->get(['id', 'document_no', 'received_at', 'status', 'problem'])],
+            paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$equipment->tagNo().'-history.pdf"']);
     }
 }

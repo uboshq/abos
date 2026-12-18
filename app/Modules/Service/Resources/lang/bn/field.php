@@ -1474,4 +1474,5 @@ return [
     'lost_failed' => 'ব্যর্থ',
     'lost_cancelled' => 'বাতিল',
     'lost_penalty' => 'জরিমানা',
+    'equipment_history_pdf' => 'ইতিহাসের কাগজ (PDF)', // ⭐ ফাঁক ২৭৫
 ];

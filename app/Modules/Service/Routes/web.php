@@ -318,6 +318,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{equipment}/readings', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'reading'])->whereNumber('equipment')->name('reading'); // ⭐ ফাঁক ২৬১
         Route::post('/{equipment}/retire', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'retire'])->whereNumber('equipment')->name('retire'); // ⭐ ফাঁক ২৬৪
         Route::post('/{equipment}/move', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'move'])->whereNumber('equipment')->name('move'); // ⭐ ফাঁক ২৬৫
+        Route::get('/{equipment}/history.pdf', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'historyPdf'])->whereNumber('equipment')->name('history_pdf'); // ⭐ ফাঁক ২৭৫
         Route::post('/{equipment}/serviced', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'serviced'])->whereNumber('equipment')->name('serviced');
         Route::post('/{equipment}/toggle', [\App\Modules\Service\Http\Controllers\EquipmentController::class, 'toggle'])->whereNumber('equipment')->name('toggle');
     });
