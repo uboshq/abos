@@ -529,4 +529,19 @@ final class ServiceKpis
                 ->sortByDesc('overran')->values(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ২৬০ — খরচে "না"-র কারণ: সময়ে জমা হওয়া যে কাজে গ্রাহক "না" বলে কারণ বেছেছেন, কারণ ধরে সংখ্যা (বেশি আগে)। দেখার শাখার কাজ।
+     *
+     * @return array<string, int>
+     */
+    public function declineReasons(Carbon $from, Carbon $to): array
+    {
+        $counts = ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereBetween('received_at', [$from, $to])
+            ->whereNotNull('decline_code')->selectRaw('decline_code, count(*) as n')->groupBy('decline_code')->pluck('n', 'decline_code')
+            ->map(fn ($n) => (int) $n)->all();
+        arsort($counts);
+
+        return $counts;
+    }
 }

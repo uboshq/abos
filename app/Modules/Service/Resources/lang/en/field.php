@@ -1398,4 +1398,8 @@ return [
     'equipment_history' => 'Service history',
     'equipment_received' => 'Received',
     'equipment_problem' => 'Problem',
+    // gap 260
+    'decline_code' => 'Reason if no',
+    'decline_is' => ['price' => 'Price too high', 'time' => 'Takes too long', 'not_worth' => 'Not worth repairing', 'buy_new' => 'Will buy new', 'elsewhere' => 'Repairing elsewhere', 'other' => 'Other'],
+    'kpi_declines' => 'Why quotes were declined',
 ];

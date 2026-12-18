@@ -470,6 +470,8 @@
                                      :options="collect($quoteOptions)->mapWithKeys(fn ($t, $n) => [$n => __('service::field.option_n', ['n' => $n]).' — ৳'.\App\Core\Support\Money::format((string) $t)])->all()" />
                     </div>
                 @endif
+                <x-ui.select name="decline_code" :label="__('service::field.decline_code')" placeholder="—"
+                             :options="collect(\App\Modules\Service\Models\JobCard::DECLINE_CODES)->mapWithKeys(fn ($c) => [$c => __('service::field.decline_is.'.$c)])->all()" />
                 <div class="sm:col-span-2"><x-ui.field name="note" id="consent_note" :label="__('service::field.note')" /></div>
                 <div class="sm:col-span-2">
                     <x-ui.field name="signer_name" id="consent_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />

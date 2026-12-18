@@ -189,6 +189,18 @@
         </table>
     </section>
 
+    {{-- ⭐ ফাঁক ২৬০ — খরচে "না"-র কারণ --}}
+    <section data-boxed data-kpi-declines class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_declines') }}</h2>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+            @forelse ($declines as $code => $n)
+                <dt class="text-(--color-ink-muted)">{{ __('service::field.decline_is.'.$code) }}</dt><dd class="text-end tabular-nums" data-decline="{{ $code }}">{{ $n }}</dd>
+            @empty
+                <dt class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</dt><dd></dd>
+            @endforelse
+        </dl>
+    </section>
+
     {{-- ⭐ ফাঁক ২১৯ — যন্ত্রাংশের অপেক্ষা --}}
     <section data-boxed data-kpi-parts-wait class="mt-4 grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:grid-cols-2">
         <div>

@@ -1416,4 +1416,8 @@ return [
     'equipment_history' => 'সার্ভিসের ইতিহাস',
     'equipment_received' => 'জমার দিন',
     'equipment_problem' => 'সমস্যা',
+    // ⭐ ফাঁক ২৬০
+    'decline_code' => '"না" হলে কারণ',
+    'decline_is' => ['price' => 'দাম বেশি', 'time' => 'সময় বেশি লাগবে', 'not_worth' => 'সারানোর মানে নেই', 'buy_new' => 'নতুন কিনবেন', 'elsewhere' => 'অন্য জায়গায় সারাবেন', 'other' => 'অন্য কারণ'],
+    'kpi_declines' => 'খরচে "না"-র কারণ',
 ];

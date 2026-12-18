@@ -222,11 +222,14 @@ class JobActionController extends Controller implements HasMiddleware
             'via' => ['required', Rule::in(['phone', 'in_store'])],
             'option' => ['nullable', 'integer', Rule::in(QuoteLine::OPTIONS)], // ⭐ ফাঁক ৬২
             'note' => ['nullable', 'string', 'max:300'],
+            'decline_code' => ['nullable', Rule::in(JobCard::DECLINE_CODES)], // ⭐ ফাঁক ২৬০
             'signer_name' => ['nullable', 'string', 'max:120'],
             'signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
         ]);
         $this->workflow->consent($job, $data['answer'] === 'yes', $data['via'], $data['note'] ?? null,
             ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()], isset($data['option']) ? (int) $data['option'] : null);
+        // ⭐ ফাঁক ২৬০ — "না"-র কারণ ("হ্যাঁ" হলে আগের কারণ মোছে)
+        JobCard::acrossBranches()->find($job->id)?->forceFill(['decline_code' => $data['answer'] === 'no' ? ($data['decline_code'] ?? null) : null])->save();
 
         return $this->back($request, $job, __('service::message.consent_saved'));
     }
