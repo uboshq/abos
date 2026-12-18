@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Commerce;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\ShopShelf;
+use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Commerce\Support\StorefrontStatus;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\PriceList;
+use App\Modules\Sales\Models\PriceListItem;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Support\SalesOrderStatus;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
+
+/**
+ * ⭐ গ্যাপ ৬৫ — প্রি-অর্ডার (মজুদ ছাড়িয়েও, আসার দিনসহ; বিক্রয়ের "প্রি-অর্ডার" উৎসে), ব্যাক-অর্ডার (কেবল শেষ হলে),
+ *    মজুদের পণ্যের সাথে এক অর্ডারে নয়; কর্মীর ফর্মে চাবি লাগে।
+ */
+final class AShopTakesPreOrdersAndBackOrdersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_pre_order_goes_past_stock_with_its_date_and_back_order_only_when_sold_out(): void
+    {
+        $this->seed(DemoSeeder::class);
+        Queue::fake();
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
+        CompanyContext::set($company->id, $branch->id);
+        app(SettingsService::class)->set('commerce.enabled', true);
+        app(SettingsService::class)->set('sales.reserve_on_order', false);
+
+        $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
+        $list = PriceList::query()->create(['code' => 'TWEBAD', 'name_en' => 'Web', 'is_active' => true]);
+        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
+        $shop = Storefront::query()->create(['code' => 'WEBAD', 'name_en' => 'Web Advance', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => Warehouse::query()->where('code', 'WH-MMS')->value('id')]);
+        $listing = StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true]);
+
+        $stock = (string) app(ShopShelf::class)->linesFor($shop, [$tea])[$tea->id]->sellable;
+        $over = bcadd($stock, '5', 0);
+        $send = fn (string $phone, string $qty) => $this->post(route('commerce.storefront.checkout', $shop->public_id),
+            ['name' => 'Advance Buyer', 'phone' => $phone, 'fulfilment' => 'pickup', 'pay_mode' => 'cod', 'qty' => [$tea->id => $qty]]);
+
+        // ⓘ সাধারণ — মজুদের বেশি নয়
+        $send('01719650001', $over)->assertSessionHasErrors('lines');
+
+        // ⓘ চাবি ছাড়া বদল নয়; মালিক প্রি-অর্ডার বসান
+        $day = now()->addDays(10)->toDateString();
+        $this->actingAs(User::factory()->create())->put(route('commerce.listing.advance', $listing), ['advance_mode' => 'preorder', 'available_on' => $day])->assertForbidden();
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->put(route('commerce.listing.advance', $listing), ['advance_mode' => 'nonsense'])->assertSessionHasErrors('advance_mode');
+        $this->put(route('commerce.listing.advance', $listing), ['advance_mode' => 'preorder', 'available_on' => $day])->assertSessionHasNoErrors();
+        auth()->logout();
+
+        $this->assertSame(ShelfState::PREORDER, app(ShopShelf::class)->linesFor($shop, [$tea])[$tea->id]->state);
+        $this->get(route('commerce.storefront.show', $shop->public_id))->assertOk()->assertSee('data-advance="preorder"', false);
+
+        $send('01719650002', $over)->assertSessionHasNoErrors();
+        $order = OnlineOrder::query()->latest('id')->firstOrFail();
+        $this->assertSame($day, $order->expected_on?->toDateString());
+        $this->assertSame(SalesOrderStatus::SOURCE_PREORDER, SalesOrder::acrossBranches()->whereKey($order->sales_order_id)->value('source'));
+
+        // ⓘ আসার দিন পেরোলে আবার সাধারণ
+        $this->travel(11)->days();
+        $this->assertSame(ShelfState::ON_SALE, app(ShopShelf::class)->linesFor($shop, [$tea])[$tea->id]->state);
+        $this->travelBack();
+
+        // ⓘ ব্যাক-অর্ডার — মজুদ থাকলে সাধারণ (বিক্রয়ের অনলাইন উৎস)
+        $listing->forceFill(['advance_mode' => 'backorder', 'available_on' => null])->save();
+        $this->assertSame(ShelfState::ON_SALE, app(ShopShelf::class)->linesFor($shop, [$tea])[$tea->id]->state);
+        $send('01719650003', '1')->assertSessionHasNoErrors();
+        $this->assertSame(SalesOrderStatus::SOURCE_ONLINE, SalesOrder::acrossBranches()->whereKey(OnlineOrder::query()->latest('id')->value('sales_order_id'))->value('source'));
+    }
+}

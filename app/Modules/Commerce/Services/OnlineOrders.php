@@ -12,7 +12,6 @@ use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
-use App\Modules\Commerce\Support\ShelfState;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
@@ -96,12 +95,15 @@ final class OnlineOrders
         $soLines = [];
         // ⭐ D5চ — ফ্ল্যাশ সেলের দামে যাওয়া সারি: অর্ডার বসার লেনদেনে একক গোনা ([[FlashSales::claim()]])
         $flashClaims = [];
+        // ⭐ গ্যাপ ৬৫ — আগাম (প্রি/ব্যাক) অর্ডারের সারি আর কবে থেকে পাঠানো যাবে
+        $advance = 0;
+        $availableOn = null;
 
         foreach ($lines as $productId => $qty) {
             $product = $products->get($productId);
             $line = $shelf[$productId] ?? null;
 
-            if ($product === null || $line === null || ! in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true) || $line->price === null) {
+            if ($product === null || $line === null || ! $line->state->canBeBought() || $line->price === null) {
                 throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.not_on_sale', ['product' => $product->name_en ?? '#'.$productId])]);
             }
 
@@ -117,7 +119,19 @@ final class OnlineOrders
             if ($line->flash !== null) {
                 $flashClaims[] = [(int) $line->flash->id, $qty];
             }
+
+            if ($line->state->isAdvance()) {
+                $advance++;
+                $availableOn = $line->availableOn !== null && ($availableOn === null || $line->availableOn > $availableOn) ? $line->availableOn : $availableOn;
+            }
         }
+
+        // ⛔ গ্যাপ ৬৫ — আগাম আর তাকের মাল এক অর্ডারে নয়: আগামটা মজুদ ধরে না (বিক্রয়ের "প্রি-অর্ডার" উৎস), বাকিটা ধরে — আলাদা অর্ডার
+        if ($advance > 0 && $advance < count($lines)) {
+            throw ValidationException::withMessages(['lines' => __('commerce::advance.refuse.mixed')]);
+        }
+
+        $isAdvance = $advance > 0;
 
         // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
         $goods = '0';
@@ -176,7 +190,7 @@ final class OnlineOrders
             throw ValidationException::withMessages(['phone_code' => __('commerce::cod_check.needed', ['over' => Money::format($shop->cod_otp_over, 2)])]);
         }
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived) {
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived, $isAdvance, $availableOn) {
             // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
             if ($atCheckout) {
                 app(OrderLimits::class)->perBuyer($shop, (int) $data['customer_id'], $lines);
@@ -188,7 +202,8 @@ final class OnlineOrders
                 'customer_id' => (int) $data['customer_id'],
                 'branch_id' => $shop->branch_id,
                 'warehouse_id' => $warehouse->id,
-                'source' => SalesOrderStatus::SOURCE_ONLINE,
+                // ⭐ গ্যাপ ৬৫ — আগাম অর্ডার বিক্রয়ের "প্রি-অর্ডার" উৎসে (POS-এর প্রি-অর্ডারের খাতায় ওঠে, মজুদ ধরে না)
+                'source' => $isAdvance ? SalesOrderStatus::SOURCE_PREORDER : SalesOrderStatus::SOURCE_ONLINE,
                 'narration' => __('commerce::order.narration', ['shop' => $shop->code]),
             ], $soLines);
 
@@ -236,7 +251,9 @@ final class OnlineOrders
                 'slot_date' => $data['slot_date'] ?? null,
                 'slot_window' => $data['slot_window'] ?? null,
                 // ⭐ গ্যাপ ৩৫ — আনুমানিক পৌঁছানোর দিন, এই মুহূর্তে একবার
-                'expected_on' => $fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null,
+                // ⓘ গ্যাপ ৬৫ — আগাম অর্ডারে পণ্যের আসার দিন (থাকলে) পৌঁছানোর দিনের আগে
+                'expected_on' => $isAdvance && $availableOn !== null ? $availableOn
+                    : ($fulfilment === Fulfilment::DELIVERY ? app(DeliveryPromise::class)->on($zone, $data['slot_date'] ?? null, $hub) : null),
                 // ⭐ E7 — উপহার ([[GiftOptions]]); বার্তা আবার শুধু-লেখা করা (কোড থেকে আসা ডেটাও)
                 'is_gift' => (bool) ($data['is_gift'] ?? false),
                 'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,

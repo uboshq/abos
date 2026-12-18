@@ -20,7 +20,7 @@
             '@type' => 'Offer',
             'price' => \App\Core\Support\Money::round($line['price'], 2),
             'priceCurrency' => $shop->currency,
-            'availability' => $line['state']->value === 'sold_out' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+            'availability' => match ($line['state']->value) { 'sold_out' => 'https://schema.org/OutOfStock', 'preorder' => 'https://schema.org/PreOrder', 'backorder' => 'https://schema.org/BackOrder', default => 'https://schema.org/InStock' },
             'url' => route('commerce.storefront.product', [$shop->public_id, $page->slug]),
         ],
     ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
@@ -53,6 +53,9 @@
             {{ $shop->currency }} {{ \App\Core\Support\Money::format($line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
             @if ($line['state']->value === 'low')
                 · <span class="text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+            @elseif ($line['state']->isAdvance())
+                {{-- ⭐ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার --}}
+                · <span class="text-sm text-(--color-badge-info-ink)" data-advance="{{ $line['state']->value }}">{{ __('commerce::advance.badge.'.$line['state']->value) }}@if ($line['available_on'] ?? null) · {{ __('commerce::advance.from', ['day' => \Carbon\CarbonImmutable::parse($line['available_on'])->translatedFormat('d M Y')]) }}@endif</span>
             @elseif ($line['state']->value === 'sold_out')
                 · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
                 {{-- ⭐ মাল এলে জানান — পছন্দের তালিকায় রাখলে তাকে ফেরার দিন একবার SMS --}}

@@ -12,6 +12,12 @@ enum ShelfState: string
 {
     case ON_SALE = 'on_sale';
     case LOW = 'low';
+
+    /** ⭐ গ্যাপ ৬৫ — আসার আগেই অর্ডার (মজুদ ধরা হয় না) */
+    case PREORDER = 'preorder';
+
+    /** ⭐ গ্যাপ ৬৫ — শেষ হয়ে গেলেও অর্ডার নেওয়া (মাল এলে পাঠানো) */
+    case BACKORDER = 'backorder';
     /** ⓘ দেখায়, কিন্তু কেনা যায় না (দোকানের নিয়ম "শেষ দেখাও") */
     case SOLD_OUT = 'sold_out';
 
@@ -24,11 +30,17 @@ enum ShelfState: string
 
     public function buyerSees(): bool
     {
-        return in_array($this, [self::ON_SALE, self::LOW, self::SOLD_OUT], true);
+        return in_array($this, [self::ON_SALE, self::LOW, self::SOLD_OUT, self::PREORDER, self::BACKORDER], true);
     }
 
     public function canBeBought(): bool
     {
-        return $this === self::ON_SALE || $this === self::LOW;
+        return in_array($this, [self::ON_SALE, self::LOW, self::PREORDER, self::BACKORDER], true);
+    }
+
+    /** ⭐ গ্যাপ ৬৫ — মজুদ না ধরে আগাম অর্ডার */
+    public function isAdvance(): bool
+    {
+        return $this === self::PREORDER || $this === self::BACKORDER;
     }
 }

@@ -34,6 +34,9 @@ use DateTimeInterface;
  */
 final class ShopShelf
 {
+    /** ⭐ গ্যাপ ৬৫ — আগাম অর্ডারে "কতটা কেনা যায়" (মজুদ নয়; সীমা অর্ডারপ্রতি/ক্রেতাপিছু নিয়মে) */
+    public const ADVANCE_QTY = '100000';
+
     public function __construct(private readonly StockService $stock) {}
 
     /**
@@ -116,10 +119,18 @@ final class ShopShelf
                 ! $row->isInWindow($at) => ShelfState::OUT_OF_WINDOW,
                 ! (bool) $product->is_active => ShelfState::PRODUCT_OFF,
                 $price === null => ShelfState::NO_PRICE,
+                // ⭐ গ্যাপ ৬৫ — প্রি-অর্ডার (আসার দিন না পেরোনো পর্যন্ত) আর শেষ হলে ব্যাক-অর্ডার; মজুদ ধরা হয় না
+                $row->advance_mode === StorefrontProduct::PREORDER && ($row->available_on === null || $row->available_on->isFuture()) => ShelfState::PREORDER,
+                bccomp($qty, '0', 4) <= 0 && $row->advance_mode === StorefrontProduct::BACKORDER => ShelfState::BACKORDER,
                 bccomp($qty, '0', 4) <= 0 => $shop->show_sold_out ? ShelfState::SOLD_OUT : ShelfState::SOLD_OUT_HIDDEN,
                 $shop->low_stock_below !== null && bccomp($qty, (string) $shop->low_stock_below, 4) < 0 => ShelfState::LOW,
                 default => ShelfState::ON_SALE,
             };
+
+            // ⓘ গ্যাপ ৬৫ — আগাম অর্ডারে মজুদের সীমা নেই (অর্ডারপ্রতি আর ক্রেতাপিছু সীমা তবু থাকে, [[OrderLimits]])
+            if ($state->isAdvance()) {
+                $qty = self::ADVANCE_QTY;
+            }
 
             // ⓘ সেলের সীমা মজুদের চেয়ে কম হলে কেনা যায় ততটাই
             $left = isset($flash[$id]) ? $flash[$id]->left() : null;
@@ -127,7 +138,8 @@ final class ShopShelf
 
             $regularPrice = isset($flash[$id]) ? ($regular[$id] ?? null) : null;
             $out[$id] = new ShelfLine($id, $price, $qty, $state, $flash[$id] ?? null, $regularPrice,
-                self::shown($shop, $product, $price), self::shown($shop, $product, $regularPrice));
+                self::shown($shop, $product, $price), self::shown($shop, $product, $regularPrice),
+                $state->isAdvance() ? $row?->available_on?->toDateString() : null);
         }
 
         return $out;

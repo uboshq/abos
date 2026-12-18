@@ -1013,11 +1013,12 @@ final class StorefrontController extends Controller
                 continue;
             }
 
-            $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
+            // ⓘ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডারও কেনা যায়
+            $buyable = $line->state->canBeBought();
 
             if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
                 // ⓘ 'price' — ক্রেতাকে দেখানো দাম (ভ্যাটসহ দোকানে ভ্যাটসহ); 'rate' — বিক্রয়ের দর (উদ্ধৃতির শুরুর দর এটাই)
-                $out[] = ['product' => $product, 'price' => $line->shownPrice(), 'rate' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable];
+                $out[] = ['product' => $product, 'price' => $line->shownPrice(), 'rate' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable, 'available_on' => $line->availableOn];
             }
         }
 

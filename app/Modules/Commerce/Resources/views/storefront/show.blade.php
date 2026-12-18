@@ -160,6 +160,9 @@
                                     @endif
                                     @if ($line['state']->value === 'low')
                                         · <span class="text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+                                    @elseif ($line['state']->isAdvance())
+                                        {{-- ⭐ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার --}}
+                                        · <span class="text-(--color-badge-info-ink)" data-advance="{{ $line['state']->value }}">{{ __('commerce::advance.badge.'.$line['state']->value) }}@if ($line['available_on'] ?? null) · {{ __('commerce::advance.from', ['day' => \Carbon\CarbonImmutable::parse($line['available_on'])->translatedFormat('d M Y')]) }}@endif</span>
                                     @elseif (! $buyable)
                                         · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
                                         {{-- ⭐ মাল এলে জানান — পছন্দের তালিকার পুরনো পথ (তাকে ফিরলে একবার SMS, [[Wishlists::runBackInStock()]]) --}}

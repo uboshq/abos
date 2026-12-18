@@ -23,18 +23,28 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class StorefrontProduct extends Model
 {
+    /** ⭐ গ্যাপ ৬৫ — আসার আগেই অর্ডার */
+    public const PREORDER = 'preorder';
+
+    /** ⭐ গ্যাপ ৬৫ — শেষ হলেও অর্ডার */
+    public const BACKORDER = 'backorder';
+
+    public const ADVANCE_MODES = [self::PREORDER, self::BACKORDER];
+
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
 
     protected $table = 'commerce_storefront_products';
 
-    protected $fillable = ['company_id', 'storefront_id', 'product_id', 'published', 'publish_from', 'publish_to', 'created_by', 'min_qty', 'max_qty', 'related', 'max_per_buyer'];
+    protected $fillable = ['company_id', 'storefront_id', 'product_id', 'published', 'publish_from', 'publish_to', 'created_by', 'min_qty', 'max_qty', 'related', 'max_per_buyer', 'advance_mode', 'available_on'];
 
     protected function casts(): array
     {
         return [
             'published' => 'boolean',
+            // ⭐ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার
+            'available_on' => 'date',
             'publish_from' => 'datetime',
             'publish_to' => 'datetime',
             // ⭐ E9 — অর্ডারপ্রতি সীমা ([[OrderLimits]])
