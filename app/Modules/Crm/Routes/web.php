@@ -23,6 +23,7 @@ use App\Modules\Crm\Http\Controllers\PipelineInspectionController;
 use App\Modules\Crm\Http\Controllers\SpeedToLeadController;
 use App\Modules\Crm\Http\Controllers\BulkChangeController;
 use App\Modules\Crm\Http\Controllers\DataQualityController;
+use App\Modules\Crm\Http\Controllers\DuplicateReportController;
 use App\Modules\Crm\Http\Controllers\FieldAccessController;
 use App\Modules\Crm\Http\Controllers\PartnerPortalController;
 use App\Modules\Crm\Http\Controllers\RevenueController;
@@ -311,6 +312,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/bulk-change', [BulkChangeController::class, 'apply'])->middleware('throttle:20,1')->name('bulk.apply');
     /* ⭐ চতুর্থ ফাঁক ২৫ — ডেটার মান */
     Route::get('/data-quality', [DataQualityController::class, 'index'])->name('quality.index');
+    /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
+    Route::get('/possible-duplicates', [DuplicateReportController::class, 'index'])->name('duplicates.index');
+    Route::post('/possible-duplicates/not-same', [DuplicateReportController::class, 'dismiss'])->middleware('throttle:30,1')->name('duplicates.dismiss');
     /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি */
     Route::get('/field-access', [FieldAccessController::class, 'index'])->name('fields.index');
     Route::post('/field-access', [FieldAccessController::class, 'update'])->middleware('throttle:20,1')->name('fields.update');

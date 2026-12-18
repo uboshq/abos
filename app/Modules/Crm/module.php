@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
+            ['label' => 'crm::duplicates.menu', 'icon' => 'reports', 'route' => 'crm.duplicates.index',
+                'permission' => 'crm.duplicates.view'],
             /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি */
             ['label' => 'crm::fields.menu', 'icon' => 'settings', 'route' => 'crm.fields.index',
                 'permission' => 'crm.fields.manage'],
@@ -282,6 +285,9 @@ return [
         'crm.fields.contact',
         'crm.fields.value',
         'crm.fields.manage',
+        /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণের রিপোর্ট; "এরা আলাদা" বলা */
+        'crm.duplicates.view',
+        'crm.duplicates.manage',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',
