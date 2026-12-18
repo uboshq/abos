@@ -21,6 +21,7 @@
         </section>
     @endif
     @error('amount') <p class="mb-3 text-sm text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
+    @include('beauty::foh._receipt-link')
     @if (session('beauty_pay_link'))
         <p class="mb-3 text-sm text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>
     @endif
@@ -46,6 +47,11 @@
                                 <x-ui.button type="submit" data-today-action="{{ $go }}">{{ __('beauty::foh.today.'.$go) }}</x-ui.button>
                             </form>
                         @endforeach
+                        @if ($a->state === 'completed' && $a->sales_invoice_id)
+                            @can('beauty.checkout')
+                                <x-ui.button :href="route('beauty.checkout.receipt', $a->sales_invoice_id)" target="_blank" data-today-action="receipt">{{ __('beauty::foh.receipt.print') }}</x-ui.button>
+                            @endcan
+                        @endif
                         @if ($a->state === 'in_service')
                             @can('beauty.checkout')
                                 <x-ui.button :href="route('beauty.checkout.booking', $a->id)" data-today-action="bill">{{ __('beauty::foh.today.bill') }}</x-ui.button>

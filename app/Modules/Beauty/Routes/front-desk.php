@@ -11,6 +11,7 @@ use App\Modules\Beauty\Http\Controllers\GroupBookingController;
 use App\Modules\Beauty\Http\Controllers\KioskController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
+use App\Modules\Beauty\Http\Controllers\ReceiptController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use App\Modules\Beauty\Http\Controllers\WaitlistController;
 use App\Http\Middleware\TokenDoor;
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->n
     Route::get('/queue/{ticket}', [CheckoutController::class, 'create'])->whereNumber('ticket')->name('create');
     Route::post('/queue/{ticket}', [CheckoutController::class, 'store'])->whereNumber('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
     Route::get('/booking/{appointment}', [CheckoutController::class, 'createBooking'])->whereNumber('appointment')->name('booking');
+    Route::get('/receipt/{invoice}', [ReceiptController::class, 'show'])->whereNumber('invoice')->name('receipt');
     Route::post('/booking/{appointment}', [CheckoutController::class, 'storeBooking'])->whereNumber('appointment')->middleware('throttle:30,1,beauty-checkout-booking')->name('booking.store');
 });
 
