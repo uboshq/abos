@@ -218,6 +218,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []), $data['checklist_hash'] ?? null);
         if (isset($data['visit_rating'])) {
             $visit->refresh()->forceFill(['visit_rating' => (int) $data['visit_rating'], 'visit_comment' => $data['visit_comment'] ?? null])->save();
+            $this->tellLowRating($visit); // ⭐ ফাঁক ৩৪৭
         }
 
         return $this->back($visit, 'visit_done');
@@ -351,5 +352,30 @@ class FieldVisitController extends Controller implements HasMiddleware
     private function back(FieldVisit $visit, string $message): RedirectResponse
     {
         return redirect()->route('service.field.show', ['visit' => $visit->id])->with('saved', __('service::message.'.$message));
+    }
+
+    /**
+     * ⭐ ফাঁক ৩৪৭ — কম রেটিং-এর খবর (ServiceTitan/Zoho FSM-এর "detractor alert"): রেটিং সেটিং-এর সীমা বা তার নিচে হলে
+     *   মাঠের ব্যবস্থাপকদের সাথে সাথে জানানো — কাজ, টেকনিশিয়ান, রেটিং, মন্তব্য। সীমা ০ = বন্ধ।
+     */
+    private function tellLowRating(FieldVisit $visit): void
+    {
+        $limit = (int) app(\App\Core\Services\SettingsService::class)->get('service.field.low_rating_notice', 0);
+        if ($limit < 1 || $visit->visit_rating === null || (int) $visit->visit_rating > $limit) {
+            return;
+        }
+        $visit->loadMissing(['job', 'technician.user']);
+        $notify = app(\App\Core\Services\NotificationService::class);
+        $title = (string) __('service::notify.low_rating_title', ['rating' => (int) $visit->visit_rating, 'job' => (string) ($visit->job?->document_no ?? ''), 'tech' => (string) ($visit->technician?->name() ?? '')]);
+        $body = (string) ($visit->visit_comment ?? '');
+        \App\Models\User::query()->where('is_active', true)->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->get()
+            ->filter(fn (\App\Models\User $u): bool => $u->can('service.field.manage'))
+            ->each(function (\App\Models\User $u) use ($notify, $title, $body, $visit): void {
+                try {
+                    $notify->send($u, 'service.low_rating', $title, $body, route('service.field.show', ['visit' => $visit->id]), priority: 'high', key: 'svc-rating:'.$visit->id);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
     }
 }

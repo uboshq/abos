@@ -38,4 +38,5 @@ return [
     'tool_calibration_title' => ':n tools are due for calibration', // ⭐ gap 322
     'tool_calibration_body' => ':n tools need calibration within 30 days, :late already overdue — see the tool list.',
     'equipment_down_title' => 'Machine down: :tag :name (:customer)', // ⭐ gap 342
+    'low_rating_title' => 'Low visit rating :rating/5 — :job (:tech)', // ⭐ gap 347
 ];

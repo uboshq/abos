@@ -384,6 +384,7 @@ return [
         ['key' => 'service.field.arrival_window_minutes', 'label' => 'service::settings.field_arrival_window', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ২৬৯
         ['key' => 'service.equipment.customer_sms', 'label' => 'service::settings.equipment_customer_sms', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ২৭৩
         ['key' => 'service.equipment.customer_remind_days', 'label' => 'service::settings.equipment_customer_remind_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
+        ['key' => 'service.field.low_rating_notice', 'label' => 'service::settings.field_low_rating_notice', 'type' => 'integer', 'default' => 0, 'group' => 'service'], // ⭐ ফাঁক ৩৪৭
         ['key' => 'service.equipment.down_notice', 'label' => 'service::settings.equipment_down_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ৩৪২
         ['key' => 'service.tool.calibration_notice', 'label' => 'service::settings.tool_calibration_notice', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ৩২২
         ['key' => 'service.tool.loan_days', 'label' => 'service::settings.tool_loan_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'], // ⭐ ফাঁক ২৬৭

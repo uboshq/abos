@@ -38,4 +38,5 @@ return [
     'tool_calibration_title' => ':nটা যন্ত্রের ক্যালিব্রেশন বাকি', // ⭐ ফাঁক ৩২২
     'tool_calibration_body' => ':nটা যন্ত্রের ক্যালিব্রেশন ৩০ দিনের মধ্যে, :lateটা ইতিমধ্যে পেরিয়ে গেছে — যন্ত্রের তালিকায় দেখুন।',
     'equipment_down_title' => 'যন্ত্র বন্ধ: :tag :name (:customer)', // ⭐ ফাঁক ৩৪২
+    'low_rating_title' => 'ভিজিটে কম রেটিং :rating/৫ — :job (:tech)', // ⭐ ফাঁক ৩৪৭
 ];
