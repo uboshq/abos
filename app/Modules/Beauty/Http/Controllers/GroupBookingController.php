@@ -103,6 +103,8 @@ final class GroupBookingController extends Controller
             ? app(CustomerByPhone::class)->forPhone((int) $cid, (string) $data['phone'], $data['name'] ?? null, $branch) : null;
         $tz = $this->tz($branch);
         $starts = CarbonImmutable::parse($data['date'].' '.$data['time'], $tz);
+        // ⭐ পেছনের সময়ে দলের বুকিং নিয়মের বাইরে — কেবল beauty.appointment.override-এ (একক বুকিংয়ের একই নিয়ম, [[NewBookingController]])
+        abort_if($starts->lt(CarbonImmutable::now()->subMinutes(15)) && ! $request->user()->can('beauty.appointment.override'), 403);
 
         try {
             $id = DB::transaction(function () use ($cid, $branch, $customer, $starts, $guests, $together, $request, $data): int {

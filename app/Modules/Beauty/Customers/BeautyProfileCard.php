@@ -61,7 +61,7 @@ final class BeautyProfileCard
             'favourite_professional' => $profile?->favourite_professional_id !== null
                 ? DB::table('bw_professionals')->where('id', $profile->favourite_professional_id)->value('display_name') : null,
             'preferences' => $profile?->preferences,
-            'prepaid' => $this->prepaidOf($id),
+            'prepaid' => $this->prepaidOf($id, $viewer),
             'sensitive' => $this->sensitive($profile, $viewer),
             'consents' => $this->consents($id),
             'family' => $this->family($id),
@@ -137,17 +137,27 @@ final class BeautyProfileCard
             ])->all();
     }
 
-    /** @return array{items: list<array<string, mixed>>, gift_cards: string, points: string, points_worth: string} */
-    private function prepaidOf(int $customerId): array
+    /**
+     * ⓘ প্যাকেজ দেখতে beauty.package.view, সদস্যপদ দেখতে beauty.membership.view (CO, ১৯ ডিসেম্বর ২০২৬: প্রতিটা চাবি কিছু আটকায়);
+     *   ওয়ালেট, গিফট কার্ড আর পয়েন্ট গ্রাহকের পাতার সাথেই।
+     *
+     * @return array{items: list<array<string, mixed>>, gift_cards: string, points: string, points_worth: string}
+     */
+    private function prepaidOf(int $customerId, User $viewer): array
     {
         $all = $this->prepaid->balances($customerId);
+        $shown = array_values(array_filter($all['holdings'], fn (Holding $h): bool => match ($h->kind) {
+            Holding::PACKAGE => $viewer->can('beauty.package.view'),
+            Holding::MEMBERSHIP => $viewer->can('beauty.membership.view'),
+            default => true,
+        }));
 
         return [
             'items' => array_map(fn (Holding $h) => [
                 'kind' => $h->kind, 'label' => $h->label, 'own' => $h->customerId === $customerId,
                 'left' => $h->left(), 'units_left' => $h->unitsLeft, 'units_total' => $h->unitsTotal,
                 'expires_on' => $h->expiresOn?->toDateString(),
-            ], $all['holdings']),
+            ], $shown),
             'gift_cards' => $all['gift_cards'], 'points' => $all['points'], 'points_worth' => $all['points_worth'],
         ];
     }
