@@ -77,11 +77,19 @@
                                                     @endforeach
                                                 @endforeach
                                             </div>
-                                            <label class="mt-4 inline-flex items-center gap-2 text-sm">
+                                            {{-- ⭐ হাতে বাছা — ব্রাউজারের রং-বাক্স, সারির রংগুলোর নিচে (মালিক, ১৮ ডিসেম্বর ২০২৬: "হাতে যাতে বাছা যায়") --}}
+                                            <div class="mt-4 flex flex-wrap items-center gap-6">
+                                            <label class="inline-flex cursor-pointer items-center gap-2 text-sm">
+                                                {{ __('pos::settings.bar_pick') }}
+                                                <input type="color" name="bar_pick" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}" class="h-10 w-20 cursor-pointer rounded border border-(--color-border)">
+                                            </label>
+                                            <input type="hidden" name="bar_pick_was" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}">
+                                            <label class="inline-flex items-center gap-2 text-sm">
                                                 {{ __('pos::settings.bar_code') }}
                                                 <input type="text" name="bar_custom" maxlength="7" pattern="#?[0-9a-fA-F]{6}" placeholder="{{ __('pos::settings.bar_code_eg') }}"
                                                        class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono">
                                             </label>
+                                            </div>
                                         </div>
                                         <div id="pos-bar-pop" popover class="m-auto w-[min(92vw,760px)] rounded-2xl border border-(--color-border) bg-(--color-surface-card) p-5 shadow-2xl backdrop:bg-black/40">
                                             <div class="mb-4 flex items-center justify-between gap-3">

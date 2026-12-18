@@ -28,6 +28,7 @@ return [
     'bar_btn' => 'Own colour chosen',
     'bar_code' => 'Or type a colour code:',
     'bar_code_eg' => 'e.g. 155E4B',
+    'bar_pick' => 'Pick by hand:',
     'bar_done' => 'Done',
     'bar_hint' => 'Pick a colour or "As the look", press Done, then Save on the page.',
     'display_wifi' => 'Guest Wi-Fi name (on the display)',

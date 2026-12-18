@@ -142,7 +142,10 @@ final class RetailSettingsController implements HasMiddleware
             // ⓘ "অন্য রং" বাক্সে রং বদলালে সেটাই জেতে; নইলে পপআপে বাছা ঘর
             $custom = trim((string) $request->input('bar_custom', ''));
             $custom = $custom !== '' && $custom[0] !== '#' ? '#'.$custom : $custom;
-            $bar = $custom !== '' ? $custom : (string) $submitted['pos.bar.colour'];
+            // ⓘ ক্রম: লেখা কোড → হাতে বাছা রং (বদলালে) → সারিতে বাছা ঘর
+            $pick = strtolower((string) $request->input('bar_pick', ''));
+            $picked = $pick !== '' && $pick !== strtolower((string) $request->input('bar_pick_was', '')) ? $pick : '';
+            $bar = $custom !== '' ? $custom : ($picked !== '' ? $picked : (string) $submitted['pos.bar.colour']);
             if ($bar === 'look' || preg_match('/^#[0-9a-fA-F]{6}$/', $bar) === 1) {
                 $submitted['pos.bar.colour'] = strtolower($bar);
             } else {

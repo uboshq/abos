@@ -165,6 +165,14 @@ return [
             ['label' => 'purchase::menu.direct_receipt', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'direct'],
                 'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct', 'also_closes' => ['purchase.direct.'],
                 'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
+            /*
+             * ⭐ দোকানের "ক্রয় কাউন্টার" আর তার তালিকা "সরাসরি ক্রয়" ক্রয় মডিউলেও (মালিক, ১৮ ডিসেম্বর ২০২৬: "ক্রয় মডিউলের ভিতরে …
+             *   এই দুইটা জিনিস নাই") — আগে কেবল POS/রিটেইল ম্যানেজমেন্টের মেনুতে ছিল। ⓘ দরজা, চাবি, সুইচ একই — কেবল মেনুর সারি;
+             *   কাউন্টারটা POS-এর অতিথি সারি (`'from' => 'pos'`), POS বন্ধ থাকলে লুকায়।
+             */
+            ['label' => 'pos::menu.purchase_counter', 'icon' => 'cash', 'route' => 'pos.purchase', 'permission' => 'pos.purchase', 'from' => 'pos'],
+            ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
+                'permission' => 'purchase.bill.view'],
             ['label' => 'purchase::menu.orders', 'icon' => 'book', 'route' => 'purchase.order.index', 'permission' => 'purchase.order.view',
                 'setting' => 'purchase.screen_orders'],
             /*
