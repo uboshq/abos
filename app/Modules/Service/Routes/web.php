@@ -106,6 +106,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/goodwill', [JobActionController::class, 'goodwill'])->whereNumber('job')->name('goodwill'); // ⭐ ফাঁক ১৪৩
         Route::post('/{job}/sublet/{sublet}/back', [JobActionController::class, 'subletBack'])->whereNumber(['job', 'sublet'])->name('sublet.back');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
+        Route::post('/{job}/customer-po', [JobActionController::class, 'customerPo'])->whereNumber('job')->name('customer_po'); // ⭐ ফাঁক ২৩৩
         Route::post('/{job}/part-quotes', [\App\Modules\Service\Http\Controllers\PartQuoteController::class, 'store'])->whereNumber('job')->name('part_quote'); // ⭐ ফাঁক ১৪২
         Route::post('/{job}/part-quotes/{quote}/choose', [\App\Modules\Service\Http\Controllers\PartQuoteController::class, 'choose'])->whereNumber('job')->whereNumber('quote')->name('part_quote.choose');
         Route::post('/{job}/remote', [JobActionController::class, 'remote'])->whereNumber('job')->name('remote'); // ⭐ ফাঁক ১৫০

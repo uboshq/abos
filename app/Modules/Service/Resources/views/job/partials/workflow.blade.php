@@ -170,6 +170,20 @@
             @endcan
         </div>
 
+        {{-- ⭐ ফাঁক ২৩৩ — গ্রাহকের PO নম্বর --}}
+        <div class="mt-2 text-sm" data-job-po>
+            {{ __('service::field.customer_po') }}: <b>{{ $job->customer_po ?? '—' }}</b>
+            @can('update', $job)
+                @if ($job->isOpen())
+                    <form method="POST" action="{{ route('service.job.customer_po', ['job' => $job->id]) }}" class="mt-1 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <div class="w-48"><x-ui.field name="customer_po" :label="__('service::field.customer_po')" :value="$job->customer_po" /></div>
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.customer_po_save') }}</x-ui.button>
+                    </form>
+                @endif
+            @endcan
+        </div>
+
         <p class="mt-2 text-sm">{{ __('service::field.technician') }}: <b>{{ $job->technician?->name() ?? __('service::field.no_technician') }}</b></p>
         @can('assign', $job)
             @if ($technicians !== [])

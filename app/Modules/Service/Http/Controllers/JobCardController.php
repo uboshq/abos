@@ -87,6 +87,7 @@ class JobCardController extends Controller implements HasMiddleware
                 $q->where(fn ($w) => $w->where('document_no', 'like', $term)->orWhere('customer_name', 'like', $term)
                     ->orWhere('customer_phone', 'like', $term)->orWhere('imei1', 'like', $term)->orWhere('imei2', 'like', $term)
                     ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term)->orWhere('bin', 'like', $term)
+                    ->orWhere('customer_po', 'like', $term) // ⭐ ফাঁক ২৩৩
                     // ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল দিয়েও
                     ->orWhereHas('lines', fn ($l) => $l->where('part_serial', 'like', $term)));
             });

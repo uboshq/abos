@@ -32,7 +32,7 @@ class JobActionController extends Controller implements HasMiddleware
             new Middleware('can:update,job', only: ['ber', 'labels']), // ⭐ ফাঁক ১৫১, ১৫৩
             new Middleware('can:view,job', only: ['goodwill']),
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote', 'resendReady']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'customerPo', 'specialOrder', 'wipe', 'progress', 'seal', 'battery', 'remote', 'resendReady']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -414,6 +414,18 @@ class JobActionController extends Controller implements HasMiddleware
         $job->auditAction('bin', $job->bin ?? '');
 
         return $this->back($request, $job, __('service::message.bin_saved'));
+    }
+
+    /** ⭐ ফাঁক ২৩৩ — গ্রাহকের ক্রয়াদেশ (PO) নম্বর; খোলা কাজে, অডিটে লেখা */
+    public function customerPo(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['customer_po' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\/\-\. ]*$/']]);
+        abort_unless($job->isOpen(), 422);
+        $po = trim((string) ($data['customer_po'] ?? ''));
+        $job->forceFill(['customer_po' => $po === '' ? null : $po])->save();
+        $job->auditAction('customer_po', $job->customer_po ?? '');
+
+        return $this->back($request, $job, __('service::message.customer_po_saved'));
     }
 
     /**

@@ -1325,4 +1325,7 @@ return [
     'revisit_reason' => 'কেন আবার',
     'revisit_book' => 'আবার যাওয়া ঠিক করুন',
     'revisit_purpose' => 'আবার যাওয়া: :reason',
+    // ⭐ ফাঁক ২৩৩
+    'customer_po' => 'গ্রাহকের ক্রয়াদেশ (PO) নং',
+    'customer_po_save' => 'PO রাখুন',
 ];

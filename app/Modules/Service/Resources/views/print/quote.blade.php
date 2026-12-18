@@ -31,6 +31,7 @@
 
 <table class="facts">
     <tr><td class="k">{{ __('service::field.customer') }}</td><td>{{ $job->customer_name }} · {{ $job->customer_phone }}</td></tr>
+    @if ($job->customer_po)<tr><td class="k">{{ __('service::field.customer_po') }}</td><td>{{ $job->customer_po }}</td></tr>@endif
     <tr><td class="k">{{ __('service::field.device') }}</td><td>{{ $job->deviceName() }}</td></tr>
     <tr><td class="k">{{ __('service::field.diagnosis') }}</td><td>{{ $job->diagnosis ?: '—' }}</td></tr>
     <tr><td class="k">{{ __('service::field.quote_sent_on') }}</td><td>{{ $job->quote_sent_at?->format('d/m/Y') ?? '—' }}</td></tr>

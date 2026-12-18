@@ -186,4 +186,5 @@ return [
     'stuck_released' => 'Stock held for :no released.',
     'travel_saved' => 'Travel saved.',
     'revisit_booked' => 'Revisit booked.',
+    'customer_po_saved' => 'PO number saved.',
 ];

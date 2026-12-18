@@ -1307,4 +1307,7 @@ return [
     'revisit_reason' => 'Why again',
     'revisit_book' => 'Book revisit',
     'revisit_purpose' => 'Revisit: :reason',
+    // gap 233
+    'customer_po' => 'Customer PO no.',
+    'customer_po_save' => 'Save PO',
 ];
