@@ -210,7 +210,7 @@ final class BeautyProfileCard
     /**
      * ⓘ B3 (abos-64) — বুকিং দেখার চাবি থাকলে প্রতিটা ভিজিটে সেবার পরের নোট আর আগে/পরের ছবি ([[\App\Core\Engines\VisitRecord\VisitRecordEngine]])।
      *
-     * @return list<array{at: string, state: string, branch: ?string, services: list<string>, professionals: list<string>, notes: list<string>, photos: list<array{id: int, side: string}>}>
+     * @return list<array{at: string, state: string, branch: ?string, services: list<string>, professionals: list<string>, notes: list<string>, photos: list<array{id: string, side: string}>}>
      */
     private function timeline(int $customerId, bool $records = false): array
     {
@@ -221,8 +221,11 @@ final class BeautyProfileCard
             ->when(\App\Core\Support\CompanyContext::id() !== null, fn ($q) => $q->where('l.company_id', \App\Core\Support\CompanyContext::id()))
             ->whereIn('l.appointment_id', $rows->pluck('id'))
             ->get(['l.id', 'l.appointment_id', 'l.after_note', 's.name_en', 's.name_bn', 'p.display_name'])->groupBy('appointment_id');
-        $photos = $records ? \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::photos($lines->flatten()->pluck('id')->map(fn ($id) => (int) $id)->all())
-            ->orderBy('id')->get(['id', 'source_entity', 'source_entity_id'])->groupBy('source_entity_id') : collect();
+        // ⛔ ছবি কেবল সম্মতি থাকলে (তুলে নিলে পুরনোগুলোও নয়), আর কেবল নিজের দেখার শাখার ভিজিটের
+        $photoOk = $records && $this->profiles->may($this->profiles->current($customerId), 'photo');
+        $photos = $photoOk ? \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::photos($lines->flatten()->pluck('id')->map(fn ($id) => (int) $id)->all())
+            ->orderBy('id')->get(['id', 'public_id', 'source_entity', 'source_entity_id'])->groupBy('source_entity_id') : collect();
+        $viewer = auth()->user();
         $branches = Branch::query()->whereKey($rows->pluck('branch_id')->unique())->get()->mapWithKeys(fn (Branch $b) => [(int) $b->id => $b->name()]);
         $bn = app()->getLocale() === 'bn';
 
@@ -233,8 +236,9 @@ final class BeautyProfileCard
             'services' => collect($lines[$a->id] ?? [])->map(fn ($l) => (string) ($bn && filled($l->name_bn) ? $l->name_bn : $l->name_en))->unique()->values()->all(),
             'professionals' => collect($lines[$a->id] ?? [])->pluck('display_name')->filter()->unique()->values()->all(),
             'notes' => $records ? collect($lines[$a->id] ?? [])->pluck('after_note')->filter()->map(fn ($n) => (string) $n)->values()->all() : [],
-            'photos' => collect($lines[$a->id] ?? [])->flatMap(fn ($l) => $photos->get($l->id, []))
-                ->map(fn ($p) => ['id' => (int) $p->id, 'side' => substr((string) $p->source_entity, 5)])->values()->all(),
+            'photos' => ! \App\Modules\Beauty\Support\BranchWall::allows($viewer instanceof User ? $viewer : null, $a->branch_id) ? []
+                : collect($lines[$a->id] ?? [])->flatMap(fn ($l) => $photos->get($l->id, []))
+                    ->map(fn ($p) => ['id' => (string) $p->public_id, 'side' => substr((string) $p->source_entity, 5)])->values()->all(),
         ])->all();
     }
 

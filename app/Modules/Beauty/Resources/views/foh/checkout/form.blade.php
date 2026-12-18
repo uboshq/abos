@@ -4,7 +4,7 @@
 
     <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.($ticket ? $ticket->token() : __('beauty::foh.today.booking'))" :subtitle="__('beauty::foh.checkout.hint')" />
 
-    <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->id) : route('beauty.checkout.booking.store', $booking->id) }}" data-beauty-checkout class="space-y-4">
+    <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->public_id) : route('beauty.checkout.booking.store', $booking->public_id) }}" data-beauty-checkout class="space-y-4">
         @csrf
         @if ($booking)
             {{-- ⓘ বুকিংয়ের লাইন নিজে বসে — বদলানো যায় না; দাম বুকিংয়ের ([[BeautyCheckout::billBooking()]]) --}}
