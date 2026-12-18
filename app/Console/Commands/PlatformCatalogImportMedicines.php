@@ -10,6 +10,7 @@ use App\Core\Platform\Catalog\CatalogGroup;
 use App\Core\Platform\Catalog\CatalogModel;
 use App\Core\Platform\Catalog\CatalogVersion;
 use App\Core\Platform\Catalog\StartingPharmacyList;
+use App\Core\Platform\Catalog\StartingProductTypes;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformRole;
 use Illuminate\Console\Command;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * ⭐ ওষুধের পুরো তালিকা ফাইল থেকে — মালিক, ১৮ ডিসেম্বর ২০২৬ ("বাংলাদেশে যত ফার্মাসিউটিক্যালসের প্রোডাক্ট আছে সবগুলাই")।
  *
  * ⓘ `php artisan platform:catalog-import-medicines file.csv [--publish]` — ঔষধ প্রশাসনের (DGDA) তালিকা বা কোম্পানির দামের তালিকা,
- *   CSV (UTF-8), প্রথম সারিতে শিরোনাম: company, brand, generic, strength, form, pack_size, mrp, category, origin, country, rx।
+ *   CSV (UTF-8), প্রথম সারিতে শিরোনাম: company, brand, generic, strength, form, pack_size, mrp, category, class (ওষুধের গ্রুপ), origin, country, rx।
  *   company/brand/generic/form বাধ্যতামূলক; বাকি ফাঁকা-যোগ্য। ক্যাটাগরি ফাঁকা হলে "Other Medicines"।
  * ⓘ যা আছে (কোম্পানি + "ব্র্যান্ড শক্তি ফর্ম") তা ছোঁয় না — কেবল MRP ফাঁকা থাকলে বসায়। ভুল সারি গুনে দেখায়, থামে না।
  * ⛔ `ABOS_PLATFORM` বন্ধ থাকলে থামে।
@@ -74,6 +75,7 @@ final class PlatformCatalogImportMedicines extends Command
                 $model = CatalogModel::query()->firstOrCreate(
                     ['brand_id' => $brand->id, 'name' => mb_substr(StartingPharmacyList::modelName($row['brand'], $strength, $row['form']), 0, 120)],
                     ['category_id' => $category->id, 'track_serial' => false, 'generic_name' => mb_substr($row['generic'], 0, 160), 'strength' => $strength,
+                        'drug_class' => ($row['class'] ?? '') !== '' ? mb_substr($row['class'], 0, 60) : (StartingProductTypes::GENERIC_CLASS[$row['generic']] ?? null),
                         'dosage_form' => mb_substr($row['form'], 0, 30), 'pack_size' => ctype_digit($row['pack_size'] ?? '') ? min(1000, (int) $row['pack_size']) : null,
                         'rx_required' => in_array(strtolower($row['rx'] ?? ''), ['1', 'yes', 'y', 'true', 'rx'], true),
                         'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],

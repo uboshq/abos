@@ -90,6 +90,24 @@ final class APharmacyBringsMedicinesWithTheirGenericsTest extends TestCase
         $this->get(route('inventory.product.catalog.index', ['origin' => 'import', 'group' => [0]]))->assertOk()->assertDontSee('Napa 500 mg Tablet');
     }
 
+    /** ⭐ দোকান ড্রপডাউনে; ফার্মেসিতে "কোম্পানি" আর "ওষুধের গ্রুপ"; গ্যাজেটে মাথার ক্যাটাগরি বাছলে নিচের সব (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+    public function test_the_shop_dropdown_opens_the_groups_of_that_shop(): void
+    {
+        $pharmacy = CatalogGroup::query()->where('key', 'pharmacy')->firstOrFail();
+        $this->get(route('inventory.product.catalog.index', ['group' => [$pharmacy->id], 'class' => ['Analgesic & Antipyretic']]))->assertOk()
+            ->assertSee('data-catalog-kind', false)->assertSee('data-catalog-facet="class"', false)
+            ->assertSee(__('inventory::catalog.companies'))->assertSee('Napa 500 mg Tablet');
+        $this->get(route('inventory.product.catalog.index', ['group' => [$pharmacy->id], 'class' => ['NSAID']]))->assertOk()->assertDontSee('Napa 500 mg Tablet');
+
+        $gadget = CatalogGroup::query()->firstOrCreate(['key' => 'gadget'], ['name_en' => 'Gadget shop', 'name_bn' => 'গ্যাজেটের দোকান', 'sort' => 2]);
+        $audio = CatalogCategory::query()->create(['name_en' => 'Audio Test', 'name_bn' => 'অডিও পরীক্ষা', 'group_id' => $gadget->id]);
+        $buds = CatalogCategory::query()->create(['name_en' => 'Earbuds Test', 'name_bn' => 'ইয়ারবাড পরীক্ষা', 'group_id' => $gadget->id, 'parent_id' => $audio->id]);
+        $brand = CatalogBrand::query()->create(['name' => 'Soundtest']);
+        CatalogModel::query()->create(['brand_id' => $brand->id, 'category_id' => $buds->id, 'name' => 'Buds One', 'status' => CatalogModel::PUBLISHED, 'published_at' => now()]);
+        $this->get(route('inventory.product.catalog.index', ['group' => [$gadget->id], 'category' => [$audio->id]]))->assertOk()
+            ->assertSee('data-catalog-parent="'.$audio->id.'"', false)->assertSee('Soundtest Buds One');
+    }
+
     public function test_the_pharmacy_master_lists_open_and_the_product_form_offers_them(): void
     {
         foreach (['importer', 'generic', 'strength', 'dosage_form', 'drug_class'] as $route) {
@@ -118,7 +136,7 @@ final class APharmacyBringsMedicinesWithTheirGenericsTest extends TestCase
     private function medicine(CatalogBrand $brand, CatalogCategory $category, string $name, ?string $mrp): CatalogModel
     {
         $model = CatalogModel::query()->create(['brand_id' => $brand->id, 'category_id' => $category->id, 'name' => $name.' 500 mg Tablet',
-            'generic_name' => 'Paracetamol', 'strength' => '500 mg', 'dosage_form' => 'Tablet', 'pack_size' => 10, 'rx_required' => false,
+            'generic_name' => 'Paracetamol', 'drug_class' => 'Analgesic & Antipyretic', 'strength' => '500 mg', 'dosage_form' => 'Tablet', 'pack_size' => 10, 'rx_required' => false,
             'status' => CatalogModel::PUBLISHED, 'published_at' => now()]);
         CatalogVersion::query()->create(['model_id' => $model->id, 'label' => '', 'mrp' => $mrp, 'sort' => 0]);
 

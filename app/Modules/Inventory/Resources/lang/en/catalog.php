@@ -63,4 +63,6 @@ return [
     'origin_all' => 'All',
     'origin_bd' => 'Local',
     'origin_import' => 'Imported',
+    'companies' => 'Companies',
+    'drug_class' => 'Drug group',
 ];

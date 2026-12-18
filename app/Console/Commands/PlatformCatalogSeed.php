@@ -105,10 +105,37 @@ final class PlatformCatalogSeed extends Command
             return $count;
         });
 
+        $this->applyTypes();
         PlatformEvent::write(null, null, 'catalog', 'seed', null, implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
         $this->info(sprintf('Added: %d categories, %d brands, %d models, %d variants%s.', $added['categories'], $added['brands'], $added['models'], $added['variants'], $publish ? ' (published)' : ' (draft)'));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * ⭐ পণ্যের ধরনের গ্রুপ আর ওষুধের গ্রুপ ([[StartingProductTypes]]; মালিক, ১৮ ডিসেম্বর ২০২৬) — মাথার ক্যাটাগরি বসায়, নিচেরগুলোর
+     *   `parent_id` (ফাঁকা থাকলেই); ওষুধের `drug_class` ফাঁকা থাকলে জেনেরিক ধরে।
+     */
+    private function applyTypes(): void
+    {
+        DB::transaction(function (): void {
+            foreach (\App\Core\Platform\Catalog\StartingProductTypes::PARENTS as $sort => [$en, $bn, $key, $children]) {
+                $group = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', $key)->value('id');
+                $kids = CatalogCategory::query()->whereIn('name_en', $children)->get();
+                if ($kids->isEmpty()) {
+                    continue;
+                }
+                $parent = CatalogCategory::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'sort' => 100 + $sort, 'group_id' => $group]);
+                foreach ($kids as $kid) {
+                    if ($kid->parent_id === null && $kid->id !== $parent->id) {
+                        $kid->forceFill(['parent_id' => $parent->id])->save();
+                    }
+                }
+            }
+            foreach (\App\Core\Platform\Catalog\StartingProductTypes::GENERIC_CLASS as $generic => $class) {
+                CatalogModel::query()->where('generic_name', $generic)->whereNull('drug_class')->update(['drug_class' => $class]);
+            }
+        });
     }
 
     /**
@@ -142,7 +169,7 @@ final class PlatformCatalogSeed extends Command
                 $model = CatalogModel::query()->firstOrCreate(
                     ['brand_id' => $brands[$company]->id, 'name' => \App\Core\Platform\Catalog\StartingPharmacyList::modelName($brand, $strength, $form)],
                     ['category_id' => $categories[$category]->id, 'track_serial' => false,
-                        'generic_name' => $generic, 'strength' => $strength, 'dosage_form' => $form, 'pack_size' => $pack, 'rx_required' => $rx,
+                        'generic_name' => $generic, 'drug_class' => \App\Core\Platform\Catalog\StartingProductTypes::GENERIC_CLASS[$generic] ?? null, 'strength' => $strength, 'dosage_form' => $form, 'pack_size' => $pack, 'rx_required' => $rx,
                         'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],
                 );
                 if ($model->wasRecentlyCreated) {
@@ -154,6 +181,7 @@ final class PlatformCatalogSeed extends Command
             return $count;
         });
 
+        $this->applyTypes();
         PlatformEvent::write(null, null, 'catalog', 'seed', null, 'pharmacy · '.implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
         $this->info(sprintf('Added: %d categories, %d companies, %d medicines%s.', $added['categories'], $added['brands'], $added['models'], $publish ? ' (published)' : ' (draft)'));
 

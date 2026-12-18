@@ -63,4 +63,6 @@ return [
     'origin_all' => 'সব',
     'origin_bd' => 'দেশি',
     'origin_import' => 'আমদানি',
+    'companies' => 'কোম্পানি',
+    'drug_class' => 'ওষুধের গ্রুপ',
 ];

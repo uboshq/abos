@@ -47,7 +47,10 @@ final class CatalogController extends Controller
             'form' => ['nullable', 'array', 'max:30'],
             'form.*' => ['string', 'max:30'],
             'origin' => ['nullable', 'string', 'in:bd,import'],
+            'class' => ['nullable', 'array', 'max:40'],
+            'class.*' => ['string', 'max:60'],
         ]);
+        $classes = array_values(array_unique($data['class'] ?? []));
         $prices = array_values(array_unique($data['price'] ?? []));
         // ⭐ ওষুধের ছাঁকনি — ফর্ম আর দেশি/আমদানি (মালিক, ১৮ ডিসেম্বর ২০২৬)
         $forms = array_values(array_unique($data['form'] ?? []));
@@ -75,7 +78,7 @@ final class CatalogController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
         $onlyNew = (bool) ($data['new'] ?? false);
 
-        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin)
+        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices, $forms, $origin, $classes)
             ->with(['brand', 'category', 'versions.colours'])
             ->paginate(PerPage::of())->withQueryString();
 
@@ -93,6 +96,15 @@ final class CatalogController extends Controller
             'categoryList' => CatalogCategory::query()->withCount(['models' => fn ($w) => $w->published()])->whereHas('models', fn ($w) => $w->published())
                 ->when($groups !== [], fn ($w) => $w->whereIn('group_id', $groups))->orderBy('sort')->get(),
             'groupList' => $groupList,
+            // ⭐ মাথার ক্যাটাগরি (পণ্যের ধরনের গ্রুপ) — নিচেরগুলো তার তলায় ([[StartingProductTypes]])
+            'parentList' => CatalogCategory::query()->whereIn('id', CatalogCategory::query()->whereHas('models', fn ($w) => $w->published())
+                ->when($groups !== [], fn ($w) => $w->whereIn('group_id', $groups))->whereNotNull('parent_id')->select('parent_id'))->orderBy('sort')->get(),
+            // ⭐ ওষুধের গ্রুপ — সেফালোস্পোরিন, ফ্লুরোকুইনোলন, NSAID … (মালিক, ১৮ ডিসেম্বর ২০২৬)
+            'classList' => CatalogModel::query()->published()->whereNotNull('drug_class')
+                ->when($groups !== [], fn ($m) => $m->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
+                ->selectRaw('drug_class, COUNT(*) as n')->groupBy('drug_class')->orderBy('drug_class')->pluck('n', 'drug_class'),
+            'classes' => $classes,
+            'isPharmacy' => $groups !== [] && $groupList->whereIn('id', $groups)->every(fn ($g) => $g->key === 'pharmacy'),
             'formList' => CatalogModel::query()->published()->whereNotNull('dosage_form')
                 ->when($groups !== [], fn ($m) => $m->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
                 ->selectRaw('dosage_form, COUNT(*) as n')->groupBy('dosage_form')->orderBy('dosage_form')->pluck('n', 'dosage_form'),
@@ -169,11 +181,12 @@ final class CatalogController extends Controller
                 'price' => ['nullable', 'array', 'max:10'], 'price.*' => ['string', 'in:'.implode(',', array_keys(self::PRICE_BANDS))],
                 'except' => ['nullable', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'except.*' => ['integer'],
                 'form' => ['nullable', 'array', 'max:30'], 'form.*' => ['string', 'max:30'], 'origin' => ['nullable', 'string', 'in:bd,import'],
+                'class' => ['nullable', 'array', 'max:40'], 'class.*' => ['string', 'max:60'],
             ]);
             $ints = fn (string $k) => array_values(array_filter(array_map('intval', $f[$k] ?? [])));
 
             return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false), array_values(array_unique($f['price'] ?? [])),
-                array_values(array_unique($f['form'] ?? [])), (string) ($f['origin'] ?? ''))
+                array_values(array_unique($f['form'] ?? [])), (string) ($f['origin'] ?? ''), array_values(array_unique($f['class'] ?? [])))
                 ->whereKeyNot($ints('except'))->limit(CatalogCopy::MAX_MODELS + 1)->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
 
@@ -204,9 +217,16 @@ final class CatalogController extends Controller
     ];
 
     /** @param list<string> $prices */
-    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = [], array $forms = [], string $origin = ''): \Illuminate\Database\Eloquent\Builder
+    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = [], array $forms = [], string $origin = '', array $classes = []): \Illuminate\Database\Eloquent\Builder
     {
+        // ⓘ মাথার ক্যাটাগরি বাছলে তার নিচের সবগুলো ("অডিও" = ইয়ারবাড, হেডফোন, মাইক্রোফোন …)
+        if ($categories !== []) {
+            $categories = array_values(array_unique([...$categories,
+                ...CatalogCategory::query()->whereIn('parent_id', $categories)->pluck('id')->map(fn ($id) => (int) $id)->all()]));
+        }
+
         return CatalogModel::query()->published()
+            ->when($classes !== [], fn ($w) => $w->whereIn('drug_class', $classes))
             ->when($forms !== [], fn ($w) => $w->whereIn('dosage_form', $forms))
             ->when($origin !== '', fn ($w) => $w->whereHas('brand', fn ($b) => $b->where('origin', $origin)))
             ->when($prices !== [], fn ($w) => $w->whereHas('versions', fn ($v) => $v->where(function ($or) use ($prices): void {
