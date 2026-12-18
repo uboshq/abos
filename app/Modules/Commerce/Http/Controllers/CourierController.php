@@ -9,14 +9,17 @@ use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
+use App\Modules\Commerce\Models\ZoneRate;
 use App\Modules\MasterData\Models\PaymentMethod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -41,7 +44,7 @@ final class CourierController extends Controller implements HasMiddleware
             'couriers' => CourierAccount::query()->orderBy('courier')->get()->keyBy('courier'),
             'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
             'fields' => CourierAccount::FIELDS,
-            'zones' => DeliveryZone::query()->orderBy('name')->get(),
+            'zones' => DeliveryZone::query()->with('rates')->orderBy('name')->get(),
         ]);
     }
 
@@ -97,17 +100,77 @@ final class CourierController extends Controller implements HasMiddleware
             'charge' => ['required', 'numeric', 'min:0', 'max:999999'],
             'days' => ['required', 'integer', 'min:0', 'max:60'],
             'is_active' => ['nullable', 'boolean'],
+            // ⭐ গ্যাপ ৫৬ — প্রতি লাইনে "মাল=চার্জ"
+            'rates' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $rates = $this->parseRates((string) ($data['rates'] ?? ''), (string) $data['charge']);
+        unset($data['rates']);
         $values = ['is_active' => $request->boolean('is_active')] + $data;
 
-        if ($zone === null) {
-            DeliveryZone::query()->create($values + ['company_id' => CompanyContext::id()]);
-        } else {
-            $zone->update($values);
-        }
+        DB::transaction(function () use ($zone, $values, $rates): void {
+            if ($zone === null) {
+                $zone = DeliveryZone::query()->create($values + ['company_id' => CompanyContext::id()]);
+            } else {
+                $zone->update($values);
+            }
+
+            // ⓘ ধাপ মুছে নতুন করে নয় — বদলানোগুলো বদল, বাদগুলো মোছা (প্রতিটা অডিটে)
+            $keep = [];
+
+            foreach ($rates as $from => $charge) {
+                $row = ZoneRate::query()->where('zone_id', $zone->id)->where('goods_from', $from)->first()
+                    ?? new ZoneRate(['company_id' => $zone->company_id, 'zone_id' => $zone->id, 'goods_from' => $from]);
+                $row->charge = $charge;
+                $row->save();
+                $keep[] = $row->id;
+            }
+
+            ZoneRate::query()->where('zone_id', $zone->id)->whereNotIn('id', $keep)->get()->each->delete();
+        });
 
         return back()->with('saved', __('commerce::shipment.zone_saved'));
+    }
+
+    /**
+     * ⭐ গ্যাপ ৫৬ — "মাল=চার্জ" লাইন পড়া; ভুল লাইন, একই অঙ্ক দুবার, বা মূল চার্জের কম চার্জ ফেরত (কম = ছাড়, তা সইয়ে)।
+     *
+     * @return array<string, string> goods_from => charge
+     */
+    private function parseRates(string $text, string $base): array
+    {
+        $out = [];
+        $refuse = fn (string $key, array $with = []) => ValidationException::withMessages(['rates' => __('commerce::zone_rates.refuse.'.$key, $with)]);
+
+        foreach (preg_split('/\R/', $text) ?: [] as $line) {
+            $line = trim($line);
+
+            if ($line === '') {
+                continue;
+            }
+
+            if (preg_match('/^(\d{1,9}(?:\.\d{1,2})?)\s*=\s*(\d{1,6}(?:\.\d{1,2})?)$/', $line, $m) !== 1 || bccomp($m[1], '0', 4) <= 0) {
+                throw $refuse('line', ['line' => mb_substr($line, 0, 40)]);
+            }
+
+            $from = bcadd($m[1], '0', 4);
+
+            if (isset($out[$from])) {
+                throw $refuse('twice', ['from' => $m[1]]);
+            }
+
+            if (bccomp($m[2], $base, 4) < 0) {
+                throw $refuse('below_base', ['charge' => $m[2]]);
+            }
+
+            $out[$from] = bcadd($m[2], '0', 4);
+        }
+
+        if (count($out) > ZoneRate::MAX_PER_ZONE) {
+            throw $refuse('too_many', ['n' => ZoneRate::MAX_PER_ZONE]);
+        }
+
+        return $out;
     }
 
     /** ⓘ কার্ড বা MFS পদ্ধতি, settlement-এর খাতসহ — COD-এর টাকা ঐ পদ্ধতির clearing খাতে @return Collection<int, PaymentMethod> */

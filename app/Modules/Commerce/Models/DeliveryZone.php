@@ -60,4 +60,27 @@ class DeliveryZone extends Model
 
         return null;
     }
+
+    /** ⭐ গ্যাপ ৫৬ — মালের অঙ্ক ধরে চার্জের ধাপ @return \Illuminate\Database\Eloquent\Relations\HasMany<ZoneRate, $this> */
+    public function rates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ZoneRate::class, 'zone_id')->orderBy('goods_from');
+    }
+
+    /**
+     * ⭐ গ্যাপ ৫৬ — এই অঙ্কের মালে চার্জ: সবচেয়ে বড় যে ধাপের goods_from ≤ মাল, তার চার্জ; কোনো ধাপ না মিললে মূল চার্জ।
+     * ⓘ ধাপ মূল চার্জের কম হয় না ([[CourierController::saveZone()]]) — কম মানে ছাড়, সেটা ফ্রি ডেলিভারির সই হওয়া নিয়মে।
+     */
+    public function chargeFor(string $goods): string
+    {
+        $rate = $this->rates()->where('goods_from', '<=', $goods)->reorder('goods_from', 'desc')->first();
+
+        return $rate !== null ? (string) $rate->charge : (string) $this->charge;
+    }
+
+    /** ⓘ ফর্মে দেখানো লেখা: প্রতি লাইনে "মাল=চার্জ" */
+    public function ratesText(): string
+    {
+        return $this->rates->map(fn (ZoneRate $r) => rtrim(rtrim((string) $r->goods_from, '0'), '.').'='.rtrim(rtrim((string) $r->charge, '0'), '.'))->implode("\n");
+    }
 }

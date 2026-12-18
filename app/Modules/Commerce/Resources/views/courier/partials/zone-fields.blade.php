@@ -7,4 +7,10 @@
 <x-ui.field name="area_ref" type="number" min="1" :label="__('commerce::shipment.area_ref')" :value="$zone?->area_ref" />
 <x-ui.field name="charge" type="number" step="0.01" min="0" inputmode="decimal" :label="__('commerce::shipment.charge')" :value="$zone?->charge ?? '0'" required />
 <x-ui.field name="days" type="number" min="0" max="60" :label="__('commerce::shipment.days')" :value="$zone?->days ?? 3" required />
+{{-- ⭐ গ্যাপ ৫৬ — মালের অঙ্ক ধরে চার্জের ধাপ; প্রতি লাইনে "মাল=চার্জ" --}}
+<label class="block text-sm sm:col-span-3 lg:col-span-2" data-zone-rates>
+    <span>{{ __('commerce::zone_rates.field') }}</span>
+    <textarea name="rates" rows="2" maxlength="1000" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-sm" placeholder="1000=80">{{ $zone?->ratesText() }}</textarea>
+    <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::zone_rates.hint') }}</span>
+</label>
 <label class="flex items-end gap-2 text-sm"><input type="checkbox" name="is_active" value="1" class="size-4" @checked($zone?->is_active ?? true)> {{ __('commerce::payment.on') }}</label>
