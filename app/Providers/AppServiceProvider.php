@@ -453,6 +453,16 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         /*
+         * ⭐ খোলা দোকানের চেকআউট (ডিজিটাল কমার্স D2-২, ১৮ ডিসেম্বর ২০২৬) — লগইন নেই, তাই ফোন আর IP দুটোই ধরে:
+         * একই ফোনে মিনিটে ৩, একই ঠিকানা থেকে মিনিটে ১০ আর ঘণ্টায় ৬০। ⓘ ভুয়া অর্ডারে মাল আটকে রাখা (stock hold) থামায়।
+         */
+        RateLimiter::for('commerce-checkout', fn ($request) => [
+            Limit::perMinute(3)->by('cc-phone|'.\App\Core\Services\DuplicateGuard::normalisePhone((string) $request->input('phone'))),
+            Limit::perMinute(10)->by('cc-ip|'.$request->ip()),
+            Limit::perHour(60)->by('cc-ip-h|'.$request->ip()),
+        ]);
+
+        /*
           * নতুন ঘর $fillable-এ না বসালে চুপ করে হারিয়ে যায় — আর নয়।
           *
           * ── কেন এটা এখানে বসল ─────────────────────────────────────────

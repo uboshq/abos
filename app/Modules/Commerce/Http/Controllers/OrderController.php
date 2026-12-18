@@ -5,16 +5,25 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\ListFilter\Columns;
+use App\Core\Support\Money;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Models\Branch;
+use App\Modules\Commerce\Models\CourierAccount;
+use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OnlinePayment;
+use App\Modules\Commerce\Models\OnlineRefund;
+use App\Modules\Commerce\Models\OnlineReturn;
+use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -44,6 +53,8 @@ final class OrderController implements HasMiddleware
     {
         return [
             new Middleware('can:commerce.order.manage', except: ['index', 'pickup', 'delivery', 'show']),
+            // ⛔ টাকা ফেরত আলাদা চাবি — অর্ডার সামলানো মানেই টাকা ফেরানো নয়
+            new Middleware('can:commerce.payment.refund', only: ['refund', 'refundRef', 'restoreGift']),
         ];
     }
 
@@ -87,6 +98,7 @@ final class OrderController implements HasMiddleware
             'ship_area' => ['nullable', 'string', 'max:120'],
             'pickup_branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'note' => ['nullable', 'string', 'max:500'],
+            'pay_mode' => ['nullable', Rule::in([OnlineOrder::PREPAID, OnlineOrder::COD])],
             'lines' => ['required', 'array', 'max:50'],
             'lines.*.product_id' => ['nullable', 'integer'],
             'lines.*.qty' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -104,7 +116,79 @@ final class OrderController implements HasMiddleware
         return view('commerce::order.show', [
             'menu' => $this->menu->forUser($request->user()),
             'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', 'warehouse', 'pickupBranch']),
+            // ⓘ ক্রেতাকে পাঠানোর লিংক — পুরনো অর্ডারে না থাকলে বোতাম দিয়ে বানানো হয় ([[payLink()]])
+            'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
+            // ⭐ D3 — এই অর্ডারের অনলাইন টাকার চেষ্টা (মিলানোর জন্য গেটওয়ের নম্বর আর খাতার রসিদসহ)
+            'payments' => OnlinePayment::query()->with('refunds')->where('online_order_id', $order->id)->latest('id')->get(),
+            // ⭐ D4 — কুরিয়ারের পার্সেল, বুক করার কুরিয়ার আর জোন (অর্ডারের এলাকা থেকে আন্দাজ করা জোন আগে বাছা)
+            'shipments' => Shipment::query()->with('events')->where('online_order_id', $order->id)->latest('id')->get(),
+            'couriers' => CourierAccount::query()->where('is_active', true)->whereIn('courier', CourierAccount::OUTSIDE)->orderBy('courier')->get(),
+            'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(),
+            'guessedZone' => DeliveryZone::forArea($order->ship_area),
+            // ⭐ D5ক — ফেরতের অনুরোধ আর আর কত চাওয়া যায়
+            'returnRows' => OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
+            'returnRoom' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->room($order) : [],
+            'returnKits' => app(OnlineReturns::class)->returnable($order) ? app(OnlineReturns::class)->kitRoom($order) : [],
         ]);
+    }
+
+    /** ⓘ টাকা এসেছে কিন্তু খাতায় ওঠেনি (যেমন সইয়ের নিয়ম) — আবার চেষ্টা; একবারই বসে ([[OnlinePayments::book()]]) */
+    public function bookPayment(OnlinePayment $payment): RedirectResponse
+    {
+        $voucher = app(OnlinePayments::class)->book($payment);
+
+        return back()->with('saved', $voucher !== null
+            ? __('commerce::payment.booked', ['no' => $voucher->document_no])
+            : __('commerce::payment.not_booked', ['why' => (string) $payment->fresh()?->failed_reason]));
+    }
+
+    /** ⭐ D3-২ — ফেরত; গেটওয়ে নিজে না পারলে পোর্টালের নম্বর লাগে ([[OnlinePayments::refund()]]) */
+    public function refund(Request $request, OnlinePayment $payment): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'reason' => ['required', 'string', 'max:255'],
+            'refund_ref' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $refund = app(OnlinePayments::class)->refund($payment, (string) $data['amount'], $data['reason'], $data['refund_ref'] ?? null);
+
+        return back()->with('saved', $this->refundWord($refund));
+    }
+
+    /** ⓘ সই হওয়া ফেরত, গেটওয়ে নিজে পারেনি — পোর্টালের নম্বর ([[OnlinePayments::recordRef()]]) */
+    public function refundRef(Request $request, OnlineRefund $refund): RedirectResponse
+    {
+        $data = $request->validate(['refund_ref' => ['required', 'string', 'max:120']]);
+
+        return back()->with('saved', $this->refundWord(app(OnlinePayments::class)->recordRef($refund, $data['refund_ref'])));
+    }
+
+    /** ⭐ D5ঘ — বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত ([[OrderGiftCards::restore()]]) */
+    public function restoreGift(\App\Modules\Commerce\Models\OrderGiftCard $orderGiftCard): RedirectResponse
+    {
+        $row = app(\App\Modules\Commerce\Services\OrderGiftCards::class)->restore($orderGiftCard);
+
+        return back()->with('saved', __('commerce::payment.gift_restored_done', ['amount' => Money::format($row->amount, 2)]));
+    }
+
+    private function refundWord(OnlineRefund $refund): string
+    {
+        $amount = Money::format($refund->amount, 2);
+
+        return match ($refund->status) {
+            OnlineRefund::PENDING => __('commerce::payment.refund_asked', ['amount' => $amount]),
+            OnlineRefund::AWAITING_REF => __('commerce::payment.refund_awaiting_ref', ['amount' => $amount]),
+            default => __('commerce::payment.refunded', ['amount' => $amount, 'ref' => $refund->ref])
+                .($refund->books_note !== null ? ' '.__('commerce::payment.not_booked', ['why' => $refund->books_note]) : ''),
+        };
+    }
+
+    public function payLink(OnlineOrder $order): RedirectResponse
+    {
+        $this->orders->payLink($order);
+
+        return back()->with('saved', __('commerce::order.pay_link_made'));
     }
 
     public function ready(OnlineOrder $order): RedirectResponse
@@ -131,7 +215,7 @@ final class OrderController implements HasMiddleware
 
     private function list(Request $request, ?Fulfilment $only): View
     {
-        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
+        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->inViewedBranch()
             ->when($only, fn ($q, Fulfilment $f) => $q->where('fulfilment', $f->value))
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
                 ->where('ship_phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%')
@@ -179,6 +263,7 @@ final class OrderController implements HasMiddleware
                 ->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
             'customers' => Customer::query()->inViewedBranch()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
             'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
+            'payModes' => [OnlineOrder::COD => __('commerce::order.pay_mode.cod'), OnlineOrder::PREPAID => __('commerce::order.pay_mode.prepaid')],
             'fulfilments' => collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all(),
         ]);
     }

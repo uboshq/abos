@@ -54,6 +54,23 @@
                  .'<button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">'
                  .e($row->published ? __('commerce::listing.unpublish') : __('commerce::listing.publish')).'</button></form>');
          }];
+        // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]]); খালি = সীমা নেই
+        $columns[] = ['key' => 'limits', 'label' => __('commerce::limits.column'), 'width' => '15rem',
+         'render' => function ($p) use ($listed) {
+             $row = $listed->get($p->id);
+
+             if ($row === null) {
+                 return '—';
+             }
+
+             $box = fn (string $name, $value, string $label) => '<input type="number" name="'.$name.'" value="'.e($value === null ? '' : \App\Modules\Commerce\Services\OrderLimits::show($value)).'"'
+                 .' min="0" step="any" inputmode="decimal" aria-label="'.e($label).'" placeholder="'.e($label).'"'
+                 .' class="w-16 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-1 py-0.5 text-end tabular-nums">';
+
+             return new \Illuminate\Support\HtmlString('<form method="POST" class="flex items-center gap-1" action="'.e(route('commerce.listing.limits', $row)).'">'.csrf_field().method_field('PUT')
+                 .$box('min_qty', $row->min_qty, __('commerce::limits.min')).$box('max_qty', $row->max_qty, __('commerce::limits.max'))
+                 .'<button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">'.e(__('commerce::limits.save')).'</button></form>');
+         }];
     }
 @endphp
 

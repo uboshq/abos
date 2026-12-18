@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Couriers;
+
+use App\Modules\Commerce\Models\CourierAccount;
+use App\Core\Support\Money;
+use App\Modules\Commerce\Models\DeliveryZone;
+use App\Modules\Commerce\Models\Shipment;
+use App\Modules\Commerce\Support\ShipmentStatus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Pathao Courier (merchant API, aladdin v1) — D4 (20 Dec 2026)।
+ *
+ * ⓘ টোকেন `POST /aladdin/api/v1/issue-token` (password grant), ক্যাশে ৫০ মিনিট। পার্সেল `POST /aladdin/api/v1/orders`
+ *    (store_id, শহর/জোন/এলাকার নম্বর জোন থেকে), ধাপ `GET /aladdin/api/v1/orders/{id}/info`।
+ * ⓘ webhook: হেডার `X-PATHAO-Signature` = পোর্টালে বসানো গোপন কথা (`webhook_secret`)।
+ */
+final class Pathao implements Courier
+{
+    private const LIVE = 'https://api-hermes.pathao.com';
+
+    private const SANDBOX = 'https://courier-api-sandbox.pathao.com';
+
+    private const WORDS = [
+        'pending' => ShipmentStatus::BOOKED,
+        'pickup-requested' => ShipmentStatus::BOOKED,
+        'assigned-for-pickup' => ShipmentStatus::BOOKED,
+        'pickup-failed' => ShipmentStatus::BOOKED,
+        'picked' => ShipmentStatus::PICKED,
+        'at-the-sorting-hub' => ShipmentStatus::IN_TRANSIT,
+        'in-transit' => ShipmentStatus::IN_TRANSIT,
+        'received-at-last-mile-hub' => ShipmentStatus::IN_TRANSIT,
+        'assigned-for-delivery' => ShipmentStatus::IN_TRANSIT,
+        'delivery-failed' => ShipmentStatus::HOLD,
+        'on-hold' => ShipmentStatus::HOLD,
+        'delivered' => ShipmentStatus::DELIVERED,
+        'partial-delivery' => ShipmentStatus::PARTIAL,
+        'return' => ShipmentStatus::RETURNED,
+        'returned' => ShipmentStatus::RETURNED,
+        'paid-return' => ShipmentStatus::RETURNED,
+        'pickup-cancelled' => ShipmentStatus::CANCELLED,
+        'cancelled' => ShipmentStatus::CANCELLED,
+    ];
+
+    public function book(CourierAccount $account, array $parcel, ?DeliveryZone $zone): Booked
+    {
+        $body = [
+            'store_id' => (int) $account->secret('store_id'),
+            'merchant_order_id' => $parcel['invoice'],
+            'recipient_name' => mb_substr($parcel['name'], 0, 100),
+            'recipient_phone' => $parcel['phone'],
+            'recipient_address' => mb_substr($parcel['address'], 0, 220),
+            'delivery_type' => 48,
+            'item_type' => 2,
+            'item_quantity' => max(1, $parcel['items']),
+            'item_weight' => max(0.5, round($parcel['weight_grams'] / 1000, 1)),
+            'amount_to_collect' => (int) Money::round($parcel['cod'], 0),
+            'special_instruction' => mb_substr((string) ($parcel['note'] ?? ''), 0, 200),
+        ];
+
+        // ⓘ জোনে কুরিয়ারের নম্বর বসানো থাকলে পাঠানো হয়; না থাকলে Pathao ঠিকানা থেকে নিজে খোঁজে
+        foreach (['recipient_city' => $zone?->city_ref, 'recipient_zone' => $zone?->zone_ref, 'recipient_area' => $zone?->area_ref] as $key => $ref) {
+            if ($ref !== null) {
+                $body[$key] = $ref;
+            }
+        }
+
+        $answer = $this->call($account, 'post', '/aladdin/api/v1/orders', $body);
+        $data = $answer['data'] ?? null;
+
+        if (! is_array($data) || blank($data['consignment_id'] ?? null)) {
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_said_no')]);
+        }
+
+        $fee = isset($data['delivery_fee']) && is_numeric($data['delivery_fee']) ? (string) $data['delivery_fee'] : null;
+
+        return new Booked((string) $data['consignment_id'], (string) $data['consignment_id'], $fee, $data);
+    }
+
+    public function track(CourierAccount $account, Shipment $shipment): Tracked
+    {
+        $answer = $this->call($account, 'get', '/aladdin/api/v1/orders/'.rawurlencode($shipment->consignment_id).'/info', [], false);
+        $data = is_array($answer['data'] ?? null) ? $answer['data'] : [];
+        $said = (string) ($data['order_status_slug'] ?? $data['order_status'] ?? '');
+        $word = self::word($said);
+        $fee = isset($data['delivery_fee']) && is_numeric($data['delivery_fee']) ? (string) $data['delivery_fee'] : null;
+
+        return new Tracked(self::WORDS[$word] ?? null, $said !== '' ? $said : null, $fee, $data);
+    }
+
+    public function hookConsignment(CourierAccount $account, array $input, array $headers): ?string
+    {
+        $secret = $account->secret('webhook_secret');
+        $given = (string) ($headers['x-pathao-signature'] ?? '');
+
+        if ($secret === '' || $given === '' || ! hash_equals($secret, $given)) {
+            return null;
+        }
+
+        $id = (string) ($input['consignment_id'] ?? '');
+
+        return $id !== '' ? $id : null;
+    }
+
+    /** ⓘ "Partial Delivery", "order.partial-delivery", "Partial_Delivery" — সব এক শব্দে */
+    public static function word(string $said): string
+    {
+        $word = mb_strtolower(trim($said));
+        $word = (string) preg_replace('/^order\./', '', $word);
+
+        return (string) preg_replace('/[\s_]+/', '-', $word);
+    }
+
+    /**
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     */
+    private function call(CourierAccount $account, string $verb, string $path, array $body, bool $mustAnswer = true): array
+    {
+        try {
+            $request = Http::timeout(30)->acceptJson()->withToken($this->token($account));
+            $answer = ($verb === 'get' ? $request->get($this->base($account).$path) : $request->post($this->base($account).$path, $body))->json();
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable) {
+            $answer = null;
+        }
+
+        if (! is_array($answer)) {
+            if ($mustAnswer) {
+                throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_down')]);
+            }
+
+            return [];
+        }
+
+        return $answer;
+    }
+
+    private function token(CourierAccount $account): string
+    {
+        $key = 'commerce.pathao.token.'.$account->company_id.'.'.($account->sandbox ? 's' : 'l');
+
+        return (string) Cache::remember($key, now()->addMinutes(50), function () use ($account) {
+            $token = (string) (Http::timeout(30)->acceptJson()->post($this->base($account).'/aladdin/api/v1/issue-token', [
+                'client_id' => $account->secret('client_id'),
+                'client_secret' => $account->secret('client_secret'),
+                'grant_type' => 'password',
+                'username' => $account->secret('username'),
+                'password' => $account->secret('password'),
+            ])->json('access_token') ?? '');
+
+            if ($token === '') {
+                throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.courier_down')]);
+            }
+
+            return $token;
+        });
+    }
+
+    private function base(CourierAccount $account): string
+    {
+        return $account->sandbox ? self::SANDBOX : self::LIVE;
+    }
+}

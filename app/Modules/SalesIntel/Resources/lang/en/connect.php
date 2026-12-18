@@ -230,6 +230,7 @@ return [
         'stop_confirm' => 'Once stopped this key no longer works; to start again the company must send a new link. Sure?',
         'done_yes' => 'Thank you — permission given.',
         'done_stop' => 'Stopped — this key no longer works.',
+        'company_closed' => 'This company is not operating now — no new permission is taken. You can still stop an earlier permission below.',
         'granted_by' => ':name gave permission on :at.',
         'withdrawn_at' => 'Stopped on :at.',
         'pick' => 'What you will give',

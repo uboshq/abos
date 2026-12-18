@@ -60,6 +60,11 @@ final class NoSalesOffers implements SalesOffers
         throw ValidationException::withMessages(['coupon' => __('core.offers_off')]);
     }
 
+    public function shareableCoupons(?string $code = null, int $limit = 50): array
+    {
+        return [];
+    }
+
     public function pointsOf(int $customerId): array
     {
         return ['points' => '0', 'worth' => '0'];

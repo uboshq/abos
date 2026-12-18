@@ -43,7 +43,9 @@ class EnsurePortalStillOpen
         // ⛔ নিষ্ক্রিয় বা মুছে ফেলা গ্রাহকও — দরজা বন্ধের একই মানে (পুনঃঅডিট ৯ অক্টোবর ২০২৬, গ্রাহক ১৫)
         if ($customer !== null && (! $customer->portal_enabled || ! $customer->is_active
             || (method_exists($customer, 'trashed') && $customer->trashed())
-            || $this->passwordChangedSince($request, $customer))) {
+            || $this->passwordChangedSince($request, $customer)
+            // ⛔ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানির পোর্টালও বন্ধ — খোলা সেশনেও (CO, ১৯ ডিসেম্বর; [[RefuseSwitchedOffScreens::companyIsOpen()]])
+            || ! RefuseSwitchedOffScreens::companyIsOpen((int) $customer->company_id))) {
             Auth::guard('portal')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

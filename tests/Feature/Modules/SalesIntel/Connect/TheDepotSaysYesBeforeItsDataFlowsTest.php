@@ -149,6 +149,22 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
         $this->assertSame(1, Entry::query()->count());
     }
 
+    public function test_a_suspended_company_gets_no_new_yes_but_a_stop_still_works(): void
+    {
+        [$key, , $consent] = $this->makeKey();
+
+        // ⛔ প্ল্যাটফর্মে স্থগিত — নতুন "হ্যাঁ" নয়, পাতা তবু খোলে (সম্মতি তুলে নেওয়ার পথ সবসময় খোলা)
+        Company::query()->whereKey($key->company_id)->update(['platform_status' => 'suspended', 'is_active' => false]);
+        auth()->logout();
+
+        $this->get(route('sales_intel.consent.show', ['token' => $consent]))->assertOk();
+        $this->yes($consent)->assertSessionHasErrors(['answer' => __('sales_intel::connect.consent.company_closed')]);
+        $this->assertSame('pending', $key->fresh()->consent, '⛔ স্থগিত কোম্পানি নতুন "হ্যাঁ" পেয়ে গেল');
+
+        $this->post(route('sales_intel.consent.answer', ['token' => $consent]), ['answer' => 'stop'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('withdrawn', $key->fresh()->consent, '⛔ স্থগিত কোম্পানিতে সম্মতি তুলে নেওয়া গেল না');
+    }
+
     public function test_the_companys_own_key_needs_no_depot_consent(): void
     {
         [$key, $token, $consent] = $this->makeKey(['distributor_id' => null, 'name' => 'Head office BI']);

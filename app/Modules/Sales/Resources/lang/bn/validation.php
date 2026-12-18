@@ -129,6 +129,8 @@ return [
     'over_receipt' => 'আদেশে ছিল :ordered, কিন্তু নেওয়া হচ্ছে মোট :total। বেশি নিতে হলে Control Panel-এ ছাড়ের হার বাড়ান।',
     'order_required' => 'আদেশ ছাড়া মাল নেওয়া বন্ধ আছে — Control Panel থেকে বদলানো যায়।',
     'order_not_open' => ':no অর্ডারটা নিশ্চিত অবস্থায় নেই।',
+    // ⓘ Commerce gap 29 — an online order on hold
+    'order_held' => ':no অর্ডারটা আটকানো (:reason) — আগে অনলাইন অর্ডারের পাতায় ছাড়ুন।',
     'receipt_already_billed' => ':no চালানের বিল হয়ে গেছে — আগে বিলটা বাতিল করুন, তারপর চালান।',
     'receipt_not_confirmed' => ':no চালানটা এখনো নিশ্চিত হয়নি, তাই এর বিল করা যাবে না।',
     'receipt_other_supplier' => 'চালানটা অন্য সরবরাহকারীর।',
