@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
+use App\Modules\Inventory\Support\Imei;
+use App\Http\Controllers\Controller;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Services\JobCardService;
+use Closure;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ সার্ভিসের ফাঁক ১৫ (১৯ ডিসেম্বর ২০২৬) — প্রতিষ্ঠানের গ্রাহকের অনেক যন্ত্র একসাথে জমা (RepairDesk / Zoho FSM-এর
+ *   "bulk / multi-device intake")। ⛔ আগে অফিসের ২০টা ফোন মানে ২০ বার পুরো ফর্ম — গ্রাহক, ফোন, শর্ত বারবার।
+ *
+ * ⓘ নতুন নিয়ম নেই: প্রতিটা যন্ত্র আলাদা জব কার্ড, সেই [[JobCardService::receive()]] দিয়েই (ওয়ারেন্টি যাচাই, নম্বর, গ্রাহক মেলানো)।
+ *   সবগুলো এক দলের নামে বাঁধা (`source` = batch, `source_ref` = দলের কোড) — দলের পাতায় একসাথে দেখা যায়।
+ *   ⛔ সব যন্ত্র একসাথে জমা, নয়তো একটাও নয় (একটা ভুল হলে বাকিরাও ফেরে, যাতে অর্ধেক জমা হয়ে না থাকে)।
+ */
+class BatchIntakeController extends Controller implements HasMiddleware
+{
+    public const MAX_ROWS = 30;
+
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:create,'.JobCard::class, only: ['create', 'store']),
+            new Middleware('can:viewAny,'.JobCard::class, only: ['show']),
+        ];
+    }
+
+    public function create(Request $request, SettingsService $settings): View
+    {
+        $own = trim((string) $settings->get('service.terms', ''));
+
+        return view('service::batch.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'rows' => max(5, min(self::MAX_ROWS, count((array) old('devices', [])))),
+            'terms' => $own !== '' ? $own : (string) __('service::message.default_terms'),
+        ]);
+    }
+
+    public function store(Request $request, JobCardService $service): RedirectResponse
+    {
+        // ⓘ পুরো ফাঁকা সারি ফেলে দেওয়া — ফর্মে বাড়তি সারি থাকে
+        $devices = collect((array) $request->input('devices', []))
+            ->map(fn ($d) => is_array($d) ? array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, $d) : [])
+            ->map(function (array $d) {
+                foreach (['imei1', 'imei2'] as $k) {
+                    $d[$k] = isset($d[$k]) && is_string($d[$k]) ? preg_replace('/\s+/', '', $d[$k]) : ($d[$k] ?? null);
+                }
+
+                return $d;
+            })
+            ->filter(fn (array $d) => collect(['brand', 'model', 'imei1', 'serial_no', 'problem'])->contains(fn ($k) => ($d[$k] ?? null) !== null))
+            ->values()->all();
+        $request->merge(['devices' => $devices]);
+
+        $imei = function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && preg_match('/^\d{15}$/', $value) === 1 && ! Imei::valid($value)) {
+                $fail(__('service::validation.imei_check_digit'));
+            }
+        };
+        $data = $request->validate([
+            'customer_name' => ['required', 'string', 'max:200'],
+            'customer_phone' => ['required', 'string', 'max:30', 'regex:/^[+0-9০-৯ \-]{6,30}$/u'],
+            'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
+            'terms_accepted' => ['accepted'],
+            'devices' => ['required', 'array', 'min:1', 'max:'.self::MAX_ROWS],
+            'devices.*.device_type' => ['required', Rule::in(JobCard::DEVICE_TYPES)],
+            'devices.*.brand' => ['nullable', 'string', 'max:80'],
+            'devices.*.model' => ['nullable', 'string', 'max:120'],
+            'devices.*.imei1' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z]{8,20}$/', $imei, 'distinct'],
+            'devices.*.serial_no' => ['nullable', 'string', 'max:80', 'distinct'],
+            'devices.*.problem' => ['required', 'string', 'max:2000'],
+        ], [], ['devices' => __('service::field.batch_devices')]);
+
+        $ref = 'B'.now()->format('ymdHis').strtoupper(Str::random(3));
+        $jobs = DB::transaction(function () use ($data, $service, $ref): array {
+            $made = [];
+            foreach ($data['devices'] as $d) {
+                $made[] = $service->receive([
+                    'customer_name' => $data['customer_name'], 'customer_phone' => $data['customer_phone'],
+                    'promised_on' => $data['promised_on'] ?? null, 'terms_accepted' => true,
+                    'device_type' => $d['device_type'], 'brand' => $d['brand'] ?? null, 'model' => $d['model'] ?? null,
+                    'imei1' => $d['imei1'] ?? null, 'serial_no' => $d['serial_no'] ?? null, 'problem' => $d['problem'],
+                    'accessories' => [], 'conditions' => [], 'pre_checks' => [],
+                    'source' => JobCard::FROM_BATCH, 'source_ref' => $ref,
+                ]);
+            }
+
+            return $made;
+        });
+        $service->tellTheBatch($data['customer_phone'], count($jobs), $jobs[0]->document_no, $jobs[count($jobs) - 1]->document_no);
+
+        return redirect()->route('service.batch.show', ['ref' => $ref])
+            ->with('saved', __('service::message.batch_received', ['count' => count($data['devices'])]));
+    }
+
+    public function show(Request $request, string $ref): View
+    {
+        abort_unless(preg_match('/^B[0-9A-Z]{6,20}$/', $ref) === 1, 404);
+        $jobs = JobCard::query()->where('source', JobCard::FROM_BATCH)->where('source_ref', $ref)->orderBy('id')->get();
+        abort_if($jobs->isEmpty(), 404);
+
+        return view('service::batch.show', ['menu' => $this->menu->forUser($request->user()), 'ref' => $ref, 'jobs' => $jobs]);
+    }
+}

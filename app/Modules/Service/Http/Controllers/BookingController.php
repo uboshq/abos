@@ -69,7 +69,7 @@ class BookingController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $state = in_array($request->query('state'), Booking::STATES, true) ? (string) $request->query('state') : Booking::NEW;
-        $bookings = Booking::query()->with('job')->where('state', $state)->latest()->limit(200)->get();
+        $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)->latest()->limit(200)->get();
 
         return view('service::booking.index', ['menu' => $this->menu->forUser($request->user()), 'bookings' => $bookings, 'state' => $state,
             'link' => route('service.book.form', ['company' => strtolower((string) Company::query()->find(CompanyContext::id())?->code)])]);

@@ -27,11 +27,20 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used']),
             new Middleware('can:assign,job', only: ['assign']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
         ];
+    }
+
+    /** ⭐ ফাঁক ১৪ — কোটেশনের যন্ত্রাংশের কয়টা সত্যিই লাগল ([[JobBilling::recordUse()]]) */
+    public function used(Request $request, JobCard $job, \App\Modules\Service\Services\JobBilling $billing): RedirectResponse
+    {
+        $data = $request->validate(['used' => ['required', 'array'], 'used.*' => ['nullable', 'numeric', 'min:0']]);
+        $billing->recordUse($job, $data['used']);
+
+        return $this->back($request, $job, __('service::message.used_saved'));
     }
 
     public function move(Request $request, JobCard $job): RedirectResponse
@@ -40,8 +49,11 @@ class JobActionController extends Controller implements HasMiddleware
             'to' => ['required', Rule::in(JobCard::STATES)],
             'note' => ['nullable', 'string', 'max:300'],
             'outcome' => ['nullable', Rule::in(JobCard::OUTCOMES)],
+            'qc_checks' => ['nullable', 'array'],
+            'qc_checks.*' => [Rule::in(JobCard::CHECK_RESULTS)],
+            'for_customer' => ['nullable', 'boolean'],
         ]);
-        $this->workflow->move($job, $data['to'], $data['note'] ?? null, $data['outcome'] ?? null);
+        $this->workflow->move($job, $data['to'], $data['note'] ?? null, $data['outcome'] ?? null, $data['qc_checks'] ?? null, (bool) ($data['for_customer'] ?? false));
 
         return $this->back($request, $job, __('service::message.moved', ['state' => __('service::field.state_is.'.$data['to'])]));
     }

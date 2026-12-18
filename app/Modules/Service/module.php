@@ -30,7 +30,11 @@ $menu = [
         // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
         ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
         ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
+        // ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে
+        ['label' => 'service::menu.batch_new', 'icon' => 'plus', 'route' => 'service.batch.create', 'permission' => 'service.job.create'],
         // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
+        // ⭐ টেকনিশিয়ানের হাতের পর্দা (ফোনে)
+        ['label' => 'service::menu.my_jobs', 'icon' => 'check', 'route' => 'service.my.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.board', 'icon' => 'grid', 'route' => 'service.board', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.diagnosis', 'icon' => 'check', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::DIAGNOSING],
             'permission' => 'service.job.view'],
@@ -161,9 +165,14 @@ return [
         ['key' => 'service.sms.on_progress', 'label' => 'service::settings.sms_on_progress', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ ১৮ ডিসেম্বর — কোন কোন ধাপে ঢুকলে গ্রাহককে SMS (কমা দিয়ে; খালি = কোনোটায় নয়); কোটেশনে "হ্যাঁ"-র সঙ্গে সই
         ['key' => 'service.sms.stages', 'label' => 'service::settings.sms_stages', 'type' => 'string', 'default' => 'diagnosing,awaiting_parts,in_repair,qc,sent_to_brand,unrepairable', 'group' => 'service'],
+        ['key' => 'service.quote_remind_hours', 'label' => 'service::settings.quote_remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'service'],
+        ['key' => 'service.warranty_remind_days', 'label' => 'service::settings.warranty_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.csat.alert_below', 'label' => 'service::settings.csat_alert_below', 'type' => 'integer', 'default' => 2, 'group' => 'service'],
+        ['key' => 'service.booking.per_slot', 'label' => 'service::settings.booking_per_slot', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.booking.enabled', 'label' => 'service::settings.booking_enabled', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.qc.checklist', 'label' => 'service::settings.qc_checklist', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.diagnosis_code', 'label' => 'service::settings.diagnosis_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
@@ -188,6 +197,9 @@ return [
         ...array_map(fn (string $state, int $hours): array => ['key' => 'service.sla.'.$state, 'label' => 'service::settings.sla_'.$state,
             'type' => 'integer', 'default' => $hours, 'group' => 'service'],
             JobCard::BOARD, [2, 24, 48, 72, 24, 4, 336, 72]),
+        // ⭐ ফাঁক ৫ — SLA-র আগাম সতর্ক আর ওপরে পাঠানো ([[SlaWatch]])
+        ['key' => 'service.sla.warn_minutes', 'label' => 'service::settings.sla_warn_minutes', 'type' => 'integer', 'default' => 60, 'group' => 'service'],
+        ['key' => 'service.sla.escalate_after', 'label' => 'service::settings.sla_escalate_after', 'type' => 'integer', 'default' => 4, 'group' => 'service'],
     ],
 
     // ⓘ জব নম্বর — কোম্পানি-ব্যাপী সিরিজ নিজে তৈরি হয়; শাখা ধরে আলাদা চাইলে মাস্টার ডাটার নম্বর সিরিজে

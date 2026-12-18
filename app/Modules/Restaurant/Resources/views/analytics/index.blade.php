@@ -30,7 +30,7 @@
         <div class="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
             @foreach ($tiles as [$label, $value])
                 <div data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-                    <div class="text-xs text-(--color-text-muted)">{{ $label }}</div>
+                    <div class="text-xs text-(--color-ink-muted)">{{ $label }}</div>
                     <div class="mt-1 text-2xl font-semibold tabular-nums">{{ $value }}</div>
                 </div>
             @endforeach

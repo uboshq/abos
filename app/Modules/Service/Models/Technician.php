@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Service\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Models\Branch;
@@ -20,6 +21,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Technician extends Model
 {
     use BelongsToCompany;
+
+    // ⭐ হেডারের শাখা তালিকাও ছাঁকে ([[ListedInViewedBranch]]; Service পাতার ফাঁক, ১৮ ডিসেম্বর ২০২৬)
+    use ListedInViewedBranch;
     use HasPublicId;
     use IsAudited;
 
@@ -48,6 +52,27 @@ class Technician extends Model
     public function jobs(): HasMany
     {
         return $this->hasMany(JobCard::class);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১১ (১৮ ডিসেম্বর ২০২৬) — কাকে দেওয়া যায়: হাতে কত কাজ আর এই যন্ত্রের দক্ষতা আছে কিনা, তালিকাতেই
+     *   (Zoho FSM / RepairDesk-এর "workload-aware dispatch")। আগে যাঁর দক্ষতা মেলে, তারপর যাঁর হাতে কম কাজ।
+     *   ⓘ "প্রস্তুত" কাজ হাতের কাজ নয় (মেরামত শেষ) — গোনা হয় না। বাছাই নিজে হয় না; কেবল দেখায়।
+     *
+     * @return array<int, string>
+     */
+    public static function choicesFor(JobCard $job): array
+    {
+        $busy = array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY]));
+
+        return self::query()->with('user')->where('is_active', true)
+            ->withCount(['jobs as open_jobs' => fn ($q) => $q->whereIn('status', $busy)])
+            ->get()
+            ->map(fn (self $t) => ['t' => $t, 'fits' => $job->device_type !== null && in_array($job->device_type, $t->skills ?? [], true)])
+            ->sortBy([fn ($a, $b) => $b['fits'] <=> $a['fits'], fn ($a, $b) => $a['t']->open_jobs <=> $b['t']->open_jobs, fn ($a, $b) => $a['t']->name() <=> $b['t']->name()])
+            ->mapWithKeys(fn ($r) => [$r['t']->id => $r['t']->name().' — '.__('service::field.in_hand', ['count' => $r['t']->open_jobs])
+                .($r['fits'] ? ' · ✓ '.__('service::field.skill_is.'.$job->device_type) : '')])
+            ->all();
     }
 
     public function name(): string

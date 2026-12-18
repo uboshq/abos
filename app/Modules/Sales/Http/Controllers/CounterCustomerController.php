@@ -20,6 +20,12 @@ use Illuminate\Routing\Controllers\Middleware;
  */
 final class CounterCustomerController extends Controller implements HasMiddleware
 {
+    /**
+     * ⭐ নতুন গ্রাহকের ফোনের আগে দেশের কোড — বাংলাদেশ আগে থেকে (মালিক, ১৭ ডিসেম্বর ২০২৬)। চাবি = লেখার চাবি `cc_*`।
+     * ⓘ প্রবাসী শ্রমিকের দেশগুলো আগে (মধ্যপ্রাচ্য, মালয়েশিয়া), তারপর বাকি।
+     */
+    public const COUNTRIES = ['bd' => '+88', 'sa' => '+966', 'ae' => '+971', 'qa' => '+974', 'kw' => '+965', 'om' => '+968', 'my' => '+60', 'sg' => '+65', 'in' => '+91', 'gb' => '+44', 'us' => '+1'];
+
     public static function middleware(): array
     {
         return [new Middleware('can:sales.pos'), new Middleware('can:customer.create')];

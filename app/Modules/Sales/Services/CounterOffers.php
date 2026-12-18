@@ -456,7 +456,9 @@ final class CounterOffers
      * ⭐ কাউন্টারের পর্দার জন্য — এই কার্টে কোন বান্ডল খাটে (কেবল টাকার ছাড়), কত, কোন সারিতে কত।
      *
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{id: int, name: string, worth: string, spread: array<int|string, string>}>
+     * ⓘ `fitted` — [আনুষাঙ্গিকের সারি, ফোনের সারি] জোড়া, সারির ক্রম `$lines`-এর (নমুনা v2 অমিল ২৯)।
+     *
+     * @return list<array{id: int, name: string, worth: string, spread: array<int|string, string>, fitted: list<array{0: int, 1: int}>}>
      */
     public function bundlesForScreen(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): array
     {
@@ -464,10 +466,34 @@ final class CounterOffers
             return [];
         }
 
-        return collect($this->offers->billSuggest($this->billContexts($customer, $branchId, $warehouseId, $lines)))
-            ->where('billable', true)
-            ->map(fn (array $row) => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'worth' => (string) $row['worth'], 'spread' => $row['spread']])
-            ->values()->all();
+        $rows = collect($this->offers->billSuggest($this->billContexts($customer, $branchId, $warehouseId, $lines)))->where('billable', true);
+
+        // ⭐ "ফোনে লাগিয়ে দেওয়া" আনুষাঙ্গিক — কম্বোর উপাদানে চিহ্ন দেওয়া পণ্য ([[ComboItem]] `fitted`)
+        $fitted = \App\Modules\Promotion\Models\ComboItem::query()->whereIn('promotion_id', $rows->pluck('id')->all())->where('fitted', true)
+            ->get(['promotion_id', 'product_id'])->groupBy('promotion_id')
+            ->map(fn ($items) => $items->pluck('product_id')->map(fn ($id) => (int) $id)->all());
+        $values = array_values($lines);
+        $phones = $fitted->isEmpty() ? collect() : Product::query()->whereKey(array_map(fn ($l) => (int) ($l['product_id'] ?? 0), $values))
+            ->where('track_serial', true)->pluck('id')->map(fn ($id) => (int) $id);
+
+        return $rows->map(function (array $row) use ($fitted, $values, $phones): array {
+            $fits = $fitted->get((int) $row['id'], []);
+            $pairs = [];
+
+            if ($fits !== []) {
+                $covered = array_map('intval', array_keys((array) $row['spread']));
+                // ⓘ কম্বোর ফোন = কম্বোর সারিগুলোর প্রথম নম্বর-রাখা পণ্য
+                $host = collect($covered)->first(fn (int $i) => $phones->contains((int) ($values[$i]['product_id'] ?? 0)));
+
+                foreach ($covered as $i) {
+                    if ($host !== null && $i !== $host && in_array((int) ($values[$i]['product_id'] ?? 0), $fits, true)) {
+                        $pairs[] = [$i, (int) $host];
+                    }
+                }
+            }
+
+            return ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'worth' => (string) $row['worth'], 'spread' => $row['spread'], 'fitted' => $pairs];
+        })->values()->all();
     }
 
     /**

@@ -7,7 +7,6 @@ namespace Tests\Feature\Modules\Service;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
@@ -21,10 +20,8 @@ use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Services\JobParts;
 use App\Modules\Service\Services\JobWorkflow;
-use App\Core\Services\SmsOutboxService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -62,10 +59,6 @@ final class TheKeptPartsCannotBeSoldOrTakenTwiceTest extends TestCase
         $settings->set('service.parts.reserve', true);
         $settings->set('sales.screen_pos', true);
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
-        });
 
         $this->stock = app(StockService::class);
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
@@ -127,7 +120,8 @@ final class TheKeptPartsCannotBeSoldOrTakenTwiceTest extends TestCase
     {
         $have = $this->available();
         $job = app(JobWorkflow::class)->consent($this->quoted($have), true, 'phone', null);
-        app(JobWorkflow::class)->move($job, JobCard::CANCELLED, 'customer left');
+        // ⓘ মেরামত চলার পরে বাতিলের পথ নেই (JobWorkflow::NEXT) — সারাই ছাড়াই প্রস্তুত হলে মাল ছাড়ে (ম্যাক ts19)
+        app(JobWorkflow::class)->move($job, JobCard::READY, 'customer left', JobCard::UNREPAIRABLE);
 
         $this->assertSame(0, bccomp($this->available(), $have, 4));
         $this->sell('1', 'kp-2');

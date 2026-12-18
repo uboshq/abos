@@ -76,7 +76,7 @@ final class TheShopScreensWorkFromTheMenuTest extends TestCase
 
     public function test_a_product_is_put_in_the_shop_hidden_and_given_its_page(): void
     {
-        $shop = Storefront::query()->create(['code' => 'WEB2', 'name_en' => 'Web', 'status' => StorefrontStatus::DRAFT, 'default_locale' => 'bn', 'currency' => 'BDT']);
+        $shop = Storefront::query()->create(['code' => 'WEB2', 'name_en' => 'Web', 'branch_id' => CompanyContext::branchId(), 'status' => StorefrontStatus::DRAFT, 'default_locale' => 'bn', 'currency' => 'BDT']);
         $product = Product::query()->where('is_active', true)->orderBy('id')->firstOrFail();
 
         $this->get(route('commerce.listing.index', ['shop' => $shop->id]))->assertOk()->assertSee($product->code);
@@ -97,7 +97,7 @@ final class TheShopScreensWorkFromTheMenuTest extends TestCase
 
     public function test_without_the_keys_nothing_opens_or_changes(): void
     {
-        $shop = Storefront::query()->create(['code' => 'WEB3', 'name_en' => 'Web', 'status' => StorefrontStatus::DRAFT, 'default_locale' => 'bn', 'currency' => 'BDT']);
+        $shop = Storefront::query()->create(['code' => 'WEB3', 'name_en' => 'Web', 'branch_id' => CompanyContext::branchId(), 'status' => StorefrontStatus::DRAFT, 'default_locale' => 'bn', 'currency' => 'BDT']);
         $stranger = User::factory()->create();
         $stranger->companies()->attach($this->company->id, ['is_active' => true]);
 

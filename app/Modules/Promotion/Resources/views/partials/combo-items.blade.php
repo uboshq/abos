@@ -24,6 +24,7 @@
                     {{ $item->product?->name() ?? '#'.$item->product_id }}
                     <span class="text-(--color-ink-muted)">· {{ __('promotion::combo.min_qty') }}</span>
                     <span class="tabular-nums">{{ rtrim(rtrim((string) $item->min_qty, '0'), '.') }}</span>
+                    @if ($item->fitted)<span class="text-xs text-(--color-ink-muted)">· {{ __('promotion::combo.fitted_short') }}</span>@endif
                 </span>
 
                 @if ($offer->status === \App\Modules\Promotion\Support\PromotionStatus::DRAFT)
@@ -43,10 +44,12 @@
 
         @if ($offer->status === \App\Modules\Promotion\Support\PromotionStatus::DRAFT)
             @can('promotion.update')
-                <form method="POST" action="{{ route('promotion.combo.store', $offer) }}" class="mt-4 grid gap-3 sm:grid-cols-3">
+                <form method="POST" action="{{ route('promotion.combo.store', $offer) }}" class="mt-4 grid gap-3 sm:grid-cols-4">
                     @csrf
                     <x-ui.field name="product_id" type="number" :label="__('promotion::combo_screen.product_id')" required />
                     <x-ui.field name="min_qty" type="number" step="0.0001" min="0.0001" :label="__('promotion::combo.min_qty')" required />
+                    {{-- ⭐ টেম্পার্ড গ্লাস/কভার — কম্বোর ফোনে লাগিয়ে দেওয়া; কাউন্টারের সারিতে "লাগিয়ে দেওয়া — সারি n-এর ফোনে" --}}
+                    <label class="flex items-end gap-2 text-sm"><input type="checkbox" name="fitted" value="1" @checked(old('fitted'))> {{ __('promotion::combo.fitted') }}</label>
                     <div class="flex items-end">
                         <x-ui.button type="submit" tone="secondary">{{ __('promotion::combo.add_item') }}</x-ui.button>
                     </div>

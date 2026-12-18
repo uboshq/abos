@@ -82,6 +82,7 @@ final class TheEReceiptsAndPreordersPagesShowTheRightRowsTest extends TestCase
             'party_id' => $bill->customer_id,
             'party_name' => 'Test buyer',
             'phone' => '01700000000',
+            'locale' => 'bn',
             'body' => 'Your receipt',
             'sent_by' => $this->owner->id,
             'status' => $status,

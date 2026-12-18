@@ -49,13 +49,17 @@ final class JobBilling
         // ⓘ মেরামত হয়ে থাকলে উদ্ধৃতির যন্ত্রাংশ আর মজুরি; না হলে (ফেরত বা অসাধ্য) কেবল ডায়াগনসিস ফি
         if ($job->outcome === JobCard::REPAIRED) {
             foreach ($job->lines()->orderBy('line_no')->get() as $q) {
+                // ⭐ ফাঁক ১৪ — একটাও লাগেনি: বিলে ওঠে না
+                if (bccomp($q->billedQty(), '0', 4) <= 0) {
+                    continue;
+                }
                 // ⭐ S6 — চুক্তিতে ঢাকা অংশ বিলে ওঠে না
                 if ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour']) {
                     continue;
                 }
                 $lines[] = [
                     'product_id' => $q->kind === QuoteLine::PART ? $this->partProduct($q) : $this->serviceProduct('service.labour_code')->id,
-                    'qty' => (string) $q->qty,
+                    'qty' => $q->billedQty(),
                     'rate' => (string) $q->unit_price,
                     'narration' => $q->description,
                 ];
@@ -104,9 +108,9 @@ final class JobBilling
         $sum = '0';
         $cover = $this->covered($job);
         if ($job->outcome === JobCard::REPAIRED) {
-            foreach ($job->lines()->get(['kind', 'amount']) as $q) {
+            foreach ($job->lines()->get(['kind', 'qty', 'unit_price', 'amount', 'used_qty']) as $q) {
                 if (! ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour'])) {
-                    $sum = bcadd($sum, (string) $q->amount, 4);
+                    $sum = bcadd($sum, $q->billedAmount(), 4);
                 }
             }
         }
@@ -239,10 +243,14 @@ final class JobBilling
             $warehouse = \App\Modules\Inventory\Models\Warehouse::query()->findOrFail($warehouseId);
             $issuer = app(\App\Modules\Inventory\Services\StockAdjustmentService::class);
             foreach ($parts as $line) {
+                // ⭐ ফাঁক ১৪ — সত্যিই যা লেগেছে তাই মজুদ থেকে; একটাও না লাগলে কিছু কাটে না
+                if (bccomp($line->billedQty(), '0', 4) <= 0) {
+                    continue;
+                }
                 $issuer->issue(
                     product: $line->product,
                     warehouse: $warehouse,
-                    qty: (string) $line->qty,
+                    qty: $line->billedQty(),
                     reason: $reason,
                     narration: __('service::field.warranty_parts_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
                 );
@@ -305,5 +313,39 @@ final class JobBilling
     private function serviceProduct(string $key): Product
     {
         return app(ServiceProducts::class)->for($key);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৪ (১৯ ডিসেম্বর ২০২৬) — কোটেশনের যন্ত্রাংশের কয়টা সত্যিই লাগল (RepairDesk-এর "parts used vs quoted")।
+     *   ⛔ কোটেশনের চেয়ে বেশি নয় — বেশি লাগলে নতুন কোটেশন আর গ্রাহকের সম্মতি ([[JobWorkflow::quote()]]); কম হলে গ্রাহক কম দেন।
+     *   ⛔ বিল হয়ে গেলে বা ওয়ারেন্টির মাল কাটা হয়ে গেলে আর বদলায় না। মেরামত চলা, পরীক্ষা বা প্রস্তুত ধাপেই।
+     *
+     * @param  array<int|string, string|int|float|null>  $used  কোটেশনের সারি → সংখ্যা (`null`/ফাঁকা = কোটেশনেরটাই)
+     */
+    public function recordUse(JobCard $job, array $used): JobCard
+    {
+        return DB::transaction(function () use ($job, $used): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->sales_invoice_id !== null || $locked->parts_issued_at !== null
+                || ! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+                throw ValidationException::withMessages(['used' => __('service::validation.used_locked')]);
+            }
+
+            $lines = $locked->lines()->where('kind', QuoteLine::PART)->get()->keyBy('id');
+            foreach ($used as $id => $value) {
+                $line = $lines->get((int) $id);
+                if ($line === null) {
+                    continue;
+                }
+                $qty = $value === null || $value === '' ? null : (string) $value;
+                if ($qty !== null && (! is_numeric($qty) || bccomp($qty, '0', 4) < 0 || bccomp($qty, (string) $line->qty, 4) > 0)) {
+                    throw ValidationException::withMessages(['used.'.$id => __('service::validation.used_more_than_quoted', ['part' => $line->description, 'qty' => rtrim(rtrim((string) $line->qty, '0'), '.')])]);
+                }
+                $line->forceFill(['used_qty' => $qty])->save();
+            }
+
+            return $locked;
+        });
     }
 }

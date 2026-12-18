@@ -633,6 +633,9 @@ return [
          */
         'sales.return.report',
         'sales.pos',
+        // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — দেখা, আর নতুন/বদল
+        'sales.doctor.view',
+        'sales.doctor.manage',
         // ⭐ কাউন্টারের তত্ত্বাবধায়ক — অন্যের শিফটে ড্রয়ারের টাকা হাতে দেওয়া (পিনে), POS ধাপ ২ ([[CounterDesk]], ৪ ডিসেম্বর ২০২৬)
         'sales.shift.supervise',
         // ⓘ সেফ থেকে নিজে, নিজের পিনে কাউন্টার খোলা (নমুনার "অন্য পথ") — কোনো ভূমিকায় ডিফল্টে নেই
@@ -721,6 +724,7 @@ return [
          * ⓘ কাউন্টারের কর্মী সব ডিলার দেখেন (মালিক, ২৬ সেপ্টেম্বর) — নাহলে বিল করবেন কীভাবে।
          */
         'Counter' => [
+            'sales.doctor.view',
             'sales.delivery.view',
             'sales.challan.view',
             'sales.challan.create',
@@ -826,6 +830,8 @@ return [
         // ⛔ এখানে আবার 'ASM' => [...] লিখলে PHP আগের পুরো তালিকা মুছে দেয় — ১৮ নভেম্বর থেকে ১ ডিসেম্বর
         // তাই ঘটেছিল: নতুন রোল কেবল জমার খবরের চাবি পেত, কোটেশন/অর্ডার/রিপোর্ট হারাত।
         'Manager' => [
+            'sales.doctor.view',
+            'sales.doctor.manage',
             // ⭐ মালিকের ভূমিকা-ভাগ, ২৭ সেপ্টেম্বর ২০২৬ (*"baki sob tumar poramorso motei koro"*)
             'sales.challan.create',
             // ⓘ কাউন্টার খুলতে টাকা হাতে দেওয়া, পিনে (POS ধাপ ২)
@@ -1201,6 +1207,8 @@ return [
         'price_change' => 'sales::price_change.approval',
         // ⭐ কার্ড ও MFS-এর settlement (CST) — ব্যাংক-নিয়ন্ত্রকের সইয়ে তবেই clearing থেকে ব্যাংকে (মালিকের বিকল্প খ, 13 Dec 2026)
         'card_settlement' => 'sales::card_settlement.approval',
+        // ⭐ পুরনো কেনা (BB) — PIN-এর বদলে ম্যানেজারের মোবাইলে; সই এলে কাউন্টার শেষ করে (নমুনা s4; CO, ১৯ ডিসেম্বর ২০২৬)
+        'buy_back' => 'sales::trade_in.approval',
     ],
 
     /*
@@ -1215,7 +1223,7 @@ return [
      * মিলিয়ে দেখে। ⛔ একটা টাইপো নীরবে কাগজটাকে bulk-এ
      * ঢুকিয়ে দিত।
      */
-    'moves_money' => ['collection', 'card_settlement'],
+    'moves_money' => ['collection', 'card_settlement', 'buy_back'],
 
     /*
      * ⭐ নতুন কোম্পানির বিক্রয়-সুইচ — ২৩ সেপ্টেম্বর ২০২৬।
@@ -2089,6 +2097,8 @@ return [
         ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
             'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
             'default' => 'off', 'group' => 'entry'],
+        // ⭐ পয়েন্ট ভাঙাতে গ্রাহকের মোবাইলের কোড — দোকান চাইলে চালু করে; শুরুতে বন্ধ, ক্যাশিয়ারই ভাঙান (মালিক, ১৯ ডিসেম্বর ২০২৬)
+        ['key' => 'sales.points_otp', 'label' => 'sales::settings.points_otp', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
         [
             'key' => 'sales.pos_rounding',
             'label' => 'sales::settings.pos_rounding',

@@ -28,7 +28,7 @@
             @csrf
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-1 font-semibold">{{ __('restaurant::screen.hy_title_add') }}</h2>
-                <p class="mb-3 text-xs text-(--color-text-muted)">{{ __('restaurant::screen.hy_limits') }}</p>
+                <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('restaurant::screen.hy_limits') }}</p>
                 <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                     <x-ui.select name="area" :label="__('restaurant::screen.hy_area')" :options="$areas" :selected="old('area', 'fridge')" />
                     <x-ui.field name="spot" :label="__('restaurant::screen.hy_spot')" :value="old('spot')" />

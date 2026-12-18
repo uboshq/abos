@@ -228,7 +228,7 @@ final class PromotionSalesOffers implements SalesOffers
         }
 
         // ⓘ সদস্যপদের স্তর — কাউন্টারের "সদস্য:" ঘর ([[MemberTiers]])
-        return ['points' => $points, 'worth' => $ledger->worthOf($points), 'tier' => app(MemberTiers::class)->nameOf($customerId)];
+        return ['points' => $points, 'worth' => $ledger->worthOf($points), 'tier' => app(MemberTiers::class)->nameOf($customerId), 'tier_days' => app(MemberTiers::class)->daysLeftOf($customerId)];
     }
 
     public function pointsWorth(string $points): string

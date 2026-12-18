@@ -41,7 +41,7 @@ final class TheCounterBuyBackHoldsAtItsEdgesTest extends TestCase
     use PutsMoneyInTheTill;
     use RefreshDatabase;
 
-    private const OLD = '350000999988887';
+    private const OLD = '350000999988880';
 
     private Company $company;
 

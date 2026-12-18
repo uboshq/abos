@@ -123,6 +123,7 @@ class ProductRequest extends FormRequest
             'rx_required' => ['nullable', 'boolean'],
             'pack_size' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'track_serial' => ['nullable', 'boolean'],
+            'serial_kind' => ['nullable', \Illuminate\Validation\Rule::in(\App\Modules\Inventory\Models\Product::SERIAL_KINDS)],
             // ⭐ সেবা পণ্য, মজুদ নেই (CO সিদ্ধান্ত ক) — বদল আটকায় [[ProductService::assertKindCanChange()]]
             'is_service' => ['nullable', 'boolean'],
             'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],

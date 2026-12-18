@@ -26,6 +26,7 @@
         @if ($due)
             <p class="text-sm @if ($job->slaBreached()) font-semibold text-(--color-danger) @endif">
                 {{ $job->slaBreached() ? __('service::field.sla_over') : __('service::field.sla_due') }}: {{ $due->format('d/m H:i') }}
+                @if ((int) $job->sla_alert > 0) · <span data-sla-alert>{{ __('service::field.sla_alert_is.'.(int) $job->sla_alert) }}</span> @endif
             </p>
         @endif
 
@@ -50,11 +51,24 @@
                                  :options="collect($next)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all()" required />
                     <x-ui.select name="outcome" :label="__('service::field.outcome')"
                                  :options="collect([JobCard::REPAIRED, JobCard::UNREPAIRABLE])->mapWithKeys(fn ($o) => [$o => __('service::field.outcome_is.'.$o)])->all()" />
+                    @if (in_array(JobCard::READY, $next, true))
+                        {{-- ⭐ মেরামতের পরের পরীক্ষা — "প্রস্তুত (মেরামত হয়েছে)"-তে লাগে (ফাঁক ৪) --}}
+                        <fieldset class="sm:col-span-2 grid gap-2 sm:grid-cols-3" data-qc-checks>
+                            <legend class="text-sm font-medium">{{ __('service::field.qc_checks') }}</legend>
+                            @foreach (JobCard::PRE_CHECKS as $check)
+                                <x-ui.select name="qc_checks[{{ $check }}]" :id="'qc_check_'.$check" :label="__('service::field.check_is.'.$check)"
+                                             :options="collect(JobCard::CHECK_RESULTS)->mapWithKeys(fn ($r) => [$r => __('service::field.result_is.'.$r)])->all()"
+                                             :selected="old('qc_checks.'.$check, ($job->pre_checks ?? [])[$check] ?? 'untested')" />
+                            @endforeach
+                        </fieldset>
+                    @endif
                     <div class="sm:col-span-2"><x-ui.field name="note" :label="__('service::field.note')" /></div>
+                    {{-- ⭐ ফাঁক ১২ — টীকা গ্রাহকের অবস্থা-পাতায় (ডিফল্ট না) --}}
+                    <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="for_customer" value="1" class="size-4" data-note-for-customer> {{ __('service::field.note_for_customer') }}</label>
                     <div><x-ui.button type="submit" tone="primary">{{ __('service::field.move_to') }}</x-ui.button></div>
                 </form>
             @elseif ($job->status === JobCard::READY)
-                <p class="mt-3 text-sm text-(--color-text-muted)">{{ __('service::message.handover_s4') }}</p>
+                <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('service::message.handover_s4') }}</p>
             @endif
 
             <form method="POST" action="{{ route('service.job.hold', ['job' => $job->id]) }}" class="mt-3 flex flex-wrap items-end gap-2">
@@ -96,7 +110,7 @@
                 @endif
             @endif
         @else
-            <p class="text-sm text-(--color-text-muted)">—</p>
+            <p class="text-sm text-(--color-ink-muted)">—</p>
         @endif
 
         @can('consent', $job)
@@ -127,8 +141,8 @@
         <ol class="space-y-0.5 text-sm">
             @foreach ($job->events as $event)
                 <li>{{ $event->happened_at->format('d/m H:i') }} — {{ __('service::field.state_is.'.$event->to_state) }}
-                    @if ($event->minutes_in_stage !== null) <span class="text-(--color-text-muted)">({{ __('service::field.minutes', ['m' => $event->minutes_in_stage]) }})</span> @endif
-                    · {{ $event->user?->name ?? '—' }} @if ($event->note) — {{ $event->note }} @endif</li>
+                    @if ($event->minutes_in_stage !== null) <span class="text-(--color-ink-muted)">({{ __('service::field.minutes', ['m' => $event->minutes_in_stage]) }})</span> @endif
+                    · {{ $event->user?->name ?? '—' }} @if ($event->note) — {{ $event->note }} @endif @if ($event->for_customer)<x-ui.badge tone="info">{{ __('service::field.shown_to_customer') }}</x-ui.badge>@endif</li>
             @endforeach
         </ol>
     </section>
@@ -166,7 +180,7 @@
                 @endif
 
                 <div class="mt-3 overflow-x-auto">
-                    <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-text-muted)">
+                    <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-ink-muted)">
                         <span>{{ __('service::field.line_kind') }}</span><span>{{ __('service::field.product_code') }}</span>
                         <span>{{ __('service::field.description') }}</span><span>{{ __('service::field.qty') }}</span><span>{{ __('service::field.unit_price') }}</span>
                     </div>
@@ -200,7 +214,7 @@
         {{-- ⭐ গ্রাহকের "হ্যাঁ"-তে শাখার গুদামে ধরা যন্ত্রাংশ (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬) --}}
         @php($held = app(\App\Modules\Service\Services\JobParts::class)->held($job))
         @if ($job->lines->contains(fn ($l) => $l->kind === 'part' && $l->product_id !== null))
-            <p class="mt-2 text-xs text-slate-600" data-parts-held>
+            <p class="mt-2 text-xs text-(--color-ink-muted)" data-parts-held>
                 {{ $held === [] ? __('service::field.parts_held_none') : __('service::field.parts_held') }}@if ($held !== []):
                     @foreach ($job->lines->where('kind', 'part')->whereNotNull('product_id')->unique('product_id') as $l){{ $l->product?->name() }} × {{ rtrim(rtrim($held[$l->product_id] ?? '0', '0'), '.') ?: '0' }}@if (! $loop->last), @endif @endforeach
                 @endif

@@ -32,7 +32,7 @@
                 @endif
             </x-slot:actions>
         </x-ui.toolbar>
-        <p class="px-4 pb-2 text-xs text-(--color-text-muted)">{{ __('restaurant::screen.on_hint') }}</p>
+        <p class="px-4 pb-2 text-xs text-(--color-ink-muted)">{{ __('restaurant::screen.on_hint') }}</p>
         <x-ui.table :empty="__('restaurant::screen.on_none')" :rows="$channels" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
 </x-layouts.app>

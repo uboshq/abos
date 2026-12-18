@@ -80,5 +80,6 @@
                 </table>
             @endif
         </section>
+        <x-ui.pager :rows="$rows" />
     </div>
 </x-layouts.app>

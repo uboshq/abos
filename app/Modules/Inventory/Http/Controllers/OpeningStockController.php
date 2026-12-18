@@ -418,7 +418,9 @@ class OpeningStockController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['product' => __('inventory::validation.serial_not_tracked', ['product' => $product->name()])]);
         }
 
-        $pieces = $this->scannedPieces((string) $v['pieces'], (bool) ($v['two_imei'] ?? false));
+        // ⭐ নম্বরের ধরন পণ্যের নিজের (মালিক ১৭ ডিসেম্বর ২০২৬) — আগে সব নম্বর Luhn মিললে IMEI ধরা হত, নইলে সিরিয়াল
+        $imei = ! $product->usesSerialOnly();
+        $pieces = $this->scannedPieces((string) $v['pieces'], $imei && (bool) ($v['two_imei'] ?? false));
         $numbers = array_merge(...array_map(fn (array $p) => array_values(array_filter([$p['no'], $p['no2'] ?? null])), $pieces));
         $twice = array_keys(array_filter(array_count_values($numbers), fn (int $n) => $n > 1));
 
@@ -426,7 +428,18 @@ class OpeningStockController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['pieces' => __('inventory::message.opening_scan_twice', ['no' => implode(', ', $twice)])]);
         }
 
-        $imei = array_filter($numbers, fn (string $n) => preg_match('/^\d{15}$/', $n) === 1 && Imei::valid($n)) === $numbers;
+        if ($imei) {
+            // ⛔ IMEI-পণ্যে প্রতিটা নম্বর ১৫ অঙ্ক আর শেষ অঙ্ক মেলে — একটাও না মিললে কিছুই বসে না
+            $bad = array_values(array_filter($numbers, fn (string $n) => preg_match('/^\d{15}$/', $n) !== 1 || ! Imei::valid($n)));
+            if ($bad !== []) {
+                throw ValidationException::withMessages(['pieces' => __('inventory::validation.imei_invalid', ['no' => $bad[0]])]);
+            }
+        } else {
+            // ⓘ সিরিয়াল-পণ্যে এক লাইনের দ্বিতীয় নম্বর নেওয়া হয় না
+            foreach ($pieces as $k => $p) {
+                $pieces[$k] = ['no' => $p['no']];
+            }
+        }
         $warehouse = Warehouse::query()->findOrFail((int) $v['warehouse_id']);
         $date = $v['trx_date'] ?? now()->toDateString();
 

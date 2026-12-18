@@ -64,6 +64,14 @@ final class SendTheOrderToTheKitchen
         }
 
         /*
+         * ⛔ টেবিলের অর্ডার থেকে আসা বিল — তার প্রতিটা লাইন আগেই রান্নাঘরে গেছে ([[RestaurantOrders::fire()]])।
+         * ⓘ আবার পাঠালে একই খাবার দুবার রান্না হত (১৭ ডিসেম্বর ২০২৬)।
+         */
+        if (\App\Modules\Restaurant\Models\RestOrder::query()->where('sales_invoice_id', $invoice->id)->exists()) {
+            return;
+        }
+
+        /*
          * প্রতিটা সারি পাঠানো হয়; কোনটার টিকিট হবে সেটা সার্ভিস ঠিক
          * করে ([[KitchenTicketService::raise()]] — কেবল অর্ডারে-রান্না)।
          *

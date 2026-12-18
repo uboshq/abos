@@ -34,6 +34,8 @@ final class NotificationKinds
             'approval.returned' => 'core.notify.kind.approval_returned',
             'approval.edited_by_signer' => 'core.notify.kind.approval_edited_by_signer',
             // ⓘ সময় ফুরিয়ে আসা আর ওপরে যাওয়া — ভাষার সারি আগে থেকেই ছিল, তালিকায় ছিল না, তাই বন্ধ করা যেত না (ধাপ ১)
+            // ⭐ নতুন অনুরোধ, সইকারীর কাছে — ফোনে পুশসহ (নমুনা v2 অমিল ৯৪, ১৭ ডিসেম্বর ২০২৬)
+            'approval.waiting' => 'core.notify.kind.approval_waiting',
             'approval.reminder' => 'core.notify.kind.approval_reminder',
             'approval.escalated' => 'core.notify.kind.approval_escalated',
             'report_ready' => 'core.notify.kind.report_ready',

@@ -51,6 +51,11 @@ final class TwoCountersCannotTakeTheSameHandBillNumberTest extends TestCase
         $settings = app(SettingsService::class);
         $settings->set('sales.screen_pos', true);
         $settings->set(CounterFeatures::key('manual_bill'), true);
+
+        // ⓘ খুচরা গ্রাহক এই কোম্পানিতে স্পষ্ট বসানো — পাশের [[AHandBillNumberSurvivesARefusedSaleTest]]-এর মতো (Mac tg18b: দ্বিতীয় বিলে কোনো ভুলই আসেনি)
+        $walkIn = \App\Modules\Customer\Models\Customer::query()->orderBy('id')->firstOrFail();
+        $walkIn->forceFill(['credit_limit' => 0])->save();
+        $settings->set('sales.walkin_customer_id', $walkIn->id);
     }
 
     private function sell(string $no, string $key): TestResponse
@@ -67,6 +72,7 @@ final class TwoCountersCannotTakeTheSameHandBillNumberTest extends TestCase
     public function test_a_number_the_lookup_cannot_see_is_caught_at_the_write_with_a_message(): void
     {
         $this->sell('HB-301', 'tc-1')->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(1, SalesInvoice::acrossBranches()->withTrashed()->where('manual_no', 'HB-301')->count(), '⛔ প্রথম বিলটাই হাতের নম্বর রাখেনি — দ্বিতীয়টা ধরার কিছু নেই।');
 
         // ⓘ প্রথম বিল অন্য শাখায় সরানো, আর ক্যাশিয়ার কেবল নিজের শাখা দেখেন — খোঁজায় আসে না, ইনডেক্সে আছে
         $away = Branch::query()->create(['company_id' => $this->company->id, 'code' => 'HB-AWAY', 'name_en' => 'Away branch', 'is_active' => true]);
@@ -82,7 +88,8 @@ final class TwoCountersCannotTakeTheSameHandBillNumberTest extends TestCase
 
     public function test_the_plain_second_time_in_the_same_branch_is_refused_too(): void
     {
-        $this->sell('HB-302', 'tc-3')->assertSessionHasNoErrors();
+        $this->sell('HB-302', 'tc-3')->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(1, SalesInvoice::acrossBranches()->withTrashed()->where('manual_no', 'HB-302')->count(), '⛔ প্রথম বিলটাই হাতের নম্বর রাখেনি — দ্বিতীয়টা ধরার কিছু নেই।');
         $this->sell('HB-302', 'tc-4')->assertSessionHasErrors('manual.no');
 
         $this->assertSame(1, SalesInvoice::query()->where('manual_no', 'HB-302')->count());

@@ -174,7 +174,7 @@
 @if (filled($facts['bill_to']['address']))<div class="small">{{ $facts['bill_to']['address'] }}</div>@endif
 @if (filled($facts['bill_to']['phone']))<div class="small">{{ $facts['bill_to']['phone'] }}</div>@endif
 {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, করযোগ্য মূল্য আর ভ্যাট, বিলের রাখা অঙ্ক থেকে ([[BillSplit::forInvoice()]]; অ্যাপোলো তালিকার ১১) --}}
-@php($split = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Modules\Sales\Services\BillSplit::class)->forInvoice($doc) : null)
+@php $split = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Modules\Sales\Services\BillSplit::class)->forInvoice($doc) : null; @endphp
 @if ($split && $split['groups'] !== [])
     <div class="rule"></div>
     <table class="sums" data-bill-split>
@@ -192,11 +192,11 @@
 @endif
 {{-- ⭐ কোম্পানির বিল — যিনি মাল নিলেন, আর কোম্পানি কত দেবে ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) --}}
 {{-- ⭐ ওষুধের বিল — ডাক্তার আর রোগী ([[InvoiceRx]]) --}}
-@php($rx = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->rx : null)
+@php $rx = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->rx : null; @endphp
 @if ($rx && ($rx->doctor || $rx->patient))
     <div class="small" data-rx>{{ $rx->doctor ? __('sales::counter.rx_doctor', [], $st['lang']).': '.$rx->doctor : '' }}{{ $rx->doctor && $rx->patient ? ' · ' : '' }}{{ $rx->patient ? __('sales::counter.rx_patient', [], $st['lang']).': '.$rx->patient : '' }}</div>
 @endif
-@php($billedFor = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->billedFor : null)
+@php $billedFor = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->billedFor : null; @endphp
 @if ($billedFor)
     <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>
     <div class="small" data-company-share>{{ __('sales::counter.cb_share', [], $st['lang']) }}: {{ $paper->money($billedFor->company_share) }}</div>
@@ -302,11 +302,11 @@
     একবার সারিতে, একবার দুই দাগের মাঝে; রোলে এক লাইনও দামি, আর একই কথা দুইবার পড়লে মনে হয় দুইটা আলাদা অঙ্ক।
     ⚠️ সারির ক্রম আর `data-previous-due` চিহ্ন [[invoice-sums]]-এর সেই একই।
 --}}
-@php
-    $shownBig = $st['total'] !== 'plain' || $st['hero'];
-    $sl = $st['lang'] === 'bn' ? 'bn' : 'en';
-    $sumRow = fn (string $key) => $v->t($key, $sl);
-@endphp
+{{-- ⛔ এক লাইনের php-নির্দেশ — উপরে ১৭৭ থেকে এক লাইনেরগুলো আছে; তার পরে খোলা-বন্ধ php-খণ্ড থাকলে Blade প্রথম এক-লাইনেরটা থেকে
+     সেই খণ্ডের শেষ পর্যন্ত সবটা এক টুকরো PHP ধরে, আর $sumRow তৈরিই হয় না (ম্যাক রান tg18a, ৫০০)। ⚠️ এই মন্তব্যেও নির্দেশের নাম লেখা চলে না --}}
+@php $shownBig = $st['total'] !== 'plain' || $st['hero']; @endphp
+@php $sl = $st['lang'] === 'bn' ? 'bn' : 'en'; @endphp
+@php $sumRow = fn (string $key) => $v->t($key, $sl); @endphp
 <table class="sums">
     <tr><td>{{ $sumRow('grand_total') }}</td><td class="num">{{ $paper->money($s['grand_total']) }}</td></tr>
     <tr><td>{{ $sumRow('discount') }}</td><td class="num">{{ $paper->money($s['discount']) }}</td></tr>
@@ -345,7 +345,7 @@
 
 @if ($v->shows('amount_words'))<div class="small" style="margin-top: 1.2mm" data-words>{{ $facts['words'] }}</div>@endif
 {{-- ⭐ NBR EFD/SDC — যন্ত্রের নম্বর আর QR, যন্ত্র নম্বর দিলে তবেই (১৭ ডিসেম্বর ২০২৬; [[ReceiptFiscalMark]], [[EfdLink]]) --}}
-@php($efd = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $doc->id) : null)
+@php $efd = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $doc->id) : null; @endphp
 @if ($efd)
     <div style="margin-top: 1.5mm; text-align: center" data-efd>
         <div class="small"><strong>{{ $efd['label'] }}</strong> <span data-efd-no>{{ $efd['number'] }}</span>@if ($efd['device'] !== '') · {{ $efd['device'] }}@endif</div>

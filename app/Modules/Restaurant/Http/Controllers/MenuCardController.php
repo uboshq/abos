@@ -6,7 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
-use App\Models\Branch;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Restaurant\Models\MenuCard;
 use App\Modules\Restaurant\Models\MenuCardItem;
@@ -38,14 +38,14 @@ final class MenuCardController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $cards = MenuCard::query()->withCount('items')->orderBy('sort')->orderBy('code')->get();
+        $cards = MenuCard::query()->inReach()->withCount('items')->orderBy('sort')->orderBy('code')->get();
         $now = now();
 
         return view('restaurant::cards.index', [
             'menu' => $this->menu->forUser($request->user()),
             'cards' => $cards,
             'openNow' => $cards->filter(fn (MenuCard $c) => $c->isOpenAt($now))->pluck('id')->all(),
-            'branches' => Branch::query()->where('company_id', CompanyContext::id())->orderBy('id')->get(),
+            'branches' => RestaurantBranch::reachable(),
             'channels' => MenuCard::CHANNELS,
             'canManage' => (bool) $request->user()?->can('restaurant.card.manage'),
         ]);
@@ -53,7 +53,7 @@ final class MenuCardController implements HasMiddleware
 
     public function show(Request $request, int $card): View
     {
-        $row = MenuCard::query()->findOrFail($card);
+        $row = MenuCard::query()->inReach()->findOrFail($card);
 
         return view('restaurant::cards.show', [
             'menu' => $this->menu->forUser($request->user()),
@@ -75,7 +75,7 @@ final class MenuCardController implements HasMiddleware
 
     public function update(Request $request, int $card): RedirectResponse
     {
-        $row = MenuCard::query()->findOrFail($card);
+        $row = MenuCard::query()->inReach()->findOrFail($card);
         $row->update($this->validated($request, $row) + ['is_active' => $request->boolean('is_active')]);
 
         return redirect()->route('restaurant.card.index')->with('status', __('restaurant::cards.saved'));
@@ -83,7 +83,7 @@ final class MenuCardController implements HasMiddleware
 
     public function addItem(Request $request, int $card): RedirectResponse
     {
-        $row = MenuCard::query()->findOrFail($card);
+        $row = MenuCard::query()->inReach()->findOrFail($card);
         $data = $request->validate([
             'product' => ['required', 'string', 'max:80'],
             'section' => ['nullable', 'string', 'max:40'],
@@ -109,7 +109,7 @@ final class MenuCardController implements HasMiddleware
 
     public function updateItem(Request $request, int $item): RedirectResponse
     {
-        $row = MenuCardItem::query()->findOrFail($item);
+        $row = MenuCardItem::query()->whereHas('card', fn ($q) => $q->inReach())->findOrFail($item);
         $data = $request->validate([
             'section' => ['nullable', 'string', 'max:40'],
             'price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
@@ -123,7 +123,7 @@ final class MenuCardController implements HasMiddleware
 
     public function removeItem(int $item): RedirectResponse
     {
-        $row = MenuCardItem::query()->findOrFail($item);
+        $row = MenuCardItem::query()->whereHas('card', fn ($q) => $q->inReach())->findOrFail($item);
         $cardId = $row->menu_card_id;
         $row->delete();
 
@@ -133,7 +133,7 @@ final class MenuCardController implements HasMiddleware
     /** ⭐ "আজ শেষ" (86) — আবার চাপলে ফেরে। */
     public function availability(int $item): RedirectResponse
     {
-        $row = MenuCardItem::query()->findOrFail($item);
+        $row = MenuCardItem::query()->whereHas('card', fn ($q) => $q->inReach())->findOrFail($item);
         $row->update(['is_available' => ! $row->is_available]);
 
         return back()->with('status', __($row->is_available ? 'restaurant::cards.back_on' : 'restaurant::cards.sold_out'));
@@ -147,7 +147,12 @@ final class MenuCardController implements HasMiddleware
             'code' => ['required', 'string', 'max:20', Rule::unique('rest_menu_cards', 'code')->where('company_id', $companyId)->ignore($row?->id)],
             'name_bn' => ['nullable', 'string', 'max:80'],
             'name_en' => ['required', 'string', 'max:80'],
-            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', $companyId),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (filled($value) && ! RestaurantBranch::allowed((int) $value)) {
+                        $fail(__('restaurant::orders.no_branch'));
+                    }
+                }],
             'channel' => ['required', Rule::in(MenuCard::CHANNELS)],
             'days' => ['required', 'array', 'min:1'],
             'days.*' => ['integer', 'between:1,7'],

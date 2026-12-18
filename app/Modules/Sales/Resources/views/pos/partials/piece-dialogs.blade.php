@@ -15,13 +15,13 @@
                 </div>
                 <div class="pos-sdlg-b">
                 <div class="pos-row3">
-                    <label class="pos-f3"><span>IMEI-1 <span class="pos-req">*</span> — {{ __('sales::counter.piece_scan1') }}</span>
+                    <label class="pos-f3"><span><span x-text="pieceNoLabel">IMEI-1</span> <span class="pos-req">*</span> — {{ __('sales::counter.piece_scan1') }}</span>
                         <span class="pos-in is-focus">
                             <input type="text" inputmode="text" autocomplete="off" spellcheck="false" x-ref="pieceScan" x-model="pieceScan"
                                    :placeholder="pieceImei1" @keydown.enter.prevent="pieceScan.trim() === '' ? donePieces() : scanPiece()" class="tabular-nums">
                             <em x-show="pieceLuhn !== ''" x-text="pieceLuhn"></em>
                         </span></label>
-                    <div class="pos-f3"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
+                    <div class="pos-f3" x-show="! pieceIsSerial"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
                         <span class="pos-in is-ok tabular-nums"><b x-text="pieceImei2 || '—'"></b><em>{{ __('sales::counter.piece_from_book') }}</em></span></div>
                     <div class="pos-f3"><span>{{ __('sales::counter.piece_06') }}</span>
                         <span class="pos-seg3" role="group" aria-label="{{ __('sales::counter.piece_06') }}">
@@ -37,8 +37,8 @@
                         <thead>
                             <tr>
                                 <th scope="col"><span class="sr-only">{{ __('sales::counter.piece_pick') }}</span></th>
-                                <th scope="col">IMEI-1</th>
-                                <th scope="col">IMEI-2</th>
+                                <th scope="col" x-text="pieceNoLabel">IMEI-1</th>
+                                <th scope="col" x-show="! pieceIsSerial">IMEI-2</th>
                                 <th scope="col">{{ __('sales::counter.piece_colour') }}</th>
                                 <th scope="col">{{ __('sales::counter.piece_came') }}</th>
                                 <th scope="col" class="r">{{ __('sales::counter.piece_days') }}</th>
@@ -55,7 +55,7 @@
                                         <span class="pos-ctag is-type" x-show="piece.number === firstSellable && ! isPicked(piece)">{{ __('sales::counter.piece_first') }}</span>
                                     </td>
                                     <td x-text="piece.imei1 || piece.number"></td>
-                                    <td x-text="piece.imei2 || '—'"></td>
+                                    <td x-show="! pieceIsSerial" x-text="piece.imei2 || '—'"></td>
                                     <td x-text="pieceColour(piece)"></td>
                                     <td x-text="piece.received || '—'"></td>
                                     <td class="r" x-text="pieceDays(piece)"></td>
@@ -101,13 +101,13 @@
                 {{-- পিস ও IMEI --}}
                 <div id="pos-tp-piece" role="tabpanel" aria-labelledby="pos-tab-piece" x-show="isTab('piece')" class="pos-tp">
                     <div class="pos-row3">
-                        <label class="pos-f3"><span>IMEI-1 <span class="pos-req">*</span> — {{ __('sales::counter.piece_scan1') }}</span>
+                        <label class="pos-f3"><span><span x-text="pieceNoLabel">IMEI-1</span> <span class="pos-req">*</span> — {{ __('sales::counter.piece_scan1') }}</span>
                             <span class="pos-in is-focus">
                                 <input type="text" inputmode="text" autocomplete="off" spellcheck="false" x-model="pieceScan" :placeholder="pieceImei1"
                                        @keydown.enter.prevent.stop="scanPiece()" class="tabular-nums">
                                 <em x-show="pieceLuhn !== ''" x-text="pieceLuhn"></em>
                             </span></label>
-                        <div class="pos-f3"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
+                        <div class="pos-f3" x-show="! pieceIsSerial"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
                             <span class="pos-in is-ok tabular-nums"><b x-text="pieceImei2 || '—'"></b><em>{{ __('sales::counter.piece_from_book') }}</em></span></div>
                         <div class="pos-f3"><span>{{ __('sales::counter.piece_06') }}</span>
                             <span class="pos-seg3" role="group" aria-label="{{ __('sales::counter.piece_06') }}">
@@ -123,8 +123,8 @@
                             <thead>
                                 <tr>
                                     <th scope="col"><span class="sr-only">{{ __('sales::counter.piece_pick') }}</span></th>
-                                    <th scope="col">IMEI-1</th>
-                                    <th scope="col">IMEI-2</th>
+                                    <th scope="col" x-text="pieceNoLabel">IMEI-1</th>
+                                    <th scope="col" x-show="! pieceIsSerial">IMEI-2</th>
                                     <th scope="col">{{ __('sales::counter.piece_colour') }}</th>
                                     <th scope="col">{{ __('sales::counter.piece_came') }}</th>
                                     <th scope="col" class="r">{{ __('sales::counter.piece_days') }}</th>
@@ -141,7 +141,7 @@
                                             <span class="pos-ctag is-type" x-show="piece.number === firstSellable && ! isPicked(piece) && ! editBefore.includes(piece.number)">{{ __('sales::counter.piece_first') }}</span>
                                         </td>
                                         <td x-text="piece.imei1 || piece.number"></td>
-                                        <td x-text="piece.imei2 || '—'"></td>
+                                        <td x-show="! pieceIsSerial" x-text="piece.imei2 || '—'"></td>
                                         <td x-text="pieceColour(piece)"></td>
                                         <td x-text="piece.received || '—'"></td>
                                         <td class="r" x-text="pieceDays(piece)"></td>
