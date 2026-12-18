@@ -377,6 +377,12 @@ final class SalesOrderService
      */
     public function reservesOnOrder(SalesOrder $order): bool
     {
+        // ⛔ কমার্স গ্যাপ ৬৫ (CO 18 Dec) — প্রি-অর্ডার কখনো আদেশে মাল ধরে না, কোম্পানির সুইচ যা-ই বলুক: মাল তখনো আসেনি;
+        //    ধরা/বের হওয়া চালানের পথে, সুইচ বন্ধ থাকার মতোই
+        if ($order->source === SalesOrderStatus::SOURCE_PREORDER) {
+            return false;
+        }
+
         return in_array($order->source, [SalesOrderStatus::SOURCE_ONLINE, SalesOrderStatus::SOURCE_LAYAWAY], true) || (bool) $this->settings->get('sales.reserve_on_order', false);
     }
 

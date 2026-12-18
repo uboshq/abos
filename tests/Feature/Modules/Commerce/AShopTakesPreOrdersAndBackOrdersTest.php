@@ -17,9 +17,11 @@ use App\Modules\Commerce\Support\ShelfState;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Services\SalesOrderService;
 use App\Modules\Sales\Support\SalesOrderStatus;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -86,5 +88,43 @@ final class AShopTakesPreOrdersAndBackOrdersTest extends TestCase
         $this->assertSame(ShelfState::ON_SALE, app(ShopShelf::class)->linesFor($shop, [$tea])[$tea->id]->state);
         $send('01719650003', '1')->assertSessionHasNoErrors();
         $this->assertSame(SalesOrderStatus::SOURCE_ONLINE, SalesOrder::acrossBranches()->whereKey(OnlineOrder::query()->latest('id')->value('sales_order_id'))->value('source'));
+    }
+
+    /** ⛔ CO 18 Dec — কোম্পানির "আদেশে মাল ধরা" চালু থাকলেও প্রি-অর্ডার কিছু ধরে না; সাধারণ অর্ডার তবু ধরে */
+    public function test_a_pre_order_holds_no_stock_even_when_orders_hold_stock(): void
+    {
+        $this->seed(DemoSeeder::class);
+        Queue::fake();
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
+        CompanyContext::set($company->id, $branch->id);
+        app(SettingsService::class)->set('commerce.enabled', true);
+        app(SettingsService::class)->set('sales.reserve_on_order', true);
+
+        $tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
+        $warehouse = Warehouse::query()->where('code', 'WH-MMS')->firstOrFail();
+        $list = PriceList::query()->create(['code' => 'TWEBAR', 'name_en' => 'Web', 'is_active' => true]);
+        PriceListItem::query()->create(['price_list_id' => $list->id, 'product_id' => $tea->id, 'price' => '170', 'valid_from' => now()->subDay()->toDateString()]);
+        $shop = Storefront::query()->create(['code' => 'WEBAR', 'name_en' => 'Web Reserve', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $shop->warehouses()->create(['company_id' => $company->id, 'warehouse_id' => $warehouse->id]);
+        $listing = StorefrontProduct::query()->create(['storefront_id' => $shop->id, 'product_id' => $tea->id, 'published' => true,
+            'advance_mode' => 'preorder', 'available_on' => now()->addDays(5)->toDateString()]);
+
+        $reserved = fn () => (string) app(StockService::class)->reservedQty($tea, $warehouse);
+        $before = $reserved();
+        $send = fn (string $phone) => $this->post(route('commerce.storefront.checkout', $shop->public_id),
+            ['name' => 'Reserve Buyer', 'phone' => $phone, 'fulfilment' => 'pickup', 'pay_mode' => 'cod', 'qty' => [$tea->id => '2']]);
+
+        $send('01719650011')->assertSessionHasNoErrors();
+        $so = SalesOrder::acrossBranches()->whereKey(OnlineOrder::query()->latest('id')->value('sales_order_id'))->firstOrFail();
+        $this->assertSame(SalesOrderStatus::SOURCE_PREORDER, $so->source);
+        $this->assertFalse(app(SalesOrderService::class)->reservesOnOrder($so));
+        $this->assertSame(0, bccomp($before, $reserved(), 4), 'pre-order holds nothing');
+
+        // ⓘ সাধারণ অর্ডার — ধরে
+        $listing->forceFill(['advance_mode' => null, 'available_on' => null])->save();
+        $send('01719650012')->assertSessionHasNoErrors();
+        $this->assertSame(0, bccomp(bcadd($before, '2', 4), $reserved(), 4), 'a normal order still holds');
     }
 }
