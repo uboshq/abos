@@ -60,4 +60,5 @@ return [
     'kpi' => 'Service KPIs',
     'retention' => 'Returning customers',
     'utilisation' => 'Technician utilisation',
+    'bulletins' => 'Service bulletins',
 ];

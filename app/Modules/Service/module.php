@@ -60,6 +60,7 @@ $menu = [
             'permission' => 'inventory.serial.view', 'from' => 'inventory'],
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.tools', 'icon' => 'settings', 'route' => 'service.tool.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৪৮
+        ['label' => 'service::menu.bulletins', 'icon' => 'list', 'route' => 'service.bulletin.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ২৩৪
         ['label' => 'service::menu.ewaste', 'icon' => 'settings', 'route' => 'service.ewaste.index', 'permission' => 'service.technician.manage'], // ⭐ ফাঁক ১৫৬
         // ⭐ S5 — সেবার দামের তালিকা
         ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],

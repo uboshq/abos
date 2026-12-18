@@ -297,6 +297,13 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'index'])->name('ewaste.index');
     Route::post('/e-waste', [\App\Modules\Service\Http\Controllers\EwasteController::class, 'store'])->name('ewaste.store');
 
+    // ⭐ ফাঁক ২৩৪ — মডেলের সার্ভিস বুলেটিন
+    Route::prefix('bulletins')->name('bulletin.')->group(function () {
+        Route::get('/', [\App\Modules\Service\Http\Controllers\BulletinController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Service\Http\Controllers\BulletinController::class, 'store'])->name('store');
+        Route::post('/{bulletin}/toggle', [\App\Modules\Service\Http\Controllers\BulletinController::class, 'toggle'])->whereNumber('bulletin')->name('toggle');
+    });
+
     // ⭐ ফাঁক ১৪৮ — যন্ত্রপাতির খাতা
     Route::prefix('tools')->name('tool.')->group(function () {
         Route::get('/', [\App\Modules\Service\Http\Controllers\ToolController::class, 'index'])->name('index');

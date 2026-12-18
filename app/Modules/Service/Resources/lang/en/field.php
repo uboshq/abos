@@ -1310,4 +1310,15 @@ return [
     // gap 233
     'customer_po' => 'Customer PO no.',
     'customer_po_save' => 'Save PO',
+    // gap 234
+    'bulletins_hint' => 'Known model issues and fixes — shown on the job when the model matches',
+    'bulletin_model' => 'Model contains (e.g. A54)',
+    'bulletin_title' => 'Title',
+    'bulletin_body' => 'What to check, what to do',
+    'bulletin_add' => 'Add bulletin',
+    'bulletin_is_off' => 'Off',
+    'bulletin_on' => 'Turn on',
+    'bulletin_off' => 'Turn off',
+    'any_brand' => 'Any brand',
+    'bulletins_for_model' => 'Service bulletins for this model',
 ];

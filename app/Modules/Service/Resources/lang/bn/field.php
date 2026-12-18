@@ -1328,4 +1328,15 @@ return [
     // ⭐ ফাঁক ২৩৩
     'customer_po' => 'গ্রাহকের ক্রয়াদেশ (PO) নং',
     'customer_po_save' => 'PO রাখুন',
+    // ⭐ ফাঁক ২৩৪
+    'bulletins_hint' => 'মডেলের জানা সমস্যা আর সমাধান — মডেল মিললে কাজের পাতায় দেখায়',
+    'bulletin_model' => 'মডেলের অংশ (যেমন A54)',
+    'bulletin_title' => 'শিরোনাম',
+    'bulletin_body' => 'কী দেখবেন, কী করবেন',
+    'bulletin_add' => 'বুলেটিন যোগ করুন',
+    'bulletin_is_off' => 'বন্ধ',
+    'bulletin_on' => 'চালু করুন',
+    'bulletin_off' => 'বন্ধ করুন',
+    'any_brand' => 'যেকোনো ব্র্যান্ড',
+    'bulletins_for_model' => 'এই মডেলের সার্ভিস বুলেটিন',
 ];
