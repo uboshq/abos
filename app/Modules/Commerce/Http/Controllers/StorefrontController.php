@@ -499,6 +499,9 @@ final class StorefrontController extends Controller
             return redirect()->route('commerce.storefront.show', $shop->public_id);
         }
 
+        // ⭐ গ্যাপ ৪০ — দোকানের শর্তের পাতা (প্রকাশিত) একবার পড়া: টিকের নিয়ম আর অর্ডারে লেখা একই পাতা থেকে (রিভিউ)
+        $terms = $this->termsPage($shop);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{9,20}$/'],
@@ -508,7 +511,7 @@ final class StorefrontController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
             'pay_mode' => ['nullable', Rule::in($this->payModes($trade, $buyer?->id))],
             // ⭐ গ্যাপ ৪০ — দোকানের শর্তের পাতা থাকলে (প্রকাশিত) টিক বাধ্যতামূলক
-            'accept_terms' => [$this->termsPage($shop) !== null ? 'accepted' : 'nullable'],
+            'accept_terms' => [$terms !== null ? 'accepted' : 'nullable'],
             'qty' => ['nullable', 'array', 'max:50'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")
@@ -574,6 +577,7 @@ final class StorefrontController extends Controller
             $data['_source'] = app(SocialEvents::class)->remembered($request, $shop);
             // ⭐ গ্যাপ ১৪ — উপহারের তালিকার লিংক থেকে এলে সেই তালিকা
             $data['_registry'] = app(GiftRegistry::class)->rememberedFor($request, $shop);
+            $data['_terms'] = $terms;
             $order = $this->placeFor($shop, $data, $lines, $buyer, $trade, app(Referrals::class)->rememberedFor($request, $shop));
             app(GiftRegistry::class)->forget($request, $shop);
         } catch (ValidationException $e) {
@@ -583,11 +587,6 @@ final class StorefrontController extends Controller
             }
 
             throw $e;
-        }
-
-        // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন সম্মতি (অর্ডারেই লেখা — পরে পাতা বদলালেও কোন পাতা ছিল জানা যায়)
-        if (($terms = $this->termsPage($shop)) !== null) {
-            $order->forceFill(['terms_slug' => $terms->slug, 'terms_accepted_at' => now()])->save();
         }
 
         // ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের কোন লোক দিলেন
@@ -654,6 +653,13 @@ final class StorefrontController extends Controller
 
             // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
             $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true], $lines);
+
+            // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন, কোন লেখায় সম্মতি — অর্ডার বসার একই লেনদেনে (রিভিউ: সম্মতি ছাড়া অর্ডার থাকে না);
+            //    লেখার sha256 — পরে পাতা বদলালেও কোন লেখায় সম্মতি ছিল প্রমাণ থাকে
+            if (($terms = $data['_terms'] ?? null) instanceof \App\Modules\Commerce\Models\ContentPage) {
+                $placed->forceFill(['terms_slug' => $terms->slug, 'terms_accepted_at' => now(),
+                    'terms_hash' => hash('sha256', implode("\n", [(string) $terms->title_en, (string) $terms->title_bn, (string) $terms->body_en, (string) $terms->body_bn]))])->save();
+            }
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);

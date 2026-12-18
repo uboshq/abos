@@ -68,6 +68,11 @@ final class ABuyerAcceptsTheShopsTermsAtCheckoutTest extends TestCase
         $order = OnlineOrder::query()->latest('id')->firstOrFail();
         $this->assertSame('terms', $order->terms_slug);
         $this->assertNotNull($order->terms_accepted_at);
+        // ⓘ রিভিউ — কোন লেখায় সম্মতি: লেখার sha256; পরে পাতা বদলালেও অর্ডারের ছাপ একই থাকে
+        $signed = hash('sha256', implode("\n", ['Terms', '', 'Returns within 7 days.', '']));
+        $this->assertSame($signed, $order->terms_hash);
+        $page->update(['body_en' => 'Returns within 3 days.']);
+        $this->assertSame($signed, $order->fresh()->terms_hash);
 
         // ⓘ পাতা অপ্রকাশিত — অচল লিংকে সম্মতি চাওয়া হয় না
         $page->update(['is_published' => false]);

@@ -154,7 +154,9 @@ final class OnlineOrders
         }
 
         // ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ (পণ্য + ডেলিভারি চার্জ), কেবল দোকানের চেকআউটে; বেশি হলে আগাম টাকায়
-        if ($payMode === OnlineOrder::COD && $atCheckout && bccomp((string) $shop->cod_max, '0', 4) > 0
+        //    ⓘ রিভিউ — কেবল হোম ডেলিভারিতে (দোকান থেকে নেওয়ায় কুরিয়ারের ঝুঁকি নেই); অর্ডার বসার মুহূর্তে কোনো ছাড় বা কার্ড বসে না
+        //    (কুপন বিলে, কার্ড পরে পেমেন্ট লিংকে), তাই এই মুহূর্তের বাকি = পণ্য + চার্জ
+        if ($payMode === OnlineOrder::COD && $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp((string) $shop->cod_max, '0', 4) > 0
             && bccomp(bcadd($goods, $zone !== null ? (string) $zone->charge : '0', 4), (string) $shop->cod_max, 4) > 0) {
             throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_over_max', ['max' => Money::format($shop->cod_max, 2)])]);
         }
