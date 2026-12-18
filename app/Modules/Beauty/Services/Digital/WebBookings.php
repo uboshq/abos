@@ -14,6 +14,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\BranchProfile;
+use App\Modules\Beauty\Models\PayLink;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\SlotHold;
 use Carbon\CarbonImmutable;
@@ -31,6 +32,8 @@ use Illuminate\Validation\ValidationException;
  * 4. proved: one customer per company by phone ([[CustomerByPhone]]); then [[BookingFlow::move()]] to `confirmed` (the held
  *    cells become firm) — except a clinical service, which stays a `requested` request for staff (owner decision 19 Dec),
  *    held up to 24 hours or the start, whichever is first.
+ * 5. D3: when the company asks a web deposit ([[PayLinks]], default 0%), the proved booking stays `requested` with a deposit
+ *    link; the hold is longer by [[PayLinks::PAY_MINUTES]]; the paid deposit confirms it.
  */
 final class WebBookings
 {
@@ -46,6 +49,7 @@ final class WebBookings
         private readonly SettingsService $settings,
         private readonly SmsOutboxService $sms,
         private readonly CustomerByPhone $customers,
+        private readonly PayLinks $payLinks,
     ) {}
 
     /** The branch's local "now" and the days a buyer may pick (today .. horizon) */
@@ -97,7 +101,7 @@ final class WebBookings
         $requestOnly = collect($services)->contains(fn (Service $s) => (bool) $s->clinical);
         $holdUntil = $requestOnly
             ? CarbonImmutable::now()->addHours(self::REQUEST_HOLD_HOURS)->min($startsAt)
-            : CarbonImmutable::now()->addMinutes(max(1, (int) $this->settings->get('beauty.hold_minutes', 10)));
+            : CarbonImmutable::now()->addMinutes(max(1, (int) $this->settings->get('beauty.hold_minutes', 10)) + ($this->payLinks->asksDeposit() ? PayLinks::PAY_MINUTES : 0));
         $lines = $this->lines($services, $professionalId);
         $key = 'web:'.hash('sha256', $sessionKey.'|'.$profile->branch_id.'|'.$startsAt->utc()->toIso8601String().'|'.json_encode($lines).'|'.DuplicateGuard::normalisePhone($phone));
 
@@ -129,9 +133,12 @@ final class WebBookings
     }
 
     /**
-     * Prove the code; on success the customer is found or made and the booking confirmed (or left a request).
+     * Prove the code; on success the customer is found or made and the booking confirmed (or left a request, or left waiting
+     * for its web deposit - then the second value is the pay link's token, shown once).
+     *
+     * @return array{0: Appointment, 1: ?string}
      */
-    public function prove(Appointment $appointment, string $code): Appointment
+    public function prove(Appointment $appointment, string $code): array
     {
         $key = $this->cacheKey($appointment);
         $kept = Cache::get($key);
@@ -151,8 +158,7 @@ final class WebBookings
         }
 
         // a hold that lapsed is not confirmed — the time may already be someone else's
-        if (SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('appointment_id', $appointment->id)->pluck('id'))
-            ->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc())->exists()) {
+        if ($this->payLinks->holdLapsed($appointment)) {
             Cache::forget($key);
             throw ValidationException::withMessages(['code' => __('beauty::booking.refuse.hold_lapsed')]);
         }
@@ -161,7 +167,22 @@ final class WebBookings
         $customerId = $this->customers->forPhone((int) $appointment->company_id, (string) $kept['phone'], (string) $kept['name'], (int) $appointment->branch_id);
         $appointment->forceFill(['customer_id' => $customerId])->save();
 
+        $token = null;
+
         if (! $this->requestOnly($appointment)) {
+            $deposit = $this->payLinks->depositFor($this->payLinks->priceOf($appointment));
+
+            if (bccomp($deposit, '0', 2) > 0) {
+                // the deposit link lives as long as the hold; the paid deposit confirms the booking
+                $appointment->forceFill(['deposit_due' => $deposit])->save();
+                $until = SlotHold::query()->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->where('appointment_id', $appointment->id)->pluck('id'))
+                    ->whereNotNull('expires_at')->min('expires_at');
+                [, $token] = $this->payLinks->open($appointment, PayLink::DEPOSIT, $deposit, $until !== null ? CarbonImmutable::parse((string) $until, 'UTC') : null);
+                $this->sms->queue((string) $kept['phone'], __('beauty::pay.sms_deposit', ['amount' => $deposit, 'url' => route('beauty.public.pay', $token)]), 'beauty_pay_link', (int) $appointment->id);
+
+                return [$appointment->fresh() ?? $appointment, $token];
+            }
+
             $this->flow->move((int) $appointment->id, BookingFlow::CONFIRMED, null, 'web: phone code proved');
         }
 
@@ -170,7 +191,7 @@ final class WebBookings
             'when' => CarbonImmutable::parse((string) $fresh->getRawOriginal('starts_at'), 'UTC')->setTimezone($this->timezone($fresh))->format('d/m H:i'),
         ]), 'beauty_booking', (int) $fresh->id);
 
-        return $fresh;
+        return [$fresh, $token];
     }
 
     public function requestOnly(Appointment $appointment): bool

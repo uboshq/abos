@@ -21,6 +21,8 @@ final class BookingPageController extends Controller
     /** the bookings held in this browser (public ids) — only these open */
     public const MINE = 'beauty.web.mine';
 
+    public const PAY = 'beauty.web.pay';
+
     public function __construct(private readonly BookingCatalog $catalog, private readonly WebBookings $bookings) {}
 
     public function brand(Request $request): View
@@ -108,6 +110,8 @@ final class BookingPageController extends Controller
             'waiting' => $this->bookings->waiting($appointment),
             'requestOnly' => $this->bookings->requestOnly($appointment),
             'tz' => $row['profile']->timezone ?: 'Asia/Dhaka',
+            'depositOwed' => app(\App\Modules\Beauty\Services\Digital\PayLinks::class)->depositOwed($appointment),
+            'payToken' => $request->session()->get(self::PAY.'.'.$appointment->public_id),
         ]);
     }
 
@@ -115,7 +119,12 @@ final class BookingPageController extends Controller
     {
         [$b, $row, $appointment] = $this->mine($request, $branch, $booking);
         $data = $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']]);
-        $this->bookings->prove($appointment, $data['code']);
+        [, $token] = $this->bookings->prove($appointment, $data['code']);
+
+        if ($token !== null) {
+            // D3: the deposit link's token, kept in this browser only (the SMS carries it too)
+            $request->session()->put(self::PAY.'.'.$appointment->public_id, $token);
+        }
 
         return redirect()->route('beauty.public.book.booking', [$b->booking_slug, $row['branch']->public_id, $appointment->public_id]);
     }

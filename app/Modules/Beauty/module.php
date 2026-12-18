@@ -145,6 +145,8 @@ return [
         ['key' => 'beauty.breakage', 'label' => 'beauty::settings.breakage', 'type' => 'choice', 'options' => ['on_expiry', 'never'], 'default' => 'on_expiry', 'group' => 'beauty'],
         ['key' => 'beauty.slot_minutes', 'label' => 'beauty::settings.slot_minutes', 'type' => 'integer', 'default' => 5, 'group' => 'beauty'],
         ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
+        // D3 - web deposit, percent of the booking's price (owner decision 19 Dec: 0 = no deposit); asked only with a gateway
+        ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],

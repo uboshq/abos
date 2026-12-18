@@ -94,6 +94,11 @@ class EveryRouteIsGuardedTest extends TestCase
         'beauty.public.book.hold' => 'Beauty D2 - holds a time through BookingEngine::book (requested, lapses by itself), sends a phone code; no customer is made before the code; honeypot; throttle:20,1 beauty.public.hold',
         'beauty.public.book.booking' => 'Beauty D2 - the booking held in this browser only (session list of public ids, else 404); shows its lines and the code form',
         'beauty.public.book.prove' => 'Beauty D2 - the 6-digit phone code (hash only, 5 tries) for a booking held in this browser; then one customer per company by phone and BookingFlow confirmed (clinical stays a request); throttle:10,1 beauty.public.prove',
+        'beauty.public.pay' => 'Beauty D3 - a pay link: the key is a random 40-letter token (only its sha256 kept); shows the booking lines and the amount (ours), the company door from the row; throttle:60,1 beauty.public.pay',
+        'beauty.public.pay.start' => 'Beauty D3 - start a try at one of the company gateways for an open link; the amount is the link amount, never the browser; throttle:10,1 beauty.public.pay.start',
+        'beauty.public.pay.done' => 'Beauty D3 - the result of one try, the key is our random tran_id (pattern checked); shows only paid or not; changes nothing',
+        'api.beauty.pay.return' => 'Beauty D3 - the gateway sends the buyer back: key our tran_id (pattern checked); never the browser word - the gateway server and its signature (OnlinePaymentGateways::verify), amount and currency must match, booked once; throttle:60,1',
+        'api.beauty.pay.ipn' => 'Beauty D3 - the gateway server tells us (IPN): the same check, booked once; unknown tran_id 404; throttle:600,1',
         'commerce.storefront.show' => 'চাবি দোকানের public_id (UUID, আকার মেলানো) — দেখায় কেবল প্রকাশিত পণ্যের নাম আর দাম; কিছু বদলায় না',
         'commerce.storefront.checkout' => 'ক্রেতার অর্ডার — বিক্রয় আদেশ (source online) আর ফোনে চেনা গ্রাহক, দোকানের শাখায়; throttle:commerce-checkout (ফোনে ৩/মিনিট, IP-তে ১০/মিনিট, ৬০/ঘণ্টা), ফাঁদ-ঘর; দাম-মজুদ সার্ভারে আবার যাচাই',
         // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
