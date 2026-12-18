@@ -70,4 +70,5 @@ return [
     'overtime' => 'Overtime',
     'repeat_failures' => 'Repeat failures',
     'jobs_by_area' => 'Jobs by area',
+    'hazards' => 'Hazard log', // ⭐ gap 332
 ];

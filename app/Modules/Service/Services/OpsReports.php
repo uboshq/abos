@@ -176,4 +176,17 @@ final class OpsReports
                 'open' => $g->filter(fn ($j) => in_array($j->status, JobCard::OPEN_STATES, true))->count()])
             ->sortByDesc('jobs')->values();
     }
+
+    /**
+     * ⭐ ফাঁক ৩৩২ — বিপদের খাতা (Salesforce FSM / ISO 45001-এর "hazard log"): সময়ে পৌঁছানো যে ভিজিটে টেকনিশিয়ান বিপদের কথা লিখেছেন (ফাঁক ৩২৮) —
+     *   দিন, কাজ, ঠিকানা, টেকনিশিয়ান, বিপদ; দেখার শাখার। নতুন আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Modules\Service\Models\FieldVisit>
+     */
+    public function hazards(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        return ViewedBranch::narrow(\App\Modules\Service\Models\FieldVisit::query(), 'svc_field_visits.branch_id')->whereNotNull('hazard_note')
+            ->whereBetween('arrived_at', [$from, $to])->with(['job:id,document_no,customer_name', 'technician.user'])
+            ->orderByDesc('arrived_at')->limit(500)->get();
+    }
 }
