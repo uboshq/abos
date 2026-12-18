@@ -65,10 +65,12 @@ final class CheckoutController extends Controller
 
         // ⓘ দলের বাকি অতিথিরা এখনো বিলের বাইরে — একই পাতায় ফেরা, পরের জনের বিল
         if (! ($made['done'] ?? true)) {
-            return redirect()->route('beauty.checkout.booking', $appointment->id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]));
+            return redirect()->route('beauty.checkout.booking', $appointment->id)->with('status', __('beauty::foh.group.billed_part', ['no' => $made['invoice']->document_no, 'guest' => (string) $guest]))
+                ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
         }
 
-        return redirect()->route('beauty.today')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]));
+        return redirect()->route('beauty.today')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
+            ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
     }
 
     /**
@@ -118,7 +120,8 @@ final class CheckoutController extends Controller
         $made = $checkout->bill($ticket, (int) $data['warehouse_id'], array_values($data['services'] ?? []), $products,
             array_values($data['tips'] ?? []), isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
 
-        return redirect()->route('beauty.queue.index')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]));
+        return redirect()->route('beauty.queue.index')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
+            ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
     }
 
     /**
