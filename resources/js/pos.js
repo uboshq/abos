@@ -724,7 +724,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get tradeGradeName() {
             const g = this.tradeGrades.find((x) => String(x.id) === String(this.trade.grade_id));
 
-            return g ? g.name : '';
+            return g ? (g.code || g.name) : '';
         },
 
         openTrade() {

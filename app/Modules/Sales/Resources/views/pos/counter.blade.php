@@ -423,7 +423,7 @@
                             <tr>
                                 <th scope="col">{{ __('sales::counter.col_no') }}</th>
                                 <th scope="col">{{ __('sales::counter.col_product_facts') }}</th>
-                                <th scope="col" class="pos-r">{{ __('sales::counter.col_price') }}</th>
+                                <th scope="col" class="pos-r pos-pcol">{{ __('sales::counter.col_price') }}</th>
                                 <th scope="col" class="pos-c">{{ __('sales::counter.col_qty') }}</th>
                                 <th scope="col" class="pos-r">{{ __('sales::counter.col_total') }}</th>
                                 <th scope="col"><span class="sr-only">{{ __('sales::counter.row_menu') }}</span></th>
@@ -441,7 +441,7 @@
                                         <span class="pos-tag is-plain">{{ __('sales::counter.swap_goes') }}</span>
                                     </span>
                                 </td>
-                                <td class="pos-r is-neg" x-text="gotPriceText"></td>
+                                <td class="pos-r pos-pcol is-neg" x-text="gotPriceText"></td>
                                 <td class="pos-c">1</td>
                                 <td class="pos-r is-neg"><b x-text="gotPriceText"></b></td>
                                 <td></td>
@@ -514,7 +514,7 @@
                                             <input type="hidden" :name="'lines[' + i + '][offers][]'" :value="chosenOffer(line).id">
                                         </template>
                                     </td>
-                                    <td class="pos-r">
+                                    <td class="pos-r pos-pcol">
                                         <s x-show="offerOff(line) > 0" x-text="'৳' + money(line.rate)"></s>
                                         <span x-text="'৳' + money(offerOff(line) > 0 ? netRate(line) : line.rate)"></span>
                                     </td>
@@ -588,7 +588,7 @@
                                             <input type="hidden" :name="'voided[' + k + '][serials][]'" :value="piece.number">
                                         </template>
                                     </td>
-                                    <td class="pos-r" x-text="'৳' + money(v.rate)"></td>
+                                    <td class="pos-r pos-pcol" x-text="'৳' + money(v.rate)"></td>
                                     <td class="pos-c" x-text="qty(v.qty)"></td>
                                     <td class="pos-r"><b x-text="'৳' + money(v.total)"></b></td>
                                     <td class="pos-act">
