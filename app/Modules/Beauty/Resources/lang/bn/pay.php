@@ -25,4 +25,9 @@ return [
         'no_money_account' => 'গেটওয়ের টাকার খাত হিসাবে বসানো নেই।',
         'no_phone' => 'বুকিংয়ে গ্রাহকের ফোন নেই, লিংক পাঠানো যায় না।',
     ],
+    // a paid web deposit that did not confirm its booking - shown at the desk
+    'desk' => [
+        'confirm_failed' => 'অনলাইনে জমা এসেছে, কিন্তু বুকিং এখনো নিশ্চিত হয়নি: :reason',
+        'hold_lapsed' => 'টাকা আসার আগেই সময়টা ছেড়ে দেওয়া হয়েছিল। গ্রাহককে ফোন করে বুকিং নিশ্চিত করুন, নয়তো টাকা ফেরত দিন',
+    ],
 ];
