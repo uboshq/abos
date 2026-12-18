@@ -38,9 +38,9 @@
     .name { font-weight: bold; line-height: 1.1; overflow: hidden; font-size: {{ $paper->fontSize + 3 }}pt; }
     /* ⓘ নম্বরটা নামের সমান বড় — ছোট হলে দোকানে পড়া যায় না (মালিক, ১৮ ডিসেম্বর ২০২৬, ৩৮×২৫ স্টিকার) */
     .code { font-size: {{ max(7, $paper->fontSize + 1.5) }}pt; font-weight: bold; letter-spacing: 0.3mm; }
-    .price { font-weight: bold; font-size: {{ $paper->fontSize + 8 }}pt; line-height: 1; }
+    .price { font-weight: bold; font-size: {{ $paper->fontSize + 5 }}pt; line-height: 1; }
     .bars { line-height: 0; }
-    .shop { font-weight: bold; font-size: {{ max(5, $paper->fontSize - 1) }}pt; letter-spacing: 0.4mm; text-transform: uppercase; line-height: 1.1; }
+    .shop { font-weight: bold; font-size: {{ $paper->fontSize + 2 }}pt; letter-spacing: 0.2mm; text-transform: uppercase; line-height: 1.1; }
 </style>
 
 @foreach ($labels as $label)
