@@ -54,7 +54,19 @@
             <div class="shop">{{ \Illuminate\Support\Str::limit($company->name_en, 28, '') }}</div>
         @endif
         @unless ($small)
-            <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / (($paper->fontSize + 3) * 0.22)) * ($sh >= 40 ? 2 : 1))) }}</div>
+            @php
+                $fit = max(8, (int) (($sw - 2 * $paper->margin) / (($paper->fontSize + 3) * 0.22)) * ($sh >= 40 ? 2 : 1));
+                $colour = (string) ($label['colour'] ?? '');
+                $full = (string) $label['name'];
+                // ⭐ লম্বা নামে মাঝখান ছাঁটা, রং শেষে থেকে যায় — "Awei Y887 Wireless… Orange"
+                if ($colour !== '' && mb_strlen($full) > $fit && mb_strlen($colour) < $fit - 4) {
+                    $base = \Illuminate\Support\Str::endsWith(mb_strtolower($full), mb_strtolower($colour)) ? trim(mb_substr($full, 0, mb_strlen($full) - mb_strlen($colour))) : $full;
+                    $shown = \Illuminate\Support\Str::limit($base, $fit - mb_strlen($colour) - 1).' '.$colour;
+                } else {
+                    $shown = \Illuminate\Support\Str::limit($full, $fit);
+                }
+            @endphp
+            <div class="name">{{ $shown }}</div>
         @endunless
 
         {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}

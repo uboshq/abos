@@ -213,6 +213,8 @@ class LabelController extends Controller implements HasMiddleware
             for ($copy = 0, $n = $perProduct[$product->id] ?? $copies; $copy < $n; $copy++) {
                 $labels->push([
                     'name' => $product->name(),
+                    // ⓘ রঙের পণ্য — নাম ছাঁটা পড়লেও রংটা স্টিকারে থাকে (মালিক, ১৮ ডিসেম্বর ২০২৬)
+                    'colour' => $product->variant_of_id !== null ? trim((string) $product->variant_label) : '',
                     'payload' => $payload,
                     'price' => $withPrice ? (string) $product->sale_price : null,
                 ]);
