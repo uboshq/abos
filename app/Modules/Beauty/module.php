@@ -16,6 +16,7 @@ $menu = [
     'transactions' => [
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view', 'planned' => true],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
+        ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
@@ -107,6 +108,7 @@ return [
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
         // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
         \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
+        \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
     ],
 
     /*
