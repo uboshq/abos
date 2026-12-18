@@ -88,6 +88,9 @@ return [
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
+            /* ⭐ পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম */
+            ['label' => 'crm::sharing.title', 'icon' => 'people', 'route' => 'crm.sharing.index',
+                'permission' => 'crm.sharing.manage'],
             /* ⭐ পঞ্চম ফাঁক ৩৫ — মালিকের সকালের পাতা */
             ['label' => 'crm::morning.title', 'icon' => 'reports', 'route' => 'crm.morning.index',
                 'permission' => 'crm.morning.view'],
@@ -324,6 +327,7 @@ return [
         'crm.outlet.manage',
         'crm.cohort.view',
         'crm.morning.view',
+        'crm.sharing.manage',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */

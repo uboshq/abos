@@ -328,6 +328,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/repurchase/{rule}/toggle', [RepurchaseController::class, 'toggle'])->whereNumber('rule')->name('repurchase.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩৩ — দোকানের CRM */
     Route::get('/outlets', [\App\Modules\Crm\Http\Controllers\OutletController::class, 'index'])->name('outlet.index');
+    /* ⭐ পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম */
+    Route::get('/sharing', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'index'])->name('sharing.index');
+    Route::post('/sharing', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'store'])->name('sharing.store');
+    Route::post('/sharing/{rule}/toggle', [\App\Modules\Crm\Http\Controllers\SharingController::class, 'toggle'])->whereNumber('rule')->name('sharing.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩৫ — মালিকের সকালের পাতা */
     Route::get('/morning', [\App\Modules\Crm\Http\Controllers\MorningController::class, 'index'])->name('morning.index');
     /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */

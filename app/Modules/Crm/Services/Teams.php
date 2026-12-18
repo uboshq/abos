@@ -36,13 +36,23 @@ final class Teams implements DealTeams
             ->where('company_id', $companyId)->where('user_id', $user->id)->whereNotNull($column);
 
         $query->orWhereIn('id', $mine('opportunity_id'))->orWhereIn('customer_id', $mine('customer_id'));
+        /* ⭐ পঞ্চম ফাঁক ৩৮ — দলের শেয়ারিং নিয়ম, শাখা আর ডিলারের দেয়ালের ভেতরে ([[SharingRules]]) */
+        $this->sharing()->widen($query, $user);
+    }
+
+    private ?SharingRules $sharing = null;
+
+    private function sharing(): SharingRules
+    {
+        return $this->sharing ??= app(SharingRules::class);
     }
 
     public function mayEdit(User $user, int $opportunityId, ?int $customerId): bool
     {
         return TeamMember::query()->where('company_id', CompanyContext::id())->where('user_id', $user->id)->where('access', 'edit')
             ->where(fn ($q) => $q->where('opportunity_id', $opportunityId)->when($customerId !== null, fn ($w) => $w->orWhere('customer_id', $customerId)))
-            ->exists();
+            ->exists()
+            || $this->sharing()->mayEdit($user, $opportunityId, $customerId); // ⭐ পঞ্চম ফাঁক ৩৮
     }
 
     public function mayArrange(User $actor, ?Opportunity $deal): bool
