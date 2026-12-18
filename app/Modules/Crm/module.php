@@ -88,6 +88,9 @@ return [
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
+            /* ⭐ পঞ্চম ফাঁক ৩৫ — মালিকের সকালের পাতা */
+            ['label' => 'crm::morning.title', 'icon' => 'reports', 'route' => 'crm.morning.index',
+                'permission' => 'crm.morning.view'],
             /* ⭐ পঞ্চম ফাঁক ৩৪ — কোহর্ট */
             ['label' => 'crm::cohort.title', 'icon' => 'reports', 'route' => 'crm.cohort.index',
                 'permission' => 'crm.cohort.view'],
@@ -320,6 +323,7 @@ return [
         'crm.outlet.view',
         'crm.outlet.manage',
         'crm.cohort.view',
+        'crm.morning.view',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */

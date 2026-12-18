@@ -69,6 +69,8 @@ final class SalesCustomerFilters implements CustomerSalesFilters
             'count' => (int) ($row->n ?? 0),
             'total' => bcadd((string) ($row->total ?? '0'), '0', 4),
             'net' => bcsub(bcadd((string) ($row->billed ?? '0'), '0', 4), bcadd((string) ($back->returned ?? '0'), '0', 4), 4),
+            /* ⓘ CRM পঞ্চম ফাঁক ৩৫ — সকালের পাতার "ফেরত" (নিট, VAT আর গাড়িভাড়া বাদে) */
+            'returned' => bcadd((string) ($back->returned ?? '0'), '0', 4),
         ];
     }
 

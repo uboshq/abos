@@ -35,7 +35,9 @@ interface CustomerSalesFilters
      * দুই তারিখের মধ্যে পাকা বিলের সংখ্যা আর মোট টাকা (`total`, বিলের মোট), আর নিট বিক্রি (`net` — বিল − ফেরত, VAT আর
      * গাড়িভাড়া বাদে, ফেরত নিজের তারিখে; fe, ২১ অক্টোবর ২০২৬)
      *
-     * @return array{count: int, total: string, net: string}|null
+     * ⓘ `returned` — একই সময়ের পাকা ফেরতের নিট (CRM পঞ্চম ফাঁক ৩৫); পুরনো জোগানদার না দিলে `0` ধরা।
+     *
+     * @return array{count: int, total: string, net: string, returned?: string}|null
      */
     public function billsBetween(string $from, string $to): ?array;
 
