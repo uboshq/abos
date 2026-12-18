@@ -119,7 +119,12 @@ final class BookingPageController extends Controller
     {
         [$b, $row, $appointment] = $this->mine($request, $branch, $booking);
         $data = $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']]);
-        [, $token] = $this->bookings->prove($appointment, $data['code']);
+        [$proved, $token] = $this->bookings->prove($appointment, $data['code']);
+
+        // D4: the phone is proved - the customer's own page opens without a second code
+        if ($proved->customer_id !== null) {
+            app(\App\Modules\Beauty\Services\Digital\CustomerPortal::class)->signIn($request, (int) $proved->customer_id);
+        }
 
         if ($token !== null) {
             // D3: the deposit link's token, kept in this browser only (the SMS carries it too)

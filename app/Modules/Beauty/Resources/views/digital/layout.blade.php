@@ -17,7 +17,11 @@
     <header class="border-b border-(--color-border) bg-(--color-surface-card)">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
             <a href="{{ route('beauty.public.book', $brand->booking_slug) }}" class="text-base font-semibold">{{ app()->getLocale() === 'bn' && filled($brand->name_bn) ? $brand->name_bn : $brand->name_en }}</a>
-            @yield('header_right')
+            @hasSection('header_right')
+                @yield('header_right')
+            @else
+                <a href="{{ route('beauty.public.me', $brand->booking_slug) }}" class="text-sm underline" data-my-bookings>{{ __('beauty::portal.title') }}</a>
+            @endif
         </div>
     </header>
     <main class="mx-auto max-w-3xl space-y-4 px-4 py-4">

@@ -7,7 +7,9 @@ use App\Http\Middleware\TokenDoor;
 use App\Modules\Beauty\Http\Controllers\Digital\BookingPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayLinkSendController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
+use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
+use App\Modules\Beauty\Http\Middleware\RequiresTheProvedPhone;
 use App\Modules\Beauty\TokenDoors\BeautyPayLinkDoor;
 use App\Modules\Beauty\TokenDoors\BeautyPaymentTryDoor;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +20,19 @@ use Illuminate\Support\Facades\Route;
  */
 Route::group(['middleware' => [OpensTheBrandDoor::class, 'throttle:120,1,beauty.public.book'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/book/{brand}', [BookingPageController::class, 'brand'])->name('public.book');
+    // D4 — the customer's own page (phone code sign-in); before /{branch} so "me" is never read as a branch
+    Route::get('/book/{brand}/me/sign-in', [PortalController::class, 'signIn'])->name('public.me.sign_in');
+    Route::post('/book/{brand}/me/sign-in', [PortalController::class, 'ask'])->middleware('throttle:5,1,beauty.public.me.ask')->name('public.me.ask');
+    Route::post('/book/{brand}/me/sign-in/code', [PortalController::class, 'prove'])->middleware('throttle:10,1,beauty.public.me.prove')->name('public.me.prove');
+    Route::middleware(RequiresTheProvedPhone::class)->group(function () {
+        Route::get('/book/{brand}/me', [PortalController::class, 'home'])->name('public.me');
+        Route::post('/book/{brand}/me/sign-out', [PortalController::class, 'signOut'])->name('public.me.sign_out');
+        Route::post('/book/{brand}/me/bookings/{booking}/cancel', [PortalController::class, 'cancel'])->whereUuid('booking')
+            ->middleware('throttle:10,1,beauty.public.me.cancel')->name('public.me.cancel');
+        Route::get('/book/{brand}/me/bookings/{booking}/move', [PortalController::class, 'move'])->whereUuid('booking')->name('public.me.move');
+        Route::post('/book/{brand}/me/bookings/{booking}/move', [PortalController::class, 'moveTo'])->whereUuid('booking')
+            ->middleware('throttle:10,1,beauty.public.me.move_to')->name('public.me.move_to');
+    });
     Route::get('/book/{brand}/{branch}', [BookingPageController::class, 'branch'])->name('public.book.branch');
     // D2 — free times (Core engine), hold + phone code, the booking in this browser
     Route::get('/book/{brand}/{branch}/times', [BookingPageController::class, 'times'])->name('public.book.times');

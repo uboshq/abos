@@ -412,7 +412,9 @@ class EveryRouteIsGuardedTest extends TestCase
         \App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor::class => [
             'Beauty brand booking pages (brand, branch, free times, hold, the booking in this browser, the phone code) - the key is the '
             .'brand slug (pattern checked); an unknown or inactive brand, a closed or suspended company, Beauty off or not licensed = 404; '
-            .'the company comes from the brand; shows only what the brand sells online; holds need the phone code; named throttles',
+            .'the company comes from the brand; shows only what the brand sells online; holds need the phone code; named throttles; '
+            .'the customer\'s own page (/me) also needs a phone-code session of this company (RequiresTheProvedPhone) and finds every row by '
+            .'that customer\'s id (another\'s booking = 404); the sign-in code goes only to a known phone, with the same answer either way',
             \Tests\Feature\Modules\Beauty\ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest::class,
             404,
         ],
