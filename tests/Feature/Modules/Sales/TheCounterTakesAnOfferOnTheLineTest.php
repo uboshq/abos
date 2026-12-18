@@ -291,6 +291,38 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     }
 
     /**
+     * ⭐ ফেরতের কাগজ থেকে পুরো পথ (CO, 19 Dec): 30-point spend bill (450 - 30 = 420, 3 pcs) → confirm a 1-pc return →
+     *    share 1/3 = 10 points back; একই ফেরত দ্বিতীয়বার নিশ্চিত হয় না, তাই আর নয়।
+     */
+    public function test_a_partial_return_of_a_points_bill_gives_back_its_share_of_the_points(): void
+    {
+        $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-PTR', BenefitKind::POINTS, '50');
+        $customer = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
+        $ledger = app(LoyaltyLedger::class);
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'ret-earn'), 'customer_id' => $customer->id])->assertSessionHasNoErrors();
+
+        \Illuminate\Support\Facades\Cache::put(\App\Modules\Sales\Services\PointsOtp::okKey((int) auth()->id(), (int) $customer->id), true, 600);
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '420', 'ret-spend'), 'customer_id' => $customer->id, 'points' => '30'])
+            ->assertSessionHasNoErrors();
+        $bill = SalesInvoice::query()->where('idempotency_key', 'ret-spend')->firstOrFail();
+        $before = $ledger->balance((int) $customer->id);
+        $line = $bill->lines()->firstOrFail();
+
+        $returns = app(\App\Modules\Sales\Services\SalesReturnService::class);
+        $return = $returns->create(
+            ['customer_id' => $bill->customer_id, 'warehouse_id' => $bill->warehouse_id, 'sales_invoice_id' => $bill->id, 'trx_date' => now()->toDateString(),
+                'reason_code_id' => \App\Modules\MasterData\Models\ReasonCode::query()->inContext(\App\Modules\MasterData\Models\ReasonCode::SALES_RETURN)->where('code', 'DAMAGE')->firstOrFail()->id],
+            [['product_id' => $line->product_id, 'sales_invoice_line_id' => $line->id, 'qty' => '1', 'rate' => (string) $line->rate]],
+        );
+        $returns->confirm($return->fresh(['lines']));
+
+        $back = bcsub($ledger->balance((int) $customer->id), $before, 4);
+        $share = bcadd(bcdiv(bcmul('30', (string) $return->fresh()->total, 12), (string) $bill->total, 12), '0.00005', 4);
+        $this->assertSame(0, bccomp($share, $back, 4), '⛔ ফেরতে খরচ করা পয়েন্টের ভাগ ফেরেনি');
+        $this->assertSame(1, \App\Modules\Promotion\Models\LoyaltyEntry::query()->where('kind', 'adjust')->where('source_type', 'sales_return')->where('source_id', $return->id)->count());
+    }
+
+    /**
      * ⛔ সই ছাড়া অফারের বিল — খসড়া, কাউন্টারে ঝুলে, সইয়ের অনুরোধ বসে, আর পয়েন্ট জমে না (কেবল নিশ্চিত বিলে জমে)।
      * সই দিয়ে আবার চাপলে সেই খসড়াটাই বিল হয়, আর তখন পয়েন্ট জমে — একবারই।
      */

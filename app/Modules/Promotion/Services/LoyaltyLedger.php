@@ -340,9 +340,9 @@ final class LoyaltyLedger
      */
     public function giveBack(string $sourceType, int $sourceId, string $fraction, string $returnType, int $returnId): string
     {
-        $fraction = bccomp($fraction, '0', 6) < 0 ? '0' : (bccomp($fraction, '1', 6) > 0 ? '1' : $fraction);
+        $fraction = bccomp($fraction, '0', 12) < 0 ? '0' : (bccomp($fraction, '1', 12) > 0 ? '1' : $fraction);
 
-        if (bccomp($fraction, '0', 6) === 0) {
+        if (bccomp($fraction, '0', 12) === 0) {
             return '0';
         }
 
@@ -366,7 +366,8 @@ final class LoyaltyLedger
 
                 $spent = bcmul((string) $spend->points, '-1', self::SCALE);
                 $room = bcsub($spent, (string) (clone $back)->sum('points'), self::SCALE);
-                $due = bcmul($spent, $fraction, self::SCALE);
+                // rounds the cut tail half-up (1/3 x 30 = 10, not 9.9999)
+                $due = bcadd(bcmul($spent, $fraction, 12), '0.00005', 4);
                 $due = bccomp($due, $room, self::SCALE) > 0 ? $room : $due;
 
                 if (bccomp($due, '0', self::SCALE) <= 0) {

@@ -301,12 +301,12 @@ final class SalesReturnService
     private function givePointsBack(SalesReturn $return, SalesInvoice $bill): void
     {
         $offers = app(SalesOffers::class);
-        $offers->givePointsBack(SalesInvoice::drillSourceType(), (int) $bill->id, bcdiv((string) $return->total, (string) $bill->total, 6), 'sales_return', (int) $return->id);
+        $offers->givePointsBack(SalesInvoice::drillSourceType(), (int) $bill->id, bcdiv((string) $return->total, (string) $bill->total, 12), 'sales_return', (int) $return->id);
 
         foreach (app(SalesInvoiceService::class)->ordersOf($bill) as $orderId) {
             $orderTotal = (string) (SalesOrder::acrossBranches()->whereKey($orderId)->value('total') ?? '0');
             if (bccomp($orderTotal, '0', 4) > 0) {
-                $offers->givePointsBack('sales_order', (int) $orderId, bcdiv((string) $return->total, $orderTotal, 6), 'sales_return', (int) $return->id);
+                $offers->givePointsBack('sales_order', (int) $orderId, bcdiv((string) $return->total, $orderTotal, 12), 'sales_return', (int) $return->id);
             }
         }
     }
