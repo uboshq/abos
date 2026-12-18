@@ -60,8 +60,20 @@ use App\Modules\Crm\Http\Controllers\SurveyController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use App\Modules\Crm\Http\Controllers\TicketReturnController;
 use App\Modules\Crm\Http\Controllers\WebFormController;
+use App\Modules\Crm\Http\Middleware\OpensTheSupportDeskForItsCustomer;
+use App\Modules\Crm\TokenDoors\BookingCancelDoor;
+use App\Modules\Crm\TokenDoors\BookingPageDoor;
+use App\Modules\Crm\TokenDoors\ChatWidgetDoor;
+use App\Modules\Crm\TokenDoors\CalendarFeedDoor;
+use App\Modules\Crm\TokenDoors\EventCancelDoor;
+use App\Modules\Crm\TokenDoors\EventLinkDoor;
+use App\Modules\Crm\TokenDoors\MailTrackDoor;
+use App\Modules\Crm\TokenDoors\QuoteLinkDoor;
+use App\Modules\Crm\TokenDoors\SharedDocDoor;
+use App\Modules\Crm\TokenDoors\SurveyLinkDoor;
 use App\Http\Middleware\EnsurePortalStillOpen;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Http\Middleware\TokenDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -394,17 +406,17 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
  * ⓘ `picks_its_company` — অতিথির কোম্পানি লিংক থেকে; CRM-এর সুইচ নিয়ন্ত্রক দেখে ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]])।
  */
 Route::group(['prefix' => 'crm/quote', 'as' => 'quote.', 'middleware' => 'throttle:30,1,crm-quote', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [QuoteAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->name('public');
-    Route::post('/{token}', [QuoteAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{48}')->name('answer');
+    Route::get('/{token}', [QuoteAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->middleware(TokenDoor::for(QuoteLinkDoor::class))->name('public');
+    Route::post('/{token}', [QuoteAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{48}')->middleware(TokenDoor::for(QuoteLinkDoor::class))->name('answer');
     /* ⭐ দ্বিতীয় ফাঁক ৭ — পাতা খোলা থাকার সময় ([[DocViews::beat()]]) */
-    Route::post('/{token}/beat', [QuoteAnswerController::class, 'beat'])->where('token', '[A-Za-z0-9]{48}')->name('beat');
+    Route::post('/{token}/beat', [QuoteAnswerController::class, 'beat'])->where('token', '[A-Za-z0-9]{48}')->middleware(TokenDoor::for(QuoteLinkDoor::class))->name('beat');
 });
 
 /*
  * ⭐ C7 — গ্রাহকের পোর্টালে নিজের অভিযোগ: একই লগইন (`auth:portal`), দ্বিতীয় পোর্টাল নয় ([[PortalSupportController]])।
  * ⓘ `picks_its_company` — গ্রাহকের কোম্পানি সেশন থেকে; CRM-এর সুইচ নিয়ন্ত্রক দেখে।
  */
-Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => ['auth:portal', EnsurePortalStillOpen::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => ['auth:portal', EnsurePortalStillOpen::class, OpensTheSupportDeskForItsCustomer::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/', [PortalSupportController::class, 'index'])->name('index');
     Route::get('/new', [PortalSupportController::class, 'create'])->name('create');
     Route::get('/help', [PortalSupportController::class, 'help'])->name('help');
@@ -417,39 +429,39 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
 
 /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাটের ছোট পাতা (iframe): লগইন নেই, উইজেটের টোকেনই চাবি ([[ChatPublicController]]) */
 Route::group(['prefix' => 'crm/chat', 'as' => 'chat.', 'middleware' => 'throttle:60,1,crm-chat-frame', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [ChatPublicController::class, 'frame'])->where('token', '[A-Za-z0-9]{40}')->name('frame');
+    Route::get('/{token}', [ChatPublicController::class, 'frame'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(ChatWidgetDoor::class))->name('frame');
 });
 
 /* ⭐ দ্বিতীয় ফাঁক ৭ — ভাগ করা PDF-এর পাতা: লগইন নেই, লিংকের ৪০ অক্ষরের চাবি (ডাটাবেজে কেবল sha256) ([[DocPublicController]]) */
 Route::group(['prefix' => 'crm/doc', 'as' => 'doc.', 'middleware' => 'throttle:60,1,crm-doc', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [DocPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
-    Route::get('/{token}/file', [DocPublicController::class, 'file'])->where('token', '[A-Za-z0-9]{40}')->name('file');
-    Route::post('/{token}/beat', [DocPublicController::class, 'beat'])->where('token', '[A-Za-z0-9]{40}')->name('beat');
+    Route::get('/{token}', [DocPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(SharedDocDoor::class))->name('public');
+    Route::get('/{token}/file', [DocPublicController::class, 'file'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(SharedDocDoor::class))->name('file');
+    Route::post('/{token}/beat', [DocPublicController::class, 'beat'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(SharedDocDoor::class))->name('beat');
 });
 
 /* ⭐ গ্রাহকের জরিপ-পাতা — লগইন নেই, SMS-এর লিংকের টোকেনই চাবি ([[SurveyAnswerController]]) */
 Route::group(['prefix' => 'crm/survey', 'as' => 'survey.', 'middleware' => 'throttle:30,1,crm-survey', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [SurveyAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
-    Route::post('/{token}', [SurveyAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{40}')->name('answer');
+    Route::get('/{token}', [SurveyAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(SurveyLinkDoor::class))->name('public');
+    Route::post('/{token}', [SurveyAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(SurveyLinkDoor::class))->name('answer');
 });
 
 /* ⭐ বুকিং লিংক — গ্রাহকের দিক: লগইন নেই, লিংকের টোকেনই চাবি; বাতিলের চাবি আলাদা ([[BookingPublicController]]) */
 Route::group(['prefix' => 'crm/book', 'as' => 'book.', 'middleware' => 'throttle:30,1,crm-book', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [BookingPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
-    Route::post('/{token}', [BookingPublicController::class, 'book'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('take');
-    Route::get('/mine/{cancel}', [BookingPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->name('mine');
-    Route::post('/mine/{cancel}', [BookingPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->name('cancel');
+    Route::get('/{token}', [BookingPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(BookingPageDoor::class))->name('public');
+    Route::post('/{token}', [BookingPublicController::class, 'book'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->middleware(TokenDoor::for(BookingPageDoor::class))->name('take');
+    Route::get('/mine/{cancel}', [BookingPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(BookingCancelDoor::class))->name('mine');
+    Route::post('/mine/{cancel}', [BookingPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(BookingCancelDoor::class))->name('cancel');
 });
 
 /* ⭐ মেইল-প্রচারণার খোলা আর ক্লিক — লগইন নেই, মেইলের নিজের চাবি ([[CampaignTrackController]]); কোম্পানি লাগে না, কেবল গোনা */
 Route::group(['prefix' => 'crm/t', 'as' => 'track.', 'middleware' => 'throttle:120,1,crm-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/o/{token}.gif', [CampaignTrackController::class, 'open'])->where('token', '[A-Za-z0-9]{40}')->name('open');
-    Route::get('/c/{token}/{n}', [CampaignTrackController::class, 'click'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('n')->name('click');
+    Route::get('/o/{token}.gif', [CampaignTrackController::class, 'open'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(MailTrackDoor::class))->name('open');
+    Route::get('/c/{token}/{n}', [CampaignTrackController::class, 'click'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('n')->middleware(TokenDoor::for(MailTrackDoor::class))->name('click');
 });
 
 /* ⭐ "আমার দিন"-এর iCal লিংক — ক্যালেন্ডার (Google/Outlook/Apple) নিজে পড়ে; লগইন নেই, লিংকের চাবিই চাবি ([[CalendarFeedController]]) */
 Route::group(['prefix' => 'crm/calendar', 'as' => 'calendar.', 'middleware' => 'throttle:60,1,crm-calendar', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}.ics', [CalendarFeedController::class, 'read'])->where('token', '[A-Za-z0-9]{48}')->name('read');
+    Route::get('/{token}.ics', [CalendarFeedController::class, 'read'])->where('token', '[A-Za-z0-9]{48}')->middleware(TokenDoor::for(CalendarFeedDoor::class))->name('read');
 });
 
 /* ⭐ ল্যান্ডিং পেজ — বাইরের মানুষ; লগইন নেই, ঠিকানার slug-ই চাবি; জমা ওয়েব-ফর্মের দরজায় ([[LandingPublicController]]) */
@@ -460,10 +472,10 @@ Route::group(['prefix' => 'crm/p', 'as' => 'landing.', 'middleware' => 'throttle
 
 /* ⭐ ইভেন্টের খোলা পাতা — লগইন নেই, ইভেন্টের চাবি; নিজের পাতা বাতিলের আলাদা চাবিতে ([[EventPublicController]]) */
 Route::group(['prefix' => 'crm/event', 'as' => 'event.', 'middleware' => 'throttle:30,1,crm-event', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
-    Route::get('/{token}', [EventPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
-    Route::post('/{token}', [EventPublicController::class, 'register'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('register');
-    Route::get('/mine/{cancel}', [EventPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->name('mine');
-    Route::post('/mine/{cancel}', [EventPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->name('cancel');
+    Route::get('/{token}', [EventPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(EventLinkDoor::class))->name('public');
+    Route::post('/{token}', [EventPublicController::class, 'register'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->middleware(TokenDoor::for(EventLinkDoor::class))->name('register');
+    Route::get('/mine/{cancel}', [EventPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(EventCancelDoor::class))->name('mine');
+    Route::post('/mine/{cancel}', [EventPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->middleware(TokenDoor::for(EventCancelDoor::class))->name('cancel');
 });
 
 /*

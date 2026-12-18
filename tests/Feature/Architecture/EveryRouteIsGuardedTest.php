@@ -39,17 +39,6 @@ class EveryRouteIsGuardedTest extends TestCase
      * সিদ্ধান্তের কারণ পাশেই লেখা থাকে।
      */
     private const OPEN_TO_THE_WORLD = [
-        'api.open.company' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.customers' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.products' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.open.sales_invoices' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.config' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.destroy' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.patch' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.replace' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.show' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
-        'api.scim.users.store' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
         // ⭐ দোকানের কার্ড মেশিন (ECR) নিজে ডাকে — মানুষের লগইন নয় (মালিক, ১২ ডিসেম্বর ২০২৬: "সবভাবেই"; [[CardChargeService::asTerminal()]])
         'api.sales.api.card-terminals.next' => 'কার্ড মেশিন জিজ্ঞেস করে কোন অঙ্ক নেবে — ঠিকানার কোম্পানি আর চালু, সই-করা মেশিন মিললে, মেশিনের নিজের গোপন চাবিতে HMAC-SHA256 (X-ABOS-Signature, hash_equals) আর ৩০০ সেকেন্ডের সময়-সীমা, নইলে ৪০১/৪০৪; ফেরে কেবল সেই মেশিনের ১২০ সেকেন্ডের ভেতরের অঙ্ক আর বিল নম্বর, throttle:120,1',
         'api.sales.api.card-terminals.result' => 'কার্ড মেশিনের ফল (অনুমোদিত/বাতিল) — একই সই আর সময়-সীমা, বডি ৪ KB-র কম, অঙ্ক চার্জের সাথে ২ ঘরে মিলতে হবে, কেবল সেই মেশিনের নিজের অপেক্ষমাণ চার্জ বদলায়; টাকা খাতায় ওঠে না (তা ওঠে কাউন্টারের বিক্রিতে, can:sales.pos), throttle:120,1',
@@ -82,16 +71,6 @@ class EveryRouteIsGuardedTest extends TestCase
         'service.track.consent' => 'একই চাবিতে কেবল সেই কার্ডের প্রস্তাবে হ্যাঁ/না, আর কেবল সম্মতির অপেক্ষার ধাপে ([[JobWorkflow::consent()]])',
         'service.track.rate' => 'একই চাবিতে কাজ শেষে একবার ১–৫ মতামত; আর কিছু বদলায় না',
         // ⭐ CRM — লগইন নেই, লিংকের টোকেন বা কোম্পানির নিজের API চাবিই চাবি; CRM বন্ধে ৪০৪
-        'crm.quote.public' => 'C7 — কোটেশনের উত্তর-পাতা; চাবি ৪৮ অক্ষরের এলোমেলো টোকেন (ডাটাবেজে কেবল sha256), মেয়াদ আর বাতিল দেখে; দেখায় কেবল সেই কোটেশন; throttle:30,1',
-        'crm.quote.answer' => 'C7 — একই টোকেনে একবার হ্যাঁ/না আর নাম; সারি লক করে, উত্তর হয়ে গেলে আর নয়; Sales-এর নিজের accept/reject দিয়েই; throttle:30,1',
-        'crm.survey.public' => 'জরিপের পাতা — চাবি SMS-এর ৪০ অক্ষরের টোকেন; দেখায় কেবল প্রশ্ন, কোনো গ্রাহক-তথ্য নয়; throttle:30,1',
-        'crm.book.public' => 'বুকিং লিংক — চাবি ৪০ অক্ষরের টোকেন, বন্ধ লিংকে ৪০৪; দেখায় কেবল লিংকের নাম, মালিকের নাম আর খালি সময়, অন্যের সাক্ষাৎ নয়; throttle:30,1',
-        'crm.book.take' => 'একই টোকেনে একটা সময় নেওয়া — লিংকের সারি তালা দিয়ে আবার মেলানো, ফাঁদের ঘর, ঠিকানায় ঘণ্টায় ৩টা; কেবল লিড আর মালিকের একটা কাজ বসে; throttle:10,1',
-        'crm.book.mine' => 'নিজের সাক্ষাৎ — চাবি আলাদা ৪০ অক্ষরের বাতিলের টোকেন (ডাটাবেজে কেবল sha256); দেখায় কেবল সময়, জায়গা আর অবস্থা',
-        'crm.book.cancel' => 'একই বাতিলের চাবিতে নিজের সাক্ষাৎ বাতিল, শুরুর আগে পর্যন্ত; আর কিছু বদলায় না',
-        'crm.track.open' => 'মেইল-প্রচারণার খোলার ছবি — চাবি মেইলের ৪০ অক্ষরের টোকেন; কেবল গোনা বাড়ে, সবসময় একই ১×১ ছবি ফেরে (কোন চাবি আছে জানা যায় না); throttle:120,1',
-        'crm.track.click' => 'মেইলের লিংকের ঘুরপথ — একই চাবি আর লিংকের ক্রমিক নম্বর; কেবল প্রচারণার নিজের লেখার লিংকে পাঠায় (open redirect নয়), না মিললে ৪০৪; কেবল গোনা; throttle:120,1',
-        'crm.calendar.read' => '"আমার দিন"-এর iCal — ক্যালেন্ডার নিজে পড়ে; চাবি ৪৮ অক্ষর (ডাটাবেজে কেবল sha256); মানুষটা সচল, কোম্পানির আর crm.activity.view থাকলে তবেই, নইলে ৪০৪; কেবল নিজের কাজের ধরন-বিষয়-জায়গা-লিডের নাম, ফোন-ইমেইল নয়; throttle:60,1',
         'crm.landing.public' => 'ল্যান্ডিং পেজ — বাইরের মানুষের জন্যই; ঠিকানা = নামের slug + ৬ এলোমেলো অক্ষর; বন্ধ পাতা/ফর্ম বা CRM বন্ধে ৪০৪; দেখায় কেবল পাতার লেখা আর ফর্ম; throttle:60,1',
         'crm.landing.submit' => 'ল্যান্ডিং পেজের জমা — ওয়েব-ফর্মের একই দরজা (ফাঁদের ঘর, ঠিকানার সীমা, একই লিড); সবাই একই ধন্যবাদ; কেবল লিড বসে; throttle:10,1',
         /* ⭐ CRM তৃতীয় ফাঁক ২০ — পার্টনার পোর্টাল: বাইরের লগইন, ব্যক্তিগত লিংক (৪০ অক্ষর, ডাটাবেজে কেবল sha256) + নিজের পাসওয়ার্ড */
@@ -101,26 +80,10 @@ class EveryRouteIsGuardedTest extends TestCase
         'crm.partner.home' => 'পার্টনারের নিজের পাতা — সেশনে id আর লিংক-পাসওয়ার্ডের ছাপ না মিললে দরজায় ফেরত; দেখায় কেবল নিজের রেজিস্ট্রেশন',
         'crm.partner.register' => 'ডিল রেজিস্ট্রেশন — কেবল ঢোকা পার্টনার, তাঁর নিজের শাখায়; পার্টনারের সারি তালা, একই ফোনের দ্বিতীয় খোলা জমা নয়; লিড খোলে না (কর্মীর অনুমোদনে খোলে); throttle:10,1',
         'crm.partner.logout' => 'পার্টনারের বের হওয়া — কেবল তাঁর সেশনের চাবি মোছা, সেশন নতুন করে',
-        'crm.event.public' => 'ইভেন্টের খোলা পাতা — চাবি ৪০ অক্ষরের টোকেন; দেখায় কেবল শিরোনাম, সময়, জায়গা, বাকি আসন (অনলাইন লিংক নয়); CRM বন্ধে ৪০৪; throttle:30,1',
-        'crm.event.register' => 'নাম লেখানো — ইভেন্টের সারি তালা দিয়ে আসন গোনা, ফাঁদের ঘর, একই ফোন দুবার নয়; কেবল লিড আর নাম লেখানোর সারি বসে; throttle:10,1',
-        'crm.event.mine' => 'নিজের নাম লেখানো — চাবি আলাদা ৪০ অক্ষরের বাতিলের টোকেন (কেবল sha256); দেখায় কোড, সময় আর অনলাইন লিংক',
-        'crm.event.cancel' => 'একই বাতিলের চাবিতে নিজের নাম বাতিল, শুরুর আগে পর্যন্ত; আর কিছু বদলায় না',
-        'crm.survey.answer' => 'জরিপের উত্তর — একই টোকেনে একবার ০–১০/১–৫ আর মন্তব্য; আর কিছু বদলায় না; throttle:30,1',
-        'crm.quote.beat' => 'কোটেশনের পাতা খোলা থাকার সময় — একই ৪৮ অক্ষরের টোকেন আর সেই খোলার নিজের public_id; কেবল সেকেন্ড জমে (১০ সেকেন্ডে একবার, সর্বোচ্চ ৪ ঘণ্টা); throttle:30,1',
-        'crm.doc.public' => 'ভাগ করা PDF-এর পাতা — চাবি ৪০ অক্ষরের টোকেন (ডাটাবেজে কেবল sha256), বাতিল বা মেয়াদ গেলে ৪০৪; দেখায় কেবল কাগজের নাম আর কোম্পানি; throttle:60,1',
-        'crm.doc.file' => 'একই চাবিতে সেই PDF-টাই, inline, nosniff, no-store; throttle:60,1',
-        'crm.doc.beat' => 'PDF-এর পাতা খোলা থাকার সময় — একই চাবি আর খোলার public_id; কেবল সেকেন্ড জমে; throttle:60,1',
-        'crm.chat.frame' => 'ওয়েবসাইটের চ্যাটের ছোট পাতা — চাবি উইজেটের ৪০ অক্ষরের টোকেন আর দর্শকের ৩২–৬৪ অক্ষরের চাবি; কেবল উইজেটের সাইটগুলোর iframe-এ খোলে (frame-ancestors); বন্ধ উইজেটে ৪০৪; throttle:60,1',
-        'api.crm.chat.messages' => 'চ্যাটের বার্তা আনা — উইজেটের টোকেন আর দর্শকের নিজের চাবি; দেখায় কেবল ঐ দর্শকের কথোপকথন, ভেতরের নোট কখনো নয়; throttle:60,1',
         'api.crm.chat.send' => 'চ্যাটে দর্শকের বার্তা — উইজেটের টোকেন আর দর্শকের চাবি; কেবল ইনবক্সে বার্তা বসে, উইজেটের ঘণ্টার সীমা সারি তালা দিয়ে গোনা; throttle:20,1',
         'api.crm.track.beat' => 'ওয়েবসাইটের পাতা-দেখা — উইজেটের টোকেন, Origin উইজেটের সাইট, দর্শকের সম্মতি ছাড়া কিছু রাখে না; কেবল path; দর্শক আর উইজেটের ঘণ্টার সীমা উইজেটের সারি তালা দিয়ে গোনা; উত্তর সবসময় ২০৪; throttle:120,1',
         'api.crm.track.forget' => 'দর্শক "ভুলে যাও" — একই টোকেন, Origin আর নিজের চাবি; কেবল নিজের সারি মোছে; উত্তর সবসময় ২০৪; throttle:20,1',
         'api.crm.forms.submit' => 'ওয়েবসাইটের ফর্ম — চাবি ফর্মের ৪০ অক্ষরের টোকেন; সবাইকে একই ধন্যবাদ, কেবল লিড/অভিযোগ বসে, কিছু পড়া যায় না; throttle:20,1',
-        'api.crm.open.leads' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; কেবল পড়া, চাবি থেকেই কোম্পানি; CRM বন্ধে ৪০৪',
-        'api.crm.open.tickets' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; কেবল পড়া, চাবি থেকেই কোম্পানি; CRM বন্ধে ৪০৪',
-        'api.crm.open.won_deals' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; কেবল পড়া, চাবি থেকেই কোম্পানি; CRM বন্ধে ৪০৪',
-        'api.crm.open.surveys' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; কেবল পড়া, চাবি থেকেই কোম্পানি; CRM বন্ধে ৪০৪',
-        'api.crm.open.campaigns' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; কেবল পড়া, চাবি থেকেই কোম্পানি; CRM বন্ধে ৪০৪',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])
         'service.book.form' => 'অনুরোধের ফর্ম কেবল — কোম্পানির নাম ছাড়া কোনো ডেটা দেখায় না',
         'service.book.store' => 'নতুন একটা অনুরোধের সারি বসায় (ফাঁদ-ঘর ভরা হলে কিছুই না), আর SMS চালু থাকলে সেই ফোনে "অনুরোধ পেয়েছি" — অন্য কিছু দেখায় বা বদলায় না; throttle আর ফোনে দিনে ৩টা খোলা',
@@ -366,6 +329,49 @@ class EveryRouteIsGuardedTest extends TestCase
      * ফোনের ও সার্ভারের দুইটা রূপই থাকে, তাই ওটার দরজায় সত্যিই একটা
      * চাবি আছে (`governance.audit.view`)।
      */
+    /**
+     * ⭐ নিজের চাবি নিজে মেলায় এমন দরজা — রুটপ্রতি নয়, দরজাপ্রতি একটা সারি (১৯ ডিসেম্বর ২০২৬, CO-র কাজ "ক-১")।
+     *
+     * ⓘ আগে প্রতিটা রুট OPEN_TO_THE_WORLD-এ আলাদা সারি হত, একই কারণ এগারোবার (`api.open.*` ৪, `api.scim.*` ৭), আর CRM-এর
+     *   খোলা API এলে আরও পাঁচ। অথচ পাহারা একটাই: middleware চাবি না মিললে ৪০১, ক্ষমতা না থাকলে ৪০৩, কোম্পানি বন্ধে ৪০৩,
+     *   তারপর প্রসঙ্গ চাবি থেকে। সারি গুনলে দরজার সংখ্যা নয়, রুটের সংখ্যা বাড়ত।
+     *
+     * ⛔ নিয়ম ঢিলা নয়, জায়গা বদল: দরজাটা এখানে থাকলে তবেই রুটটা ছাড় পায়, আর পাশের টেস্টটা (দ্বিতীয় ঘর) দরজা খুলে
+     *   প্রমাণ করে যে চাবি ছাড়া, অচেনা চাবি, বাতিল চাবি, ভুল ক্ষমতা আর বন্ধ কোম্পানিতে পরের ধাপে যাওয়া হয় না — আর
+     *   দরজার পেছনের **প্রতিটা** রুট চাবি ছাড়া সত্যিই ৪০১ দেয়। সেই টেস্ট না থাকলে বা দরজার নাম না ধরলে এখানেই লাল
+     *   ([[test_every_key_door_is_proved_by_its_own_test()]])। দরজার রুট অন্য কোনো ছাড়ের তালিকায় থাকলেও লাল।
+     *
+     * ⓘ চতুর্থ ঘর `true` = সাধারণ দরজা: রুট আসে মডিউল থেকে, প্রতিটার নিজের ধরন (`TokenDoor:<ধরন>`); তখন দরজার নিজের রুট না
+     *   থাকলেও চলে, কিন্তু রুটে বসা **প্রতিটা ধরন** দরজার চুক্তি মানবে, কারণ লিখবে, আর কোনো টেস্ট ধরনটার নাম ধরে ৪০৪ দেখবে
+     *   (মেয়াদ-পেরোনো/বাতিল টোকেন) — [[test_every_token_door_kind_is_proved()]]।
+     *
+     * @var array<class-string, array{0: string, 1: class-string, 2: int, 3?: bool}> দরজা => [কারণ, প্রমাণের টেস্ট, না-উত্তর, সাধারণ?]
+     */
+    private const DOORS_THAT_CHECK_THEIR_OWN_KEY = [
+        \App\Http\Middleware\AuthenticatesCompanyKey::class => [
+            'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (Bearer mgo_…, ডাটাবেজে কেবল sha256) — মানুষের লগইন নয়; '
+            .'চাবি না মিললে বা বাতিল হলে ৪০১, ক্ষমতা (read/scim) না থাকলে বা কোম্পানি বন্ধে ৪০৩, প্ল্যাটফর্ম বন্ধে ৪০৪; '
+            .'প্রসঙ্গ চাবি থেকেই, চাবিপ্রতি মিনিটের সীমা',
+            \Tests\Feature\Core\ACompanyKeyDoorRefusesWithoutItsKeyTest::class,
+            401,
+        ],
+        // ⭐ টোকেন-লিংকের দরজা (CO-র "খ") — কোটেশন, জরিপ, বুকিং, ইভেন্ট, ভাগ করা কাগজ, পেমেন্ট লিংক, মেরামতের খোঁজ…
+        // ⭐ CRM খ-৩ — গ্রাহক-পোর্টালের অভিযোগ-ডেস্ক: CUSTOMER_PORTAL-এর ৮ সারি থেকে এই ১টা দরজা
+        \App\Modules\Crm\Http\Middleware\OpensTheSupportDeskForItsCustomer::class => [
+            'গ্রাহক-পোর্টালের নিজের অভিযোগ আর জ্ঞানভান্ডার — `auth:portal` আর পোর্টাল খোলা থাকার পরে; প্রসঙ্গ গ্রাহকের কোম্পানি/শাখা, '
+            .'CRM-এর অতিথির দরজা বন্ধে ৪০৪; প্রতিটা সারি নিজের গ্রাহক-id ধরে ছাঁকা, অন্যেরটায় ৪০৪; কেবল প্রকাশিত, গ্রাহকের লেখা',
+            \Tests\Feature\Crm\ASupportDeskDoorShutsThePortalWhenCrmIsClosedTest::class,
+            404,
+        ],
+        \App\Http\Middleware\TokenDoor::class => [
+            'লগইন ছাড়া লিংকের পাতা — চাবি লিংকের এলোমেলো টোকেন (আকার মেলানো), ধরন নিজে খোঁজে আর মেয়াদ-বাতিল-বন্ধ দেখে; '
+            .'কোম্পানি বন্ধ/স্থগিত, শাখা বন্ধ, মডিউল বন্ধ বা লাইসেন্সে নেই হলে ৪০৪; সব না-উত্তর ৪০৪, কোন টোকেন আছে তা জানা যায় না',
+            \Tests\Feature\Core\ATokenDoorOpensOnlyForALiveTokenTest::class,
+            404,
+            true,
+        ],
+    ];
+
     private const TOKEN_SYNC = [
         'api.sync.capabilities' => 'এই সার্ভার কী সিঙ্ক করে — তালিকাটাই, কোনো ব্যবসার ডেটা নয়',
         'api.sync.push' => 'ছাঁকনি হ্যান্ডলারে: acceptsPush() আর মডিউলের নিজের নিয়ম',
@@ -498,14 +504,6 @@ class EveryRouteIsGuardedTest extends TestCase
      * মিশে যেত।
      */
     private const CUSTOMER_PORTAL = [
-        'crm.portal.index' => 'C7 — নিজের অভিযোগের তালিকা, নিজের গ্রাহক-id ধরে ছাঁকা',
-        'crm.portal.create' => 'C7 — নতুন অভিযোগের ফর্ম',
-        'crm.portal.store' => 'C7 — নিজের নামেই অভিযোগ, গ্রাহক পোর্টালের পরিচয় থেকে; throttle:10,1',
-        'crm.portal.show' => 'C7 — নিজের একটা অভিযোগ (UUID), অন্যেরটায় ৪০৪',
-        'crm.portal.reply' => 'C7 — নিজের অভিযোগে উত্তর; অন্যেরটায় ৪০৪; throttle:20,1',
-        'crm.portal.help' => 'জ্ঞানভান্ডার — কেবল প্রকাশিত, গ্রাহকের জন্য খোলা লেখা',
-        'crm.portal.article' => 'জ্ঞানভান্ডারের একটা প্রকাশিত লেখা; অপ্রকাশিত/ভেতরেরটায় ৪০৪',
-        'crm.portal.article.vote' => 'লেখাটা কাজে লাগল কি না — কেবল একটা গোনা বাড়ে; throttle:10,1',
         'sales.portal.home' => 'নিজের বকেয়া ও বিল',
         'sales.portal.logout' => 'বেরোনোর দরজা',
         'sales.portal.claim.create' => 'নিজের জমার দাবি তোলার ফর্ম',
@@ -857,7 +855,7 @@ class EveryRouteIsGuardedTest extends TestCase
         foreach ($this->ourRoutes() as $route) {
             $name = $route->getName() ?? $route->uri();
 
-            if (array_key_exists($name, self::OPEN_TO_THE_WORLD)) {
+            if (array_key_exists($name, self::OPEN_TO_THE_WORLD) || $this->doorOf($route) !== null) {
                 continue;
             }
 
@@ -905,7 +903,8 @@ class EveryRouteIsGuardedTest extends TestCase
                 || array_key_exists($name, self::ANY_SIGNED_IN_USER)
                 || array_key_exists($name, self::CUSTOMER_PORTAL)
                 || array_key_exists($name, self::TOKEN_SYNC)
-                || array_key_exists($name, self::GUARDED_INSIDE_THE_METHOD)) {
+                || array_key_exists($name, self::GUARDED_INSIDE_THE_METHOD)
+                || $this->doorOf($route) !== null) {
                 continue;
             }
 
@@ -1078,6 +1077,128 @@ class EveryRouteIsGuardedTest extends TestCase
             'রুট লোডই হয়নি — এই ফাইলের পাহারাগুলো তখন কিছুই দেখছে না।');
 
         return $ours;
+    }
+
+    /**
+     * ⭐ দরজার পেছনের রুট আর কোনো ছাড়ের তালিকায় নয় — নইলে একই রুট দুবার গোনা হত, আর দরজা সরালেও পুরনো সারিটা
+     *   রুটটাকে নিঃশব্দে খোলা রাখত।
+     */
+    public function test_a_route_behind_a_key_door_is_on_no_other_list(): void
+    {
+        $twice = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            $name = $route->getName() ?? $route->uri();
+
+            if ($this->doorOf($route) === null) {
+                continue;
+            }
+
+            foreach (['OPEN_TO_THE_WORLD' => self::OPEN_TO_THE_WORLD, 'ANY_SIGNED_IN_USER' => self::ANY_SIGNED_IN_USER,
+                'CUSTOMER_PORTAL' => self::CUSTOMER_PORTAL, 'TOKEN_SYNC' => self::TOKEN_SYNC,
+                'GUARDED_INSIDE_THE_METHOD' => self::GUARDED_INSIDE_THE_METHOD] as $list => $rows) {
+                if (array_key_exists($name, $rows)) {
+                    $twice[] = $list.' → '.$name;
+                }
+            }
+        }
+
+        $this->assertSame([], $twice, implode("\n", [
+            'এই রুটগুলো নিজের চাবির দরজার পেছনে (DOORS_THAT_CHECK_THEIR_OWN_KEY), তবু ছাড়ের তালিকাতেও আছে — সারিটা মুছুন:',
+            ...$twice,
+        ]));
+    }
+
+    /**
+     * ⭐ দরজাপ্রতি একটা প্রমাণের টেস্ট — ছাড়টা দরজার ওপর ভরসা, তাই দরজা কাজ করে কি না সেটা টেস্টেই দেখা চাই।
+     *   টেস্টটা থাকতে হবে, দরজার নাম ধরতে হবে, আর দরজার নিজের না-উত্তর (৪০১ বা ৪০৩) দেখতে হবে; দরজার পেছনে অন্তত একটা রুট
+     *   থাকতে হবে (মরা সারি নয়)।
+     */
+    public function test_every_key_door_is_proved_by_its_own_test(): void
+    {
+        $used = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            $door = $this->doorOf($route);
+            if ($door !== null) {
+                $used[$door] = true;
+            }
+        }
+
+        foreach (self::DOORS_THAT_CHECK_THEIR_OWN_KEY as $door => $row) {
+            [$why, $proof, $refusal] = $row;
+            $generic = (bool) ($row[3] ?? false);
+            $this->assertTrue(class_exists($door), "{$door} — দরজার ক্লাসটাই নেই");
+            $this->assertNotSame('', trim($why), "{$door} — কারণ লেখা নেই");
+            if (! $generic) {
+                $this->assertArrayHasKey($door, $used, "{$door} — কোনো রুট এই দরজার পেছনে নেই; সারিটা মুছুন");
+            }
+
+            $file = base_path('tests/'.str_replace('\\', '/', substr($proof, strlen('Tests\\'))).'.php');
+            $this->assertFileExists($file, "{$door} — প্রমাণের টেস্ট {$proof} নেই");
+            $source = (string) file_get_contents($file);
+            $this->assertStringContainsString(class_basename($door), $source, "{$proof} দরজাটার নামই ধরে না");
+            $this->assertContains($refusal, [401, 403, 404], "{$door} — না-উত্তর ৪০১, ৪০৩ বা ৪০৪ হতে হবে");
+            $this->assertStringContainsString('assertStatus('.$refusal.')', $source, "{$proof} চাবি ছাড়া {$refusal} দেখে না");
+        }
+    }
+
+    /**
+     * ⭐ সাধারণ দরজার প্রতিটা ধরন — রুটে বসা প্রতিটা `TokenDoor:<ধরন>`: ধরনটা চুক্তি মানে, কারণ লেখে, আর tests/-এর কোনো
+     *   টেস্ট ধরনটার নাম ধরে ৪০৪ দেখে (সেখানে মেয়াদ-পেরোনো বা বাতিল টোকেন)। নইলে দরজা থাকলেও ধরনের নিজের খোঁজ অপ্রমাণিত।
+     */
+    public function test_every_token_door_kind_is_proved(): void
+    {
+        $kinds = [];
+
+        foreach ($this->ourRoutes() as $route) {
+            foreach ($route->gatherMiddleware() as $middleware) {
+                if (is_string($middleware) && str_starts_with($middleware, \App\Http\Middleware\TokenDoor::class.':')) {
+                    $kinds[substr($middleware, strlen(\App\Http\Middleware\TokenDoor::class) + 1)][] = $route->getName() ?? $route->uri();
+                }
+            }
+        }
+
+        $tests = '';
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path('tests'), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (str_ends_with((string) $file, 'Test.php')) {
+                $tests .= "\n".file_get_contents((string) $file);
+            }
+        }
+
+        $unproved = [];
+        foreach ($kinds as $kind => $routes) {
+            if (! class_exists($kind) || ! is_subclass_of($kind, \App\Core\Contracts\OpensByToken::class)) {
+                $unproved[] = "{$kind} — OpensByToken নয় (".implode(', ', $routes).')';
+
+                continue;
+            }
+            if (trim(app($kind)->reason()) === '') {
+                $unproved[] = "{$kind} — reason() খালি";
+            }
+            if (! preg_match('/'.preg_quote(class_basename($kind), '/').'.{0,4000}?(assertNotFound\(\)|assertStatus\(404\))/s', $tests)) {
+                $unproved[] = "{$kind} — কোনো টেস্ট ধরনটার নাম ধরে ৪০৪ দেখে না";
+            }
+        }
+
+        $this->assertSame([], $unproved, implode("\n", ['টোকেন-দরজার এই ধরনগুলো অপ্রমাণিত:', ...$unproved]));
+    }
+
+    /** রুটটা কোন নিজের-চাবির দরজার পেছনে — `Class` বা `Class:scope` */
+    private function doorOf(Route $route): ?string
+    {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+            foreach (array_keys(self::DOORS_THAT_CHECK_THEIR_OWN_KEY) as $door) {
+                if ($middleware === $door || str_starts_with($middleware, $door.':')) {
+                    return $door;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function hasCanMiddleware(Route $route): bool

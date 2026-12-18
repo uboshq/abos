@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AuthenticatesCompanyKey;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Http\Middleware\TokenDoor;
 use App\Modules\Crm\Http\Controllers\ChatPublicController;
 use App\Modules\Crm\Http\Controllers\CrmOpenApiController;
 use App\Modules\Crm\Http\Controllers\TrackPublicController;
 use App\Modules\Crm\Http\Controllers\WebFormSubmitController;
+use App\Modules\Crm\TokenDoors\ChatWidgetDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,6 +37,7 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function ():
     Route::get('v1/crm/chat/{token}/messages', [ChatPublicController::class, 'messages'])
         ->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:60,1,crm-chat-read')
+        ->middleware(TokenDoor::for(ChatWidgetDoor::class))
         ->name('chat.messages');
     Route::post('v1/crm/chat/{token}/messages', [ChatPublicController::class, 'send'])
         ->where('token', '[A-Za-z0-9]{40}')

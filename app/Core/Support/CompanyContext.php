@@ -25,8 +25,38 @@ final class CompanyContext
 
     private static ?int $financialYearId = null;
 
+    /** @var (\Closure(int): void)|null অতিথি পাতার পাহারা — কোম্পানি চেনামাত্র ([[gateGuestCompany()]]) */
+    private static ?\Closure $guestGate = null;
+
+    /**
+     * ⭐ লগইন ছাড়া পাতা (`picks_its_company`) কোম্পানি চেনে নিজের কন্ট্রোলারে — ঠিকানার কোড বা লিংকের চিহ্ন থেকে, তারপর `set()`।
+     *   ⓘ তাই স্থগিত/বন্ধ কোম্পানির পাহারা বসে ঠিক এই মুহূর্তে, এক জায়গায় ([[RefuseSwitchedOffScreens::handle()]] অনুরোধের জন্য বসায়,
+     *   শেষে তোলে) — প্রতিটা কন্ট্রোলারে আলাদা করে নয়, পরের নতুন অতিথি পাতাও আপনিই ঢাকা পড়ে।
+     *
+     * @param  (\Closure(int): void)|null  $gate  কোম্পানির id পায়; বন্ধ হলে নিজেই abort করে। `null` = পাহারা তোলা।
+     */
+    public static function gateGuestCompany(?\Closure $gate): void
+    {
+        self::$guestGate = $gate;
+    }
+
+    /**
+     * ⭐ প্রসঙ্গ না বসিয়েই পাহারা — যে অতিথি দরজা কোম্পানির সারি সরাসরি ছোঁয় (অফিসের SMS ফোন: চাবি থেকে ফোন, ফোন থেকে কোম্পানি),
+     *   `set()` ডাকে না, সে নিজে এটা ডাকে (১৯ ডিসেম্বর ২০২৬)। পাহারা না থাকলে (লগইন-করা পথ, কনসোল) কিছুই করে না।
+     */
+    public static function checkGuestCompany(int $companyId): void
+    {
+        if (self::$guestGate !== null) {
+            (self::$guestGate)($companyId);
+        }
+    }
+
     public static function set(?int $companyId, ?int $branchId = null, ?int $financialYearId = null): void
     {
+        if ($companyId !== null && self::$guestGate !== null) {
+            (self::$guestGate)($companyId); // ⛔ আগে পাহারা — বন্ধ কোম্পানির প্রসঙ্গ বসেই না
+        }
+
         self::$companyId = $companyId;
         self::$branchId = $branchId;
         self::$financialYearId = $financialYearId;
