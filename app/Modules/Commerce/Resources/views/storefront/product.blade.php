@@ -14,7 +14,10 @@
         'name' => $page->title_en,
         'sku' => $line['product']->code,
         'description' => $page->seo_description ?: null,
-        'image' => $line['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $line['product']->id]) : null,
+        'image' => array_values(array_filter([
+            $line['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $line['product']->id]) : null,
+            ...array_map(fn ($pid) => route('commerce.storefront.photo', [$shop->public_id, $line['product']->id, $pid]), $photos),
+        ])) ?: null,
         'aggregateRating' => $summary ? ['@type' => 'AggregateRating', 'ratingValue' => round($summary['avg'], 1), 'reviewCount' => $summary['count']] : null,
         'offers' => [
             '@type' => 'Offer',
@@ -74,12 +77,13 @@
                     @foreach ($options as $o)
                         @php($oName = filled($o['product']->variant_label) ? $o['product']->variant_label : (app()->getLocale() === 'bn' && filled($o['product']->name_bn) ? $o['product']->name_bn : $o['product']->name_en))
                         @php($oNote = $shop->currency.' '.\App\Core\Support\Money::format($o['price'], 2).($o['state']->value === 'sold_out' ? ' · '.__('commerce::checkout.sold_out') : ''))
+                        @php($oPic = $o['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $o['product']->id]) : (isset($optionPhotos[$o['product']->id]) ? route('commerce.storefront.photo', [$shop->public_id, $o['product']->id, $optionPhotos[$o['product']->id]]) : null))
                         <li>
                             @if ((int) $o['product']->id === (int) $product->id)
-                                <span aria-current="true" class="inline-block rounded-(--radius-field) border-2 border-(--color-border) px-2 py-1 font-semibold">{{ $oName }} <span class="text-xs tabular-nums">{{ $oNote }}</span></span>
+                                <span aria-current="true" class="inline-flex items-center gap-1 rounded-(--radius-field) border-2 border-(--color-border) px-2 py-1 font-semibold">@if ($oPic)<img src="{{ $oPic }}" alt="" loading="lazy" data-option-pic class="size-8 rounded-(--radius-field) object-cover">@endif{{ $oName }} <span class="text-xs tabular-nums">{{ $oNote }}</span></span>
                             @else
                                 <a href="{{ isset($optionSlugs[$o['product']->id]) ? route('commerce.storefront.product', [$shop->public_id, $optionSlugs[$o['product']->id]]) : route('commerce.storefront.show', $shop->public_id).'#p-'.$o['product']->id }}"
-                                   class="inline-block rounded-(--radius-field) border border-(--color-border) px-2 py-1">{{ $oName }} <span class="text-xs tabular-nums text-(--color-ink-muted)">{{ $oNote }}</span></a>
+                                   class="inline-flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1">@if ($oPic)<img src="{{ $oPic }}" alt="" loading="lazy" data-option-pic class="size-8 rounded-(--radius-field) object-cover">@endif{{ $oName }} <span class="text-xs tabular-nums text-(--color-ink-muted)">{{ $oNote }}</span></a>
                             @endif
                         </li>
                     @endforeach

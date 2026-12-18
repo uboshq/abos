@@ -62,6 +62,10 @@ final class AProductPageOffersTheOtherOptionsOfItsModelTest extends TestCase
         foreach ([[$red, 'phone-x1-red'], [$blue, 'phone-x1-blue'], [$model, 'phone-x1'], [$tea, 'premium-tea']] as [$p, $slug]) {
             $this->put(route('commerce.listing.page.update', $p), ['slug' => $slug, 'title_en' => $p->name_en])->assertSessionHasNoErrors();
         }
+        // Gap 78: blue gets its own web photo — its option shows that picture, red (none) shows no picture
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->post(route('commerce.listing.photos.store', $blue), ['photo' => \Illuminate\Http\UploadedFile::fake()->image('blue.png', 40, 40)])->assertSessionHasNoErrors();
+        $bluePhoto = (int) app(\App\Modules\Commerce\Services\ListingPhotos::class)->of((int) $blue->id)->firstOrFail()->id;
         auth()->logout();
 
         $options = __('commerce::checkout.options');
@@ -70,7 +74,12 @@ final class AProductPageOffersTheOtherOptionsOfItsModelTest extends TestCase
         $this->get(route('commerce.storefront.product', [$shop->public_id, 'phone-x1-red']))->assertOk()
             ->assertSee($options)->assertSee('aria-current="true"', false)
             ->assertSee($bluePage, false)->assertSee('21,000.00')
-            ->assertDontSee('Green')->assertDontSee('22,000.00');
+            ->assertDontSee('Green')->assertDontSee('22,000.00')
+            ->assertSee(route('commerce.storefront.photo', [$shop->public_id, $blue->id, $bluePhoto]), false);
+        $this->assertSame(1, substr_count((string) $this->get(route('commerce.storefront.product', [$shop->public_id, 'phone-x1-red']))->getContent(), 'data-option-pic'));
+
+        // ... and blue's own page lists that photo for search engines
+        $this->get($bluePage)->assertOk()->assertSee('"image":["'.route('commerce.storefront.photo', [$shop->public_id, $blue->id, $bluePhoto]).'"]', false);
 
         // ⓘ মডেলের নিজের পাতায় রূপগুলো বাছার জন্য
         $this->get(route('commerce.storefront.product', [$shop->public_id, 'phone-x1']))->assertOk()

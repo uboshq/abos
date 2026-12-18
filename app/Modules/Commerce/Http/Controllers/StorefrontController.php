@@ -294,6 +294,8 @@ final class StorefrontController extends Controller
             'options' => $options,
             // ⭐ গ্যাপ ১১ — বাড়তি ছবি (নথি-ইঞ্জিনে), তোলার ক্রমে
             'photos' => app(ListingPhotos::class)->of((int) $page->product_id)->pluck('id')->all(),
+            // Gap 78: each option's own picture (its main image, else its first web photo)
+            'optionPhotos' => app(ListingPhotos::class)->firstOf(array_map(fn (array $l) => (int) $l['product']->id, $options)),
             'compared' => array_map('intval', (array) $request->session()->get(self::COMPARE.$store->id, [])),
             'optionSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
                 ->pluck('slug', 'product_id')->all(),

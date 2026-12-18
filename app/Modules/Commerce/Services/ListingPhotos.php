@@ -46,6 +46,23 @@ final class ListingPhotos
         return Attachment::query()->for(self::MODULE, self::ENTITY, $productId)->current()->orderBy('id')->limit(self::MAX)->get();
     }
 
+    /**
+     * Gap 78: the first web photo of each product, in one query — the thumbnail of each colour/size option.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, int> product_id => photo id
+     */
+    public function firstOf(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        return Attachment::query()->where('source_module', self::MODULE)->where('source_entity', self::ENTITY)->whereIn('source_entity_id', $productIds)
+            ->current()->groupBy('source_entity_id')->selectRaw('source_entity_id, MIN(id) as first_id')->pluck('first_id', 'source_entity_id')
+            ->mapWithKeys(fn ($id, $pid) => [(int) $pid => (int) $id])->all();
+    }
+
     public function add(Product $product, UploadedFile $file, ?int $userId): Attachment
     {
         return DB::transaction(function () use ($product, $file, $userId): Attachment {
