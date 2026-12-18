@@ -219,6 +219,7 @@ final class AProspectBecomesADealerOnlyOnceTest extends TestCase
         $this->actingAs($karim)->post(route('sales.lead.store'), [
             'name' => 'Pushed Store',
             'source' => 'referral',
+            'branch_id' => (int) $this->company->defaultBranch()?->id,
             'owner_user_id' => $rahim->id,
         ])->assertRedirect();
 
@@ -242,6 +243,7 @@ final class AProspectBecomesADealerOnlyOnceTest extends TestCase
         $foreign = CompanyContext::forCompany($beta->id, fn () => app(LeadService::class)->create([
             'name' => 'Foreign Store',
             'source' => 'other',
+            'branch_id' => (int) $beta->defaultBranch()?->id,
         ], $this->owner));
 
         $this->owner->switchCompany($this->company->id);

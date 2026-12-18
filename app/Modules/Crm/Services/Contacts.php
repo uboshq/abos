@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Services;
+
+use App\Core\Support\CompanyContext;
+use App\Models\User;
+use App\Modules\Crm\Models\Contact;
+use App\Modules\Crm\Models\DealContact;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Sales\Models\Lead;
+use App\Modules\Sales\Models\Opportunity;
+use App\Modules\Sales\Services\LeadService;
+use App\Modules\Sales\Services\OpportunityService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * ⭐ CRM তৃতীয় ফাঁক ১১ — গ্রাহক বা লিডের মানুষেরা, আর সুযোগে তাঁদের ভূমিকা।
+ *
+ * - দেখার দেয়াল: গ্রাহকের মানুষ — গ্রাহক যিনি দেখেন (customer.view, দেখার শাখা, ডিলারের দেয়াল); লিডের মানুষ — লিড যিনি দেখেন।
+ * - লিড গ্রাহক হলে লিডের মানুষেরা গ্রাহকের পাতাতেও ([[ofCustomer()]]) — সারি একই থাকে।
+ * - একই রেকর্ডে একই ফোন (শেষ ১০ অঙ্ক) বা একই মেইল দুবার নয়; "প্রধান" একজনই।
+ * - সুযোগে ভূমিকা দেন যিনি সুযোগ বদলাতে পারেন ([[OpportunityService::mayEdit()]]); মানুষ হতে হয় সেই সুযোগের গ্রাহক বা লিডের।
+ */
+final class Contacts
+{
+    public function __construct(
+        private readonly LeadService $leads,
+        private readonly OpportunityService $deals,
+    ) {}
+
+    /** যাঁদের এই মানুষ দেখতে পান */
+    public function visibleTo(User $user): Builder
+    {
+        $customers = $user->can('customer.view') ? Customer::query()->inViewedBranch()->select('customers.id') : null;
+        $leads = $this->leads->visibleTo($user)->select('sal_leads.id');
+
+        return Contact::query()->where('crm_contacts.company_id', CompanyContext::id())
+            ->where(function (Builder $q) use ($customers, $leads) {
+                $q->whereIn('lead_id', $leads);
+                if ($customers !== null) {
+                    $q->orWhereIn('customer_id', $customers);
+                }
+            });
+    }
+
+    /** @return array{0: ?Customer, 1: ?Lead} — দেখার দেয়ালের ভিতরে, নইলে ৪০৪ */
+    public function record(User $user, string $type, int $id): array
+    {
+        if ($type === 'customer') {
+            abort_unless($user->can('customer.view'), 404);
+
+            return [Customer::query()->inViewedBranch()->findOrFail($id), null];
+        }
+
+        return [null, $this->leads->find($id, $user)];
+    }
+
+    /** @return Collection<int, Contact> গ্রাহকের নিজের মানুষ আর যে লিড থেকে গ্রাহক হল তার মানুষ */
+    public function ofCustomer(Customer $customer): Collection
+    {
+        return Contact::query()->where('company_id', $customer->company_id)
+            ->where(fn ($q) => $q->where('customer_id', $customer->id)
+                ->orWhereIn('lead_id', Lead::query()->withoutGlobalScopes()->where('customer_id', $customer->id)->select('id')))
+            ->orderByDesc('is_primary')->orderBy('name')->get();
+    }
+
+    /** @return Collection<int, Contact> */
+    public function ofLead(Lead $lead): Collection
+    {
+        return Contact::query()->where('company_id', $lead->company_id)->where('lead_id', $lead->id)
+            ->orderByDesc('is_primary')->orderBy('name')->get();
+    }
+
+    /** @return Collection<int, Contact> সুযোগের গ্রাহক আর লিডের মানুষ — ভূমিকা দেওয়ার তালিকা */
+    public function forDeal(Opportunity $deal): Collection
+    {
+        $customer = $deal->customer_id !== null ? Customer::query()->withoutGlobalScopes()->find($deal->customer_id) : null;
+        $fromCustomer = $customer !== null ? $this->ofCustomer($customer) : collect();
+        $fromLead = $deal->lead_id !== null ? Contact::query()->where('company_id', $deal->company_id)->where('lead_id', $deal->lead_id)->get() : collect();
+
+        return $fromCustomer->merge($fromLead)->unique('id')->values();
+    }
+
+    /** @param  array{name: string, job_title?: ?string, phone?: ?string, email?: ?string, is_primary?: bool, notes?: ?string}  $data */
+    public function save(User $actor, ?Customer $customer, ?Lead $lead, array $data, ?Contact $contact = null): Contact
+    {
+        $this->mustBe(($customer === null) !== ($lead === null), 'A person belongs to a customer or a lead.');
+        $phone = ConsentRegister::phone($data['phone'] ?? null);
+        $email = ConsentRegister::email($data['email'] ?? null);
+        $this->mustBe(trim((string) $data['name']) !== '', 'A name is needed.');
+
+        return DB::transaction(function () use ($actor, $customer, $lead, $data, $contact, $phone, $email) {
+            $key = $customer !== null ? ['customer_id' => $customer->id] : ['lead_id' => $lead->id];
+            /*
+             * ⛔ abos-64-এর রিভিউ (১৯ ডিসেম্বর ২০২৬): প্রথম মানুষের বেলায় ভাইবোনের তালা ফাঁকা সেটে পড়ত — দুজন একসাথে যোগ
+             *   করলে দুজনেই "প্রধান"। ⇒ আগে মালিক-সারিতে (গ্রাহক, নইলে লিড) তালা। আর গ্রাহক-হওয়া লিডের মানুষ গ্রাহকের
+             *   পাতায় দেখায় ([[ofCustomer()]]), তাই দ্বিগুণ আর "প্রধান"-এর হিসাব সেই পুরো দলে।
+             */
+            $customerId = $customer?->id ?? ($lead?->customer_id !== null ? (int) $lead->customer_id : null);
+            if ($customerId !== null) {
+                Customer::query()->withoutGlobalScopes()->whereKey($customerId)->lockForUpdate()->first();
+            } else {
+                $lead->newQuery()->withoutGlobalScopes()->whereKey($lead->id)->lockForUpdate()->first();
+            }
+            $siblings = Contact::query()->where('company_id', CompanyContext::id())
+                ->where(fn ($q) => $customerId !== null
+                    ? $q->where('customer_id', $customerId)->orWhereIn('lead_id', Lead::query()->withoutGlobalScopes()->where('customer_id', $customerId)->select('id'))
+                    : $q->where('lead_id', $lead->id))
+                ->when($contact !== null, fn ($q) => $q->whereKeyNot($contact->id))->lockForUpdate()->get();
+            foreach ($siblings as $other) {
+                $otherPhone = ConsentRegister::phone($other->phone);
+                $this->mustBe(! ($phone !== null && $otherPhone !== null && substr($phone, -10) === substr($otherPhone, -10)), __('crm::contact.same_phone', ['name' => $other->name]));
+                $this->mustBe(! ($email !== null && ConsentRegister::email($other->email) === $email), __('crm::contact.same_email', ['name' => $other->name]));
+            }
+            $primary = (bool) ($data['is_primary'] ?? false) || $siblings->isEmpty();
+            if ($primary) {
+                Contact::query()->whereKey($siblings->pluck('id'))->where('is_primary', true)->get()->each(fn ($c) => $c->forceFill(['is_primary' => false])->save());
+            }
+
+            $contact ??= new Contact([...$key, 'company_id' => CompanyContext::id(),
+                'branch_id' => $customer?->branch_id ?? $lead?->branch_id, 'created_by' => $actor->id]);
+            $contact->fill([
+                'name' => trim((string) $data['name']),
+                'job_title' => filled($data['job_title'] ?? null) ? trim((string) $data['job_title']) : null,
+                'phone' => filled($data['phone'] ?? null) ? trim((string) $data['phone']) : null,
+                'email' => $email,
+                'is_primary' => $primary,
+                'notes' => filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null,
+            ])->save();
+
+            return $contact;
+        });
+    }
+
+    /** সুযোগে ভূমিকা — আগে থাকলে বদলায় */
+    public function setRole(User $actor, Opportunity $deal, Contact $contact, string $role, bool $primary): DealContact
+    {
+        $this->mustBe(in_array($role, DealContact::ROLES, true), 'Unknown role.');
+        $this->mustBe($this->deals->mayEdit($deal, $actor), 'Not allowed to change this deal.');
+        $this->mustBe($this->forDeal($deal)->contains('id', $contact->id), 'This person is not of the deal’s customer or lead.');
+
+        return DB::transaction(function () use ($actor, $deal, $contact, $role, $primary) {
+            if ($primary) {
+                DealContact::query()->where('opportunity_id', $deal->id)->where('is_primary', true)->lockForUpdate()->get()
+                    ->each(fn ($r) => $r->forceFill(['is_primary' => false])->save());
+            }
+            $row = DealContact::query()->firstOrNew(['opportunity_id' => $deal->id, 'contact_id' => $contact->id],
+                ['company_id' => $deal->company_id, 'added_by' => $actor->id]);
+            $row->fill(['role' => $role, 'is_primary' => $primary])->save();
+
+            return $row;
+        });
+    }
+
+    public function dropRole(User $actor, Opportunity $deal, DealContact $row): void
+    {
+        $this->mustBe($this->deals->mayEdit($deal, $actor), 'Not allowed to change this deal.');
+        $this->mustBe((int) $row->opportunity_id === (int) $deal->id, 'Not this deal’s.');
+        $row->delete();
+    }
+
+    /** @return Collection<int, DealContact> */
+    public function rolesOf(Opportunity $deal): Collection
+    {
+        return DealContact::query()->where('opportunity_id', $deal->id)->with('contact')->orderByDesc('is_primary')->orderBy('id')->get();
+    }
+
+    private function mustBe(bool $ok, string $message): void
+    {
+        if (! $ok) {
+            throw new InvalidArgumentException($message);
+        }
+    }
+}

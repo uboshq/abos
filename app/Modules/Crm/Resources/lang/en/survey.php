@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+/* CRM — CSAT and NPS ([[Surveys]]) */
+return [
+    'title' => 'Customer satisfaction',
+    'note' => 'CSAT after a complaint, NPS after buying — by SMS link; a low score becomes a to-do for whoever owns it',
+    'show' => 'Show',
+    'nps_parts' => 'Promoters :p · Passives :n · Detractors :d · Answers :a',
+    'csat_parts' => 'Satisfied (4–5) · :a answers',
+    'low_answers' => 'Low answers',
+    'no_low' => 'No low scores this month',
+    'when' => 'When',
+    'kind' => 'Kind',
+    'score' => 'Score',
+    'comment' => 'Anything to add',
+    'rules' => 'Survey rules',
+    'csat_enabled' => 'CSAT after complaints',
+    'csat_delay_hours' => 'Hours after resolving',
+    'csat_low_score' => 'CSAT counts as low at or below',
+    'nps_enabled' => 'NPS after buying',
+    'nps_active_days' => 'Bought within days',
+    'nps_per_year' => 'Most NPS a year',
+    'nps_low_score' => 'NPS counts as low at or below',
+    'fatigue_days' => 'No more than one survey per person in days',
+    'expires_days' => 'Link stays open for days',
+    'saved' => 'Saved',
+    'page_csat' => 'How did we do?',
+    'page_nps' => 'Would you recommend us?',
+    'question_csat' => 'How happy are you with how we solved your complaint?',
+    'question_nps' => 'How likely are you to recommend us to a friend?',
+    'scale_csat' => '1 = not at all, 5 = very happy',
+    'scale_nps' => '0 = not at all, 10 = certainly',
+    'send' => 'Send',
+    'thanks' => 'Thank you — your answer has arrived',
+    'answered' => 'You gave :score — thank you',
+    'closed' => 'This link has expired',
+    'cannot_answer' => 'Your answer could not be taken — the link has expired or was already answered',
+    'sms_csat' => 'How did we do? Tell us in a minute: :url',
+    'sms_nps' => 'Would you recommend us? Tell us in a minute: :url',
+];

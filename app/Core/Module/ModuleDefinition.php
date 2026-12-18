@@ -573,6 +573,15 @@ final class ModuleDefinition
          * @var list<string>
          */
         public readonly array $ownRoles = [],
+
+        /**
+         * ⭐ অন্য মডিউলের রেকর্ডের পাতায় এই মডিউলের প্যানেল (`panels`) — ১৭ ডিসেম্বর ২০২৬ (CO: লিডের পাতায় CRM)।
+         * ⓘ `facts`-এর ছাঁচ, কেবল এক সারির বদলে পুরো একটা অংশ ([[ContributesPanels]], [[PanelRegistry]])। পাতা কেবল
+         *    `<x-ui.record-panels entity="…">` ডাকে, কোন মডিউল কী আঁকে জানে না — তীর উল্টো দিকে যায় না।
+         *
+         * @var list<class-string<\App\Core\Contracts\ContributesPanels>>
+         */
+        public readonly array $panels = [],
     ) {}
 
     /**
@@ -825,6 +834,7 @@ final class ModuleDefinition
                 $path,
             ),
             ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
+            panels: self::validatePanels($raw['panels'] ?? [], $path),
         );
     }
 
@@ -1438,6 +1448,25 @@ final class ModuleDefinition
         }
 
         return array_values($checks);
+    }
+
+    /**
+     * প্যানেল-সরবরাহকারীরা — তথ্যের মতোই: ক্লাসটা আছে কি না, চুক্তিটা মানে কি না।
+     *
+     * @param  array<mixed>  $panels
+     * @return list<class-string<\App\Core\Contracts\ContributesPanels>>
+     */
+    private static function validatePanels(array $panels, string $path): array
+    {
+        foreach ($panels as $class) {
+            if (! is_string($class) || ! class_exists($class) || ! is_subclass_of($class, \App\Core\Contracts\ContributesPanels::class)) {
+                throw new InvalidArgumentException(
+                    "{$path}: panel provider '".(is_string($class) ? $class : gettype($class))."' must exist and implement ContributesPanels."
+                );
+            }
+        }
+
+        return array_values($panels);
     }
 
     /**

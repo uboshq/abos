@@ -48,7 +48,12 @@ final class CustomerService
     /** ⓘ শুরুর বাকি বসানোর চাবি — ছাঁচে কেবল হিসাবরক্ষকের ([[assertMayOpenABalance()]]) */
     public const OPENING_KEY = 'customer.opening_balance';
 
-    public function create(array $data): Customer
+    /**
+     * @param  bool  $companyRules  কোম্পানির রেকর্ড-নিয়ম খাটবে কিনা — শুধু গ্রাহকের পাতার ফর্ম true দেয়।
+     *                              কাউন্টার, POS, অনলাইন অর্ডার, ইমপোর্ট আর লিড-রূপান্তর কখনো নয়:
+     *                              মালিকের নিয়মে কাউন্টার কখনো থামবে না (CO, ১৯ ডিসেম্বর ২০২৬)।
+     */
+    public function create(array $data, bool $companyRules = false): Customer
     {
         $this->assertBornWithoutALimit($data);
         $this->assertBornWithoutDaysIfSigned($data);
@@ -57,6 +62,11 @@ final class CustomerService
         $this->assertNotADuplicate($data);
         $this->assertOnlyOneDistributorPerPoint($data);
         $this->assertPointIsInTheCustomersBranch($data['location_id'] ?? null, $data['branch_id'] ?? CompanyContext::branchId());
+        /* ⭐ কোম্পানির নিজের রেকর্ড-নিয়ম (CRM তৃতীয় ফাঁক ১৯, [[RecordRules]]) — শুধু পাতার ফর্মে */
+        if ($companyRules) {
+            $branch = $data['branch_id'] ?? CompanyContext::branchId();
+            app(\App\Core\Contracts\RecordRules::class)->check('customer', $data, $branch !== null ? (int) $branch : null);
+        }
 
         return DB::transaction(function () use ($data) {
             // কোড না দিলে সিরিজ থেকে — নম্বর ইস্যু ট্রানজেকশনের ভেতরে,
@@ -125,7 +135,7 @@ final class CustomerService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function update(Customer $customer, array $data): Customer
+    public function update(Customer $customer, array $data, bool $companyRules = false): Customer
     {
         $this->assertMayChangeActive($customer, $data);
         $this->assertStaysInReach($customer, $data);
@@ -136,6 +146,10 @@ final class CustomerService
             array_key_exists('location_id', $data) ? $data['location_id'] : $customer->location_id,
             array_key_exists('branch_id', $data) ? $data['branch_id'] : $customer->branch_id,
         );
+        if ($companyRules) {
+            $branch = array_key_exists('branch_id', $data) ? $data['branch_id'] : $customer->branch_id;
+            app(\App\Core\Contracts\RecordRules::class)->check('customer', [...$customer->getAttributes(), ...$data], $branch !== null ? (int) $branch : null);
+        }
 
         if (isset($data['code']) && $data['code'] !== $customer->code) {
             $this->assertCodeIsFree($data['code'], $customer->id);

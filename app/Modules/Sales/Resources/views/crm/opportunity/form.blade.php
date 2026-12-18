@@ -73,6 +73,10 @@
             <x-ui.field name="competitor" :label="__('sales::crm.competitor')"
                         :value="old('competitor', $opportunity->competitor)" />
 
+            <x-ui.field name="lost_reason" :label="__('sales::crm.lost_reason')" maxlength="500"
+                        :hint="__('sales::crm.deal_lost_reason_hint')"
+                        :value="old('lost_reason', $opportunity->lost_reason)" />
+
             <label class="block sm:col-span-2 xl:col-span-2">
                 <span class="mb-1 block text-sm font-medium">{{ __('sales::crm.remarks') }}</span>
                 <textarea name="remarks" rows="2" maxlength="5000"

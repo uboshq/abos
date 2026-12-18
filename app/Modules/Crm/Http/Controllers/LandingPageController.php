@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Modules\Crm\Models\LandingPage;
+use App\Modules\Crm\Models\WebForm;
+use App\Modules\Crm\Services\LandingPages;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use InvalidArgumentException;
+
+/**
+ * ল্যান্ডিং পেজ — কর্মীর দিক ([[LandingPages]]): তালিকা, দেখা-লিড-হার, নতুন, বন্ধ।
+ *
+ * ⛔ প্রচারণার চাবিই: crm.campaign.view দেখা; crm.campaign.manage বানানো আর বন্ধ। দেখার শাখার পাতা।
+ */
+final class LandingPageController extends Controller implements HasMiddleware
+{
+    public function __construct(
+        private readonly LandingPages $pages,
+        private readonly MenuBuilder $menu,
+    ) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:crm.campaign.view'),
+            new Middleware('can:crm.campaign.manage', only: ['store', 'close']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $pages = LandingPage::query()
+            ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
+            ->orderByDesc('is_active')->orderByDesc('id')->limit(200)->get();
+
+        return view('crm::landing.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'pages' => $pages,
+            'stats' => $pages->mapWithKeys(fn (LandingPage $p) => [$p->id => $this->pages->stats($p)])->all(),
+            'forms' => WebForm::query()->where('is_active', true)
+                ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
+                ->orderBy('name')->pluck('name', 'id')->all(),
+            'branches' => CompanyContext::branchId() === null
+                ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],
+            'canManage' => $request->user()->can('crm.campaign.manage'),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $companyId = (int) CompanyContext::id();
+        $data = $request->validate([
+            'branch_id' => [CompanyContext::branchId() === null ? 'required' : 'nullable', 'integer',
+                Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'web_form_id' => ['required', 'integer'],
+            'title' => ['required', 'string', 'max:150'],
+            'intro' => ['nullable', 'string', 'max:3000'],
+            'points' => ['nullable', 'string', 'max:1500'],
+            'button_label' => ['nullable', 'string', 'max:60'],
+        ]);
+        try {
+            $this->pages->create($companyId, CompanyContext::branchId() ?? (int) $data['branch_id'], $data, (int) $request->user()->id);
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['web_form_id' => __('crm::landing.form_wrong')]);
+        }
+
+        return back()->with('saved', __('crm::landing.saved'));
+    }
+
+    public function close(Request $request, int $page): RedirectResponse
+    {
+        $this->pages->close(LandingPage::query()
+            ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))->findOrFail($page));
+
+        return back()->with('saved', __('crm::landing.closed_now'));
+    }
+}

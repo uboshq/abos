@@ -35,6 +35,11 @@ return [
     'new_lead' => 'New lead',
     'all_statuses' => 'All statuses',
     'no_leads' => 'No leads yet',
+    'branch' => 'Branch',
+    'branch_code' => 'Branch code',
+    'lead_branch_pick' => 'Pick the branch for this lead (the header shows all branches).',
+    'lead_branch_wrong' => 'The branch for this lead is not one you can write in.',
+    'lead_place_other_branch' => 'The place belongs to another branch than this lead.',
     'lead_saved' => 'Lead saved',
 
     'lead_status' => [
@@ -49,7 +54,9 @@ return [
         'field_visit' => 'Field visit',
         'referral' => 'Referral',
         'phone_call' => 'Phone call',
+        'business_card' => 'Business card',
         'walk_in' => 'Walk-in',
+        'web_form' => 'Website form',
         'other' => 'Other',
     ],
 
@@ -122,4 +129,6 @@ return [
     // ── Number series ──────────────────────────────────────────────────
     'doc_lead' => 'Lead',
     'doc_opportunity' => 'Opportunity',
+    'deal_lost_reason_hint' => 'Required when the stage is a lost stage',
+    'lost_reason_required' => 'Pick a lost stage only with the reason the deal was lost',
 ];

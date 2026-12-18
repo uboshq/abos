@@ -105,7 +105,7 @@ final class SalesCustomerFilters implements CustomerSalesFilters
      * মেয়াদ `due_on`, না লেখা থাকলে বিলের দিন, আর আজকের **আগে** (আজ পড়লে এখনো পেরোয়নি)।
      * ⓘ আজকের দিনটা PHP থেকে আসে — ডাটাবেজের ঘড়ি নয়।
      */
-    public function overdueByCustomer(string $today): ?array
+    public function overdueByCustomer(string $today, ?array $customerIds = null): ?array
     {
         $bills = ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')->withCollected()->toBase();
         $due = SalesInvoice::dueSql('i');
@@ -115,6 +115,7 @@ final class SalesCustomerFilters implements CustomerSalesFilters
             ->where('i.company_id', CompanyContext::id())
             ->whereRaw("{$due} > 0.0001")
             ->whereRaw('COALESCE(i.due_on, i.trx_date) < ?', [$today])
+            ->when($customerIds !== null, fn ($q) => $q->whereIn('i.customer_id', $customerIds ?: [0]))
             ->groupBy('i.customer_id')
             ->orderByRaw("SUM({$due}) desc")
             ->orderBy('i.customer_id')
@@ -129,6 +130,31 @@ final class SalesCustomerFilters implements CustomerSalesFilters
     }
 
     /** পাকা বিল, সময়কালে, হেডারে বাছা শাখায় — গ্রাহকের সাথে জোড়া ছাড়া (ড্যাশবোর্ডের জন্য) */
+    /**
+     * ⭐ শ্রেণি ধরে কেনা — CRM-এর ক্রস-সেলের ছক ([[CustomerSalesFilters::categoriesBought()]])।
+     * ⓘ পাকা বিলের সারির `amount`, পণ্যের শ্রেণি ধরে; শ্রেণিহীন পণ্য বাদ।
+     */
+    public function categoriesBought(string $from, string $to, array $customerIds = []): ?array
+    {
+        $rows = $this->posted($from, $to)
+            ->where('sal_invoices.company_id', CompanyContext::id())
+            ->when($customerIds !== [], fn ($q) => $q->whereIn('sal_invoices.customer_id', $customerIds))
+            ->join('sal_invoice_lines as l', 'l.sales_invoice_id', '=', 'sal_invoices.id')
+            ->join('inv_products as p', 'p.id', '=', 'l.product_id')
+            ->join('mdm_product_categories as c', 'c.id', '=', 'p.category_id')
+            ->groupBy('sal_invoices.customer_id', 'c.id', 'c.name_en', 'c.name_bn')
+            ->selectRaw('sal_invoices.customer_id as customer_id, c.id as category_id, c.name_en as name_en, c.name_bn as name_bn, COALESCE(SUM(l.amount), 0) as amount')
+            ->toBase()->get();
+
+        return $rows->map(fn ($r): array => [
+            'customer_id' => (int) $r->customer_id,
+            'category_id' => (int) $r->category_id,
+            'name_en' => (string) $r->name_en,
+            'name_bn' => $r->name_bn === null || $r->name_bn === '' ? null : (string) $r->name_bn,
+            'amount' => bcadd((string) $r->amount, '0', 4),
+        ])->values()->all();
+    }
+
     private function posted(string $from, string $to): \Illuminate\Database\Eloquent\Builder
     {
         return ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')

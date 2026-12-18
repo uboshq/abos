@@ -54,6 +54,8 @@ final class EveryDealerPaperStandsBehindTheDealerWallTest extends TestCase
         'App\Modules\Sales\Models\DeliveryChallanLine' => 'লাইন — কেবল দেয়াল-ঘেরা চালানের ভিতর দিয়ে পৌঁছায়',
         'App\Modules\Sales\Models\DeliveryChallanGiftLine' => 'লাইন — কেবল দেয়াল-ঘেরা চালানের ভিতর দিয়ে পৌঁছায়',
         'App\Modules\Sales\Models\ShipmentLine' => 'লাইন — দেয়াল-ঘেরা ট্রিপ আর চালানের ভিতর দিয়ে',
+        'App\Modules\Crm\Models\Activity' => 'কাজ তার মালিকের (owner_user_id) — নিজের কাজ নিজে দেখেন; লিডের কাজে `customer_id` নেই, দেয়াল বসালে বিক্রয়কর্মীর নিজের লিডের কাজ হারাত (লিডের একই কারণ)',
+        'App\Modules\Crm\Models\FollowupRun' => 'কাজের একই কারণ — ধারা চলে লিড বা গ্রাহকের ওপর, তার মালিকের হাতে (owner_user_id)',
         'App\Modules\Sales\Models\DeliveryEvent' => 'চালানের ঘটনা — দেয়াল-ঘেরা চালানের পাতার ভিতরে দেখায়, নিজের তালিকা নেই',
     ];
 
