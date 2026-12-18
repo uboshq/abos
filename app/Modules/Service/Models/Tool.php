@@ -20,11 +20,11 @@ class Tool extends Model
 
     protected $table = 'svc_tools';
 
-    protected $fillable = ['company_id', 'code', 'name', 'note', 'is_active', 'created_by', 'calibration_months', 'calibration_due', 'calibrated_on'];
+    protected $fillable = ['company_id', 'code', 'name', 'note', 'is_active', 'created_by', 'calibration_months', 'calibration_due', 'calibrated_on', 'retired_on', 'retired_reason'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'calibration_due' => 'date', 'calibrated_on' => 'date', 'calibration_months' => 'integer'];
+        return ['is_active' => 'boolean', 'calibration_due' => 'date', 'calibrated_on' => 'date', 'calibration_months' => 'integer', 'retired_on' => 'date'];
     }
 
     /** ⭐ ফাঁক ২৬৬ — overdue / soon (৩০ দিনে) / null */

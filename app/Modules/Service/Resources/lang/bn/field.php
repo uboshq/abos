@@ -1544,4 +1544,7 @@ return [
     'tool_calibration_history' => 'ক্যালিব্রেশনের খাতা',
     'tool_cal_on' => 'ক্যালিব্রেশনের দিন',
     'tool_cal_next' => 'পরেরটা',
+    'tool_retired' => ':date থেকে বাদ', // ⭐ ফাঁক ৩২৫
+    'tool_retire_reason' => 'বাদের কারণ',
+    'tool_retire' => 'বাদ দিন',
 ];

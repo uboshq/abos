@@ -237,4 +237,6 @@ return [
     'equipment_import_too_many' => 'At most :n rows at a time.',
     'reading_went_down' => 'A reading cannot be below the last one (:last).',
     'equipment_serial_taken' => 'Equipment with this serial number is already on the register.',
+    'tool_already_retired' => 'This tool is already written off.', // ⭐ gap 325
+    'tool_out_cannot_retire' => 'Take the tool back before writing it off.',
 ];

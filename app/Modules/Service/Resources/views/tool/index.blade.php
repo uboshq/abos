@@ -41,6 +41,10 @@
                         @endif
                         @if ($t->damaged_count > 0)<x-ui.badge tone="danger" data-tool-damaged-count>{{ __('service::field.tool_damaged_count', ['n' => $t->damaged_count, 'all' => $t->loans_count]) }}</x-ui.badge>@endif
                         @if ($t->note) <div class="text-xs text-(--color-ink-muted)">{{ $t->note }}</div> @endif
+                        {{-- ⭐ ফাঁক ৩২৫ — বাদ দেওয়া যন্ত্র --}}
+                        @if (! $t->is_active && $t->retired_on)
+                            <div class="text-xs" data-tool-retired><x-ui.badge tone="draft">{{ __('service::field.tool_retired', ['date' => $t->retired_on->format('d/m/Y')]) }}</x-ui.badge> {{ $t->retired_reason }}</div>
+                        @endif
                         {{-- ⭐ ফাঁক ২৬৬ — ক্যালিব্রেশন --}}
                         @if ($t->calibration_due)
                             <div class="text-xs" data-tool-calibration="{{ $t->calibrationState() ?? 'ok' }}">{{ __('service::field.tool_calibration_due', ['date' => $t->calibration_due->format('d/m/Y')]) }}
@@ -64,11 +68,18 @@
                             <x-ui.button type="submit" tone="secondary">{{ __('service::field.tool_take_back') }}</x-ui.button>
                         </form>
                     @elseif ($t->is_active)
-                        <form method="POST" action="{{ route('service.tool.lend', ['tool' => $t->id]) }}" class="flex flex-wrap items-end gap-2">
-                            @csrf
-                            <x-ui.select name="technician_id" :id="'tech-'.$t->id" :label="__('service::field.technician')" :options="$technicians" placeholder="—" required />
-                            <x-ui.button type="submit" tone="secondary">{{ __('service::field.tool_lend') }}</x-ui.button>
-                        </form>
+                        <div class="flex flex-col gap-2">
+                            <form method="POST" action="{{ route('service.tool.lend', ['tool' => $t->id]) }}" class="flex flex-wrap items-end gap-2">
+                                @csrf
+                                <x-ui.select name="technician_id" :id="'tech-'.$t->id" :label="__('service::field.technician')" :options="$technicians" placeholder="—" required />
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.tool_lend') }}</x-ui.button>
+                            </form>
+                            <form method="POST" action="{{ route('service.tool.retire', ['tool' => $t->id]) }}" class="flex flex-wrap items-end gap-2" data-tool-retire>
+                                @csrf
+                                <x-ui.field name="retired_reason" :id="'retire-'.$t->id" :label="__('service::field.tool_retire_reason')" required />
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.tool_retire') }}</x-ui.button>
+                            </form>
+                        </div>
                     @endif
                 </li>
             @empty

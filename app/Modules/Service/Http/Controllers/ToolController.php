@@ -117,6 +117,24 @@ final class ToolController extends Controller implements HasMiddleware
         return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_calibrated'));
     }
 
+    /** ⭐ ফাঁক ৩২৫ — যন্ত্র বাদ (ভাঙা, হারানো, বিক্রি): কারণ লাগবেই; কারো হাতে থাকলে আগে ফেরত নিতে হবে */
+    public function retire(Request $request, Tool $tool): RedirectResponse
+    {
+        $data = $request->validate(['retired_reason' => ['required', 'string', 'max:200']]);
+        DB::transaction(function () use ($tool, $data): void {
+            $locked = Tool::query()->lockForUpdate()->findOrFail($tool->id);
+            if (! $locked->is_active) {
+                throw ValidationException::withMessages(['retired_reason' => __('service::validation.tool_already_retired')]);
+            }
+            if (ToolLoan::query()->where('tool_id', $locked->id)->whereNull('back_at')->exists()) {
+                throw ValidationException::withMessages(['retired_reason' => __('service::validation.tool_out_cannot_retire')]);
+            }
+            $locked->forceFill(['is_active' => false, 'retired_on' => today(), 'retired_reason' => $data['retired_reason']])->save();
+        });
+
+        return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_retired'));
+    }
+
     /** ⭐ ফাঁক ২৬৭ — কত দিন বাইরে থাকলে "দেরি" (সেটিং `service.tool.loan_days`) */
     private function loanDays(): int
     {

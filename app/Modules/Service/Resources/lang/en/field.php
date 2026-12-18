@@ -1526,4 +1526,7 @@ return [
     'tool_calibration_history' => 'Calibration record',
     'tool_cal_on' => 'Calibrated on',
     'tool_cal_next' => 'Next due',
+    'tool_retired' => 'Written off :date', // ⭐ gap 325
+    'tool_retire_reason' => 'Why written off',
+    'tool_retire' => 'Write off',
 ];

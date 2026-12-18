@@ -240,4 +240,6 @@ return [
     'equipment_import_too_many' => 'একবারে :nটার বেশি সারি নয়।',
     'reading_went_down' => 'রিডিং আগের :last-এর চেয়ে কম হতে পারে না।', // ⭐ ফাঁক ২৬১
     'equipment_serial_taken' => 'এই ক্রমিক নম্বরের যন্ত্র আগেই খাতায় আছে।',
+    'tool_already_retired' => 'এই যন্ত্র আগেই বাদ দেওয়া।', // ⭐ ফাঁক ৩২৫
+    'tool_out_cannot_retire' => 'বাদ দেওয়ার আগে যন্ত্রটা ফেরত নিন।',
 ];
