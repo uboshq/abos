@@ -1493,4 +1493,6 @@ return [
     'route_sheet' => 'Route sheet',
     'route_sheet_sign' => 'Customer signature',
     'contract_machines' => 'Machines',
+    'kpi_fleet' => 'Installed base (today)',
+    'kpi_fleet_line' => 'Active :active · overdue :overdue · due soon :due · under contract :contract (:rate%) · in warranty :warranty',
 ];

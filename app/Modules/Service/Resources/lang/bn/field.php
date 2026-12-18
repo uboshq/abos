@@ -1511,4 +1511,6 @@ return [
     'route_sheet' => 'রুট-কাগজ',
     'route_sheet_sign' => 'গ্রাহকের সই',
     'contract_machines' => 'বসানো যন্ত্র',
+    'kpi_fleet' => 'বসানো যন্ত্রের বহর (আজ)',
+    'kpi_fleet_line' => 'চালু :active · দিন পেরোনো :overdue · শিগগির বাকি :due · চুক্তিতে :contract (:rate%) · ওয়ারেন্টিতে :warranty',
 ];

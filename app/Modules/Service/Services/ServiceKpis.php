@@ -572,4 +572,29 @@ final class ServiceKpis
                 ->whereDate('next_service_on', '<', Carbon::today())->count(),
         ];
     }
+
+    /**
+     * ⭐ ফাঁক ৩০৪ — বসানো যন্ত্রের বহর আজ (Salesforce FSM-এর "installed base"): চালু যন্ত্র, দিন পেরোনো সার্ভিস, শিগগির বাকি
+     *   (`service.equipment.due_days`), চালু চুক্তিতে কয়টা, ওয়ারেন্টিতে কয়টা; চুক্তির হার (bcmath লেখা, এক দশমিক)।
+     *
+     * @return array{active: int, overdue: int, due: int, contract: int, warranty: int, contract_rate: ?string}
+     */
+    public function fleet(): array
+    {
+        $today = Carbon::today();
+        $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
+        $base = fn () => \App\Modules\Service\Models\Equipment::query()->where('is_active', true);
+        $active = $base()->count();
+        $contract = $base()->whereHas('contract', fn ($c) => $c->where('status', \App\Modules\Service\Models\Contract::ACTIVE)
+            ->where(fn ($w) => $w->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)))->count();
+
+        return [
+            'active' => $active,
+            'overdue' => $base()->whereNotNull('next_service_on')->whereDate('next_service_on', '<', $today)->count(),
+            'due' => $base()->whereNotNull('next_service_on')->whereDate('next_service_on', '>=', $today)->whereDate('next_service_on', '<=', $today->copy()->addDays($days))->count(),
+            'contract' => $contract,
+            'warranty' => $base()->whereDate('warranty_until', '>=', $today)->count(),
+            'contract_rate' => $active === 0 ? null : bcdiv(bcmul((string) $contract, '100', 4), (string) $active, 1),
+        ];
+    }
 }

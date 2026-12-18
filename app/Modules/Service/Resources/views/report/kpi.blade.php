@@ -407,4 +407,12 @@
             @endforeach
         </dl>
     </section>
+
+    {{-- ⭐ ফাঁক ৩০৪ — বসানো যন্ত্রের বহর আজ --}}
+    @if ($fleet['active'] > 0)
+        <section data-boxed data-kpi-fleet class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_fleet') }}</h2>
+            <p>{{ __('service::field.kpi_fleet_line', ['active' => $fleet['active'], 'overdue' => $fleet['overdue'], 'due' => $fleet['due'], 'contract' => $fleet['contract'], 'rate' => $fleet['contract_rate'] ?? '—', 'warranty' => $fleet['warranty']]) }}</p>
+        </section>
+    @endif
 </x-layouts.app>
