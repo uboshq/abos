@@ -338,6 +338,19 @@ final class BuyerAccountController extends Controller
         return $response;
     }
 
+    /** ⭐ গ্যাপ ৩৬ — নিজের তথ্য JSON ফাইলে; ⓘ সেশনের নিজের গ্রাহক কেবল, ক্যাশ নয় */
+    public function myData(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+
+        return response()->json(app(\App\Modules\Commerce\Services\BuyerData::class)->export($store, $customer), 200, [
+            'Content-Disposition' => 'attachment; filename="my-data-'.now()->format('Ymd').'.json"',
+            'Cache-Control' => 'private, no-store',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    }
+
     /** ⭐ গ্যাপ ৩৩ — নিজের অর্ডার নিজে বাতিল; ⓘ অর্ডার এই দোকানের আর এই ক্রেতার, নইলে 404 */
     public function cancelOrder(Request $request, string $shop, string $order): RedirectResponse
     {

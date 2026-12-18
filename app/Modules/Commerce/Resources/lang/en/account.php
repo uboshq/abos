@@ -15,6 +15,7 @@ return [
     'sms' => ':shop login code: :code (valid :minutes minutes). Do not share it.',
     'hello' => 'Hello, :name',
     'logout' => 'Log out',
+    'my_data' => 'Download my data',
     'orders' => 'My orders',
     'no_orders' => 'No orders from this shop yet.',
     'state' => 'State',

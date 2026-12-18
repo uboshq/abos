@@ -9,10 +9,14 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
-            <form method="POST" action="{{ route('commerce.account.logout', $shop->public_id) }}">
-                @csrf
-                <x-ui.button type="submit" tone="secondary">{{ __('commerce::account.logout') }}</x-ui.button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                {{-- ⭐ গ্যাপ ৩৬ — নিজের তথ্য নামানো --}}
+                <a href="{{ route('commerce.account.data', $shop->public_id) }}" class="underline" data-my-data>{{ __('commerce::account.my_data') }}</a>
+                <form method="POST" action="{{ route('commerce.account.logout', $shop->public_id) }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::account.logout') }}</x-ui.button>
+                </form>
+            </div>
         </div>
 
         {{-- ⭐ D6 কনসেন্ট — অফারের খবরে নিজের হ্যাঁ/না (খাতা CRM-এর; থাকলে কেবল) --}}
