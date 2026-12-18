@@ -155,4 +155,5 @@ return [
     'field_on_way_sms' => 'Text the customer when the technician sets off',
     'tool_loan_days' => 'A tool out longer than this many days is late',
     'skills_expiry_notice' => 'Weekly notice of skill certificates ending',
+    'field_arrival_window' => 'Visit arrival window (minutes, 0 = off)',
 ];

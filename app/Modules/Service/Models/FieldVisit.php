@@ -75,6 +75,18 @@ class FieldVisit extends Model
         return $this->hasMany(self::class, 'revisit_of_id');
     }
 
+    /**
+     * ⭐ ফাঁক ২৬৯ — পৌঁছানোর সময়ের ফালি (ServiceTitan-এর "arrival window"): নির্ধারিত সময় থেকে `service.field.arrival_window_minutes`
+     *   মিনিট (০ = বন্ধ, তখন null) — গ্রাহককে "১০:০০–১২:০০-এর মধ্যে" বলা যায়।
+     */
+    public function arrivalWindow(): ?string
+    {
+        $minutes = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.field.arrival_window_minutes', 0));
+
+        return $minutes === 0 || $this->scheduled_at === null ? null
+            : $this->scheduled_at->format('H:i').'–'.$this->scheduled_at->copy()->addMinutes($minutes)->format('H:i');
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->state, self::OPEN, true);

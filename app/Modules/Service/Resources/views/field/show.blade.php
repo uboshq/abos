@@ -141,6 +141,10 @@
             </form>
         @endif
 
+        {{-- ⭐ ফাঁক ২৬৯ — পৌঁছানোর সময়ের ফালি --}}
+        @if ($visit->arrivalWindow())
+            <p class="text-sm" data-visit-window>{{ __('service::field.arrival_window', ['w' => $visit->arrivalWindow()]) }}</p>
+        @endif
         {{-- ⭐ ফাঁক ২৩২ — আগের ভিজিট / পরের ভিজিট আর আবার যাওয়ার ফর্ম --}}
         @if ($visit->revisitOf)
             <p class="text-sm" data-revisit-of>{{ __('service::field.revisit_of') }}: <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $visit->revisit_of_id]) }}">{{ $visit->revisitOf->scheduled_at?->format('d/m/Y H:i') }}</a></p>

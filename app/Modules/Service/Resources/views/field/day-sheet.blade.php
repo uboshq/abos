@@ -20,7 +20,7 @@
                 <tbody>
                     @foreach ($sheet['visits'] as $v)
                         <tr class="border-t border-(--color-border)" data-day-sheet-visit="{{ $v->id }}">
-                            <td class="tabular-nums">{{ $v->scheduled_at->format('H:i') }}</td>
+                            <td class="tabular-nums" data-arrival-window>{{ $v->arrivalWindow() ?? $v->scheduled_at->format('H:i') }}</td>
                             <td><a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $v->id]) }}">{{ $v->job?->document_no }}</a></td>
                             <td>{{ $v->job?->customer_name }}</td>
                             <td>{{ $v->contact_phone ?: $v->job?->customer_phone }}</td>

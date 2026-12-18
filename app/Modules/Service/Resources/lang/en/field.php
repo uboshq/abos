@@ -1441,4 +1441,5 @@ return [
     // gap 267
     'tool_late' => 'Out over :d days',
     'tool_late_only' => 'Only out over :d days',
+    'arrival_window' => 'Arrival window: :w',
 ];
