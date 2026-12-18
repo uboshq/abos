@@ -86,6 +86,10 @@ class EveryRouteIsGuardedTest extends TestCase
         'api.crm.forms.submit' => 'ওয়েবসাইটের ফর্ম — চাবি ফর্মের ৪০ অক্ষরের টোকেন; সবাইকে একই ধন্যবাদ, কেবল লিড/অভিযোগ বসে, কিছু পড়া যায় না; throttle:20,1',
         // ⭐ ডিজিটাল কমার্স D2-২ (১৮ ডিসেম্বর ২০২৬) — খোলা দোকান (Shopify-র storefront/checkout); দরজা [[OpensTheShopDoor]]:
         //   দোকান খোলা না থাকলে, কোম্পানি বা কমার্স বন্ধ থাকলে ৪০৪; throttle:120,1 (ABuyerOrdersOnTheWebAndGetsALinkToPayTest)
+        // Beauty digital (D1) — a brand's public booking pages; door [[OpensTheBrandDoor]] (brand slug picks the company; inactive brand,
+        // closed company, Beauty off or not licensed = 404); read only; throttle:120,1 named beauty.public.book
+        'beauty.public.book' => 'Beauty D1 - the brand booking start: active brand by its platform-unique slug, lists its branches; read only',
+        'beauty.public.book.branch' => 'Beauty D1 - one branch of the brand (public_id, another brand\'s branch = 404): online-bookable services, prices, online-visible professionals; read only',
         'commerce.storefront.show' => 'চাবি দোকানের public_id (UUID, আকার মেলানো) — দেখায় কেবল প্রকাশিত পণ্যের নাম আর দাম; কিছু বদলায় না',
         'commerce.storefront.checkout' => 'ক্রেতার অর্ডার — বিক্রয় আদেশ (source online) আর ফোনে চেনা গ্রাহক, দোকানের শাখায়; throttle:commerce-checkout (ফোনে ৩/মিনিট, IP-তে ১০/মিনিট, ৬০/ঘণ্টা), ফাঁদ-ঘর; দাম-মজুদ সার্ভারে আবার যাচাই',
         // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
