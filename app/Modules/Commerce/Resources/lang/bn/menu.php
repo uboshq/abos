@@ -41,6 +41,7 @@ return [
     'order_export' => 'অর্ডার CSV-তে নামান',
     'shop_pauses' => 'দোকান সাময়িক বন্ধ',
     'cod_blocks' => 'ক্যাশ অন ডেলিভারি বন্ধ',
+    'shop_notices' => 'দোকানের ঘোষণা',
     'listing_import' => 'CSV দিয়ে পণ্য তোলা',
     'questions' => 'পণ্যের প্রশ্ন',
     'pages' => 'দোকানের পাতা',

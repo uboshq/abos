@@ -35,6 +35,7 @@ use App\Modules\Commerce\Http\Controllers\SavedCartController;
 use App\Modules\Commerce\Http\Controllers\SearchWordController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
+use App\Modules\Commerce\Http\Controllers\ShopNoticeController;
 use App\Modules\Commerce\Http\Controllers\ShopPauseController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
@@ -201,6 +202,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/shop-pauses', [ShopPauseController::class, 'index'])->name('shop_pause.index');
     Route::post('/shop-pauses', [ShopPauseController::class, 'store'])->middleware('throttle:30,1')->name('shop_pause.store');
     Route::delete('/shop-pauses/{pause}', [ShopPauseController::class, 'destroy'])->whereNumber('pause')->name('shop_pause.destroy');
+    // ⭐ গ্যাপ ২৩ — দোকানের ঘোষণার পট্টি
+    Route::get('/shop-notices', [ShopNoticeController::class, 'index'])->name('shop_notice.index');
+    Route::post('/shop-notices', [ShopNoticeController::class, 'store'])->middleware('throttle:30,1')->name('shop_notice.store');
+    Route::delete('/shop-notices/{notice}', [ShopNoticeController::class, 'destroy'])->whereNumber('notice')->name('shop_notice.destroy');
     // ⭐ গ্যাপ ২১ — ক্রেতার ক্যাশ অন ডেলিভারি বন্ধ
     Route::get('/cod-blocks', [CodBlockController::class, 'index'])->name('cod_block.index');
     Route::post('/cod-blocks', [CodBlockController::class, 'store'])->middleware('throttle:30,1')->name('cod_block.store');

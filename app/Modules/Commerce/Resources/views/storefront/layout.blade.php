@@ -16,6 +16,26 @@
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">
+    {{-- ⭐ গ্যাপ ২৩ — দোকানের ঘোষণার পট্টি, সময় ধরে ([[ShopNotices]]) --}}
+    @php($shopNotices = app(\App\Modules\Commerce\Services\ShopNotices::class)->current($shop))
+    @if ($shopNotices->isNotEmpty())
+        <aside aria-label="{{ __('commerce::shop_notice.bar_label') }}">
+            @foreach ($shopNotices as $notice)
+                <p @class([
+                    'px-4 py-2 text-center text-sm',
+                    'bg-(--color-badge-info-bg) text-(--color-badge-info-ink)' => $notice->tone === 'info',
+                    'bg-(--color-badge-success-bg) text-(--color-badge-success-ink)' => $notice->tone === 'success',
+                    'bg-(--color-badge-warning-bg) text-(--color-badge-warning-ink)' => $notice->tone === 'warning',
+                ])>
+                    @if ($notice->link_url)
+                        <a href="{{ $notice->link_url }}" rel="noopener nofollow" class="underline">{{ $notice->text() }}</a>
+                    @else
+                        {{ $notice->text() }}
+                    @endif
+                </p>
+            @endforeach
+        </aside>
+    @endif
     <header class="border-b border-(--color-border) bg-(--color-surface-card)">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
             <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="truncate font-semibold">{{ $shop->name() }}</a>

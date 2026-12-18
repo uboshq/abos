@@ -40,6 +40,7 @@ return [
     'order_export' => 'Export orders (CSV)',
     'shop_pauses' => 'Shop pauses',
     'cod_blocks' => 'Cash on delivery stops',
+    'shop_notices' => 'Shop announcements',
     'listing_import' => 'Bulk upload (CSV)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',
