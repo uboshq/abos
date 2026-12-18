@@ -10,6 +10,7 @@ use App\Modules\Beauty\Http\Controllers\FrontDeskController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
+use App\Modules\Beauty\Http\Controllers\WaitlistController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -67,4 +68,12 @@ Route::group(['prefix' => 'salon/queue', 'as' => 'queue.', RefuseSwitchedOffScre
     Route::get('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'joinForm'])->whereNumber('branch')->middleware('throttle:30,1,beauty-public-join-view')->name('join');
     Route::post('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'join'])->whereNumber('branch')->middleware('throttle:5,1,beauty-public-join')->name('join.store');
     Route::get('/{company}/mine/{ticket}', [QueueScreenController::class, 'mine'])->middleware('throttle:30,1,beauty-public-mine')->name('mine');
+});
+
+// ⭐ B2 — অপেক্ষার তালিকা (abos-64): যোগ, এক ক্লিকে বুকিং, বাদ; ঠিকানায় public_id
+Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/waitlist')->name('waitlist.')->group(function () {
+    Route::get('/', [WaitlistController::class, 'index'])->name('index');
+    Route::post('/', [WaitlistController::class, 'store'])->middleware('throttle:60,1,beauty-waitlist-add')->name('store');
+    Route::post('/{entry:public_id}/book', [WaitlistController::class, 'book'])->middleware('throttle:60,1,beauty-waitlist-book')->name('book');
+    Route::post('/{entry:public_id}/cancel', [WaitlistController::class, 'cancel'])->name('cancel');
 });
