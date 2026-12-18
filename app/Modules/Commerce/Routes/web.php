@@ -25,10 +25,10 @@ use App\Modules\Commerce\Http\Controllers\OrderExportController;
 use App\Modules\Commerce\Http\Controllers\OrderHoldController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\OrderNoteController;
+use App\Modules\Commerce\Http\Controllers\OrderTrackingImportController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\PickListController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
-use App\Modules\Commerce\Http\Controllers\ShopThemeController;
 use App\Modules\Commerce\Http\Controllers\QuestionController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
 use App\Modules\Commerce\Http\Controllers\QuoteController;
@@ -42,6 +42,7 @@ use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\ShopNoticeController;
 use App\Modules\Commerce\Http\Controllers\ShopPauseController;
+use App\Modules\Commerce\Http\Controllers\ShopThemeController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\TradeCatalogController;
@@ -115,6 +116,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/orders/aisle', [OrderController::class, 'aisle'])->name('aisle.create');
     Route::post('/orders', [OrderController::class, 'store'])->name('order.store');
     Route::post('/orders/bulk', [OrderBulkController::class, 'apply'])->middleware('throttle:20,1,commerce.order.bulk')->name('order.bulk');
+    // ⭐ গ্যাপ ৭৫ — কুরিয়ারের ট্র্যাকিং CSV তুলে অনেক অর্ডার একসাথে পাঠানো
+    Route::post('/orders/tracking-import', [OrderTrackingImportController::class, 'store'])->middleware('throttle:10,1,commerce.order.tracking_import')->name('order.tracking_import');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('order.show');
     // ⭐ E7 — উপহারের রসিদ, দাম ছাড়া ([[GiftReceiptController]])
     Route::get('/orders/{order}/gift-receipt', [GiftReceiptController::class, 'show'])->name('order.gift_receipt');

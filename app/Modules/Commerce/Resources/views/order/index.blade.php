@@ -128,6 +128,20 @@
             </form>
         @endif
 
+        {{-- ⭐ গ্যাপ ৭৫ — কুরিয়ারের পোর্টালে বুক করা পার্সেলের ট্র্যাকিং CSV: অর্ডার নম্বর, ট্র্যাকিং, (কনসাইনমেন্ট) --}}
+        @if ($canBulk && ($importCouriers ?? []) !== [])
+            <form method="POST" action="{{ route('commerce.order.tracking_import') }}" enctype="multipart/form-data" data-tracking-import
+                  class="flex flex-wrap items-end gap-3 border-b border-(--color-border) px-3 py-2">
+                @csrf
+                <x-ui.select name="courier_id" :label="__('commerce::order_queue.courier')" :options="$importCouriers" required />
+                <label class="text-sm">{{ __('commerce::order_queue.file') }}
+                    <input type="file" name="file" accept=".csv,text/csv" required class="mt-1 block text-sm">
+                </label>
+                <x-ui.button type="submit" tone="secondary">{{ __('commerce::order_queue.import') }}</x-ui.button>
+                <span class="text-2xs text-(--color-ink-muted)">{{ __('commerce::order_queue.hint', ['max' => \App\Modules\Commerce\Http\Controllers\OrderTrackingImportController::MAX_ROWS]) }}</span>
+            </form>
+        @endif
+
         <x-ui.table
             :view-url="fn ($o) => route('commerce.order.show', $o)"
             :compact="\App\Core\Support\Ui::compact()"

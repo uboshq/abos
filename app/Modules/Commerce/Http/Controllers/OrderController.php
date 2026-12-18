@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\ListSort;
 use App\Core\ListFilter\Panel;
@@ -243,6 +244,10 @@ final class OrderController implements HasMiddleware
         $filters = Columns::set([
             Columns::is('status', __('commerce::order.field.status'), 'status', $status),
             $only === null ? Columns::is('fulfilment', __('commerce::order.field.fulfilment'), 'fulfilment', $fulfilment) : null,
+            // ⭐ গ্যাপ ৭৫ — এলাকা (ডেলিভারি জোন) আর কুরিয়ার ধরে ছাঁকা
+            $only === Fulfilment::PICKUP ? null : Columns::is('zone', __('commerce::order_queue.zone'), 'commerce_orders.zone_id',
+                DeliveryZone::query()->orderBy('name')->limit(200)->pluck('name', 'id')->all()),
+            $only === Fulfilment::PICKUP ? null : $this->courierFacet(),
         ]);
         $whole = clone $list;
         $filters->apply($list, $request);
@@ -264,7 +269,27 @@ final class OrderController implements HasMiddleware
             'q' => $request->query('q'),
             'tag' => $this->tagFilter($request),
             'mine' => $request->boolean('mine'),
+            // ⭐ গ্যাপ ৭৫ — ট্র্যাকিং CSV-র কুরিয়ার বাছাই (কেবল চালু হিসাব)
+            'importCouriers' => $only === Fulfilment::DELIVERY ? CourierAccount::query()->where('is_active', true)->orderBy('id')->get(['id', 'courier'])
+                ->mapWithKeys(fn (CourierAccount $a) => [$a->id => __('commerce::shipment.courier.'.$a->courier).' #'.$a->id])->all() : [],
         ]);
+    }
+
+    /** ⓘ গ্যাপ ৭৫ — যে কুরিয়ারে পার্সেল গেছে (বাতিল পার্সেল বাদ); কুরিয়ারের হিসাব না থাকলে ছাঁকনিও নেই */
+    private function courierFacet(): ?ChoiceFacet
+    {
+        $choices = [];
+        foreach (CourierAccount::query()->orderBy('id')->limit(50)->get(['id', 'courier']) as $account) {
+            $choices[(string) $account->id] = [
+                'label' => __('commerce::shipment.courier.'.$account->courier).' #'.$account->id,
+                'apply' => fn ($q) => $q->whereExists(fn ($s) => $s->selectRaw('1')->from('commerce_shipments')
+                    ->whereColumn('commerce_shipments.online_order_id', 'commerce_orders.id')
+                    ->where('commerce_shipments.courier_id', $account->id)
+                    ->where('commerce_shipments.status', '<>', \App\Modules\Commerce\Support\ShipmentStatus::CANCELLED->value)),
+            ];
+        }
+
+        return $choices === [] ? null : (new ChoiceFacet('courier', __('commerce::order_queue.courier'), $choices))->look('teal', '🚚');
     }
 
     /** ⓘ গ্যাপ ৪৪ — ?tag= কেবল বৈধ এক ট্যাগ হলে; নইলে ছাঁকা নয় */
