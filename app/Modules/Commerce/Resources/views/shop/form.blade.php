@@ -155,6 +155,12 @@
                         <input type="checkbox" name="buyer_address_edit" value="1" class="size-4" @checked(old('buyer_address_edit', $shop->buyer_address_edit))>
                         {{ __('commerce::address_fix.field') }}
                     </label>
+                    {{-- ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমার SMS বিপণন: দোকানপিছু, ডিফল্ট বন্ধ --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="price_drop_sms" value="0">
+                        <input type="checkbox" name="price_drop_sms" value="1" class="size-4" @checked(old('price_drop_sms', $shop->price_drop_sms))>
+                        {{ __('commerce::wishlist.price_shop_field') }}
+                    </label>
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />

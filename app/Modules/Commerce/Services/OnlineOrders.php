@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\SettingsService;
-use App\Core\Support\Money;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
@@ -454,17 +454,17 @@ final class OnlineOrders
      * @param  array<string, mixed>  $data
      * @return array{0: int, 1: list<string>}
      */
-    private function risk(array $data, string $total, int $customerId): array
+    private function risk(array $data, string $total, int $customerId, ?int $exceptId = null): array
     {
         $reasons = [];
 
-        if (! OnlineOrder::query()->where('customer_id', $customerId)->exists()) {
+        if (! OnlineOrder::query()->where('customer_id', $customerId)->when($exceptId, fn ($q, int $id) => $q->whereKeyNot($id))->exists()) {
             $reasons[] = 'first_order';
         }
 
         $phone = isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : '';
 
-        if ($phone !== '' && OnlineOrder::query()->where('ship_phone', $phone)->where('created_at', '>=', now()->startOfDay())->count() >= 2) {
+        if ($phone !== '' && OnlineOrder::query()->where('ship_phone', $phone)->when($exceptId, fn ($q, int $id) => $q->whereKeyNot($id))->where('created_at', '>=', now()->startOfDay())->count() >= 2) {
             $reasons[] = 'many_today';
         }
 
@@ -480,6 +480,21 @@ final class OnlineOrders
         $score = min(100, array_sum(array_map(fn (string $r) => $weights[$r], $reasons)));
 
         return [$score, $reasons];
+    }
+
+    /**
+     * ⭐ রিভিউ (abos-64, গ্যাপ ৪৬) — ঠিকানা/ফোন বদলের পরে ঝুঁকি আবার গোনা, অর্ডার রাখার সময়ের একই নিয়মে (অর্ডারটা নিজেকে বাদ দিয়ে)।
+     * ⓘ ডাকতে হবে অর্ডারের সারির তালার ভেতরে; কেবল দুটো ঘর লেখে।
+     */
+    public function rescore(OnlineOrder $order): void
+    {
+        [$score, $reasons] = $this->risk([
+            'ship_phone' => $order->ship_phone,
+            'ship_area' => $order->ship_area,
+            'fulfilment' => $order->fulfilment instanceof Fulfilment ? $order->fulfilment->value : $order->fulfilment,
+        ], (string) (\App\Modules\Sales\Models\SalesOrder::acrossBranches()->whereKey($order->sales_order_id)->value('total') ?? '0'), (int) $order->customer_id, (int) $order->id);
+
+        $order->forceFill(['risk_score' => $score, 'risk_reasons' => $reasons])->save();
     }
 
     private function phone(string $raw): string

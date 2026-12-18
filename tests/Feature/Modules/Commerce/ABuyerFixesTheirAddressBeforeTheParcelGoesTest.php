@@ -71,18 +71,24 @@ final class ABuyerFixesTheirAddressBeforeTheParcelGoesTest extends TestCase
         $this->shop->forceFill(['buyer_address_edit' => true])->save();
         $this->get(route('commerce.pay.show', $order->pay_token))->assertOk()->assertSee('data-address-fix', false);
 
-        $this->put($url, ['ship_address' => 'House 9', 'ship_phone' => 'call me'])->assertSessionHasErrors('ship_phone');
+        // ⛔ রিভিউ (abos-64) — লিংক থেকে ফোন বদলায় না (পাঠালেও উপেক্ষা), ফর্মে ফোনের ঘর নেই
+        $this->get(route('commerce.pay.show', $order->pay_token))->assertOk()->assertDontSee('name="ship_phone"', false);
+        $this->put($url, ['ship_address' => 'x'])->assertSessionHasErrors('ship_address');
         $this->put($url, $good + ['ship_area' => 'Dhaka'])->assertSessionHasNoErrors();
 
         $fresh = $order->fresh();
         $this->assertSame('House 9, Road 2', $fresh->ship_address);
-        $this->assertSame('01719460099', $fresh->ship_phone);
+        $this->assertSame('01719460001', $fresh->ship_phone, 'phone not changed from the pay link');
+        // ⓘ পুরোনো নম্বরে খবর; ঝুঁকি আবার গোনা (প্রথম অর্ডার নিজেকে বাদ দিয়ে গোনা — তাই first_order থাকে)
+        $this->assertSame(1, SmsOutbox::query()->where('source', 'commerce_address_changed')->where('phone', '01719460001')->count());
+        $this->assertContains('first_order', (array) $fresh->risk_reasons);
         $this->assertSame('Mymensingh', $fresh->ship_area, 'এলাকা বদলায় না');
         $this->assertSame(1, (int) $fresh->address_changes);
 
         // ⓘ একই লেখা আবার — বদল গোনা হয় না
         $this->put($url, $good)->assertSessionHasNoErrors();
         $this->assertSame(1, (int) $order->fresh()->address_changes);
+        $this->assertSame(1, SmsOutbox::query()->where('source', 'commerce_address_changed')->count(), 'no text when nothing changed');
 
         $this->put($url, ['ship_address' => 'House 10', 'ship_phone' => '01719460099'])->assertSessionHasNoErrors();
         $this->put($url, ['ship_address' => 'House 11', 'ship_phone' => '01719460099'])->assertSessionHasNoErrors();
@@ -128,10 +134,14 @@ final class ABuyerFixesTheirAddressBeforeTheParcelGoesTest extends TestCase
 
         $this->get(route('commerce.account.show', $this->shop->public_id))->assertOk()->assertSee('data-address-fix', false);
 
-        $send = ['ship_address' => 'Flat 3B', 'ship_phone' => '01719460004'];
+        // ⓘ লগইন করা ক্রেতা ফোনও বদলাতে পারেন; পুরোনো নম্বরে খবর যায়
+        $this->assertSame(1, substr_count((string) $this->get(route('commerce.account.show', $this->shop->public_id))->getContent(), 'name="ship_phone"'));
+        $send = ['ship_address' => 'Flat 3B', 'ship_phone' => '01719460044'];
         $this->put(route('commerce.account.order.address', [$this->shop->public_id, $theirs->public_id]), $send)->assertNotFound();
         $this->put(route('commerce.account.order.address', [$this->shop->public_id, $mine->public_id]), $send)->assertSessionHasNoErrors();
         $this->assertSame('Flat 3B', $mine->fresh()->ship_address);
+        $this->assertSame('01719460044', $mine->fresh()->ship_phone);
+        $this->assertSame(1, SmsOutbox::query()->where('source', 'commerce_address_changed')->where('phone', '01719460004')->count());
         $this->assertSame('House 1', $theirs->fresh()->ship_address);
     }
 

@@ -19,7 +19,6 @@ return [
     'stop' => 'Stop',
     'none' => 'No free delivery rule yet.',
     'sent' => 'Rule :code sent for signature. It starts once it is signed.',
-    'on' => 'Rule :code is on.',
     'stopped' => 'Rule :code stopped.',
     'status' => [
         'draft' => 'Draft',
@@ -34,5 +33,6 @@ return [
         'amount' => 'Enter an amount above zero.',
         'waiting' => 'A rule for this shop is already waiting for signature; stop it first.',
         'locked' => 'This rule can no longer be changed.',
+        'no_signer' => 'Free delivery is a discount and needs a signature, but no signer is set for it (or signing is off). Set a signing flow for free delivery first.',
     ],
 ];

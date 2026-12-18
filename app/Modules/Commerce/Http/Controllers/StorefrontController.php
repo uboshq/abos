@@ -783,9 +783,10 @@ final class StorefrontController extends Controller
     {
         /** @var OnlineOrder $order */
         $order = $request->attributes->get('commerce_order');
-        $data = $request->validate(self::ADDRESS_RULES);
+        // ⛔ রিভিউ (abos-64) — লিংক হাতে থাকলেই ফোন বদল নয়; কেবল ঠিকানা (ফোন বদল লগইন করা ক্রেতার অ্যাকাউন্টে)
+        $data = $request->validate(['ship_address' => self::ADDRESS_RULES['ship_address']]);
 
-        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($order, $data['ship_address'], $data['ship_phone']);
+        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($order, $data['ship_address'], null);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::address_fix.done'));
     }

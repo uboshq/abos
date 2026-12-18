@@ -51,7 +51,7 @@ final class FreeDeliveryController extends Controller implements HasMiddleware
 
         $rule = $this->rules->propose($shop, (string) $data['min_goods']);
 
-        return back()->with('saved', __('commerce::free_delivery.'.($rule->status === FreeDeliveryRule::APPROVED ? 'on' : 'sent'), ['code' => $rule->code()]));
+        return back()->with('saved', __('commerce::free_delivery.sent', ['code' => $rule->code()]));
     }
 
     public function stop(FreeDeliveryRule $rule): RedirectResponse

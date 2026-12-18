@@ -31,11 +31,11 @@ class WishlistItem extends Model
 
     protected $table = 'commerce_wishlist_items';
 
-    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'product_id', 'notify', 'was_out', 'notified_at', 'low_price', 'price_alerted_at'];
+    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'product_id', 'notify', 'was_out', 'notified_at', 'low_price', 'price_alerted_at', 'price_alert_ok'];
 
     protected function casts(): array
     {
-        return ['notify' => 'boolean', 'was_out' => 'boolean', 'notified_at' => 'datetime',
+        return ['notify' => 'boolean', 'price_alert_ok' => 'boolean', 'was_out' => 'boolean', 'notified_at' => 'datetime',
             // ⭐ গ্যাপ ৪৭ ([[Wishlists::runPriceDrops()]])
             'low_price' => 'decimal:4', 'price_alerted_at' => 'datetime'];
     }

@@ -58,8 +58,10 @@ final class AWishedProductsPriceDropIsTextedOnceTest extends TestCase
         $wishes = app(Wishlists::class);
         $this->assertTrue($wishes->toggle($shop, $wants, (int) $tea->id));
         $this->assertTrue($wishes->toggle($shop, $quiet, (int) $tea->id));
-        WishlistItem::query()->where('customer_id', $quiet->id)->update(['notify' => false]);
-        $this->assertSame(0, bccomp('170', (string) WishlistItem::query()->where('customer_id', $wants->id)->value('low_price'), 4), 'রাখার সময়ের দাম');
+        // ⛔ রিভিউ (abos-64) — "মজুদ ফিরলে জানান" (notify) দাম কমার সম্মতি নয়: quiet-এর notify চালু, price_alert_ok খালি
+        $this->assertTrue((bool) WishlistItem::query()->where('customer_id', $quiet->id)->value('notify'));
+        $wishes->setPriceAlerts($shop, $wants, true);
+        $this->assertSame(0, bccomp('170', (string) WishlistItem::query()->where('customer_id', $wants->id)->value('low_price'), 4), 'price when wished');
 
         $texts = fn () => SmsOutbox::query()->where('source', 'commerce_price_drop')->count();
         $setPrice = function (string $p) use ($price, $wishes): void {
@@ -67,28 +69,43 @@ final class AWishedProductsPriceDropIsTextedOnceTest extends TestCase
             $wishes->runPriceDrops();
         };
 
-        $setPrice('170');
-        $this->assertSame(0, $texts());
+        // ⓘ দোকানের সুইচ বন্ধ (ডিফল্ট) — দাম কমলেও নয়
+        $setPrice('150');
+        $this->assertSame(0, $texts(), 'shop switch off by default');
 
-        $price->forceFill(['price' => '150'])->save();
+        // ⓘ চালু; দোকানের ভাষা বাংলা — বাংলা নাম
+        $shop->forceFill(['price_drop_sms' => true, 'default_locale' => 'bn'])->save();
+        $tea->forceFill(['name_bn' => 'প্রিমিয়াম চা'])->save();
         $this->artisan('commerce:back-in-stock')->assertSuccessful();
         $this->assertSame(1, $texts());
-        $this->assertStringContainsString('150.00', (string) SmsOutbox::query()->where('source', 'commerce_price_drop')->value('body'));
+        $body = (string) SmsOutbox::query()->where('source', 'commerce_price_drop')->value('body');
+        $this->assertStringContainsString('150.00', $body);
+        $this->assertStringContainsString('প্রিমিয়াম চা', $body);
         $this->assertSame((string) $wants->phone, (string) SmsOutbox::query()->where('source', 'commerce_price_drop')->value('phone'));
 
-        $setPrice('150');
-        $this->assertSame(1, $texts(), 'একই দামে আবার নয়');
-
-        $setPrice('200');
-        $setPrice('150');
-        $this->assertSame(1, $texts(), 'উঠে আবার আগের নিচুতে ফিরলে নয়');
-
-        $setPrice('149');
-        $this->assertSame(1, $texts(), '1%-এর কম নড়াচড়ায় নয়');
-
+        // ⓘ দিনে একবার — আজ আবার কমলেও নয়, কাল পাঠানো হয় (নিচু দাম ধরে রাখা)
         $setPrice('140');
+        $this->assertSame(1, $texts(), 'once a day');
+        $this->travel(1)->days();
+        $wishes->runPriceDrops();
         $this->assertSame(2, $texts());
         $this->assertSame(0, bccomp('140', (string) WishlistItem::query()->where('customer_id', $wants->id)->value('low_price'), 4));
-        $this->assertSame(0, SmsOutbox::query()->where('source', 'commerce_price_drop')->where('phone', $quiet->phone)->count(), 'খবর বন্ধ রাখা ক্রেতা নয়');
+
+        $this->travel(1)->days();
+        $setPrice('140');
+        $this->assertSame(2, $texts(), 'not again at the same price');
+        $setPrice('200');
+        $setPrice('140');
+        $this->assertSame(2, $texts(), 'not when it comes back to the old low');
+        $setPrice('139');
+        $this->assertSame(2, $texts(), 'not for a move under 1%');
+
+        $this->assertSame(0, SmsOutbox::query()->where('source', 'commerce_price_drop')->where('phone', $quiet->phone)->count(), 'no separate consent, no text');
+
+        // ⓘ ক্রেতা বন্ধ করলে আর নয়
+        $wishes->setPriceAlerts($shop, $wants, false);
+        $this->travel(1)->days();
+        $setPrice('100');
+        $this->assertSame(2, $texts(), 'buyer said stop');
     }
 }

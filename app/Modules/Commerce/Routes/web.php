@@ -312,6 +312,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
         ->whereIn('answer', ['approve', 'refuse'])->middleware('throttle:20,1')->middleware(RequiresTheShopsBuyer::class)->name('account.trade');
     Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
         ->middleware('throttle:30,1')->middleware(RequiresTheShopsBuyer::class)->name('account.wish');
+    // ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমার SMS-এ ক্রেতার আলাদা সম্মতি
+    Route::post('/store/{shop}/account/wishlist-price-alerts', [BuyerAccountController::class, 'priceAlerts'])
+        ->middleware('throttle:10,1')->middleware(RequiresTheShopsBuyer::class)->name('account.wish.price_alerts');
     // ⭐ E5 — সংরক্ষিত কার্ট (নিজের; রাখা, খোলা, নাম বদল, মোছা) আর পছন্দের তালিকার শেয়ার-লিংক ([[SavedCartController]])
     Route::post('/store/{shop}/account/carts', [SavedCartController::class, 'store'])->middleware('throttle:20,1')->middleware(RequiresTheShopsBuyer::class)->name('saved.store');
     Route::get('/store/{shop}/account/carts/{cart}/open', [SavedCartController::class, 'open'])->whereNumber('cart')->middleware(RequiresTheShopsBuyer::class)->name('saved.open');

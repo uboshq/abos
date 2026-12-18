@@ -7,7 +7,6 @@ namespace App\Modules\Commerce\Services;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Support\CompanyContext;
 use App\Models\Approval;
-use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\FreeDeliveryRule;
 use App\Modules\Commerce\Models\Storefront;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  *
  * ── ⛔ নিয়ম ─────────────────────────────────────────────────────
  * - ছাড় তাই সই (মালিক: যেকোনো ছাড়ে সই; কোম্পানির সুইচে চালু/বন্ধ): নিয়ম চালু বা অঙ্ক বদল = নতুন নিয়ম সইয়ে ([[submit()]]);
- *   সই না হওয়া পর্যন্ত খসড়া/অপেক্ষায়, অর্ডারে কিছু বদলায় না। ছক না বসানো কোম্পানিতে সরাসরি চালু (ফ্ল্যাশ সেলের মতো)।
+ *   সই না হওয়া পর্যন্ত খসড়া/অপেক্ষায়, অর্ডারে কিছু বদলায় না। ⛔ সই না নেওয়া গেলে (ছক নেই/সুইচ বন্ধ) চালুই হয় না — fail-closed।
  * - দোকানে একসাথে একটাই চালু নিয়ম — নতুনটা সই হলে আগেরটা শেষ ([[applySigned()]])।
  * - থামানো সই ছাড়াই ([[stop()]]) — ছাড় কমে, বাড়ে না।
  * - প্রতিটা অর্ডারে আলাদা সই নয় (নিয়মটাই সই হওয়া); অর্ডারে নিয়মের নম্বর আর ছাড়া চার্জ লেখা থাকে, অডিটে ওঠে
@@ -50,7 +49,7 @@ final class FreeDelivery
         return $rule instanceof FreeDeliveryRule ? $rule : null;
     }
 
-    /** ⭐ নতুন নিয়ম লিখে সইয়ে পাঠানো (খসড়া → অপেক্ষা, ছক না থাকলে সরাসরি চালু) */
+    /** ⭐ নতুন নিয়ম লিখে সইয়ে পাঠানো (খসড়া → অপেক্ষা); সই না নেওয়া গেলে ফেরত */
     public function propose(Storefront $shop, string $minGoods): FreeDeliveryRule
     {
         if (bccomp($minGoods, '0', 4) <= 0 || bccomp($minGoods, (string) self::MAX_MIN, 4) > 0) {
@@ -81,21 +80,26 @@ final class FreeDelivery
                 throw ValidationException::withMessages(['min_goods' => __('commerce::free_delivery.refuse.locked')]);
             }
 
-            $amount = $this->value();
+            /*
+             * ⛔ রিভিউ (abos-64, 18 Dec) — fail-closed: সই না নেওয়া গেলে (ছক নেই, সুইচ বন্ধ, অনুরোধ হলো না) নিয়ম চালু হয় না,
+             *    ফেরত যায়। সইয়ের অঙ্ক নিয়মের নিজের min_goods — জোনের চার্জ 0 বা ছকের সীমার নিচে থাকলেও ফাঁক নেই।
+             */
+            $amount = (string) $fresh->min_goods;
+            $refuse = fn () => ValidationException::withMessages(['min_goods' => __('commerce::free_delivery.refuse.no_signer')]);
 
-            if ($this->approvals->requires(self::MODULE, self::ACTION, $amount, class_basename(FreeDeliveryRule::class))) {
-                $fresh->forceFill(['status' => FreeDeliveryRule::PENDING])->save();
-                $approval = $this->approvals->request(document: $fresh, module: self::MODULE, action: self::ACTION, amount: $amount,
-                    reason: (string) __('commerce::free_delivery.reason', ['code' => $fresh->code()]), userId: auth()->id());
-
-                if ($approval !== null) {
-                    $fresh->forceFill(['approval_id' => $approval->id])->save();
-
-                    return $fresh;
-                }
+            if (! $this->approvals->requires(self::MODULE, self::ACTION, $amount, class_basename(FreeDeliveryRule::class))) {
+                throw $refuse();
             }
 
-            $this->turnOn($fresh);
+            $fresh->forceFill(['status' => FreeDeliveryRule::PENDING])->save();
+            $approval = $this->approvals->request(document: $fresh, module: self::MODULE, action: self::ACTION, amount: $amount,
+                reason: (string) __('commerce::free_delivery.reason', ['code' => $fresh->code()]), userId: auth()->id());
+
+            if ($approval === null) {
+                throw $refuse();
+            }
+
+            $fresh->forceFill(['approval_id' => $approval->id])->save();
 
             return $fresh;
         });
@@ -134,6 +138,15 @@ final class FreeDelivery
                 throw ValidationException::withMessages(['min_goods' => __('commerce::free_delivery.refuse.locked')]);
             }
 
+            // ⓘ রিভিউ (abos-64) — অপেক্ষার সইয়ের অনুরোধও তুলে নেওয়া, যেন থামানো নিয়মে কেউ আর সই না দেন
+            if ($fresh->status === FreeDeliveryRule::PENDING && $fresh->approval_id !== null) {
+                $approval = Approval::query()->whereKey($fresh->approval_id)->first();
+
+                if ($approval !== null) {
+                    $this->approvals->withdrawStale($approval);
+                }
+            }
+
             $fresh->forceFill(['status' => FreeDeliveryRule::ENDED, 'ended_at' => now()])->save();
             $fresh->auditAction('free_delivery_stopped', $fresh->code());
         });
@@ -148,11 +161,5 @@ final class FreeDelivery
 
         $rule->forceFill(['status' => FreeDeliveryRule::APPROVED, 'approved_at' => now()])->save();
         $rule->auditAction('free_delivery_approved', $rule->code());
-    }
-
-    /** ⓘ সইয়ের অঙ্ক — এক অর্ডারে সবচেয়ে বেশি কত চার্জ ছাড় হতে পারে (চালু জোনের সর্বোচ্চ চার্জ) */
-    private function value(): string
-    {
-        return (string) (DeliveryZone::query()->where('is_active', true)->max('charge') ?? '0');
     }
 }

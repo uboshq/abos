@@ -11,6 +11,8 @@ return [
     'phone' => 'Phone for delivery',
     'save' => 'Save address',
     'done' => 'The new address is saved.',
+    'phone_login' => 'To change the phone number, sign in to your account.',
+    'sms_changed' => ':shop: the delivery details of order :no were changed. If this was not you, call the shop.',
     'refuse' => [
         'off' => 'This shop does not take address changes online. Please call the shop.',
         'not_delivery' => 'This order is a pickup; it has no delivery address.',

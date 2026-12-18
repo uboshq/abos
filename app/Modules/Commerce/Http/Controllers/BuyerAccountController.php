@@ -260,6 +260,19 @@ final class BuyerAccountController extends Controller
         return back()->with('saved', __($now ? 'commerce::wishlist.added' : 'commerce::wishlist.removed'));
     }
 
+    /** ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমলে SMS: ক্রেতার নিজের হ্যাঁ/না; দোকানে সুইচ বন্ধ হলে কিছু নয় */
+    public function priceAlerts(Request $request, string $shop): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        abort_unless((bool) $store->price_drop_sms, 404);
+        $data = $request->validate(['ok' => ['required', 'boolean']]);
+
+        app(\App\Modules\Commerce\Services\Wishlists::class)->setPriceAlerts($store, $customer, (bool) $data['ok']);
+
+        return back()->with('saved', __('commerce::wishlist.price_alert_saved'));
+    }
+
     /** ⭐ গ্যাপ ৫ — প্রতিষ্ঠানের লোকের সীমার বেশি অর্ডারে হ্যাঁ/না (প্রতিষ্ঠান নিজে বা অনুমোদনকারী; নিজের চাওয়ায় নয়) */
     public function trade(Request $request, string $shop, int $ask, string $answer): RedirectResponse
     {

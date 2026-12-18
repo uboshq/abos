@@ -130,18 +130,37 @@ final class FreeDeliveryStartsOnlyAfterItsRuleIsSignedTest extends TestCase
         $this->assertSame('60', $this->charge($this->order('01719480006', '2')));
     }
 
-    public function test_with_no_signing_flow_the_rule_starts_at_once_and_replaces_the_old_one(): void
+    /** ⛔ রিভিউ (abos-64) — fail-closed: সইয়ের ছক না থাকলে নিয়ম চালুই হয় না, কোনো খসড়াও থাকে না */
+    public function test_with_no_signing_flow_the_rule_is_refused_and_nothing_starts(): void
     {
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
-        $this->post(route('commerce.free_delivery.store'), ['storefront_id' => $this->shop->id, 'min_goods' => '300'])->assertSessionHasNoErrors();
-        $this->post(route('commerce.free_delivery.store'), ['storefront_id' => $this->shop->id, 'min_goods' => '150'])->assertSessionHasNoErrors();
-        [$old, $new] = FreeDeliveryRule::query()->orderBy('id')->get()->all();
-        $this->assertSame(FreeDeliveryRule::ENDED, $old->status);
-        $this->assertSame(FreeDeliveryRule::APPROVED, $new->status);
-        $this->get(route('commerce.free_delivery.index'))->assertOk()->assertSee('FD-'.$new->id);
+        $this->post(route('commerce.free_delivery.store'), ['storefront_id' => $this->shop->id, 'min_goods' => '300'])
+            ->assertSessionHasErrors(['min_goods' => __('commerce::free_delivery.refuse.no_signer')]);
+        $this->assertSame(0, FreeDeliveryRule::query()->count());
         auth()->logout();
 
-        $this->assertSame('0', $this->charge($this->order('01719480007', '1')));
+        $this->assertSame('60', $this->charge($this->order('01719480007', '2')));
+        $this->assertNull(OnlineOrder::query()->latest('id')->value('free_delivery_rule_id'));
+    }
+
+    /** ⓘ রিভিউ (abos-64) — অপেক্ষার নিয়ম থামালে তার সইয়ের অনুরোধও তুলে নেওয়া হয়; পরে সই দেওয়ার কিছু থাকে না */
+    public function test_stopping_a_waiting_rule_withdraws_its_signature_request(): void
+    {
+        $flow = ApprovalFlow::create(['module' => 'commerce', 'action' => 'free_delivery', 'threshold_amount' => null]);
+        ApprovalFlowStep::create(['approval_flow_id' => $flow->id, 'level' => 1, 'approver_type' => ApprovalFlowStep::BY_USER, 'approver_id' => $this->signer->id]);
+
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->post(route('commerce.free_delivery.store'), ['storefront_id' => $this->shop->id, 'min_goods' => '300'])->assertSessionHasNoErrors();
+        $rule = FreeDeliveryRule::query()->sole();
+        $approval = Approval::query()->whereKey($rule->approval_id)->sole();
+        $this->assertSame(0, bccomp('300', (string) $approval->amount, 4), 'sign amount = the rule own min_goods');
+
+        $this->post(route('commerce.free_delivery.stop', $rule))->assertSessionHasNoErrors();
+        $this->assertSame(FreeDeliveryRule::ENDED, $rule->fresh()->status);
+        $this->assertSame(Approval::CANCELLED, $approval->fresh()->status);
+        auth()->logout();
+
+        $this->assertSame('60', $this->charge($this->order('01719480008', '2')));
     }
 
     private function order(string $phone, string $qty): OnlineOrder
