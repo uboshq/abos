@@ -18,17 +18,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_account_parents', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmap_co_fk')->cascadeOnDelete();
-            $table->foreignId('customer_id')->constrained('customers', 'id', 'crmap_cus_fk')->cascadeOnDelete();
-            $table->foreignId('parent_customer_id')->constrained('customers', 'id', 'crmap_par_fk')->cascadeOnDelete();
-            $table->foreignId('set_by')->nullable()->constrained('users', 'id', 'crmap_by_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_account_parents')) {
+            Schema::create('crm_account_parents', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmap_co_fk')->cascadeOnDelete();
+                $table->foreignId('customer_id')->constrained('customers', 'id', 'crmap_cus_fk')->cascadeOnDelete();
+                $table->foreignId('parent_customer_id')->constrained('customers', 'id', 'crmap_par_fk')->cascadeOnDelete();
+                $table->foreignId('set_by')->nullable()->constrained('users', 'id', 'crmap_by_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique('customer_id', 'crmap_one_uq');
-            $table->index('parent_customer_id', 'crmap_par_ix');
-        });
+                $table->unique('customer_id', 'crmap_one_uq');
+                $table->index('parent_customer_id', 'crmap_par_ix');
+            });
+        }
     }
 
     public function down(): void

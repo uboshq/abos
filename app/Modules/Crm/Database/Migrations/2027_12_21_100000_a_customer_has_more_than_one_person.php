@@ -18,41 +18,45 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_contacts', function (Blueprint $table): void {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
-            $table->foreignId('customer_id')->nullable()->constrained('customers')->cascadeOnDelete();
-            $table->foreignId('lead_id')->nullable()->constrained('sal_leads')->cascadeOnDelete();
-            $table->string('name', 120);
-            $table->string('job_title', 120)->nullable();
-            $table->string('phone', 32)->nullable();
-            $table->string('email', 191)->nullable();
-            $table->boolean('is_primary')->default(false);
-            $table->string('notes', 1000)->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
-            $table->softDeletes();
+        if (! Schema::hasTable('crm_contacts')) {
+            Schema::create('crm_contacts', function (Blueprint $table): void {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
+                $table->foreignId('customer_id')->nullable()->constrained('customers')->cascadeOnDelete();
+                $table->foreignId('lead_id')->nullable()->constrained('sal_leads')->cascadeOnDelete();
+                $table->string('name', 120);
+                $table->string('job_title', 120)->nullable();
+                $table->string('phone', 32)->nullable();
+                $table->string('email', 191)->nullable();
+                $table->boolean('is_primary')->default(false);
+                $table->string('notes', 1000)->nullable();
+                $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
+                $table->softDeletes();
 
-            $table->index(['company_id', 'customer_id']);
-            $table->index(['company_id', 'lead_id']);
-            $table->index(['company_id', 'phone']);
-        });
+                $table->index(['company_id', 'customer_id']);
+                $table->index(['company_id', 'lead_id']);
+                $table->index(['company_id', 'phone']);
+            });
+        }
 
-        Schema::create('crm_deal_contacts', function (Blueprint $table): void {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('opportunity_id')->constrained('sal_opportunities')->cascadeOnDelete();
-            $table->foreignId('contact_id')->constrained('crm_contacts')->cascadeOnDelete();
-            $table->string('role', 32);
-            $table->boolean('is_primary')->default(false);
-            $table->foreignId('added_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_deal_contacts')) {
+            Schema::create('crm_deal_contacts', function (Blueprint $table): void {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('opportunity_id')->constrained('sal_opportunities')->cascadeOnDelete();
+                $table->foreignId('contact_id')->constrained('crm_contacts')->cascadeOnDelete();
+                $table->string('role', 32);
+                $table->boolean('is_primary')->default(false);
+                $table->foreignId('added_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique(['opportunity_id', 'contact_id']);
-        });
+                $table->unique(['opportunity_id', 'contact_id']);
+            });
+        }
     }
 
     public function down(): void

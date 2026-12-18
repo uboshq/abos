@@ -16,24 +16,26 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_lead_merges', function (Blueprint $table): void {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-            $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
-            $table->foreignId('kept_lead_id')->constrained('sal_leads')->cascadeOnDelete();
-            $table->foreignId('dropped_lead_id')->constrained('sal_leads')->cascadeOnDelete();
-            $table->string('dropped_no', 64);
-            $table->json('dropped_before');
-            $table->json('filled');
-            $table->json('moved');
-            $table->foreignId('merged_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('merged_at');
-            $table->timestamps();
+        if (! Schema::hasTable('crm_lead_merges')) {
+            Schema::create('crm_lead_merges', function (Blueprint $table): void {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
+                $table->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
+                $table->foreignId('kept_lead_id')->constrained('sal_leads')->cascadeOnDelete();
+                $table->foreignId('dropped_lead_id')->constrained('sal_leads')->cascadeOnDelete();
+                $table->string('dropped_no', 64);
+                $table->json('dropped_before');
+                $table->json('filled');
+                $table->json('moved');
+                $table->foreignId('merged_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamp('merged_at');
+                $table->timestamps();
 
-            $table->index(['company_id', 'kept_lead_id']);
-            $table->index(['company_id', 'dropped_lead_id']);
-        });
+                $table->index(['company_id', 'kept_lead_id']);
+                $table->index(['company_id', 'dropped_lead_id']);
+            });
+        }
     }
 
     public function down(): void

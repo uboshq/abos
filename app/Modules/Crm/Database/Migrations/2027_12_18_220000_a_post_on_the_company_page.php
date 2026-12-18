@@ -17,25 +17,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_social_posts', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmsp_co_fk')->cascadeOnDelete();
-            $table->foreignId('branch_id')->constrained('branches', 'id', 'crmsp_br_fk')->restrictOnDelete();
-            $table->string('network', 16)->default('facebook');
-            $table->text('message');
-            $table->string('link', 500)->nullable();
-            $table->dateTime('publish_at')->nullable();
-            $table->string('status', 16)->default('draft');
-            $table->string('external_id', 120)->nullable();
-            $table->string('error', 500)->nullable();
-            $table->unsignedTinyInteger('tries')->default(0);
-            $table->foreignId('approved_by')->nullable()->constrained('users', 'id', 'crmsp_ap_fk')->nullOnDelete();
-            $table->dateTime('approved_at')->nullable();
-            $table->dateTime('published_at')->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmsp_by_fk')->nullOnDelete();
-            $table->timestamps();
-            $table->index(['company_id', 'status', 'publish_at'], 'crmsp_due_ix');
-        });
+        if (! Schema::hasTable('crm_social_posts')) {
+            Schema::create('crm_social_posts', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmsp_co_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmsp_br_fk')->restrictOnDelete();
+                $table->string('network', 16)->default('facebook');
+                $table->text('message');
+                $table->string('link', 500)->nullable();
+                $table->dateTime('publish_at')->nullable();
+                $table->string('status', 16)->default('draft');
+                $table->string('external_id', 120)->nullable();
+                $table->string('error', 500)->nullable();
+                $table->unsignedTinyInteger('tries')->default(0);
+                $table->foreignId('approved_by')->nullable()->constrained('users', 'id', 'crmsp_ap_fk')->nullOnDelete();
+                $table->dateTime('approved_at')->nullable();
+                $table->dateTime('published_at')->nullable();
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmsp_by_fk')->nullOnDelete();
+                $table->timestamps();
+                $table->index(['company_id', 'status', 'publish_at'], 'crmsp_due_ix');
+            });
+        }
     }
 
     public function down(): void

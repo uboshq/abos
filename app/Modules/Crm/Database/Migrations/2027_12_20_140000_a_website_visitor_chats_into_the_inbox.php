@@ -14,24 +14,26 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_chat_widgets', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmcw_co_fk')->cascadeOnDelete();
-            $table->foreignId('branch_id')->constrained('branches', 'id', 'crmcw_br_fk')->restrictOnDelete();
-            $table->string('name', 120);
-            $table->char('token', 40)->unique('crmcw_tok_uq');
-            /* ⓘ যে সাইটগুলোতে বসানো যায় — প্রতি লাইনে একটা origin (https://shop.example.com) */
-            $table->text('origins');
-            $table->string('greeting', 500)->nullable();
-            /* ⓘ এক ঘণ্টায় সব দর্শক মিলে সর্বোচ্চ কয়টা বার্তা — বাজে বার্তার বন্যা আটকাতে */
-            $table->unsignedSmallInteger('hourly_cap')->default(300);
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmcw_us_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_chat_widgets')) {
+            Schema::create('crm_chat_widgets', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcw_co_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmcw_br_fk')->restrictOnDelete();
+                $table->string('name', 120);
+                $table->char('token', 40)->unique('crmcw_tok_uq');
+                /* ⓘ যে সাইটগুলোতে বসানো যায় — প্রতি লাইনে একটা origin (https://shop.example.com) */
+                $table->text('origins');
+                $table->string('greeting', 500)->nullable();
+                /* ⓘ এক ঘণ্টায় সব দর্শক মিলে সর্বোচ্চ কয়টা বার্তা — বাজে বার্তার বন্যা আটকাতে */
+                $table->unsignedSmallInteger('hourly_cap')->default(300);
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmcw_us_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['company_id', 'is_active'], 'crmcw_co_ix');
-        });
+                $table->index(['company_id', 'is_active'], 'crmcw_co_ix');
+            });
+        }
     }
 
     public function down(): void

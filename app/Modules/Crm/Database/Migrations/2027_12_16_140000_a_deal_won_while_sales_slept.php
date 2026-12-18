@@ -17,28 +17,30 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_won_deals', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmwd_co_fk')->cascadeOnDelete();
-            $table->foreignId('branch_id')->nullable()->constrained('branches', 'id', 'crmwd_br_fk')->nullOnDelete();
-            $table->foreignId('quotation_id')->constrained('sal_quotations', 'id', 'crmwd_q_fk')->restrictOnDelete();
-            $table->foreignId('customer_id')->constrained('customers', 'id', 'crmwd_cus_fk')->restrictOnDelete();
-            $table->foreignId('opportunity_id')->nullable()->constrained('sal_opportunities', 'id', 'crmwd_opp_fk')->nullOnDelete();
-            $table->date('won_on');
-            $table->decimal('total', 18, 4);
-            /* ⓘ waiting, ordered, cancelled */
-            $table->string('status', 10)->default('waiting');
-            $table->foreignId('sales_order_id')->nullable()->constrained('sal_orders', 'id', 'crmwd_so_fk')->restrictOnDelete();
-            $table->timestamp('handed_over_at')->nullable();
-            $table->string('last_refusal', 500)->nullable();
-            $table->foreignId('won_by')->nullable()->constrained('users', 'id', 'crmwd_by_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_won_deals')) {
+            Schema::create('crm_won_deals', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmwd_co_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->nullable()->constrained('branches', 'id', 'crmwd_br_fk')->nullOnDelete();
+                $table->foreignId('quotation_id')->constrained('sal_quotations', 'id', 'crmwd_q_fk')->restrictOnDelete();
+                $table->foreignId('customer_id')->constrained('customers', 'id', 'crmwd_cus_fk')->restrictOnDelete();
+                $table->foreignId('opportunity_id')->nullable()->constrained('sal_opportunities', 'id', 'crmwd_opp_fk')->nullOnDelete();
+                $table->date('won_on');
+                $table->decimal('total', 18, 4);
+                /* ⓘ waiting, ordered, cancelled */
+                $table->string('status', 10)->default('waiting');
+                $table->foreignId('sales_order_id')->nullable()->constrained('sal_orders', 'id', 'crmwd_so_fk')->restrictOnDelete();
+                $table->timestamp('handed_over_at')->nullable();
+                $table->string('last_refusal', 500)->nullable();
+                $table->foreignId('won_by')->nullable()->constrained('users', 'id', 'crmwd_by_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->unique('quotation_id', 'crmwd_q_uq');
-            $table->unique('sales_order_id', 'crmwd_so_uq');
-            $table->index(['company_id', 'status'], 'crmwd_status_ix');
-        });
+                $table->unique('quotation_id', 'crmwd_q_uq');
+                $table->unique('sales_order_id', 'crmwd_so_uq');
+                $table->index(['company_id', 'status'], 'crmwd_status_ix');
+            });
+        }
     }
 
     public function down(): void

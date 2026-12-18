@@ -18,51 +18,55 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_booking_pages', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmbp_co_fk')->cascadeOnDelete();
-            $table->foreignId('branch_id')->constrained('branches', 'id', 'crmbp_br_fk')->restrictOnDelete();
-            $table->foreignId('owner_user_id')->constrained('users', 'id', 'crmbp_own_fk')->restrictOnDelete();
-            $table->string('title', 150);
-            $table->string('token', 40)->unique('crmbp_tok_uq');
-            $table->unsignedSmallInteger('duration_minutes')->default(30);
-            $table->unsignedSmallInteger('buffer_minutes')->default(0);
-            /* ⓘ ০ = রবিবার … ৬ = শনিবার (PHP-এর dayOfWeek) */
-            $table->json('weekdays');
-            $table->string('day_start', 5);
-            $table->string('day_end', 5);
-            $table->unsignedSmallInteger('notice_hours')->default(4);
-            $table->unsignedSmallInteger('horizon_days')->default(14);
-            $table->unsignedSmallInteger('per_day_limit')->default(8);
-            $table->string('location', 200)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmbp_by_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_booking_pages')) {
+            Schema::create('crm_booking_pages', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmbp_co_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmbp_br_fk')->restrictOnDelete();
+                $table->foreignId('owner_user_id')->constrained('users', 'id', 'crmbp_own_fk')->restrictOnDelete();
+                $table->string('title', 150);
+                $table->string('token', 40)->unique('crmbp_tok_uq');
+                $table->unsignedSmallInteger('duration_minutes')->default(30);
+                $table->unsignedSmallInteger('buffer_minutes')->default(0);
+                /* ⓘ ০ = রবিবার … ৬ = শনিবার (PHP-এর dayOfWeek) */
+                $table->json('weekdays');
+                $table->string('day_start', 5);
+                $table->string('day_end', 5);
+                $table->unsignedSmallInteger('notice_hours')->default(4);
+                $table->unsignedSmallInteger('horizon_days')->default(14);
+                $table->unsignedSmallInteger('per_day_limit')->default(8);
+                $table->string('location', 200)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmbp_by_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['company_id', 'owner_user_id'], 'crmbp_owner_idx');
-        });
+                $table->index(['company_id', 'owner_user_id'], 'crmbp_owner_idx');
+            });
+        }
 
-        Schema::create('crm_bookings', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmbk_co_fk')->cascadeOnDelete();
-            $table->foreignId('branch_id')->constrained('branches', 'id', 'crmbk_br_fk')->restrictOnDelete();
-            $table->foreignId('page_id')->constrained('crm_booking_pages', 'id', 'crmbk_pg_fk')->cascadeOnDelete();
-            $table->foreignId('activity_id')->nullable()->constrained('crm_activities', 'id', 'crmbk_act_fk')->nullOnDelete();
-            $table->unsignedBigInteger('lead_id')->nullable();
-            $table->string('name', 150);
-            $table->string('phone', 20)->nullable();
-            $table->string('email', 190)->nullable();
-            $table->string('note', 1000)->nullable();
-            $table->dateTime('starts_at');
-            $table->dateTime('ends_at');
-            $table->string('status', 10)->default('booked');
-            $table->string('cancel_token_hash', 64)->unique('crmbk_cancel_uq');
-            $table->string('ip_hash', 64)->nullable();
-            $table->dateTime('cancelled_at')->nullable();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_bookings')) {
+            Schema::create('crm_bookings', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmbk_co_fk')->cascadeOnDelete();
+                $table->foreignId('branch_id')->constrained('branches', 'id', 'crmbk_br_fk')->restrictOnDelete();
+                $table->foreignId('page_id')->constrained('crm_booking_pages', 'id', 'crmbk_pg_fk')->cascadeOnDelete();
+                $table->foreignId('activity_id')->nullable()->constrained('crm_activities', 'id', 'crmbk_act_fk')->nullOnDelete();
+                $table->unsignedBigInteger('lead_id')->nullable();
+                $table->string('name', 150);
+                $table->string('phone', 20)->nullable();
+                $table->string('email', 190)->nullable();
+                $table->string('note', 1000)->nullable();
+                $table->dateTime('starts_at');
+                $table->dateTime('ends_at');
+                $table->string('status', 10)->default('booked');
+                $table->string('cancel_token_hash', 64)->unique('crmbk_cancel_uq');
+                $table->string('ip_hash', 64)->nullable();
+                $table->dateTime('cancelled_at')->nullable();
+                $table->timestamps();
 
-            $table->index(['page_id', 'starts_at'], 'crmbk_slot_idx');
-        });
+                $table->index(['page_id', 'starts_at'], 'crmbk_slot_idx');
+            });
+        }
     }
 
     public function down(): void

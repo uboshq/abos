@@ -16,20 +16,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_deal_credits', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmdc_co_fk')->cascadeOnDelete();
-            $table->unsignedBigInteger('branch_id')->nullable();
-            $table->foreignId('won_deal_id')->constrained('crm_won_deals', 'id', 'crmdc_wd_fk')->cascadeOnDelete();
-            $table->unsignedBigInteger('user_id');
-            $table->unsignedSmallInteger('share_bp');
-            $table->bigInteger('credit_paisa');
-            $table->date('won_on');
-            $table->timestamps();
+        if (! Schema::hasTable('crm_deal_credits')) {
+            Schema::create('crm_deal_credits', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmdc_co_fk')->cascadeOnDelete();
+                $table->unsignedBigInteger('branch_id')->nullable();
+                $table->foreignId('won_deal_id')->constrained('crm_won_deals', 'id', 'crmdc_wd_fk')->cascadeOnDelete();
+                $table->unsignedBigInteger('user_id');
+                $table->unsignedSmallInteger('share_bp');
+                $table->bigInteger('credit_paisa');
+                $table->date('won_on');
+                $table->timestamps();
 
-            $table->unique(['won_deal_id', 'user_id'], 'crmdc_uq');
-            $table->index(['company_id', 'won_on', 'user_id'], 'crmdc_month_ix');
-        });
+                $table->unique(['won_deal_id', 'user_id'], 'crmdc_uq');
+                $table->index(['company_id', 'won_on', 'user_id'], 'crmdc_month_ix');
+            });
+        }
     }
 
     public function down(): void

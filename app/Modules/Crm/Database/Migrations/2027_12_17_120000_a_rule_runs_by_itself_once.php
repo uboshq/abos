@@ -16,33 +16,37 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_workflows', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmwk_co_fk')->cascadeOnDelete();
-            $table->string('name', 150);
-            $table->string('trigger', 40);
-            $table->json('conditions')->nullable();
-            $table->json('actions');
-            $table->unsignedSmallInteger('sort_order')->default(100);
-            $table->boolean('is_active')->default(true);
-            $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmwk_by_fk')->nullOnDelete();
-            $table->timestamps();
+        if (! Schema::hasTable('crm_workflows')) {
+            Schema::create('crm_workflows', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmwk_co_fk')->cascadeOnDelete();
+                $table->string('name', 150);
+                $table->string('trigger', 40);
+                $table->json('conditions')->nullable();
+                $table->json('actions');
+                $table->unsignedSmallInteger('sort_order')->default(100);
+                $table->boolean('is_active')->default(true);
+                $table->foreignId('created_by')->nullable()->constrained('users', 'id', 'crmwk_by_fk')->nullOnDelete();
+                $table->timestamps();
 
-            $table->index(['company_id', 'trigger', 'is_active'], 'crmwk_trg_ix');
-        });
+                $table->index(['company_id', 'trigger', 'is_active'], 'crmwk_trg_ix');
+            });
+        }
 
-        Schema::create('crm_workflow_runs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmwr_co_fk')->cascadeOnDelete();
-            $table->foreignId('workflow_id')->constrained('crm_workflows', 'id', 'crmwr_wk_fk')->cascadeOnDelete();
-            $table->string('subject_type', 20);
-            $table->unsignedBigInteger('subject_id');
-            $table->string('status', 10);
-            $table->json('detail')->nullable();
-            $table->timestamp('at');
+        if (! Schema::hasTable('crm_workflow_runs')) {
+            Schema::create('crm_workflow_runs', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmwr_co_fk')->cascadeOnDelete();
+                $table->foreignId('workflow_id')->constrained('crm_workflows', 'id', 'crmwr_wk_fk')->cascadeOnDelete();
+                $table->string('subject_type', 20);
+                $table->unsignedBigInteger('subject_id');
+                $table->string('status', 10);
+                $table->json('detail')->nullable();
+                $table->timestamp('at');
 
-            $table->unique(['workflow_id', 'subject_type', 'subject_id'], 'crmwr_once_uq');
-        });
+                $table->unique(['workflow_id', 'subject_type', 'subject_id'], 'crmwr_once_uq');
+            });
+        }
     }
 
     public function down(): void

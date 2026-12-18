@@ -18,29 +18,35 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('crm_campaigns', function (Blueprint $table) {
-            $table->boolean('track')->default(true)->after('ab_winner');
-        });
+        if (! Schema::hasColumn('crm_campaigns', 'track')) {
+            Schema::table('crm_campaigns', function (Blueprint $table) {
+                $table->boolean('track')->default(true)->after('ab_winner');
+            });
+        }
 
-        Schema::table('crm_campaign_sends', function (Blueprint $table) {
-            $table->string('track_token', 40)->nullable()->unique('crmcs2_trk_uq')->after('sms_outbox_id');
-            $table->timestamp('opened_at')->nullable()->after('track_token');
-            $table->unsignedInteger('open_count')->default(0)->after('opened_at');
-            $table->timestamp('clicked_at')->nullable()->after('open_count');
-            $table->unsignedInteger('click_count')->default(0)->after('clicked_at');
-        });
+        if (! Schema::hasColumn('crm_campaign_sends', 'track_token')) {
+            Schema::table('crm_campaign_sends', function (Blueprint $table) {
+                $table->string('track_token', 40)->nullable()->unique('crmcs2_trk_uq')->after('sms_outbox_id');
+                $table->timestamp('opened_at')->nullable()->after('track_token');
+                $table->unsignedInteger('open_count')->default(0)->after('opened_at');
+                $table->timestamp('clicked_at')->nullable()->after('open_count');
+                $table->unsignedInteger('click_count')->default(0)->after('clicked_at');
+            });
+        }
 
-        Schema::create('crm_campaign_clicks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmcc_co_fk')->cascadeOnDelete();
-            $table->foreignId('campaign_id')->constrained('crm_campaigns', 'id', 'crmcc_cp_fk')->cascadeOnDelete();
-            $table->foreignId('send_id')->constrained('crm_campaign_sends', 'id', 'crmcc_snd_fk')->cascadeOnDelete();
-            $table->unsignedSmallInteger('link_no');
-            $table->string('url', 2000);
-            $table->timestamp('at');
+        if (! Schema::hasTable('crm_campaign_clicks')) {
+            Schema::create('crm_campaign_clicks', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmcc_co_fk')->cascadeOnDelete();
+                $table->foreignId('campaign_id')->constrained('crm_campaigns', 'id', 'crmcc_cp_fk')->cascadeOnDelete();
+                $table->foreignId('send_id')->constrained('crm_campaign_sends', 'id', 'crmcc_snd_fk')->cascadeOnDelete();
+                $table->unsignedSmallInteger('link_no');
+                $table->string('url', 2000);
+                $table->timestamp('at');
 
-            $table->index(['campaign_id', 'link_no'], 'crmcc_link_idx');
-        });
+                $table->index(['campaign_id', 'link_no'], 'crmcc_link_idx');
+            });
+        }
     }
 
     public function down(): void

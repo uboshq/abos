@@ -29,32 +29,36 @@ return new class extends Migration
             );
         }
 
-        Schema::create('crm_stage_limits', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmsl_co_fk')->cascadeOnDelete();
-            $table->foreignId('stage_id')->constrained('sal_opportunity_stages', 'id', 'crmsl_st_fk')->cascadeOnDelete();
-            $table->unsignedSmallInteger('stale_days')->default(0);
-            $table->boolean('needs_next_step')->default(false);
-            $table->timestamps();
+        if (! Schema::hasTable('crm_stage_limits')) {
+            Schema::create('crm_stage_limits', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmsl_co_fk')->cascadeOnDelete();
+                $table->foreignId('stage_id')->constrained('sal_opportunity_stages', 'id', 'crmsl_st_fk')->cascadeOnDelete();
+                $table->unsignedSmallInteger('stale_days')->default(0);
+                $table->boolean('needs_next_step')->default(false);
+                $table->timestamps();
 
-            $table->unique(['company_id', 'stage_id'], 'crmsl_uq');
-        });
+                $table->unique(['company_id', 'stage_id'], 'crmsl_uq');
+            });
+        }
 
-        Schema::create('crm_deal_alerts', function (Blueprint $table) {
-            $table->id();
-            $table->publicId();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmda_co_fk')->cascadeOnDelete();
-            $table->foreignId('opportunity_id')->constrained('sal_opportunities', 'id', 'crmda_op_fk')->cascadeOnDelete();
-            $table->foreignId('stage_id')->nullable()->constrained('sal_opportunity_stages', 'id', 'crmda_st_fk')->nullOnDelete();
-            $table->string('reason', 16);
-            $table->unsignedInteger('days')->default(0);
-            $table->foreignId('told_user_id')->nullable()->constrained('users', 'id', 'crmda_us_fk')->nullOnDelete();
-            $table->date('alerted_on');
-            $table->timestamps();
+        if (! Schema::hasTable('crm_deal_alerts')) {
+            Schema::create('crm_deal_alerts', function (Blueprint $table) {
+                $table->id();
+                $table->publicId();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmda_co_fk')->cascadeOnDelete();
+                $table->foreignId('opportunity_id')->constrained('sal_opportunities', 'id', 'crmda_op_fk')->cascadeOnDelete();
+                $table->foreignId('stage_id')->nullable()->constrained('sal_opportunity_stages', 'id', 'crmda_st_fk')->nullOnDelete();
+                $table->string('reason', 16);
+                $table->unsignedInteger('days')->default(0);
+                $table->foreignId('told_user_id')->nullable()->constrained('users', 'id', 'crmda_us_fk')->nullOnDelete();
+                $table->date('alerted_on');
+                $table->timestamps();
 
-            $table->index(['company_id', 'opportunity_id', 'reason', 'alerted_on'], 'crmda_op_ix');
-        });
+                $table->index(['company_id', 'opportunity_id', 'reason', 'alerted_on'], 'crmda_op_ix');
+            });
+        }
     }
 
     public function down(): void

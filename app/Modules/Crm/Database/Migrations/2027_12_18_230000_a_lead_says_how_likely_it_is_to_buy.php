@@ -16,28 +16,32 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('crm_lead_models', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmlm_co_fk')->cascadeOnDelete();
-            $table->unsignedInteger('won')->default(0);
-            $table->unsignedInteger('lost')->default(0);
-            $table->json('weights')->nullable();
-            $table->dateTime('trained_at');
-            $table->timestamps();
-            $table->unique('company_id', 'crmlm_co_uq');
-        });
+        if (! Schema::hasTable('crm_lead_models')) {
+            Schema::create('crm_lead_models', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmlm_co_fk')->cascadeOnDelete();
+                $table->unsignedInteger('won')->default(0);
+                $table->unsignedInteger('lost')->default(0);
+                $table->json('weights')->nullable();
+                $table->dateTime('trained_at');
+                $table->timestamps();
+                $table->unique('company_id', 'crmlm_co_uq');
+            });
+        }
 
-        Schema::create('crm_lead_chances', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('company_id')->constrained('companies', 'id', 'crmlc_co_fk')->cascadeOnDelete();
-            $table->foreignId('lead_id')->constrained('sal_leads', 'id', 'crmlc_lead_fk')->cascadeOnDelete();
-            $table->unsignedTinyInteger('chance');
-            $table->json('reasons')->nullable();
-            $table->dateTime('scored_at');
-            $table->timestamps();
-            $table->unique('lead_id', 'crmlc_lead_uq');
-            $table->index(['company_id', 'chance'], 'crmlc_rank_ix');
-        });
+        if (! Schema::hasTable('crm_lead_chances')) {
+            Schema::create('crm_lead_chances', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('company_id')->constrained('companies', 'id', 'crmlc_co_fk')->cascadeOnDelete();
+                $table->foreignId('lead_id')->constrained('sal_leads', 'id', 'crmlc_lead_fk')->cascadeOnDelete();
+                $table->unsignedTinyInteger('chance');
+                $table->json('reasons')->nullable();
+                $table->dateTime('scored_at');
+                $table->timestamps();
+                $table->unique('lead_id', 'crmlc_lead_uq');
+                $table->index(['company_id', 'chance'], 'crmlc_rank_ix');
+            });
+        }
     }
 
     public function down(): void

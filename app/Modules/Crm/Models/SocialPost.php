@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Contracts\ShowsItselfForSigning;
@@ -17,6 +18,7 @@ class SocialPost extends Model implements ShowsItselfForSigning
 {
     use BelongsToCompany;
     use IsAudited;
+    use HasPublicId;
     /* ⛔ শাখার দেয়াল — অন্য শাখার পোস্ট পর্দার কোনো পথে খোলে না */
     use ScopedToUserBranch;
 
