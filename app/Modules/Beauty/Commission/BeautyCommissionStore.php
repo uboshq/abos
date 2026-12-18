@@ -91,13 +91,13 @@ final class BeautyCommissionStore implements CommissionStore
 
     public function rebookings(int $professionalId, CarbonImmutable $from, CarbonImmutable $to): int
     {
-        $visits = DB::table('bw_appointments as a')->join('bw_appointment_lines as l', 'l.appointment_id', '=', 'a.id')
+        $visits = DB::table('bw_appointments as a')->join('bw_appointment_lines as l', 'l.appointment_id', '=', 'a.id')->where('a.company_id', CompanyContext::id())
             ->where('l.professional_id', $professionalId)->where('a.state', 'completed')->whereNotNull('a.customer_id')
             ->whereBetween('a.starts_at', [$from->utc(), $to->utc()])->distinct()->get(['a.id', 'a.customer_id', 'a.starts_at', 'a.ends_at']);
         $n = 0;
         foreach ($visits as $v) {
             $day = CarbonImmutable::parse((string) $v->starts_at);
-            if (DB::table('bw_appointments')->where('customer_id', $v->customer_id)->where('id', '!=', $v->id)
+            if (DB::table('bw_appointments')->where('company_id', CompanyContext::id())->where('customer_id', $v->customer_id)->where('id', '!=', $v->id)
                 ->whereNotIn('state', ['cancelled', 'no_show'])->whereBetween('created_at', [$day, $day->addHours(12)])
                 ->where('starts_at', '>', $v->ends_at)->exists()) {
                 $n++;
@@ -134,7 +134,7 @@ final class BeautyCommissionStore implements CommissionStore
     public function minutesWorked(int $branchId, CarbonImmutable $day): array
     {
         $out = [];
-        foreach (DB::table('bw_shifts')->where('branch_id', $branchId)->whereDate('date', $day->toDateString())->distinct()->pluck('professional_id') as $pro) {
+        foreach (DB::table('bw_shifts')->where('company_id', CompanyContext::id())->where('branch_id', $branchId)->whereDate('date', $day->toDateString())->distinct()->pluck('professional_id') as $pro) {
             $m = 0;
             foreach ($this->schedule->workable((int) $pro, $branchId, $day) as [$a, $b]) {
                 $m += (int) $a->diffInMinutes($b);

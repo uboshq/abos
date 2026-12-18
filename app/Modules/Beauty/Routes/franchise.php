@@ -36,3 +36,14 @@ Route::middleware('auth')->prefix('beauty/commission')->name('commission.')->gro
     Route::post('/plans/{plan}', [$c, 'updatePlan'])->whereNumber('plan')->name('plans.update');
     Route::post('/terms', [$c, 'storeTerms'])->name('terms');
 });
+
+/*
+ * ⭐ বিউটি — রোস্টার: শাখার সপ্তাহ, শিফট বসানো/তোলা, বদলি, আগের সপ্তাহ নকল ([[RotaEngine]])।
+ */
+Route::middleware('auth')->prefix('beauty/rota')->name('rota.')->group(function () {
+    $c = \App\Modules\Beauty\Http\Controllers\Rota\RotaController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::post('/shift', [$c, 'save'])->name('save');
+    Route::post('/shift/remove', [$c, 'remove'])->name('remove');
+    Route::post('/copy', [$c, 'copy'])->name('copy');
+});
