@@ -41,7 +41,8 @@ final class EquipmentController extends Controller implements HasMiddleware
             'q' => $term,
             'due' => $due,
             'days' => $days,
-            'equipment' => Equipment::query()->withCount('jobs')->withMax('jobs', 'received_at')
+            'contracts' => $this->contracts(),
+            'equipment' => Equipment::query()->with('contract')->withCount('jobs')->withMax('jobs', 'received_at')
                 ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', '%'.$term.'%')->orWhere('customer_phone', 'like', '%'.$term.'%')
                     ->orWhere('serial_no', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')->orWhere('model', 'like', '%'.$term.'%')))
                 ->when($due, fn ($q) => $q->where('is_active', true)->whereNotNull('next_service_on')->whereDate('next_service_on', '<=', Carbon::today()->addDays($days)))
@@ -63,6 +64,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'installed_on' => ['nullable', 'date', 'before_or_equal:today'],
             'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
             'warranty_until' => ['nullable', 'date'], // ⭐ ফাঁক ২৫০
+            'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))], // ⭐ ফাঁক ২৫১
             'note' => ['nullable', 'string', 'max:300'],
         ]);
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;
@@ -87,5 +89,12 @@ final class EquipmentController extends Controller implements HasMiddleware
         $equipment->forceFill(['is_active' => ! $equipment->is_active])->save();
 
         return redirect()->route('service.equipment.index')->with('saved', __('service::message.equipment_saved'));
+    }
+
+    /** @return array<int, string> ⭐ ফাঁক ২৫১ — চালু সেবা চুক্তি, বাছার জন্য */
+    private function contracts(): array
+    {
+        return \App\Modules\Service\Models\Contract::query()->where('status', \App\Modules\Service\Models\Contract::ACTIVE)->orderByDesc('id')->limit(500)
+            ->get(['id', 'document_no', 'title'])->mapWithKeys(fn ($c) => [(int) $c->id => trim($c->document_no.' · '.$c->title)])->all();
     }
 }

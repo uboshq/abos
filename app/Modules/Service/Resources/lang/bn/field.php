@@ -1396,4 +1396,7 @@ return [
     // ⭐ ফাঁক ২৫০
     'equipment_warranty_until' => 'ওয়ারেন্টি শেষ',
     'equipment_in_warranty' => ':date পর্যন্ত ওয়ারেন্টিতে',
+    // ⭐ ফাঁক ২৫১
+    'equipment_contract' => 'সেবা চুক্তি',
+    'equipment_under_contract' => 'চুক্তি :no-এ',
 ];

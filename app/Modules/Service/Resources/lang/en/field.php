@@ -1378,4 +1378,7 @@ return [
     // gap 250
     'equipment_warranty_until' => 'Warranty ends',
     'equipment_in_warranty' => 'Under warranty till :date',
+    // gap 251
+    'equipment_contract' => 'Service contract',
+    'equipment_under_contract' => 'Under contract :no',
 ];

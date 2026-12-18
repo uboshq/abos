@@ -28,6 +28,7 @@
                 <span class="text-sm font-medium">{{ __('service::field.equipment_warranty_until') }}</span>
                 <x-ui.date name="warranty_until" :value="old('warranty_until')" />
             </label>
+            <x-ui.select name="contract_id" :label="__('service::field.equipment_contract')" :options="$contracts" placeholder="—" />
             <x-ui.field name="interval_months" type="number" min="1" max="120" :label="__('service::field.equipment_interval')" />
             <x-ui.field name="note" :label="__('service::field.note')" />
             <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.equipment_add') }}</x-ui.button></div>
@@ -52,6 +53,9 @@
                             <x-ui.badge tone="danger">{{ __('service::field.equipment_overdue') }}</x-ui.badge>
                         @elseif ($e->isDue($days))
                             <x-ui.badge tone="pending">{{ __('service::field.equipment_due_soon') }}</x-ui.badge>
+                        @endif
+                        @if ($e->underContract())
+                            <a href="{{ route('service.contract.show', ['contract' => $e->contract_id]) }}" data-equipment-contract><x-ui.badge tone="success">{{ __('service::field.equipment_under_contract', ['no' => $e->contract->document_no]) }}</x-ui.badge></a>
                         @endif
                         @if ($e->underWarranty())
                             <x-ui.badge tone="info" data-equipment-warranty>{{ __('service::field.equipment_in_warranty', ['date' => $e->warranty_until->format('d/m/Y')]) }}</x-ui.badge>

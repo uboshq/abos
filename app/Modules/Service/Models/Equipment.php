@@ -20,7 +20,7 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id'];
 
     protected function casts(): array
     {
@@ -37,6 +37,20 @@ class Equipment extends Model
     public static function nextFrom(?Carbon $base, ?int $months): ?Carbon
     {
         return $base === null || $months === null || $months < 1 ? null : $base->copy()->addMonthsNoOverflow($months);
+    }
+
+    /** ⭐ ফাঁক ২৫১ — কোন সেবা চুক্তিতে */
+    public function contract(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Contract::class);
+    }
+
+    /** ⭐ ফাঁক ২৫১ — চুক্তি চালু আর মেয়াদের ভেতরে */
+    public function underContract(): bool
+    {
+        $c = $this->contract;
+
+        return $c !== null && $c->status === Contract::ACTIVE && ($c->ends_on === null || \Illuminate\Support\Carbon::parse($c->ends_on)->gte(Carbon::today()));
     }
 
     /** ⭐ ফাঁক ২৫০ — আজও ওয়ারেন্টিতে */
