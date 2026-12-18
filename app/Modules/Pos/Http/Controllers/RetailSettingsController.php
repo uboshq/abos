@@ -52,6 +52,46 @@ final class RetailSettingsController implements HasMiddleware
         '#44403c', '#57534e', '#3f3f46', '#52525b', '#1e293b', '#334155', '#475569', '#111827', '#1f2937', '#000000',
     ];
 
+    /**
+     * ⭐ "অন্য রং"-এর বড় পপআপ — পুরো রংচক্র: ৩৬টা রং (প্রতি ১০°) × ৮ গাঢ়তা, আর এক সারি ধূসর (মালিক, ১৮ ডিসেম্বর ২০২৬:
+     * "অন্য রঙের পপআপটাও … মাঝখানে বড়")। ব্রাউজারের নিজের রং-বাক্স ছোট আর কোণে খোলে, বড় করা যায় না — তাই নিজেদের।
+     *
+     * @return list<list<string>> সারি = গাঢ়তা, কলাম = রং
+     */
+    public static function allColours(): array
+    {
+        $rows = [];
+        foreach ([[100, 18], [95, 26], [90, 34], [85, 42], [80, 50], [75, 58], [70, 66], [65, 74]] as [$sat, $light]) {
+            $row = [];
+            for ($hue = 0; $hue < 360; $hue += 10) {
+                $row[] = self::hsl($hue, $sat, $light);
+            }
+            $rows[] = $row;
+        }
+        $grey = [];
+        for ($i = 0; $i < 36; $i++) {
+            $v = (int) round($i * 255 / 35);
+            $grey[] = sprintf('#%02x%02x%02x', $v, $v, $v);
+        }
+        $rows[] = $grey;
+
+        return $rows;
+    }
+
+    private static function hsl(int $h, int $s, int $l): string
+    {
+        $s /= 100;
+        $l /= 100;
+        $c = (1 - abs(2 * $l - 1)) * $s;
+        $x = $c * (1 - abs(fmod($h / 60, 2) - 1));
+        $m = $l - $c / 2;
+        [$r, $g, $b] = match (intdiv($h, 60)) {
+            0 => [$c, $x, 0], 1 => [$x, $c, 0], 2 => [0, $c, $x], 3 => [0, $x, $c], 4 => [$x, 0, $c], default => [$c, 0, $x],
+        };
+
+        return sprintf('#%02x%02x%02x', (int) round(($r + $m) * 255), (int) round(($g + $m) * 255), (int) round(($b + $m) * 255));
+    }
+
     /** ⓘ তৈরি হয়নি — কেবল নাম আর "আসছে" */
     public const PLANNED = ['ecr'];
 
@@ -89,6 +129,7 @@ final class RetailSettingsController implements HasMiddleware
             'sections' => $sections,
             'planned' => self::PLANNED,
             'strongColours' => self::STRONG_COLOURS,
+            'allColours' => self::allColours(),
         ]);
     }
 
@@ -99,8 +140,9 @@ final class RetailSettingsController implements HasMiddleware
         // ⭐ বারের রং: 'look' (চেহারার মতো), সারির একটা কড়া রং, বা 'custom' → রঙের বাক্সের যেকোনো রং; ঠিক #rrggbb ছাড়া কিছু জমা হয় না
         if (array_key_exists('pos.bar.colour', $submitted)) {
             // ⓘ "অন্য রং" বাক্সে রং বদলালে সেটাই জেতে; নইলে পপআপে বাছা ঘর
-            $custom = (string) $request->input('bar_custom', '');
-            $bar = $custom !== '' && strtolower($custom) !== strtolower((string) $request->input('bar_custom_was', '')) ? $custom : (string) $submitted['pos.bar.colour'];
+            $custom = trim((string) $request->input('bar_custom', ''));
+            $custom = $custom !== '' && $custom[0] !== '#' ? '#'.$custom : $custom;
+            $bar = $custom !== '' ? $custom : (string) $submitted['pos.bar.colour'];
             if ($bar === 'look' || preg_match('/^#[0-9a-fA-F]{6}$/', $bar) === 1) {
                 $submitted['pos.bar.colour'] = strtolower($bar);
             } else {

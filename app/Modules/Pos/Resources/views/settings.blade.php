@@ -56,11 +56,33 @@
                                             <span class="inline-block size-5 rounded border border-(--color-border)" @if (str_starts_with($barNow, '#')) style="background: {{ $barNow }}" @endif></span>
                                             {{ str_starts_with($barNow, '#') ? __('pos::settings.bar_btn') : __('pos::settings.bar_look') }}
                                         </button>
-                                        <label class="inline-flex cursor-pointer items-center gap-2 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1 text-sm font-medium hover:bg-(--color-surface-hover)">
-                                            <input type="color" name="bar_custom" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}" class="h-7 w-9 cursor-pointer border-0 bg-transparent p-0">
+                                        <button type="button" popovertarget="pos-bar-any"
+                                                class="inline-flex items-center gap-2 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 text-sm font-medium hover:bg-(--color-surface-hover)">
+                                            <span class="inline-block size-5 rounded" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red)"></span>
                                             {{ __('pos::settings.bar_any') }}
-                                        </label>
-                                        <input type="hidden" name="bar_custom_was" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}">
+                                        </button>
+                                        {{-- ⭐ "অন্য রং" — নিজেদের বড় পপআপ, মাঝখানে: পুরো রংচক্র ৩৬ × ৯, আর রঙের কোড লিখে দেওয়ার ঘর --}}
+                                        <div id="pos-bar-any" popover class="m-auto w-[min(96vw,1100px)] rounded-2xl border border-(--color-border) bg-(--color-surface-card) p-5 shadow-2xl backdrop:bg-black/40">
+                                            <div class="mb-4 flex items-center justify-between gap-3">
+                                                <h3 class="text-lg font-semibold">{{ __('pos::settings.bar_any') }}</h3>
+                                                <button type="button" popovertarget="pos-bar-any" popovertargetaction="hide"
+                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-on-brand,white)">{{ __('pos::settings.bar_done') }}</button>
+                                            </div>
+                                            <div class="grid gap-1" style="grid-template-columns: repeat(36, minmax(0, 1fr))" role="radiogroup" aria-label="{{ __('pos::settings.bar_any') }}">
+                                                @foreach ($allColours as $colourRow)
+                                                    @foreach ($colourRow as $anyColour)
+                                                        <label class="aspect-square cursor-pointer rounded-sm ring-offset-1 hover:scale-125 has-[:checked]:ring-2 has-[:checked]:ring-(--color-ink)" title="{{ $anyColour }}" style="background: {{ $anyColour }}">
+                                                            <input type="radio" name="settings[{{ $field['key'] }}]" value="{{ $anyColour }}" @checked($barNow === $anyColour) class="sr-only" aria-label="{{ $anyColour }}">
+                                                        </label>
+                                                    @endforeach
+                                                @endforeach
+                                            </div>
+                                            <label class="mt-4 inline-flex items-center gap-2 text-sm">
+                                                {{ __('pos::settings.bar_code') }}
+                                                <input type="text" name="bar_custom" maxlength="7" pattern="#?[0-9a-fA-F]{6}" placeholder="{{ __('pos::settings.bar_code_eg') }}"
+                                                       class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono">
+                                            </label>
+                                        </div>
                                         <div id="pos-bar-pop" popover class="m-auto w-[min(92vw,760px)] rounded-2xl border border-(--color-border) bg-(--color-surface-card) p-5 shadow-2xl backdrop:bg-black/40">
                                             <div class="mb-4 flex items-center justify-between gap-3">
                                                 <h3 class="text-lg font-semibold">{{ $field['label'] }}</h3>
