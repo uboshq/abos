@@ -13,6 +13,10 @@
     @endif
     <title>@yield('title', $shop->name())</title>
     @yield('head')
+    {{-- ⭐ গ্যাপ ৭৪ — দোকানের নিজের রং (কেবল সংখ্যা; nonce-ওয়ালা style, CSP অটুট) --}}
+    @if (($themeCss = \App\Modules\Commerce\Services\ShopTheme::css($shop)) !== '')
+        <style data-shop-theme @nonce>{{ $themeCss }}</style>
+    @endif
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">
@@ -38,7 +42,12 @@
     @endif
     <header class="border-b border-(--color-border) bg-(--color-surface-card)">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-            <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="truncate font-semibold">{{ $shop->name() }}</a>
+            <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="flex min-w-0 items-center gap-2 truncate font-semibold">
+                @if ($shop->theme_logo_id)
+                    <img src="{{ route('commerce.storefront.brand', [$shop->public_id, 'logo']) }}" alt="" data-shop-logo class="h-8 w-auto max-w-32 object-contain">
+                @endif
+                <span class="truncate">{{ $shop->name() }}</span>
+            </a>
             {{-- ⭐ D5খ — ক্রেতার অ্যাকাউন্ট (ফোনে কোড দিয়ে লগইন) --}}
             <a href="{{ route('commerce.account.login', $shop->public_id) }}" class="shrink-0 text-sm underline">{{ __('commerce::account.my_account') }}</a>
         </div>

@@ -2,6 +2,11 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    {{-- ⭐ গ্যাপ ৭৪ — দোকানের ব্যানার --}}
+    @if ($shop->theme_banner_id)
+        <img src="{{ route('commerce.storefront.brand', [$shop->public_id, 'banner']) }}" alt="{{ $shop->name() }}" data-shop-banner
+            class="mb-4 aspect-[3/1] w-full rounded-(--radius-card) object-cover">
+    @endif
     {{-- ⭐ সাম্প্রতিক দেখা (এই ক্রেতার সেশন থেকে; কেবল এখন তাকে থাকা) --}}
     @php($recent = collect($viewedIds ?? [])->map(fn ($id) => collect($lines)->first(fn ($l) => (int) $l['product']->id === (int) $id))->filter()->take(4))
     @if ($recent->isNotEmpty())

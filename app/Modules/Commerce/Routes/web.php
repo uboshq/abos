@@ -28,6 +28,7 @@ use App\Modules\Commerce\Http\Controllers\OrderNoteController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\PickListController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
+use App\Modules\Commerce\Http\Controllers\ShopThemeController;
 use App\Modules\Commerce\Http\Controllers\QuestionController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
 use App\Modules\Commerce\Http\Controllers\QuoteController;
@@ -73,6 +74,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ গ্যাপ ৬ — হেডলেস API-র চাবি
     Route::post('/shops/{shop}/api-key', [ShopController::class, 'apiKey'])->name('shop.api_key');
     Route::delete('/shops/{shop}/api-key', [ShopController::class, 'apiKeyOff'])->name('shop.api_key_off');
+    // ⭐ গ্যাপ ৭৪ — দোকানের রং, লোগো, ব্যানার
+    Route::post('/shops/{shop}/theme', [ShopThemeController::class, 'update'])->name('shop.theme');
+    Route::delete('/shops/{shop}/theme/{kind}', [ShopThemeController::class, 'destroy'])->whereIn('kind', ['logo', 'banner'])->name('shop.theme.destroy');
     // ⭐ D6গ — Meta/TikTok সংযোগ
     Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', ['meta', 'tiktok'])->name('shop.social');
 
@@ -286,6 +290,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce
     // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি
     Route::get('/store/{shop}/photo/{product}/{photo}', [ProductFeedController::class, 'photo'])->whereNumber('product')->whereNumber('photo')
         ->middleware('throttle:300,1,commerce.storefront.photo')->name('storefront.photo');
+    // ⭐ গ্যাপ ৭৪ — দোকানের লোগো আর ব্যানার
+    Route::get('/store/{shop}/brand/{kind}', [ProductFeedController::class, 'brand'])->whereIn('kind', ['logo', 'banner'])
+        ->middleware('throttle:300,1,commerce.storefront.brand')->name('storefront.brand');
     // ⭐ E1 — পণ্যের নিজের পাতা (পুরনো ঠিকানা হলে 301) আর sitemap.xml
     Route::get('/store/{shop}/p/{slug}', [StorefrontController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.product');
     // ⭐ দোকানের নিজের পাতা

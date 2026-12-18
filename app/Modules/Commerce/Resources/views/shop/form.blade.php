@@ -247,6 +247,36 @@
                 </section>
             </div>
 
+            {{-- ⭐ গ্যাপ ৭৪ — দোকানের চেহারা: রং, লোগো, ব্যানার --}}
+            <section data-boxed data-shop-theme-form aria-labelledby="theme-h" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="theme-h" class="mb-2 text-sm font-semibold">{{ __('commerce::theme.title') }}</h2>
+                <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::theme.note') }}</p>
+                @if ($canManage)
+                    <form method="POST" action="{{ route('commerce.shop.theme', $shop) }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
+                        @csrf
+                        <x-ui.field name="theme_accent" :label="__('commerce::theme.accent')" :value="old('theme_accent', $shop->theme_accent)" placeholder="#1565c0" spellcheck="false" autocomplete="off" />
+                        <label class="text-sm">{{ __('commerce::theme.logo') }}
+                            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" class="mt-1 block text-sm">
+                        </label>
+                        <label class="text-sm">{{ __('commerce::theme.banner') }}
+                            <input type="file" name="banner" accept="image/jpeg,image/png,image/webp" class="mt-1 block text-sm">
+                        </label>
+                        <x-ui.button type="submit" tone="secondary">{{ __('commerce::theme.save') }}</x-ui.button>
+                    </form>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach (['logo', 'banner'] as $kind)
+                            @if ($shop->{'theme_'.$kind.'_id'})
+                                <form method="POST" action="{{ route('commerce.shop.theme.destroy', [$shop, $kind]) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::theme.remove_'.$kind) }}</x-ui.button>
+                                </form>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+
             {{-- ⭐ D6খ — পণ্যের ফিড: Google Merchant Center / Facebook / TikTok-এ এই ঠিকানা দিন --}}
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.feed.title') }}</h2>
