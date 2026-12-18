@@ -185,6 +185,12 @@ return [
         \App\Modules\Crm\Dashboard\CrmWidgets::class,
     ],
 
+    // ⭐ সপ্তম তালিকা ৫ — ফোনের হোম-স্ক্রিনে সুযোগ আর অভিযোগ ([[WidgetSummaries]])
+    'phone_widgets' => [
+        \App\Modules\Crm\Widgets\CrmDealsSummary::class,
+        \App\Modules\Crm\Widgets\CrmTicketsSummary::class,
+    ],
+
     'bindings' => [
         \App\Core\Contracts\CustomerConsent::class => \App\Modules\Crm\Services\CrmCustomerConsent::class,
         /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের ধাপের শর্ত আর ধাপ বদলের খাতা ([[StageGates]]) */
