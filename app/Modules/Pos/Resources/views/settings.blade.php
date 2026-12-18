@@ -33,7 +33,7 @@
                     <h2 class="mb-3 text-base font-semibold">{{ __('pos::settings.page.section.'.$section) }}</h2>
                     <div class="grid gap-3 sm:grid-cols-2">
                         @foreach ($fields as $field)
-                            <div class="flex flex-col gap-1">
+                            <div @class(['flex flex-col gap-1', 'sm:col-span-2' => $field['key'] === 'pos.bar.colour'])>
                                 <label for="{{ $field['field'] }}" class="text-sm font-medium">{{ $field['label'] }}</label>
                                 @if ($field['type'] === 'boolean')
                                     {{-- ⓘ টিক না দিলে ব্রাউজার কিছুই পাঠায় না — সেটাই "না" ([[SettingsWriter]]) --}}
@@ -49,18 +49,18 @@
                                 @elseif ($field['key'] === 'pos.bar.colour')
                                     {{-- ⭐ চেহারার মতো · ৩০টা কড়া রং · যেকোনো রং (বাক্স) — মালিক, ১৮ ডিসেম্বর ২০২৬ --}}
                                     @php($barNow = (string) $field['value'])
-                                    <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="{{ $field['label'] }}" data-pos-bar-swatches>
+                                    <div class="flex flex-wrap items-center gap-2.5" role="radiogroup" aria-label="{{ $field['label'] }}" data-pos-bar-swatches>
                                         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-(--color-border) px-3 py-1 text-sm has-[:checked]:border-(--color-brand-600) has-[:checked]:font-semibold">
                                             <input type="radio" name="settings[{{ $field['key'] }}]" value="look" @checked($barNow === 'look' || $barNow === '') class="size-4">{{ __('pos::settings.bar_look') }}
                                         </label>
                                         @foreach ($strongColours as $strongColour)
-                                            <label class="relative inline-grid size-8 cursor-pointer place-items-center rounded-full ring-offset-2 has-[:checked]:ring-2 has-[:checked]:ring-(--color-ink)" title="{{ $strongColour }}" style="background: {{ $strongColour }}">
+                                            <label class="relative inline-grid size-10 cursor-pointer place-items-center rounded-lg ring-offset-2 hover:scale-110 has-[:checked]:ring-4 has-[:checked]:ring-(--color-ink)" title="{{ $strongColour }}" style="background: {{ $strongColour }}">
                                                 <input type="radio" name="settings[{{ $field['key'] }}]" value="{{ $strongColour }}" @checked($barNow === $strongColour) class="sr-only" aria-label="{{ $strongColour }}">
                                             </label>
                                         @endforeach
                                         <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-(--color-border) px-2 py-1 text-sm has-[:checked]:border-(--color-brand-600) has-[:checked]:font-semibold">
                                             <input type="radio" name="settings[{{ $field['key'] }}]" value="custom" @checked($barNow !== 'look' && $barNow !== '' && ! in_array($barNow, $strongColours, true)) class="size-4">{{ __('pos::settings.bar_any') }}
-                                            <input type="color" name="bar_custom" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}" class="h-7 w-10 cursor-pointer" aria-label="{{ __('pos::settings.bar_any') }}">
+                                            <input type="color" name="bar_custom" value="{{ str_starts_with($barNow, '#') ? $barNow : $strongColours[0] }}" class="h-10 w-16 cursor-pointer" aria-label="{{ __('pos::settings.bar_any') }}">
                                         </label>
                                     </div>
                                 @else
