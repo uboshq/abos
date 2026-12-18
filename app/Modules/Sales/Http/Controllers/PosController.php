@@ -170,7 +170,14 @@ class PosController extends Controller implements HasMiddleware
                     ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
                     ->map(fn (Product $p) => ['id' => (string) $p->id, 'name' => $p->name().' · '.$p->code])->values(),
                 'grades' => \App\Modules\Inventory\Models\UsedGrade::query()->active()->orderBy('sort')->get()
-                    ->map(fn ($g) => ['id' => (string) $g->id, 'name' => $g->name()])->values(),
+                    // ⓘ নমুনা-v2: বদলের কার্ডে "গ্রেড A" (যন্ত্রাংশের গ্রেড D-তে "যন্ত্রাংশ"), পুরনো কেনায় "গ্রেড A — নাম"
+                    ->map(fn ($g) => [
+                        'id' => (string) $g->id,
+                        'code' => (string) $g->code,
+                        'name' => $g->name(),
+                        'short' => $g->code === 'D' ? __('sales::counter.grade_parts') : __('sales::counter.grade_short', ['code' => $g->code]),
+                        'full' => $g->code === 'D' ? $g->name() : __('sales::counter.grade_full', ['code' => $g->code, 'name' => $g->name()]),
+                    ])->values(),
                 'guides' => \App\Modules\Sales\Models\TradeInGuide::query()->get(['model_product_id', 'grade_id', 'price'])
                     ->mapWithKeys(fn ($g) => [$g->model_product_id.':'.$g->grade_id => (string) $g->price]),
                 'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
@@ -1811,7 +1818,12 @@ class PosController extends Controller implements HasMiddleware
             'days' => $piece->received_on === null ? null : (int) $piece->received_on->diffInDays(now()->startOfDay()),
             'status' => (string) $piece->status,
             'sellable' => $piece->status === SerialNumber::IN_STOCK && $heldOn === null,
-            'label' => $heldOn !== null ? __('sales::counter.piece_held_on', ['no' => $heldOn]) : __('inventory::status.serial_'.$piece->status),
+            // ⓘ নমুনা-v2 s2: বিক্রি করা যায় এমন পিস "বিক্রিযোগ্য" — মজুদের তালিকার "গুদামে" কাউন্টারে বলা হয় না
+            'label' => match (true) {
+                $heldOn !== null => __('sales::counter.piece_held_on', ['no' => $heldOn]),
+                $piece->status === SerialNumber::IN_STOCK => __('sales::counter.piece_sellable'),
+                default => __('inventory::status.serial_'.$piece->status),
+            },
             'held_on' => $heldOn,
             // ⭐ পুরনো যন্ত্র — গ্রেড, নিজের দাম, দোকানের ওয়ারেন্টি (দিন); কাউন্টার ঐ দামেই আলাদা সারিতে বসায় (POS তালিকার ৬)
             'used' => $piece->item_condition === SerialNumber::USED,
