@@ -21,4 +21,15 @@ class Appointment extends Model
     protected $table = 'bw_appointments';
 
     protected $guarded = ['id', 'public_id', 'company_id'];
+
+    /** Beauty digital D7 - the company's webhooks hear every booking and each step, whatever path made it (after the commit) */
+    protected static function booted(): void
+    {
+        static::created(fn (self $a) => \App\Modules\Beauty\Services\Digital\BeautyWebhooks::created($a));
+        static::updated(function (self $a): void {
+            if ($a->wasChanged('state')) {
+                \App\Modules\Beauty\Services\Digital\BeautyWebhooks::moved($a);
+            }
+        });
+    }
 }
