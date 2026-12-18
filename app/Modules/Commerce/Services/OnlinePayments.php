@@ -22,6 +22,7 @@ use App\Modules\Commerce\Payments\Gateway;
 use App\Modules\Commerce\Payments\Nagad;
 use App\Modules\Commerce\Payments\SslCommerz;
 use App\Modules\Commerce\Payments\Verified;
+use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\PaymentStatus;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
@@ -104,27 +105,36 @@ final class OnlinePayments
      */
     public function start(OnlineOrder $order, PaymentGateway $account, array $urls): string
     {
-        if (! $order->status->isOpen() || ! $account->is_active) {
-            throw ValidationException::withMessages(['gateway' => __('commerce::payment.refuse.closed')]);
-        }
+        /*
+         * ⛔ গ্যাপ ৩০-এর রিভিউ (Service Mgt) — চেষ্টা লেখা অর্ডারের সারির তালায়, খোলা কি না আর বাকি কত তার ভেতরে আবার দেখে:
+         *    নিজে-বাতিল ([[UnpaidOrderCancels]]) সেই তালাতেই চলে, তাই বাতিলের মুহূর্তে নতুন চেষ্টা শুরু হয় না।
+         * ⓘ গেটওয়ের সাথে কথা তালার বাইরে, নিচে।
+         */
+        $payment = DB::transaction(function () use ($order, $account): OnlinePayment {
+            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
 
-        $amount = $this->due($order);
+            if (! $fresh->status->isOpen() || ! $account->is_active) {
+                throw ValidationException::withMessages(['gateway' => __('commerce::payment.refuse.closed')]);
+            }
 
-        if (bccomp($amount, '0', 4) <= 0) {
-            throw ValidationException::withMessages(['gateway' => __('commerce::payment.refuse.nothing_due')]);
-        }
+            $amount = $this->due($fresh);
 
-        $payment = OnlinePayment::query()->create([
-            'company_id' => $order->company_id,
-            'online_order_id' => $order->id,
-            'gateway_id' => $account->id,
-            'gateway' => $account->gateway,
-            'amount' => $amount,
-            'currency' => 'BDT',
-            'status' => PaymentStatus::STARTED,
-            // ⓘ ৩০ অক্ষরের কম, কেবল অক্ষর-অঙ্ক (SSLCommerz-এর সীমা)
-            'tran_id' => 'C'.now()->format('ymd').Str::upper(Str::random(14)),
-        ]);
+            if (bccomp($amount, '0', 4) <= 0) {
+                throw ValidationException::withMessages(['gateway' => __('commerce::payment.refuse.nothing_due')]);
+            }
+
+            return OnlinePayment::query()->create([
+                'company_id' => $fresh->company_id,
+                'online_order_id' => $fresh->id,
+                'gateway_id' => $account->id,
+                'gateway' => $account->gateway,
+                'amount' => $amount,
+                'currency' => 'BDT',
+                'status' => PaymentStatus::STARTED,
+                // ⓘ ৩০ অক্ষরের কম, কেবল অক্ষর-অঙ্ক (SSLCommerz-এর সীমা)
+                'tran_id' => 'C'.now()->format('ymd').Str::upper(Str::random(14)),
+            ]);
+        });
 
         $order->loadMissing('salesOrder');
         $urls = array_map(fn (string $u) => str_replace(self::TRAN_SLOT, $payment->tran_id, $u), $urls);
@@ -190,7 +200,12 @@ final class OnlinePayments
             // ⭐ টাকা-২ (CO রিভিউ ৪) — অর্ডারে তালা আগে: এই টাকার আগে কত বাকি ছিল। কার্ড বা অন্য চেষ্টায় আগেই শোধ হয়ে থাকলে
             //    টাকা তবুও সত্যি (গেটওয়ে কেটেছে) — বসে, কিন্তু বাড়তিটা লেখা থাকে, কর্মী ফেরত দেন; চুপচাপ দুবার নয়
             $order = OnlineOrder::query()->lockForUpdate()->findOrFail($fresh->online_order_id);
-            $over = bcsub((string) $fresh->amount, $this->due($order), 4);
+            /*
+             * ⛔ গ্যাপ ৩০-এর রিভিউ — বাতিল অর্ডারে দেরিতে টাকা এল (ফেরার পাতায় "হয়নি", তারপর সত্যি IPN; বা ছেড়ে যাওয়া চেষ্টা):
+             *    টাকা সত্যি, তাই বসে — কিন্তু পুরোটাই বাড়তি (ফেরতের দাগ, অর্ডারের পাতায়), অর্ডারের টাকার অবস্থায় হাত নয়, "paid" খবরও নয়।
+             */
+            $cancelled = $order->status === OnlineOrderStatus::CANCELLED;
+            $over = $cancelled ? (string) $fresh->amount : bcsub((string) $fresh->amount, $this->due($order), 4);
 
             $fresh->update([
                 'status' => PaymentStatus::PAID,
@@ -201,18 +216,21 @@ final class OnlinePayments
                 'paid_at' => now(),
             ]);
 
-            if (bccomp($this->due($order), '0', 4) <= 0) {
+            if (! $cancelled && bccomp($this->due($order), '0', 4) <= 0) {
                 $order->update(['payment_state' => 'paid']);
             }
 
-            return [$fresh, true];
+            return [$fresh, true, $cancelled];
         });
 
         [$fresh, $newlyPaid] = $done;
 
         if ($newlyPaid) {
             $this->book($fresh);
-            $this->hooks->tell(OnlineOrder::query()->findOrFail($fresh->online_order_id), 'order.paid');
+
+            if (! ($done[2] ?? false)) {
+                $this->hooks->tell(OnlineOrder::query()->findOrFail($fresh->online_order_id), 'order.paid');
+            }
         }
 
         return $fresh;

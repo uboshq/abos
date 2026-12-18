@@ -19,10 +19,23 @@ return new class extends Migration
                 $table->unsignedSmallInteger('unpaid_cancel_hours')->nullable();
             });
         }
+
+        // ⓘ রিভিউ — সুইচ চালুর মুহূর্ত: তার আগের পুরনো অর্ডার এক ঝটকায় বাতিল হয় না
+        if (! Schema::hasColumn('commerce_storefronts', 'unpaid_cancel_since')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->timestamp('unpaid_cancel_since')->nullable();
+            });
+        }
     }
 
     public function down(): void
     {
+        if (Schema::hasColumn('commerce_storefronts', 'unpaid_cancel_since')) {
+            Schema::table('commerce_storefronts', function (Blueprint $table) {
+                $table->dropColumn('unpaid_cancel_since');
+            });
+        }
+
         if (Schema::hasColumn('commerce_storefronts', 'unpaid_cancel_hours')) {
             Schema::table('commerce_storefronts', function (Blueprint $table) {
                 $table->dropColumn('unpaid_cancel_hours');
