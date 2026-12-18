@@ -30,7 +30,7 @@
                             <td><b>{{ $bill->manual_no }}</b></td>
                             <td>{{ $bill->trx_date?->format('d-m-Y') }}</td>
                             <td><a href="{{ route('sales.invoice.show', $bill) }}" class="underline">{{ $bill->document_no }}</a></td>
-                            <td>{{ $bill->customer?->nameWithPoint() }}</td>
+                            <td>{{ $bill->customer?->nameAtCounter() }}</td>
                             <td class="text-right">৳{{ Money::format((string) $bill->total) }}</td>
                             <td>{{ $bill->creator?->name }} · {{ $bill->created_at?->format('d-m-Y H:i') }}</td>
                         </tr>
