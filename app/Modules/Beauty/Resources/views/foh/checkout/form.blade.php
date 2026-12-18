@@ -12,9 +12,25 @@
                 <h2 class="mb-2 text-sm font-semibold">{{ __('beauty::foh.checkout.services') }}</h2>
                 <ul class="divide-y divide-(--color-border) text-sm">
                     @foreach ($bookingLines as $l)
-                        <li class="flex justify-between gap-2 py-2"><span>{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></li>
+                        <li class="py-2">
+                            <div class="flex justify-between gap-2"><span>{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></div>
+                            {{-- ⓘ আগাম থেকে — প্যাকেজের এক সেশন বা ওয়ালেটের টাকা; বিলে লাইন শূন্য ([[BeautyCheckout::payFromPrepaid()]]) --}}
+                            @if (($l['prepaid'] ?? []) !== [])
+                                <div class="mt-1" data-checkout-prepaid="{{ $l['id'] }}">
+                                    <x-ui.select :name="'prepaid['.$l['id'].']'" :id="'prepaid-'.$l['id']" :label="__('beauty::prepaid.pay_from')" :options="$l['prepaid']"
+                                                 :selected="old('prepaid.'.$l['id'])" :placeholder="__('beauty::prepaid.pay_at_counter')" />
+                                </div>
+                            @endif
+                            @error('prepaid.'.$l['id']) <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                        </li>
                     @endforeach
                 </ul>
+                @if ($balances)
+                    {{-- ⓘ গিফট কার্ড আর পয়েন্ট কাউন্টারের টেন্ডারে কাটে, পয়েন্ট জমাও সেখানে — এখানে কেবল জের দেখানো --}}
+                    <p class="mt-2 text-xs text-(--color-ink-muted)" data-checkout-balances>
+                        {{ __('beauty::prepaid.at_counter', ['gift' => \App\Core\Support\Money::format($balances['gift_cards']), 'points' => $balances['points']]) }}
+                    </p>
+                @endif
                 @error('services') <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
             </section>
         @else

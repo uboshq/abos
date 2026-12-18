@@ -42,7 +42,9 @@ final class CheckoutController extends Controller
             'ticket' => null,
             'booking' => $appointment,
             'bookingLines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->get()
-                ->map(fn ($l) => ['service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price])->all(),
+                ->map(fn ($l) => ['id' => (int) $l->id, 'service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price,
+                    'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
+            'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),
             ...$this->lists(),
         ]);
     }
@@ -53,10 +55,37 @@ final class CheckoutController extends Controller
         if ($products instanceof RedirectResponse) {
             return $products;
         }
+        $prepaid = $request->validate(['prepaid' => ['array', 'max:12'], 'prepaid.*' => ['nullable', 'string', 'regex:/^(package|wallet):\d+$/']])['prepaid'] ?? [];
         $made = $checkout->billBooking((int) $appointment->id, (int) $data['warehouse_id'], $products, array_values($data['tips'] ?? []),
-            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
+            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)));
 
         return redirect()->route('beauty.today')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]));
+    }
+
+    /**
+     * এই সেবায় যে আগাম চলে — নিজের বা পরিবারের প্যাকেজ (এই সেবা বাকি আছে) আর ওয়ালেট (জের দামের সমান বা বেশি); চূড়ান্ত দেয়াল ইঞ্জিনে।
+     *
+     * @return array<string, string> "kind:id" => লেবেল
+     */
+    private function prepaidFor(\App\Modules\Beauty\Models\Appointment $booking, \App\Modules\Beauty\Models\AppointmentLine $line): array
+    {
+        if ($booking->customer_id === null) {
+            return [];
+        }
+        $store = app(\App\Core\Engines\Prepaid\Contracts\PrepaidStore::class);
+        $out = [];
+        foreach ($store->holdingsFor((int) $booking->customer_id) as $h) {
+            $fits = match ($h->kind) {
+                \App\Core\Engines\Prepaid\Holding::PACKAGE => $h->unitsLeft > 0 && $store->covers($h, (int) $line->service_id),
+                \App\Core\Engines\Prepaid\Holding::WALLET => bccomp($h->left(), (string) $line->price, 4) >= 0,
+                default => false,
+            };
+            if ($fits && ! $h->expiredOn(\Carbon\CarbonImmutable::today())) {
+                $out[$h->kind.':'.$h->id] = __('beauty::guest.kind.'.$h->kind).' · '.($h->label ?? '#'.$h->id).' · '.\App\Core\Support\Money::format($h->left());
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string, mixed> */
