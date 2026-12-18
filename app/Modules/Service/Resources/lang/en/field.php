@@ -1505,4 +1505,5 @@ return [
     'fail_code_is' => ['not_home' => 'Customer not home', 'no_access' => 'No access', 'part_missing' => 'Part missing', 'wrong_address' => 'Wrong address', 'weather' => 'Weather', 'customer_cancelled' => 'Customer cancelled', 'other' => 'Other'],
     'van_load' => 'Load in the van',
     'visit_skill_gap' => 'No :type skill',
+    'equipment_checklist' => 'Checklist for this machine (one per line)',
 ];

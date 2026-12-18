@@ -22,6 +22,8 @@
             <dd>@if ($equipment->contract)<a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $equipment->contract_id]) }}">{{ $equipment->contract->document_no }}</a>@else — @endif</dd>
         </dl>
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
+        @if ($equipment->checklist)<p class="mt-2 whitespace-pre-line" data-equipment-checklist><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_checklist') }}:</span>
+{{ $equipment->checklist }}</p>@endif
         {{-- ⭐ ফাঁক ৩০৫ — সামনের সার্ভিসের সূচি --}}
         @if ($equipment->upcoming() !== [])
             <p class="mt-2" data-equipment-upcoming><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_upcoming') }}:</span>
@@ -65,6 +67,10 @@
                     <x-ui.select name="contract_id" :label="__('service::field.equipment_contract')" :options="$contracts" :selected="$equipment->contract_id" placeholder="—" />
                     <x-ui.field name="note" :label="__('service::field.note')" :value="$equipment->note" />
                     <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" :value="$equipment->manual_url" />
+                    <label class="flex flex-col gap-1 sm:col-span-4">
+                        <span class="text-sm font-medium">{{ __('service::field.equipment_checklist') }}</span>
+                        <textarea name="checklist" rows="3" maxlength="2000" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ $equipment->checklist }}</textarea>
+                    </label>
                     <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.stop_save') }}</x-ui.button></div>
                 </form>
             </details>

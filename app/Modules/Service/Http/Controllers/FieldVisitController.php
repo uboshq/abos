@@ -116,7 +116,7 @@ class FieldVisitController extends Controller implements HasMiddleware
 
         return view('service::field.show', ['menu' => $this->menu->forUser($request->user()), 'visit' => $visit,
             'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
-            'checklist' => FieldService::checklist(), 'photos' => FieldService::photos($visit), // ⭐ ফাঁক ৬৮
+            'checklist' => FieldService::checklist($visit), 'photos' => FieldService::photos($visit), // ⭐ ফাঁক ৬৮
             ...$this->collectView($visit)]);
     }
 

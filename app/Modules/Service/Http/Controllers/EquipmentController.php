@@ -393,6 +393,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))],
             'note' => ['nullable', 'string', 'max:300'],
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
+            'checklist' => ['nullable', 'string', 'max:2000'], // ⭐ ফাঁক ৩১০
         ]);
         $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;
         $fill = [...$data, 'interval_months' => $months, 'interval_reading' => ($data['interval_reading'] ?? '') === '' ? null : (string) $data['interval_reading']];

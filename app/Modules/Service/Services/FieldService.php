@@ -129,7 +129,7 @@ final class FieldService
         }
         // ⭐ ফাঁক ৬৮ — তালিকার প্রতিটা কথার ফল লাগবে; সেটিং চালু থাকলে "পরের" ছবি ছাড়া শেষ নয়
         // ⓘ ফর্ম খোলার পরে তালিকা বদলালে পুরনো ফর্মের উত্তর ভুল কথায় বসত — তালিকার hash মিলতে হবে (abos-64)
-        $list = self::checklist();
+        $list = self::checklist($visit);
         if (($list !== [] || $listHash !== null) && $listHash !== self::checklistHash($list)) {
             throw ValidationException::withMessages(['checks' => __('service::validation.visit_checklist_changed')]);
         }
@@ -250,9 +250,15 @@ final class FieldService
      *
      * @return list<string>
      */
-    public static function checklist(): array
+    public static function checklist(?FieldVisit $visit = null): array
     {
         $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.checklist', '');
+        // ⭐ ফাঁক ৩১০ — কাজটা কোনো বসানো যন্ত্রের হলে তার নিজের তালিকা কোম্পানির তালিকার পরে
+        $machine = $visit === null ? null : \App\Modules\Service\Models\Equipment::query()
+            ->whereKey((int) JobCard::query()->withoutGlobalScopes()->whereKey((int) $visit->job_card_id)->value('equipment_id'))->value('checklist');
+        if (is_string($machine) && trim($machine) !== '') {
+            $raw .= "\n".$machine;
+        }
         // ⓘ কেবল নতুন লাইনে আলাদা — একটা কথার ভেতরে কমা থাকতে পারে (abos-64)
         $items = array_values(array_filter(array_map(fn (string $s): string => mb_substr(trim($s), 0, 100), preg_split('/\R+/', $raw) ?: []), fn (string $s): bool => $s !== ''));
 

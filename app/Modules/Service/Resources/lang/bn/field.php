@@ -1523,4 +1523,5 @@ return [
     'fail_code_is' => ['not_home' => 'গ্রাহক বাসায় নেই', 'no_access' => 'ঢুকতে দেয়নি', 'part_missing' => 'যন্ত্রাংশ নেই', 'wrong_address' => 'ঠিকানা ভুল', 'weather' => 'আবহাওয়া', 'customer_cancelled' => 'গ্রাহক বাতিল করেছেন', 'other' => 'অন্য'],
     'van_load' => 'ভ্যানে তুলুন',
     'visit_skill_gap' => ':type-এর দক্ষতা নেই',
+    'equipment_checklist' => 'এই যন্ত্রের চেকলিস্ট (প্রতি লাইনে একটা)',
 ];
