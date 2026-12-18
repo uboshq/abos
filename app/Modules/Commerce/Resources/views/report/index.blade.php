@@ -136,5 +136,43 @@
                 <p class="mt-1 text-sm">{{ (int) ($sum['reviews']->n ?? 0) > 0 ? __('commerce::report.reviews_avg', ['a' => \App\Core\Support\Money::format($sum['reviews']->a, 1), 'n' => (int) $sum['reviews']->n]) : '—' }}</p>
             </section>
         </div>
+
+        {{-- ⭐ গ্যাপ ৬৩ — দিনপিছু ধাপ: দর্শক → চেকআউট শুরু → অর্ডার → টাকা পাওয়া --}}
+        <section data-boxed aria-labelledby="h-funnel" class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-funnel>
+            <h2 id="h-funnel" class="text-base font-semibold">{{ __('commerce::report.funnel.title') }}</h2>
+            <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('commerce::report.funnel.note') }}</p>
+            @php($ft = $funnel['total'])
+            <table class="ui-grid mt-2">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ __('commerce::report.funnel.day') }}</th>
+                        <th scope="col" class="text-right">{{ __('commerce::report.funnel.visitors') }}</th>
+                        <th scope="col" class="text-right">{{ __('commerce::report.funnel.checkouts') }}</th>
+                        <th scope="col" class="text-right">{{ __('commerce::report.funnel.orders') }}</th>
+                        <th scope="col" class="text-right">{{ __('commerce::report.funnel.paid') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($funnel['days'] as $fd)
+                        <tr data-funnel-day="{{ $fd['day'] }}">
+                            <td>{{ \Carbon\CarbonImmutable::parse($fd['day'])->translatedFormat('D, d M') }}</td>
+                            <td class="text-right tabular-nums">{{ $fd['visitors'] }}</td>
+                            <td class="text-right tabular-nums">{{ $fd['checkouts'] }}</td>
+                            <td class="text-right tabular-nums">{{ $fd['orders'] }}</td>
+                            <td class="text-right tabular-nums">{{ $fd['paid'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="font-semibold" data-funnel-total>
+                        <th scope="row">{{ __('commerce::report.funnel.total') }}</th>
+                        <td class="text-right tabular-nums">{{ $ft['visitors'] }}</td>
+                        <td class="text-right tabular-nums">{{ $ft['checkouts'] }} <span class="text-xs font-normal text-(--color-ink-muted)">{{ \App\Modules\Commerce\Services\ShopReports::step($ft['visitors'], $ft['checkouts']) ?? '—' }}</span></td>
+                        <td class="text-right tabular-nums">{{ $ft['orders'] }} <span class="text-xs font-normal text-(--color-ink-muted)">{{ \App\Modules\Commerce\Services\ShopReports::step($ft['checkouts'], $ft['orders']) ?? '—' }}</span></td>
+                        <td class="text-right tabular-nums">{{ $ft['paid'] }} <span class="text-xs font-normal text-(--color-ink-muted)">{{ \App\Modules\Commerce\Services\ShopReports::step($ft['orders'], $ft['paid']) ?? '—' }}</span></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </section>
     </div>
 </x-layouts.app>

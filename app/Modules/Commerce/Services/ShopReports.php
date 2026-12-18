@@ -101,6 +101,52 @@ final class ShopReports
         ];
     }
 
+    /**
+     * ⭐ গ্যাপ ৬৩ — দিনপিছু ধাপ: দর্শক → চেকআউট শুরু (কার্ট রাখা হলো) → অর্ডার (বাতিল বাদ) → টাকা পাওয়া অর্ডার।
+     * ⓘ "কার্টে রাখা" আলাদা গোনা হয় না (কার্ট ব্রাউজারে থাকে, সার্ভারে আসে চেকআউটে) — তাই চেকআউট শুরুই প্রথম কার্টের ধাপ।
+     * ⓘ প্রতিটা ধাপ এক কোয়েরিতে, দিন ধরে; দেখা শাখার দোকান ([[shopIds()]])।
+     *
+     * @return array{days: list<array{day: string, visitors: int, checkouts: int, orders: int, paid: int}>, total: array{visitors: int, checkouts: int, orders: int, paid: int}}
+     */
+    public function funnel(CarbonInterface $from, CarbonInterface $to, ?int $shopId = null): array
+    {
+        $shops = $this->shopIds($shopId);
+        $span = [$from->copy()->startOfDay(), $to->copy()->endOfDay()];
+        $company = CompanyContext::id();
+
+        $visitors = DB::table('commerce_visits')->where('company_id', $company)->whereIn('storefront_id', $shops)
+            ->whereBetween('day', [$from->toDateString(), $to->toDateString()])
+            ->selectRaw('day as d, COUNT(*) as n')->groupBy('day')->pluck('n', 'd')->all();
+        $checkouts = DB::table('commerce_carts')->where('company_id', $company)->whereIn('storefront_id', $shops)->whereBetween('created_at', $span)
+            ->selectRaw('DATE(created_at) as d, COUNT(*) as n')->groupByRaw('DATE(created_at)')->pluck('n', 'd')->all();
+        $orders = fn () => DB::table('commerce_orders')->where('company_id', $company)->whereIn('storefront_id', $shops)->whereBetween('created_at', $span)
+            ->where('status', '!=', OnlineOrderStatus::CANCELLED->value);
+        $placed = $orders()->selectRaw('DATE(created_at) as d, COUNT(*) as n')->groupByRaw('DATE(created_at)')->pluck('n', 'd')->all();
+        $paid = $orders()->where('payment_state', 'paid')->selectRaw('DATE(created_at) as d, COUNT(*) as n')->groupByRaw('DATE(created_at)')->pluck('n', 'd')->all();
+
+        $days = [];
+        $total = ['visitors' => 0, 'checkouts' => 0, 'orders' => 0, 'paid' => 0];
+
+        for ($d = $to->copy()->startOfDay(); $d->greaterThanOrEqualTo($from->copy()->startOfDay()); $d = $d->subDay()) {
+            $k = $d->toDateString();
+            $row = ['day' => $k, 'visitors' => (int) ($visitors[$k] ?? 0), 'checkouts' => (int) ($checkouts[$k] ?? 0),
+                'orders' => (int) ($placed[$k] ?? 0), 'paid' => (int) ($paid[$k] ?? 0)];
+            $days[] = $row;
+
+            foreach ($total as $key => $n) {
+                $total[$key] = $n + $row[$key];
+            }
+        }
+
+        return ['days' => $days, 'total' => $total];
+    }
+
+    /** ⓘ এক ধাপ থেকে পরের ধাপে কত শতাংশ; আগের ধাপ শূন্য হলে null */
+    public static function step(int $from, int $to): ?string
+    {
+        return $from > 0 ? number_format($to * 100 / $from, 1).'%' : null;
+    }
+
     /** @return array{now: int, today_orders: int, today_gross: string, latest: list<object>} */
     public function live(?int $shopId = null): array
     {
