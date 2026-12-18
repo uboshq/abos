@@ -124,4 +124,6 @@ return [
     // Gap 68 - gateway fee on each online payment
     'fee_line' => 'Gateway fee :fee, to settle :net (:from)',
     'fee_from' => ['gateway' => 'as the gateway said', 'rate' => 'from the method fee %'],
+    'fee_expected' => 'Fee filled from what the gateways said: :fee (:n of :of payments). Change it if the bank statement differs.',
+    'fee_variance' => 'Fee entered :entered, expected :expected — difference :diff.',
 ];

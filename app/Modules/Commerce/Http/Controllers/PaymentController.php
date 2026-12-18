@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\OnlineOrder;
@@ -95,17 +96,35 @@ final class PaymentController extends Controller implements HasMiddleware
 
         $method = PaymentMethod::query()->findOrFail($data['payment_method_id']);
         $lines = $this->lines((string) $data['report']);
+        $result = $settlements->match($method, $lines);
 
         return view('commerce::payment.settle', [
             'menu' => $this->menu->forUser($request->user()),
             'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
-            'result' => $settlements->match($method, $lines),
+            'result' => $result,
+            // ⭐ গ্যাপ ৬৮ — মেলা রসিদের টাকায় গেটওয়ের লেখা ফি যোগ করে আগে থেকে বসানো (বদলানো যায়)
+            'expectedFee' => $this->expectedFee(array_map(fn (array $r) => (int) $r['receipt']->id, $result['matched'])),
             // ⭐ এই দিনের ফেরত — গেটওয়ে কেটে রেখেছে, কাগজে নিট থেকে বাদ (CO-র সিদ্ধান্ত ক, 17 Dec 2026)
             'refunds' => $settlements->waitingRefunds($method),
             'method' => $method,
             'lines' => $lines,
             'report' => $data['report'],
         ]);
+    }
+
+    /**
+     * ⭐ গ্যাপ ৬৮ — এই রসিদগুলোর অনলাইন টাকায় লেখা গেটওয়ের ফির যোগফল, আর কয়টায় ফি জানা।
+     * ⓘ কাউন্টারের কার্ড রসিদে লেখা ফি নেই — ওগুলো শূন্য ধরে, কর্মী নিজে যোগ করেন।
+     *
+     * @param  list<int>  $receiptIds
+     * @return array{0:string,1:int}
+     */
+    private function expectedFee(array $receiptIds): array
+    {
+        $rows = $receiptIds === [] ? collect() : OnlinePayment::query()->whereIn('receipt_voucher_id', $receiptIds)->whereNotNull('gateway_fee')->get(['gateway_fee']);
+        $sum = $rows->reduce(fn (string $carry, OnlinePayment $p) => bcadd($carry, (string) $p->gateway_fee, 4), '0');
+
+        return [Money::round($sum, 2), $rows->count()];
     }
 
     /** ⓘ ধাপ ৩ — মেলা রসিদগুলো এক settlement কাগজে; সই বা সরাসরি খাতায় — কাউন্টারের কার্ডের একই নিয়মে */
@@ -122,10 +141,19 @@ final class PaymentController extends Controller implements HasMiddleware
             'bank_reference' => ['nullable', 'string', 'max:80'],
         ]);
 
+        $fee = Money::round((string) ($data['fee'] ?? '0'), 2);
         $doc = $settlements->submit(PaymentMethod::query()->findOrFail($data['payment_method_id']), $data['receipts'],
-            (string) ($data['fee'] ?? '0'), (string) $data['bank_date'], $data['bank_reference'] ?? null, $request->user(), $data['refunds'] ?? []);
+            $fee, (string) $data['bank_date'], $data['bank_reference'] ?? null, $request->user(), $data['refunds'] ?? []);
 
-        return redirect()->route('commerce.payment.index')->with('saved', __('commerce::payment.settled', ['no' => $doc->document_no]));
+        // ⭐ গ্যাপ ৬৮ — লেখা ফি আর দেওয়া ফির ফারাক দেখানো (খাতায় দেওয়া ফি-ই যায়, সইয়ের পথ একই)
+        [$expected, $known] = $this->expectedFee(array_map('intval', $data['receipts']));
+        $variance = bcsub($fee, $expected, 2);
+        $saved = __('commerce::payment.settled', ['no' => $doc->document_no]);
+        if ($known > 0 && bccomp($variance, '0', 2) !== 0) {
+            $saved .= ' '.__('commerce::payment.fee_variance', ['entered' => Money::format($fee, 2), 'expected' => Money::format($expected, 2), 'diff' => Money::format($variance, 2)]);
+        }
+
+        return redirect()->route('commerce.payment.index')->with('saved', $saved)->with('fee_variance', $known > 0 ? $variance : null);
     }
 
     /**

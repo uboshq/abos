@@ -124,4 +124,6 @@ return [
     // Gap 68 - gateway fee on each online payment
     'fee_line' => 'গেটওয়ের ফি :fee, settlement-এ আসার কথা :net (:from)',
     'fee_from' => ['gateway' => 'গেটওয়ের কথা', 'rate' => 'পদ্ধতির ফি% থেকে'],
+    'fee_expected' => 'গেটওয়ের লেখা ফি থেকে বসানো: :fee (:of টির মধ্যে :n টিতে জানা)। ব্যাংকের হিসাব আলাদা হলে বদলান।',
+    'fee_variance' => 'দেওয়া ফি :entered, হওয়ার কথা :expected — ফারাক :diff।',
 ];

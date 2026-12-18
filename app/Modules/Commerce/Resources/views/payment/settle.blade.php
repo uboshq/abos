@@ -73,10 +73,13 @@
 
                 @if ($result['matched'] !== [])
                     <div class="grid gap-3 sm:grid-cols-3">
-                        <x-ui.field name="fee" type="number" step="0.01" min="0" inputmode="decimal" :label="__('commerce::payment.fee')" :value="old('fee', '0')" />
+                        <x-ui.field name="fee" type="number" step="0.01" min="0" inputmode="decimal" :label="__('commerce::payment.fee')" :value="old('fee', ($expectedFee ?? ['0', 0])[0])" />
                         <x-ui.field name="bank_date" type="date" :label="__('commerce::payment.bank_date')" :value="old('bank_date', today()->toDateString())" required />
                         <x-ui.field name="bank_reference" :label="__('commerce::payment.bank_reference')" :value="old('bank_reference')" maxlength="80" />
                     </div>
+                    @if (($expectedFee ?? ['0', 0])[1] > 0)
+                        <p class="text-xs text-(--color-ink-muted)" data-expected-fee="{{ $expectedFee[0] }}">{{ __('commerce::payment.fee_expected', ['fee' => \App\Core\Support\Money::format($expectedFee[0], 2), 'n' => $expectedFee[1], 'of' => count($result['matched'])]) }}</p>
+                    @endif
                     <x-ui.button type="submit" tone="primary">{{ __('commerce::payment.make_settlement') }}</x-ui.button>
                 @endif
             </form>
