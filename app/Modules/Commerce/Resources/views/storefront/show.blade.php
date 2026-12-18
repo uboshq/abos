@@ -115,6 +115,10 @@
                     {{ __('commerce::checkout.trade_badge') }}@if (bccomp(\App\Core\Support\Money::of($shop->trade_min_order), '0', 4) === 1) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->trade_min_order, 2)]) }}@endif
                 </p>
             @endif
+            {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার --}}
+            @if (! $trade && bccomp(\App\Core\Support\Money::of($shop->min_order), '0', 4) === 1)
+                <p class="mb-3 text-sm text-(--color-ink-muted)" data-min-order>{{ __('commerce::checkout.min_order', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->min_order, 2)]) }}</p>
+            @endif
             @if ($lines === [])
                 <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::checkout.empty') }}</p>
             @else

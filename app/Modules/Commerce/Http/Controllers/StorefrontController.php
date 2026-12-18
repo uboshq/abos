@@ -636,7 +636,8 @@ final class StorefrontController extends Controller
             // ⭐ E4 — বাছা ঘর আবার যাচাই, দোকানের সারি আটকে (শেষ জায়গা একজনই পান)
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
-            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot], $lines);
+            // ⓘ গ্যাপ ৩৪ — দোকানের সর্বনিম্ন অর্ডার কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'min_order' => true], $lines);
 
             // ⭐ D5ছ — নতুন ক্রেতা কারো লিংকে এলে "কে আনলেন" (না মিললে কিছুই না)
             app(Referrals::class)->attach($shop, $buyer, $placed, $referrerId);

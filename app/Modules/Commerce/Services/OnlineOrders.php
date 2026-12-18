@@ -120,16 +120,20 @@ final class OnlineOrders
         }
 
         // ⛔ D5গ — প্রাতিষ্ঠানিক ক্রেতার সর্বনিম্ন অর্ডার (পণ্যের দামে, ডেলিভারি চার্জ ছাড়া)
-        if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0) {
-            $sum = '0';
+        $goods = '0';
 
-            foreach ($soLines as $l) {
-                $sum = bcadd($sum, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
-            }
+        foreach ($soLines as $l) {
+            $goods = bcadd($goods, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
+        }
 
-            if (bccomp($sum, (string) $shop->trade_min_order, 4) < 0) {
-                throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
-            }
+        if ($trade && bccomp((string) $shop->trade_min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->trade_min_order, 4) < 0) {
+            throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_trade_min', ['min' => Money::format($shop->trade_min_order, 2)])]);
+        }
+
+        // ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার, কেবল দোকানের চেকআউটে (কোড থেকে `min_order` = true; কর্মীর হাতের,
+        //    নিয়মিত অর্ডারের পরের দফা আর মার্কেটপ্লেসের জোড়া অর্ডারে নয় — সেগুলো আগেই মেনে নেওয়া)
+        if (! $trade && ($data['min_order'] ?? false) === true && bccomp((string) $shop->min_order, '0', 4) > 0 && bccomp($goods, (string) $shop->min_order, 4) < 0) {
+            throw ValidationException::withMessages(['lines' => __('commerce::checkout.refuse.below_min', ['min' => Money::format($shop->min_order, 2)])]);
         }
 
         // ⭐ D7 — এলাকা কোনো খোলা হাবের হলে সেই হাবের গুদাম আগে; মাল না থাকলে আগের মতো অন্য গুদাম, তখন হাব নয়

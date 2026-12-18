@@ -140,6 +140,9 @@
                     <x-ui.field name="unpaid_cancel_hours" type="number" min="1" :max="\App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS" step="1"
                                 :label="__('commerce::unpaid_cancel.field')" :value="old('unpaid_cancel_hours', $shop->unpaid_cancel_hours)"
                                 :hint="__('commerce::unpaid_cancel.hint', ['max' => \App\Modules\Commerce\Services\UnpaidOrderCancels::MAX_HOURS])" />
+                    {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার; 0 = নেই --}}
+                    <x-ui.field name="min_order" type="number" numeric :label="__('commerce::shop.field.min_order')"
+                                :value="old('min_order', $shop->min_order ?? '0')" :hint="__('commerce::shop.hint.min_order')" />
                     {{-- ⭐ গ্যাপ ৩৩ — ক্রেতা নিজে বাতিল; খালি = বন্ধ --}}
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
