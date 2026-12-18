@@ -20,6 +20,7 @@ return [
     'payments' => 'Online payments',
     'shipments' => 'Courier parcels',
     'returns' => 'Online returns',
+    'free_delivery' => 'Free delivery',
     'flash_sales' => 'Flash sales',
     'referrals' => 'Referrals',
     'marketplaces' => 'Daraz/Shopify/Woo',

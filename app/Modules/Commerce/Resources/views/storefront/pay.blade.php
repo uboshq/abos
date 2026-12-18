@@ -85,6 +85,10 @@
                     <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($so?->tax, 2) }}</td></tr>
                 @endunless
                 {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের --}}
+                @if ($order->free_delivery_rule_id)
+                    {{-- ⭐ ফ্রি ডেলিভারি — নিয়মে ছাড়া চার্জ --}}
+                    <tr data-free-delivery><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::free_delivery.line', ['code' => 'FD-'.$order->free_delivery_rule_id]) }}</td><td class="py-1 text-end tabular-nums">0.00</td></tr>
+                @endif
                 @if (bccomp(\App\Core\Support\Money::of($order->delivery_charge), '0', 4) === 1)
                     <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ \App\Core\Support\Money::format($order->delivery_charge, 2) }}</td></tr>
                 @endif

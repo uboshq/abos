@@ -71,6 +71,8 @@ return [
             // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন (নিয়মিত অর্ডার)
             // ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল
             ['label' => 'commerce::menu.flash_sales', 'icon' => 'star', 'route' => 'commerce.flash.index', 'permission' => 'commerce.view'],
+            // ⭐ ফ্রি ডেলিভারির নিয়ম (সই হয়ে চালু)
+            ['label' => 'commerce::menu.free_delivery', 'icon' => 'truck', 'route' => 'commerce.free_delivery.index', 'permission' => 'commerce.view'],
             // ⭐ D5ছ (25 Dec 2026) — রেফারাল
             ['label' => 'commerce::menu.referrals', 'icon' => 'customer', 'route' => 'commerce.referral.index', 'permission' => 'commerce.view'],
             // ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া
@@ -156,6 +158,8 @@ return [
         'refund' => 'commerce::payment.refund_approval',
         // ⭐ D5চ — ফ্ল্যাশ সেল একটা ছাড়: মালিকের নিয়মে সই (ছক বন্ধ থাকলে সরাসরি চালু)
         'flash_sale' => 'commerce::flash.approval',
+        // ⭐ ফ্রি ডেলিভারি একটা ছাড়: নিয়ম চালু বা অঙ্ক বদলে সই ([[FreeDelivery]])
+        'free_delivery' => 'commerce::free_delivery.approval',
     ],
 
     'moves_money' => ['refund'],
@@ -179,6 +183,7 @@ return [
         \App\Core\Events\ApprovalDecided::class => [
             \App\Modules\Commerce\Listeners\ApplyTheSignedRefund::class,
             \App\Modules\Commerce\Listeners\ApplyTheSignedFlashSale::class,
+            \App\Modules\Commerce\Listeners\ApplyTheSignedFreeDelivery::class,
         ],
     ],
 
@@ -200,6 +205,7 @@ return [
         'commerce.return.manage',
         // ⓘ ফ্ল্যাশ সেল বানানো, সইয়ে পাঠানো, থামানো (D5চ) — ছাড়, তাই আলাদা
         'commerce.flash.manage',
+        'commerce.free_delivery.manage',
         // ⓘ রিভিউ প্রকাশ, লুকানো, উত্তর (D6ক)
         'commerce.review.moderate',
         // ⓘ পণ্যের প্রশ্নের উত্তর দেওয়া, লুকানো (E8) — দোকানে দেখায়, তাই আলাদা
@@ -215,7 +221,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.review.moderate', 'commerce.question.answer', 'commerce.quick.manage', 'commerce.flow.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.free_delivery.manage', 'commerce.review.moderate', 'commerce.question.answer', 'commerce.quick.manage', 'commerce.flow.manage'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 

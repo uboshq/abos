@@ -153,15 +153,24 @@ final class OnlineOrders
             throw ValidationException::withMessages(['ship_area' => __('commerce::checkout.refuse.outside_zones')]);
         }
 
+        // ⭐ ফ্রি ডেলিভারি — সই হওয়া দোকানের নিয়মে ([[FreeDelivery]]), কেবল দোকানের চেকআউটে আর হোম ডেলিভারিতে;
+        //    পণ্যের দাম (ভ্যাটসহ, ছাড়ের আগে — অর্ডার বসার মুহূর্তে কোনো ছাড় বসে না) অন্তত নিয়মের অঙ্ক হলে জোনের চার্জ 0;
+        //    ⓘ প্রতিটা অর্ডারে আলাদা সই নয় — নিয়মটাই সই হওয়া; অর্ডারে নিয়ম আর ছাড়া চার্জ লেখা থাকে, অডিটে ওঠে
+        $charge = $zone !== null ? (string) $zone->charge : '0';
+        $freeRule = $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp($charge, '0', 4) > 0 ? app(FreeDelivery::class)->active($shop) : null;
+        $freeRule = $freeRule !== null && bccomp($goods, (string) $freeRule->min_goods, 4) >= 0 ? $freeRule : null;
+        $waived = $freeRule !== null ? $charge : '0';
+        $charge = $freeRule !== null ? '0' : $charge;
+
         // ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ (পণ্য + ডেলিভারি চার্জ), কেবল দোকানের চেকআউটে; বেশি হলে আগাম টাকায়
         //    ⓘ রিভিউ — কেবল হোম ডেলিভারিতে (দোকান থেকে নেওয়ায় কুরিয়ারের ঝুঁকি নেই); অর্ডার বসার মুহূর্তে কোনো ছাড় বা কার্ড বসে না
         //    (কুপন বিলে, কার্ড পরে পেমেন্ট লিংকে), তাই এই মুহূর্তের বাকি = পণ্য + চার্জ
         if ($payMode === OnlineOrder::COD && $fulfilment === Fulfilment::DELIVERY && $atCheckout && bccomp((string) $shop->cod_max, '0', 4) > 0
-            && bccomp(bcadd($goods, $zone !== null ? (string) $zone->charge : '0', 4), (string) $shop->cod_max, 4) > 0) {
+            && bccomp(bcadd($goods, $charge, 4), (string) $shop->cod_max, 4) > 0) {
             throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_over_max', ['max' => Money::format($shop->cod_max, 2)])]);
         }
 
-        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines) {
+        $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade, $atCheckout, $lines, $charge, $freeRule, $waived) {
             // ⭐ গ্যাপ ৪৫ — ক্রেতাপিছু মোট সীমা, কেবল দোকানের চেকআউটে; লেনদেনের ভেতরে তালা দিয়ে ([[OrderLimits::perBuyer()]])
             if ($atCheckout) {
                 app(OrderLimits::class)->perBuyer($shop, (int) $data['customer_id'], $lines);
@@ -203,7 +212,9 @@ final class OnlineOrders
                 'ship_address' => $data['ship_address'] ?? null,
                 'ship_area' => $data['ship_area'] ?? null,
                 'zone_id' => $zone?->id,
-                'delivery_charge' => $zone !== null ? (string) $zone->charge : '0',
+                'delivery_charge' => $charge,
+                'free_delivery_rule_id' => $freeRule?->id,
+                'delivery_waived' => $waived,
                 'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
                 'risk_score' => $score,
                 'risk_reasons' => $reasons,
@@ -225,6 +236,10 @@ final class OnlineOrders
                 'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
                 'created_by' => auth()->id(),
             ]);
+
+            if ($freeRule !== null) {
+                $online->auditAction('free_delivery', (string) __('commerce::free_delivery.line', ['code' => $freeRule->code()]).' — '.Money::format($waived, 2));
+            }
 
             // ⛔ সেল শেষ বা একক ফুরোলে পুরো অর্ডার ফেরে — ক্রেতা পাতা আবার খুলে নতুন দাম দেখেন
             foreach ($flashClaims as [$flashLineId, $flashQty]) {

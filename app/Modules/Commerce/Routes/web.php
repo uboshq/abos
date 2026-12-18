@@ -164,6 +164,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/flash-sales/{flashSale}', [FlashSaleController::class, 'update'])->name('flash.update');
     Route::post('/flash-sales/{flashSale}/submit', [FlashSaleController::class, 'submit'])->name('flash.submit');
     Route::post('/flash-sales/{flashSale}/stop', [FlashSaleController::class, 'stop'])->name('flash.stop');
+    // ⭐ ফ্রি ডেলিভারির নিয়ম ([[FreeDelivery]])
+    Route::get('/free-delivery', [\App\Modules\Commerce\Http\Controllers\FreeDeliveryController::class, 'index'])->name('free_delivery.index');
+    Route::post('/free-delivery', [\App\Modules\Commerce\Http\Controllers\FreeDeliveryController::class, 'store'])->middleware('throttle:20,1')->name('free_delivery.store');
+    Route::post('/free-delivery/{rule}/stop', [\App\Modules\Commerce\Http\Controllers\FreeDeliveryController::class, 'stop'])->name('free_delivery.stop');
     // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন; চাবি কন্ট্রোলারে
     // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
     Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');

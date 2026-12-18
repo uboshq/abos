@@ -267,6 +267,11 @@
                     <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
                                 :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.\App\Core\Support\Money::format($z->charge, 2).((int) $z->days > 0 ? ' ('.__('commerce::delivery_promise.days', ['n' => $z->days]).')' : ''))->implode(' · ')])" />
                 </div>
+                {{-- ⭐ ফ্রি ডেলিভারি — সই হওয়া দোকানের নিয়ম থাকলে ([[FreeDelivery]]) --}}
+                @php($freeRule = app(\App\Modules\Commerce\Services\FreeDelivery::class)->active($shop))
+                @if ($freeRule)
+                    <p class="text-sm text-(--color-badge-success-ink)" data-free-delivery>{{ __('commerce::free_delivery.hint', ['amount' => $shop->currency.' '.\App\Core\Support\Money::format((string) $freeRule->min_goods, 2)]) }}</p>
+                @endif
                 @if ($trade)
                     <div class="grid gap-3 sm:grid-cols-2">
                         <x-ui.field name="buyer_ref" :label="__('commerce::checkout.buyer_ref')" maxlength="60" :hint="__('commerce::checkout.buyer_ref_hint')" />

@@ -21,6 +21,7 @@ return [
     'payments' => 'অনলাইন টাকা',
     'shipments' => 'কুরিয়ারের পার্সেল',
     'returns' => 'অনলাইন ফেরত',
+    'free_delivery' => 'ফ্রি ডেলিভারি',
     'flash_sales' => 'ফ্ল্যাশ সেল',
     'referrals' => 'রেফারাল',
     'marketplaces' => 'Daraz/Shopify/Woo',
