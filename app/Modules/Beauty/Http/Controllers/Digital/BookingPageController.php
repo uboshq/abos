@@ -91,6 +91,8 @@ final class BookingPageController extends Controller
         }
 
         $appointment = $this->bookings->hold($row['profile'], $services, $pro?->id, $startsAt, $data['name'], $data['phone'], $request->session()->getId());
+        // D6 - the channel that brought this booking (Book Now on Facebook / Instagram / Google, the website widget ...)
+        app(\App\Modules\Beauty\Services\Digital\BookNowLinks::class)->stamp($request, $appointment);
         $mine = (array) $request->session()->get(self::MINE, []);
         $request->session()->put(self::MINE, array_values(array_unique([...$mine, (string) $appointment->public_id])));
 

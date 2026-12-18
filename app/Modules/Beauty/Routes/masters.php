@@ -7,6 +7,7 @@ declare(strict_types=1);
  * ⓘ ঠিকানায় public_id ({service:public_id}) — সংখ্যা নয়; ভেতরের টুকরো (রূপ, দাম, দক্ষতা…) মুছতে নিজের public_id।
  */
 
+use App\Modules\Beauty\Http\Controllers\Masters\BookNowController;
 use App\Modules\Beauty\Http\Controllers\Masters\BranchProfileController;
 use App\Modules\Beauty\Http\Controllers\Masters\ProfessionalController;
 use App\Modules\Beauty\Http\Controllers\Masters\ResourceController;
@@ -53,6 +54,8 @@ Route::middleware(['auth'])->prefix('beauty')->group(function (): void {
 
     Route::middleware('can:beauty.settings')->group(function (): void {
         Route::get('/branches', [BranchProfileController::class, 'index'])->name('branch.index');
+        // D6 - Book Now links (Facebook / Instagram / Google / WhatsApp / QR) and the website widget line
+        Route::get('/book-now', [BookNowController::class, 'index'])->name('book_now');
         Route::get('/branches/{branch:public_id}/edit', [BranchProfileController::class, 'edit'])->name('branch.edit');
         Route::put('/branches/{branch:public_id}', [BranchProfileController::class, 'update'])->name('branch.update');
         Route::post('/branches/{branch:public_id}/closures', [BranchProfileController::class, 'addClosure'])->name('branch.closure.store');

@@ -18,6 +18,7 @@ $menu = [
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.today', 'icon' => 'clock', 'route' => 'beauty.today', 'permission' => 'beauty.appointment.update'],
         ['label' => 'beauty::menu.waitlist', 'icon' => 'inbox', 'route' => 'beauty.waitlist.index', 'permission' => 'beauty.appointment.create'],
+        ['label' => 'beauty::menu.group', 'icon' => 'people', 'route' => 'beauty.group.index', 'permission' => 'beauty.appointment.create'],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.my_day', 'icon' => 'person', 'route' => 'beauty.my_day', 'permission' => 'beauty.commission.view_own'],
@@ -156,6 +157,7 @@ return [
         \App\Core\Engines\Waitlist\Contracts\WaitlistStore::class => \App\Modules\Beauty\Waitlist\BeautyWaitlistStore::class, // abos-64 — অপেক্ষার তালিকা
         \App\Core\Engines\Backbar\Contracts\BackbarStore::class => \App\Modules\Beauty\Backbar\BeautyBackbarStore::class, // abos-64 — সেবায় মাল খরচ
         \App\Core\Engines\Booking\Contracts\ServiceDone::class => \App\Modules\Beauty\Backbar\BeautyServiceDone::class,
+        \App\Core\Engines\Kiosk\Contracts\KioskStore::class => \App\Modules\Beauty\Kiosk\BeautyKioskStore::class, // শাখার ট্যাবলেটে নিজে চেক-ইন
         \App\Core\Engines\Queue\Contracts\TicketDone::class => \App\Modules\Beauty\Backbar\BeautyTicketDone::class, // ওয়াক-ইন টোকেন শেষ → ব্যাকবারের মাল
         \App\Core\Engines\Booking\Contracts\SlotFreed::class => \App\Modules\Beauty\Waitlist\BeautySlotFreed::class, // বাতিল/না-আসা → অপেক্ষার প্রথম জনকে SMS
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
@@ -182,6 +184,8 @@ return [
         ['key' => 'beauty.web_deposit_percent', 'label' => 'beauty::settings.web_deposit_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // D5 - gift card amounts sold on the site (comma list; empty = none) and their life in days (0 = no end)
         ['key' => 'beauty.web_gift_amounts', 'label' => 'beauty::settings.web_gift_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
+        ['key' => 'beauty.web_sell_plans', 'label' => 'beauty::settings.web_sell_plans', 'type' => 'boolean', 'default' => true, 'group' => 'beauty'],
+        ['key' => 'beauty.web_wallet_amounts', 'label' => 'beauty::settings.web_wallet_amounts', 'type' => 'string', 'default' => '1000,2000,5000', 'group' => 'beauty'],
         ['key' => 'beauty.web_gift_days', 'label' => 'beauty::settings.web_gift_days', 'type' => 'integer', 'default' => 365, 'group' => 'beauty'],
         ['key' => 'beauty.remind_hours', 'label' => 'beauty::settings.remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'beauty'],
         // ⭐ সামনের ডেস্ক (abos-64, fe/beauty-foh)

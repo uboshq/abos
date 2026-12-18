@@ -8,6 +8,14 @@
             ['label' => __('beauty::foh.queue.door_qr'), 'url' => route('beauty.queue.screen', ['what' => 'join'])],
         ]" />
 
+    {{-- ⓘ শাখার চেক-ইন ট্যাবলেট — নতুন চাবি দিলে পুরোনো ট্যাবলেট আর খোলে না ([[KioskController::key()]]) --}}
+    <form method="POST" action="{{ route('beauty.kiosk.key') }}" data-kiosk-key class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        @csrf
+        <x-ui.button type="submit" icon="grid">{{ __('beauty::foh.kiosk.open_tablet') }}</x-ui.button>
+        <span class="text-(--color-ink-muted)">{{ __('beauty::foh.kiosk.open_tablet_note') }}</span>
+        @error('kiosk') <span class="text-(--color-danger)">{{ $message }}</span> @enderror
+    </form>
+
     <form method="POST" action="{{ route('beauty.queue.store') }}" data-queue-issue
           class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-5">
         @csrf

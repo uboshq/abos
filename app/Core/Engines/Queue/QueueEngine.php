@@ -37,7 +37,7 @@ final class QueueEngine
     /** ডাকার ক্রম */
     public const PRIORITIES = ['vip', 'elder', 'normal'];
 
-    public const SOURCES = ['desk', 'qr', 'web', 'sms'];
+    public const SOURCES = ['desk', 'qr', 'web', 'sms', 'kiosk'];
 
     /** বাইরে থেকে (QR/ওয়েব) এক ফোনে দিনে কয়টা */
     public const PHONE_DAY_LIMIT = 3;

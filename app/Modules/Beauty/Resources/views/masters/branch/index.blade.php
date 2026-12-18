@@ -17,6 +17,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.branches') }}</x-slot:title>
+    <p class="mb-3 text-sm"><a href="{{ route('beauty.book_now') }}" class="text-(--color-link) hover:underline" data-book-now-page>{{ __('beauty::online.title') }} →</a></p>
     <div data-boxed data-branch-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('beauty::menu.branches')" :count="(string) $rows->total()" :columns="$columns" />
         <x-ui.table :empty="__('beauty::master.nothing_yet')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />

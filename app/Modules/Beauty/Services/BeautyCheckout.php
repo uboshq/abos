@@ -92,7 +92,7 @@ final class BeautyCheckout
      * @param  array<int, string>  $prepaid  বুকিং-লাইনের id => "package:<id>" বা "wallet:<id>" — সেই সেবা আগাম থেকে ([[payFromPrepaid()]])
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
-    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = []): array
+    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = [], ?string $guest = null): array
     {
         $tips = $this->cleanTips($tips);
         $tipTotal = array_reduce($tips, fn (string $sum, array $t) => bcadd($sum, $t['amount'], 4), '0');
@@ -100,15 +100,21 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
         }
 
-        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid): array {
+        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid, $guest): array {
             /** @var Appointment $booking */
             $booking = Appointment::query()->lockForUpdate()->findOrFail($appointmentId);
             if ($booking->state !== BookingFlow::IN_SERVICE || $booking->sales_invoice_id !== null) {
                 throw ValidationException::withMessages(['state' => __('beauty::foh.checkout.booking_not_in_chair')]);
             }
 
+            // ⭐ দলের বুকিং (abos-64): এখনো বিল-না-হওয়া লাইন; অতিথি বাছা থাকলে কেবল তাঁর — বাকিরা পরে নিজের বিলে
+            $open = AppointmentLine::query()->where('appointment_id', $booking->id)->whereNull('sales_invoice_id')->orderBy('starts_at')->orderBy('id')->get();
+            $mine = $guest === null ? $open : $open->filter(fn ($l) => (string) $l->guest_name === $guest)->values();
+            if ($mine->isEmpty()) {
+                throw ValidationException::withMessages(['guest' => __('beauty::foh.group.no_open_lines')]);
+            }
             $lines = [];
-            foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
+            foreach ($mine as $l) {
                 $service = Service::query()->find($l->service_id);
                 $product = $service?->product_id === null ? null : Product::query()->find((int) $service->product_id);
                 if ($product === null) {
@@ -122,13 +128,19 @@ final class BeautyCheckout
                 throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
             }
 
-            app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
+            $last = $mine->count() === $open->count();
+            if ($last) {
+                app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
+            }
             [$invoice, $made] = $this->park($lines, $booking->customer_id === null ? null : (int) $booking->customer_id, $warehouseId,
                 __('beauty::foh.checkout.booking_narration', ['at' => \Illuminate\Support\Carbon::parse((string) $booking->starts_at)->format('d/m H:i')]),
                 (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
-            $booking->forceFill(['sales_invoice_id' => $invoice->id])->save();
+            AppointmentLine::query()->whereIn('id', $mine->pluck('id'))->update(['sales_invoice_id' => $invoice->id]);
+            if ($last) {
+                $booking->forceFill(['sales_invoice_id' => $invoice->id])->save();
+            }
 
-            return ['invoice' => $invoice, 'tips' => $made];
+            return ['invoice' => $invoice, 'tips' => $made, 'done' => $last];
         });
     }
 

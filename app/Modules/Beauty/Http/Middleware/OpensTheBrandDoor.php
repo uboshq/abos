@@ -11,6 +11,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Beauty\Models\Brand;
+use App\Modules\Beauty\Services\Digital\BookNowLinks;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,6 +46,9 @@ final class OpensTheBrandDoor
         abort_unless(app(LicensedModules::class)->covers('beauty'), 404);
 
         $request->attributes->set('beauty_brand', $brand);
+
+        // D6 - the channel the visitor came from (?src=: Facebook, Instagram, Google, the website widget ...)
+        app(BookNowLinks::class)->remember($request);
 
         return $next($request);
     }

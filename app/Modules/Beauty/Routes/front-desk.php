@@ -7,10 +7,14 @@ use App\Modules\Beauty\Http\Controllers\CheckoutController;
 use App\Modules\Beauty\Http\Controllers\ConsentController;
 use App\Modules\Beauty\Http\Controllers\ConsentFillController;
 use App\Modules\Beauty\Http\Controllers\FrontDeskController;
+use App\Modules\Beauty\Http\Controllers\GroupBookingController;
+use App\Modules\Beauty\Http\Controllers\KioskController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use App\Modules\Beauty\Http\Controllers\WaitlistController;
+use App\Http\Middleware\TokenDoor;
+use App\Modules\Beauty\TokenDoors\BeautyKioskDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -76,4 +80,21 @@ Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/wai
     Route::post('/', [WaitlistController::class, 'store'])->middleware('throttle:60,1,beauty-waitlist-add')->name('store');
     Route::post('/{entry:public_id}/book', [WaitlistController::class, 'book'])->middleware('throttle:60,1,beauty-waitlist-book')->name('book');
     Route::post('/{entry:public_id}/cancel', [WaitlistController::class, 'cancel'])->name('cancel');
+});
+
+// ⭐ দলের বুকিং — বিয়ে/অনুষ্ঠান (abos-64): কয়েকজন অতিথি এক বুকিংয়ে, একসাথে বা পরপর; বুক কেবল BookingEngine দিয়ে
+Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/group')->name('group.')->group(function () {
+    Route::get('/', [GroupBookingController::class, 'index'])->name('index');
+    Route::post('/', [GroupBookingController::class, 'store'])->middleware('throttle:30,1,beauty-group-book')->name('store');
+});
+
+// ⭐ শাখার ট্যাবলেটে নিজে চেক-ইন (abos-64): ডেস্ক নতুন চাবি দেয়; ট্যাবলেটের পাতা টোকেন-দরজার পেছনে (শাখার চাবি, রাখা কেবল sha256;
+//   কোম্পানি চালু, শাখা চালু, বিউটি চালু, লাইসেন্স — সব না-উত্তর ৪০৪)
+Route::middleware(['auth', 'can:beauty.queue.manage'])->post('/beauty/kiosk/key', [KioskController::class, 'key'])
+    ->middleware('throttle:10,1,beauty-kiosk-key')->name('kiosk.key');
+Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/{token}', [KioskController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:60,1,beauty-public-kiosk-view', TokenDoor::for(BeautyKioskDoor::class)])->name('show');
+    Route::post('/{token}', [KioskController::class, 'checkIn'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(['throttle:20,1,beauty-public-kiosk', TokenDoor::for(BeautyKioskDoor::class)])->name('check_in');
 });

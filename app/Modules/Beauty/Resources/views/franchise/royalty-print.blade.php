@@ -15,6 +15,9 @@
     <main class="mx-auto max-w-3xl p-6 text-sm">
         <h1 class="text-lg font-semibold">{{ __('beauty::franchise.rs.title') }} — {{ $run->period }}</h1>
         <p class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.rs.agreement') }}: {{ $agreement->document_no }} · {{ __('beauty::franchise.rs.printed_at', ['at' => now()->format('d/m/Y H:i')]) }}</p>
+        @if ($ours || $theirs)
+            <p class="mt-1 text-xs" data-royalty-vouchers>{{ __('beauty::franchise.rs.invoiced') }}: {{ $ours ?? '—' }} · {{ $theirs ?? '—' }}</p>
+        @endif
         @if ($run->state === 'draft')
             <p class="mt-2" data-royalty-draft><x-ui.badge tone="draft">{{ __('beauty::franchise.rs.draft_note') }}</x-ui.badge></p>
         @endif
