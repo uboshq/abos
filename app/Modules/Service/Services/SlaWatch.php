@@ -49,7 +49,8 @@ final class SlaWatch
             ->whereIn('status', array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY])))
             ->where('sla_alert', '<', self::ESCALATED)
             ->whereNotNull('stage_since')
-            ->with(['technician' => fn ($q) => $q->withoutGlobalScopes()])
+            ->whereNull('hold_since')
+            ->with(['technician' => fn ($q) => $q->withoutGlobalScopes(), 'contract']) // ⓘ ফাঁক ৭৩ — চুক্তির SLA
             ->orderBy('id')->chunkById(200, function ($jobs) use ($now, $warn, $after, &$done): void {
                 foreach ($jobs as $job) {
                     $due = $job->slaDue();
@@ -59,7 +60,7 @@ final class SlaWatch
                     $level = (int) $job->sla_alert;
                     $over = $now->gt($due);
 
-                    if ($over && $level < self::ESCALATED && $after > 0 && $now->gte($due->copy()->addHours($after))) {
+                    if ($over && $level < self::ESCALATED && $after > 0 && $now->gte(\App\Modules\Service\Support\OpenHours::add($due, $after))) {
                         $this->tell($job, 'escalated', $this->whoCan('service.settings.manage'), 'high');
                         $this->mark($job, self::ESCALATED);
                         $done['escalated']++;
@@ -89,7 +90,7 @@ final class SlaWatch
         $url = Route::has('service.job.show') ? route('service.job.show', ['job' => $job->id]) : null;
         foreach ($people->unique('id') as $user) {
             $this->notify->send($user, 'service.sla_'.$what, $title, null, $url, priority: $priority,
-                key: 'svc-sla:'.$job->id.':'.$job->stage_since?->timestamp.':'.$what, about: $job);
+                key: 'svc-sla:'.$job->id.':'.($due?->timestamp ?? $job->stage_since?->timestamp).':'.$what, about: $job);
         }
     }
 

@@ -31,6 +31,7 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Accounts/Resources/views/coa/index.blade.php' => 'খাতের গাছ — মাথার স্থিতিতে নিচের খাতগুলো আগেই ধরা, যোগ করলে দুইবার গোনা',
         'Accounts/Resources/views/year-end/index.blade.php' => 'বছর-শেষের পূর্বরূপ — তালিকা নয়, একটা হিসাব',
         'Approval/Resources/views/limit/index.blade.php' => 'সইয়ের সীমা — প্রতিটা একটা দেয়াল, দেয়ালের যোগ অর্থহীন',
+        'Commerce/Resources/views/listing/index.blade.php' => 'অনলাইন পণ্যের তালিকা — বিক্রির দাম আর মজুদ, দামের যোগ অর্থহীন (Inventory-র পণ্য তালিকার একই কারণ)',
         'Finance/Resources/views/account-analysis/index.blade.php' => 'মাসের প্রারম্ভিক/সমাপনী স্থিতি — স্থিতির যোগ অর্থহীন',
         'Finance/Resources/views/carrier-labour/index.blade.php' => 'চলমান স্থিতির খতিয়ান — শেষ সারিটাই মোট',
         'Finance/Resources/views/hand-loan/index.blade.php' => 'উপরে নিজের স্থিতির ঘর (আমাদের পাওনা · আমাদের দেনা) — দুই দিকের টাকা এক যোগে মেলানো যায় না',

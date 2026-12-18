@@ -1,6 +1,8 @@
 {{-- ⭐ S6 ধাপ ৩ — একটা সাইট-ভিজিট, ফোনের মাপে ([[FieldVisitController::show()]]): ফোন, মানচিত্র, পথে/পৌঁছেছি, সই নিয়ে শেষ --}}
 @php
     use App\Modules\Service\Models\FieldVisit;
+    use App\Modules\Service\Models\JobCard;
+    use App\Modules\Service\Services\FieldService;
 
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $area = 'mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
@@ -42,8 +44,10 @@
 
         @can('work', $visit)
             @if ($visit->state === FieldVisit::PLANNED)
-                <form method="POST" action="{{ route('service.field.start', ['visit' => $visit->id]) }}">
+                <form method="POST" action="{{ route('service.field.start', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
                     @csrf
+                    {{-- ⭐ ফাঁক ২৫৮ — কত মিনিটে পৌঁছাবেন (চালু থাকলে গ্রাহককে SMS) --}}
+                    <div class="w-36"><x-ui.field name="eta_minutes" type="number" min="5" max="240" :label="__('service::field.eta_minutes')" /></div>
                     <x-ui.button type="submit" tone="primary">{{ __('service::field.visit_start') }}</x-ui.button>
                 </form>
             @endif
@@ -57,8 +61,38 @@
                 </form>
             @endif
             @if ($visit->state === FieldVisit::ARRIVED)
+                {{-- ⭐ ফাঁক ৬৮ — আগে/পরের ছবি (কাজের কাগজে যায়) --}}
+                <section data-visit-photos class="{{ $box }} grid gap-2 sm:grid-cols-2">
+                    @foreach (['before', 'after'] as $when)
+                        <form method="POST" action="{{ route('service.field.photo', ['visit' => $visit->id]) }}" enctype="multipart/form-data" class="grid gap-1">
+                            @csrf
+                            <input type="hidden" name="when" value="{{ $when }}">
+                            <label class="text-sm font-medium" for="visit-photo-{{ $when }}">{{ __('service::field.photo_'.$when) }} ({{ $photos[$when] }})</label>
+                            <input id="visit-photo-{{ $when }}" type="file" name="photo" accept="image/*" capture="environment" required class="text-sm">
+                            <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.take_photo') }}</x-ui.button></div>
+                        </form>
+                    @endforeach
+                    @error('photo')<p class="text-xs text-(--color-danger) sm:col-span-2">{{ $message }}</p>@enderror
+                </section>
                 <form method="POST" action="{{ route('service.field.finish', ['visit' => $visit->id]) }}" x-data="signaturePad" class="{{ $box }} grid gap-3">
                     @csrf
+                    <input type="hidden" name="checklist_hash" value="{{ FieldService::checklistHash($checklist) }}">
+                    @error('checks')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    @if ($checklist !== [])
+                        {{-- ⭐ ফাঁক ৬৮ — চেকলিস্ট: প্রতিটার ফল লাগবে --}}
+                        <fieldset data-visit-checklist class="grid gap-1">
+                            <legend class="text-sm font-medium">{{ __('service::field.visit_checklist') }}</legend>
+                            @foreach ($checklist as $i => $item)
+                                <div class="flex flex-wrap items-center gap-3 text-sm">
+                                    <span class="grow">{{ $item }}</span>
+                                    @foreach (JobCard::CHECK_RESULTS as $r)
+                                        <label class="flex min-h-(--spacing-touch) items-center gap-1"><input type="radio" name="checks[{{ $i }}]" value="{{ $r }}" class="size-4" @checked(old('checks.'.$i) === $r)> {{ __('service::field.result_is.'.$r) }}</label>
+                                    @endforeach
+                                </div>
+                                @error('checks.'.$i)<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                            @endforeach
+                        </fieldset>
+                    @endif
                     <div>
                         <label for="work_done" class="text-sm font-medium">{{ __('service::field.work_done') }}</label>
                         <textarea id="work_done" name="work_done" rows="3" required class="{{ $area }}">{{ old('work_done') }}</textarea>
@@ -80,6 +114,7 @@
             <form method="POST" action="{{ route('service.field.fail', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
                 @csrf
                 <div class="grow"><x-ui.field name="fail_reason" id="fail_reason" :label="__('service::field.fail_reason')" required /></div>
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="customer_fault" value="1" class="size-4"> {{ __('service::field.customer_fault') }}</label>
                 <x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_fail') }}</x-ui.button>
             </form>
         @endcan
@@ -87,21 +122,76 @@
             <form method="POST" action="{{ route('service.field.cancel', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
                 @csrf
                 <div class="grow"><x-ui.field name="fail_reason" id="cancel_reason" :label="__('service::field.fail_reason')" required /></div>
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="customer_fault" id="cancel_customer_fault" value="1" class="size-4"> {{ __('service::field.customer_fault') }}</label>
                 <x-ui.button type="submit" tone="danger">{{ __('service::field.visit_cancel') }}</x-ui.button>
             </form>
         @endcan
+
+        @if ($collect)
+            {{-- ⭐ ফাঁক ৭৭ — বাসাতেই বিল আর টাকা; নগদ নিজের বাক্সে, বাকিগুলো পদ্ধতির খাতে --}}
+            <form method="POST" action="{{ route('service.field.collect', ['visit' => $visit->id]) }}" class="{{ $box }} grid gap-3 sm:grid-cols-2" data-collect-at-visit>
+                @csrf
+                <p class="sm:col-span-2 font-semibold">{{ __('service::field.collect_at_visit') }} — ৳{{ \App\Core\Support\Money::format($collect['due']) }}</p>
+                <x-ui.select name="warehouse_id" id="collect_warehouse" :label="__('service::field.warehouse')" :options="$collect['warehouses']" placeholder="—" required :selected="$collect['warehouse']" />
+                <x-ui.field name="paid" id="collect_paid" :label="__('service::field.collect_paid')" :value="\App\Core\Support\Money::format($collect['due'])" inputmode="decimal" required />
+                <x-ui.select name="payment_method_id" id="collect_method" :label="__('service::field.collect_method')" :options="$collect['methods']" :placeholder="__('service::field.collect_cash')" />
+                <x-ui.field name="reference" id="collect_reference" :label="__('service::field.collect_reference')" />
+                <p class="sm:col-span-2 text-sm text-(--color-ink-muted)">{{ __('service::field.collect_hint') }}</p>
+                <div><x-ui.button type="submit" tone="primary">{{ __('service::field.collect_submit') }}</x-ui.button></div>
+            </form>
+        @endif
+
+        {{-- ⭐ ফাঁক ২৩২ — আগের ভিজিট / পরের ভিজিট আর আবার যাওয়ার ফর্ম --}}
+        @if ($visit->revisitOf)
+            <p class="text-sm" data-revisit-of>{{ __('service::field.revisit_of') }}: <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $visit->revisit_of_id]) }}">{{ $visit->revisitOf->scheduled_at?->format('d/m/Y H:i') }}</a></p>
+        @endif
+        @foreach ($visit->revisits as $rv)
+            <p class="text-sm" data-revisit>{{ __('service::field.revisit_booked_for') }}: <a class="text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $rv->id]) }}">{{ $rv->scheduled_at?->format('d/m/Y H:i') }}</a></p>
+        @endforeach
+        @if (in_array($visit->state, [FieldVisit::DONE, FieldVisit::FAILED], true) && $visit->job?->isOpen())
+            @can('create', FieldVisit::class)
+                <form method="POST" action="{{ route('service.field.revisit', ['visit' => $visit->id]) }}" data-revisit-form class="{{ $box }} flex flex-wrap items-end gap-2 text-sm">
+                    @csrf
+                    <x-ui.field name="scheduled_at" type="datetime-local" :label="__('service::field.revisit_when')" required />
+                    <x-ui.field name="reason" :label="__('service::field.revisit_reason')" required />
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.revisit_book') }}</x-ui.button>
+                </form>
+            @endcan
+        @endif
 
         @if ($visit->state === FieldVisit::DONE)
             <section data-boxed class="{{ $box }} text-sm">
                 <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.finished_at') }}:</span> {{ $visit->finished_at?->format('d/m/Y H:i') }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.signer_name') }}:</span> {{ $visit->signer_name }}</p>
+                @if (! empty($visit->checks))
+                    <ul class="mt-2" data-visit-checks>
+                        @foreach ($visit->checks as $c)
+                            <li>{{ $c['item'] ?? '' }} — <x-ui.badge :tone="($c['result'] ?? '') === 'ok' ? 'success' : (($c['result'] ?? '') === 'fault' ? 'danger' : 'draft')">{{ __('service::field.result_is.'.($c['result'] ?? 'untested')) }}</x-ui.badge></li>
+                        @endforeach
+                    </ul>
+                @endif
+                {{-- ⭐ ফাঁক ২৩১ — যাওয়া-আসা --}}
+                <p class="mt-1" data-visit-travel><span class="text-(--color-ink-muted)">{{ __('service::field.travel') }}:</span>
+                    {{ $visit->travel_minutes === null ? '—' : __('service::field.travel_is', ['m' => $visit->travel_minutes, 'km' => $visit->travel_km ?? '—']) }}</p>
+                @can('collect', $visit)
+                    <form method="POST" action="{{ route('service.field.travel', ['visit' => $visit->id]) }}" data-travel-form class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <x-ui.field name="travel_minutes" type="number" min="0" max="1440" :label="__('service::field.travel_minutes')" :value="$visit->travel_minutes" required />
+                        <x-ui.field name="travel_km" inputmode="decimal" :label="__('service::field.travel_km')" :value="$visit->travel_km" />
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.travel_save') }}</x-ui.button>
+                    </form>
+                @endcan
+                <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.visit_photos') }}:</span> {{ $photos['before'] }} / {{ $photos['after'] }}</p>
                 @if ($signature)
                     <img src="{{ $signature }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-(--spacing-thumb) rounded-(--radius-field) border border-(--color-border) bg-white">
                 @endif
             </section>
         @elseif ($visit->fail_reason)
             <p class="text-sm"><span class="text-(--color-ink-muted)">{{ __('service::field.fail_reason') }}:</span> {{ $visit->fail_reason }}</p>
+            @if ($visit->penalty_reason)
+                <p class="text-sm" data-visit-penalty>{{ __('service::field.penalty_line.'.$visit->penalty_reason, ['date' => $visit->scheduled_at->format('d/m/Y H:i')]) }} — ৳{{ \App\Core\Support\Money::format((string) $visit->penalty) }}</p>
+            @endif
         @endif
     </div>
 </x-layouts.app>

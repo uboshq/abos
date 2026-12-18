@@ -41,6 +41,12 @@ class PurchaseReturn extends Model implements Drillable
 
     public const STOCK_SOURCE = 'purchase_return';
 
+    /**
+     * ⭐ ফেরতের জন্য সরিয়ে রাখা মাল (১৯ ডিসেম্বর ২০২৬, সার্ভিসের ফাঁক ৭১ — নষ্ট যন্ত্রাংশ): খসড়ার সময় এই উৎসে "ধরা",
+     *   যাতে কাউন্টার নষ্ট মালটা বেচতে না পারে। পাকা হওয়ার শুরুতে বা খসড়া বাতিলে ছাড়া হয় ([[PurchaseReturnService::confirm()]])।
+     */
+    public const HELD_SOURCE = 'purchase_return_held';
+
     protected $table = 'pur_returns';
 
     protected $fillable = [

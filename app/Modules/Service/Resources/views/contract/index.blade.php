@@ -15,6 +15,10 @@
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '8rem',
          'render' => fn ($c) => __('service::field.contract_state_is.'.$c->state())],
     ];
+    // ⭐ ফাঁক ১০৩ — "শিগগির শেষ" তালিকায় এক চাপে নবায়ন
+    if ($ending && auth()->user()?->can('service.contract.manage')) {
+        $columns[] = ['key' => 'renew', 'label' => '', 'width' => '7rem', 'render' => fn ($c) => view('service::contract.partials.renew', ['contract' => $c])];
+    }
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -23,6 +27,7 @@
         <x-ui.toolbar :title="__('service::menu.contracts')" :count="(string) $contracts->total()" :columns="$columns">
             <x-slot:actions>
                 <x-ui.button tone="secondary" :href="route('service.contract.visits')">{{ __('service::field.visits_due') }}</x-ui.button>
+                <x-ui.button tone="secondary" :href="route('service.contract.index', $ending ? [] : ['ending' => 1])" data-contracts-ending>{{ __('service::field.contracts_ending') }}</x-ui.button>
                 @can('create', Contract::class)
                     <x-ui.button tone="primary" icon="plus" :href="route('service.contract.create')">{{ __('service::field.new_contract') }}</x-ui.button>
                 @endcan

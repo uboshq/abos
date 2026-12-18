@@ -93,6 +93,15 @@
                                                     @endforeach
                                                 </select>
                                             </label>
+                                        @elseif (! empty($setting['multiline']))
+                                            {{-- ⓘ প্রতি লাইনে একটা — তালিকার সেটিং (ঘোষণায় 'multiline' => true; সার্ভিসের ফাঁক ১১০, abos-64) --}}
+                                            <label class="block">
+                                                <span class="mb-1 block text-sm font-medium">
+                                                    {{ __($setting['label']) }}
+                                                </span>
+                                                <textarea name="settings[{{ $setting['key'] }}]" rows="5"
+                                                          class="w-full max-w-xl rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ $setting['value'] }}</textarea>
+                                            </label>
                                         @else
                                             <label class="block">
                                                 <span class="mb-1 block text-sm font-medium">

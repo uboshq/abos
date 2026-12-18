@@ -73,6 +73,19 @@ final class TheServiceDashboardDrawsItsReportsTest extends TestCase
         $this->get(route('module.dashboard', ['module' => 'service']))->assertOk()->assertDontSee('Away Fixer');
     }
 
+    /** ⭐ ফাঁক ২৩ — টেকনিশিয়ানের মাপ: গড় মিনিট আর আবার-ফেরতের হার */
+    public function test_the_technician_measures(): void
+    {
+        $tech = Technician::query()->create(['branch_id' => $this->here, 'user_id' => $this->owner->id, 'is_active' => true]);
+        $this->job($this->here, $tech->id)->forceFill(['work_minutes' => 30])->save();
+        $this->job($this->here, $tech->id)->forceFill(['work_minutes' => 90])->save();
+
+        $row = app(ServiceReports::class)->technicians(now()->subDays(29), now()->endOfDay())->first();
+        $this->assertSame(60, $row['avg_minutes']);
+        $this->assertSame(0.0, $row['comeback_rate']);
+        $this->get(route('service.report.index'))->assertOk()->assertSee(__('service::field.rep_comeback_rate'));
+    }
+
     private function lookAtBranch(?int $branch): void
     {
         $this->owner->forceFill(['view_all_branches' => $branch === null, 'current_branch_id' => $branch ?? $this->here])->save();

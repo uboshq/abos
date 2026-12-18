@@ -29,7 +29,7 @@ class BoardController extends Controller implements HasMiddleware
     public function __invoke(Request $request): View
     {
         $tech = $request->integer('technician') ?: null;
-        $jobs = JobCard::query()->with('technician.user')
+        $jobs = JobCard::query()->with(['technician.user', 'contract'])
             ->whereIn('status', JobCard::BOARD)
             ->when($tech !== null, fn ($q) => $q->where('technician_id', $tech))
             ->orderByDesc('express')->orderBy('stage_since')
@@ -42,6 +42,13 @@ class BoardController extends Controller implements HasMiddleware
             'technicians' => Technician::query()->with('user')->where('is_active', true)->get()
                 ->mapWithKeys(fn (Technician $t) => [$t->id => $t->name()])->all(),
             'technician' => $tech,
+            'targets' => app(\App\Modules\Service\Services\ServiceReports::class)->targets(now()), // ⭐ ফাঁক ১৫২
+            // ⭐ ফাঁক ১৮৪ — ধাপপ্রতি কাজের সীমা (WIP): গোনা পুরো শাখার, টেকনিশিয়ান বাছলেও
+            'limits' => JobCard::wipLimits(),
+            // ⭐ ফাঁক ১৯৭ — কার্ড থেকেই সোজা ধাপ বদল: কারণ, ফল বা পরীক্ষা লাগে এমন ধাপ (প্রস্তুত, বাতিল, ফেরানো, অমেরামতযোগ্য) কাজের পাতায়
+            'quick' => $jobs->flatten(1)->mapWithKeys(fn (JobCard $j) => [$j->id => array_values(array_diff(app(\App\Modules\Service\Services\JobWorkflow::class)->nextFor($j),
+                [JobCard::READY, JobCard::CANCELLED, JobCard::DECLINED, JobCard::UNREPAIRABLE]))])->all(),
+            'counts' => JobCard::query()->whereIn('status', JobCard::BOARD)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all(),
         ]);
     }
 }

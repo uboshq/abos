@@ -393,6 +393,21 @@ final class StandardChart implements ProvisionsCompany
      */
     public const GIFT_CARD_LIABILITY = '2151';
 
+    /**
+     * ⭐ গ্রাহকের জামানত (সার্ভিসের ফাঁক ৪৯, মালিক ১৯ ডিসেম্বর ২০২৬) — মেরামতের সময় দেওয়া লোনারের জামানত: ফেরতযোগ্য, তাই দায়,
+     *   আয় নয়। যন্ত্র নষ্ট হলে রাখা জামানত [[OTHER_INCOME]]-এ যায় ([[\App\Modules\Service\Services\JobLogistics]])।
+     */
+    public const CUSTOMER_DEPOSITS = '2156';
+
+    /**
+     * ⭐ আগে কেনা সার্ভিস প্যাকেজের দায় (সার্ভিসের ফাঁক ১০৯, ২০ ডিসেম্বর ২০২৬; IFRS 15 "contract liability") — "৩ বার স্ক্রিন
+     *   প্রোটেক্টর"-এর টাকা আগাম, তাই আয় নয়; প্রতিবার ব্যবহারে এক ভাগ আয়ে ([[SALES]]), মেয়াদ পেরোলে বাকিটা [[OTHER_INCOME]]-এ
+     *   ([[\App\Modules\Service\Services\PackageDesk]])।
+     */
+    public const SERVICE_PACKAGES = '2157';
+
+    public const OTHER_INCOME = '4300';
+
     public const RENT_INCOME = '4320';
 
     /*
@@ -1352,6 +1367,8 @@ final class StandardChart implements ProvisionsCompany
             ['2145', 'Interest Payable', 'প্রদেয় সুদ', $L, '2100', false, []],
             ['2141', 'Rent Payable', 'প্রদেয় ভাড়া', $L, '2100', false, []],
             ['2155', 'Tenant Security Deposits', 'ভাড়াটের জামানত', $L, '2100', false, []],
+            ['2156', 'Customer Security Deposits', 'গ্রাহকের জামানত', $L, '2100', false, []],
+            ['2157', 'Service Packages Paid in Advance', 'আগে কেনা সার্ভিস প্যাকেজের দায়', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
             ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে

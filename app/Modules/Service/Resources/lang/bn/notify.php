@@ -8,4 +8,23 @@ return [
     'sla_breached' => ':no (:device) — ":stage" ধাপের সময় পেরিয়েছে (:due)',
     'sla_escalated' => 'ওপরে: :no (:device) ":stage" ধাপে অনেকক্ষণ পেরিয়ে আছে (:due থেকে)',
     'csat_low' => 'অখুশি গ্রাহক: :no-এ :score তারা — :name, :phone। ফোন করে খোঁজ নিন।',
+    'parts_short' => 'মজুদে কম: :no-এর জন্য :list — কেনার ব্যবস্থা করুন',
+    'job_assigned' => 'আপনার নতুন কাজ: :no (:device)',
+    'job_go_ahead' => 'গ্রাহক হ্যাঁ বলেছেন — মেরামত শুরু করুন: :no (:device)',
+    'booking_moved' => 'গ্রাহক নিজে অনুরোধের দিন বদলেছেন: :name → :date :slot',
+    'booking_cancelled' => 'গ্রাহক নিজে অনুরোধ বাতিল করেছেন: :name (:date :slot)',
+    'booking_walk_in' => 'দোকানে দাঁড়িয়ে QR থেকে জমার ফর্ম ভরেছেন: :name',
+    'technician_leave' => ':name :date পর্যন্ত ছুটিতে, অথচ হাতে :jobsটি খোলা কাজ আর :visitsটি ভিজিট — আবার ভাগ করুন',
+    'job_note' => ':who আপনাকে জব :no-এর নোটে উল্লেখ করেছেন',
+    'job_watched' => 'নজরে রাখা জব :no এখন: :state', // ⭐ ফাঁক ১৮৯
+    'hold_resumed' => 'আটকের দিন শেষ — কাজ আবার চলবে: :no (:device)', // ⭐ ফাঁক ১৯৫
+    // ⭐ ফাঁক ২৩৭
+    'equipment_due_title' => ':nটা যন্ত্রের সার্ভিস বাকি',
+    'equipment_due_body' => ':d দিনের মধ্যে :nটা গ্রাহকের যন্ত্রের সার্ভিস; এর মধ্যে :lateটার দিন পেরিয়েছে।',
+    // ⭐ ফাঁক ২৫৭
+    'aging_title' => ':nটা পুরনো খোলা কাজ',
+    'aging_body' => ':d দিনের বেশি খোলা কাজ :nটা (সব শাখা) — বয়সের রিপোর্টে দেখুন।',
+    // ⭐ ফাঁক ২৫৮ — গ্রাহকের SMS
+    'on_way_sms' => ':company: জব :no — টেকনিশিয়ান :tech আপনার কাছে রওনা হয়েছেন।',
+    'on_way_sms_eta' => ':company: জব :no — টেকনিশিয়ান :tech রওনা হয়েছেন, আনুমানিক :eta মিনিটে পৌঁছাবেন।',
 ];

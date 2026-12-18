@@ -35,6 +35,7 @@ class RmaController extends Controller implements HasMiddleware
             new Middleware('can:viewAny,'.JobCard::class, only: ['index', 'claims', 'parts']),
             new Middleware('can:rma,job', only: ['send', 'receive', 'claim']),
             new Middleware('can:service.job.assign', only: ['askDone']),
+            new Middleware('can:accounts.voucher.create', only: ['book']), // ⭐ ফাঁক ২০১
         ];
     }
 
@@ -50,13 +51,104 @@ class RmaController extends Controller implements HasMiddleware
     public function claims(Request $request): View
     {
         $state = (string) $request->query('state', 'open');
-        $jobs = JobCard::query()->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
+        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
-            ->orderByDesc('id');
+            ->with('claimVoucher.lines')->orderByDesc('id');
         $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
         $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state, 'grand' => $grand]);
+        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state, 'grand' => $grand,
+            'recon' => self::reconcile(), 'books' => self::booksMatch(),
+            'moneyAccounts' => $request->user()->can('accounts.voucher.create') ? \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+                ->where('is_group', false)->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all() : []]);
+    }
+
+    /**
+     * ⭐ ফাঁক ২০১ — দাবিতে "এল" টাকা খাতার সাথে মেলানো: পাকা রসিদে, খসড়ায়, আর কোনো রসিদ নেই (বা বাতিল) — শেষেরটা খাতায় তোলার বাকি।
+     *
+     * ⓘ abos-64 — রসিদের অঙ্ক "এল"-এর সাথে না মিললে আলাদা ঘরে (খসড়ার অঙ্ক ভাউচারের পর্দায় বদলানো যায়)
+     *
+     * @return array{posted: string, draft: string, unbooked: string, unbooked_jobs: int, mismatch: string, mismatch_jobs: int}
+     */
+    public static function booksMatch(): array
+    {
+        $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
+            ->where('claim_received', '>', 0)->with('claimVoucher.lines')->get(['id', 'claim_received', 'claim_voucher_id']);
+        $out = ['posted' => '0', 'draft' => '0', 'unbooked' => '0', 'unbooked_jobs' => 0, 'mismatch' => '0', 'mismatch_jobs' => 0];
+        foreach ($rows as $j) {
+            $k = \App\Modules\Service\Services\CostBooking::state($j->claimVoucher, (string) $j->claim_received);
+            $out[$k] = bcadd($out[$k], (string) $j->claim_received, 4);
+            $out['unbooked_jobs'] += $k === 'unbooked' ? 1 : 0;
+            $out['mismatch_jobs'] += $k === 'mismatch' ? 1 : 0;
+        }
+
+        return $out;
+    }
+
+    /** ⭐ ফাঁক ২০১ — খাতায় তোলার বাকি দাবির রসিদের খসড়া (একবারে ৫০টা পর্যন্ত, প্রতিটা কাজের আলাদা রসিদ) */
+    public function book(Request $request, RmaDesk $desk): RedirectResponse
+    {
+        $data = $request->validate(['money_account_id' => ['required', 'integer']]);
+        $jobs = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->where('claim_state', '!=', 'rejected')
+            ->where('claim_received', '>', 0)->with('claimVoucher')->orderBy('id')->limit(500)->get()
+            ->filter(fn (JobCard $j) => $j->claimVoucher === null || $j->claimVoucher->isCancelled())->take(50);
+        // ⓘ খাতটাই ভুল হলে সবগুলোতে একই — আগেই থামা
+        if (! \App\Modules\Accounts\Models\Account::query()->whereKey((int) $data['money_account_id'])->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            ->where('is_group', false)->where('is_active', true)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['money_account_id' => __('service::validation.claim_book_account')]);
+        }
+        // ⓘ abos-64 — প্রতিটা আলাদা লেনদেনে; কোনোটা আটকালে আগেরগুলো খসড়া থাকে — কয়টা হলো আর কোনটা আটকাল দুটোই দেখানো
+        $n = 0;
+        $skipped = [];
+        foreach ($jobs as $job) {
+            try {
+                $desk->book($job, (int) $data['money_account_id']);
+                $n++;
+            } catch (\Throwable $e) {
+                report($e);
+                $skipped[] = $job->document_no;
+            }
+        }
+
+        $back = redirect()->route('service.claim.index')->with('saved', __('service::message.claim_booked', ['n' => $n]));
+
+        return $skipped === [] ? $back : $back->withErrors(['money_account_id' => __('service::validation.claim_book_skipped', ['list' => implode(', ', array_slice($skipped, 0, 10))])]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৯৬ — দাবির টাকা মেলানো: মোট দাবি, এল, বাকি (খোলা দাবির), বাতিল; বাকির বয়স (০–৩০/৩১–৬০/৬১–৯০/৯০+ দিন)
+     *   আর ব্র্যান্ড ধরে বাকি। ⓘ দেখার শাখার দেয়াল কাজের নিজের।
+     *
+     *   ⓘ দাবি = এল + বাকি + মাফ + বাতিল (abos-64): "পাওয়া গেছে" দাবিতে যা আসেনি তা "মাফ"।
+     *
+     * @return array{claimed: string, received: string, outstanding: string, waived: string, rejected: string, ages: array<string, string>, brands: \Illuminate\Support\Collection<int, array{brand: string, outstanding: string, jobs: int}>}
+     */
+    public static function reconcile(): array
+    {
+        // ⓘ হেডারের শাখা মানে (abos-64)
+        $rows = \App\Core\Support\ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('claim_state')->whereNotNull('claim_amount')
+            ->get(['id', 'brand', 'claim_amount', 'claim_received', 'claim_state', 'claim_opened_on', 'received_at']);
+        $sum = fn ($c, string $f) => (string) $c->reduce(fn (string $s, JobCard $j) => bcadd($s, (string) ($j->{$f} ?? '0'), 4), '0');
+        $due = fn (JobCard $j): string => bcsub((string) $j->claim_amount, (string) ($j->claim_received ?? '0'), 4);
+        $open = $rows->where('claim_state', 'open')->filter(fn (JobCard $j) => bccomp($due($j), '0', 4) > 0);
+        $ages = ['0_30' => '0', '31_60' => '0', '61_90' => '0', '90_plus' => '0'];
+        foreach ($open as $j) {
+            $days = (int) ($j->claim_opened_on ?? $j->received_at ?? now())->diffInDays(now());
+            $bucket = $days <= 30 ? '0_30' : ($days <= 60 ? '31_60' : ($days <= 90 ? '61_90' : '90_plus'));
+            $ages[$bucket] = bcadd($ages[$bucket], $due($j), 4);
+        }
+
+        return [
+            'claimed' => $sum($rows, 'claim_amount'),
+            'received' => $sum($rows->where('claim_state', '!=', 'rejected'), 'claim_received'),
+            'waived' => (string) $rows->where('claim_state', 'settled')->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0'),
+            'outstanding' => (string) $open->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0'),
+            'rejected' => $sum($rows->where('claim_state', 'rejected'), 'claim_amount'),
+            'ages' => $ages,
+            'brands' => $open->groupBy(fn (JobCard $j) => trim((string) $j->brand) ?: '—')
+                ->map(fn ($g, string $b) => ['brand' => $b, 'jobs' => $g->count(), 'outstanding' => (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0')])
+                ->sort(fn (array $a, array $b) => bccomp((string) $b['outstanding'], (string) $a['outstanding'], 4))->values(),
+        ];
     }
 
     /** ⓘ খোলা কাজে কোন যন্ত্রাংশ লাগবে, আর মজুদে কত আছে — না থাকলে ক্রয়ের চাহিদাপত্রে (ক্রয় মডিউল) */
@@ -127,11 +219,13 @@ class RmaController extends Controller implements HasMiddleware
     public function claim(Request $request, JobCard $job, RmaDesk $desk): RedirectResponse
     {
         $data = $request->validate([
-            'claim_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'claim_amount' => ['nullable', 'regex:/^\d{1,7}(\.\d{1,4})?$/'], // ⓘ "1e3" নয় (abos-64)
             'claim_state' => ['required', Rule::in(JobCard::CLAIM_STATES)],
             'claim_note' => ['nullable', 'string', 'max:300'],
+            'claim_received' => ['nullable', 'regex:/^\d{1,7}(\.\d{1,4})?$/'], // ⭐ ফাঁক ৯৬
         ]);
-        $desk->claim($job, isset($data['claim_amount']) ? (string) $data['claim_amount'] : null, $data['claim_state'], $data['claim_note'] ?? null);
+        $desk->claim($job, isset($data['claim_amount']) ? (string) $data['claim_amount'] : null, $data['claim_state'], $data['claim_note'] ?? null,
+            isset($data['claim_received']) ? (string) $data['claim_received'] : null);
 
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.claim_saved'));
     }

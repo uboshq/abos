@@ -53,7 +53,11 @@ final class ServiceUncollected extends Command
                             if ($due === null || $due <= (int) $job->reminded_days) {
                                 continue;
                             }
-                            $workflow->text($job, 'service::sms.uncollected', ['days' => (string) $waited]);
+                            // ⭐ ফাঁক ৫৫ — রাখার খরচ জমতে থাকলে সেটাও জানানো
+                            $fee = app(\App\Modules\Service\Services\StorageFee::class)->forJob($job);
+                            bccomp($fee['amount'], '0', 4) > 0
+                                ? $workflow->text($job, 'service::sms.uncollected_fee', ['days' => (string) $waited, 'amount' => \App\Core\Support\Money::format($fee['amount'])])
+                                : $workflow->text($job, 'service::sms.uncollected', ['days' => (string) $waited]);
                             $job->forceFill(['reminded_days' => $due])->save();
                             $sent++;
                         }

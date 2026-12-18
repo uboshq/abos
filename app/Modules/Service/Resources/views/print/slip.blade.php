@@ -7,6 +7,8 @@
 
     $thermal = $paper->isThermal;
     $device = $job->deviceName();
+    // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরনের নিজস্ব ঘর
+    $extra = app(\App\Modules\Service\Services\JobFields::class)->shown($job);
     $copies = [__('service::field.customer_copy'), __('service::field.shop_copy')];
 @endphp
 
@@ -30,7 +32,7 @@
 @foreach ($copies as $copy)
     <div class="copy">
         <div class="head">
-            <div class="shop">{{ $company?->name() }}</div>
+            <div class="shop">{{ ($company ?? null)?->name() }}</div>
             @if ($job->branch) <div>{{ $job->branch->name() }}</div> @endif
             <div>{{ __('service::doc.job') }} · <span class="tag">{{ $copy }}</span></div>
             <div class="no">{{ $job->document_no }}</div>
@@ -53,13 +55,22 @@
             <tr><td class="k">{{ __('service::field.device') }}</td><td>{{ $device }}@if ($job->color) · {{ $job->color }}@endif</td></tr>
             @if ($job->imei1) <tr><td class="k">IMEI</td><td>{{ $job->imei1 }}@if ($job->imei2) / {{ $job->imei2 }}@endif</td></tr> @endif
             @if ($job->serial_no) <tr><td class="k">{{ __('service::field.serial_no') }}</td><td>{{ $job->serial_no }}</td></tr> @endif
+            @foreach ($extra as $cf)<tr><td class="k">{{ $cf['label'] }}</td><td>{{ $cf['value'] }}</td></tr>@endforeach
             <tr><td class="k">{{ __('service::field.intake_kind') }}</td><td>{{ __('service::field.kind_is.'.$job->intake_kind) }}</td></tr>
             <tr><td class="k">{{ __('service::field.problem') }}</td><td>{{ $job->problem }}</td></tr>
             <tr><td class="k">{{ __('service::field.accessories') }}</td><td>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</td></tr>
+            @if (! empty($job->condition_zones))
+                <tr><td class="k">{{ __('service::field.condition_zones') }}</td><td data-slip-zones>{{ $job->zonesText() }}</td></tr>
+            @endif
             <tr><td class="k">{{ __('service::field.conditions') }}</td><td>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}@if ($job->condition_note) — {{ $job->condition_note }}@endif</td></tr>
+            @if ($job->activation_lock)<tr><td class="k">{{ __('service::field.activation_lock') }}</td><td>{{ __('service::field.activation_lock_is.'.$job->activation_lock) }}</td></tr>@endif
+            @if ($job->data_backup)<tr><td class="k">{{ __('service::field.data_backup') }}</td><td>{{ __('service::field.data_backup_is.'.$job->data_backup) }}</td></tr>@endif
             <tr><td class="k">{{ __('service::field.passcode') }}</td><td>{{ $job->hasPasscode() ? __('service::field.passcode_set') : __('service::field.passcode_none') }}</td></tr>
             @if ($job->estimate_amount !== null)
                 <tr><td class="k">{{ __('service::field.estimate_amount') }}</td><td>৳ {{ \App\Core\Support\Money::format((string) $job->estimate_amount) }}</td></tr>
+            @endif
+            @if ($job->preapproved_limit !== null)
+                <tr><td class="k">{{ __('service::field.preapproved_limit') }}</td><td>৳ {{ \App\Core\Support\Money::format((string) $job->preapproved_limit) }}</td></tr>
             @endif
             @if ($job->promised_on) <tr><td class="k">{{ __('service::field.promised_on') }}</td><td>{{ $job->promised_on->format('d/m/Y') }}</td></tr> @endif
         </table>
@@ -67,6 +78,13 @@
         <div class="terms"><b>{{ __('service::field.terms') }}</b>
 {{ $terms }}</div>
 
+        {{-- ⭐ ফাঁক ২০ — জমার সময় আঁকা সই থাকলে সইয়ের ঘরে সেটাই --}}
+        @if ($job->intake_signature)
+            <div style="text-align: center; margin-top: 2mm;">
+                <img src="{{ $job->intake_signature }}" style="height: 14mm;" alt="">
+                <div style="font-size: 7pt;">{{ $job->intake_signer }}</div>
+            </div>
+        @endif
         <table class="sign"><tr>
             <td>{{ __('service::field.signature') }}</td>
             <td>{{ __('service::field.staff_signature') }}</td>
