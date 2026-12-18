@@ -191,4 +191,5 @@ return [
     'equipment_saved' => 'Equipment saved.',
     'equipment_serviced' => 'Service recorded; next date set.',
     'ready_reminded' => 'Ready over :d days — :sent reminded, :skipped skipped (no phone or sent recently).',
+    'equipment_imported' => ':added equipment imported, :skipped already there (same serial).',
 ];

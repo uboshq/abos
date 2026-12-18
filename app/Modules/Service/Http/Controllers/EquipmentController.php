@@ -26,7 +26,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:service.job.view', only: ['index', 'export']),
-            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle']),
+            new Middleware('can:service.field.manage', only: ['store', 'serviced', 'toggle', 'import']),
         ];
     }
 
@@ -130,4 +130,70 @@ final class EquipmentController extends Controller implements HasMiddleware
     /** ⓘ CSV-র কলাম (রপ্তানি; আমদানিও একই ক্রমের প্রথম ১২টা পড়ে) */
     public const CSV = ['customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location', 'installed_on', 'interval_months',
         'last_service_on', 'next_service_on', 'warranty_until', 'contract', 'is_active', 'note'];
+
+    /** ⓘ ফাঁক ২৫৩ — আমদানির কলাম, এই ক্রমে (প্রথম সারি মাথা, বাদ) */
+    public const IMPORT = ['customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location', 'installed_on', 'interval_months', 'warranty_until'];
+
+    public const IMPORT_MAX = 1000;
+
+    /**
+     * ⭐ ফাঁক ২৫৩ — CSV থেকে অনেক যন্ত্র একসাথে (ServiceTitan-এর "equipment import"): প্রতিটা সারি হাতের ফর্মের একই নিয়মে যাচাই;
+     *   একটা সারিও ভুল হলে কিছুই ঢোকে না (সারি নম্বরসহ ভুল দেখায়); খাতায় আগে থাকা সিরিয়াল বাদ পড়ে। পরের সার্ভিস = বসানো + ব্যবধান।
+     */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
+        $fh = fopen($request->file('file')->getRealPath(), 'r');
+        $rows = [];
+        $line = 0;
+        while (($cells = fgetcsv($fh)) !== false) {
+            $line++;
+            if ($line === 1 || $cells === [null]) {
+                continue;
+            }
+            if (count($rows) >= self::IMPORT_MAX) {
+                fclose($fh);
+                throw \Illuminate\Validation\ValidationException::withMessages(['file' => __('service::validation.equipment_import_too_many', ['n' => self::IMPORT_MAX])]);
+            }
+            $cells = array_map(fn ($c) => trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $c)), array_pad(array_slice($cells, 0, count(self::IMPORT)), count(self::IMPORT), ''));
+            $rows[$line] = array_map(fn (string $v) => $v === '' ? null : $v, array_combine(self::IMPORT, $cells));
+        }
+        fclose($fh);
+        $errors = [];
+        foreach ($rows as $no => $row) {
+            $v = \Illuminate\Support\Facades\Validator::make($row, [
+                'customer_name' => ['required', 'string', 'max:150'], 'customer_phone' => ['nullable', 'string', 'max:30'],
+                'name' => ['required', 'string', 'max:120'], 'brand' => ['nullable', 'string', 'max:60'], 'model' => ['nullable', 'string', 'max:80'],
+                'serial_no' => ['nullable', 'string', 'max:80'], 'location' => ['nullable', 'string', 'max:300'],
+                'installed_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
+                'warranty_until' => ['nullable', 'date_format:Y-m-d'],
+            ]);
+            if ($v->fails()) {
+                $errors[] = __('service::validation.equipment_import_line', ['line' => $no, 'error' => $v->errors()->first()]);
+            }
+        }
+        if ($rows === [] || $errors !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['file' => $rows === [] ? [__('service::validation.equipment_import_empty')] : array_slice($errors, 0, 20)]);
+        }
+        [$added, $skipped] = \Illuminate\Support\Facades\DB::transaction(function () use ($rows, $request): array {
+            $added = 0;
+            $skipped = 0;
+            foreach ($rows as $row) {
+                if ($row['serial_no'] !== null && Equipment::query()->where('serial_no', $row['serial_no'])->exists()) {
+                    $skipped++;
+
+                    continue;
+                }
+                $months = $row['interval_months'] === null ? null : (int) $row['interval_months'];
+                $installed = $row['installed_on'] === null ? null : Carbon::parse($row['installed_on']);
+                Equipment::query()->create([...$row, 'interval_months' => $months, 'next_service_on' => Equipment::nextFrom($installed ?? Carbon::today(), $months),
+                    'is_active' => true, 'created_by' => $request->user()?->id]);
+                $added++;
+            }
+
+            return [$added, $skipped];
+        });
+
+        return redirect()->route('service.equipment.index')->with('saved', __('service::message.equipment_imported', ['added' => $added, 'skipped' => $skipped]));
+    }
 }

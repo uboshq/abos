@@ -234,4 +234,8 @@ return [
     'cost_book_account' => 'চালু টাকার খাত আর চালু খরচের খাত বাছুন।',
     'cost_book_skipped' => ':n টা সারির ভাউচার হয়নি (আগেই আছে, টাকা নেই, বা দেখার শাখার বাইরে)।',
     'warranty_proof_needed' => 'ওয়ারেন্টির কাজে কেনার রসিদ বা ওয়ারেন্টি কার্ডের ছবি দিন।', // ⭐ ফাঁক ২৪৪
+    // ⭐ ফাঁক ২৫৩
+    'equipment_import_line' => 'সারি :line: :error',
+    'equipment_import_empty' => 'ফাইলে মাথার পরে কোনো সারি নেই।',
+    'equipment_import_too_many' => 'একবারে :nটার বেশি সারি নয়।',
 ];

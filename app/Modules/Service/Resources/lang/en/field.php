@@ -1385,4 +1385,8 @@ return [
     'equipment_csv' => ['customer_name' => 'Customer', 'customer_phone' => 'Mobile', 'name' => 'Equipment', 'brand' => 'Brand', 'model' => 'Model', 'serial_no' => 'Serial',
         'location' => 'Location', 'installed_on' => 'Installed on', 'interval_months' => 'Service every (months)', 'last_service_on' => 'Last service', 'next_service_on' => 'Next service',
         'warranty_until' => 'Warranty ends', 'contract' => 'Contract', 'is_active' => 'Active', 'note' => 'Note'],
+    // gap 253
+    'equipment_import' => 'Import equipment from CSV',
+    'equipment_import_go' => 'Import',
+    'equipment_import_hint' => 'Columns in this order: customer, mobile, equipment, brand, model, serial, location, installed on (YYYY-MM-DD), interval (months), warranty ends (YYYY-MM-DD). First row is the header.',
 ];

@@ -35,6 +35,20 @@
         </form>
     @endcan
 
+    {{-- ⭐ ফাঁক ২৫৩ — CSV থেকে অনেক যন্ত্র --}}
+    @can('service.field.manage')
+        <form method="POST" action="{{ route('service.equipment.import') }}" enctype="multipart/form-data" data-equipment-import class="mb-4 flex flex-wrap items-end gap-2 text-sm">
+            @csrf
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">{{ __('service::field.equipment_import') }}</span>
+                <x-ui.file-input id="equipment-file" name="file" accept=".csv,text/csv,text/plain" required />
+            </label>
+            <x-ui.button type="submit" tone="secondary">{{ __('service::field.equipment_import_go') }}</x-ui.button>
+            <p class="w-full text-xs text-(--color-ink-muted)">{{ __('service::field.equipment_import_hint') }}</p>
+            @error('file')<ul class="w-full text-(--color-danger)">@foreach ($errors->get('file') as $m)<li>{{ $m }}</li>@endforeach</ul>@enderror
+        </form>
+    @endcan
+
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2" data-equipment-filter>
         <x-ui.field name="q" :label="__('service::field.search')" :value="$q" />
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="due" value="1" class="size-4" @checked($due)> {{ __('service::field.equipment_due_only', ['d' => $days]) }}</label>

@@ -231,4 +231,8 @@ return [
     'cost_book_account' => 'Choose an active money account and an active expense account.',
     'cost_book_skipped' => ':n rows got no voucher (already booked, no money, or outside the viewed branch).',
     'warranty_proof_needed' => 'For a warranty job, add a photo of the purchase receipt or warranty card.',
+    // gap 253
+    'equipment_import_line' => 'Row :line: :error',
+    'equipment_import_empty' => 'The file has no rows after the header.',
+    'equipment_import_too_many' => 'At most :n rows at a time.',
 ];
