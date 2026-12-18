@@ -46,7 +46,7 @@ final class ASocialPostGoesToEachNetworkTest extends TestCase
         $this->actingAs($this->owner);
     }
 
-    private function post(string $network, string $message = 'Eid offer', ?string $link = 'https://example.com/eid'): SocialPost
+    private function draft(string $network, string $message = 'Eid offer', ?string $link = 'https://example.com/eid'): SocialPost
     {
         $posts = app(SocialPosts::class);
 
@@ -71,8 +71,8 @@ final class ASocialPostGoesToEachNetworkTest extends TestCase
         $this->assertTrue($posts->check($this->company->id, null, 'linkedin'));
         $this->assertFalse($posts->ready($this->company->id), 'Facebook is still not joined');
 
-        $fb = $this->post('facebook');
-        $li = $this->post('linkedin');
+        $fb = $this->draft('facebook');
+        $li = $this->draft('linkedin');
         $this->assertSame(1, $posts->publishDue($this->company->id));
 
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/rest/posts') && $r->method() === 'POST'
@@ -103,7 +103,7 @@ final class ASocialPostGoesToEachNetworkTest extends TestCase
         } catch (InvalidArgumentException) {
         }
 
-        $post = $this->post('x');
+        $post = $this->draft('x');
         $this->assertSame(1, $posts->publishDue($this->company->id));
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/2/tweets') && $r['text'] === 'Eid offer https://example.com/eid');
         $this->sentWithTokenOnlyInHeader('api.x.com');
@@ -128,7 +128,7 @@ final class ASocialPostGoesToEachNetworkTest extends TestCase
         $posts->saveSettings($this->company->id, true, $location, self::TOKEN, 'google_business');
         $this->assertTrue($posts->check($this->company->id, null, 'google_business'));
 
-        $post = $this->post('google_business');
+        $post = $this->draft('google_business');
         $this->assertSame(1, $posts->publishDue($this->company->id));
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), $location.'/localPosts')
             && $r['summary'] === 'Eid offer' && data_get($r->data(), 'callToAction.url') === 'https://example.com/eid');

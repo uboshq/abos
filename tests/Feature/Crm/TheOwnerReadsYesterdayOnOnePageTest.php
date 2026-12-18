@@ -59,7 +59,7 @@ final class TheOwnerReadsYesterdayOnOnePageTest extends TestCase
         Lead::query()->withoutGlobalScopes()->whereKey($lead->id)->update(['created_at' => $at]);
     }
 
-    private function count(MorningPage $page, ?User $as = null): array
+    private function figures(MorningPage $page, ?User $as = null): array
     {
         return $page->for($as ?? $this->owner, CarbonImmutable::yesterday());
     }
@@ -74,7 +74,7 @@ final class TheOwnerReadsYesterdayOnOnePageTest extends TestCase
         app(Activities::class)->schedule(['kind' => 'todo', 'subject' => 'Late one', 'owner_user_id' => $this->owner->id,
             'due_at' => CarbonImmutable::now()->subDays(3), 'customer_id' => $customer->id], $this->owner->id);
 
-        $page = $this->count(app(MorningPage::class));
+        $page = $this->figures(app(MorningPage::class));
         $this->assertSame(2, $page['leads']['new']);
         $codes = array_column($page['problems'], 'n', 'code');
         $this->assertSame(1, $codes['leads_unowned'] ?? null);
@@ -104,13 +104,13 @@ final class TheOwnerReadsYesterdayOnOnePageTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->actingAs($one->fresh());
 
-        $this->assertSame(1, $this->count(app(MorningPage::class), $one->fresh())['leads']['new']);
+        $this->assertSame(1, $this->figures(app(MorningPage::class), $one->fresh())['leads']['new']);
     }
 
     public function test_with_sales_off_returns_say_so_and_a_future_day_falls_back(): void
     {
         $this->app->instance(CustomerSalesFilters::class, new NoCustomerSalesFilters);
-        $this->assertNull($this->count(app(MorningPage::class))['sales']);
+        $this->assertNull($this->figures(app(MorningPage::class))['sales']);
         $this->get(route('crm.morning.index', ['day' => CarbonImmutable::tomorrow()->toDateString()]))->assertOk()
             ->assertSee(__('crm::morning.sales_off'))
             ->assertSee(__('crm::morning.title_note', ['date' => CarbonImmutable::yesterday()->toDateString()]));

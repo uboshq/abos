@@ -61,7 +61,7 @@ final class ASellerHasANumberOfCallsToMakeTest extends TestCase
         return $user->fresh();
     }
 
-    private function call(User $by, string $status = 'done'): void
+    private function logCall(User $by, string $status = 'done'): void
     {
         Activity::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->company->defaultBranch()?->id, 'kind' => 'call',
             'subject' => 'Call', 'due_at' => now(), 'owner_user_id' => $by->id, 'status' => $status, 'done_at' => $status === 'done' ? now() : null]);
@@ -70,10 +70,10 @@ final class ASellerHasANumberOfCallsToMakeTest extends TestCase
     public function test_done_work_counts_own_goal_first_and_the_board_ranks(): void
     {
         foreach ([1, 2, 3] as $i) {
-            $this->call($this->asha);
+            $this->logCall($this->asha);
         }
-        $this->call($this->asha, 'open');
-        $this->call($this->babu);
+        $this->logCall($this->asha, 'open');
+        $this->logCall($this->babu);
 
         $this->actingAs($this->boss->fresh());
         $month = now()->format('Y-m');
