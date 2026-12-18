@@ -212,10 +212,23 @@ final class CatalogCopy
             return [];
         }
 
+        /*
+         * ⛔ আগে প্রতিটা সংস্করণে একটা করে কোয়েরি ([[existing()]]) — MRG-তে ১,৮৪৭টা, পণ্য তালিকা ১২ সেকেন্ড
+         *   (মালিক, ১৮ ডিসেম্বর ২০২৬: "Product list aste onek deri kore keno")। এখন দোকানের পণ্য দুই তালিকায় একবারে।
+         */
+        $brandIds = CatalogBrand::query()->pluck('name', 'id')
+            ->filter(fn ($n) => in_array(mb_strtolower((string) $n), $mine, true))->keys()->all();
+        if ($brandIds === []) {
+            return [];
+        }
+        $haveVersion = array_flip(Product::query()->whereNull('variant_of_id')->whereNotNull('catalog_version_id')->pluck('catalog_version_id')->map(fn ($v) => (int) $v)->all());
+        $haveName = array_flip(Product::query()->whereNull('variant_of_id')->pluck('name_en')->map(fn ($n) => mb_strtolower((string) $n))->all());
+
         return CatalogModel::query()->published()->where('published_at', '>=', now()->subDays(self::NEW_DAYS))
+            ->whereIn('brand_id', $brandIds)
             ->with(['brand', 'versions'])->get()
-            ->filter(fn (CatalogModel $m) => in_array(mb_strtolower($m->brand->name), $mine, true)
-                && $m->versions->every(fn (CatalogVersion $v) => $this->existing($m, $v) === null))
+            ->filter(fn (CatalogModel $m) => $m->versions->every(fn (CatalogVersion $v) => ! isset($haveVersion[(int) $v->id])
+                && ! isset($haveName[mb_strtolower($this->productName($m, $v))])))
             ->map(fn (CatalogModel $m) => (int) $m->id)->values()->all();
     }
 
