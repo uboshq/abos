@@ -37,11 +37,11 @@
     <x-ui.errors />
 
     <section data-boxed data-custom-records class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @can('system_admin.list.export')
+        @if (\App\Core\Services\ListExport::mayExport(auth()->user()))
             <div class="mb-2 flex justify-end">
                 <x-ui.button tone="secondary" :href="request()->fullUrlWithQuery(['export' => 'csv'])">{{ __('crm::object.export') }}</x-ui.button>
             </div>
-        @endcan
+        @endif
         @if ($cut)
             <p role="status" data-records-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::object.cut', ['n' => $cut]) }}</p>
         @endif

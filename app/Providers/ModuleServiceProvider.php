@@ -94,6 +94,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\LeadFacts::class, \App\Core\Services\NoLeadFacts::class);
         // ⭐ একসাথে বদল — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)
         $this->app->bind(\App\Core\Contracts\PipelineBulk::class, \App\Core\Services\NoPipelineBulk::class);
+        // ⭐ মডিউলের বাড়তি রপ্তানি-নিয়ম — না থাকলে কিছু নয় ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)
+        $this->app->bind(\App\Core\Contracts\ExportRules::class, \App\Core\Services\NoExportRules::class);
 
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের বাকির দেয়াল — বিক্রয় বন্ধ থাকলে নেই (নকশা v5, ২৩ নভেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\CreditWall::class, \App\Core\Services\NoCreditWall::class);

@@ -70,6 +70,9 @@ return [
             /* ⭐ C6 — বিক্রির পূর্বাভাস */
             ['label' => 'crm::forecast.forecast', 'icon' => 'reports', 'route' => 'crm.forecast.index',
                 'permission' => 'crm.forecast.view'],
+            /* ⭐ চতুর্থ ফাঁক ৩০ — রপ্তানির খাতা */
+            ['label' => 'crm::exports.menu', 'icon' => 'reports', 'route' => 'crm.exports.index',
+                'permission' => 'crm.export.log'],
             /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণ */
             ['label' => 'crm::duplicates.menu', 'icon' => 'reports', 'route' => 'crm.duplicates.index',
                 'permission' => 'crm.duplicates.view'],
@@ -160,6 +163,8 @@ return [
         \App\Core\Contracts\RecordRules::class => \App\Modules\Crm\Services\RecordRuleBook::class,
         /* ⭐ দোকানের চেকআউট/অ্যাকাউন্টে ক্রেতার হ্যাঁ/না একই খাতায় ([[CrmConsentRecorder]], কমার্স D6) */
         \App\Core\Contracts\ConsentRecorder::class => \App\Modules\Crm\Services\CrmConsentRecorder::class,
+        /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে আলাদা চাবি আর সারির সীমা ([[CrmExportRules]]) */
+        \App\Core\Contracts\ExportRules::class => \App\Modules\Crm\Services\CrmExportRules::class,
     ],
 
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
@@ -288,6 +293,9 @@ return [
         /* ⭐ চতুর্থ ফাঁক ২৯ — সম্ভাব্য দ্বিগুণের রিপোর্ট; "এরা আলাদা" বলা */
         'crm.duplicates.view',
         'crm.duplicates.manage',
+        /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামানো (সাধারণ চাবির ওপরে) আর তার খাতা দেখা */
+        'crm.export',
+        'crm.export.log',
         /* প্রচারণা: দেখা; নতুন-জমা-বাতিল-পাঠানো, ভাগ আর ওয়েব-ফর্ম আলাদা চাবিতে (অনুমোদন সইয়ে, চাবিতে নয়) */
         'crm.campaign.view',
         'crm.campaign.manage',

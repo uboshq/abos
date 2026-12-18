@@ -40,9 +40,12 @@ class ExportListing
         $this->export->reset();
 
         // ⛔ "তালিকা নামানো" চাবি ছাড়া ফাইল নয় — মেনু লুকানো যথেষ্ট নয়, ঠিকানায় `?export=` লিখলেও (পরিকল্পনা §৩.১)
-        if ($this->export->wanted() && ! ($request->user()?->can('system_admin.list.export') ?? false)) {
+        /* ⭐ মডিউলের বাড়তি চাবিসহ ([[ListExport::mayExport()]], CRM চতুর্থ ফাঁক ৩০) */
+        if ($this->export->wanted() && ! ListExport::mayExport($request->user(), $request)) {
             abort(403);
         }
+        /* ⓘ মডিউলের সারির সীমা ([[ExportRules]]) */
+        $rule = $this->export->wanted() ? app(\App\Core\Contracts\ExportRules::class)->for($request) : null;
 
         /** @var Response $response */
         $response = $next($request);
@@ -65,7 +68,8 @@ class ExportListing
         // ভিউটা এখানেই রেন্ডার হয়, আর তাতেই টেবিলটা জমা পড়ে
         $content = $response->getContent();
 
-        $this->gatherEveryPage($request, $next);
+        $this->gatherEveryPage($request, $next, $rule['max_rows'] ?? null);
+        $capped = $rule !== null && $this->export->capRows((int) $rule['max_rows']) ? (int) $rule['max_rows'] : null;
 
         $format = $this->export->format();
 
@@ -101,7 +105,7 @@ class ExportListing
          * পড়ে মনে হত ফাইল গেছে, অথচ যায়নি — আর ভুল চিহ্ন কোনো চিহ্ন
          * না থাকার চেয়ে খারাপ।
          */
-        $this->log->wrote($this->export->rowCount());
+        $this->log->wrote($this->export->rowCount(), $capped);
 
         return response($body, 200, [
             'Content-Type' => match ($format) {
@@ -132,9 +136,14 @@ class ExportListing
      * ⚠️ সীমা [[self::MAX_PAGES]] পাতা — একটা ভুল ছাঁকনিতে গোটা খাতা টেনে সার্ভার আটকে
      * দেওয়া যাবে না। সীমা পেরোলে খাতায় সারির সংখ্যাটাই সত্যি বলে।
      */
-    private function gatherEveryPage(Request $request, Closure $next): void
+    private function gatherEveryPage(Request $request, Closure $next, ?int $maxRows = null): void
     {
         $pages = min($this->export->lastPage(), self::MAX_PAGES);
+        /* ⓘ সারির সীমা থাকলে যত পাতায় সীমা ভরে, তার বেশি নয় — একটা পাতা বাড়তি, যাতে "কাটা হলো" জানা যায় */
+        $perPage = $this->export->rowCount();
+        if ($maxRows !== null && $perPage > 0) {
+            $pages = min($pages, intdiv($maxRows, $perPage) + 1);
+        }
 
         if ($pages <= 1 || $this->export->captured() === null) {
             return;

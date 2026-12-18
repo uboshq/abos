@@ -36,7 +36,7 @@ class ExportJournal
      * করেছে। কন্ট্রোলারকে আলাদা করে বলতে বললে বাইশ জায়গায় বাইশবার
      * লিখতে হত, আর একটায় ভুলে গেলে ওই পর্দার খাতা অর্ধেক সত্যি বলত।
      */
-    public function wrote(int $rowCount): ?ExportLog
+    public function wrote(int $rowCount, ?int $cappedAt = null): ?ExportLog
     {
         $companyId = CompanyContext::id();
 
@@ -61,7 +61,7 @@ class ExportJournal
                 'user_name' => $user?->name,
                 'route' => (string) (request()->route()?->getName() ?? request()->path()),
                 'title' => $this->title(),
-                'filters' => $this->filters(),
+                'filters' => $this->filters() + ($cappedAt !== null ? ['_capped_at' => $cappedAt] : []),
                 'row_count' => $rowCount,
                 'ip_address' => request()->ip(),
                 'user_agent' => substr((string) request()->userAgent(), 0, 255) ?: null,

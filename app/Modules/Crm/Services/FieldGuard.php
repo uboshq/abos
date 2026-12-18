@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Auth;
  *   `crm.fields.value`। চাবি ছাড়া CRM-এর তালিকা, রিপোর্ট আর রিপোর্টের CSV-তে ঘরটা ঢাকা পড়ে (রিপোর্টে কলামটাই থাকে না)।
  * ⛔ পাহারা নিজে থেকে চালু হয় না (ডিফল্ট বন্ধ) — নইলে ডিপ্লয়ের দিন সবাই হঠাৎ নম্বর হারাত। চালু/বন্ধ `crm.fields.manage`।
  * ⓘ রেকর্ড বদলায় না, শুধু দেখানো — কাউন্টার বা বিক্রির পাতা ছোঁয় না।
+ * ⓘ কোরের [[FieldSecurity]] (মডিউলের `sensitive_fields`) সবসময়-চালু, মডেল ধরে; এটা কোম্পানির সুইচে চলা, CRM-এর পর্দার পাহারা —
+ *   ফোন/ইমেইল এত সাধারণ ঘর যে sensitive_fields-এ দিলে সব মডিউলের পর্দা সবার কাছে হঠাৎ ঢাকত।
  */
 final class FieldGuard
 {
@@ -27,6 +29,7 @@ final class FieldGuard
 
     public const MANAGE = 'crm.fields.manage';
 
+    /** ⓘ কোরের [[FieldSecurity::mask()]]-এর একই চিহ্ন — দুই পাহারায় ঢাকা ঘর একই রকম দেখায় */
     public const HIDDEN = '••••';
 
     public function __construct(private readonly SettingsService $settings) {}

@@ -69,11 +69,11 @@
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         {{-- ⓘ x-ui.table — তাই "তালিকা নামানো" চাবিতে CSV/xlsx (রপ্তানির খাতায় লেখা হয়; [[ExportListing]]) --}}
-        @can('system_admin.list.export')
+        @if (\App\Core\Services\ListExport::mayExport(auth()->user()))
             <div class="mb-2 flex justify-end">
                 <x-ui.button tone="secondary" :href="request()->fullUrlWithQuery(['export' => 'csv'])">{{ __('crm::event.export') }}</x-ui.button>
             </div>
-        @endcan
+        @endif
         @if ($peopleCut)
             <p role="status" data-people-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::event.people_cut', ['n' => \App\Modules\Crm\Http\Controllers\EventController::PEOPLE_MAX]) }}</p>
         @endif
