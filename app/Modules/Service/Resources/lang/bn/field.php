@@ -1402,11 +1402,11 @@ return [
     // ⭐ ফাঁক ২৫২
     'equipment_csv' => ['customer_name' => 'গ্রাহক', 'customer_phone' => 'মোবাইল', 'name' => 'যন্ত্র', 'brand' => 'ব্র্যান্ড', 'model' => 'মডেল', 'serial_no' => 'সিরিয়াল',
         'location' => 'কোথায়', 'installed_on' => 'বসানোর দিন', 'interval_months' => 'সার্ভিসের ব্যবধান (মাস)', 'last_service_on' => 'শেষ সার্ভিস', 'next_service_on' => 'পরের সার্ভিস',
-        'warranty_until' => 'ওয়ারেন্টি শেষ', 'contract' => 'চুক্তি', 'is_active' => 'চালু', 'note' => 'নোট'],
+        'warranty_until' => 'ওয়ারেন্টি শেষ', 'contract' => 'চুক্তি', 'is_active' => 'চালু', 'note' => 'নোট', 'area' => 'এলাকা'],
     // ⭐ ফাঁক ২৫৩
     'equipment_import' => 'CSV থেকে যন্ত্র তুলুন',
     'equipment_import_go' => 'তুলুন',
-    'equipment_import_hint' => 'কলাম এই ক্রমে: গ্রাহক, মোবাইল, যন্ত্র, ব্র্যান্ড, মডেল, সিরিয়াল, কোথায়, বসানোর দিন (YYYY-MM-DD), ব্যবধান (মাস), ওয়ারেন্টি শেষ (YYYY-MM-DD)। প্রথম সারি মাথা।',
+    'equipment_import_hint' => 'কলাম এই ক্রমে: গ্রাহক, মোবাইল, যন্ত্র, ব্র্যান্ড, মডেল, সিরিয়াল, কোথায়, বসানোর দিন (YYYY-MM-DD), ব্যবধান (মাস), ওয়ারেন্টি শেষ (YYYY-MM-DD), এলাকা (ঐচ্ছিক)। প্রথম সারি মাথা।',
     // ⭐ ফাঁক ২৫৬
     'skills_matrix_hint' => 'কার কোন দক্ষতা আছে, কার সনদ শিগগির বা আগেই শেষ',
     'skills_state' => ['ok' => 'আছে', 'soon' => '৩০ দিনে শেষ', 'expired' => 'সনদ শেষ'],

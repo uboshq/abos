@@ -166,7 +166,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             foreach ($query->lazy(500) as $e) {
                 fputcsv($out, array_map($safe, [$e->customer_name, $e->customer_phone, $e->name, $e->brand, $e->model, $e->serial_no, $e->location,
                     $e->installed_on?->toDateString(), $e->interval_months === null ? '' : (string) $e->interval_months, $e->last_service_on?->toDateString(),
-                    $e->next_service_on?->toDateString(), $e->warranty_until?->toDateString(), $e->contract?->document_no, $e->is_active ? '1' : '0', $e->note]));
+                    $e->next_service_on?->toDateString(), $e->warranty_until?->toDateString(), $e->contract?->document_no, $e->is_active ? '1' : '0', $e->note, $e->area]));
             }
             fclose($out);
         }, 'service-equipment-'.now()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -174,10 +174,10 @@ final class EquipmentController extends Controller implements HasMiddleware
 
     /** ⓘ CSV-র কলাম (রপ্তানি; আমদানিও একই ক্রমের প্রথম ১২টা পড়ে) */
     public const CSV = ['customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location', 'installed_on', 'interval_months',
-        'last_service_on', 'next_service_on', 'warranty_until', 'contract', 'is_active', 'note'];
+        'last_service_on', 'next_service_on', 'warranty_until', 'contract', 'is_active', 'note', 'area']; // ⭐ ফাঁক ২৯৬ — এলাকা শেষে
 
     /** ⓘ ফাঁক ২৫৩ — আমদানির কলাম, এই ক্রমে (প্রথম সারি মাথা, বাদ) */
-    public const IMPORT = ['customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location', 'installed_on', 'interval_months', 'warranty_until'];
+    public const IMPORT = ['customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location', 'installed_on', 'interval_months', 'warranty_until', 'area']; // ⭐ ফাঁক ২৯৬ — এলাকা ঐচ্ছিক, শেষে (পুরোনো ফাইল চলে)
 
     public const IMPORT_MAX = 1000;
 
@@ -211,7 +211,7 @@ final class EquipmentController extends Controller implements HasMiddleware
                 'name' => ['required', 'string', 'max:120'], 'brand' => ['nullable', 'string', 'max:60'], 'model' => ['nullable', 'string', 'max:80'],
                 'serial_no' => ['nullable', 'string', 'max:80'], 'location' => ['nullable', 'string', 'max:300'],
                 'installed_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'], 'interval_months' => ['nullable', 'integer', 'min:1', 'max:120'],
-                'warranty_until' => ['nullable', 'date_format:Y-m-d'],
+                'warranty_until' => ['nullable', 'date_format:Y-m-d'], 'area' => ['nullable', 'string', 'max:80'],
             ]);
             if ($v->fails()) {
                 $errors[] = __('service::validation.equipment_import_line', ['line' => $no, 'error' => $v->errors()->first()]);

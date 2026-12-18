@@ -1384,11 +1384,11 @@ return [
     // gap 252
     'equipment_csv' => ['customer_name' => 'Customer', 'customer_phone' => 'Mobile', 'name' => 'Equipment', 'brand' => 'Brand', 'model' => 'Model', 'serial_no' => 'Serial',
         'location' => 'Location', 'installed_on' => 'Installed on', 'interval_months' => 'Service every (months)', 'last_service_on' => 'Last service', 'next_service_on' => 'Next service',
-        'warranty_until' => 'Warranty ends', 'contract' => 'Contract', 'is_active' => 'Active', 'note' => 'Note'],
+        'warranty_until' => 'Warranty ends', 'contract' => 'Contract', 'is_active' => 'Active', 'note' => 'Note', 'area' => 'Area'],
     // gap 253
     'equipment_import' => 'Import equipment from CSV',
     'equipment_import_go' => 'Import',
-    'equipment_import_hint' => 'Columns in this order: customer, mobile, equipment, brand, model, serial, location, installed on (YYYY-MM-DD), interval (months), warranty ends (YYYY-MM-DD). First row is the header.',
+    'equipment_import_hint' => 'Columns in this order: customer, mobile, equipment, brand, model, serial, location, installed on (YYYY-MM-DD), interval (months), warranty ends (YYYY-MM-DD), area (optional). First row is the header.',
     // gap 256
     'skills_matrix_hint' => 'Who has which skill, whose certificate ends soon or has ended',
     'skills_state' => ['ok' => 'Yes', 'soon' => 'Ends in 30 days', 'expired' => 'Expired'],
