@@ -49,7 +49,7 @@
             {{-- ⭐ দোকানের ধরন — বাঁয়ের প্রথম দল, এক চাপে বদলায়; বাকি ছাঁকনি সেই দলেরই (মালিক, ১৮ ডিসেম্বর ২০২৬: "দোকান টাইপ লিখে … গ্রুপ করবা") --}}
             @if ($groupList->count() > 1)
                 {{-- ⭐ দোকানের ধরন — ড্রপডাউন; বাছলে নিচে সেই দোকানের গ্রুপগুলো (মালিক, ১৮ ডিসেম্বর ২০২৬: "প্রথমে দোকান বাছার জন্য একটা ড্রপ ডাউন") --}}
-                <form method="GET" action="{{ route('inventory.product.catalog.index') }}" class="mb-2" data-catalog-groups>
+                <form method="GET" action="{{ route('inventory.product.catalog.index') }}" class="mb-2 pt-1" data-catalog-groups>
                     @if ($q !== '')<input type="hidden" name="q" value="{{ $q }}">@endif
                     <label class="block text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)" for="catalog-kind">{{ __('inventory::catalog.groups') }}</label>
                     <select id="catalog-kind" name="group[]" class="mt-1 w-full font-semibold" data-submit-on-change data-catalog-kind>
@@ -62,6 +62,18 @@
                 </form>
             @endif
 
+            {{-- ⓘ ফার্মেসিতে ওষুধের গ্রুপ সবার আগে — দোকানির প্রথম প্রশ্ন "কোন গ্রুপের ওষুধ" --}}
+            @if ($classList->isNotEmpty())
+                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="class">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
+                        {{ __('inventory::catalog.drug_class') }}@if ($classes !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($classes) }}</span>@endif
+                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
+                    </summary>
+                    @foreach ($classList as $class => $n)
+                        <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="class[]" value="{{ $class }}" data-submit-on-change @checked(in_array((string) $class, $classes, true))> {{ $class }}<span class="{{ $count }}">{{ $n }}</span></label>
+                    @endforeach
+                </details>
+            @endif
             <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="category">
                 <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
                     {{ __('inventory::catalog.categories') }}@if ($categories !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($categories) }}</span>@endif
@@ -99,17 +111,6 @@
             </details>
 
             {{-- ⭐ ওষুধের ছাঁকনি — কেবল ওষুধ থাকলে (মালিক, ১৮ ডিসেম্বর ২০২৬: "জেনেরিক নেম … স্ট্রেংথ … ফর্ম") --}}
-            @if ($classList->isNotEmpty())
-                <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="class">
-                    <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
-                        {{ __('inventory::catalog.drug_class') }}@if ($classes !== [])<span class="rounded-full bg-(--color-brand-600) px-1.5 text-[10px] text-white">{{ count($classes) }}</span>@endif
-                        <x-ui.licon name="chevron-right" :size="14" class="ms-auto transition-transform group-open:rotate-90" />
-                    </summary>
-                    @foreach ($classList as $class => $n)
-                        <label class="{{ $opt }}"><input type="checkbox" form="list-form" name="class[]" value="{{ $class }}" data-submit-on-change @checked(in_array((string) $class, $classes, true))> {{ $class }}<span class="{{ $count }}">{{ $n }}</span></label>
-                    @endforeach
-                </details>
-            @endif
             @if ($formList->isNotEmpty())
                 <details open class="group mb-2 border-t border-(--color-border) pt-2" data-catalog-facet="form">
                     <summary class="flex cursor-pointer list-none items-center gap-2 py-1 text-xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
