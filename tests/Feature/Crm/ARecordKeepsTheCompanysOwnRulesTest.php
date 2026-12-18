@@ -84,4 +84,22 @@ final class ARecordKeepsTheCompanysOwnRulesTest extends TestCase
             ->assertSessionHasErrors('rule');
         $this->assertSame(0, RecordRule::query()->count());
     }
+
+    /** মালিকের নিয়মে কাউন্টার কখনো থামে না: "ইমেইল লাগবেই" থাকলেও কাউন্টারে গ্রাহক বানানো যায়, পাতার ফর্মে যায় না */
+    public function test_a_company_rule_never_stops_the_counter(): void
+    {
+        $this->post(route('crm.rules.store'), ['object' => 'customer', 'field' => 'email', 'rule' => 'required', 'message' => 'Email please'])->assertSessionHasNoErrors();
+        foreach (['sales.pos', 'customer.create'] as $key) {
+            Permission::findOrCreate($key, 'web');
+            $this->owner->givePermissionTo($key);
+        }
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->actingAs($this->owner->fresh());
+
+        $this->postJson(route('sales.pos.customer.store'), ['phone' => '01712-990011', 'name' => 'Counter No Email'])->assertCreated();
+        $this->assertDatabaseHas('customers', ['name_en' => 'Counter No Email']);
+
+        $this->expectException(ValidationException::class);
+        app(\App\Modules\Customer\Services\CustomerService::class)->create(['name_en' => 'Form No Email', 'phone' => '01712-990022'], companyRules: true);
+    }
 }

@@ -1,5 +1,5 @@
 {{--
-    নতুন প্রচারণা — খসড়া; জমা দেওয়া আর সই খোলা পাতায় ([[CampaignController::store()]])।
+    নতুন প্রচারণা — খসড়া; জমা দেওয়া আর অনুমোদন খোলা পাতায় ([[CampaignController::store()]])।
 --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::campaign.new') }}</x-slot:title>
