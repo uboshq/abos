@@ -72,6 +72,9 @@
    (মালিকের ok করা গ্যাজেট নমুনা s1, ১১ ডিসেম্বর ২০২৬: `1fr 470px`; আগের ৮ ডিসেম্বরের তিন ভাগ এর জায়গায়) ─── */
 [data-pos-sale] {
     --pos-r: 14px; --pos-r-s: 10px;
+    /* নমুনা-v2 (১৭ ডিসেম্বর): এক রঙের পরিবার — টপ বারের সবুজই কাউন্টারের মূল রং; কেবল এই পাতার ভেতরে, রূপের টোকেন অপরিবর্তিত */
+    --color-brand-50: #e3f2ec; --color-brand-100: #c8e6d9; --color-brand-500: #155e4b; --color-brand-600: #155e4b;
+    --color-brand-700: #0f4a3b; --color-brand-ink: #fff;
     display: grid; gap: 14px; padding: 14px 20px 0; background: var(--color-surface-app);
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "main" "pay" "keys";
@@ -155,6 +158,8 @@
     /* ⓘ anywhere নয় — ওটা কলামের ন্যূনতম চওড়া এক অক্ষরে নামায়, তখন নাম "আ/টা/২" হয়ে ভাঙে; শব্দে ভাঙাই যথেষ্ট */
 }
 [data-pos-sale] .pos-lines tr.is-cur td { background: var(--color-brand-50); }
+/* নমুনা-v2 s3: বদলের বিলে দামের কলাম নেই — # · পণ্য · পরিমাণ · মোট */
+[data-pos-sale][data-mode='swap'] .pos-lines .pos-pcol { display: none; }
 [data-pos-sale] .pos-nm b { display: block; font-weight: 600; }
 [data-pos-sale] .pos-nm small { color: var(--color-ink-muted); font-size: 13px; }
 [data-pos-sale] .pos-qty { display: inline-flex; align-items: center; border: 1.5px solid var(--color-border-strong); border-radius: 8px; overflow: hidden; background: var(--color-surface-card); }
@@ -463,7 +468,7 @@
 [data-pos-sale] .pos-pts { margin-inline-start: auto; text-align: end; padding-inline-start: 16px; border-inline-start: 1px solid #cddbf7; color: #334155; }
 [data-pos-sale] .pos-pts .pos-l1 { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; }
 [data-pos-sale] .pos-pts .pos-l1 b { font-size: 21px; font-weight: 700; color: #0f172a; margin-inline-start: 6px; }
-[data-pos-sale] .pos-pts .pos-l2 { display: block; font-size: 16px; font-weight: 700; color: #173f8f; white-space: nowrap; }
+[data-pos-sale] .pos-pts .pos-l2 { display: block; font-size: 16px; font-weight: 700; color: #0f4a3b; white-space: nowrap; }
 [data-pos-sale] .pos-sp-pick { padding: 8px 16px 0; }
 [data-pos-sale] .pos-deliver { padding: 0 16px; }
 [data-pos-sale] .pos-cnt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 11px 16px; margin: 8px 0 4px; background: #ecfaf3; border-block: 1px solid #bfe8d2; font-size: 15px; color: #14532d; }
@@ -560,7 +565,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-cust-box.pos-cdlg { width: min(930px, 100%); transition: width .18s ease; max-height: 90vh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .pos-cdlg .pos-cust-head { padding: 18px 22px; border-bottom: 1px solid #dfe6f2; }
 .pos-cdlg .pos-cust-head h2 { font-size: 19px; color: #0f172a; }
-.pos-cdlg-ic { width: 24px; height: 24px; color: #2160d8; flex: none; }
+.pos-cdlg-ic { width: 24px; height: 24px; color: #155e4b; flex: none; }
 .pos-cgrid { display: grid; grid-template-columns: 1fr; min-height: 0; flex: 1; }
 /* ⭐ নতুন গ্রাহকের ঘর খুললে পপআপ ডানে বাড়ে (মালিক, ১৮ ডিসেম্বর ২০২৬) */
 .pos-cust-box.pos-cdlg.is-new { width: min(1400px, 100%); }
@@ -568,17 +573,17 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-cdlg:not(.is-new) .pos-cl { border-inline-end: 0; }
 .pos-csrow { display: flex; gap: 10px; align-items: stretch; flex: none; }
 .pos-csrow .pos-csearch { flex: 1; min-width: 0; }
-.pos-cnewbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: #2160d8; color: #fff; font: inherit; font-weight: 700; font-size: 15.5px; cursor: pointer; white-space: nowrap; }
+.pos-cnewbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: #155e4b; color: #fff; font: inherit; font-weight: 700; font-size: 15.5px; cursor: pointer; white-space: nowrap; }
 .pos-cnewbtn span { font-size: 20px; line-height: 1; }
 .pos-cnewbtn kbd { font: 600 11px/1 "Segoe UI", sans-serif; border-radius: 5px; padding: 3px 5px; background: rgb(255 255 255 / .2); }
-.pos-cnewbtn[aria-expanded="true"] { background: #173f8f; }
+.pos-cnewbtn[aria-expanded="true"] { background: #0f4a3b; }
 .pos-cnewx { float: inline-end; border: 0; background: transparent; font-size: 16px; color: #5b6576; cursor: pointer; padding: 0 4px; }
 .pos-cl { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; border-inline-end: 1px solid #dfe6f2; min-width: 0; min-height: 0; }
 .pos-cr { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; background: #f6faf8; border-end-end-radius: 18px; overflow: auto; }
 .pos-cr h3 { margin: 0; font-size: 17px; font-weight: 700; color: #0f172a; }
 .pos-cr h3 small { font-weight: 500; color: #5b6576; font-size: 13.5px; }
-.pos-csearch { display: flex; align-items: center; gap: 10px; height: 56px; border: 2px solid #2160d8; border-radius: 14px; padding: 0 14px; box-shadow: 0 0 0 4px #e6eefc; background: #fff; flex: none; }
-.pos-csearch svg { width: 22px; height: 22px; color: #173f8f; flex: none; }
+.pos-csearch { display: flex; align-items: center; gap: 10px; height: 56px; border: 2px solid #155e4b; border-radius: 14px; padding: 0 14px; box-shadow: 0 0 0 4px #e3f2ec; background: #fff; flex: none; }
+.pos-csearch svg { width: 22px; height: 22px; color: #0f4a3b; flex: none; }
 .pos-csearch input, .pos-csearch input:focus { flex: 1; min-width: 0; height: auto; border: 0 !important; outline: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent; font: inherit; font-size: 20px; font-weight: 700; color: #0f172a; }
 .pos-cfl { display: block; }
 .pos-csearch input::placeholder { font-weight: 400; color: #8a94a6; }
@@ -586,14 +591,14 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-cwalk { display: flex; align-items: center; gap: 12px; border: 1.5px dashed #c9d4e6; background: #fff; border-radius: 10px; padding: 8px 14px; text-align: start; cursor: pointer; flex: none; }
 .pos-cwalk b { font-size: 15px; color: #0f172a; }
 .pos-cwalk span { color: #5b6576; font-size: 13.5px; }
-.pos-cwalk:hover { border-color: #2160d8; }
+.pos-cwalk:hover { border-color: #155e4b; }
 .pos-cgridwrap { overflow: auto; min-height: 160px; max-height: 46vh; border: 1px solid #dfe6f2; border-radius: 10px; }
 .pos-ctable { width: 100%; border-collapse: collapse; }
 .pos-ctable th { position: sticky; top: 0; background: #f1f5fb; color: #334155; font-size: 13px; font-weight: 600; text-align: start; padding: 8px 10px; border-bottom: 1px solid #dfe6f2; }
 .pos-ctable td { padding: 10px; border-bottom: 1px solid #dfe6f2; font-size: 15px; white-space: nowrap; color: #0f172a; }
 .pos-ctable .r { text-align: end; }
 .pos-ctable tr[data-pos-cust-row] { cursor: pointer; }
-.pos-ctable tr.is-sel td { background: #e6eefc; }
+.pos-ctable tr.is-sel td { background: #e3f2ec; }
 .pos-ctable td.is-low { color: #b91c1c; font-weight: 600; }
 .pos-ctag { display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 0 9px; line-height: 22px; background: #eef1f5; color: #334155; margin-inline-start: 6px; }
 .pos-ctag.is-type { margin-inline-start: 0; background: #fef3c7; color: #854d0e; }
@@ -602,14 +607,14 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-cf { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; font-weight: 600; color: #334155; }
 .pos-cf small { font-weight: 500; color: #5b6576; }
 .pos-cf input { height: 42px; border: 1.5px solid #c9d4e6; border-radius: 10px; background: #fff; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 400; color: #0f172a; }
-.pos-cf input:focus { outline: 0; border-color: #2160d8; box-shadow: 0 0 0 3px #e6eefc; }
+.pos-cf input:focus { outline: 0; border-color: #155e4b; box-shadow: 0 0 0 3px #e3f2ec; }
 .pos-req { color: #b91c1c; }
 .pos-cseg { display: flex; gap: 6px; }
 .pos-cseg button { flex: 1; height: 40px; border: 1.5px solid #c9d4e6; background: #fff; border-radius: 10px; font-weight: 600; color: #334155; cursor: pointer; }
-.pos-cseg button[aria-pressed="true"] { border-color: #2160d8; background: #e6eefc; color: #173f8f; }
+.pos-cseg button[aria-pressed="true"] { border-color: #155e4b; background: #e3f2ec; color: #0f4a3b; }
 .pos-ctwo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pos-cerr { margin: 0; color: #b91c1c; font-size: 13.5px; font-weight: 600; }
-.pos-cgo { margin-top: auto; height: 54px; border: 0; border-radius: 14px; background: #2160d8; color: #fff; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+.pos-cgo { margin-top: auto; height: 54px; border: 0; border-radius: 14px; background: #155e4b; color: #fff; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .pos-cgo:disabled { opacity: .6; cursor: wait; }
 .pos-cgo kbd { font: 600 12px/1 "Segoe UI", sans-serif; background: rgb(0 0 0 / .22); color: #fff; border: 0; border-radius: 6px; padding: 5px 8px; }
 @media (max-width: 1100px) { .pos-cgrid { grid-template-columns: 1fr; } .pos-cl { border-inline-end: 0; } }
@@ -689,6 +694,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-giftcard-row button { height: 36px; border: 1px solid #155e4b; color: #155e4b; background: #fff; border-radius: 8px; padding: 0 12px; font-weight: 700; cursor: pointer; }
 
 /* ⭐ পিস বাছাই (IMEI) — নমুনা v2 s2 হুবহু (মালিক, ১৮ ডিসেম্বর ২০২৬): ১১৮০px পপআপ, মাথা · দেহ · পায়ের সারি */
+/* নমুনা-v2 s2/s2b: পর্দার ঠিক মাঝখানে (scrim `place-items:center`); margin-block:auto — লম্বা হলে মাথা কাটে না, নামিয়ে দেখা যায় */
+[data-pos-sale] .pos-modal:has(> .pos-sdlg) { padding-block: 16px; }
+[data-pos-sale] .pos-modal > .pos-dialog.pos-sdlg { margin-block: auto; }
 [data-pos-sale] .pos-dialog.pos-sdlg { max-width: 1180px; width: min(1180px, 100%); padding: 0; gap: 0; display: flex; flex-direction: column; max-height: 90vh; border-radius: 18px; box-shadow: 0 30px 80px rgb(0 0 0 / .35); }
 .pos-sdlg-h { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #dfe6f2; }
 .pos-sdlg-h h2 { margin: 0; font-size: 19px; font-weight: 700; color: #0f172a; }
@@ -703,33 +711,35 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-in { height: 46px; border: 1.5px solid #c9d4e6; border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-weight: 600; gap: 8px; background: #fff; min-width: 0; color: #0f172a; font-size: 15px; }
 .pos-in input, .pos-in input:focus { flex: 1; min-width: 0; height: auto; border: 0 !important; outline: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent; font: inherit; font-weight: 700; }
 .pos-in em { margin-inline-start: auto; font-style: normal; font-size: 12.5px; color: #166534; font-weight: 600; white-space: nowrap; }
-.pos-in.is-focus { border-color: #2160d8; box-shadow: 0 0 0 3px #e6eefc; }
+.pos-in.is-focus { border-color: #155e4b; box-shadow: 0 0 0 3px #e3f2ec; }
 .pos-in.is-ok { border-color: #86c99b; background: #f6fcf8; }
-.pos-seg3 { display: flex; gap: 6px; height: 46px; }
-.pos-seg3 button { flex: 1; border: 1.5px solid #c9d4e6; background: #fff; border-radius: 10px; font-weight: 600; color: #334155; cursor: pointer; font-size: 14px; }
-.pos-seg3 button[aria-pressed="true"] { border-color: #86c99b; background: #f6fcf8; color: #166534; }
+/* নমুনা-v2 s2/s2b: *#06# একটাই টিকের ঘর, ইনপুটের মতো; টিক দিলে সবুজ (`.in.ok`) */
+.pos-c06 { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border: 1.5px solid #c9d4e6; border-radius: 10px; background: #fff; color: #334155; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pos-c06 input { width: 18px; height: 18px; accent-color: #15803d; flex: none; }
+.pos-c06 em { margin-inline-start: auto; font-style: normal; font-weight: 500; font-size: 12.5px; color: #64748b; }
+.pos-c06.is-ok { border-color: #86c99b; background: #f6fcf8; color: #166534; }
 [data-pos-sale] .pos-sdlg .pos-note { margin: 0; display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
 [data-pos-sale] .pos-sdlg .pos-note svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 [data-pos-sale] .pos-note.is-g { background: #e7f6ec; color: #166534; }
 .pos-ptable tr.is-pickable { cursor: pointer; }
 .pos-ptable tr.is-locked td { color: #5b6576; }
-.pos-ptable tr.is-cur td { background: #e6eefc; }
-.pos-ptable tr:focus-visible td { outline: 2px solid #2160d8; outline-offset: -2px; }
+.pos-ptable tr.is-cur td { background: #e3f2ec; }
+.pos-ptable tr:focus-visible td { outline: 2px solid #155e4b; outline-offset: -2px; }
 .pos-stag { display: inline-flex; align-items: center; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 0 9px; line-height: 22px; }
 .pos-stag.is-ok { background: #e7f6ec; color: #166534; }
 .pos-stag.is-warn { background: #fef3c7; color: #854d0e; }
 .pos-stag.is-bad { background: #fdecec; color: #b91c1c; }
 .pos-btn2 { white-space: nowrap; height: 42px; border-radius: 10px; border: 1.5px solid #c9d4e6; background: #fff; font-weight: 600; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; color: #0f172a; cursor: pointer; text-decoration: none; }
-.pos-btn2.is-pri { background: #2160d8; border-color: #2160d8; color: #fff; }
+.pos-btn2.is-pri { background: #155e4b; border-color: #155e4b; color: #fff; }
 .pos-btn2.is-red { color: #b91c1c; border-color: #f3b4b4; }
 .pos-btn2 kbd { font: 600 12px/1 "Segoe UI", sans-serif; background: rgb(0 0 0 / .15); border: 0; border-radius: 6px; padding: 4px 6px; color: inherit; }
 @media (max-width: 1100px) { .pos-row3 { grid-template-columns: 1fr; } }
 /* ⭐ s2b — ট্যাব আর নীল নোট নমুনার মতো */
 [data-pos-sale] .pos-sdlg .pos-tp { display: grid; gap: 14px; }
-[data-pos-sale] .pos-sdlg .pos-note.is-b { background: #e6eefc; color: #173f8f; }
+[data-pos-sale] .pos-sdlg .pos-note.is-b { background: #e3f2ec; color: #0f4a3b; }
 
 /* ─── s3 · বদল — তিন কলাম: পুরনো ফোন · বিল · টাকা (নমুনা v2 s3 হুবহু; মালিক, ১৮ ডিসেম্বর ২০২৬) ───
-   ⓘ নমুনার মাপ: 700px · বাকিটা · 470px; ছোট পর্দায় নিচে নিচে। রং নমুনার: teal #0f766e / #e2f5f2, brand #2160d8। */
+   ⓘ নমুনার মাপ: 700px · বাকিটা · 470px; ছোট পর্দায় নিচে নিচে। রং নমুনার: teal #0f766e / #e2f5f2, brand সবুজ #155e4b (নমুনা-v2, ১৭ ডিসেম্বর)। */
 [data-pos-sale] .pos-swap { grid-area: swap; min-height: 0; overflow: auto; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
 [data-pos-sale][data-mode="swap"] { grid-template-areas: "swap" "main" "pay" "keys"; }
 @media (min-width: 1024px) {
@@ -745,7 +755,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-swap-h h2 { margin: 0; font-size: 18px; font-weight: 800; }
 [data-pos-sale] .pos-swap .pos-note svg, [data-pos-sale] .pos-swapnote svg, [data-pos-sale] .pos-swapn svg { width: 20px; height: 20px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 [data-pos-sale] .pos-swap .pos-note { margin: 0; }
-[data-pos-sale] .pos-note.is-b { background: #e6eefc; color: #173f8f; }
+[data-pos-sale] .pos-note.is-b { background: #e3f2ec; color: #0f4a3b; }
 [data-pos-sale] .pos-note.is-r { background: #fdecec; color: #8b1515; }
 [data-pos-sale] .pos-note.is-t { background: #e2f5f2; color: #115e57; }
 [data-pos-sale] .pos-swapnote { margin: 12px 16px; }
@@ -754,7 +764,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 /* কোথাকার পণ্য — হালকা দুই-বোতাম (নমুনার .seg.light) */
 [data-pos-sale] .pos-lseg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #eef3fb; box-shadow: inset 0 0 0 1px #c9d4e6; }
 [data-pos-sale] .pos-lseg button { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 6px 14px; font: inherit; font-weight: 700; font-size: 15px; color: #334155; cursor: pointer; }
-[data-pos-sale] .pos-lseg button[aria-pressed="true"] { background: #2160d8; color: #fff; }
+[data-pos-sale] .pos-lseg button[aria-pressed="true"] { background: #155e4b; color: #fff; }
 
 [data-pos-sale] .pos-swap .pos-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 [data-pos-sale] .pos-swap .pos-f3 { display: grid; gap: 5px; min-width: 0; }
@@ -764,7 +774,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-swap .pos-in.is-ok { border-color: #86c99b; background: #f6fcf8; }
 [data-pos-sale] .pos-swap .pos-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-weight: 600; padding: 0; height: 100%; }
 [data-pos-sale] .pos-swap .pos-in em { margin-inline-start: auto; font-style: normal; color: #166534; font-weight: 600; font-size: 13.5px; white-space: nowrap; }
-[data-pos-sale] .pos-swap .pos-in:focus-within { border-color: #2160d8; box-shadow: 0 0 0 3px #e6eefc; }
+[data-pos-sale] .pos-swap .pos-in:focus-within { border-color: #155e4b; box-shadow: 0 0 0 3px #e3f2ec; }
 [data-pos-sale] .pos-swap select.pos-in { padding: 0 10px; }
 
 /* খাতা + NEIR — সবুজ লাইন, ভেতরে তিনটা চাপার ✓ */
