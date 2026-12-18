@@ -37,6 +37,8 @@ Route::group(['middleware' => [OpensTheBrandDoor::class, 'throttle:120,1,beauty.
         Route::get('/book/{brand}/me/shop', [ShopController::class, 'show'])->name('public.me.shop');
         Route::post('/book/{brand}/me/shop/gift-card', [ShopController::class, 'giftCard'])
             ->middleware('throttle:10,1,beauty.public.me.shop.gift_card')->name('public.me.shop.gift_card');
+        Route::post('/book/{brand}/me/shop/buy', [ShopController::class, 'buy'])
+            ->middleware('throttle:10,1,beauty.public.me.shop.buy')->name('public.me.shop.buy');
     });
     Route::get('/book/{brand}/{branch}', [BookingPageController::class, 'branch'])->name('public.book.branch');
     // D2 — free times (Core engine), hold + phone code, the booking in this browser
