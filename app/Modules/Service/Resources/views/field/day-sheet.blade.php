@@ -50,7 +50,11 @@
                             <td>{{ $v->job?->customer_name }}</td>
                             <td>{{ $v->contact_phone ?: $v->job?->customer_phone }}</td>
                             <td>{{ $v->address }}</td>
-                            <td>{{ $v->purpose }} @if ($v->lacksSkill())<x-ui.badge tone="danger" data-skill-gap>{{ __('service::field.visit_skill_gap', ['type' => __('service::field.device_type_is.'.$v->job->device_type)]) }}</x-ui.badge>@endif</td>
+                            <td>{{ $v->purpose }} @if ($v->lacksSkill())<x-ui.badge tone="danger" data-skill-gap>{{ __('service::field.visit_skill_gap', ['type' => __('service::field.device_type_is.'.$v->job->device_type)]) }}</x-ui.badge>@endif
+                                {{-- ⭐ ফাঁক ৩৬৫ — খুব জরুরি যন্ত্র, ঢোকার কথা, অফিসের টীকা: বের হওয়ার আগেই টেকনিশিয়ানের হাতে --}}
+                                @if ($v->job?->equipment?->criticality === 'critical')<x-ui.badge tone="danger" data-day-sheet-critical>{{ __('service::field.criticality_is.critical') }}</x-ui.badge>@endif
+                                @if ($v->job?->equipment?->access_note)<span class="block text-xs" data-day-sheet-access>{{ __('service::field.equipment_access_note') }}: {{ $v->job->equipment->access_note }}</span>@endif
+                                @if ($v->internal_note)<span class="block text-xs" data-day-sheet-note>{{ __('service::field.internal_note') }}: {{ $v->internal_note }}</span>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>

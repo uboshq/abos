@@ -45,7 +45,7 @@ final class OpsReportController extends Controller implements HasMiddleware
         $technicians = \App\Modules\Service\Models\Technician::query()->inViewedBranch()->with('user')->where('is_active', true)
             ->when(! $user->can('service.field.manage'), fn ($q) => $q->where('user_id', $user->id))
             ->get()->sortBy(fn ($t) => $t->name())->values();
-        $visits = \App\Modules\Service\Models\FieldVisit::query()->with(['job', 'technician'])->whereIn('technician_id', $technicians->pluck('id'))
+        $visits = \App\Modules\Service\Models\FieldVisit::query()->with(['job.equipment', 'technician'])->whereIn('technician_id', $technicians->pluck('id')) // ⭐ ফাঁক ৩৬৫ — যন্ত্রও
             ->whereBetween('scheduled_at', [$day, $day->copy()->endOfDay()])
             ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED])
             ->orderByRaw('stop_no is null')->orderBy('stop_no')->orderBy('scheduled_at')->get()->groupBy('technician_id'); // ⭐ ফাঁক ২৭০ — পথের ক্রম আগে
