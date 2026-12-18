@@ -45,7 +45,7 @@ $menu = [
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
     'reports' => [
-        ['label' => 'beauty::menu.reports', 'icon' => 'reports', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view', 'planned' => true],
+        ['label' => 'beauty::menu.reports', 'icon' => 'reports', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view'],
     ],
 ];
 
