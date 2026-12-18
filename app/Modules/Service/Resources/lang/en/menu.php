@@ -55,4 +55,5 @@ return [
     'books_match' => 'Match with the books',
     'costs' => 'Costs to book',
     'van_shrinkage' => 'Van shrinkage',
+    'loose_ends' => 'Money and parts held up',
 ];
