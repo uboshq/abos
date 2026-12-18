@@ -1529,4 +1529,5 @@ return [
     'tool_retired' => 'Written off :date', // ⭐ gap 325
     'tool_retire_reason' => 'Why written off',
     'tool_retire' => 'Write off',
+    'visit_report' => 'Service report', // ⭐ gap 326
 ];

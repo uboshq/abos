@@ -30,7 +30,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
-            new Middleware('can:view,visit', only: ['show']),
+            new Middleware('can:view,visit', only: ['show', 'report']),
             new Middleware('can:create,'.FieldVisit::class, only: ['schedule', 'revisit', 'stop', 'reschedule']),
             new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
             new Middleware('can:collect,visit', only: ['collect', 'travel']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
@@ -118,6 +118,21 @@ class FieldVisitController extends Controller implements HasMiddleware
             'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
             'checklist' => FieldService::checklist($visit), 'photos' => FieldService::photos($visit), // ⭐ ফাঁক ৬৮
             ...$this->collectView($visit)]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৩২৬ — ভিজিটের সার্ভিস রিপোর্ট PDF (ServiceTitan / Salesforce FSM-এর "service report"): কাজ, গ্রাহক, ঠিকানা, কে কবে গেল-পৌঁছাল-শেষ করল,
+     *   কী করা হলো, তালিকার ফল, যাওয়া-আসা, গ্রাহকের নাম আর সই — গ্রাহককে দেওয়া বা ফাইলে রাখার জন্য। ⓘ কেবল শেষ হওয়া ভিজিট।
+     */
+    public function report(Request $request, FieldVisit $visit, \App\Core\Engines\Print\PrintEngine $print): \Illuminate\Http\Response
+    {
+        abort_unless($visit->state === FieldVisit::DONE, 404);
+        $visit->load(['job.customer', 'technician.user']);
+        $pdf = $print->render(template: 'service::print.visit-report', data: ['title' => __('service::field.visit_report'), 'visit' => $visit,
+            'signature' => $visit->getRawOriginal('signature'), 'photos' => FieldService::photos($visit)],
+            paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="visit-'.$visit->id.'.pdf"']);
     }
 
     /**

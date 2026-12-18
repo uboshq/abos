@@ -181,6 +181,8 @@
 
         @if ($visit->state === FieldVisit::DONE)
             <section data-boxed class="{{ $box }} text-sm">
+                {{-- ⭐ ফাঁক ৩২৬ --}}
+                <div class="mb-2"><x-ui.button tone="secondary" icon="printer" :href="route('service.field.report', ['visit' => $visit->id])" data-visit-report>{{ __('service::field.visit_report') }}</x-ui.button></div>
                 <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.finished_at') }}:</span> {{ $visit->finished_at?->format('d/m/Y H:i') }}</p>
                 <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.signer_name') }}:</span> {{ $visit->signer_name }}</p>

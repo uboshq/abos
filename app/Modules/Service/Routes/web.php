@@ -192,6 +192,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/day-sheet', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'daySheet'])->name('day_sheet'); // ⭐ ফাঁক ২৪৭
         Route::post('/day-sheet/handover', [\App\Modules\Service\Http\Controllers\OpsReportController::class, 'handover'])->name('handover.store'); // ⭐ ফাঁক ২৮০
         Route::get('/{visit}', [FieldVisitController::class, 'show'])->whereNumber('visit')->name('show');
+        Route::get('/{visit}/report', [FieldVisitController::class, 'report'])->whereNumber('visit')->name('report'); // ⭐ ফাঁক ৩২৬
         Route::post('/jobs/{job}', [FieldVisitController::class, 'schedule'])->whereNumber('job')->name('schedule');
         Route::post('/{visit}/start', [FieldVisitController::class, 'start'])->whereNumber('visit')->name('start');
         Route::post('/{visit}/arrive', [FieldVisitController::class, 'arrive'])->whereNumber('visit')->name('arrive');

@@ -1,0 +1,43 @@
+{{--
+    ⭐ সার্ভিসের ফাঁক ৩২৬ — ভিজিটের সার্ভিস রিপোর্ট: কাজ, গ্রাহক, সময়, কী করা হলো, তালিকার ফল, গ্রাহকের সই।
+--}}
+<style @nonce>
+    body { font-family: hindsiliguri, sans-serif; font-size: 9.5pt; }
+    h1 { font-size: 14pt; margin: 0 0 2mm; }
+    table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
+    th, td { border-bottom: 0.2mm solid; text-align: left; vertical-align: top; }
+    .sign { height: 25mm; margin-top: 2mm; }
+</style>
+
+<h1>{{ __('service::field.visit_report') }}</h1>
+<div>{{ $visit->job?->document_no }} · {{ $visit->job?->customer_name ?? $visit->job?->customer?->name() }} · {{ $visit->contact_phone }}</div>
+<div>{{ $visit->address }}</div>
+
+<table>
+    <tbody>
+        <tr><th>{{ __('service::field.technician') }}</th><td>{{ $visit->technician?->name() ?? '—' }}</td></tr>
+        <tr><th>{{ __('service::field.visit_at') }}</th><td>{{ $visit->scheduled_at?->format('d/m/Y H:i') }}</td></tr>
+        <tr><th>{{ __('service::field.arrived_at') }}</th><td>{{ $visit->arrived_at?->format('d/m/Y H:i') ?? '—' }}</td></tr>
+        <tr><th>{{ __('service::field.finished_at') }}</th><td>{{ $visit->finished_at?->format('d/m/Y H:i') }}</td></tr>
+        <tr><th>{{ __('service::field.visit_purpose') }}</th><td>{{ $visit->purpose }}</td></tr>
+        <tr><th>{{ __('service::field.work_done') }}</th><td>{{ $visit->work_done }}</td></tr>
+        <tr><th>{{ __('service::field.travel') }}</th><td>{{ $visit->travel_minutes === null ? '—' : __('service::field.travel_is', ['m' => $visit->travel_minutes, 'km' => $visit->travel_km ?? '—']) }}</td></tr>
+        <tr><th>{{ __('service::field.visit_photos') }}</th><td>{{ $photos['before'] }} / {{ $photos['after'] }}</td></tr>
+    </tbody>
+</table>
+
+@if (! empty($visit->checks))
+    <table>
+        <thead><tr><th>{{ __('service::field.visit_checklist') }}</th><th>✓</th></tr></thead>
+        <tbody>
+            @foreach ($visit->checks as $c)
+                <tr><td>{{ $c['item'] ?? '' }}</td><td>{{ __('service::field.result_is.'.($c['result'] ?? 'untested')) }}</td></tr>
+            @endforeach
+        </tbody>
+    </table>
+@endif
+
+<p>{{ __('service::field.signer_name') }}: {{ $visit->signer_name }}</p>
+@if ($signature)
+    <img src="{{ $signature }}" alt="" class="sign">
+@endif

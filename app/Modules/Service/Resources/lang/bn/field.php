@@ -1547,4 +1547,5 @@ return [
     'tool_retired' => ':date থেকে বাদ', // ⭐ ফাঁক ৩২৫
     'tool_retire_reason' => 'বাদের কারণ',
     'tool_retire' => 'বাদ দিন',
+    'visit_report' => 'সার্ভিস রিপোর্ট', // ⭐ ফাঁক ৩২৬
 ];
