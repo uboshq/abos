@@ -1586,4 +1586,7 @@ return [
     'avail_booked' => 'ভিজিট বসানো',
     'avail_state' => ['day_off' => 'সাপ্তাহিক ছুটি', 'holiday' => 'ছুটির দিন', 'leave' => 'ছুটিতে'],
     'proof_photo' => 'দরজার ছবি (গিয়েছিলাম তার প্রমাণ)', // ⭐ ফাঁক ৩৫০
+    'equipment_criticality' => 'কতটা জরুরি', // ⭐ ফাঁক ৩৫১
+    'criticality_is' => ['low' => 'কম', 'normal' => 'সাধারণ', 'critical' => 'খুব জরুরি'],
+    'equipment_critical_only' => 'কেবল খুব জরুরি যন্ত্র',
 ];

@@ -13,6 +13,9 @@ use Illuminate\Support\Carbon;
 /** ⭐ ফাঁক ২৩৬ — গ্রাহকের জায়গায় বসানো যন্ত্র; পরের সার্ভিসের দিন = শেষ সার্ভিস (বা বসানো) + মাসের ব্যবধান। */
 class Equipment extends Model
 {
+    /** ⭐ ফাঁক ৩৫১ — যন্ত্র কতটা জরুরি */
+    public const CRITICALITY = ['low', 'normal', 'critical'];
+
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
@@ -20,7 +23,7 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for', 'checklist', 'access_note', 'parent_id'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for', 'checklist', 'access_note', 'parent_id', 'criticality'];
 
     protected function casts(): array
     {

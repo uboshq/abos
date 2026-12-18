@@ -35,6 +35,7 @@
             <p class="mt-2" data-equipment-children><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_children') }}:</span>
                 @foreach ($children as $ch)<a class="text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $ch->id]) }}">{{ $ch->tagNo() }} · {{ $ch->name }}</a>@if (! $ch->is_active) <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge>@endif @if (! $loop->last) · @endif @endforeach</p>
         @endif
+        <p class="mt-2" data-equipment-criticality><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_criticality') }}:</span> <x-ui.badge :tone="($equipment->criticality ?? 'normal') === 'critical' ? 'danger' : 'info'">{{ __('service::field.criticality_is.'.($equipment->criticality ?? 'normal')) }}</x-ui.badge></p>
         @if ($equipment->access_note)<p class="mt-2" data-equipment-access><span class="text-(--color-ink-muted)">{{ __('service::field.equipment_access_note') }}:</span> {{ $equipment->access_note }}</p>@endif
         @if ($equipment->manual_url)<p class="mt-2"><a class="text-(--color-link) underline" href="{{ $equipment->manual_url }}" target="_blank" rel="noopener noreferrer" data-equipment-manual>{{ __('service::field.equipment_manual') }}</a></p>@endif
         {{-- ⭐ ফাঁক ৩৩৯ — বন্ধ / চালু --}}
@@ -103,6 +104,7 @@
                     <x-ui.field name="note" :label="__('service::field.note')" :value="$equipment->note" />
                     <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" :value="$equipment->manual_url" />
                     <x-ui.field name="access_note" :label="__('service::field.equipment_access_note')" :value="$equipment->access_note" />
+                    <x-ui.select name="criticality" :label="__('service::field.equipment_criticality')" :selected="$equipment->criticality ?? 'normal'" :options="collect(\App\Modules\Service\Models\Equipment::CRITICALITY)->mapWithKeys(fn ($c) => [$c => __('service::field.criticality_is.'.$c)])->all()" />{{-- ⭐ ফাঁক ৩৫১ --}}
                     <x-ui.select name="parent_id" :label="__('service::field.equipment_parent')" :options="$parentChoices" :selected="$equipment->parent_id" placeholder="—" />
                     <label class="flex flex-col gap-1 sm:col-span-4">
                         <span class="text-sm font-medium">{{ __('service::field.equipment_checklist') }}</span>

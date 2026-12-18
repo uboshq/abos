@@ -42,6 +42,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'warranty' => $request->boolean('warranty'), // ⭐ ফাঁক ২৯৭
             'retired' => $request->boolean('retired'), // ⭐ ফাঁক ৩১৮
             'down' => $request->boolean('down'), // ⭐ ফাঁক ৩৪০
+            'critical' => $request->boolean('critical'), // ⭐ ফাঁক ৩৫১
             'areas' => $this->areas(),
             'byArea' => $this->byArea($days), // ⭐ ফাঁক ২৮৯
             // ⭐ ফাঁক ৩১১ — এলাকার টেকনিশিয়ান আর বাছার তালিকা
@@ -53,7 +54,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'due' => $due,
             'days' => $days,
             'contracts' => $this->contracts(),
-            'equipment' => $this->filtered($term, $due, $days, $area, $request->boolean('warranty'), $request->boolean('retired'), $request->boolean('down'))->with(['contract', 'openDowntime'])->withCount('jobs')->withMax('jobs', 'received_at')
+            'equipment' => $this->filtered($term, $due, $days, $area, $request->boolean('warranty'), $request->boolean('retired'), $request->boolean('down'), $request->boolean('critical'))->with(['contract', 'openDowntime'])->withCount('jobs')->withMax('jobs', 'received_at')
                 ->paginate(50)->withQueryString(),
         ]);
     }
@@ -82,7 +83,9 @@ final class EquipmentController extends Controller implements HasMiddleware
             'note' => ['nullable', 'string', 'max:300'],
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
             'access_note' => ['nullable', 'string', 'max:300'], // ⭐ ফাঁক ৩২৭
+            'criticality' => ['nullable', 'string', \Illuminate\Validation\Rule::in(Equipment::CRITICALITY)], // ⭐ ফাঁক ৩৫১
         ]);
+        $data['criticality'] = $data['criticality'] ?? 'normal';
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;
         // ⭐ ফাঁক ৩১৫ — ব্যবধান না দিলে কোম্পানির ডিফল্ট (`service.equipment.default_interval_months`, ০ = নেই)
         $default = (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.default_interval_months', 0);
@@ -144,7 +147,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     }
 
     /** ⓘ তালিকা আর CSV-র একই ছাঁকনি আর ক্রম */
-    private function filtered(string $term, bool $due, int $days, string $area = '', bool $warranty = false, bool $retired = false, bool $down = false): \Illuminate\Database\Eloquent\Builder
+    private function filtered(string $term, bool $due, int $days, string $area = '', bool $warranty = false, bool $retired = false, bool $down = false, bool $critical = false): \Illuminate\Database\Eloquent\Builder
     {
         // ⭐ ফাঁক ২৫৪ — স্টিকারের নম্বর স্ক্যান করলে ঠিক সেই যন্ত্র
         if (preg_match('/^EQ-(\d+)$/i', $term, $m) === 1) {
@@ -159,6 +162,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             ->when($retired, fn ($q) => $q->whereNotNull('retired_on'))
             // ⭐ ফাঁক ৩৪০ — এখন বন্ধ যন্ত্র (ফাঁক ৩৩৯) — কোনগুলো আগে চালু করতে হবে
             ->when($down, fn ($q) => $q->whereHas('downtimes', fn ($d) => $d->whereNull('up_at')))
+            ->when($critical, fn ($q) => $q->where('criticality', 'critical')) // ⭐ ফাঁক ৩৫১
             // ⭐ ফাঁক ২৯৭ — ৩০ দিনের মধ্যে ওয়ারেন্টি শেষ: গ্রাহককে চুক্তির প্রস্তাব দেওয়ার তালিকা
             ->when($warranty, fn ($q) => $q->where('is_active', true)->whereBetween('warranty_until', [Carbon::today()->toDateString(), Carbon::today()->addDays(30)->toDateString()]))
             ->when($due, fn ($q) => $q->where('is_active', true)->whereNotNull('next_service_on')->whereDate('next_service_on', '<=', Carbon::today()->addDays($days)))
@@ -171,7 +175,7 @@ final class EquipmentController extends Controller implements HasMiddleware
     public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $days = max(0, (int) app(\App\Core\Services\SettingsService::class)->get('service.equipment.due_days', 14));
-        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days, trim((string) $request->query('area', '')), $request->boolean('warranty'), $request->boolean('retired'), $request->boolean('down'))->with('contract');
+        $query = $this->filtered(trim((string) $request->query('q', '')), $request->boolean('due'), $days, trim((string) $request->query('area', '')), $request->boolean('warranty'), $request->boolean('retired'), $request->boolean('down'), $request->boolean('critical'))->with('contract');
         app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
         $safe = fn (?string $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
 
@@ -410,6 +414,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'note' => ['nullable', 'string', 'max:300'],
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
             'access_note' => ['nullable', 'string', 'max:300'], // ⭐ ফাঁক ৩২৭
+            'criticality' => ['required', 'string', \Illuminate\Validation\Rule::in(Equipment::CRITICALITY)], // ⭐ ফাঁক ৩৫১
             'checklist' => ['nullable', 'string', 'max:2000'], // ⭐ ফাঁক ৩১০
             // ⭐ ফাঁক ৩৩০ — এক ধাপ: যার নিচে অন্য যন্ত্র আছে, সে নিজে কারো নিচে নয়
             'parent_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($equipment->parentChoices())), function (string $attr, mixed $v, \Closure $fail) use ($equipment): void {

@@ -35,6 +35,7 @@
             <x-ui.field name="note" :label="__('service::field.note')" />
             <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" />
             <x-ui.field name="access_note" :label="__('service::field.equipment_access_note')" :hint="__('service::field.equipment_access_hint')" />
+            <x-ui.select name="criticality" :label="__('service::field.equipment_criticality')" :selected="'normal'" :options="collect(\App\Modules\Service\Models\Equipment::CRITICALITY)->mapWithKeys(fn ($c) => [$c => __('service::field.criticality_is.'.$c)])->all()" />{{-- ⭐ ফাঁক ৩৫১ --}}
             <div class="flex items-end"><x-ui.button type="submit">{{ __('service::field.equipment_add') }}</x-ui.button></div>
         </form>
     @endcan
@@ -95,8 +96,9 @@
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="warranty" value="1" class="size-4" @checked($warranty) data-warranty-filter> {{ __('service::field.equipment_warranty_ending') }}</label>
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="retired" value="1" class="size-4" @checked($retired) data-retired-filter> {{ __('service::field.equipment_retired_only') }}</label>
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="down" value="1" class="size-4" @checked($down) data-down-filter> {{ __('service::field.equipment_down_only') }}</label>
+        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="critical" value="1" class="size-4" @checked($critical) data-critical-filter> {{ __('service::field.equipment_critical_only') }}</label>{{-- ⭐ ফাঁক ৩৫১ --}}
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null, 'retired' => $retired ? 1 : null, 'down' => $down ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
+        <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null, 'area' => $area, 'warranty' => $warranty ? 1 : null, 'retired' => $retired ? 1 : null, 'down' => $down ? 1 : null, 'critical' => $critical ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>
         <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.route_sheet', array_filter(['area' => $area])) }}" target="_blank" data-route-sheet>{{ __('service::field.route_sheet') }}</a>
         <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.services_csv') }}" data-services-csv>{{ __('service::field.service_log_csv_link') }}</a>
         <a class="text-sm text-(--color-link) underline" href="{{ route('service.equipment.downtimes_csv') }}" data-downtimes-csv>{{ __('service::field.downtime_csv_link') }}</a>{{-- ⭐ ফাঁক ৩৪৬ --}}
@@ -121,6 +123,7 @@
                         @can('service.field.manage')<input type="checkbox" form="equipment-area" name="ids[]" value="{{ $e->id }}" class="size-4" aria-label="{{ $e->tagNo() }}"> @endcan
                         <a class="font-mono text-xs text-(--color-link) underline" href="{{ route('service.equipment.tag', ['equipment' => $e->id]) }}" target="_blank" data-equipment-tag>{{ $e->tagNo() }}</a>
                         <a class="font-semibold text-(--color-link) underline" href="{{ route('service.equipment.show', ['equipment' => $e->id]) }}" data-equipment-open>{{ $e->name }}</a> {{ trim($e->brand.' '.$e->model) }} @if ($e->serial_no) · <span class="font-mono">{{ $e->serial_no }}</span> @endif
+                        @if ($e->criticality === 'critical')<x-ui.badge tone="danger" data-critical-row>{{ __('service::field.criticality_is.critical') }}</x-ui.badge>@endif
                         @if ($e->openDowntime)<x-ui.badge tone="danger" data-down-row>{{ __('service::field.equipment_down_since', ['date' => $e->openDowntime->down_at->format('d/m/Y H:i')]) }}</x-ui.badge>@endif
                         @if (! $e->is_active)
                             <x-ui.badge tone="draft">{{ __('service::field.bulletin_is_off') }}</x-ui.badge>

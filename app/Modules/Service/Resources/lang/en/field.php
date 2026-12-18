@@ -1568,4 +1568,7 @@ return [
     'avail_booked' => 'Visits booked',
     'avail_state' => ['day_off' => 'Day off', 'holiday' => 'Holiday', 'leave' => 'On leave'],
     'proof_photo' => 'Photo at the door (proof of visit)', // ⭐ gap 350
+    'equipment_criticality' => 'Criticality', // ⭐ gap 351
+    'criticality_is' => ['low' => 'Low', 'normal' => 'Normal', 'critical' => 'Critical'],
+    'equipment_critical_only' => 'Critical machines only',
 ];
