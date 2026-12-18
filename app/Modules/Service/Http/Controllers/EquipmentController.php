@@ -73,6 +73,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'interval_reading' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'], // ⭐ ফাঁক ২৬৩
             'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))], // ⭐ ফাঁক ২৫১
             'note' => ['nullable', 'string', 'max:300'],
+            'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
         ]);
         $installed = isset($data['installed_on']) ? Carbon::parse($data['installed_on']) : null;
         $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;
@@ -385,6 +386,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'warranty_until' => ['nullable', 'date'],
             'contract_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($this->contracts()))],
             'note' => ['nullable', 'string', 'max:300'],
+            'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
         ]);
         $months = isset($data['interval_months']) ? (int) $data['interval_months'] : null;
         $fill = [...$data, 'interval_months' => $months, 'interval_reading' => ($data['interval_reading'] ?? '') === '' ? null : (string) $data['interval_reading']];

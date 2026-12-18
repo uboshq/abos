@@ -1501,4 +1501,5 @@ return [
     'hours_n' => ':n ঘণ্টা',
     'repeat_failures_hint' => 'গত ১২ মাসে :nটি বা তার বেশি কাজ হওয়া চালু যন্ত্র — বদলানোর কথা ভাবুন',
     'repeat_failures_jobs' => '১২ মাসে কাজ',
+    'equipment_manual' => 'ম্যানুয়াল / নকশার লিংক',
 ];

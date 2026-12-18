@@ -1483,4 +1483,5 @@ return [
     'hours_n' => ':n hours',
     'repeat_failures_hint' => 'Active machines with :n or more jobs in the last 12 months — consider replacing',
     'repeat_failures_jobs' => 'Jobs in 12 months',
+    'equipment_manual' => 'Manual / drawing link',
 ];

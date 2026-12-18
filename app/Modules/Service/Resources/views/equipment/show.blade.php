@@ -22,6 +22,7 @@
             <dd>@if ($equipment->contract)<a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $equipment->contract_id]) }}">{{ $equipment->contract->document_no }}</a>@else — @endif</dd>
         </dl>
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
+        @if ($equipment->manual_url)<p class="mt-2"><a class="text-(--color-link) underline" href="{{ $equipment->manual_url }}" target="_blank" rel="noopener noreferrer" data-equipment-manual>{{ __('service::field.equipment_manual') }}</a></p>@endif
         {{-- ⭐ ফাঁক ২৬৪ — বাতিল --}}
         @if ($equipment->retired_on)
             <p class="mt-2" data-equipment-retired><x-ui.badge tone="draft">{{ __('service::field.retired_is', ['date' => $equipment->retired_on->format('d/m/Y')]) }}</x-ui.badge> {{ $equipment->retire_reason }}</p>
@@ -58,6 +59,7 @@
                     </label>
                     <x-ui.select name="contract_id" :label="__('service::field.equipment_contract')" :options="$contracts" :selected="$equipment->contract_id" placeholder="—" />
                     <x-ui.field name="note" :label="__('service::field.note')" :value="$equipment->note" />
+                    <x-ui.field name="manual_url" type="url" :label="__('service::field.equipment_manual')" :value="$equipment->manual_url" />
                     <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.stop_save') }}</x-ui.button></div>
                 </form>
             </details>
