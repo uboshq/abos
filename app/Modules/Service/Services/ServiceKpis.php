@@ -226,7 +226,7 @@ final class ServiceKpis
      *   কাজ — বিল কর বাদে, ফেরত বাদে; গড়, মাঝের, সবচেয়ে বড়। ভাগ আসে কাজের শেষ লাইন থেকে (সম্মতির পর বাকি বিকল্প মুছে যায়,
      *   তাই যা থাকে তা-ই করা কাজ): যন্ত্রাংশ, মজুরি, আর পরীক্ষার ফি। বাতিল বিল বাদ। দেখার শাখার কাজ। টাকা bcmath-এ।
      *
-     * @return array{jobs: int, avg: ?string, median: ?string, max: ?string, parts: string, labour: string, diagnosis: string, parts_pct: ?float, labour_pct: ?float}
+     * @return array{jobs: int, avg: ?string, median: ?string, max: ?string, parts: string, labour: string, diagnosis: string, parts_pct: ?string, labour_pct: ?string}
      */
     public function ticketMix(Carbon $from, Carbon $to): array
     {
@@ -253,7 +253,8 @@ final class ServiceKpis
             $diagnosis = bcadd($diagnosis, (string) ($j->diagnosis_fee ?? '0'), 4);
         }
         $work = bcadd($parts, $labour, 4);
-        $pct = fn (string $v): ?float => bccomp($work, '0', 4) === 0 ? null : round((float) bcdiv(bcmul($v, '100', 4), $work, 4), 1);
+        // ⛔ রিভিউ (abos-64): টাকার হিসাবে float নয় — শতাংশও bcmath-এ, এক দশমিকে লেখা
+        $pct = fn (string $v): ?string => bccomp($work, '0', 4) === 0 ? null : bcdiv(bcmul($v, '100', 4), $work, 1);
 
         return [
             'jobs' => $n,
@@ -319,13 +320,16 @@ final class ServiceKpis
         $late = fn ($v): int => max(0, (int) $v->scheduled_at->diffInMinutes($v->arrived_at, false) - $grace);
         $onTime = $visits->filter(fn ($v) => $late($v) === 0);
         $lateOnes = $visits->filter(fn ($v) => $late($v) > 0);
+        // ⓘ রিভিউ (abos-64): পৌঁছানো হয়নি এমন ব্যর্থ ভিজিটও কথা না রাখা — হারের হরে গোনা, সময়মতো নয়
+        $failed = $base()->where('state', \App\Modules\Service\Models\FieldVisit::FAILED)->whereNull('arrived_at')->whereBetween('scheduled_at', [$from, $to])->count();
+        $due = $visits->count() + $failed;
 
         return [
             'visits' => $visits->count(),
             'on_time' => $onTime->count(),
-            'rate' => $visits->isEmpty() ? null : round($onTime->count() * 100 / $visits->count(), 1),
+            'rate' => $due === 0 ? null : round($onTime->count() * 100 / $due, 1),
             'late_avg_minutes' => $lateOnes->isEmpty() ? null : (int) round($lateOnes->avg(fn ($v) => (int) $v->scheduled_at->diffInMinutes($v->arrived_at, false))),
-            'failed' => $base()->where('state', \App\Modules\Service\Models\FieldVisit::FAILED)->whereBetween('scheduled_at', [$from, $to])->count(),
+            'failed' => $failed,
             'grace' => $grace,
             'techs' => $visits->groupBy('technician_id')->map(fn ($g) => ['technician' => $g->first()->technician?->name() ?? '—', 'visits' => $g->count(),
                 'on_time' => $g->filter(fn ($v) => $late($v) === 0)->count(), 'rate' => round($g->filter(fn ($v) => $late($v) === 0)->count() * 100 / $g->count(), 1)])
@@ -365,7 +369,7 @@ final class ServiceKpis
      * ⭐ ফাঁক ২২৬ — ওয়ারেন্টির খরচ (FSM-এর "warranty cost ratio"): সময়ে হাতে দেওয়া ওয়ারেন্টি-ধরনের কাজ — কয়টা, যন্ত্রাংশ দেওয়ার খরচ,
      *   দাবিতে ফেরত পাওয়া টাকা, নিজের ঘাড়ে থাকা খরচ (খরচ − ফেরত), আর সেটা একই সময়ের টাকার কাজের আয়ের কত শতাংশ। bcmath।
      *
-     * @return array{jobs: int, cost: string, recovered: string, net: string, revenue: string, pct: ?float}
+     * @return array{jobs: int, cost: string, recovered: string, net: string, revenue: string, pct: ?string}
      */
     public function warrantyCost(Carbon $from, Carbon $to): array
     {
@@ -379,6 +383,6 @@ final class ServiceKpis
 
         return ['jobs' => $jobs->count(), 'cost' => bcadd($cost, '0', 2), 'recovered' => bcadd($back, '0', 2), 'net' => bcadd($net, '0', 2),
             'revenue' => bcadd($revenue, '0', 2),
-            'pct' => bccomp($revenue, '0', 4) <= 0 ? null : round((float) bcdiv(bcmul($net, '100', 4), $revenue, 4), 1)];
+            'pct' => bccomp($revenue, '0', 4) <= 0 ? null : bcdiv(bcmul($net, '100', 4), $revenue, 1)];
     }
 }
