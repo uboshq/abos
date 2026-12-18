@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 interface CommissionStore
 {
     /**
-     * কর্মীর পাওনার ধরন আর নিয়ম; কিছু বসানো না থাকলে null (তখন কমিশন নেই)।
+     * কর্মীর পাওনার ধরন (staff | chair_rental | freelance) আর নিয়ম; কর্মী না থাকলে null।
      *
      * @return array{model: string, rules: array<string, mixed>, rent_amount: ?string, freelance_percent: ?string}|null
      */
@@ -40,6 +40,12 @@ interface CommissionStore
 
     /** শাখার এক দিনের পুলের টিপ (কর্মী না বাছা টিপ), মোট। */
     public function pooledTips(int $branchId, CarbonImmutable $day): string;
+
+    /** মাসে কোন শাখার কোন দিনে পুলের টিপ আছে। @return list<array{branch_id: int, day: string}> */
+    public function poolDays(string $period): array;
+
+    /** মাসের নাম-ধরা টিপ (কর্মী বাছা), প্রতিটা আলাদা। @return list<array{ref: string, branch_id: ?int, professional_id: int, amount: string}> */
+    public function directTips(string $period): array;
 
     /** শাখায় সেদিন কে কত মিনিট কাজ করলেন (পুল ভাগের জন্য)। @return array<int, int> */
     public function minutesWorked(int $branchId, CarbonImmutable $day): array;

@@ -98,11 +98,27 @@ final class CommissionEngine
         return $out;
     }
 
-    /** মাস বন্ধের হিসাব: ধাপের বাড়তি, লক্ষ্যের বোনাস, আবার-বুকিং, চেয়ার-ভাড়া। আবার ডাকলে আগেরগুলো থাকে, নতুন কিছু বাড়ে না। @return int */
+    /** মাসের টিপ সারিতে: নাম-ধরা টিপ যার যার, পুলের টিপ দিন ধরে মিনিটে ভাগ। আবার ডাকলে কিছু বাড়ে না। @return int */
+    public function takeTips(string $period): int
+    {
+        self::month($period);
+        $made = 0;
+        foreach ($this->store->directTips($period) as $t) {
+            $made += (int) $this->store->addLine(['branch_id' => $t['branch_id'], 'professional_id' => $t['professional_id'], 'source' => 'tip',
+                'source_ref' => $t['ref'], 'base' => $t['amount'], 'amount' => $t['amount'], 'period' => $period]);
+        }
+        foreach ($this->store->poolDays($period) as $d) {
+            $made += count($this->tipPool($d['branch_id'], CarbonImmutable::parse($d['day'])));
+        }
+
+        return $made;
+    }
+
+    /** মাস বন্ধের হিসাব: টিপ, ধাপের বাড়তি, লক্ষ্যের বোনাস, আবার-বুকিং, চেয়ার-ভাড়া। আবার ডাকলে আগেরগুলো থাকে, নতুন কিছু বাড়ে না। @return int */
     public function closePeriod(string $period): int
     {
         [$from, $to] = self::month($period);
-        $made = 0;
+        $made = $this->takeTips($period);
         foreach ($this->store->professionals($period) as $pro) {
             $terms = $this->store->terms($pro);
             if ($terms === null) {
@@ -116,7 +132,7 @@ final class CommissionEngine
 
                 continue;
             }
-            if ($terms['model'] !== 'employee') {
+            if ($terms['model'] !== 'staff') {
                 continue;
             }
             $rules = $terms['rules'];

@@ -8,10 +8,11 @@ use App\Core\Engines\Commission\Contracts\CommissionStore;
 use App\Core\Engines\Schedule\ScheduleEngine;
 use App\Modules\Beauty\Models\Commission\CommissionLine;
 use App\Modules\Beauty\Models\Commission\PayTerm;
+use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Models\Tip;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * ⭐ বিউটি — কমিশন ইঞ্জিনের ডাটা-দরজা ([[CommissionEngine]]): bw_pay_terms + bw_commission_plans, bw_commission_lines;
@@ -23,14 +24,16 @@ final class BeautyCommissionStore implements CommissionStore
 
     public function terms(int $professionalId): ?array
     {
-        $t = PayTerm::query()->with('plan')->where('professional_id', $professionalId)->first();
-        if ($t === null) {
+        // ⓘ ধরন কর্মীর সারিতে (bw_professionals.engagement, CO ১৯ ডিসেম্বর: "এক জিনিস এক জায়গায়"); হার/ভাড়া bw_pay_terms-এ
+        $engagement = Professional::query()->whereKey($professionalId)->value('engagement');
+        if ($engagement === null) {
             return null;
         }
+        $t = PayTerm::query()->with('plan')->where('professional_id', $professionalId)->first();
 
-        return ['model' => (string) $t->model, 'rules' => $t->plan !== null && $t->plan->active ? (array) $t->plan->rules : [],
-            'rent_amount' => $t->rent_amount !== null ? (string) $t->rent_amount : null,
-            'freelance_percent' => $t->freelance_percent !== null ? (string) $t->freelance_percent : null];
+        return ['model' => (string) $engagement, 'rules' => $t?->plan !== null && $t->plan->active ? (array) $t->plan->rules : [],
+            'rent_amount' => $t?->rent_amount !== null ? (string) $t->rent_amount : null,
+            'freelance_percent' => $t?->freelance_percent !== null ? (string) $t->freelance_percent : null];
     }
 
     public function addLine(array $line): bool
@@ -92,12 +95,26 @@ final class BeautyCommissionStore implements CommissionStore
 
     public function pooledTips(int $branchId, CarbonImmutable $day): string
     {
-        if (! Schema::hasTable('bw_tips') || ! Schema::hasColumn('bw_tips', 'branch_id')) {
-            return '0';
-        }
-
-        return bcadd((string) (DB::table('bw_tips')->where('branch_id', $branchId)->whereNull('professional_id')
+        return bcadd((string) (Tip::acrossBranches()->where('branch_id', $branchId)->whereNull('professional_id')
             ->whereDate('created_at', $day->toDateString())->sum('amount') ?: '0'), '0', 4);
+    }
+
+    public function poolDays(string $period): array
+    {
+        [$from, $to] = \App\Core\Engines\Commission\CommissionEngine::month($period);
+
+        return Tip::acrossBranches()->whereNull('professional_id')->whereBetween('created_at', [$from, $to->endOfDay()])
+            ->selectRaw('branch_id, DATE(created_at) as d')->groupBy('branch_id', DB::raw('DATE(created_at)'))->get()
+            ->map(fn ($r): array => ['branch_id' => (int) $r->branch_id, 'day' => (string) $r->d])->all();
+    }
+
+    public function directTips(string $period): array
+    {
+        [$from, $to] = \App\Core\Engines\Commission\CommissionEngine::month($period);
+
+        return Tip::acrossBranches()->whereNotNull('professional_id')->whereBetween('created_at', [$from, $to->endOfDay()])->get(['id', 'branch_id', 'professional_id', 'amount'])
+            ->map(fn (Tip $t): array => ['ref' => 'tip:'.$t->id, 'branch_id' => $t->branch_id !== null ? (int) $t->branch_id : null,
+                'professional_id' => (int) $t->professional_id, 'amount' => bcadd((string) $t->amount, '0', 4)])->all();
     }
 
     public function minutesWorked(int $branchId, CarbonImmutable $day): array
@@ -127,8 +144,7 @@ final class BeautyCommissionStore implements CommissionStore
 
     public function payable(int $employeeId, string $period): array
     {
-        $pros = DB::table('bw_professionals as p')->join('bw_pay_terms as t', 't.professional_id', '=', 'p.id')
-            ->where('p.employee_id', $employeeId)->where('t.model', 'employee')->pluck('p.id');
+        $pros = Professional::query()->where('employee_id', $employeeId)->where('engagement', 'staff')->pluck('id');
         $lines = CommissionLine::query()->whereIn('professional_id', $pros)->where('period', $period)->where('state', 'approved')->whereNull('payroll_ref')->get(['id', 'source', 'amount']);
 
         return ['commission' => $lines->where('source', '!=', 'tip')->reduce(fn (string $s, CommissionLine $l): string => bcadd($s, (string) $l->amount, 4), '0'),
@@ -139,11 +155,21 @@ final class BeautyCommissionStore implements CommissionStore
     public function markPaid(array $ids, string $payrollRef): void
     {
         CommissionLine::query()->whereKey($ids)->where('state', 'approved')->update(['state' => 'paid', 'payroll_ref' => $payrollRef]);
+        // ⓘ নাম-ধরা টিপের সারিতেও বেতনের সূত্র (abos-64 এটা খালি রেখেছেন HR-এর জন্য)
+        Tip::acrossBranches()->whereIn('id', $this->tipIds($ids))->whereNull('paid_ref')->update(['paid_ref' => $payrollRef]);
+    }
+
+    /** @param list<int> $lineIds @return list<int> */
+    private function tipIds(array $lineIds): array
+    {
+        return CommissionLine::query()->whereKey($lineIds)->where('source', 'tip')->where('source_ref', 'like', 'tip:%')->pluck('source_ref')
+            ->map(fn (string $r): int => (int) substr($r, 4))->all();
     }
 
     /** নিশ্চিত বেতন বাতিল — সেই রানের সারি আবার অনুমোদিত, পাওনা */
     public function unpay(string $payrollRef): void
     {
         CommissionLine::query()->where('payroll_ref', $payrollRef)->update(['state' => 'approved', 'payroll_ref' => null]);
+        Tip::acrossBranches()->where('paid_ref', $payrollRef)->update(['paid_ref' => null]);
     }
 }

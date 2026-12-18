@@ -14,6 +14,7 @@ use App\Modules\Beauty\Models\Commission\CommissionLine;
 use App\Modules\Beauty\Models\Commission\CommissionPlan;
 use App\Modules\Beauty\Models\Commission\PayTerm;
 use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Models\Tip;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -37,9 +38,10 @@ final class CommissionEngineTest extends TestCase
 
     private function pro(string $model, array $rules = [], array $terms = []): Professional
     {
-        $p = Professional::query()->create(['display_name' => 'Pro '.uniqid()]);
+        // ⓘ ধরন কর্মীর সারিতে (engagement), হার/ভাড়া bw_pay_terms-এ
+        $p = Professional::query()->create(['display_name' => 'Pro '.uniqid(), 'engagement' => $model]);
         $plan = $rules === [] ? null : CommissionPlan::query()->create(['name' => 'Plan', 'rules' => $rules, 'active' => true]);
-        PayTerm::query()->create($terms + ['professional_id' => $p->id, 'plan_id' => $plan?->id, 'model' => $model]);
+        PayTerm::query()->create($terms + ['professional_id' => $p->id, 'plan_id' => $plan?->id]);
 
         return $p;
     }
@@ -57,8 +59,8 @@ final class CommissionEngineTest extends TestCase
     public function test_percent_fixed_split_net_base_and_refund(): void
     {
         $engine = app(CommissionEngine::class);
-        $a = $this->pro('employee', ['service' => ['type' => 'percent', 'value' => '10'], 'product' => ['type' => 'percent', 'value' => '5'], 'per_service' => [7 => ['type' => 'fixed', 'value' => '300']]]);
-        $b = $this->pro('employee', ['service' => ['type' => 'percent', 'value' => '20']]);
+        $a = $this->pro('staff', ['service' => ['type' => 'percent', 'value' => '10'], 'product' => ['type' => 'percent', 'value' => '5'], 'per_service' => [7 => ['type' => 'fixed', 'value' => '300']]]);
+        $b = $this->pro('staff', ['service' => ['type' => 'percent', 'value' => '20']]);
 
         // ভিত্তি = ১১৫০ − ১০০ ছাড় − ১৫০ ভ্যাট = ৯০০; a আর b অর্ধেক-অর্ধেক
         $this->assertSame(2, $engine->accrueSale($this->sale('sale:1', [$a->id => '50', $b->id => '50'], '1150', '100')));
@@ -80,7 +82,7 @@ final class CommissionEngineTest extends TestCase
     public function test_month_close_tiers_target_rent_and_freelance(): void
     {
         $engine = app(CommissionEngine::class);
-        $emp = $this->pro('employee', ['service' => ['type' => 'percent', 'value' => '10'],
+        $emp = $this->pro('staff', ['service' => ['type' => 'percent', 'value' => '10'],
             'tiers' => [['from' => '0', 'percent' => '10'], ['from' => '10000', 'percent' => '15']], 'target' => ['amount' => '15000', 'bonus' => '1000']]);
         $renter = $this->pro('chair_rental', [], ['rent_amount' => '8000']);
         $free = $this->pro('freelance', [], ['freelance_percent' => '40']);
@@ -103,5 +105,18 @@ final class CommissionEngineTest extends TestCase
 
         $this->assertGreaterThan(0, $engine->approve('2026-07', $emp->id, null));
         $this->assertSame(0, CommissionLine::query()->where('professional_id', $emp->id)->where('state', 'open')->count());
+    }
+
+    public function test_a_tip_with_a_name_goes_to_that_person_once(): void
+    {
+        $engine = app(CommissionEngine::class);
+        $a = $this->pro('staff');
+        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '250']);
+        Tip::query()->whereKey($tip->id)->update(['created_at' => '2026-07-14 12:00:00']);
+
+        $this->assertSame(1, $engine->takeTips('2026-07'));
+        $this->assertSame('250.0000', $this->amount($a, 'tip'));
+        $this->assertSame(0, $engine->takeTips('2026-07'), '⛔ একই টিপ দুবার সারিতে।');
+        $this->assertSame(0, $engine->takeTips('2026-08'), '⛔ জুলাইয়ের টিপ আগস্টে এল।');
     }
 }

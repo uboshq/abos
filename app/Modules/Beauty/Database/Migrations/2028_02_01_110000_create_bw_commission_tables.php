@@ -34,7 +34,7 @@ return new class extends Migration
                 $t->foreignId('company_id')->constrained('companies', 'id', 'bwcmt_company_fk')->cascadeOnDelete();
                 $t->foreignId('professional_id')->constrained('bw_professionals', 'id', 'bwcmt_professional_fk')->cascadeOnDelete();
                 $t->foreignId('plan_id')->nullable()->constrained('bw_commission_plans', 'id', 'bwcmt_plan_fk')->nullOnDelete();
-                $t->string('model', 12)->default('employee'); // employee | chair_rental | freelance
+                // ⓘ ধরন (staff | chair_rental | freelance) bw_professionals.engagement-এ — এক জিনিস এক জায়গায়; এখানে কেবল হার/ভাড়া
                 $t->decimal('rent_amount', 18, 4)->nullable();
                 $t->decimal('freelance_percent', 7, 4)->nullable();
                 $t->timestamps();
