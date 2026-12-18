@@ -31,6 +31,9 @@
                     <div data-visit-access><dt class="inline text-(--color-ink-muted)">{{ __('service::field.equipment_access_note') }}:</dt> <dd class="inline">{{ $visit->job->equipment->access_note }}</dd></div>
                 @endif
                 <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.technician') }}:</dt> <dd class="inline">{{ $visit->technician?->name() }}</dd></div>
+                @if ($visit->helper)
+                    <div data-visit-helper><dt class="inline text-(--color-ink-muted)">{{ __('service::field.visit_helper') }}:</dt> <dd class="inline">{{ $visit->helper->name() }}</dd></div>
+                @endif
                 @if ($visit->purpose)
                     <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.visit_purpose') }}:</dt> <dd class="inline">{{ $visit->purpose }}</dd></div>
                 @endif

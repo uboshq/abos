@@ -240,4 +240,5 @@ return [
     'tool_already_retired' => 'This tool is already written off.', // ⭐ gap 325
     'tool_out_cannot_retire' => 'Take the tool back before writing it off.',
     'visit_safety_needed' => 'Confirm before starting: :item', // ⭐ gap 328
+    'visit_helper_invalid' => 'Choose an active technician other than the lead.', // ⭐ gap 329
 ];

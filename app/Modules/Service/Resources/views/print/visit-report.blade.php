@@ -18,7 +18,7 @@
 
 <table>
     <tbody>
-        <tr><th>{{ __('service::field.technician') }}</th><td>{{ $visit->technician?->name() ?? '—' }}</td></tr>
+        <tr><th>{{ __('service::field.technician') }}</th><td>{{ $visit->technician?->name() ?? '—' }} @if ($visit->helper)· {{ __('service::field.visit_helper') }}: {{ $visit->helper->name() }}@endif</td></tr>
         <tr><th>{{ __('service::field.visit_at') }}</th><td>{{ $visit->scheduled_at?->format('d/m/Y H:i') }}</td></tr>
         <tr><th>{{ __('service::field.arrived_at') }}</th><td>{{ $visit->arrived_at?->format('d/m/Y H:i') ?? '—' }}</td></tr>
         <tr><th>{{ __('service::field.finished_at') }}</th><td>{{ $visit->finished_at?->format('d/m/Y H:i') }}</td></tr>

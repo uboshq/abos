@@ -41,15 +41,27 @@ final class FieldService
         }
         $minutes = max(15, min(720, (int) ($data['duration_minutes'] ?? 60)));
         $this->assertFree($technician->id, $start, $minutes, null);
+        // ⭐ ফাঁক ৩২৯ — সহকারী: চালু, প্রধান নন, ছুটিতে নন, সেই সময়ে ফাঁকা
+        $helper = null;
+        if (($data['helper_technician_id'] ?? null) !== null) {
+            $helper = Technician::query()->where('is_active', true)->find($data['helper_technician_id']);
+            if ($helper === null || (int) $helper->id === (int) $technician->id) {
+                throw ValidationException::withMessages(['helper_technician_id' => __('service::validation.visit_helper_invalid')]);
+            }
+            if ($helper->off_until !== null && $helper->onLeave() && $start->copy()->startOfDay()->lte($helper->off_until)) {
+                throw ValidationException::withMessages(['helper_technician_id' => __('service::validation.technician_on_leave', ['date' => $helper->off_until->format('d/m/Y')])]);
+            }
+            $this->assertFree((int) $helper->id, $start, $minutes, null, 'helper_technician_id');
+        }
         [$surcharge, $reason] = self::surcharge($start, $minutes, (bool) ($data['emergency'] ?? false));
 
-        return DB::transaction(function () use ($job, $technician, $data, $start, $minutes, $surcharge, $reason): FieldVisit {
+        return DB::transaction(function () use ($job, $technician, $helper, $data, $start, $minutes, $surcharge, $reason): FieldVisit {
             $visit = FieldVisit::query()->create([
                 'branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'technician_id' => $technician->id,
                 'address' => $data['address'], 'contact_phone' => $data['contact_phone'] ?? null,
                 'scheduled_at' => $start, 'duration_minutes' => $minutes, 'state' => FieldVisit::PLANNED,
                 'purpose' => $data['purpose'] ?? null, 'created_by' => Actor::userId(),
-                'surcharge' => $surcharge, 'surcharge_reason' => $reason,
+                'surcharge' => $surcharge, 'surcharge_reason' => $reason, 'helper_technician_id' => $helper?->id,
             ]);
             // ⭐ ফাঁক ৭৯ — ভ্যানওয়ালা টেকনিশিয়ান: কাজের ধরা যন্ত্রাংশ এখন থেকে তাঁর ভ্যানে ([[JobParts::warehouseFor()]])
             if ($technician->van_warehouse_id !== null && $job->sales_invoice_id === null && $job->parts_issued_at === null) {
@@ -335,17 +347,18 @@ final class FieldService
         return $raw !== false && strlen($raw) > 200 && str_starts_with($raw, "\x89PNG\r\n\x1a\n");
     }
 
-    private function assertFree(int $technicianId, Carbon $start, int $minutes, ?int $except): void
+    private function assertFree(int $technicianId, Carbon $start, int $minutes, ?int $except, string $field = 'scheduled_at'): void
     {
         $end = $start->copy()->addMinutes($minutes);
-        $clash = FieldVisit::query()->where('technician_id', $technicianId)->whereIn('state', FieldVisit::OPEN)
+        // ⭐ ফাঁক ৩২৯ — প্রধান বা সহকারী, দুভাবেই তাঁর সময় আটকে থাকে
+        $clash = FieldVisit::query()->where(fn ($q) => $q->where('technician_id', $technicianId)->orWhere('helper_technician_id', $technicianId))->whereIn('state', FieldVisit::OPEN)
             ->when($except !== null, fn ($q) => $q->whereKeyNot($except))
             ->where('scheduled_at', '<', $end)
             ->whereBetween('scheduled_at', [$start->copy()->subHours(12), $end])
             ->get()
             ->first(fn (FieldVisit $v) => $v->scheduled_at->copy()->addMinutes($v->duration_minutes)->gt($start));
         if ($clash !== null) {
-            throw ValidationException::withMessages(['scheduled_at' => __('service::validation.technician_busy', ['time' => $clash->scheduled_at->format('d/m H:i')])]);
+            throw ValidationException::withMessages([$field => __('service::validation.technician_busy', ['time' => $clash->scheduled_at->format('d/m H:i')])]);
         }
     }
 

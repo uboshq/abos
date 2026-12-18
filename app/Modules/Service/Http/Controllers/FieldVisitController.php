@@ -112,7 +112,7 @@ class FieldVisitController extends Controller implements HasMiddleware
 
     public function show(Request $request, FieldVisit $visit): View
     {
-        $visit->load(['job.customer', 'job.equipment', 'technician.user']);
+        $visit->load(['job.customer', 'job.equipment', 'technician.user', 'helper.user']);
 
         return view('service::field.show', ['menu' => $this->menu->forUser($request->user()), 'visit' => $visit,
             'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
@@ -128,7 +128,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     public function report(Request $request, FieldVisit $visit, \App\Core\Engines\Print\PrintEngine $print): \Illuminate\Http\Response
     {
         abort_unless($visit->state === FieldVisit::DONE, 404);
-        $visit->load(['job.customer', 'job.equipment', 'technician.user']);
+        $visit->load(['job.customer', 'job.equipment', 'technician.user', 'helper.user']);
         $pdf = $print->render(template: 'service::print.visit-report', data: ['title' => __('service::field.visit_report'), 'visit' => $visit,
             'signature' => $visit->getRawOriginal('signature'), 'photos' => FieldService::photos($visit)],
             paper: \App\Core\Engines\Print\PaperSize::chosen(\App\Core\Engines\Print\PaperSize::fromQuery($request), 'a4'));
@@ -167,6 +167,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:720'],
             'purpose' => ['nullable', 'string', 'max:300'],
             'emergency' => ['nullable', 'boolean'], // ⭐ ফাঁক ১২৩
+            'helper_technician_id' => ['nullable', 'integer'], // ⭐ ফাঁক ৩২৯
         ]);
         $this->field->schedule($job, $data);
 

@@ -1535,4 +1535,5 @@ return [
     'visit_safety' => 'Safety check before work', // ⭐ gap 328
     'visit_hazard_note' => 'Hazard seen (if any)',
     'visit_safety_done' => ':n points confirmed',
+    'visit_helper' => 'Second technician', // ⭐ gap 329
 ];
