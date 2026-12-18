@@ -97,6 +97,10 @@ final class JobWorkflow
                 }
                 $locked->outcome = $outcome;
                 if ($outcome === JobCard::REPAIRED) {
+                    // ⭐ ফাঁক ১৭১ — কাজের ধাপ খোলা থাকলে "মেরামত হয়েছে" নয়
+                    if (($open = JobSteps::openCount((int) $locked->id)) > 0) {
+                        throw ValidationException::withMessages(['to' => __('service::validation.steps_open', ['count' => $open])]);
+                    }
                     $this->afterRepairTest($locked, $checks);
                 }
             }

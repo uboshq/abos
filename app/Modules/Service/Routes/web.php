@@ -112,6 +112,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/battery', [JobActionController::class, 'battery'])->whereNumber('job')->name('battery'); // ⭐ ফাঁক ১৩৮
         Route::post('/{job}/seal', [JobActionController::class, 'seal'])->whereNumber('job')->name('seal'); // ⭐ ফাঁক ১৩৬
         Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪
+        Route::post('/{job}/step', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'store'])->whereNumber('job')->name('step'); // ⭐ ফাঁক ১৭১
+        Route::post('/{job}/step/{step}/toggle', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'toggle'])->whereNumber('job')->whereNumber('step')->name('step.toggle'); // ⭐ ফাঁক ১৭১
+        Route::post('/{job}/steps/template', [\App\Modules\Service\Http\Controllers\JobStepController::class, 'template'])->whereNumber('job')->name('step.template'); // ⭐ ফাঁক ১৭২
         Route::post('/{job}/contact', [\App\Modules\Service\Http\Controllers\JobContactController::class, 'store'])->whereNumber('job')->name('contact'); // ⭐ ফাঁক ১৩২
         Route::post('/{job}/flag', [\App\Modules\Service\Http\Controllers\CustomerFlagController::class, 'store'])->whereNumber('job')->name('flag'); // ⭐ ফাঁক ১২৪
         Route::post('/{job}/wipe', [JobActionController::class, 'wipe'])->whereNumber('job')->name('wipe'); // ⭐ ফাঁক ১১৬
@@ -236,6 +239,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/reports/commission/pay', [\App\Modules\Service\Http\Controllers\CommissionController::class, 'pay'])->name('report.commission.pay');
     Route::get('/reports/paysheet/export', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'paysheet'])->name('report.paysheet.export'); // ⭐ ফাঁক ১১৭
     // ⭐ ফাঁক ৯৯ — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত
+    Route::get('/reports/more', \App\Modules\Service\Http\Controllers\ServiceInsightsController::class)->name('report.insights'); // ⭐ ফাঁক ১৭৩–১৮৫
     Route::get('/reports/technician-trend', \App\Modules\Service\Http\Controllers\TechTrendController::class)->name('report.tech_trend'); // ⭐ ফাঁক ১৬৬
     Route::get('/reports/csat', [\App\Modules\Service\Http\Controllers\CsatController::class, 'index'])->name('report.csat');
     Route::post('/csat/{job}/follow', [\App\Modules\Service\Http\Controllers\CsatController::class, 'follow'])->whereNumber('job')->name('csat.follow');

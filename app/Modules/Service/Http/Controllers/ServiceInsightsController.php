@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Http\Controllers\Controller;
+use App\Modules\Service\Services\ServiceInsights;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+
+/**
+ * ⭐ সার্ভিসের পঞ্চম ফাঁকের তালিকা — "আরও রিপোর্ট" ([[ServiceInsights]]): সময়কাল ডিফল্ট শেষ ৩০ দিন; অনুমতি service.report.view।
+ */
+final class ServiceInsightsController extends Controller implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [new Middleware('can:service.report.view')];
+    }
+
+    public function __invoke(Request $request, ServiceInsights $insights): View
+    {
+        $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from']]);
+        $to = $request->filled('to') ? Carbon::parse((string) $request->query('to'))->endOfDay() : now()->endOfDay();
+        $from = $request->filled('from') ? Carbon::parse((string) $request->query('from'))->startOfDay() : $to->copy()->subDays(29)->startOfDay();
+
+        return view('service::report.insights', [
+            'menu' => $this->menu->forUser($request->user()),
+            'from' => $from,
+            'to' => $to,
+            'sublets' => $insights->sublets($from, $to), // ⭐ ফাঁক ১৭৩
+        ]);
+    }
+}
