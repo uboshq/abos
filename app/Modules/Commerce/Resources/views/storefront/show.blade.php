@@ -115,6 +115,10 @@
                     {{ __('commerce::checkout.trade_badge') }}@if (bccomp(\App\Core\Support\Money::of($shop->trade_min_order), '0', 4) === 1) · {{ __('commerce::checkout.trade_min', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->trade_min_order, 2)]) }}@endif
                 </p>
             @endif
+            {{-- ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ --}}
+            @if (bccomp(\App\Core\Support\Money::of($shop->cod_max), '0', 4) === 1)
+                <p class="mb-3 text-sm text-(--color-ink-muted)" data-cod-max>{{ __('commerce::checkout.cod_max', ['max' => $shop->currency.' '.\App\Core\Support\Money::format($shop->cod_max, 2)]) }}</p>
+            @endif
             {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার --}}
             @if (! $trade && bccomp(\App\Core\Support\Money::of($shop->min_order), '0', 4) === 1)
                 <p class="mb-3 text-sm text-(--color-ink-muted)" data-min-order>{{ __('commerce::checkout.min_order', ['min' => $shop->currency.' '.\App\Core\Support\Money::format($shop->min_order, 2)]) }}</p>

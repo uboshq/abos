@@ -296,6 +296,7 @@ final class ShopController implements HasMiddleware
             'trade_price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
             'trade_min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'min_order' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'cod_max' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             // ⭐ D5ছ — রেফারাল
             'referral_on' => ['sometimes', 'boolean'],
             'referral_reward' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
@@ -345,6 +346,7 @@ final class ShopController implements HasMiddleware
 
         $data['trade_min_order'] = (string) ($data['trade_min_order'] ?? '0');
         $data['min_order'] = (string) ($data['min_order'] ?? '0');
+        $data['cod_max'] = (string) ($data['cod_max'] ?? '0');
 
         foreach (['referral_reward', 'referral_percent', 'referral_min_order'] as $num) {
             $data[$num] = (string) ($data[$num] ?? '0');

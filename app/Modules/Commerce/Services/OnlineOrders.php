@@ -153,6 +153,12 @@ final class OnlineOrders
             throw ValidationException::withMessages(['ship_area' => __('commerce::checkout.refuse.outside_zones')]);
         }
 
+        // ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ (পণ্য + ডেলিভারি চার্জ), কেবল দোকানের চেকআউটে; বেশি হলে আগাম টাকায়
+        if ($payMode === OnlineOrder::COD && $atCheckout && bccomp((string) $shop->cod_max, '0', 4) > 0
+            && bccomp(bcadd($goods, $zone !== null ? (string) $zone->charge : '0', 4), (string) $shop->cod_max, 4) > 0) {
+            throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.cod_over_max', ['max' => Money::format($shop->cod_max, 2)])]);
+        }
+
         $online = DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse, $payMode, $zone, $flashClaims, $hub, $trade) {
             $order = $this->orders->create([
                 'customer_id' => (int) $data['customer_id'],
