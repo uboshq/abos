@@ -26,6 +26,7 @@ final class APriceChangeIsRememberedTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        app(\App\Core\Services\SettingsService::class)->set('service.enabled', true); // ⓘ sv23: মডিউল নিজে থেকে বন্ধ — পর্দা ৪০৪ দিত
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $item = PriceItem::query()->create(['device_type' => 'phone', 'brand' => 'HistBrand', 'model' => 'H1', 'name' => 'Screen change', 'labour_price' => '1500', 'is_active' => true]);

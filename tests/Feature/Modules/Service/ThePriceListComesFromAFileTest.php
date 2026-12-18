@@ -33,6 +33,7 @@ final class ThePriceListComesFromAFileTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        app(\App\Core\Services\SettingsService::class)->set('service.enabled', true); // ⓘ sv23: মডিউল নিজে থেকে বন্ধ — পর্দা ৪০৪ দিত
         $this->owner = User::query()->where('current_company_id', $company->id)->get()->first(fn (User $u) => $u->can('create', PriceItem::class)) ?? $this->markTestSkipped('demo has no price manager');
     }
 

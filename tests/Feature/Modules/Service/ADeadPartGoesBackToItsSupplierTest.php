@@ -44,6 +44,11 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
 
     private Supplier $supplier;
 
+    /** ⓘ sv23: ডেমোর গুদামে এই পণ্য আগে থেকেই থাকতে পারে — গোনা হয় তার ওপরে যা যোগ হলো */
+    private string $baseFree = '0';
+
+    private string $baseFloor = '0';
+
     private PurchaseBill $bill;
 
     private User $owner;
@@ -66,6 +71,8 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
         $this->part = Product::query()->where('track_batch', false)->where('track_serial', false)->orderBy('id')->get()
             ->first(fn (Product $p) => ! $p->isService());
         $this->supplier = Supplier::query()->orderBy('id')->firstOrFail();
+        $this->baseFree = bcadd(app(StockService::class)->availableQty($this->part, $this->here), '0', 4);
+        $this->baseFloor = bcadd((string) app(StockService::class)->statesFor($this->part, $this->here)['floor'], '0', 4);
 
         $bills = app(PurchaseBillService::class);
         $this->bill = $bills->confirm($bills->create(
@@ -92,7 +99,7 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
 
     private function free(): string
     {
-        return bcadd(app(StockService::class)->availableQty($this->part, $this->here), '0', 4);
+        return bcsub(app(StockService::class)->availableQty($this->part, $this->here), $this->baseFree, 4);
     }
 
     private function line(JobCard $job): int
@@ -117,7 +124,7 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
         app(PurchaseReturnService::class)->confirm($return);
 
         $this->assertSame(DocumentStatus::CONFIRMED, $return->fresh()->status);
-        $this->assertSame('9.0000', bcadd(app(StockService::class)->statesFor($this->part, $this->here)['floor'], '0', 4), 'the dead part left the warehouse');
+        $this->assertSame('9.0000', bcsub((string) app(StockService::class)->statesFor($this->part, $this->here)['floor'], $this->baseFloor, 4), 'the dead part left the warehouse');
         $this->assertSame('8.0000', $this->free(), 'nothing set aside is left over');
         $this->assertSame('confirmed', $row->fresh()->state());
     }

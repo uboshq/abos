@@ -63,7 +63,7 @@ final class JobCardService
             ])]);
         }
 
-        $job = DB::transaction(function () use ($data, $verdict, $kind): JobCard {
+        $job = DB::transaction(function () use ($data, $verdict, $kind, $sealBroken): JobCard {
             $now = Carbon::now();
 
             $made = JobCard::query()->create([

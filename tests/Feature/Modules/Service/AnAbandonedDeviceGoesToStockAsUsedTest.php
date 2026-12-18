@@ -60,9 +60,11 @@ final class AnAbandonedDeviceGoesToStockAsUsedTest extends TestCase
 
         $this->model = Product::query()->firstOrFail();
         $this->model->forceFill(['track_serial' => true])->save();
-        $this->part = Product::query()->whereKeyNot($this->model->id)->where('track_serial', false)->get()
-            ->first(fn (Product $p) => ! $p->isService());
         $this->here = Warehouse::query()->where('is_default', true)->firstOrFail();
+        // ⓘ sv23: ডেমোর আগের মজুদ আর খরচের স্তর থাকলে FIFO সেখান থেকে কাটত (1640, 500 নয়) — তাই আগের কিছু নেই এমন যন্ত্রাংশ
+        $this->part = Product::query()->whereKeyNot($this->model->id)->where('track_serial', false)
+            ->whereNotIn('id', DB::table('inv_cost_layers')->select('product_id'))->get()
+            ->first(fn (Product $p) => ! $p->isService() && bccomp(app(StockService::class)->floorQty($p, $this->here), '0', 4) === 0);
         UsedGrade::ensureFor();
         $this->grade = (int) UsedGrade::query()->where('code', 'B')->value('id');
 
