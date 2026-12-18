@@ -61,10 +61,11 @@ final class AnAbandonedDeviceGoesToStockAsUsedTest extends TestCase
         $this->model = Product::query()->firstOrFail();
         $this->model->forceFill(['track_serial' => true])->save();
         $this->here = Warehouse::query()->where('is_default', true)->firstOrFail();
-        // ⓘ sv23: ডেমোর আগের মজুদ আর খরচের স্তর থাকলে FIFO সেখান থেকে কাটত (1640, 500 নয়) — তাই আগের কিছু নেই এমন যন্ত্রাংশ
-        $this->part = Product::query()->whereKeyNot($this->model->id)->where('track_serial', false)
-            ->whereNotIn('id', DB::table('inv_cost_layers')->select('product_id'))->get()
-            ->first(fn (Product $p) => ! $p->isService() && bccomp(app(StockService::class)->floorQty($p, $this->here), '0', 4) === 0);
+        // ⓘ sv23/sv24: ডেমোর আগের মজুদ আর খরচের স্তর থাকলে FIFO সেখান থেকে কাটত (1640, 500 নয়), আর খালি পণ্য ডেমোতে নাও থাকতে পারে —
+        //   তাই টেস্ট নিজের যন্ত্রাংশ নিজে বানায়: আগে কোনো মজুদ বা খরচের স্তর নেই
+        $this->part = Product::query()->create(['code' => 'ABP-'.mb_substr(md5(microtime()), 0, 6), 'name_en' => 'Test spare part',
+            'name_bn' => 'টেস্টের যন্ত্রাংশ', 'unit_id' => \App\Modules\MasterData\Models\Unit::query()->where('code', 'PCS')->firstOrFail()->id,
+            'is_active' => true, 'track_serial' => false]);
         UsedGrade::ensureFor();
         $this->grade = (int) UsedGrade::query()->where('code', 'B')->value('id');
 

@@ -236,7 +236,9 @@ class JobCardController extends Controller implements HasMiddleware
 
         $pdf = $print->render(
             template: 'service::print.slip',
-            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings, $job)],
+            // ⓘ sv24: স্লিপের মাথায় দোকানের নাম — $company না দিলে পাতা ভাঙত
+            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings, $job),
+                'company' => \App\Models\Company::query()->find($job->company_id)],
             paper: $paper,
         );
 

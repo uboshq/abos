@@ -120,7 +120,7 @@ final class TheHouseVisitKeepsPhotosAndAChecklistTest extends TestCase
         $field = app(FieldService::class);
         $visit = $field->schedule($this->job(), ['technician_id' => $tech->id, 'address' => 'House 1, Road 2',
             'scheduled_at' => now()->addDay()->setTime(11, 0)->format('Y-m-d H:i:s'), 'duration_minutes' => 60]);
-        $field->arrive($visit, 23.78, 90.4);
+        $field->arrive($visit, '23.78', '90.4'); // ⓘ sv24: অবস্থান লেখা হিসেবে আসে (decimal:7)
 
         return $visit->fresh();
     }
