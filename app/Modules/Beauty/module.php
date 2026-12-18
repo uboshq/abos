@@ -31,7 +31,7 @@ $menu = [
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
         ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
-        ['label' => 'beauty::menu.commission_plans', 'icon' => 'sliders', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
+        ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
     'reports' => [
         ['label' => 'beauty::menu.reports', 'icon' => 'reports', 'route' => 'beauty.report.index', 'permission' => 'beauty.report.view', 'planned' => true],
