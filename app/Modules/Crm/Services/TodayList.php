@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Support\ViewedBranch;
 use App\Models\User;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\CustomerHealthRow;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Route;
  * ⛔ AI নয় — প্রতিটা সারির পাশে লেখা কেন সে তালিকায় (কোড আর সংখ্যা, পর্দায় বাংলায়)।
  * ⛔ দেখার দেয়াল দর্শকের: কাজ, ডিল আর গ্রাহক সবই দর্শকের নিজের পাহারা মেনে (শাখা, ডিলার, সুযোগের দেখার নিয়ম)। ম্যানেজার
  *   দলের কারো দিন দেখলেও কেবল যা তিনি নিজে দেখতে পান।
+ * ⛔ হেডারে বাছা শাখাও মানে ([[ViewedBranch::narrow()]]) — কাজ, ডিল, গ্রাহক আর স্বাস্থ্যের সারি সবই দেখার শাখায় (abos-64-এর পর্যালোচনা,
+ *   ১৮ ডিসেম্বর ২০২৬: নইলে সব শাখার নাগালের ম্যানেজার অন্য শাখার কাজ আর গ্রাহকের নাম দেখতেন)।
  * ⓘ কোনো কপি রাখা হয় না, কিছু লেখা হয় না — প্রতিবার খাতা থেকেই পড়া।
  */
 final class TodayList
@@ -48,7 +51,7 @@ final class TodayList
         $counts = ['late' => 0, 'today' => 0, 'deals' => 0, 'customers' => 0];
 
         /* ── কাজ ─────────────────────────────────────────────────────────── */
-        $tasks = Activity::query()->where('owner_user_id', $who)->where('status', 'open')
+        $tasks = ViewedBranch::narrow(Activity::query(), 'crm_activities.branch_id', $viewer)->where('owner_user_id', $who)->where('status', 'open')
             ->where('due_at', '<=', $now->endOfDay())->orderBy('due_at')->orderBy('id')->limit(self::MOST_EACH)->get();
         foreach ($tasks as $task) {
             $due = CarbonImmutable::parse($task->due_at);
@@ -65,7 +68,7 @@ final class TodayList
         }
 
         /* ── থেমে থাকা ডিল ───────────────────────────────────────────────── */
-        $stuck = $this->deals->stuck(Opportunity::query()->visibleTo($viewer)->where('salesperson_user_id', $who), $now)
+        $stuck = $this->deals->stuck($this->deals($viewer)->where('salesperson_user_id', $who), $now)
             ->take(self::MOST_EACH);
         foreach ($stuck as $row) {
             $deal = $row['deal'];
@@ -89,16 +92,16 @@ final class TodayList
 
         /* ── চুপ হয়ে যাওয়া গ্রাহক ──────────────────────────────────────── */
         $since = $now->subDays(self::MY_CUSTOMER_DAYS);
-        $mine = Activity::query()->where('owner_user_id', $who)->where('created_at', '>=', $since)->whereNotNull('customer_id')
+        $mine = ViewedBranch::narrow(Activity::query(), 'crm_activities.branch_id', $viewer)->where('owner_user_id', $who)->where('created_at', '>=', $since)->whereNotNull('customer_id')
             ->distinct()->pluck('customer_id')
-            ->merge(Opportunity::query()->visibleTo($viewer)->where('salesperson_user_id', $who)->where('created_at', '>=', $since)
+            ->merge($this->deals($viewer)->where('salesperson_user_id', $who)->where('created_at', '>=', $since)
                 ->whereNotNull('customer_id')->distinct()->pluck('customer_id'))
             ->map(fn ($id) => (int) $id)->unique()->values();
         if ($mine->isNotEmpty()) {
             $busy = Activity::query()->where('owner_user_id', $who)->where('status', 'open')->whereIn('customer_id', $mine)
                 ->distinct()->pluck('customer_id')->map(fn ($id) => (int) $id)->flip();
             /* ⓘ দর্শকের দেয়াল — Customer-এর নিজের পাহারা (শাখা, ডিলার) দিয়ে ছেঁকে তবেই স্বাস্থ্যের সারি */
-            $seen = Customer::query()->whereIn('id', $mine->reject(fn (int $id) => $busy->has($id))->all())
+            $seen = ViewedBranch::narrow(Customer::query(), 'customers.branch_id', $viewer)->whereIn('id', $mine->reject(fn (int $id) => $busy->has($id))->all())
                 ->get()->keyBy('id');
             $health = CustomerHealthRow::query()->whereIn('customer_id', $seen->keys()->all())->where('band', 'at_risk')
                 ->orderBy('score')->orderBy('customer_id')->limit(self::MOST_EACH)->get();
@@ -128,5 +131,21 @@ final class TodayList
         usort($rows, fn (array $a, array $b): int => $b['rank'] <=> $a['rank']);
 
         return ['rows' => $rows, 'counts' => $counts];
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<Opportunity> দর্শকের দেখার নিয়ম আর দেখার শাখায়
+     *
+     * ⓘ সুযোগের নিজের শাখা-ঘর নেই — শাখা তার গ্রাহকের; দর্শক নির্দিষ্ট শাখা দেখলে কেবল সেই শাখার গ্রাহকের ডিল (লিডের ডিল বাদ)।
+     */
+    private function deals(User $viewer): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = Opportunity::query()->visibleTo($viewer);
+        if (app(\App\Core\Services\DataScope::class)->viewBranchIds($viewer) === null) {
+            return $query;
+        }
+
+        return $query->whereIn('sal_opportunities.customer_id',
+            ViewedBranch::narrow(Customer::query()->withoutGlobalScopes()->select('customers.id'), 'customers.branch_id', $viewer));
     }
 }

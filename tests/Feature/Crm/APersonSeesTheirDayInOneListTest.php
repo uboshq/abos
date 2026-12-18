@@ -116,6 +116,23 @@ final class APersonSeesTheirDayInOneListTest extends TestCase
         $this->assertSame(0, substr_count((string) $after->getContent(), 'data-today-row="customer"'), 'a customer with an open task is already in hand');
     }
 
+    /** ⭐ abos-64-এর পর্যালোচনা: এক শাখা দেখা ম্যানেজার অন্য শাখার কাজ দেখেন না */
+    public function test_a_manager_viewing_one_branch_does_not_see_another_branchs_work(): void
+    {
+        $other = (int) (\App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('id', '!=', $this->branch)->value('id')
+            ?? \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'B-TODAY', 'name_en' => 'Other branch', 'type' => 'branch'])->id);
+        $seller = $this->person(['crm.today.view', 'crm.activity.view']);
+        $manager = $this->person(['crm.today.view', 'crm.activity.view', 'crm.activity.manage']);
+        $manager->forceFill(['view_all_branches' => false, 'current_branch_id' => $this->branch])->save();
+        $this->task($seller, 'Here task', CarbonImmutable::now()->subDay());
+        $there = app(Activities::class)->schedule(['kind' => 'todo', 'subject' => 'There task', 'owner_user_id' => $seller->id,
+            'due_at' => CarbonImmutable::now()->subDay(), 'customer_id' => $this->customer->id], $seller->id);
+        \App\Modules\Crm\Models\Activity::query()->withoutGlobalScopes()->whereKey($there->id)->update(['branch_id' => $other]);
+
+        $this->actingAs($manager->fresh())->get(route('crm.today.index', ['who' => $seller->id]))->assertOk()
+            ->assertSee('Here task')->assertDontSee('There task');
+    }
+
     public function test_the_page_needs_its_key(): void
     {
         $this->actingAs($this->person(['crm.activity.view']))->get(route('crm.today.index'))->assertForbidden();

@@ -155,6 +155,22 @@ final class SalesCustomerFilters implements CustomerSalesFilters
         ])->values()->all();
     }
 
+    public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array
+    {
+        /* ⓘ শাখা বাছা নয় — রাতের ঘড়ি সব শাখার গ্রাহক দেখে, প্রতিটা গ্রাহকের সারি নিজের শাখার */
+        return SalesInvoice::query()->posted()
+            ->where('sal_invoices.company_id', CompanyContext::id())
+            ->whereBetween('sal_invoices.trx_date', [$from, $to])
+            ->join('sal_invoice_lines as l', 'l.sales_invoice_id', '=', 'sal_invoices.id')
+            ->join('inv_products as p', 'p.id', '=', 'l.product_id')
+            ->where('p.category_id', $categoryId)
+            ->groupBy('sal_invoices.customer_id')
+            ->selectRaw('sal_invoices.customer_id as customer_id, MAX(sal_invoices.trx_date) as last_on')
+            ->toBase()->get()
+            ->map(fn ($r): array => ['customer_id' => (int) $r->customer_id, 'last_on' => substr((string) $r->last_on, 0, 10)])
+            ->values()->all();
+    }
+
     private function posted(string $from, string $to): \Illuminate\Database\Eloquent\Builder
     {
         return ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')

@@ -49,4 +49,9 @@ final class NoCustomerSalesFilters implements CustomerSalesFilters
     {
         return null;
     }
+
+    public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array
+    {
+        return null;
+    }
 }

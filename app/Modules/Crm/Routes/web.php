@@ -21,6 +21,7 @@ use App\Modules\Crm\Http\Controllers\RecordRuleController;
 use App\Modules\Crm\Http\Controllers\PartnerController;
 use App\Modules\Crm\Http\Controllers\PipelineInspectionController;
 use App\Modules\Crm\Http\Controllers\SpeedToLeadController;
+use App\Modules\Crm\Http\Controllers\RepurchaseController;
 use App\Modules\Crm\Http\Controllers\TodayController;
 use App\Modules\Crm\Http\Controllers\BulkChangeController;
 use App\Modules\Crm\Http\Controllers\CrmExportLogController;
@@ -321,6 +322,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
     /* ⭐ চতুর্থ ফাঁক ২১ — পাইপলাইন পরিদর্শন */
     Route::get('/pipeline-inspection', [PipelineInspectionController::class, 'index'])->name('pipeline.inspect');
+    /* ⭐ পঞ্চম ফাঁক ৩২ — আবার কেনার মনে করানো */
+    Route::get('/repurchase', [RepurchaseController::class, 'index'])->name('repurchase.index');
+    Route::post('/repurchase', [RepurchaseController::class, 'store'])->name('repurchase.store');
+    Route::post('/repurchase/{rule}/toggle', [RepurchaseController::class, 'toggle'])->whereNumber('rule')->name('repurchase.toggle');
     /* ⭐ পঞ্চম ফাঁক ৩১ — আজকের কাজ */
     Route::get('/today', [TodayController::class, 'index'])->name('today.index');
     /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */

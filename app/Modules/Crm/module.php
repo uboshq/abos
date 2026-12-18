@@ -88,6 +88,9 @@ return [
             /* ⭐ চতুর্থ ফাঁক ২৪ — একসাথে অনেকগুলো বদল */
             ['label' => 'crm::bulk.title', 'icon' => 'people', 'route' => 'crm.bulk.index',
                 'permission' => 'crm.bulk.change'],
+            /* ⭐ পঞ্চম ফাঁক ৩২ — আবার কেনার মনে করানো */
+            ['label' => 'crm::repurchase.title', 'icon' => 'calendar', 'route' => 'crm.repurchase.index',
+                'permission' => 'crm.repurchase.manage'],
             /* ⭐ চতুর্থ ফাঁক ২২ — স্পিড-টু-লিড */
             ['label' => 'crm::speed.title', 'icon' => 'reports', 'route' => 'crm.speed.index',
                 'permission' => 'crm.speed.view'],
@@ -171,6 +174,15 @@ return [
     /* ⭐ চতুর্থ ফাঁক ৩০ — CRM-এর তালিকা নামাতে আলাদা চাবি আর সারির সীমা ([[CrmExportRules]]); bindings-এ নয়, [[ExportRuleBook]]-এ পাশাপাশি */
     'export_rules' => [
         \App\Modules\Crm\Services\CrmExportRules::class,
+    ],
+
+    /*
+     * ⭐ ভূমিকার ছাঁচে CRM-এর চাবি — আজকের কাজ (পঞ্চম ফাঁক ৩১; abos-64-এর পর্যালোচনা, ১৮ ডিসেম্বর ২০২৬)। ছাঁচ নাম ধরে সব মডিউলের
+     *   সাথে জোড়া লাগে; এখানে কেবল নিজের দিন দেখা আর কাজ দেখা — দলের দিন বাছা (crm.activity.manage) মালিক হাতে দেন।
+     */
+    'role_templates' => [
+        'Manager' => ['crm.today.view', 'crm.activity.view'],
+        'Field Sales' => ['crm.today.view', 'crm.activity.view'],
     ],
 
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
@@ -291,6 +303,7 @@ return [
         'crm.pipeline.inspect',
         'crm.speed.view',
         'crm.today.view',
+        'crm.repurchase.manage',
         'crm.bulk.change',
         'crm.quality.view',
         /* ⭐ চতুর্থ ফাঁক ২৬ — ঘর-স্তরের অনুমতি: পাহারা চালু থাকলে ফোন/ইমেইল আর টাকার অঙ্ক দেখতে; পাহারা চালু-বন্ধ */
