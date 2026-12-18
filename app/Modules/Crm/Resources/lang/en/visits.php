@@ -26,6 +26,8 @@ return [
     'track_on' => 'Note page visits of visitors who agree',
     'consent_text' => 'What the bar asks',
     'save' => 'Save',
+    'stop' => 'Stop page tracking',
+    'stop_note' => 'After a yes, a small "Stop page tracking" button stays in the corner; it erases what was kept and stops. To use your own button instead (for example on your privacy page), add data-stop-button="off" and call abosTrackForget() from it.',
     'snippet' => 'Put this on the site, next to the chat code',
     'track_saved' => 'Website visit settings saved.',
     'default_consent' => 'May we note which pages you visit here, to help you better? Nothing is noted unless you agree.',

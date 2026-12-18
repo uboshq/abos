@@ -6,18 +6,19 @@ namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
-use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** ⭐ CRM তৃতীয় ফাঁক ১৮ — সম্মতি দেওয়া একজন ওয়েবসাইট-দর্শক ([[SiteTracker]]); চাবি কেবল sha256 */
+/**
+ * ⭐ CRM তৃতীয় ফাঁক ১৮ — সম্মতি দেওয়া একজন ওয়েবসাইট-দর্শক ([[SiteTracker]]); চাবি কেবল sha256।
+ * ⛔ অডিট নেই, ইচ্ছাকৃত (CO, ২১ ডিসেম্বর ২০২৬): ব্যক্তিগত তথ্য — অডিটে থাকলে "ভুলে যাও" আর ১৮০ দিনের মোছার পরেও ছায়া থাকত।
+ */
 class SiteVisitor extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
-    use IsAudited;
     use ScopedToUserBranch;
 
     protected $table = 'crm_site_visitors';

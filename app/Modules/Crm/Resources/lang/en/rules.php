@@ -38,6 +38,7 @@ return [
     'bad_rule' => 'Unknown rule.',
     'needs_value' => 'This rule needs a value.',
     'whole_number' => 'Give a whole number.',
+    'number_field_only' => 'A lower or upper limit fits a number field only.',
     'a_number' => 'Give a number.',
     'bad_either' => 'Choose another field of the same record.',
     'needs_message' => 'Write the message people will see.',

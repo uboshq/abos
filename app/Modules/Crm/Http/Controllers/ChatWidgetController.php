@@ -87,7 +87,7 @@ class ChatWidgetController extends Controller implements HasMiddleware
             'widget' => $record,
             'snippet' => '<script src="'.asset('crm-chat-widget.js').'" data-abos-chat="'.$record->token.'" async></script>',
             'trackSnippet' => '<script src="'.asset('crm-track.js').'" data-abos-track="'.$record->token.'" data-endpoint="'.e(route('api.crm.track.beat', $record->token)).'" data-consent-text="'
-                .e(app(\App\Modules\Crm\Services\SiteTracker::class)->consentText($record)).'" data-yes="'.e(__('crm::visits.yes')).'" data-no="'.e(__('crm::visits.no')).'" async></script>',
+                .e(app(\App\Modules\Crm\Services\SiteTracker::class)->consentText($record)).'" data-yes="'.e(__('crm::visits.yes')).'" data-no="'.e(__('crm::visits.no')).'" data-stop="'.e(__('crm::visits.stop')).'" async></script>',
         ]);
     }
 

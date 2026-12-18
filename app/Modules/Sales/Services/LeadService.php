@@ -78,7 +78,11 @@ final class LeadService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function create(array $data, User $actor, bool $system = false): Lead
+    /**
+     * @param  bool  $companyRules  কোম্পানির রেকর্ড-নিয়ম — কেবল মানুষের ফর্ম (লিডের পাতা, অ্যাপ, কার্ড-স্ক্যান) true দেয়;
+     *                              ইমপোর্ট, ওয়েব-ফর্ম, বুকিং, ইভেন্ট, পার্টনার কখনো নয় (CO, ১৯ ডিসেম্বর ২০২৬)
+     */
+    public function create(array $data, User $actor, bool $system = false, bool $companyRules = false): Lead
     {
         $data['owner_user_id_given'] = $data['owner_user_id'] ?? null;
         $data['owner_user_id'] = $this->ownerFor($data['owner_user_id'] ?? null, $actor, null);
@@ -88,8 +92,8 @@ final class LeadService
         $ownerNamed = filled($data['owner_user_id_given'] ?? null);
 
         $branchId = $this->branchFor($data, $actor, $system);
-        /* ⭐ কোম্পানির নিজের রেকর্ড-নিয়ম (CRM তৃতীয় ফাঁক ১৯, [[RecordRules]]) — বাইরের লিডে (ফর্ম, বুকিং, ইভেন্ট) নয় */
-        if (! $system) {
+        /* ⭐ কোম্পানির নিজের রেকর্ড-নিয়ম (CRM তৃতীয় ফাঁক ১৯, [[RecordRules]]) — কেবল মানুষের ফর্মে, চেয়ে নিলে */
+        if ($companyRules && ! $system) {
             app(RecordRules::class)->check('lead', $this->only($data), $branchId);
         }
 
@@ -110,7 +114,8 @@ final class LeadService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function update(Lead $lead, array $data, User $actor): Lead
+    /** @param  bool  $companyRules  কেবল মানুষের ফর্ম true দেয় — মেলানো (merge), এলাকা, হাতবদল আর ঘড়ির কাজ নিয়মের বাইরে */
+    public function update(Lead $lead, array $data, User $actor, bool $companyRules = false): Lead
     {
         $this->assertStillALead($lead);
 
@@ -121,7 +126,9 @@ final class LeadService
             $this->assertPlaceIn($this->placeBranch($data['location_id']), (int) $lead->branch_id);
         }
 
-        app(RecordRules::class)->check('lead', [...$lead->getAttributes(), ...$this->only($data)], $lead->branch_id !== null ? (int) $lead->branch_id : null);
+        if ($companyRules) {
+            app(RecordRules::class)->check('lead', [...$lead->getAttributes(), ...$this->only($data)], $lead->branch_id !== null ? (int) $lead->branch_id : null);
+        }
         $lead->update($this->only($data));
         event(LeadWritten::from($lead, false, true));
 

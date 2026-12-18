@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Http\Controllers;
 
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\UserDataScope;
 use App\Modules\Crm\Models\RecordRule;
 use App\Modules\Crm\Services\RecordRuleBook;
 use Illuminate\Http\RedirectResponse;
@@ -58,6 +60,8 @@ class RecordRuleController extends Controller implements HasMiddleware
             'branch_id' => ['nullable', 'integer'],
         ]);
         abort_if(filled($data['branch_id'] ?? null) && ! Branch::query()->where('company_id', CompanyContext::id())->whereKey($data['branch_id'])->exists(), 404);
+        /* ⛔ নিজের নাগালের শাখায় তবেই; সব-শাখার নিয়ম কেবল যাঁর সব শাখায় হাত */
+        $this->mayTouch($request, filled($data['branch_id'] ?? null) ? (int) $data['branch_id'] : null);
         try {
             $this->book->save($request->user(), $data);
         } catch (InvalidArgumentException $e) {
@@ -69,8 +73,9 @@ class RecordRuleController extends Controller implements HasMiddleware
 
     public function toggle(Request $request, int $rule): RedirectResponse
     {
-        DB::transaction(function () use ($rule): void {
-            $row = RecordRule::query()->where('company_id', CompanyContext::id())->lockForUpdate()->findOrFail($rule);
+        DB::transaction(function () use ($request, $rule): void {
+            $row = RecordRule::query()->where('company_id', CompanyContext::id())->inViewedBranch()->lockForUpdate()->findOrFail($rule);
+            $this->mayTouch($request, $row->branch_id !== null ? (int) $row->branch_id : null);
             $row->forceFill(['is_active' => ! $row->is_active])->save();
         });
 
@@ -79,8 +84,20 @@ class RecordRuleController extends Controller implements HasMiddleware
 
     public function destroy(Request $request, int $rule): RedirectResponse
     {
-        RecordRule::query()->where('company_id', CompanyContext::id())->findOrFail($rule)->delete();
+        $row = RecordRule::query()->where('company_id', CompanyContext::id())->inViewedBranch()->findOrFail($rule);
+        $this->mayTouch($request, $row->branch_id !== null ? (int) $row->branch_id : null);
+        $row->delete();
 
         return back()->with('saved', __('crm::rules.removed'));
+    }
+
+    /** শাখার নাগাল — নাগালের বাইরের শাখা, বা সব-শাখার নিয়ম সীমিত নাগালে, ৪০৪ */
+    private function mayTouch(Request $request, ?int $branchId): void
+    {
+        $reach = app(DataScope::class)->idsFor($request->user(), UserDataScope::BRANCH);
+        if ($reach === null) {
+            return;
+        }
+        abort_if($branchId === null || ! in_array($branchId, array_map('intval', $reach), true), 404);
     }
 }

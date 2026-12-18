@@ -184,7 +184,16 @@ final class LiveChat
 
     private function address(ChatWidget $widget, string $key): string
     {
-        return self::ADDRESS_PREFIX.$widget->id.':'.$key;
+        return self::addressOf((int) $widget->id, $key);
+    }
+
+    /**
+     * কথোপকথনের ঠিকানা — দর্শকের চাবির কেবল sha256, কাঁচা চাবি নয় (Service Mgt-এর রিভিউ, CO ২১ ডিসেম্বর ২০২৬):
+     * ডাটাবেজ পড়ে কেউ দর্শকের ব্রাউজারের চাবি পান না। পাতা-দেখার সারিও একই ছাপে জোড়ে ([[SiteTracker]])।
+     */
+    public static function addressOf(int $widgetId, string $key): string
+    {
+        return self::ADDRESS_PREFIX.$widgetId.':'.hash('sha256', $key);
     }
 
     private function mustBe(bool $ok, string $message): void

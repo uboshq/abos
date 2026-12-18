@@ -45,7 +45,7 @@ final class RecordRuleBook implements RecordRules
 
         $errors = [];
         foreach ($rules as $rule) {
-            if ($rule->when_field !== null && trim((string) ($values[$rule->when_field] ?? '')) !== (string) $rule->when_value) {
+            if ($rule->when_field !== null && ! $this->sameValue($object, $rule->when_field, $values[$rule->when_field] ?? null, (string) $rule->when_value)) {
                 continue;
             }
             if (! isset($errors[$rule->field]) && ! $this->holds($rule, $values)) {
@@ -55,6 +55,19 @@ final class RecordRuleBook implements RecordRules
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+    }
+
+    /** শর্তের মিল — সংখ্যার ঘরে মানে মিলিয়ে ("1000" = "1000.00"), লেখায় বড়-ছোট হাতের অক্ষর আর দুই পাশের ফাঁকা বাদে */
+    private function sameValue(string $object, string $field, mixed $raw, string $want): bool
+    {
+        $have = is_scalar($raw) ? trim((string) $raw) : '';
+        $want = trim($want);
+        $isNumber = fn (string $v): bool => preg_match('/^-?\d+(\.\d+)?$/', $v) === 1;
+        if ((self::FIELDS[$object][$field] ?? 'text') === 'number' && $isNumber($have) && $isNumber($want)) {
+            return bccomp($have, $want, 4) === 0;
+        }
+
+        return mb_strtolower($have) === mb_strtolower($want);
     }
 
     /** @param array<string, mixed> $values */
@@ -99,6 +112,8 @@ final class RecordRuleBook implements RecordRules
         $this->mustBe(! self::RULES[$data['rule']] || $value !== '', __('crm::rules.needs_value'));
         $this->mustBe(! in_array($data['rule'], ['min_length', 'max_length'], true) || preg_match('/^\d{1,4}$/', $value) === 1, __('crm::rules.whole_number'));
         $this->mustBe(! in_array($data['rule'], ['min', 'max'], true) || preg_match('/^-?\d{1,14}(\.\d{1,4})?$/', $value) === 1, __('crm::rules.a_number'));
+        /* ⓘ সংখ্যার সীমা কেবল সংখ্যার ঘরে — ফোনে বসালে প্রতিটা লেখাই আটকাত */
+        $this->mustBe(! in_array($data['rule'], ['min', 'max'], true) || self::FIELDS[$object][$data['field']] === 'number', __('crm::rules.number_field_only'));
         $this->mustBe($data['rule'] !== 'either' || (isset(self::FIELDS[$object][$value]) && $value !== $data['field']), __('crm::rules.bad_either'));
         $when = filled($data['when_field'] ?? null) ? (string) $data['when_field'] : null;
         $this->mustBe($when === null || isset(self::FIELDS[$object][$when]), __('crm::rules.bad_field'));

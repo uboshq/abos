@@ -175,6 +175,12 @@ return [
     ],
 
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
+    /* ⓘ অডিট নেই, ইচ্ছাকৃত — দুই জায়গায়: এখানে আর EveryChangeableRowRemembersWhoChangedItTest::EXEMPT-এ */
+    'audit_exempt' => [
+        \App\Modules\Crm\Models\SiteVisitor::class => 'a consenting website visitor — personal data; forget and the 180-day purge must truly erase, so no audit shadow',
+        \App\Modules\Crm\Models\SiteView::class => 'one page view of a visitor — append-only, never changes; personal data, erased for real',
+    ],
+
     'permissions' => [
         /* গ্রাহকের পাতায় ৩৬০° টাইমলাইন — বিলের টাকাও দেখায়, তাই আলাদা চাবি */
         'crm.timeline.view',

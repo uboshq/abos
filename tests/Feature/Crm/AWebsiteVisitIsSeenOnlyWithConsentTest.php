@@ -10,6 +10,10 @@ use App\Models\User;
 use App\Modules\Crm\Models\ChatWidget;
 use App\Modules\Crm\Models\SiteView;
 use App\Modules\Crm\Models\SiteVisitor;
+use App\Modules\Crm\Services\LiveChat;
+use App\Modules\Crm\Services\SiteTracker;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -94,5 +98,38 @@ final class AWebsiteVisitIsSeenOnlyWithConsentTest extends TestCase
 
         $this->beat(['key' => $this->key, 'consent' => true, 'path' => '/shoes'])->assertNoContent();
         $this->assertSame(0, SiteView::query()->withoutGlobalScopes()->count());
+    }
+
+    /** ⛔ ব্যক্তিগত তথ্য অডিটে যায় না — "ভুলে যাও"-র পরে কোথাও ছায়া নেই (CO, ২১ ডিসেম্বর ২০২৬) */
+    public function test_a_visit_leaves_no_audit_shadow(): void
+    {
+        $this->beat(['key' => $this->key, 'consent' => true, 'path' => '/my-account', 'title' => 'Rahim account'])->assertNoContent();
+        $this->assertSame(0, DB::table('audit_trails')->whereIn('auditable_type', [SiteView::class, SiteVisitor::class])->count());
+    }
+
+    /** ⓘ রাতের মোছা পুরো শেষ হয়, আর দেখা-ছাড়া দর্শকের সারিও (সম্মতির লেখাসহ) যায় */
+    public function test_the_night_purge_takes_old_views_and_their_visitors(): void
+    {
+        $this->beat(['key' => $this->key, 'consent' => true, 'path' => '/a'])->assertNoContent();
+        $this->beat(['key' => $this->key, 'consent' => true, 'path' => '/b'])->assertNoContent();
+        $this->assertSame(2, SiteView::query()->withoutGlobalScopes()->count());
+
+        $gone = app(SiteTracker::class)->expire((int) $this->widget->company_id, CarbonImmutable::now()->addDays(SiteTracker::KEEP_DAYS + 1));
+
+        $this->assertSame(2, $gone);
+        $this->assertSame(0, SiteView::query()->withoutGlobalScopes()->count());
+        $this->assertSame(0, SiteVisitor::query()->withoutGlobalScopes()->count());
+    }
+
+    /** ⛔ চ্যাটের ঠিকানায় দর্শকের কাঁচা চাবি নয়, কেবল ছাপ — আর পাতা-দেখা সেই ছাপেই কথোপকথনে জোড়ে */
+    public function test_a_chat_address_keeps_only_a_print_of_the_key(): void
+    {
+        $this->postJson(route('api.crm.chat.send', $this->widget->token), ['v' => $this->key, 'body' => 'Hello'], ['Origin' => self::SITE])->assertOk();
+        $address = (string) DB::table('crm_conversations')->where('channel', 'chat')->value('address');
+        $this->assertSame(LiveChat::addressOf((int) $this->widget->id, $this->key), $address);
+        $this->assertStringNotContainsString($this->key, $address);
+
+        $this->beat(['key' => $this->key, 'consent' => true, 'path' => '/after-chat'])->assertNoContent();
+        $this->assertNotNull(SiteVisitor::query()->withoutGlobalScopes()->value('conversation_id'));
     }
 }

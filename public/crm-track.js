@@ -6,6 +6,8 @@
  * ⛔ সম্মতির আগে কিছুই পাঠায় না — একটা ছোট পট্টি জিজ্ঞেস করে; "না" বললে আর কখনো জিজ্ঞেসও করে না, পাঠায়ও না।
  * ⓘ দর্শকের চাবি চ্যাটের চাবিই (একই localStorage) — চ্যাট করলে এজেন্ট দেখেন তিনি কী কী পাতা দেখছিলেন।
  * ⓘ পাঠায় কেবল path (query নয়), পাতার নাম আর আগের সাইটের নাম। `window.abosTrackForget()` ডাকলে সব মোছে আর থামে।
+ * ⭐ সম্মতি ফিরিয়ে নেওয়া (CO, ২১ ডিসেম্বর ২০২৬): "হ্যাঁ" বলার পরে কোণে একটা ছোট "ট্র্যাকিং বন্ধ" বোতাম থাকে — চাপলে সব মোছে আর থামে।
+ *   সাইট নিজের পাতায় (যেমন গোপনীয়তার পাতা) বোতাম রাখলে `data-stop-button="off"` দিয়ে এটা লুকানো যায়; তখন সেখানে `abosTrackForget()` ডাকতে হয়।
  */
 (function () {
     'use strict';
@@ -68,13 +70,32 @@
         });
     }
 
+    var stopButton = null;
+
     window.abosTrackForget = function () {
         var key = get(keyStore);
         put(choiceStore, 'no');
         if (key) {
             send('/forget', { key: key });
         }
+        if (stopButton) {
+            stopButton.remove();
+            stopButton = null;
+        }
     };
+
+    function offerStop() {
+        if (stopButton || script.getAttribute('data-stop-button') === 'off') {
+            return;
+        }
+        stopButton = document.createElement('button');
+        stopButton.type = 'button';
+        stopButton.textContent = script.getAttribute('data-stop') || 'Stop page tracking';
+        stopButton.style.cssText = 'position:fixed;left:12px;bottom:12px;padding:4px 10px;border:1px solid rgba(0,0,0,.2);border-radius:6px;'
+            + 'background:white;color:#111;font:12px/1.3 system-ui,sans-serif;opacity:.85;cursor:pointer;z-index:2147483644';
+        stopButton.addEventListener('click', function () { window.abosTrackForget(); });
+        document.body.appendChild(stopButton);
+    }
 
     function ask() {
         var bar = document.createElement('div');
@@ -95,7 +116,7 @@
         no.type = 'button';
         no.textContent = script.getAttribute('data-no') || 'No';
         no.style.cssText = 'padding:6px 14px;border:1px solid rgba(0,0,0,.2);border-radius:6px;background:white;cursor:pointer';
-        yes.addEventListener('click', function () { put(choiceStore, 'yes'); bar.remove(); beat(); });
+        yes.addEventListener('click', function () { put(choiceStore, 'yes'); bar.remove(); beat(); offerStop(); });
         no.addEventListener('click', function () { put(choiceStore, 'no'); bar.remove(); });
         bar.appendChild(text);
         bar.appendChild(yes);
@@ -107,6 +128,7 @@
         var choice = get(choiceStore);
         if (choice === 'yes') {
             beat();
+            offerStop();
         } else if (choice !== 'no') {
             ask();
         }

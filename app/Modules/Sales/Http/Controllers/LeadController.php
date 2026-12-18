@@ -84,7 +84,7 @@ class LeadController extends Controller implements HasMiddleware
 
     public function store(Request $request): RedirectResponse
     {
-        $lead = $this->leads->create([...$this->validated($request), ...$this->branch($request)], $request->user());
+        $lead = $this->leads->create([...$this->validated($request), ...$this->branch($request)], $request->user(), companyRules: true);
 
         return redirect()
             ->route('sales.lead.show', $lead->id)
@@ -123,7 +123,7 @@ class LeadController extends Controller implements HasMiddleware
     {
         $record = $this->leads->find($lead, $request->user());
 
-        $this->leads->update($record, $this->validated($request), $request->user());
+        $this->leads->update($record, $this->validated($request), $request->user(), companyRules: true);
 
         return redirect()
             ->route('sales.lead.show', $record->id)

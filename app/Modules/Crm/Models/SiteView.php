@@ -6,7 +6,6 @@ namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
-use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,7 +14,6 @@ class SiteView extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
-    use IsAudited;
     use ScopedToUserBranch;
 
     protected $table = 'crm_site_views';

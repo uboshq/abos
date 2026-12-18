@@ -76,7 +76,7 @@ class LeadApiController extends Controller implements HasMiddleware
         $branch = $request->validate(['branch_id' => [\App\Core\Support\CompanyContext::branchId() === null ? 'required' : 'nullable', 'integer',
             Rule::exists('branches', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())]]);
         $lead = $this->leads->create([...$this->validated($request),
-            'branch_id' => (int) (\App\Core\Support\CompanyContext::branchId() ?? $branch['branch_id'])], $request->user());
+            'branch_id' => (int) (\App\Core\Support\CompanyContext::branchId() ?? $branch['branch_id'])], $request->user(), companyRules: true);
 
         return response()->json($this->facts($lead->load('owner')), 201);
     }
@@ -84,7 +84,7 @@ class LeadApiController extends Controller implements HasMiddleware
     /** `PUT /leads/{id}` — অবস্থা, কারণ, টুকিটাকি; গ্রাহক হয়ে গেলে আর নয় (সেবার নিয়ম) */
     public function update(Request $request, string $id): JsonResponse
     {
-        $lead = $this->leads->update($this->lead($request, $id), $this->validated($request), $request->user());
+        $lead = $this->leads->update($this->lead($request, $id), $this->validated($request), $request->user(), companyRules: true);
 
         return response()->json($this->facts($lead->load('owner')));
     }

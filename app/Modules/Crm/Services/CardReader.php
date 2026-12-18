@@ -185,7 +185,7 @@ final class CardReader
     public function create(array $data, User $actor, ?UploadedFile $card): Lead
     {
         return DB::transaction(function () use ($data, $actor, $card) {
-            $lead = $this->leads->create([...$data, 'source' => 'business_card'], $actor);
+            $lead = $this->leads->create([...$data, 'source' => 'business_card'], $actor, companyRules: true);
             if ($card !== null) {
                 $this->files->store($card, self::MODULE, self::ENTITY, (int) $lead->id, userId: $actor->id, maxBytes: self::MAX_BYTES, only: self::IMAGES);
             }

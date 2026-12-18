@@ -44,6 +44,7 @@
         </form>
         @if ($widget->is_active && $widget->track_on)
             <p class="mb-1 mt-3 text-sm font-medium">{{ __('crm::visits.snippet') }}</p>
+            <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::visits.stop_note') }}</p>
             <pre data-track-snippet class="overflow-x-auto rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) p-2 text-xs">{{ $trackSnippet }}</pre>
         @endif
     </section>

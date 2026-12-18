@@ -11,6 +11,8 @@ use App\Modules\Crm\Models\SiteView;
 use App\Modules\Crm\Models\SiteVisitor;
 use App\Modules\Crm\Support\ModulesOn;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,6 +30,8 @@ final class SiteTracker
     public const MOST_PER_VISITOR = 120;
 
     public const KEEP_DAYS = 180;
+
+    public const CHUNK = 2000;
 
     private const KEY = '/^[A-Za-z0-9]{32,64}$/';
 
@@ -50,20 +54,16 @@ final class SiteTracker
         }
 
         return CompanyContext::forCompany((int) $widget->company_id, fn () => DB::transaction(function () use ($widget, $key, $path, $in, $now): bool {
-            ChatWidget::query()->withoutGlobalScopes()->whereKey($widget->id)->lockForUpdate()->first();
+            /* ⓘ উইজেটের ঘণ্টার সীমা — ক্যাশের গোনা (সারিতে তালা নয়: ব্যস্ত সাইটে প্রতিটা দেখা এক লাইনে দাঁড়াত) */
             $hour = $now->subHour();
-            if (SiteView::query()->withoutGlobalScopes()->join('crm_site_visitors as v', 'v.id', '=', 'crm_site_views.visitor_id')
-                ->where('v.widget_id', $widget->id)->where('crm_site_views.at', '>=', $hour)->count() >= 10 * (int) $widget->hourly_cap) {
+            $counter = 'crm:track:'.$widget->id.':'.$now->format('YmdH');
+            Cache::add($counter, 0, 3700);
+            if ((int) Cache::increment($counter) > 10 * (int) $widget->hourly_cap) {
                 return false;
             }
 
             $hash = hash('sha256', $key);
-            $visitor = SiteVisitor::query()->withoutGlobalScopes()->where('widget_id', $widget->id)->where('key_hash', $hash)->first()
-                ?? SiteVisitor::query()->create([
-                    'company_id' => $widget->company_id, 'branch_id' => $widget->branch_id, 'widget_id' => $widget->id, 'key_hash' => $hash,
-                    'consented_at' => $now, 'consent_text' => Str::limit($this->consentText($widget), 300, ''),
-                    'first_seen_at' => $now, 'last_seen_at' => $now, 'views' => 0,
-                ]);
+            $visitor = $this->visitor($widget, $hash, $now);
             if (SiteView::query()->withoutGlobalScopes()->where('visitor_id', $visitor->id)->where('at', '>=', $hour)->count() >= self::MOST_PER_VISITOR) {
                 return false;
             }
@@ -77,11 +77,30 @@ final class SiteTracker
                 /* ⓘ একই চাবিতে চ্যাট হলে কথোপকথনটা জোড়া — দর্শক কী দেখছিলেন, এজেন্ট জানেন */
                 'conversation_id' => $visitor->conversation_id ?? Conversation::acrossDealers()->withoutGlobalScopes()
                     ->where('company_id', $widget->company_id)->where('channel', 'chat')
-                    ->where('address', LiveChat::ADDRESS_PREFIX.$widget->id.':'.$key)->value('id'),
+                    ->where('address', LiveChat::addressOf((int) $widget->id, $key))->value('id'),
             ])->save();
 
             return true;
         }));
+    }
+
+    /** দর্শকের সারি — একসাথে দুটো দেখা এলে একটাই সারি (চাবির unique ঘর; দ্বিতীয়টা পড়ে নেয়) */
+    private function visitor(ChatWidget $widget, string $hash, CarbonImmutable $now): SiteVisitor
+    {
+        $find = fn () => SiteVisitor::query()->withoutGlobalScopes()->where('widget_id', $widget->id)->where('key_hash', $hash)->first();
+        $found = $find();
+        if ($found !== null) {
+            return $found;
+        }
+        try {
+            return DB::transaction(fn () => SiteVisitor::query()->create([
+                'company_id' => $widget->company_id, 'branch_id' => $widget->branch_id, 'widget_id' => $widget->id, 'key_hash' => $hash,
+                'consented_at' => $now, 'consent_text' => Str::limit($this->consentText($widget), 300, ''),
+                'first_seen_at' => $now, 'last_seen_at' => $now, 'views' => 0,
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            return $find() ?? throw new \RuntimeException('visitor vanished');
+        }
     }
 
     /** দর্শক "ভুলে যাও" বললেন — তাঁর সব পাতা-দেখা আর সম্মতির সারি মোছা */
@@ -97,20 +116,40 @@ final class SiteTracker
             if ($visitor === null) {
                 return false;
             }
-            SiteView::query()->withoutGlobalScopes()->where('visitor_id', $visitor->id)->get()->each->delete();
+            /* ⓘ অডিট নেই (ব্যক্তিগত তথ্য) — মোছা মানে সত্যিই মোছা, কোথাও ছায়া থাকে না */
+            SiteView::query()->withoutGlobalScopes()->where('visitor_id', $visitor->id)->delete();
             $visitor->delete();
 
             return true;
         }));
     }
 
-    /** রাতের কাজ — KEEP_DAYS-এর পুরনো পাতা-দেখা মোছা; ফেরত: কয়টা */
+    /**
+     * রাতের কাজ — KEEP_DAYS-এর পুরনো পাতা-দেখা, আর যে দর্শকের আর কোনো দেখা নেই বা KEEP_DAYS ধরে আসেননি তাঁর সারি (সম্মতির লেখাসহ) মোছা।
+     * ⓘ টুকরো করে (CHUNK), সব শেষ না হওয়া পর্যন্ত — একবারে বড় মোছা টেবিল আটকাত, আর সীমা থাকলে পেছনের জমা কখনো শেষ হত না।
+     * ফেরত: কয়টা পাতা-দেখা।
+     */
     public function expire(int $companyId, CarbonImmutable $now): int
     {
-        $old = SiteView::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('at', '<', $now->subDays(self::KEEP_DAYS))->limit(5000)->get();
-        $old->each->delete();
+        $cut = $now->subDays(self::KEEP_DAYS);
+        $views = 0;
+        do {
+            $gone = SiteView::query()->withoutGlobalScopes()->where('company_id', $companyId)->where('at', '<', $cut)->limit(self::CHUNK)->delete();
+            $views += $gone;
+        } while ($gone === self::CHUNK);
 
-        return $old->count();
+        do {
+            $ids = SiteVisitor::query()->withoutGlobalScopes()->where('company_id', $companyId)
+                ->where(fn ($q) => $q->where('last_seen_at', '<', $cut)
+                    ->orWhereNotExists(fn ($e) => $e->selectRaw('1')->from('crm_site_views')->whereColumn('crm_site_views.visitor_id', 'crm_site_visitors.id')))
+                ->limit(self::CHUNK)->pluck('id')->all();
+            if ($ids !== []) {
+                SiteView::query()->withoutGlobalScopes()->whereIn('visitor_id', $ids)->delete();
+                SiteVisitor::query()->withoutGlobalScopes()->whereIn('id', $ids)->delete();
+            }
+        } while (count($ids) === self::CHUNK);
+
+        return $views;
     }
 
     public function consentText(ChatWidget $widget): string
