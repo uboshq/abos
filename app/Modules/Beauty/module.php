@@ -108,6 +108,8 @@ return [
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
+        \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
+        \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
     ],
 
     /*
