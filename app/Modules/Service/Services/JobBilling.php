@@ -375,12 +375,12 @@ final class JobBilling
     {
         return DB::transaction(function () use ($visit, $warehouseId, $paid, $methodId, $reference): SalesInvoice {
             /** @var FieldVisit $v */
-            $v = FieldVisit::query()->lockForUpdate()->findOrFail($visit->id);
+            $v = FieldVisit::acrossBranches()->lockForUpdate()->findOrFail($visit->id);
             if ($v->state !== FieldVisit::DONE) {
                 throw ValidationException::withMessages(['paid' => __('service::validation.visit_not_done')]);
             }
             // ⓘ কাজেও তালা — কাউন্টার আর মাঠ একসাথে চাপলে পুরনো হিসাবে চেকআউট নয় (CRM)
-            $job = JobCard::query()->lockForUpdate()->findOrFail($v->job_card_id);
+            $job = JobCard::acrossBranches()->lockForUpdate()->findOrFail($v->job_card_id);
             // ⛔ যন্ত্র তখন বাসায় ছিল: ভিজিট শেষ হয়েছে কাজ প্রস্তুত হওয়ার পরে (আগের "দেখে আসা" ভিজিটের সই চলে না — CRM)
             if ($job->status !== JobCard::READY || $job->stage_since === null || $v->finished_at === null || $v->finished_at->lt($job->stage_since->copy()->subMinutes(5))) {
                 throw ValidationException::withMessages(['paid' => __('service::validation.visit_before_ready')]);
@@ -495,7 +495,7 @@ final class JobBilling
     {
         return DB::transaction(function () use ($job, $productId, $warehouseId, $serial): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! $locked->isWarrantyLike() || ! $locked->isOpen() || $locked->exchange_at !== null) {
                 throw ValidationException::withMessages(['exchange_product' => __('service::validation.exchange_not_here')]);
             }
@@ -656,7 +656,7 @@ final class JobBilling
     {
         DB::transaction(function () use ($job, $serials, $warranties): void {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
                 throw ValidationException::withMessages(['part_serial' => __('service::validation.used_locked')]);
             }
@@ -688,7 +688,7 @@ final class JobBilling
     {
         DB::transaction(function () use ($job, $choices): void {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
                 throw ValidationException::withMessages(['old_part' => __('service::validation.used_locked')]);
             }

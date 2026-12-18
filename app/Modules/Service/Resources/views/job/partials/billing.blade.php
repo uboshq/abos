@@ -73,7 +73,7 @@
             @if ($job->collected_by) · {{ __('service::field.collected_by') }}: {{ $job->collected_by }} @endif
             @if (! empty($job->handover_checks)) · <span data-handover-checked="{{ count($job->handover_checks) }}">{{ __('service::field.handover_checked', ['n' => count($job->handover_checks)]) }}</span> @endif
             @if ($job->repair_warranty_to) · {{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }}
-                · <a class="text-(--color-link) hover:underline" href="{{ route('service.job.warranty.print', ['job' => $job->id]) }}" data-warranty-print>{{ __('service::field.warranty_card') }}</a>
+                · <a class="text-(--color-link) hover:underline" href="{{ route('service.job.warranty.print', ['job' => $job->id]) }}" target="_blank" rel="noopener" data-warranty-print>{{ __('service::field.warranty_card') }}</a>
             @endif</p>
     @endif
 

@@ -82,7 +82,7 @@ final class ContractService
     {
         return DB::transaction(function () use ($contract): Contract {
             /** @var Contract $old */
-            $old = Contract::query()->lockForUpdate()->with('items')->findOrFail($contract->id);
+            $old = Contract::acrossBranches()->lockForUpdate()->with('items')->findOrFail($contract->id);
             $prior = $old->renewed_by_id === null ? null : Contract::query()->find($old->renewed_by_id);
             if ($old->status !== Contract::ACTIVE || ($prior !== null && $prior->status !== Contract::CANCELLED)) {
                 throw ValidationException::withMessages(['renew' => __('service::validation.contract_not_renewable')]);

@@ -60,7 +60,7 @@ final class PartQuoteController extends Controller implements HasMiddleware
         $row = PartQuote::query()->where('job_card_id', $job->id)->findOrFail($quote);
         DB::transaction(function () use ($job, $row): void {
             /* ⓘ abos-64 — কাজের সারিতে তালা: দুজন একসাথে দুটো বাছলে দুটোই "বাছা" থাকে না */
-            JobCard::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+            JobCard::acrossBranches()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             PartQuote::query()->where('job_card_id', $job->id)->where('product_id', $row->product_id)->whereKeyNot($row->id)->update(['chosen' => false]);
             $row->forceFill(['chosen' => true])->save();
         });

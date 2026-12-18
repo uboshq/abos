@@ -40,9 +40,9 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return [
             ...static::resourcePermissions(JobCard::class, 'job'),
-            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history', 'wipeCertificate', 'warrantyCard', 'berLetter']), // ⭐ ফাঁক ১১৬, ১২৬
+            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history', 'wipeCertificate', 'warrantyCard', 'berLetter', 'quote']), // ⭐ ফাঁক ১১৬, ১২৬
             new Middleware('can:passcode,job', only: ['passcode']),
-            new Middleware('can:viewAny,'.JobCard::class, only: ['export']), // ⭐ ফাঁক ৯৭
+            new Middleware('can:viewAny,'.JobCard::class, only: ['export', 'scan']), // ⭐ ফাঁক ৯৭, ১০২ (স্ক্যান কাজ খোঁজে — তালিকা দেখার চাবি)
         ];
     }
 

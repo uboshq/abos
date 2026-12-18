@@ -142,7 +142,7 @@
         <div class="mt-2 text-sm" data-job-wipe>
             @if ($job->wipe_at !== null)
                 <x-ui.badge tone="success">{{ __('service::field.wipe_done', ['method' => __('service::field.wipe_method_is.'.$job->wipe_method), 'at' => $job->wipe_at->format('d/m/Y')]) }}</x-ui.badge>
-                <a class="text-(--color-link) hover:underline" href="{{ route('service.job.wipe.print', ['job' => $job->id]) }}" data-wipe-print>{{ __('service::field.wipe_certificate') }}</a>
+                <a class="text-(--color-link) hover:underline" href="{{ route('service.job.wipe.print', ['job' => $job->id]) }}" target="_blank" rel="noopener" data-wipe-print>{{ __('service::field.wipe_certificate') }}</a>
             @elseif ($job->status !== \App\Modules\Service\Models\JobCard::DELIVERED && auth()->user()?->can('update', $job))
                 <details>
                     <summary class="cursor-pointer">{{ __('service::field.wipe_record') }}</summary>

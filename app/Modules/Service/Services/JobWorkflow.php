@@ -494,7 +494,7 @@ final class JobWorkflow
         // ⓘ তালার ভেতরে — দুজন একসাথে ছাড়লে ঘড়ি দুইবার সরত (abos-64)
         return DB::transaction(function () use ($job, $reason): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $wasHeld = $locked->hold_since;
             $locked->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
             // ⭐ ফাঁক ৫৩ — ছাড়া পেলে আটকে থাকার সময়টা SLA-র ঘড়িতে যোগ হয় না: ধাপের শুরুকে ততটা পিছিয়ে দিই
@@ -527,7 +527,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $date, $reason): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! $locked->isOpen() || $locked->status === JobCard::READY) {
                 throw ValidationException::withMessages(['promised_on' => __('service::validation.promise_closed')]);
             }
@@ -592,7 +592,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $technicianId, $add): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->where('technician_id', $technicianId)->first();
             if ($add) {
                 // ⭐ abos-64 (১০৭) — কেবল এই কাজের শাখার (বা সব শাখার) টেকনিশিয়ান
@@ -618,7 +618,7 @@ final class JobWorkflow
     {
         return DB::transaction(function () use ($job, $helper, $start): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             /** @var \App\Modules\Service\Models\JobHelper $row */
             $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->findOrFail($helper->id);
             if ($start) {
@@ -928,7 +928,7 @@ final class JobWorkflow
 
         return DB::transaction(function () use ($job, $branchId, $reason): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, self::TRANSFER_STATES, true)) {
                 throw ValidationException::withMessages(['branch_id' => __('service::validation.transfer_stage')]);
             }

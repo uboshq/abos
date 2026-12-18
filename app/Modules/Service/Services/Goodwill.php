@@ -33,7 +33,7 @@ final class Goodwill
     {
         return DB::transaction(function () use ($job, $reason): GoodwillRequest {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $this->mustBe($locked->isChargeable(), 'goodwill_not_chargeable');
             $this->mustBe($locked->sales_invoice_id === null && ! in_array($locked->status, [JobCard::DELIVERED, JobCard::CANCELLED], true), 'goodwill_too_late');
             $this->mustBe(! GoodwillRequest::query()->where('job_card_id', $locked->id)->whereIn('status', [GoodwillRequest::WAITING, GoodwillRequest::APPROVED])->exists(), 'goodwill_already');

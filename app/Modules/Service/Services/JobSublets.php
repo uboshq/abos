@@ -23,7 +23,7 @@ final class JobSublets
     {
         return DB::transaction(function () use ($job, $data): JobSublet {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $out = JobSublet::query()->where('job_card_id', $locked->id)->whereNull('returned_at')->exists();
             if (! $locked->isOpen() || $out) {
                 throw ValidationException::withMessages(['sublet' => __('service::validation.sublet_not_allowed')]);
@@ -41,7 +41,7 @@ final class JobSublets
     public function back(JobCard $job, JobSublet $sublet, mixed $cost): JobSublet
     {
         return DB::transaction(function () use ($job, $sublet, $cost): JobSublet {
-            JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             /** @var JobSublet $row */
             $row = JobSublet::query()->lockForUpdate()->where('job_card_id', $job->id)->findOrFail($sublet->id);
             if ($row->isBack()) {

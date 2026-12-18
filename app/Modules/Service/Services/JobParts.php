@@ -171,7 +171,7 @@ final class JobParts
     {
         return DB::transaction(function () use ($job, $note) {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
                 throw ValidationException::withMessages(['special_order' => __('service::validation.special_order_stage')]);
             }

@@ -36,7 +36,7 @@ final class DeclinedWork
     {
         return DB::transaction(function () use ($job): Estimate {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             if ($locked->declined_estimate_id !== null && ($made = Estimate::query()->find($locked->declined_estimate_id)) !== null) {
                 return $made;
             }

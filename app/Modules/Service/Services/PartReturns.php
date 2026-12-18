@@ -45,7 +45,7 @@ final class PartReturns
     {
         return DB::transaction(function () use ($job, $data, $by): PartReturn {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $this->mustBe($locked->isOpen() && $locked->sales_invoice_id === null && $locked->parts_issued_at === null, 'job', 'part_return_job_closed');
             $this->mustBe(in_array($data['reason'] ?? null, PartReturn::REASONS, true), 'reason', 'part_return_reason');
             $this->mustBe(in_array($data['outcome'] ?? null, PartReturn::OUTCOMES, true), 'outcome', 'part_return_outcome');

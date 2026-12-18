@@ -49,7 +49,7 @@ final class AbandonedToStock
     {
         return DB::transaction(function () use ($job, $productId, $gradeId, $warehouseId): JobCard {
             /** @var JobCard $locked */
-            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $locked = JobCard::acrossBranches()->lockForUpdate()->findOrFail($job->id);
             $this->assertCanTake($locked);
             // ⭐ ফাঁক ১১৬ — সেটিং চালু থাকলে পরিত্যক্ত যন্ত্র মজুদে ওঠার আগে ডেটা মোছা লেখা থাকতে হবে (আরেকজনের হাতে যাবে)
             if ($locked->wipe_at === null && (bool) app(\App\Core\Services\SettingsService::class)->get('service.wipe_before_stock', false)) {

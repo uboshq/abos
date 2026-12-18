@@ -6,12 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="refresh" content="30">
     <title>{{ __('service::field.queue_screen') }}</title>
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)" data-queue-screen>
+    <h1 class="sr-only">{{ __('service::field.queue_screen') }}</h1>
     <main class="grid min-h-screen grid-cols-1 gap-6 p-8 lg:grid-cols-2">
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-6" data-queue-working>
-            <h1 class="mb-4 text-3xl font-semibold">{{ __('service::field.queue_working') }}</h1>
+            <h2 class="mb-4 text-3xl font-semibold">{{ __('service::field.queue_working') }}</h2>
             <ul class="grid grid-cols-2 gap-3 text-2xl">
                 @forelse ($working as $r)
                     <li class="rounded-(--radius-field) bg-(--color-surface-app) px-4 py-3"><b class="tabular-nums">{{ $r['no'] }}</b> <span class="text-(--color-ink-muted)">{{ $r['name'] }}</span></li>
@@ -21,7 +23,7 @@
             </ul>
         </section>
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-6" data-queue-ready>
-            <h1 class="mb-4 text-3xl font-semibold text-(--color-badge-success-ink)">{{ __('service::field.queue_ready') }}</h1>
+            <h2 class="mb-4 text-3xl font-semibold text-(--color-badge-success-ink)">{{ __('service::field.queue_ready') }}</h2>
             <ul class="grid grid-cols-2 gap-3 text-2xl">
                 @forelse ($ready as $r)
                     <li class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-4 py-3 text-(--color-badge-success-ink)"><b class="tabular-nums">{{ $r['no'] }}</b> <span>{{ $r['name'] }}</span></li>

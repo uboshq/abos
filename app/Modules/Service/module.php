@@ -117,7 +117,7 @@ return [
 
     'version' => '0.1.0',
 
-    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer'],
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'supplier', 'purchase'], // ⓘ সরবরাহকারীর দর (ফাঁক) আর ক্রয়-ফেরত/পুনঃঅর্ডার — যন্ত্রাংশ কেনা আর ফেরত ক্রয়ের পথেই
 
     // ⓘ ব্যবসার ভাগে, রেস্টুরেন্টের পরে
     'nav' => ['section' => 'business', 'order' => 72],
