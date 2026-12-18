@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Services\Digital;
 
 use App\Core\Engines\Pricing\PricingEngine;
+use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
@@ -60,7 +61,7 @@ final class BookingCatalog
     public function professionals(int $branchId): Collection
     {
         $today = now()->toDateString();
-        $moved = DB::table('bw_professional_branches')->where('branch_id', $branchId)
+        $moved = DB::table('bw_professional_branches')->where('company_id', CompanyContext::id())->where('branch_id', $branchId)
             ->where(fn ($q) => $q->whereNull('from')->orWhere('from', '<=', $today))
             ->where(fn ($q) => $q->whereNull('to')->orWhere('to', '>=', $today))
             ->pluck('professional_id')->all();
