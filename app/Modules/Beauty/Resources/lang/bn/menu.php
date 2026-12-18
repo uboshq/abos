@@ -15,4 +15,6 @@ return [
     'reports' => 'রিপোর্ট',
     'franchise' => 'ফ্র্যাঞ্চাইজ',
     'customers' => 'গ্রাহক',
+    'commission' => 'কমিশন ও টিপ',
+    'commission_plans' => 'কমিশনের পরিকল্পনা',
 ];

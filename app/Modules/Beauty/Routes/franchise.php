@@ -20,3 +20,19 @@ Route::middleware('auth')->prefix('beauty/franchise')->name('franchise.')->group
     Route::post('/{agreement}/royalty', [AgreementController::class, 'run'])->whereNumber('agreement')->name('run');
     Route::post('/{agreement}/royalty/{run}/approve', [AgreementController::class, 'approve'])->whereNumber(['agreement', 'run'])->name('approve');
 });
+
+/*
+ * ⭐ বিউটি — কমিশন: মাসের সারাংশ, মাস বন্ধ, অনুমোদন, কর্মীর বিবরণী (view_own নিজের), ফ্রিল্যান্সের নিষ্পত্তি, পরিকল্পনা ও হার।
+ */
+Route::middleware('auth')->prefix('beauty/commission')->name('commission.')->group(function () {
+    $c = \App\Modules\Beauty\Http\Controllers\Commission\CommissionController::class;
+    Route::get('/', [$c, 'index'])->name('index');
+    Route::post('/close', [$c, 'close'])->name('close');
+    Route::post('/approve', [$c, 'approve'])->name('approve');
+    Route::get('/people/{professional}', [$c, 'statement'])->whereNumber('professional')->name('statement');
+    Route::post('/people/{professional}/settle', [$c, 'settle'])->whereNumber('professional')->name('settle');
+    Route::get('/plans', [$c, 'plans'])->name('plans');
+    Route::post('/plans', [$c, 'storePlan'])->name('plans.store');
+    Route::post('/plans/{plan}', [$c, 'updatePlan'])->whereNumber('plan')->name('plans.update');
+    Route::post('/terms', [$c, 'storeTerms'])->name('terms');
+});

@@ -15,4 +15,6 @@ return [
     'reports' => 'Reports',
     'franchise' => 'Franchise',
     'customers' => 'Guests',
+    'commission' => 'Commission & tips',
+    'commission_plans' => 'Commission plans',
 ];
