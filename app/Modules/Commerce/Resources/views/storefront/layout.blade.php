@@ -70,5 +70,15 @@
             <a href="{{ route('commerce.storefront.pickups', $shop->public_id) }}" class="underline">{{ __('commerce::pickup.title') }}</a>
         </nav>
     </footer>
+    {{-- ⭐ গ্যাপ ৭৩ — দোকান আর তার নীতির পাতা সার্চের জন্য (JSON-LD চলে না, শুধু তথ্য — CSP-তে বাধা নেই) --}}
+    <script type="application/ld+json" data-shop-ld>{!! json_encode(array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'OnlineStore',
+        'name' => $shop->name(),
+        'url' => route('commerce.storefront.show', $shop->public_id),
+        'logo' => $shop->theme_logo_id ? route('commerce.storefront.brand', [$shop->public_id, 'logo']) : null,
+        'currenciesAccepted' => $shop->currency,
+        'subjectOf' => $footerPages->map(fn ($fp) => ['@type' => 'WebPage', 'name' => $fp->title(), 'url' => route('commerce.storefront.page', [$shop->public_id, $fp->slug])])->values()->all() ?: null,
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 </body>
 </html>
