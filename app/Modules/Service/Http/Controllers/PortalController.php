@@ -97,7 +97,8 @@ final class PortalController extends Controller
             return redirect()->route('service.portal.form', ['company' => $company]);
         }
 
-        return view('service::portal.jobs', ['code' => $company, 'company' => Company::query()->find(CompanyContext::id()), 'jobs' => $this->jobsOf((string) $in['phone'])]);
+        return view('service::portal.jobs', ['code' => $company, 'company' => Company::query()->find(CompanyContext::id()), 'jobs' => $this->jobsOf((string) $in['phone']),
+            'equipment' => $this->equipmentOf((string) $in['phone'])]);
     }
 
     /** @return \Illuminate\Support\Collection<int, JobCard> সেই ফোনের কাজ, এই কোম্পানির, নতুন আগে */
@@ -111,6 +112,22 @@ final class PortalController extends Controller
         return JobCard::query()->withoutGlobalScope('user-branch')->where('customer_phone', 'like', '%'.$tail)
             ->orderByDesc('id')->limit(100)->get()
             ->filter(fn (JobCard $j): bool => PartyMessages::phone($j->customer_phone) === $phone)->values();
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, \App\Modules\Service\Models\Equipment> ⭐ ফাঁক ২৮৫ — সেই ফোনের চালু বসানো যন্ত্র
+     *   (Salesforce FSM-এর "customer asset portal"): গ্রাহক দেখে পরের সার্ভিস কবে আর ওয়ারেন্টি কতদিন।
+     */
+    private function equipmentOf(string $phone): \Illuminate\Support\Collection
+    {
+        $tail = substr(preg_replace('/\D/', '', $phone) ?? '', -10);
+        if (strlen($tail) < 10) {
+            return collect();
+        }
+
+        return \App\Modules\Service\Models\Equipment::query()->where('is_active', true)->where('customer_phone', 'like', '%'.$tail)
+            ->orderBy('next_service_on')->limit(100)->get(['id', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location', 'next_service_on', 'warranty_until'])
+            ->filter(fn ($e): bool => PartyMessages::phone($e->customer_phone) === $phone)->values();
     }
 
     private function key(string $phone): string

@@ -16,4 +16,18 @@
             @endforeach
         </ul>
     @endif
+
+    {{-- ⭐ ফাঁক ২৮৫ — গ্রাহকের বসানো যন্ত্র: পরের সার্ভিস আর ওয়ারেন্টি --}}
+    @if ($equipment->isNotEmpty())
+        <h2 class="mt-6 mb-2 font-semibold">{{ __('service::field.portal_equipment') }}</h2>
+        <ul class="divide-y divide-(--color-border) text-sm" data-portal-equipment>
+            @foreach ($equipment as $e)
+                <li class="py-2">
+                    <span class="font-medium">{{ $e->name }} {{ trim($e->brand.' '.$e->model) }}</span> @if ($e->serial_no) · {{ $e->serial_no }} @endif
+                    <span class="block text-xs text-(--color-ink-muted)">{{ __('service::field.portal_equipment_next', ['date' => $e->next_service_on?->format('d/m/Y') ?? '—']) }}
+                        @if ($e->warranty_until) · {{ __('service::field.equipment_warranty_until') }} {{ $e->warranty_until->format('d/m/Y') }} @endif</span>
+                </li>
+            @endforeach
+        </ul>
+    @endif
 </x-auth.plain>

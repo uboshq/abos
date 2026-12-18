@@ -1470,4 +1470,6 @@ return [
     'overtime_minutes' => 'Minutes over',
     'overtime_worked' => 'Minutes worked',
     'site_serviced_ticked' => 'Ticked ones serviced today',
+    'portal_equipment' => 'Your equipment',
+    'portal_equipment_next' => 'Next service :date',
 ];

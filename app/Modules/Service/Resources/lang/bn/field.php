@@ -1488,4 +1488,6 @@ return [
     'overtime_minutes' => 'বাড়তি মিনিট',
     'overtime_worked' => 'কাজের মিনিট',
     'site_serviced_ticked' => 'টিক দেওয়াগুলোর আজ সার্ভিস হলো',
+    'portal_equipment' => 'আপনার যন্ত্র',
+    'portal_equipment_next' => 'পরের সার্ভিস :date',
 ];
