@@ -2097,6 +2097,7 @@ return [
         'sign_prepared' => 'Prepared by',
         'sign_approved' => 'Approved by',
         'truncated' => 'The first :n rows are printed — narrow the list with a filter for the rest.',
+        'cut_by_rule' => 'Only the first :n rows — this list leaves in at most that many per file; narrow it with a filter for the rest. No grand total is given.',
     ],
     'list_filter' => [
         'title' => 'Filters',

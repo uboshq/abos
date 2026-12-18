@@ -582,6 +582,15 @@ final class ModuleDefinition
          * @var list<class-string<\App\Core\Contracts\ContributesPanels>>
          */
         public readonly array $panels = [],
+
+        /**
+         * ⭐ তালিকা-রপ্তানির নিজের নিয়ম (`export_rules`) — বাড়তি চাবি আর সারির সীমা ([[ExportRules]], CRM চতুর্থ ফাঁক ৩০)।
+         * ⓘ `bindings`-এ নয়: বাঁধন একটাই থাকে, তাই দ্বিতীয় মডিউলের নিয়ম প্রথমটাকে চুপচাপ মুছত। এখানে সব মডিউলের নিয়ম
+         *    পাশাপাশি থাকে, আর [[ExportRuleBook]] প্রথম অ-null উত্তর নেয় (abos-64-এর পর্যালোচনা, ২০ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<class-string<\App\Core\Contracts\ExportRules>>
+         */
+        public readonly array $exportRules = [],
     ) {}
 
     /**
@@ -835,6 +844,7 @@ final class ModuleDefinition
             ),
             ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
             panels: self::validatePanels($raw['panels'] ?? [], $path),
+            exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
         );
     }
 
@@ -1233,6 +1243,10 @@ final class ModuleDefinition
     private static function validateBindings(array $bindings, string $path): array
     {
         foreach ($bindings as $contract => $implementation) {
+            /* ⓘ রপ্তানির নিয়ম পাশাপাশি থাকে (`export_rules`, [[ExportRuleBook]]) — এখানে বাঁধলে অন্য মডিউলের নিয়ম চুপচাপ হারাত */
+            if ($contract === \App\Core\Contracts\ExportRules::class) {
+                throw new InvalidArgumentException("{$path}: export rules go in 'export_rules', not 'bindings' — a binding would silently replace every other module's rule.");
+            }
             if (! is_string($contract) || ! interface_exists($contract)) {
                 throw new InvalidArgumentException(
                     "{$path}: binding key '".(is_string($contract) ? $contract : gettype($contract))

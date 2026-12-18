@@ -77,6 +77,53 @@ final class ACrmListLeavesOnlyWithItsKeyTest extends TestCase
         $this->assertFalse($export->capRows(5));
         $this->assertTrue($export->capRows(2));
         $this->assertSame(2, $export->rowCount());
+        $this->assertSame(2, $export->cutAt());
+
+        /* ⓘ abos-64-এর পর্যালোচনা: কাটা ফাইলের ভেতরেই লেখা থাকে, কেবল খাতায় নয় */
+        $note = __('core.listing.cut_by_rule', ['n' => 2]);
+        $this->assertStringContainsString($note, (string) $export->csv());
+        $json = json_decode((string) $export->json(), true);
+        $this->assertSame(2, $json['cut_at']);
+        $this->assertSame($note, $json['note']);
+        $this->assertNull($json['grand_total']);
+
+        $export->reset();
+        $this->assertNull($export->cutAt(), 'a new request starts uncut');
+    }
+
+    /** ⭐ abos-64-এর পর্যালোচনা: নিয়ম পাশাপাশি থাকে — CRM-এর নিয়ম `export_rules`-এ, খাতা প্রথম অ-null উত্তর নেয় */
+    public function test_module_export_rules_sit_side_by_side_in_one_book(): void
+    {
+        $book = app(\App\Core\Contracts\ExportRules::class);
+        $this->assertInstanceOf(\App\Core\Services\ExportRuleBook::class, $book);
+
+        $crm = \Illuminate\Http\Request::create('/crm/kb');
+        $crm->setRouteResolver(fn () => (new \Illuminate\Routing\Route('GET', 'crm/kb', []))->name('crm.kb.index'));
+        $this->assertSame(['permission' => CrmExportRules::PERMISSION, 'max_rows' => CrmExportRules::MAX_ROWS], $book->for($crm));
+
+        $other = \Illuminate\Http\Request::create('/customers');
+        $other->setRouteResolver(fn () => (new \Illuminate\Routing\Route('GET', 'customers', []))->name('customer.index'));
+        $this->assertNull($book->for($other), 'a list of another module keeps only the general key');
+
+        $crmModule = collect(app(\App\Core\Module\ModuleRegistry::class)->all())->first(fn ($m) => $m->code === 'crm');
+        $this->assertContains(CrmExportRules::class, $crmModule->exportRules);
+        $this->assertArrayNotHasKey(\App\Core\Contracts\ExportRules::class, $crmModule->bindings, 'a binding would hide every other module rule');
+    }
+
+    /** ⭐ abos-64-এর পর্যালোচনা: যাঁর সাধারণ চাবি আর CRM-এর চাবি ছিল, তিনি নতুন চাবিও পান — আগে যা পারতেন, এখনো পারেন */
+    public function test_who_could_export_crm_lists_before_still_can(): void
+    {
+        $role = \Spatie\Permission\Models\Role::findOrCreate('CRM export keeper '.uniqid(), 'web');
+        $role->givePermissionTo(['system_admin.list.export', Permission::findOrCreate('crm.lead.view', 'web')]);
+        $bare = \Spatie\Permission\Models\Role::findOrCreate('List only '.uniqid(), 'web');
+        $bare->givePermissionTo('system_admin.list.export');
+        Permission::query()->where('name', CrmExportRules::PERMISSION)->first()?->roles()->detach([$role->id, $bare->id]);
+
+        (require base_path('app/Modules/Crm/Database/Migrations/2027_12_29_270000_who_could_export_crm_lists_still_can.php'))->up();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->assertTrue($role->fresh()->hasPermissionTo(CrmExportRules::PERMISSION), 'list.export + a crm key → crm.export');
+        $this->assertFalse($bare->fresh()->hasPermissionTo(CrmExportRules::PERMISSION), 'list.export alone opens nothing new');
     }
 
     public function test_the_log_page_needs_its_key(): void
