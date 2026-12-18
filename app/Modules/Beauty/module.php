@@ -110,6 +110,7 @@ return [
         // ⭐ abos-64 — লাইন আর সম্মতির ইঞ্জিন ([[QueueEngine]], [[ConsentEngine]])
         \App\Core\Engines\Queue\Contracts\QueueStore::class => \App\Modules\Beauty\Queue\BeautyQueueStore::class,
         \App\Core\Engines\Consent\Contracts\ConsentStore::class => \App\Modules\Beauty\Consent\BeautyConsentStore::class,
+        \App\Core\Engines\Booking\Contracts\StartCheck::class => \App\Modules\Beauty\Booking\BeautyStartCheck::class,
     ],
 
     /*

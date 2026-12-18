@@ -11,7 +11,12 @@ use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Core\Engines\Queue\QueueEngine;
+use App\Core\Engines\Booking\BookingFlow;
+use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\QueueTicket;
+use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\Tip;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -64,33 +69,93 @@ final class BeautyCheckout
                 throw ValidationException::withMessages(['state' => __('beauty::foh.queue.wrong_state', ['token' => $locked->token()])]);
             }
 
-            $charge = $this->serviceCharge($lines);
-            if ($charge !== null) {
-                $lines[] = $charge;
-            }
-
-            $invoice = $this->pos->park([
-                'customer_id' => $customerId ?? $locked->customer_id,
-                'warehouse_id' => $warehouseId,
-                'narration' => __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]),
-            ], $lines);
-
-            $made = [];
-            if (bccomp($tipTotal, '0', 4) > 0) {
-                $voucher = $this->tipVoucher((int) $locked->branch_id, (int) $moneyAccountId, $tipTotal, $locked->token());
-                foreach ($tips as $t) {
-                    $made[] = Tip::query()->create([
-                        'company_id' => CompanyContext::id(), 'branch_id' => $locked->branch_id, 'queue_ticket_id' => $locked->id,
-                        'professional_id' => $t['professional_id'] ?? null, 'professional_name' => $t['name'], 'amount' => $t['amount'],
-                        'sales_invoice_id' => $invoice->id, 'voucher_id' => $voucher->id, 'created_by' => auth()->id(),
-                    ]);
-                }
-            }
+            [$invoice, $made] = $this->park($lines, $customerId ?? ($locked->customer_id === null ? null : (int) $locked->customer_id), $warehouseId,
+                __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]),
+                (int) $locked->branch_id, $tips, $tipTotal, $moneyAccountId, $locked->token(), ['queue_ticket_id' => $locked->id]);
 
             $this->queue->finish((int) $locked->id, (int) $invoice->id);
 
             return ['invoice' => $invoice, 'tips' => $made];
         });
+    }
+
+    /**
+     * ⭐ বুকিং থেকে বিল — "শেষ ও বিল": বুকিংয়ের সব লাইন নিজে বসে (সেবার পণ্য, বুকিংয়ের দাম, কে করলেন), সঙ্গে খুচরা পণ্য আর টিপ;
+     *   বুকিং in_service → completed কেবল [[BookingFlow::move()]] দিয়ে, একই ট্রানজ্যাকশনে।
+     *
+     * @param  list<array{product_id: int|string, qty?: string|null, rate?: string|null, by?: string|null}>  $products
+     * @param  list<array{name: string, amount: string, professional_id?: int|null}>  $tips
+     * @return array{invoice: SalesInvoice, tips: list<Tip>}
+     */
+    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null): array
+    {
+        $tips = $this->cleanTips($tips);
+        $tipTotal = array_reduce($tips, fn (string $sum, array $t) => bcadd($sum, $t['amount'], 4), '0');
+        if (bccomp($tipTotal, '0', 4) > 0 && $moneyAccountId === null) {
+            throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
+        }
+
+        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId): array {
+            /** @var Appointment $booking */
+            $booking = Appointment::query()->lockForUpdate()->findOrFail($appointmentId);
+            if ($booking->state !== BookingFlow::IN_SERVICE || $booking->sales_invoice_id !== null) {
+                throw ValidationException::withMessages(['state' => __('beauty::foh.checkout.booking_not_in_chair')]);
+            }
+
+            $lines = [];
+            foreach (AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
+                $service = Service::query()->find($l->service_id);
+                $product = $service?->product_id === null ? null : Product::query()->find((int) $service->product_id);
+                if ($product === null) {
+                    throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.service_without_product', ['service' => (string) $service?->name_en])]);
+                }
+                $pro = $l->professional_id === null ? null : Professional::query()->find($l->professional_id)?->display_name;
+                $lines[] = $this->line($product, '1', (string) $l->price, $pro);
+            }
+            $lines = [...$lines, ...$this->productLines($products)];
+            if ($lines === []) {
+                throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
+            }
+
+            app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
+            [$invoice, $made] = $this->park($lines, $booking->customer_id === null ? null : (int) $booking->customer_id, $warehouseId,
+                __('beauty::foh.checkout.booking_narration', ['at' => \Illuminate\Support\Carbon::parse((string) $booking->starts_at)->format('d/m H:i')]),
+                (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
+            $booking->forceFill(['sales_invoice_id' => $invoice->id])->save();
+
+            return ['invoice' => $invoice, 'tips' => $made];
+        });
+    }
+
+    /**
+     * কাউন্টারে ধরে রাখা বিল + টিপের ভাউচার আর সারি — দুই পথের (টোকেন, বুকিং) এক জোড়া।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string, narration: ?string}>  $lines
+     * @param  list<array{name: string, amount: string, professional_id: ?int}>  $tips
+     * @param  array<string, int>  $link
+     * @return array{0: SalesInvoice, 1: list<Tip>}
+     */
+    private function park(array $lines, ?int $customerId, int $warehouseId, string $narration, int $branchId, array $tips, string $tipTotal, ?int $moneyAccountId, string $ref, array $link): array
+    {
+        $charge = $this->serviceCharge($lines);
+        if ($charge !== null) {
+            $lines[] = $charge;
+        }
+        $invoice = $this->pos->park(['customer_id' => $customerId, 'warehouse_id' => $warehouseId, 'narration' => $narration], $lines);
+
+        $made = [];
+        if (bccomp($tipTotal, '0', 4) > 0) {
+            $voucher = $this->tipVoucher($branchId, (int) $moneyAccountId, $tipTotal, $ref);
+            foreach ($tips as $t) {
+                $made[] = Tip::query()->create([
+                    ...$link, 'company_id' => CompanyContext::id(), 'branch_id' => $branchId,
+                    'professional_id' => $t['professional_id'] ?? null, 'professional_name' => $t['name'], 'amount' => $t['amount'],
+                    'sales_invoice_id' => $invoice->id, 'voucher_id' => $voucher->id, 'created_by' => auth()->id(),
+                ]);
+            }
+        }
+
+        return [$invoice, $made];
     }
 
     /**
