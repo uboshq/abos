@@ -218,5 +218,10 @@ final class QuickCommerce
         if ($order->status !== $step) {
             throw ValidationException::withMessages(['order' => __('commerce::order.refuse.wrong_step')]);
         }
+
+        // ⛔ গ্যাপ ২৯-এর রিভিউ — আটকানো অর্ডারে তোলা শুরু, শেষ বা রাইডারে পাঠানো নয় ([[OrderHolds]])
+        if ($order->held_at !== null) {
+            throw ValidationException::withMessages(['order' => __('commerce::order_hold.refuse.held', ['reason' => (string) $order->hold_reason])]);
+        }
     }
 }

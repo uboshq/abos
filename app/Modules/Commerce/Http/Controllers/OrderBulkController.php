@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Support\Fulfilment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -48,6 +49,13 @@ final class OrderBulkController extends Controller implements HasMiddleware
         $failed = [];
 
         foreach ($orders as $order) {
+            // ⛔ রিভিউ — বাড়িতে পাঠানোর অর্ডার কুরিয়ারের পথে হাতে যায়; একসাথে "হাতে দেওয়া" কেবল দোকান থেকে নেওয়ার
+            if ($data['action'] === 'hand_over' && $order->fulfilment !== Fulfilment::PICKUP) {
+                $failed[] = ($order->salesOrder?->document_no ?? '#'.$order->id).' — '.__('commerce::order_bulk.pickup_only');
+
+                continue;
+            }
+
             try {
                 $data['action'] === 'ready' ? $this->orders->markReady($order) : $this->orders->handOver($order);
                 $done++;

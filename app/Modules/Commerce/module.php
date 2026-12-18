@@ -166,6 +166,8 @@ return [
      */
     'bindings' => [
         \App\Core\Contracts\SalesOrderFreight::class => \App\Modules\Commerce\Services\OnlineOrderFreight::class,
+        // ⭐ গ্যাপ ২৯-এর রিভিউ — আটকানো অনলাইন অর্ডারের চালান/বিল নয়
+        \App\Core\Contracts\SalesOrderHolds::class => \App\Modules\Commerce\Services\OnlineOrderSalesHolds::class,
     ],
 
     'listeners' => [

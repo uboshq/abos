@@ -18,6 +18,7 @@ use App\Core\Contracts\PartyOpenBills;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Contracts\SalesOffers;
 use App\Core\Contracts\SalesOrderFreight;
+use App\Core\Contracts\SalesOrderHolds;
 use App\Core\Contracts\SignaturesWaitingElsewhere;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Events\EventRegistry;
@@ -36,6 +37,7 @@ use App\Core\Services\NoPartyOpenBills;
 use App\Core\Services\NoRecipeBook;
 use App\Core\Services\NoSalesOffers;
 use App\Core\Services\NoSalesOrderFreight;
+use App\Core\Services\NoSalesOrderHolds;
 use App\Core\Services\NoSignaturesWaitingElsewhere;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +110,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ কমার্স না থাকলে বিক্রয় আদেশের বিলে ডেলিভারি চার্জ নেই ([[SalesOrderFreight]], D4)
         $this->app->bind(SalesOrderFreight::class, NoSalesOrderFreight::class);
+        // ⓘ কমার্স না থাকলে কোনো বিক্রয় আদেশ আটকানো নয় ([[SalesOrderHolds]], কমার্স গ্যাপ ২৯)
+        $this->app->bind(SalesOrderHolds::class, NoSalesOrderHolds::class);
         // ⓘ সম্মতির খাতা (CRM) না থাকলে "জানা নেই" ([[CustomerConsent]], কমার্স D5জ)
         $this->app->bind(CustomerConsent::class, NoCustomerConsent::class);
         // ⓘ ক্রেতার হ্যাঁ/না লেখা — CRM না থাকলে লেখা যায় না ([[ConsentRecorder]], কমার্স D6)

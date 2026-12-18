@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Modules\Commerce\Models\OnlineOrder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,25 @@ final class OrderHolds
             throw ValidationException::withMessages(['hold_reason' => __('commerce::order_hold.refuse.no_reason')]);
         }
 
+        /*
+         * ⛔ রিভিউ (Service Mgt) — কুরিয়ার বুক আর আটকানো একসাথে নয়: বুক করা কুরিয়ারের API-তে যায় লেনদেনের বাইরে,
+         *    [[Shipments::book()]]-এর একই Cache তালার ভেতরে। আটকানোও সেই তালা নেয় — বুক চলাকালে "ব্যস্ত", পরে আবার।
+         */
+        $lock = Cache::lock('commerce.ship.'.$order->id, 60);
+
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['hold_reason' => __('commerce::shipment.refuse.busy')]);
+        }
+
+        try {
+            return $this->holdLocked($order, $reason, $userId);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function holdLocked(OnlineOrder $order, string $reason, ?int $userId): OnlineOrder
+    {
         return DB::transaction(function () use ($order, $reason, $userId) {
             $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
 

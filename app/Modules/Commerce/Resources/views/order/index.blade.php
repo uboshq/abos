@@ -46,7 +46,7 @@
     $canBulk = auth()->user()?->can('commerce.order.manage') ?? false;
     if ($canBulk) {
         array_unshift($columns, ['key' => 'pick', 'label' => __('commerce::order_bulk.pick'), 'width' => '3rem',
-            'render' => fn ($o) => in_array($o->status->value, ['placed', 'ready'], true)
+            'render' => fn ($o) => (in_array($o->status->value, ['placed', 'ready'], true) && $o->held_at === null)
                 ? new \Illuminate\Support\HtmlString('<label class="flex min-h-(--spacing-touch) items-center justify-center">'
                     .'<input type="checkbox" name="ids[]" value="'.e($o->public_id).'" form="order-bulk" class="size-4" data-order-pick>'
                     .'<span class="sr-only">'.e(__('commerce::order_bulk.pick').' '.($o->salesOrder?->document_no ?? '#'.$o->id)).'</span></label>')
@@ -95,7 +95,7 @@
         @endif
 
         {{-- ⭐ গ্যাপ ২৮ — বাছাই করা অর্ডার একসাথে; ⓘ data-bulk-form = বাছলে তবেই বার ([[bulk-bar.js]]) --}}
-        @if ($canBulk && $orders->getCollection()->contains(fn ($o) => in_array($o->status->value, ['placed', 'ready'], true)))
+        @if ($canBulk && $orders->getCollection()->contains(fn ($o) => (in_array($o->status->value, ['placed', 'ready'], true) && $o->held_at === null)))
             <form method="POST" action="{{ route('commerce.order.bulk') }}" id="order-bulk" data-bulk-form
                   data-count-label="{{ __('core.bulk.count') }}" data-all-label="{{ __('core.bulk.all') }}"
                   class="flex flex-wrap items-center gap-3 border-b border-(--color-border) px-3 py-2">

@@ -8,7 +8,7 @@ use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Contracts\SalesOffers;
 use App\Core\Contracts\SalesOrderFreight;
-use App\Modules\Sales\Services\CounterOffers;
+use App\Core\Contracts\SalesOrderHolds;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Approval\DocumentFingerprint;
 use App\Core\Engines\Approval\HeldForApproval;
@@ -41,7 +41,9 @@ use App\Modules\Sales\Models\DeliveryChallanLine;
 use App\Modules\Sales\Models\PricingRule;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
+use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesReturn;
+use App\Modules\Sales\Services\CounterOffers;
 use App\Modules\Sales\Support\CreditPaper;
 use App\Modules\Sales\Support\DueWithinTerms;
 use Illuminate\Support\Carbon;
@@ -760,6 +762,20 @@ final class SalesInvoiceService
                 throw ValidationException::withMessages([
                     'status' => __('sales::validation.only_draft_confirms', ['no' => $invoice->document_no]),
                 ]);
+            }
+
+            // ⛔ আটকানো (অনলাইন) আদেশের মাল বিলে নয় — তালার ভেতরে ([[SalesOrderHolds]]; Sales কমার্স চেনে না)
+            foreach (array_unique($this->ordersOf($invoice)) as $orderId) {
+                $reason = app(SalesOrderHolds::class)->heldReason((int) $orderId);
+
+                if ($reason !== null) {
+                    throw ValidationException::withMessages([
+                        'status' => __('sales::validation.order_held', [
+                            'no' => (string) SalesOrder::acrossBranches()->whereKey($orderId)->value('document_no'),
+                            'reason' => $reason,
+                        ]),
+                    ]);
+                }
             }
 
             // ⭐ আসল নম্বর এখন — মাল আর খাতা নিচে এই নম্বরেই লেখা হয়
