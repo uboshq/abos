@@ -1077,8 +1077,10 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r2 .pos-top-cbwrap > .pos-cbtn.is-on { background: var(--pos-chip-green-deep); }
 .pos-top-r2 .pos-top-cbbox { inset-inline-start: auto; inset-inline-end: 0; }
 /* ⭐ লোগো যতটা বড় সুন্দর লাগে — টপ বারের প্রথম সারির পুরো উচ্চতা (৫৪px), চওড়া লোগো পুরোটা দেখায়, কাটে না (মালিক, ১৮ ডিসেম্বর ২০২৬) */
-.pos-top-logo { width: auto; height: 54px; min-width: 54px; max-width: 150px; padding: 3px; border-radius: 12px; object-fit: contain; }
-.pos-top-logo.is-text { width: 54px; font-size: 24px; }
+/* ⓘ সাদা পাত আর ফাঁক নেই — লোগোর চারপাশে সাদা দাগ পড়ত (মালিক, ১৮ ডিসেম্বর ২০২৬, পরে); প্রথম সারির পুরো উচ্চতা (৫৬px), গোল কোনা */
+.pos-top-r1:has(.pos-top-logo) { padding-block: 3px; }
+.pos-top-logo { width: auto; height: 56px; min-width: 56px; max-width: 160px; padding: 0; border-radius: 12px; background: transparent; object-fit: contain; }
+.pos-top-logo.is-text { width: 56px; font-size: 24px; background: #fff; }
 
 /* ⭐ নেটের চিহ্ন (মালিক, ১৮ ডিসেম্বর ২০২৬): ওয়াইফাই সাদা, নেট গেলে কাটা; ফোঁটা বড় — নেট থাকলে সবুজ↔সাদা ধীরে, না থাকলে লাল জোরে জ্বলে-নেভে */
 [data-pos-sale] .pos-top .pos-net { gap: 7px; padding: 3px 12px 3px 9px; }
