@@ -1544,4 +1544,5 @@ return [
     'tool_cal_csv' => ['calibrated_on' => 'Calibrated on', 'code' => 'Code', 'name' => 'Tool', 'lab' => 'Lab', 'cert_no' => 'Certificate no.', 'next_due' => 'Next due', 'note' => 'Note', 'by' => 'Written by'],
     'kpi_safety' => 'Safety checked on :rate% of visits (:checked of :all)', // ⭐ gap 334
     'kpi_safety_more' => ':hazards with a hazard noted · :crew with two technicians',
+    'tools_held' => 'Tools held', // ⭐ gap 335
 ];

@@ -157,6 +157,12 @@ class Technician extends Model
     }
 
     /** ⭐ ফাঁক ৭৯ — ভ্যানের গুদাম (চালু থাকলে) */
+    /** ⭐ ফাঁক ৩৩৫ — এখন তাঁর হাতে থাকা যন্ত্র (ফেরত না আসা ধার) */
+    public function openToolLoans(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ToolLoan::class)->whereNull('back_at');
+    }
+
     public function van(): BelongsTo
     {
         return $this->belongsTo(\App\Modules\Inventory\Models\Warehouse::class, 'van_warehouse_id');

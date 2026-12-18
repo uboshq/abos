@@ -19,6 +19,9 @@
          'render' => fn ($t) => (string) $t->open_jobs],
         ['key' => 'minutes', 'label' => __('service::field.hours_30d'), 'width' => '9rem', 'align' => 'end',
          'render' => fn ($t) => number_format(((int) $t->minutes) / 60, 1)],
+        // ⭐ ফাঁক ৩৩৫ — হাতে থাকা যন্ত্র (ছুটি বা চাকরি ছাড়ার আগে ফেরত নেওয়ার জন্য)
+        ['key' => 'tools_held', 'label' => __('service::field.tools_held'), 'width' => '10rem',
+         'render' => fn ($t) => $t->openToolLoans->isEmpty() ? '—' : $t->openToolLoans->map(fn ($l) => $l->tool?->code)->filter()->implode(', ')],
         ['key' => 'is_active', 'label' => __('service::field.active'), 'width' => '6rem', 'render' => fn ($t) => $t->is_active ? '✓' : '—'],
         ['key' => 'off_until', 'label' => __('service::field.off_until'), 'width' => '8rem', 'render' => fn ($t) => $t->onLeave() ? $t->off_until->format('d/m/Y') : '—'],
         // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
