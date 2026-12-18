@@ -5,6 +5,10 @@
     $head = fn ($slot) => $week ? \Illuminate\Support\Carbon::parse($slot)->translatedFormat('D d/m') : sprintf('%02d:00', $slot);
     $leaveOn = fn ($t, $slot) => $t->off_until !== null
         && ($week ? \Illuminate\Support\Carbon::parse($slot)->lte($t->off_until) : $day->lte($t->off_until));
+    // ⭐ ফাঁক ৩৪৯ — ঘরের দিনটা: কোম্পানির ছুটির দিন? টেকনিশিয়ানের সাপ্তাহিক ছুটি?
+    $dateOf = fn ($slot) => $week ? \Illuminate\Support\Carbon::parse($slot) : $day;
+    $holidayOn = fn ($slot) => in_array($dateOf($slot)->toDateString(), $holidays ?? [], true);
+    $dayOffOn = fn ($t, $slot) => ! $t->worksOn($dateOf($slot));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -29,7 +33,7 @@
                     <tr>
                         <th class="w-40">{{ __('service::field.technician') }}</th>
                         @foreach ($slots as $slot)
-                            <th class="min-w-28">{{ $head($slot) }}</th>
+                            <th class="min-w-28" @if ($holidayOn($slot)) data-board-holiday @endif>{{ $head($slot) }}@if ($holidayOn($slot)) <span class="block text-xs text-(--color-danger)">{{ __('service::field.avail_state.holiday') }}</span>@endif</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -49,6 +53,8 @@
                                 <td class="align-top">
                                     @if ($leaveOn($t, $slot))
                                         <span class="text-xs text-(--color-ink-muted)">{{ __('service::field.board_leave') }}</span>
+                                    @elseif ($dayOffOn($t, $slot))
+                                        <span class="text-xs text-(--color-ink-muted)" data-board-day-off>{{ __('service::field.avail_state.day_off') }}</span>
                                     @endif
                                     @foreach ($cells[$t->id][$slot] ?? [] as $v)
                                         <a class="block text-xs text-(--color-link) hover:underline" data-visit="{{ $v->id }}"
