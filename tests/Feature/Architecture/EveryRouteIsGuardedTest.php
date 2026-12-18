@@ -85,6 +85,7 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.storefront.feed' => 'D6খ — দোকানের পণ্যের ফিড (Google/Facebook/TikTok নিজে আনে); ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; দোকান যা দেখায় তাই (নাম, দাম, মজুদ আছে কি না); পড়া কেবল; throttle:30,1',
         'commerce.storefront.image' => 'D6খ — কেবল এই দোকানে প্রকাশিত পণ্যের প্রধান ছবি, কেবল ছবির ফাইল (অন্য সংযুক্তি কখনো নয়); পড়া কেবল; throttle:300,1',
         'commerce.storefront.photo' => 'গ্যাপ ১১ — কেবল এই দোকানে প্রকাশিত পণ্যের বাড়তি ছবি (web_photo), কেবল ছবির ধরন; পড়া কেবল; throttle:300,1',
+        'commerce.storefront.feed_csv' => 'গ্যাপ ৬৭ — একই পণ্যের ফিড CSV-তে; ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; ঘরের শুরুর = + - @ নিষ্ক্রিয়; পড়া কেবল; throttle:30,1',
         'commerce.storefront.brand' => 'গ্যাপ ৭৪ — কেবল এই দোকানের চলতি লোগো/ব্যানার (shop_logo / shop_banner), কেবল ছবির ধরন, অন্য দোকানের নয়; পড়া কেবল; throttle:300,1',
         'commerce.storefront.product' => 'E1 — পণ্যের নিজের পাতা (এই দোকানে প্রকাশিত, চালু পণ্য, নইলে 404; পুরনো ঠিকানা হলে 301); পড়া কেবল',
         'commerce.storefront.sitemap' => 'E1 — sitemap.xml: দোকান আর প্রকাশিত পণ্যের পাতার ঠিকানা কেবল (noindex দোকানে 404); পড়া কেবল; throttle:30,1',

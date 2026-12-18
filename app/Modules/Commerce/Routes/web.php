@@ -288,6 +288,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce
     // ⭐ D6খ — পণ্যের ফিড (Google/Facebook/TikTok) আর পণ্যের ছবি
     Route::get('/store/{shop}/feed/{token}.xml', [ProductFeedController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:30,1,commerce.storefront.feed')->name('storefront.feed');
+    // ⭐ গ্যাপ ৬৭ — একই ফিড CSV-তে (একই গোপন চাবি)
+    Route::get('/store/{shop}/feed/{token}.csv', [ProductFeedController::class, 'feedCsv'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:30,1,commerce.storefront.feed_csv')->name('storefront.feed_csv');
     Route::get('/store/{shop}/image/{product}', [ProductFeedController::class, 'image'])->whereNumber('product')
         ->middleware('throttle:300,1,commerce.storefront.image')->name('storefront.image');
     // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি

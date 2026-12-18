@@ -35,6 +35,21 @@ final class ProductFeedController extends Controller
         ]);
     }
 
+    /** ⭐ গ্যাপ ৬৭ — একই ফিড CSV-তে; চাবি না মিললে 404 */
+    public function feedCsv(Request $request, string $shop, string $token): Response
+    {
+        $store = $this->shop($request);
+        abort_unless($store->feed_token !== null && hash_equals((string) $store->feed_token, $token), 404);
+
+        return response(app(ProductFeed::class)->csv($store), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'inline; filename="feed.csv"',
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Robots-Tag' => 'noindex',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     /**
      * ⭐ E1 — sitemap.xml: দোকানের পাতা আর যেসব প্রকাশিত পণ্যের নিজের পাতা আছে।
      * ⓘ দোকান সার্চে না চাইলে (noindex) 404 — sitemap দিলে নিজের কথাই উল্টে যেত।

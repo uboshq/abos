@@ -109,6 +109,7 @@ return [
     ],
     // ⭐ D6খ — product feed
     'feed' => [
+        'in_stock_only' => 'Feed lists only products in stock (sold-out, pre-order and back-order left out)',
         'title' => 'Product feed (Google, Facebook, TikTok)',
         'note' => 'Give this address to Google Merchant Center or a Facebook/TikTok catalog as the feed URL. Prices and stock follow the shop; Google skips items without a picture. A new key closes the old address.',
         'make' => 'Make the feed address',

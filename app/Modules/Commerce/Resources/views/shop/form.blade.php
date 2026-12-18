@@ -170,6 +170,12 @@
                         <input type="checkbox" name="order_sms" value="1" class="size-4" @checked(old('order_sms', $shop->order_sms))>
                         {{ __('commerce::order_texts.field') }}
                     </label>
+                    {{-- ⭐ গ্যাপ ৬৭ — ফিডে কেবল মজুদে থাকা পণ্য --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="feed_in_stock_only" value="0">
+                        <input type="checkbox" name="feed_in_stock_only" value="1" class="size-4" @checked(old('feed_in_stock_only', $shop->feed_in_stock_only))>
+                        {{ __('commerce::shop.feed.in_stock_only') }}
+                    </label>
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />
@@ -283,6 +289,8 @@
                 <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('commerce::shop.feed.note') }}</p>
                 @if ($shop->feed_token)
                     <p class="mb-2 break-all font-mono text-xs">{{ route('commerce.storefront.feed', [$shop->public_id, $shop->feed_token]) }}</p>
+                    {{-- ⭐ গ্যাপ ৬৭ — একই ফিড CSV-তে --}}
+                    <p class="mb-2 break-all font-mono text-xs" data-feed-csv>{{ route('commerce.storefront.feed_csv', [$shop->public_id, $shop->feed_token]) }}</p>
                 @endif
                 @if ($canManage)
                     <form method="POST" action="{{ route('commerce.shop.feed_token', $shop) }}">
