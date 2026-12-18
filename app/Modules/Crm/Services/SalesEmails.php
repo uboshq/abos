@@ -8,6 +8,8 @@ use App\Core\Contracts\CustomerMailbox;
 use App\Core\Services\NotificationService;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
+use App\Models\Branch;
+use App\Modules\Crm\Models\BranchSender;
 use App\Modules\Crm\Models\EmailTemplate;
 use App\Modules\Crm\Models\TrackedEmail;
 use App\Modules\Customer\Models\Customer;
@@ -28,6 +30,8 @@ use LogicException;
  * - পাঠানো Mail মডিউলের দরজায় ([[CustomerMailbox::send()]]) কর্মীর নিজের বাক্স থেকে — Mail বন্ধ বা বাক্স না থাকলে ফেরে।
  * - মাপা: প্রচারণার একই পথ ও একই দুই ঠিকানা ([[CampaignTracking]]) — খোলার ছবি আর লিংকের ঘুরপথ; প্রথম খোলায় কর্মীর ঘণ্টায় খবর।
  * - তৈরি লেখা: {name} {agent} {company} {deal} বসে; নিজের বা সবার।
+ * ⭐ ষষ্ঠ তালিকা ৪২ (২১ ডিসেম্বর ২০২৬): আরও চলক {phone} {email} {branch} {amount}; শাখার প্রেরক ([[BranchSender]] — রেকর্ডের শাখার
+ *   ভাগের বাক্স, কর্মীর অধিকার থাকলে); ⛔ যিনি মেইলে বন্ধ করেছেন তাঁকে ১:১ মেইলও যায় না ([[CustomerMailbox::stopped()]])।
  */
 final class SalesEmails
 {
@@ -46,7 +50,7 @@ final class SalesEmails
     /**
      * রেকর্ড আর তার ঠিকানা, নাম — দেখার দেয়ালের ভিতরে না থাকলে InvalidArgumentException।
      *
-     * @return array{type: string, id: int, name: string, email: ?string, deal: ?string, lead_id: ?int, customer_id: ?int, opportunity_id: ?int, url: string}
+     * @return array{type: string, id: int, name: string, email: ?string, phone: ?string, branch_id: ?int, amount: ?string, deal: ?string, lead_id: ?int, customer_id: ?int, opportunity_id: ?int, url: string}
      */
     public function record(User $user, string $type, int $id): array
     {
@@ -57,6 +61,8 @@ final class SalesEmails
             $this->mustBe($lead !== null, __('crm::email.record_bad'));
 
             return ['type' => $type, 'id' => $id, 'name' => (string) ($lead->contact_person ?: $lead->name), 'email' => $lead->email,
+                'phone' => $lead->phone, 'branch_id' => $lead->branch_id ? (int) $lead->branch_id : null,
+                'amount' => $lead->expected_value !== null ? (string) $lead->expected_value : null,
                 'deal' => null, 'lead_id' => (int) $lead->id, 'customer_id' => $lead->customer_id ? (int) $lead->customer_id : null,
                 'opportunity_id' => null, 'url' => route('sales.lead.show', $lead->id)];
         }
@@ -66,6 +72,7 @@ final class SalesEmails
             $this->mustBe($customer !== null, __('crm::email.record_bad'));
 
             return ['type' => $type, 'id' => $id, 'name' => $customer->name(), 'email' => $customer->email,
+                'phone' => $customer->getAttribute('phone'), 'branch_id' => $customer->branch_id ? (int) $customer->branch_id : null, 'amount' => null,
                 'deal' => null, 'lead_id' => null, 'customer_id' => (int) $customer->id, 'opportunity_id' => null,
                 'url' => route('customer.show', $customer->id)];
         }
@@ -76,6 +83,9 @@ final class SalesEmails
         return ['type' => $type, 'id' => $id,
             'name' => $deal->customer?->name() ?? (string) ($deal->lead?->contact_person ?: $deal->lead?->name),
             'email' => $deal->customer?->email ?? $deal->lead?->email, 'deal' => (string) $deal->title,
+            'phone' => $deal->customer?->getAttribute('phone') ?? $deal->lead?->phone,
+            'branch_id' => ($b = $deal->customer?->branch_id ?? $deal->lead?->branch_id) ? (int) $b : null,
+            'amount' => $deal->estimated_value !== null ? (string) $deal->estimated_value : null,
             'lead_id' => $deal->lead_id ? (int) $deal->lead_id : null, 'customer_id' => $deal->customer_id ? (int) $deal->customer_id : null,
             'opportunity_id' => (int) $deal->id, 'url' => route('sales.opportunity.show', $deal->id)];
     }
@@ -106,7 +116,12 @@ final class SalesEmails
     {
         $company = (string) (\App\Models\Company::query()->whereKey(CompanyContext::id())->value('name_en') ?? '');
 
-        return strtr($text, ['{name}' => $record['name'], '{agent}' => $user->name, '{company}' => $company, '{deal}' => (string) ($record['deal'] ?? '')]);
+        $branch = isset($record['branch_id']) ? Branch::query()->find($record['branch_id']) : null;
+        $amount = isset($record['amount']) ? \App\Core\Support\Money::format($record['amount']) : '';
+
+        return strtr($text, ['{name}' => $record['name'], '{agent}' => $user->name, '{company}' => $company, '{deal}' => (string) ($record['deal'] ?? ''),
+            '{phone}' => (string) ($record['phone'] ?? ''), '{email}' => (string) ($record['email'] ?? ''),
+            '{branch}' => $branch?->name() ?? '', '{amount}' => $amount]);
     }
 
     /**
@@ -128,6 +143,8 @@ final class SalesEmails
         if (! $this->mailbox->canSend($user)) {
             throw new LogicException(__('crm::email.no_mailbox'));
         }
+        // ⛔ মেইলে বন্ধ করেছেন — ১:১ মেইলও নয়
+        $this->mustBe(! $this->mailbox->stopped($to), __('crm::email.unsubscribed'));
 
         $template = $templateId !== null ? $this->templatesFor($user)->whereKey($templateId)->first() : null;
         $token = Str::random(40);
@@ -147,7 +164,7 @@ final class SalesEmails
         ]);
 
         try {
-            $messageId = $this->mailbox->send($user, $to, $subject, $body, $this->tracking($token, $body));
+            $messageId = $this->mailbox->send($user, $to, $subject, $body, $this->tracking($token, $body), $this->senderFor($record['branch_id'] ?? null));
         } catch (\Throwable $e) {
             // ⓘ না গেলে খাতায় পাঠানো বলে কিছু থাকে না
             $row->forceDelete();
@@ -160,6 +177,45 @@ final class SalesEmails
         }
 
         return $row;
+    }
+
+    /** ⭐ ৪২ — রেকর্ডের শাখার প্রেরক বাক্স (public_id) বা null */
+    public function senderFor(?int $branchId): ?string
+    {
+        return $branchId === null ? null
+            : BranchSender::query()->where('company_id', CompanyContext::id())->where('branch_id', $branchId)->value('mailbox');
+    }
+
+    /**
+     * ⭐ ৪২ — শাখার প্রেরক বসানো বা ($mailbox null) তোলা। ⛔ বাক্স কোম্পানির ভাগের বাক্সের একটা হতেই হবে।
+     *
+     * @throws InvalidArgumentException
+     */
+    public function setSender(int $branchId, ?string $mailbox, User $user): void
+    {
+        $this->mustBe(Branch::query()->whereKey($branchId)->exists(), __('crm::email.sender_bad'));
+        if ($mailbox === null || $mailbox === '') {
+            BranchSender::query()->where('company_id', CompanyContext::id())->where('branch_id', $branchId)->get()->each->delete();
+
+            return;
+        }
+        $this->mustBe(array_key_exists($mailbox, $this->mailbox->sharedBoxes()), __('crm::email.sender_bad'));
+
+        DB::transaction(function () use ($branchId, $mailbox, $user): void {
+            $row = BranchSender::query()->where('company_id', CompanyContext::id())->where('branch_id', $branchId)->lockForUpdate()->first();
+            if ($row === null) {
+                BranchSender::create(['company_id' => CompanyContext::id(), 'branch_id' => $branchId, 'mailbox' => $mailbox, 'created_by' => $user->id]);
+
+                return;
+            }
+            $row->update(['mailbox' => $mailbox]);
+        });
+    }
+
+    /** ⭐ ৪২ — এই ঠিকানা মেইলে বন্ধ কি না (লেখার পাতায় আগেই জানাতে) */
+    public function stopped(?string $to): bool
+    {
+        return $to !== null && $to !== '' && $this->mailbox->stopped($to);
     }
 
     /** @return array{open: string, links: array<string, string>} */

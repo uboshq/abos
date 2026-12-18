@@ -35,7 +35,7 @@ class SalesEmailController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:crm.email.send'),
-            new Middleware('can:crm.email_template.manage', only: ['closeTemplate']),
+            new Middleware('can:crm.email_template.manage', only: ['closeTemplate', 'saveSender']),
         ];
     }
 
@@ -88,6 +88,7 @@ class SalesEmailController extends Controller implements HasMiddleware
             'subject' => $template ? $this->emails->fill($template->subject, $record, $user) : '',
             'body' => $template ? $this->emails->fill($template->body, $record, $user) : '',
             'canSend' => $this->emails->canSend($user),
+            'stopped' => $this->emails->stopped($record['email']),
         ]);
     }
 
@@ -124,7 +125,39 @@ class SalesEmailController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($user),
             'templates' => $this->emails->templatesFor($user)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'mayShare' => $user->can('crm.email_template.manage'),
+            'branches' => $user->can('crm.email_template.manage') ? $this->reachable($user) : collect(),
+            'boxes' => app(\App\Core\Contracts\CustomerMailbox::class)->sharedBoxes(),
+            'senders' => \App\Modules\Crm\Models\BranchSender::query()->where('company_id', CompanyContext::id())->pluck('mailbox', 'branch_id'),
         ]);
+    }
+
+    /** ⭐ ৪২ — শাখার প্রেরক; ⛔ শাখার দেয়াল: নিজের নাগালের শাখাতেই */
+    public function saveSender(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'branch_id' => ['required', 'integer'],
+            'mailbox' => ['nullable', 'string', 'max:64'],
+        ]);
+        if (! $this->reachable($request->user())->contains('id', (int) $data['branch_id'])) {
+            throw ValidationException::withMessages(['branch_id' => __('crm::email.sender_bad')]);
+        }
+
+        try {
+            $this->emails->setSender((int) $data['branch_id'], $data['mailbox'] ?? null, $request->user());
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['mailbox' => $e->getMessage()]);
+        }
+
+        return redirect()->route('crm.email.templates')->with('saved', __('crm::email.sender_saved'));
+    }
+
+    /** @return \Illuminate\Support\Collection<int, \App\Models\Branch> */
+    private function reachable(\App\Models\User $user): \Illuminate\Support\Collection
+    {
+        $reach = app(\App\Core\Services\DataScope::class)->viewBranchIds($user);
+
+        return \App\Models\Branch::query()->where('company_id', CompanyContext::id())
+            ->when($reach !== null, fn ($q) => $q->whereIn('id', array_map('intval', $reach)))->orderBy('name_en')->get();
     }
 
     public function storeTemplate(Request $request): RedirectResponse

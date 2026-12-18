@@ -53,6 +53,43 @@
         @endif
     </section>
 
+    @if ($mayShare && $branches->isNotEmpty())
+        <section data-boxed data-branch-senders
+                 class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="font-semibold">{{ __('crm::email.senders') }}</h2>
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('crm::email.senders_note') }}</p>
+            <table class="ui-list w-full text-sm">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-left">{{ __('crm::email.branch') }}</th>
+                        <th scope="col" class="text-left">{{ __('crm::email.mailbox') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($branches as $b)
+                        <tr>
+                            <td>{{ $b->name() }}</td>
+                            <td>
+                                <form method="POST" action="{{ route('crm.email.templates.sender') }}" class="flex items-center gap-2">
+                                    @csrf
+                                    <input type="hidden" name="branch_id" value="{{ $b->id }}">
+                                    <select name="mailbox" aria-label="{{ __('crm::email.mailbox') }}"
+                                            class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
+                                        <option value="">{{ __('crm::email.sender_own') }}</option>
+                                        @foreach ($boxes as $id => $title)
+                                            <option value="{{ $id }}" @selected(($senders[$b->id] ?? null) === $id)>{{ $title }}</option>
+                                        @endforeach
+                                    </select>
+                                    <x-ui.button type="submit" tone="secondary">{{ __('core.action.save') }}</x-ui.button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </section>
+    @endif
+
     <form method="POST" action="{{ route('crm.email.templates.store') }}" class="space-y-4">
         @csrf
         <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

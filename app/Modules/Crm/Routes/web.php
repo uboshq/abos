@@ -141,6 +141,7 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/', [SalesEmailController::class, 'send'])->middleware('throttle:30,1,crm-send')->name('send');
         Route::get('/templates', [SalesEmailController::class, 'templates'])->name('templates');
         Route::post('/templates', [SalesEmailController::class, 'storeTemplate'])->name('templates.store');
+        Route::post('/templates/senders', [SalesEmailController::class, 'saveSender'])->name('templates.sender');
         Route::post('/templates/{template}/close', [SalesEmailController::class, 'closeTemplate'])->whereNumber('template')->name('templates.close');
     });
 

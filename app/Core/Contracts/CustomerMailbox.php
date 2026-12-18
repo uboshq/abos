@@ -27,7 +27,18 @@ interface CustomerMailbox
      *
      * @throws \LogicException পাঠানো না গেলে, কারণসহ
      */
-    public function send(User $user, string $to, string $subject, string $text, array $tracking = []): string;
+    public function send(User $user, string $to, string $subject, string $text, array $tracking = [], ?string $fromBox = null): string;
+
+    /**
+     * ⭐ CRM ষষ্ঠ তালিকা ৪২ — শাখার প্রেরক: $fromBox (বাক্সের public_id) দিলে সেখান থেকে, যদি কর্মীর সেখান থেকে পাঠানোর অধিকার থাকে;
+     *   নইলে আগের মতো কর্মীর নিজের বাক্স। কোম্পানির ভাগের বাক্সগুলো — public_id → নাম।
+     *
+     * @return array<string, string>
+     */
+    public function sharedBoxes(): array;
+
+    /** ⭐ ৪২ — এই ঠিকানা মেইলে বন্ধ করেছেন কি না (বন্ধের খাতা Mail-এর) */
+    public function stopped(string $to): bool;
 
     /** কোম্পানির নিজে-পাঠানোর মেইলবক্স ঠিক করা আর চালু কি না — প্রচারণার মেইল সেখান থেকেই যায় */
     public function canSendPromotions(): bool;
