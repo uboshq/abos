@@ -50,10 +50,16 @@
                             <x-ui.badge tone="pending">{{ __('service::field.equipment_due_soon') }}</x-ui.badge>
                         @endif
                         <div class="text-xs text-(--color-ink-muted)">{{ $e->customer_name }} {{ $e->customer_phone }} @if ($e->location) · {{ $e->location }} @endif</div>
+                        <div class="text-xs" data-equipment-jobs>{{ __('service::field.equipment_jobs', ['n' => $e->jobs_count, 'last' => $e->jobs_max_received_at ? \Illuminate\Support\Carbon::parse($e->jobs_max_received_at)->format('d/m/Y') : '—']) }}</div>
                         <div class="text-xs">{{ __('service::field.equipment_dates', ['last' => $e->last_service_on?->format('d/m/Y') ?? '—', 'next' => $e->next_service_on?->format('d/m/Y') ?? '—']) }}</div>
                     </div>
                     @can('service.field.manage')
                         <div class="flex gap-2">
+                            @if ($e->is_active)
+                                @can('create', \App\Modules\Service\Models\JobCard::class)
+                                    <x-ui.button tone="secondary" icon="plus" :href="route('service.job.create', ['equipment_id' => $e->id, 'name' => $e->customer_name, 'phone' => $e->customer_phone, 'brand' => $e->brand, 'model' => $e->model])" data-equipment-job>{{ __('service::field.equipment_open_job') }}</x-ui.button>
+                                @endcan
+                            @endif
                             @if ($e->is_active)
                                 <form method="POST" action="{{ route('service.equipment.serviced', ['equipment' => $e->id]) }}">
                                     @csrf

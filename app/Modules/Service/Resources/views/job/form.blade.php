@@ -70,6 +70,7 @@
     <form method="POST" action="{{ route('service.job.store') }}" enctype="multipart/form-data" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', $from['device_type'] ?? 'phone')) }">
         @csrf
         @if (($from['batch_of'] ?? null) !== null)<input type="hidden" name="batch_of" value="{{ $from['batch_of'] }}" data-batch-of>@endif
+        @if (($from['equipment_id'] ?? null) !== null)<input type="hidden" name="equipment_id" value="{{ $from['equipment_id'] }}" data-equipment-of>@endif
         {{-- ⭐ ফাঁক ১৩৬ — আগের মেরামতের সিল: ভাঙা হলে দোকানের ওয়ারেন্টি নেই --}}
         @if (($v['rework_of'] ?? null) !== null && $v['rework_of']->seal_no)
             <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm" data-seal-check>

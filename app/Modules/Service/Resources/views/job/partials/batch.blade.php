@@ -2,7 +2,12 @@
 @php($mates = $job->batchMates())
 <section data-boxed data-job-batch class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <span>{{ __('service::field.batch') }}: <b>{{ $job->batch_ref ?? '—' }}</b></span>
+        <span>{{ __('service::field.batch') }}: <b>{{ $job->batch_ref ?? '—' }}</b>
+            @if ($job->equipment)
+                {{-- ⭐ ফাঁক ২৪৩ --}}
+                · <span data-job-equipment>{{ __('service::field.equipment_name') }}: <b>{{ $job->equipment->name }}</b> {{ $job->equipment->serial_no }}</span>
+            @endif
+        </span>
         @can('create', \App\Modules\Service\Models\JobCard::class)
             <x-ui.button tone="secondary" icon="plus" :href="route('service.job.create', ['batch_of' => $job->id, 'name' => $job->customer_name, 'phone' => $job->customer_phone])" data-batch-add>
                 {{ __('service::field.batch_add') }}

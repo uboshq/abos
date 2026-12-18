@@ -1351,4 +1351,7 @@ return [
     // gap 242
     'kpi_revisit' => 'Revisit rate: :rate% (:n of :all visits)',
     'kpi_revisit_n' => 'Revisited',
+    // gap 243
+    'equipment_jobs' => ':n jobs · last job :last',
+    'equipment_open_job' => 'Open a job for this equipment',
 ];

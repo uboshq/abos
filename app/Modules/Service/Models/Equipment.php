@@ -27,6 +27,12 @@ class Equipment extends Model
         return ['installed_on' => 'date', 'last_service_on' => 'date', 'next_service_on' => 'date', 'is_active' => 'boolean', 'interval_months' => 'integer'];
     }
 
+    /** ⭐ ফাঁক ২৪৩ — এই যন্ত্রের কাজ (সব শাখার — যন্ত্র কোম্পানির) */
+    public function jobs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(JobCard::class)->withoutGlobalScope('user-branch');
+    }
+
     /** ব্যবধান না থাকলে পরের দিন নেই */
     public static function nextFrom(?Carbon $base, ?int $months): ?Carbon
     {

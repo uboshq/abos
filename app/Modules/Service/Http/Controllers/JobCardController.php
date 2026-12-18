@@ -165,7 +165,9 @@ class JobCardController extends Controller implements HasMiddleware
             'brand' => $text('brand', 60), 'model' => $text('model', 120),
             'estimate' => is_numeric($request->query('estimate')) ? (string) $request->query('estimate') : null,
             // ⭐ ফাঁক ২৪০ — "এই গ্রাহকের আরেকটা যন্ত্র": দলের প্রথম কাজ
-            'batch_of' => ctype_digit((string) $request->query('batch_of', '')) ? (int) $request->query('batch_of') : null];
+            'batch_of' => ctype_digit((string) $request->query('batch_of', '')) ? (int) $request->query('batch_of') : null,
+            // ⭐ ফাঁক ২৪৩ — যন্ত্রের খাতা থেকে
+            'equipment_id' => ctype_digit((string) $request->query('equipment_id', '')) ? (int) $request->query('equipment_id') : null];
     }
 
     public function store(JobCardRequest $request, JobCardService $service): RedirectResponse
@@ -181,6 +183,11 @@ class JobCardController extends Controller implements HasMiddleware
                     $lead->forceFill(['batch_ref' => $ref])->save();
                 }
                 $job->forceFill(['batch_ref' => $ref])->save();
+            }
+            // ⭐ ফাঁক ২৪৩ — এই কোম্পানির চালু যন্ত্র হলেই জোড়া
+            if (ctype_digit((string) $request->input('equipment_id', ''))
+                && \App\Modules\Service\Models\Equipment::query()->whereKey((int) $request->input('equipment_id'))->where('is_active', true)->exists()) {
+                $job->forceFill(['equipment_id' => (int) $request->input('equipment_id')])->save();
             }
             $files = array_values(array_filter((array) $request->file('intake_photos', [])));
             if ($files !== []) {

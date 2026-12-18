@@ -41,7 +41,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'q' => $term,
             'due' => $due,
             'days' => $days,
-            'equipment' => Equipment::query()
+            'equipment' => Equipment::query()->withCount('jobs')->withMax('jobs', 'received_at')
                 ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', '%'.$term.'%')->orWhere('customer_phone', 'like', '%'.$term.'%')
                     ->orWhere('serial_no', 'like', '%'.$term.'%')->orWhere('name', 'like', '%'.$term.'%')->orWhere('model', 'like', '%'.$term.'%')))
                 ->when($due, fn ($q) => $q->where('is_active', true)->whereNotNull('next_service_on')->whereDate('next_service_on', '<=', Carbon::today()->addDays($days)))

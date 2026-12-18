@@ -1369,4 +1369,7 @@ return [
     // ⭐ ফাঁক ২৪২
     'kpi_revisit' => 'আবার যেতে হলো: :rate% (:allটা ভিজিটের :nটা)',
     'kpi_revisit_n' => 'আবার যাওয়া',
+    // ⭐ ফাঁক ২৪৩
+    'equipment_jobs' => 'কাজ :nটা · শেষ কাজ :last',
+    'equipment_open_job' => 'এই যন্ত্রের কাজ খুলুন',
 ];
