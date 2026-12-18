@@ -198,6 +198,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{visit}/arrive', [FieldVisitController::class, 'arrive'])->whereNumber('visit')->name('arrive');
         Route::post('/{visit}/finish', [FieldVisitController::class, 'finish'])->whereNumber('visit')->name('finish');
         Route::post('/{visit}/photo', [FieldVisitController::class, 'photo'])->whereNumber('visit')->name('photo'); // ⭐ ফাঁক ৬৮
+        Route::post('/{visit}/recommend', [\App\Modules\Service\Http\Controllers\RecommendationController::class, 'store'])->whereNumber('visit')->name('recommend'); // ⭐ ফাঁক ৩৫৩
         Route::post('/{visit}/fail', [FieldVisitController::class, 'fail'])->whereNumber('visit')->name('fail');
         Route::post('/{visit}/travel', [FieldVisitController::class, 'travel'])->whereNumber('visit')->name('travel'); // ⭐ ফাঁক ২৩১
         Route::post('/{visit}/revisit', [FieldVisitController::class, 'revisit'])->whereNumber('visit')->name('revisit'); // ⭐ ফাঁক ২৩২

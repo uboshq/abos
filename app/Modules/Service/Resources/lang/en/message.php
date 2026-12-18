@@ -204,4 +204,5 @@ return [
     'tool_retired' => 'Tool written off.', // ⭐ gap 325
     'equipment_down' => 'Machine marked down.', // ⭐ gap 339
     'equipment_up' => 'Machine running again.',
+    'recommendation_saved' => 'Recommendation saved.', // ⭐ gap 353
 ];

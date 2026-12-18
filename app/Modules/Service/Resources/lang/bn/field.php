@@ -1590,4 +1590,11 @@ return [
     'criticality_is' => ['low' => 'কম', 'normal' => 'সাধারণ', 'critical' => 'খুব জরুরি'],
     'equipment_critical_only' => 'কেবল খুব জরুরি যন্ত্র',
     'kpi_critical_down' => 'খুব জরুরি যন্ত্র: :hours ঘণ্টা বন্ধ, এখন বন্ধ :nটা', // ⭐ ফাঁক ৩৫২
+    'recommendations' => 'পরামর্শ করা কাজ', // ⭐ ফাঁক ৩৫৩
+    'rec_work' => 'আর কী করা দরকার',
+    'rec_amount' => 'আনুমানিক দাম',
+    'rec_urgency' => 'কত তাড়াতাড়ি',
+    'rec_add' => 'পরামর্শ যোগ',
+    'rec_urgency_is' => ['now' => 'এখনই', 'soon' => 'শিগগির', 'later' => 'পরে'],
+    'rec_state_is' => ['open' => 'খোলা', 'won' => 'বিক্রি হলো', 'declined' => 'না বললেন'],
 ];

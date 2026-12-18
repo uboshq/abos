@@ -214,6 +214,36 @@
             @endcan
         @endif
 
+        {{-- ⭐ ফাঁক ৩৫৩ — টেকনিশিয়ানের পরামর্শ --}}
+        @if (in_array($visit->state, [FieldVisit::ARRIVED, FieldVisit::DONE], true))
+            <section data-boxed data-recommendations class="{{ $box }} text-sm">
+                <h2 class="font-semibold">{{ __('service::field.recommendations') }}</h2>
+                @if ($recommendations->isNotEmpty())
+                    <table class="ui-list mt-2 w-full">
+                        <tbody>
+                            @foreach ($recommendations as $rec)
+                                <tr class="border-t border-(--color-border)" data-recommendation="{{ $rec->id }}">
+                                    <td>{{ $rec->work }}</td>
+                                    <td class="text-end">{{ $rec->est_amount === null ? '—' : \App\Core\Support\Money::format((string) $rec->est_amount) }}</td>
+                                    <td><x-ui.badge tone="pending">{{ __('service::field.rec_urgency_is.'.$rec->urgency) }}</x-ui.badge></td>
+                                    <td><x-ui.badge :tone="$rec->state === 'won' ? 'success' : ($rec->state === 'declined' ? 'draft' : 'info')">{{ __('service::field.rec_state_is.'.$rec->state) }}</x-ui.badge></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+                @can('collect', $visit)
+                    <form method="POST" action="{{ route('service.field.recommend', ['visit' => $visit->id]) }}" data-recommend-form class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <div class="grow"><x-ui.field name="rec_work" :label="__('service::field.rec_work')" required /></div>
+                        <div class="w-36"><x-ui.field name="rec_amount" inputmode="decimal" :label="__('service::field.rec_amount')" /></div>
+                        <x-ui.select name="rec_urgency" :label="__('service::field.rec_urgency')" :selected="'soon'" :options="collect(\App\Modules\Service\Models\VisitRecommendation::URGENCY)->mapWithKeys(fn ($u) => [$u => __('service::field.rec_urgency_is.'.$u)])->all()" />
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.rec_add') }}</x-ui.button>
+                    </form>
+                @endcan
+            </section>
+        @endif
+
         @if ($visit->state === FieldVisit::DONE)
             <section data-boxed class="{{ $box }} text-sm">
                 {{-- ⭐ ফাঁক ৩২৬ --}}

@@ -119,6 +119,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
             'checklist' => FieldService::checklist($visit), 'photos' => FieldService::photos($visit), // ⭐ ফাঁক ৬৮
             'safetyList' => FieldService::safetyList(), // ⭐ ফাঁক ৩২৮
+            'recommendations' => \App\Modules\Service\Models\VisitRecommendation::query()->where('field_visit_id', $visit->id)->orderBy('id')->get(), // ⭐ ফাঁক ৩৫৩
             ...$this->collectView($visit)]);
     }
 

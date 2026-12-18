@@ -1572,4 +1572,11 @@ return [
     'criticality_is' => ['low' => 'Low', 'normal' => 'Normal', 'critical' => 'Critical'],
     'equipment_critical_only' => 'Critical machines only',
     'kpi_critical_down' => 'Critical machines: :hours hours down, :n down now', // ⭐ gap 352
+    'recommendations' => 'Recommended work', // ⭐ gap 353
+    'rec_work' => 'What else needs doing',
+    'rec_amount' => 'Rough price',
+    'rec_urgency' => 'How soon',
+    'rec_add' => 'Add recommendation',
+    'rec_urgency_is' => ['now' => 'Now', 'soon' => 'Soon', 'later' => 'Later'],
+    'rec_state_is' => ['open' => 'Open', 'won' => 'Sold', 'declined' => 'Declined'],
 ];
