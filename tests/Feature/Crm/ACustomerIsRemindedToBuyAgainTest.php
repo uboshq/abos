@@ -17,7 +17,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\ProductCategory;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
