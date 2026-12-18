@@ -145,7 +145,8 @@
 
     {{-- ⭐ ফাঁক ২৪১ — মাঠের যাওয়া-আসা --}}
     <section data-boxed data-kpi-travel class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_travel', ['logged' => $travel['logged'], 'visits' => $travel['visits']]) }}</h2>
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_travel', ['logged' => $travel['logged'], 'visits' => $travel['visits']]) }}
+            <a class="print-hide ms-2 text-sm font-normal text-(--color-link) underline" href="{{ route('service.report.travel_claims', ['from' => $from->toDateString(), 'to' => $to->toDateString()]) }}" data-travel-claims>{{ __('service::field.travel_claims_csv') }}</a></h2>
         <table class="w-full text-sm">
             <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.technician') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.travel_minutes') }}</th><th class="text-end">{{ __('service::field.travel_km') }}</th><th class="text-end">{{ __('service::field.kpi_travel_avg') }}</th>@if (bccomp($travel['rate'], '0', 4) > 0)<th class="text-end">{{ __('service::field.kpi_travel_allowance') }}</th>@endif<th class="text-end">{{ __('service::field.trip_expense') }}</th></tr></thead>
             <tbody>

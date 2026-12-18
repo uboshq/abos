@@ -1473,4 +1473,6 @@ return [
     'portal_equipment' => 'Your equipment',
     'portal_equipment_next' => 'Next service :date',
     'equipment_edit' => 'Edit details',
+    'travel_claims_csv' => 'Travel claims (CSV)',
+    'ops_csv' => ['day' => 'Day', 'technician' => 'Technician', 'job' => 'Job', 'minutes' => 'Minutes', 'km' => 'Km', 'allowance' => 'Km allowance', 'expense' => 'Road costs', 'expense_note' => 'For what', 'worked' => 'Minutes worked', 'over' => 'Minutes over'],
 ];

@@ -1491,4 +1491,6 @@ return [
     'portal_equipment' => 'আপনার যন্ত্র',
     'portal_equipment_next' => 'পরের সার্ভিস :date',
     'equipment_edit' => 'খুঁটিনাটি ঠিক করুন',
+    'travel_claims_csv' => 'যাতায়াতের দাবি (CSV)',
+    'ops_csv' => ['day' => 'দিন', 'technician' => 'টেকনিশিয়ান', 'job' => 'কাজ', 'minutes' => 'মিনিট', 'km' => 'কিমি', 'allowance' => 'কিমি-ভাতা', 'expense' => 'পথের খরচ', 'expense_note' => 'কী বাবদ', 'worked' => 'কাজের মিনিট', 'over' => 'বাড়তি মিনিট'],
 ];

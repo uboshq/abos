@@ -20,7 +20,7 @@ final class OpsReportController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime']),
+            new Middleware('can:service.report.view', only: ['aging', 'partsByModel', 'lostVisits', 'overtime', 'travelClaims']),
             new Middleware('can:service.job.view', only: ['skills']),
             new Middleware('can:viewAny,'.\App\Modules\Service\Models\FieldVisit::class, only: ['daySheet']),
             new Middleware('can:service.field.manage', only: ['handover']),
@@ -138,5 +138,57 @@ final class OpsReportController extends Controller implements HasMiddleware
 
         return view('service::report.overtime', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
             'ot' => $reports->overtime($from, $to)]);
+    }
+
+    /**
+     * ⭐ ফাঁক ২৮৭ — যাতায়াতের দাবির CSV (বেতনের জন্য; ServiceTitan-এর "mileage & expense export"): সময়ে শেষ হওয়া প্রতিটা ভিজিট —
+     *   দিন, টেকনিশিয়ান, কাজ, মিনিট, কিমি, কিমি-ভাতা (`service.field.km_rate`, bcmath), পথের খরচ আর কী বাবদ। দেখার শাখার ভিজিট।
+     */
+    public function travelClaims(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        [$from, $to] = KpiController::span($request);
+        $rate = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.km_rate', '0');
+        $rate = is_numeric($rate) && bccomp($rate, '0', 4) > 0 ? bcadd($rate, '0', 4) : '0';
+        $FV = \App\Modules\Service\Models\FieldVisit::class;
+        $query = \App\Core\Support\ViewedBranch::narrow($FV::query(), 'svc_field_visits.branch_id')->where('state', $FV::DONE)
+            ->whereBetween('finished_at', [$from, $to])->where(fn ($q) => $q->whereNotNull('travel_minutes')->orWhereNotNull('trip_expense'))
+            ->with(['technician.user', 'job'])->orderBy('technician_id')->orderBy('finished_at');
+        app(\App\Core\Services\ExportJournal::class)->wrote((clone $query)->count());
+
+        return $this->csv('travel-claims', ['day', 'technician', 'job', 'minutes', 'km', 'allowance', 'expense', 'expense_note'],
+            fn () => $query->lazy(500)->map(fn ($v) => [$v->finished_at?->format('Y-m-d'), $v->technician?->name(), $v->job?->document_no, $v->travel_minutes,
+                $v->travel_km, bcmul((string) ($v->travel_km ?? '0'), $rate, 2), $v->trip_expense === null ? null : bcadd((string) $v->trip_expense, '0', 2), $v->trip_expense_note]));
+    }
+
+    /** ⭐ ফাঁক ২৯০ — বাড়তি সময়ের CSV (বেতনের জন্য): দিন, টেকনিশিয়ান, কাজের মিনিট, বাড়তি মিনিট — রিপোর্টের একই হিসাব */
+    public function overtimeCsv(Request $request, OpsReports $reports): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        [$from, $to] = KpiController::span($request);
+        $rows = $reports->overtime($from, $to)['rows'];
+        app(\App\Core\Services\ExportJournal::class)->wrote($rows->count());
+
+        return $this->csv('overtime', ['day', 'technician', 'worked', 'over'],
+            fn () => $rows->map(fn (array $r) => [$r['day'], $r['technician'], $r['minutes'], $r['over']]));
+    }
+
+    /**
+     * ⓘ CSV লেখা: Excel-এর বাংলার জন্য BOM, সূত্র-ঢোকানো আটকাতে ' আগে; শিরোনাম `service::field.ops_csv.*`
+     *
+     * @param  list<string>  $head
+     * @param  \Closure(): iterable<int, array<int, mixed>>  $rows
+     */
+    private function csv(string $name, array $head, \Closure $rows): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $safe = fn (mixed $v): string => preg_match('/^[=+\-@\t\r]/', ltrim((string) $v, ' ')) === 1 ? "'".$v : (string) $v;
+
+        return response()->streamDownload(function () use ($head, $rows, $safe): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, array_map(fn (string $k): string => (string) __('service::field.ops_csv.'.$k), $head));
+            foreach ($rows() as $r) {
+                fputcsv($out, array_map($safe, $r));
+            }
+            fclose($out);
+        }, $name.'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }
