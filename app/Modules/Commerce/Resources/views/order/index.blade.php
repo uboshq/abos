@@ -16,7 +16,9 @@
     $title = $only ? __('commerce::menu.'.$only->value) : __('commerce::menu.orders');
     $columns = [
         ['key' => 'no', 'label' => __('commerce::order.field.no'), 'width' => '9rem',
-         'render' => fn ($o) => new \Illuminate\Support\HtmlString($open($o).e($o->salesOrder?->document_no ?? '#'.$o->id).'</a>')],
+         // ⭐ E7 — উপহারের অর্ডারে 🎁, বার্তা চিহ্নের শিরোনামে (পিকআপ আর ডেলিভারির তালিকাও এই পাতা)
+         'render' => fn ($o) => new \Illuminate\Support\HtmlString($open($o).e($o->salesOrder?->document_no ?? '#'.$o->id).'</a>'
+             .($o->is_gift ? ' <span title="'.e(__('commerce::gift.mark').($o->gift_message ? ': '.\Illuminate\Support\Str::limit($o->gift_message, 120) : '')).'">🎁<span class="sr-only">'.e(__('commerce::gift.mark')).'</span></span>' : ''))],
         ['key' => 'date', 'label' => __('commerce::order.field.date'), 'width' => '8rem',
          'render' => fn ($o) => $o->created_at?->format('d M Y H:i') ?? '—'],
         ['key' => 'customer', 'label' => __('commerce::order.field.customer'),

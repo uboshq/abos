@@ -6,6 +6,7 @@
 @php
     $so = $order->salesOrder;
     $canManage = auth()->user()?->can('commerce.order.manage') ?? false;
+    $canRefund = auth()->user()?->can('commerce.payment.refund') ?? false;
     $status = $order->status->value;
     $tone = [
         'placed' => 'bg-(--color-badge-pending-bg) text-(--color-badge-pending-ink)',
@@ -55,9 +56,16 @@
                         @endforeach
                     </tbody>
                     <tfoot>
+                        {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ; বিলে প্রথম বিলের "ভাড়া" ঘরে বসে --}}
+                        @if (bccomp(\App\Core\Support\Money::of($order->delivery_charge), '0', 4) > 0)
+                            <tr>
+                                <th scope="row" colspan="3" class="py-2 text-end font-normal">{{ __('commerce::checkout.delivery_charge') }}</th>
+                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $order->delivery_charge) }}</td>
+                            </tr>
+                        @endif
                         <tr>
                             <th scope="row" colspan="3" class="py-2 text-end">{{ __('commerce::order.field.total') }}</th>
-                            <td class="py-2 text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format((string) ($so?->total ?? '0')) }}</td>
+                            <td class="py-2 text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format(bcadd((string) ($so?->total ?? '0'), (string) $order->delivery_charge, 4)) }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -82,7 +90,7 @@
                     <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.customer') }}</dt>
                     <dd class="col-span-2">{{ $order->customer?->code }} · {{ $order->customer?->nameWithPoint() }}</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.channel') }}</dt>
-                    <dd class="col-span-2">{{ __('commerce::order.channel.'.$order->channel) }}</dd>
+                    <dd class="col-span-2">{{ __('commerce::order.channel.'.$order->channel) }}@if ($order->source) · {{ __('commerce::social.source.'.$order->source) }}@endif</dd>
                     <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.warehouse') }}</dt>
                     <dd class="col-span-2">{{ $order->warehouse?->code }} · {{ $order->warehouse?->name_en }}</dd>
                     @if ($order->fulfilment->needsAddress())
@@ -92,6 +100,11 @@
                         <dd class="col-span-2">{{ $order->ship_phone ?: '—' }}</dd>
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.ship_address') }}</dt>
                         <dd class="col-span-2">{{ $order->ship_address }}{{ $order->ship_area ? ', '.$order->ship_area : '' }}</dd>
+                        @if ($order->hub_id)
+                            {{-- ⭐ D7 — হাবের অর্ডার --}}
+                            <dt class="text-(--color-ink-muted)">{{ __('commerce::quick.hub') }}</dt>
+                            <dd class="col-span-2">{{ __('commerce::quick.order_hub', ['hub' => $order->hub?->name, 'time' => $order->promised_at?->format('H:i') ?? '—']) }}</dd>
+                        @endif
                     @else
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.pickup_branch') }}</dt>
                         <dd class="col-span-2">{{ $order->pickupBranch?->code }} · {{ $order->pickupBranch?->name_en }}</dd>
@@ -103,6 +116,27 @@
                             — {{ collect($order->risk_reasons)->map(fn ($r) => __('commerce::order.risk_reason.'.$r))->join(', ') }}
                         @endif
                     </dd>
+                    @if ($order->slot_date)
+                        {{-- ⭐ E4 — ক্রেতার বাছা সময় --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.slot') }}</dt>
+                        <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
+                    @endif
+                    @if ($order->coupon_code)
+                        {{-- ⭐ E6 — কার্টের শেষ ধাপে পাঠানো অনুমোদিত কুপন; বিলে খাটানো হয় --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.coupon') }}</dt>
+                        <dd class="col-span-2"><span class="font-mono">{{ $order->coupon_code }}</span> · {{ __('commerce::order.coupon_at_bill') }}</dd>
+                    @endif
+                    @if ($order->shown_currency)
+                        {{-- ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকায়) --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.shown_currency') }}</dt>
+                        <dd class="col-span-2">{{ $order->shown_currency }} · 1 = {{ rtrim(rtrim(\App\Core\Support\Money::round($order->shown_rate, 6), '0'), '.') }} {{ $order->storefront?->currency }}</dd>
+                    @endif
+                    @include('commerce::order.partials.gift-note')
+                    @if (! empty($order->tags))
+                        {{-- ⭐ D6 Flow — নিয়মের বসানো ট্যাগ --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::flow.tags') }}</dt>
+                        <dd class="col-span-2">{{ implode(', ', $order->tags) }}</dd>
+                    @endif
                     @if ($order->note)
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.note') }}</dt>
                         <dd class="col-span-2">{{ $order->note }}</dd>
@@ -113,6 +147,76 @@
                     @endif
                 </dl>
 
+                {{-- ⓘ পেমেন্ট লিংক — ক্রেতাকে SMS বা চ্যাটে পাঠানোর ঠিকানা; টাকা নেওয়ার পথ D3-এ এখানেই বসবে --}}
+                @if ($order->status->isOpen())
+                    <div class="space-y-1 border-t border-(--color-border) pt-3">
+                        <p class="text-(--color-ink-muted)">{{ __('commerce::order.pay_link') }} · {{ __('commerce::order.payment_state.'.$order->payment_state) }} · {{ __('commerce::order.pay_mode.'.($order->pay_mode ?? 'cod')) }}@if ($order->buyer_ref) · {{ __('commerce::order.field.buyer_ref') }}: {{ $order->buyer_ref }}@endif</p>
+                        @if ($payLink)
+                            <input type="text" readonly value="{{ $payLink }}" aria-label="{{ __('commerce::order.pay_link') }}"
+                                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2 py-1 font-mono text-xs">
+                        @elseif ($canManage)
+                            <form method="POST" action="{{ route('commerce.order.pay_link', $order) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::order.make_pay_link') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- ⭐ D3 — অনলাইনের টাকা: গেটওয়ের নম্বর (মিলানোর জন্য) আর খাতার রসিদ; খাতায় না উঠলে আবার তোলা --}}
+                @if ($payments->isNotEmpty())
+                    <div class="space-y-1 border-t border-(--color-border) pt-3">
+                        <p class="font-medium">{{ __('commerce::payment.title') }}</p>
+                        <ul class="divide-y divide-(--color-border)">
+                            @foreach ($payments as $p)
+                                <li class="py-1">
+                                    {{ __('commerce::payment.gateway.'.$p->gateway) }} · <span class="tabular-nums">{{ \App\Core\Support\Money::format($p->amount, 2) }}</span>
+                                    · {{ __('commerce::payment.status.'.$p->status->value) }}
+                                    @if ($p->gateway_ref) · <span class="font-mono text-xs">{{ $p->gateway_ref }}</span>@endif
+                                    @if ($p->receipt_voucher_id)
+                                        · {{ __('commerce::payment.in_books') }}
+                                    @elseif ($p->status->value === 'paid' && $canManage)
+                                        <form method="POST" action="{{ route('commerce.payment.book', $p) }}" class="mt-1">
+                                            @csrf
+                                            <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.book') }}</x-ui.button>
+                                        </form>
+                                    @endif
+                                    @if ($p->failed_reason)
+                                        <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>
+                                    @endif
+                                    @if (bccomp(\App\Core\Support\Money::of($p->refunded_amount), '0', 4) > 0)
+                                        <span class="block text-xs">{{ __('commerce::payment.refunded_so_far', ['amount' => \App\Core\Support\Money::format($p->refunded_amount, 2), 'ref' => $p->refund_ref]) }}</span>
+                                    @endif
+                                    @foreach ($p->refunds->whereIn('status', ['pending', 'awaiting_ref']) as $r)
+                                        <span class="block text-xs text-(--color-badge-warning-ink)">
+                                            {{ $r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => \App\Core\Support\Money::format($r->amount, 2)]) }}
+                                        </span>
+                                        @if ($r->status === 'awaiting_ref' && $canRefund)
+                                            <form method="POST" action="{{ route('commerce.refund.ref', $r) }}" class="mt-1 flex flex-wrap items-end gap-2">
+                                                @csrf
+                                                <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" required maxlength="120" />
+                                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.save_ref') }}</x-ui.button>
+                                            </form>
+                                        @endif
+                                    @endforeach
+                                    @if ($p->status->value === 'paid' && $canRefund)
+                                        <form method="POST" action="{{ route('commerce.payment.refund', $p) }}" class="mt-2 grid gap-2 sm:grid-cols-2">
+                                            @csrf
+                                            <x-ui.field name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" :label="__('commerce::payment.refund_amount')"
+                                                        :value="\App\Core\Support\Money::round(bcsub(\App\Core\Support\Money::of($p->amount), \App\Core\Support\Money::of($p->refunded_amount), 4), 2)" required />
+                                            <x-ui.field name="reason" :label="__('commerce::payment.refund_reason')" required maxlength="255" />
+                                            <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" :hint="__('commerce::payment.refund_ref_hint')" maxlength="120" />
+                                            <div class="flex items-end">
+                                                <x-ui.button type="submit" tone="danger">{{ __('commerce::payment.refund') }}</x-ui.button>
+                                            </div>
+                                        </form>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if ($canManage && $order->status->isOpen())
                     <div class="flex flex-wrap gap-2 border-t border-(--color-border) pt-3">
                         @if ($status === 'placed')
@@ -120,6 +224,8 @@
                                 @csrf
                                 <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.ready') }}</x-ui.button>
                             </form>
+                            {{-- ⭐ গ্যাপ ১২ — পাঠানোর আগে পরিমাণ কমানো --}}
+                            <x-ui.button tone="secondary" :href="route('commerce.order.edit_lines', $order)">{{ __('commerce::order_edit.open') }}</x-ui.button>
                         @else
                             <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}">
                                 @csrf
@@ -133,6 +239,10 @@
                         <x-ui.button type="submit" tone="danger">{{ __('commerce::order.action.cancel') }}</x-ui.button>
                     </form>
                 @endif
+
+                @include('commerce::order.partials.shipment')
+                @include('commerce::order.partials.return')
+                @include('commerce::order.partials.gift')
             </section>
         </div>
     </div>

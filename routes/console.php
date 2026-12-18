@@ -570,3 +570,38 @@ Schedule::command('promotion:member-tiers')->dailyAt('02:40')->withoutOverlappin
  * ⭐ EFD/SDC — যে বিল যন্ত্রে যেতে ব্যর্থ, তাকে আবার পাঠায় ([[EfdLink]]; মালিক, ১৭ ডিসেম্বর ২০২৬)।
  */
 Schedule::command('pos:efd-retry')->everyTenMinutes()->withoutOverlapping();
+
+/*
+ * ⭐ D5ঙ — অনলাইন দোকানের সাবস্ক্রিপশন: আজকের অর্ডার বসানো, ক্রেতাকে পেমেন্ট লিংকসহ SMS ([[Subscriptions]]; 24 Dec 2026)।
+ * ⓘ সকালে — মজুদ আর কর্মী দুটোই তখন থাকে; না বসলে পরদিন আবার, টানা তিনবারে থামে।
+ */
+Schedule::command('commerce:subscriptions')->dailyAt('07:10')->withoutOverlapping();
+
+/*
+ * ⭐ D5ছ — রেফারালের পুরস্কার: প্রথম অনলাইন অর্ডার পৌঁছে ফেরতের দিন পেরোলে, স্টোর ক্রেডিটে ([[Referrals]]; 25 Dec 2026)।
+ */
+Schedule::command('commerce:referral-rewards')->dailyAt('07:20')->withoutOverlapping();
+
+/*
+ * ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো: ক্রেতার নিজের টিকে, দিনে একবার, সব মিলিয়ে দুবার, অর্ডার হলে থামে ([[CartReminders]]; 25 Dec 2026)।
+ * ⓘ সকাল দশটা — রাতের SMS নয়।
+ */
+Schedule::command('commerce:cart-reminders')->dailyAt('10:00')->withoutOverlapping();
+
+/*
+ * ⭐ D5ঝ — পছন্দের তালিকার পণ্য তাকে ফিরলে ক্রেতাকে একবার SMS ([[Wishlists]]; 26 Dec 2026)। ⓘ দুবার দেখা — সকালে আর বিকেলে মাল এলে।
+ */
+Schedule::command('commerce:back-in-stock')->twiceDaily(9, 16)->withoutOverlapping();
+// ⭐ গ্যাপ ১৭ — হাতে পাওয়ার কয়েক দিন পরে একবার রিভিউ চাওয়া (সম্মতি থাকলে)
+Schedule::command('commerce:review-asks')->dailyAt('11:00')->withoutOverlapping();
+
+/*
+ * ⭐ D6ঘ — Daraz-এর অর্ডার টানা আর Daraz/Shopify/WooCommerce-এ মজুদ/দাম পাঠানো ([[Marketplaces]]; 28 Dec 2026)।
+ * ⓘ ১৫ মিনিট পরপর — বাইরে বিক্রি হয়ে যাওয়া মাল দোকানেও দ্রুত কমে।
+ */
+Schedule::command('commerce:marketplace-sync')->everyFifteenMinutes()->withoutOverlapping();
+
+/*
+ * ⭐ D6ঙ — দোকান-ভিজিটের ছাপ ৯০ দিন পরে মোছা ([[ShopReports::prune()]]; 28 Dec 2026)।
+ */
+Schedule::command('commerce:visits-prune')->dailyAt('03:40')->withoutOverlapping();

@@ -216,6 +216,11 @@ class PortalController extends Controller
          * ইভেন্টের শ্রোতা কেউ টেন্যান্ট ডাটা ছুঁলে প্রসঙ্গ ছাড়া আবার
          * সেই একই ব্যতিক্রম আসত।
          */
+        // ⛔ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানির ডিলার ঢোকেন না (CO, ১৯ ডিসেম্বর) — পাসওয়ার্ড মিললেও; খোলা সেশন ধরে [[EnsurePortalStillOpen]]
+        if (! \App\Http\Middleware\RefuseSwitchedOffScreens::companyIsOpen((int) $customer->company_id)) {
+            throw ValidationException::withMessages(['code' => __('sales::portal.closed')]);
+        }
+
         CompanyContext::set($customer->company_id, $customer->branch_id);
 
         Auth::guard('portal')->login($customer);

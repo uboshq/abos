@@ -7,12 +7,14 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Support\ViewedBranch;
 use App\Models\Branch;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\SalesOrder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,6 +25,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property OnlineOrderStatus $status
  * @property Fulfilment $fulfilment
+ * @property string|null $pay_token
+ * @property string $payment_state
+ * @property string $pay_mode prepaid|cod|account
+ * @property string|null $buyer_ref ক্রেতার নিজের PO নম্বর (D5গ)
+ * @property int|null $zone_id
+ * @property string $delivery_charge D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের
  */
 class OnlineOrder extends Model
 {
@@ -33,11 +41,58 @@ class OnlineOrder extends Model
 
     protected $table = 'commerce_orders';
 
+    public const PREPAID = 'prepaid';
+
+    public const COD = 'cod';
+
+    /** ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার বাকিতে অর্ডার; বাকির সীমা সবসময় দেখা হয়, কুরিয়ারে COD নেই */
+    public const ON_ACCOUNT = 'account';
+
     protected $fillable = [
-        'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'status',
-        'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
-        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'created_by',
+        'company_id', 'storefront_id', 'sales_order_id', 'customer_id', 'warehouse_id', 'fulfilment', 'channel', 'source', 'click_ids', 'status',
+        'ship_name', 'ship_phone', 'ship_address', 'ship_area', 'zone_id', 'delivery_charge', 'pickup_branch_id', 'risk_score', 'risk_reasons', 'note',
+        'ready_at', 'handed_over_at', 'cancelled_at', 'cancel_reason', 'pay_token', 'payment_state', 'pay_mode', 'buyer_ref', 'created_by',
+        // ⭐ D7 — কুইক কমার্স: হাব, কথা দেওয়া সময়, তোলা
+        'hub_id', 'promised_at', 'pick_started_at', 'picked_at', 'picked_by',
+        // ⭐ D6 Flow — নিয়মের বসানো ট্যাগ
+        'tags', 'kits', 'slot_date', 'slot_window', 'coupon_code', 'is_gift', 'gift_message', 'gift_wrap',
+        // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রা/হারে দেখেছিলেন
+        'shown_currency', 'shown_rate',
     ];
+
+    /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */
+    protected $hidden = ['pay_token'];
+
+    /** ⛔ লিংকের গোপন অংশ অডিটের ঘর-ধরা ইতিহাসেও নয় — AuditEngine $hidden দেখে না */
+    public function auditIgnores(): array
+    {
+        return ['pay_token'];
+    }
+
+    /**
+     * ⭐ হেডারের শাখার অর্ডারগুলোর id — অর্ডার ধরে চলা তালিকার whereIn('online_order_id', …)-এ।
+     *
+     * @return Builder<static>
+     */
+    public static function viewedIds(): Builder
+    {
+        return static::query()->inViewedBranch()->select('commerce_orders.id');
+    }
+
+    /**
+     * ⭐ হেডারের শাখা: দোকানের শাখার অর্ডার, আর এই শাখা থেকে নিতে আসা (pickup) অর্ডার — অন্য শাখার দোকানের হলেও।
+     * ⓘ মুছে ফেলা দোকানের অর্ডারও থাকে (withTrashed)।
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeInViewedBranch(Builder $query): Builder
+    {
+        return $query->where(fn ($w) => $w
+            ->whereHas('storefront', fn ($s) => $s->withTrashed()->inViewedBranch())
+            ->orWhere(fn ($p) => $p->whereNotNull('commerce_orders.pickup_branch_id')
+                ->where(fn ($x) => ViewedBranch::narrow($x, 'commerce_orders.pickup_branch_id'))));
+    }
 
     protected function casts(): array
     {
@@ -46,10 +101,27 @@ class OnlineOrder extends Model
             'status' => OnlineOrderStatus::class,
             'risk_score' => 'integer',
             'risk_reasons' => 'array',
+            // ⭐ D6গ — বিজ্ঞাপনের ক্লিকের চিহ্ন
+            'click_ids' => 'array',
+            'tags' => 'array',
+            'kits' => 'array',
+            'slot_date' => 'date',
+            // ⭐ E7 — উপহার ([[GiftOptions]])
+            'is_gift' => 'boolean',
+            'gift_wrap' => 'boolean',
             'ready_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'promised_at' => 'datetime',
+            'pick_started_at' => 'datetime',
+            'picked_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<Hub, $this> */
+    public function hub(): BelongsTo
+    {
+        return $this->belongsTo(Hub::class);
     }
 
     /** @return BelongsTo<Storefront, $this> */

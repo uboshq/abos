@@ -319,6 +319,11 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Modules/Inventory/Resources/views/stock/overview.blade.php' => 'বারের উচ্চতা ও শতাংশ — CSS-এর জন্য',
         // ⭐ লিকুইড গ্লাসের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬) — স্বচ্ছতা ০–০.৪, চকচকে ০–১.৫: পর্দার CSS মান, টাকা নয়; কোথাও খাতা বা মেলানোয় যায় না
         'app/Core/Support/GlassPrefs.php' => 'কাচের স্বচ্ছতা আর চকচকের মাপ (০–১.৫) — CSS-এর মান, টাকা নয়',
+        // ⓘ কমার্স (fe/commerce-floats, ১৯ ডিসেম্বর ২০২৬) — বাকি সব float সরানো হয়েছে; এই চারটা টাকার হিসাব নয়, বা বাইরের API-র সংখ্যার দাবি
+        'app/Modules/Commerce/Couriers/Steadfast.php' => 'Steadfast-এর API cod_amount JSON সংখ্যা হিসেবে চায় — পাঠানোর মুহূর্তের রূপ; হিসাব আর খাতা string-এ, এখানে কিছু যোগ-বিয়োগ হয় না',
+        'app/Modules/Commerce/Services/SocialEvents.php' => 'বিজ্ঞাপনের পিক্সেল/Conversions API value, qty, price JSON সংখ্যা চায় — কেবল বাইরে পাঠানোর রূপ, খাতায় ফেরে না',
+        'app/Modules/Commerce/Models/Storefront.php' => 'পিকআপের অক্ষাংশ/দ্রাঘিমাংশ — ম্যাপের লিংক, টাকা নয়',
+        'app/Modules/Commerce/Services/Reviews.php' => 'রিভিউর গড় তারা (১–৫, এক দশমিক) — দেখানোর মাপ, টাকা নয়',
     ];
 
     /**

@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Services;
 use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Contracts\SalesOffers;
+use App\Core\Contracts\SalesOrderFreight;
 use App\Modules\Sales\Services\CounterOffers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Approval\DocumentFingerprint;
@@ -505,7 +506,8 @@ final class SalesInvoiceService
                 'vat_exempt_reason' => $data['vat_exempt_reason'] ?? null,
                 'vat_exempt_ref' => $data['vat_exempt_ref'] ?? null,
                 // ⭐ বিলে যোগ করা গাড়িভাড়া ("Prepaid & Add", ৪ অক্টোবর ২০২৬) — মোটের ভিতরে ([[replaceLines()]])
-                'freight_charge' => $data['freight_charge'] ?? '0',
+                // ⭐ D4 (20 Dec 2026): কাউন্টার না বললে, অনলাইন অর্ডারের জোনের ডেলিভারি চার্জ — বিক্রয় আদেশের প্রথম বিলে, একবারই ([[orderFreight()]])
+                'freight_charge' => $data['freight_charge'] ?? $this->orderFreight($lines),
                 // ⭐ হাতের বিলের নম্বর ([[PosController::manualBill()]]) — আগে এখানে বসত না, তাই কাউন্টার পাঠালেও বিলে থাকত না (Mac fa20)
                 'manual_no' => $data['manual_no'] ?? null,
                 'status' => DocumentStatus::DRAFT,
@@ -2272,6 +2274,53 @@ final class SalesInvoiceService
      *
      * @param  list<array<string, mixed>>  $lines
      */
+    /**
+     * ⭐ বিক্রয় আদেশের ডেলিভারি চার্জ — ডিজিটাল কমার্স D4 (20 Dec 2026), [[SalesOrderFreight]]।
+     *
+     * ⓘ বিলের সারির চালান একটাই বিক্রয় আদেশের হলে, আর সেই আদেশের আগের কোনো বাতিল-নয় বিলে ভাড়া না বসে থাকলে — চার্জটা।
+     *    কয়েক বিলে ভাগ হলে প্রথম বিলেই; বাতিল হলে পরের বিলে আবার। অন্য সব ক্ষেত্রে "0", বিল আগের মতোই।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function orderFreight(array $lines): string
+    {
+        $challanLineIds = array_values(array_filter(array_map(fn (array $l) => (int) ($l['delivery_challan_line_id'] ?? 0), $lines)));
+
+        if ($challanLineIds === []) {
+            return '0';
+        }
+
+        $orders = DB::table('sal_challan_lines as cl')
+            ->join('sal_challans as c', 'c.id', '=', 'cl.delivery_challan_id')
+            ->where('c.company_id', CompanyContext::id())
+            ->whereIn('cl.id', $challanLineIds)
+            ->whereNotNull('c.sales_order_id')
+            ->distinct()->pluck('c.sales_order_id')->all();
+
+        if (count($orders) !== 1) {
+            return '0';
+        }
+
+        $orderId = (int) $orders[0];
+        $charge = app(SalesOrderFreight::class)->chargeFor($orderId);
+
+        if (bccomp($charge, '0', 4) <= 0) {
+            return '0';
+        }
+
+        $billedBefore = DB::table('sal_invoices as i')
+            ->join('sal_invoice_lines as il', 'il.sales_invoice_id', '=', 'i.id')
+            ->join('sal_challan_lines as cl', 'cl.id', '=', 'il.delivery_challan_line_id')
+            ->join('sal_challans as c', 'c.id', '=', 'cl.delivery_challan_id')
+            ->where('i.company_id', CompanyContext::id())
+            ->where('c.sales_order_id', $orderId)
+            ->where('i.status', '!=', DocumentStatus::CANCELLED)
+            ->where('i.freight_charge', '>', 0)
+            ->exists();
+
+        return $billedBefore ? '0' : $charge;
+    }
+
     private function hasChallanLines(array $lines): bool
     {
         foreach ($lines as $line) {
