@@ -269,6 +269,7 @@
                 @include('commerce::order.partials.return')
                 @include('commerce::order.partials.gift')
                 @include('commerce::order.partials.notes')
+                @include('commerce::order.partials.timeline')
             </section>
         </div>
     </div>
