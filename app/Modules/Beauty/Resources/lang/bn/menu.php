@@ -18,6 +18,8 @@ return [
     'franchise' => 'ফ্র্যাঞ্চাইজ',
     'customers' => 'গ্রাহক',
     'rota' => 'রোস্টার',
+    'redemptions' => 'ক্রস-রিডেম্পশন',
+    'inspections' => 'মান-পরিদর্শন',
     'academy' => 'একাডেমি',
     'commission' => 'কমিশন ও টিপ',
     'commission_plans' => 'কমিশনের পরিকল্পনা',
