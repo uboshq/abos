@@ -119,6 +119,8 @@ return [
         \App\Core\Engines\Settlement\Contracts\SettlementStore::class => \App\Modules\Beauty\Franchise\BeautySettlementStore::class, // Service Mgt — রয়্যালটি, ক্রস-রিডেম্পশন
         \App\Core\Engines\Commission\Contracts\CommissionStore::class => \App\Modules\Beauty\Commission\BeautyCommissionStore::class, // Service Mgt — কমিশন, টিপ পুল, ভাড়া
         \App\Core\Contracts\PayrollExtras::class => \App\Modules\Beauty\Commission\BeautyPayrollExtras::class, // কমিশন আর টিপ বেতনে (HR)
+        // Beauty digital — one customer per company by phone (CRM extends it)
+        \App\Core\Contracts\CustomerByPhone::class => \App\Modules\Beauty\Customers\CustomerByPhoneLookup::class,
     ],
 
     /*
