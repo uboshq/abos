@@ -287,14 +287,14 @@ final class BeautyCheckout
      */
     private function recordWho(SalesInvoice $invoice, array $lines, int $branchId): void
     {
-        $saved = $invoice->lines()->get(['id', 'product_id'])->values();
+        $saved = $invoice->lines()->orderBy('line_no')->orderBy('id')->get(['id', 'product_id', 'line_no'])->values();
         foreach (array_values($lines) as $i => $l) {
             $row = $saved->get($i);
             if (($l['professional_id'] ?? null) === null || $row === null || (int) $row->product_id !== (int) $l['product_id']) {
                 continue;
             }
             BillLine::query()->create([
-                'branch_id' => $branchId, 'sales_invoice_id' => $invoice->id, 'sales_invoice_line_id' => $row->id,
+                'branch_id' => $branchId, 'sales_invoice_id' => $invoice->id, 'sales_invoice_line_id' => $row->id, 'line_no' => (int) $row->line_no,
                 'product_id' => (int) $l['product_id'], 'professional_id' => (int) $l['professional_id'], 'kind' => (string) $l['kind'],
             ]);
         }
