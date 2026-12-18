@@ -42,7 +42,10 @@ final class CatalogController extends Controller
             'category.*' => ['integer'],
             'q' => ['nullable', 'string', 'max:80'],
             'new' => ['nullable', 'boolean'],
+            'price' => ['nullable', 'array', 'max:10'],
+            'price.*' => ['string', 'in:'.implode(',', array_keys(self::PRICE_BANDS))],
         ]);
+        $prices = array_values(array_unique($data['price'] ?? []));
         $brands = array_map('intval', $data['brand'] ?? []);
         $categories = array_map('intval', $data['category'] ?? []);
         // ⭐ দোকানের দল — মোবাইলের দোকান মোবাইলের ক্যাটালগ, গ্যাজেটের দোকান গ্যাজেটের (মালিক, ১৬ ডিসেম্বর ২০২৬)
@@ -65,7 +68,7 @@ final class CatalogController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
         $onlyNew = (bool) ($data['new'] ?? false);
 
-        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew)
+        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew, $prices)
             ->with(['brand', 'category', 'versions.colours'])
             ->paginate(PerPage::of())->withQueryString();
 
@@ -78,9 +81,9 @@ final class CatalogController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'models' => $models,
             'here' => $here,
-            'brandList' => CatalogBrand::query()->whereHas('models', fn ($w) => $w->published()
+            'brandList' => CatalogBrand::query()->withCount(['models' => fn ($w) => $w->published()])->whereHas('models', fn ($w) => $w->published()
                 ->when($groups !== [], fn ($m) => $m->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups))))->orderBy('sort')->orderBy('name')->get(),
-            'categoryList' => CatalogCategory::query()->whereHas('models', fn ($w) => $w->published())
+            'categoryList' => CatalogCategory::query()->withCount(['models' => fn ($w) => $w->published()])->whereHas('models', fn ($w) => $w->published())
                 ->when($groups !== [], fn ($w) => $w->whereIn('group_id', $groups))->orderBy('sort')->get(),
             'groupList' => $groupList,
             'groups' => $groups,
@@ -88,6 +91,8 @@ final class CatalogController extends Controller
             'categories' => $categories,
             'q' => $q,
             'onlyNew' => $onlyNew,
+            'prices' => $prices,
+            'priceBands' => array_keys(self::PRICE_BANDS),
             'newSince' => now()->subDays(CatalogCopy::NEW_DAYS),
         ]);
     }
@@ -149,11 +154,12 @@ final class CatalogController extends Controller
                 'group' => ['nullable', 'array', 'max:20'], 'group.*' => ['integer'],
                 'category' => ['nullable', 'array', 'max:60'], 'category.*' => ['integer'],
                 'q' => ['nullable', 'string', 'max:80'], 'new' => ['nullable', 'boolean'],
+                'price' => ['nullable', 'array', 'max:10'], 'price.*' => ['string', 'in:'.implode(',', array_keys(self::PRICE_BANDS))],
                 'except' => ['nullable', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'except.*' => ['integer'],
             ]);
             $ints = fn (string $k) => array_values(array_filter(array_map('intval', $f[$k] ?? [])));
 
-            return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false))
+            return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false), array_values(array_unique($f['price'] ?? [])))
                 ->whereKeyNot($ints('except'))->limit(CatalogCopy::MAX_MODELS + 1)->pluck('id')->map(fn ($id) => (int) $id)->all();
         }
 
@@ -168,14 +174,37 @@ final class CatalogController extends Controller
      * @param  list<int>  $categories
      * @return \Illuminate\Database\Eloquent\Builder<CatalogModel>
      */
-    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew): \Illuminate\Database\Eloquent\Builder
+    /**
+     * ⭐ দামের সীমা (MRP, টাকা) — বাঁয়ের ছাঁকনির "দামের সীমা" দল (মালিক, ১৮ ডিসেম্বর ২০২৬); মডেলের যেকোনো সংস্করণের MRP সীমায় পড়লেই আসে।
+     * ⓘ সীমা লেখা টাকায় (string), তুলনা ডাটাবেসের decimal-এ — float নয়।
+     *
+     * @var array<string, array{0: string, 1: ?string}>
+     */
+    public const PRICE_BANDS = [
+        'u1k' => ['0', '1000'],
+        '1k-5k' => ['1000', '5000'],
+        '5k-15k' => ['5000', '15000'],
+        '15k-30k' => ['15000', '30000'],
+        '30k-60k' => ['30000', '60000'],
+        '60k+' => ['60000', null],
+    ];
+
+    /** @param list<string> $prices */
+    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew, array $prices = []): \Illuminate\Database\Eloquent\Builder
     {
         return CatalogModel::query()->published()
+            ->when($prices !== [], fn ($w) => $w->whereHas('versions', fn ($v) => $v->where(function ($or) use ($prices): void {
+                foreach ($prices as $band) {
+                    [$from, $to] = self::PRICE_BANDS[$band];
+                    $or->orWhere(fn ($b) => $b->where('mrp', '>=', $from)->when($to !== null, fn ($x) => $x->where('mrp', '<', $to)));
+                }
+            })))
             ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
             ->when($groups !== [], fn ($w) => $w->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
             ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
             ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
             ->when($onlyNew, fn ($w) => $w->whereKey($this->copy->newForThisShop()))
-            ->orderBy('brand_id')->orderBy('name');
+            // ⭐ ডানের তালিকা ক্যাটাগরি ধরে সাজানো — ক্যাটাগরির মাথার নিচে তার মডেল (মালিক, ১৮ ডিসেম্বর ২০২৬: "গ্রুপ ওয়াইজ শর্ট লিস্ট")
+            ->orderBy('category_id')->orderBy('brand_id')->orderBy('name');
     }
 }
