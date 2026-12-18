@@ -11,4 +11,7 @@ return [
     'family_self' => 'A person cannot be their own family member.',
     'consent_channel' => 'Unknown message channel.',
     'consent_source' => 'Unknown source.',
+    'patch_result' => 'Pick negative or positive.',
+    'formula_shades' => 'Write the shades used.',
+    'formula_amount' => 'Enter a sensible number.',
 ];

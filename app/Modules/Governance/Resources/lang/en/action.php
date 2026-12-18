@@ -241,4 +241,6 @@ return [
     'battery_measured' => 'Battery measured',
     'merged_in' => 'Another job merged in',
     'parts_released' => 'Held parts released',
+    // ⭐ বিউটির গ্রাহক-পাতার গোপন অংশ দেখা ([[BeautyProfileCard]])
+    'viewed_sensitive' => 'Sensitive part opened',
 ];
