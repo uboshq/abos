@@ -59,6 +59,7 @@ class PipelineInspectionController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'velocity' => $found['velocity'],
+            'age' => $found['age'],
             'overdue' => array_slice($found['overdue'], 0, 20),
             'pushed' => $found['pushed'],
             'totals' => $found['totals'],

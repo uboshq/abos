@@ -109,6 +109,52 @@
         @endif
     </section>
 
+    {{-- ⭐ সপ্তম তালিকা ৬ — ধাপের বয়স: এখন কোন ধাপে কতগুলো, কত দিন ধরে --}}
+    <section data-boxed data-stage-age class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 font-semibold">{{ __('crm::pipeline.age') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::pipeline.age_note') }}</p>
+        @if ($age['rows'] === [])
+            <x-ui.empty-state :message="__('crm::pipeline.no_stages')" />
+        @else
+            <table class="ui-list w-full text-sm">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-left">{{ __('crm::pipeline.stage') }}</th>
+                        <th scope="col" class="text-right">{{ __('crm::pipeline.age_count') }}</th>
+                        <th scope="col" class="text-right">{{ __('crm::pipeline.value') }}</th>
+                        <th scope="col" class="text-right">{{ __('crm::pipeline.avg_days') }}</th>
+                        <th scope="col" class="text-right">{{ __('crm::pipeline.age_oldest') }}</th>
+                        @foreach (\App\Modules\Crm\Services\PipelineInspection::AGE_BANDS as $band => $upTo)
+                            <th scope="col" class="text-right">{{ __('crm::pipeline.age_band.' . $band) }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($age['rows'] as $a)
+                        <tr data-stage-age-row>
+                            <td>{{ $a['stage'] }}</td>
+                            <td class="text-right tabular-nums">{{ $a['count'] }}</td>
+                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($a['value']) }}</td>
+                            <td class="text-right tabular-nums">{{ $a['avg_days'] ?? '—' }}</td>
+                            <td class="text-right tabular-nums">{{ $a['oldest'] ?? '—' }}</td>
+                            @foreach ($a['bands'] as $band => $n)
+                                <td class="text-right tabular-nums" data-age-band="{{ $band }}">{{ $n }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="font-semibold">
+                        <td>{{ __('crm::pipeline.age_total') }}</td>
+                        <td class="text-right tabular-nums" data-stage-age-count>{{ $age['count'] }}</td>
+                        <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($age['value']) }}</td>
+                        <td colspan="{{ 2 + count(\App\Modules\Crm\Services\PipelineInspection::AGE_BANDS) }}"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        @endif
+    </section>
+
     <section data-boxed class="grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2">
         <div data-pipeline-overdue>
             <h2 class="mb-2 font-semibold">{{ __('crm::pipeline.overdue', ['count' => $totals['overdue']]) }}</h2>

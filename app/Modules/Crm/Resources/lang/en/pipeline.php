@@ -35,4 +35,10 @@ return [
     'pushed_often' => 'Close date pushed twice or more in :days days',
     'times' => ':n times',
     'none' => 'None.',
+    'age' => 'Stage age',
+    'age_note' => 'The open deals sitting in each stage right now: how many, their value, the average and longest days since they came into the stage, and how they spread over age bands.',
+    'age_count' => 'Deals',
+    'age_oldest' => 'Longest days',
+    'age_total' => 'All open stages',
+    'age_band' => ['d7' => '0–7 days', 'd30' => '8–30 days', 'd60' => '31–60 days', 'older' => 'Over 60 days'],
 ];

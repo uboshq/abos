@@ -33,7 +33,7 @@ final class PipelineInspection
     ) {}
 
     /**
-     * @return array{deals: list<array<string, mixed>>, velocity: list<array<string, mixed>>, overdue: list<array<string, mixed>>, pushed: list<array<string, mixed>>, totals: array<string, int|string>}
+     * @return array{deals: list<array<string, mixed>>, velocity: list<array<string, mixed>>, age: array{rows: list<array<string, mixed>>, count: int, value: string}, overdue: list<array<string, mixed>>, pushed: list<array<string, mixed>>, totals: array<string, int|string>}
      */
     public function inspect(User $user, CarbonImmutable $from, CarbonImmutable $to, ?int $ownerId = null): array
     {
@@ -85,6 +85,7 @@ final class PipelineInspection
         return [
             'deals' => $deals,
             'velocity' => $this->velocity($stages, $moves['rows']),
+            'age' => $this->stageAge($stages, $open, CarbonImmutable::now()),
             'overdue' => $overdue,
             'pushed' => $this->pushedOften($user, $ownerId),
             'totals' => [
@@ -137,6 +138,72 @@ final class PipelineInspection
      * @param  list<array<string, mixed>>  $rows
      * @return list<array<string, mixed>>
      */
+    /** বয়সের ঘর — দিনের ঊর্ধ্বসীমা => নাম (শেষটা খোলা) */
+    public const AGE_BANDS = ['d7' => 7, 'd30' => 30, 'd60' => 60, 'older' => null];
+
+    /**
+     * ⭐ CRM সপ্তম তালিকা ৬ — ধাপের বয়স: এখন প্রতিটা খোলা ধাপে কতগুলো সুযোগ বসে আছে, কত মূল্যের, গড়ে আর সবচেয়ে
+     * বেশি কত দিন, আর বয়সের ঘরে (০–৭, ৮–৩০, ৩১–৬০, ৬০-এর বেশি)।
+     *
+     * ⓘ "ধাপে ঢোকা" মানে শেষ ধাপ-বদল ([[StageMove]]); বদল না থাকলে সুযোগ তৈরির দিন — আটকে থাকা ডিলের একই নিয়ম
+     * ([[DealAlerts::stuck()]])। সুযোগগুলো খোলা-সুযোগের একই তালিকা থেকে (দেয়াল আর মালিক-ছাঁকনি সমেত)।
+     *
+     * @param  array<int, array{name: string, order: int, won: bool, lost: bool}>  $stages
+     * @param  list<array<string, mixed>>  $open
+     * @return array{rows: list<array{stage: string, count: int, value: string, avg_days: ?int, oldest: ?int, bands: array<string, int>}>, count: int, value: string}
+     */
+    private function stageAge(array $stages, array $open, CarbonImmutable $now): array
+    {
+        $ids = array_column($open, 'id');
+        $entered = $ids === [] ? collect() : StageMove::query()->where('company_id', CompanyContext::id())->whereIn('opportunity_id', $ids)
+            ->groupBy('opportunity_id')->selectRaw('opportunity_id, MAX(moved_at) as at')->pluck('at', 'opportunity_id');
+        $made = $ids === [] ? collect() : \App\Modules\Sales\Models\Opportunity::query()->whereIn('id', $ids)->pluck('created_at', 'id');
+
+        $rows = [];
+        foreach ($stages as $id => $s) {
+            if ($s['won'] || $s['lost']) {
+                continue;
+            }
+            $rows[$id] = ['stage' => $s['name'], 'count' => 0, 'value' => '0', 'days' => [], 'bands' => array_fill_keys(array_keys(self::AGE_BANDS), 0)];
+        }
+
+        foreach ($open as $deal) {
+            if (! isset($rows[$deal['stage_id']])) {
+                continue;
+            }
+            $since = $entered[$deal['id']] ?? $made[$deal['id']] ?? null;
+            $days = $since === null ? 0 : max(0, (int) CarbonImmutable::parse($since)->startOfDay()->diffInDays($now->startOfDay()));
+            $row = &$rows[$deal['stage_id']];
+            $row['count']++;
+            $row['value'] = bcadd($row['value'], (string) $deal['value'], 4);
+            $row['days'][] = $days;
+            foreach (self::AGE_BANDS as $band => $upTo) {
+                if ($upTo === null || $days <= $upTo) {
+                    $row['bands'][$band]++;
+                    break;
+                }
+            }
+            unset($row);
+        }
+
+        $out = [];
+        foreach ($rows as $row) {
+            $n = count($row['days']);
+            $out[] = [
+                'stage' => $row['stage'], 'count' => $row['count'], 'value' => $row['value'],
+                'avg_days' => $n === 0 ? null : intdiv(array_sum($row['days']) + intdiv($n, 2), $n),
+                'oldest' => $n === 0 ? null : max($row['days']),
+                'bands' => $row['bands'],
+            ];
+        }
+
+        return [
+            'rows' => $out,
+            'count' => array_sum(array_column($out, 'count')),
+            'value' => array_reduce($out, fn (string $t, array $r) => bcadd($t, $r['value'], 4), '0'),
+        ];
+    }
+
     private function velocity(array $stages, array $rows): array
     {
         $out = [];
