@@ -105,6 +105,9 @@ return [
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
         \App\Core\Engines\Pricing\Contracts\PriceSource::class => \App\Modules\Beauty\Booking\BeautyPrices::class,
+        // ⭐ আগাম-ইঞ্জিন (CRM-এর অংশ, নকশা §6) — প্যাকেজ/সদস্যপদ/ওয়ালেট বিউটির টেবিলে, দায় হিসাবের খাতে
+        \App\Core\Engines\Prepaid\Contracts\PrepaidStore::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidStore::class,
+        \App\Core\Engines\Prepaid\Contracts\PrepaidBooks::class => \App\Modules\Beauty\Prepaid\BeautyPrepaidBooks::class,
     ],
 
     /*
