@@ -1590,4 +1590,5 @@ return [
     'internal_note' => 'Office note', // ⭐ gap 358
     'internal_note_hint' => 'For the team only — never on the customer\'s report.',
     'internal_note_save' => 'Save note',
+    'equipment_preferred_tech' => 'Preferred technician', // ⭐ gap 359
 ];

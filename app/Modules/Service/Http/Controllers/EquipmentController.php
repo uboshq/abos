@@ -287,6 +287,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'contracts' => $this->contracts(), // ⭐ ফাঁক ২৮৬
             'reliability' => $equipment->reliability(), // ⭐ ফাঁক ২৯১
             'parentChoices' => $equipment->parentChoices(), // ⭐ ফাঁক ৩৩০
+            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->mapWithKeys(fn ($t) => [(int) $t->id => $t->name()])->all(), // ⭐ ফাঁক ৩৫৯
             'downtimes' => $equipment->downtimes()->limit(50)->get(), // ⭐ ফাঁক ৩৩৯
             'children' => $equipment->children()->orderBy('name')->limit(100)->get(),
             // ⭐ ফাঁক ২৯৫ — এই যন্ত্রে বসানো যন্ত্রাংশ, সব কাজ জুড়ে (নতুন আগে)
@@ -415,6 +416,7 @@ final class EquipmentController extends Controller implements HasMiddleware
             'manual_url' => ['nullable', 'url:http,https', 'max:300'], // ⭐ ফাঁক ২৯৩
             'access_note' => ['nullable', 'string', 'max:300'], // ⭐ ফাঁক ৩২৭
             'criticality' => ['required', 'string', \Illuminate\Validation\Rule::in(Equipment::CRITICALITY)], // ⭐ ফাঁক ৩৫১
+            'preferred_technician_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('svc_technicians', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())->where('is_active', true)], // ⭐ ফাঁক ৩৫৯
             'checklist' => ['nullable', 'string', 'max:2000'], // ⭐ ফাঁক ৩১০
             // ⭐ ফাঁক ৩৩০ — এক ধাপ: যার নিচে অন্য যন্ত্র আছে, সে নিজে কারো নিচে নয়
             'parent_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($equipment->parentChoices())), function (string $attr, mixed $v, \Closure $fail) use ($equipment): void {

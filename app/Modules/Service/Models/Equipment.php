@@ -23,7 +23,7 @@ class Equipment extends Model
     protected $table = 'svc_equipment';
 
     protected $fillable = ['company_id', 'customer_id', 'customer_name', 'customer_phone', 'name', 'brand', 'model', 'serial_no', 'location',
-        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for', 'checklist', 'access_note', 'parent_id', 'criticality'];
+        'installed_on', 'interval_months', 'last_service_on', 'next_service_on', 'note', 'is_active', 'created_by', 'warranty_until', 'contract_id', 'meter_unit', 'interval_reading', 'retired_on', 'retire_reason', 'reminded_for', 'area', 'manual_url', 'warranty_told_for', 'checklist', 'access_note', 'parent_id', 'criticality', 'preferred_technician_id'];
 
     protected function casts(): array
     {
@@ -178,5 +178,11 @@ class Equipment extends Model
     public function openDowntime(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(EquipmentDowntime::class)->whereNull('up_at')->latestOfMany('down_at');
+    }
+
+    /** ⭐ ফাঁক ৩৫৯ — পছন্দের টেকনিশিয়ান */
+    public function preferredTechnician(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Technician::class, 'preferred_technician_id');
     }
 }

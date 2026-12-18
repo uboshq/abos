@@ -1608,4 +1608,5 @@ return [
     'internal_note' => 'অফিসের টীকা', // ⭐ ফাঁক ৩৫৮
     'internal_note_hint' => 'কেবল দলের জন্য — গ্রাহকের রিপোর্টে যায় না।',
     'internal_note_save' => 'টীকা রাখুন',
+    'equipment_preferred_tech' => 'পছন্দের টেকনিশিয়ান', // ⭐ ফাঁক ৩৫৯
 ];

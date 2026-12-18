@@ -96,10 +96,10 @@
         @can('create', FieldVisit::class)
             <form method="POST" action="{{ route('service.field.schedule', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-4">
                 @csrf
-                {{-- ⭐ ফাঁক ৩১২ — যন্ত্রের কাজ হলে তার ঠিকানা আর এলাকার টেকনিশিয়ান আগে থেকে (কাজের নিজের টেকনিশিয়ান থাকলে সেটাই) --}}
+                {{-- ⭐ ফাঁক ৩১২ — যন্ত্রের কাজ হলে তার ঠিকানা আর এলাকার টেকনিশিয়ান আগে থেকে (কাজের নিজের টেকনিশিয়ান থাকলে সেটাই; ফাঁক ৩৫৯ — নইলে যন্ত্রের পছন্দের জন) --}}
                 <div class="sm:col-span-2"><x-ui.field name="address" id="visit_address" :label="__('service::field.visit_book').' — '.__('service::field.address')" :value="old('address', $job->equipment?->location)" required /></div>
                 <x-ui.field name="contact_phone" id="visit_phone" type="tel" :label="__('service::field.customer_phone')" :value="$job->customer_phone" />
-                <x-ui.select name="technician_id" id="visit_technician" :label="__('service::field.technician')" :options="$technicians" :selected="$job->technician_id ?? \App\Modules\Service\Models\AreaTechnician::for($job->equipment?->area)" placeholder="—" required />
+                <x-ui.select name="technician_id" id="visit_technician" :label="__('service::field.technician')" :options="$technicians" :selected="$job->technician_id ?? $job->equipment?->preferred_technician_id ?? \App\Modules\Service\Models\AreaTechnician::for($job->equipment?->area)" placeholder="—" required />
                 <x-ui.select name="helper_technician_id" id="visit_helper" :label="__('service::field.visit_helper')" :options="$technicians" placeholder="—" />{{-- ⭐ ফাঁক ৩২৯ --}}
                 <x-ui.field name="scheduled_at" type="datetime-local" :label="__('service::field.visit_at')" required />
                 <x-ui.field name="duration_minutes" type="number" :label="__('service::field.visit_minutes')" value="60" />
