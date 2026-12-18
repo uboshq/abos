@@ -20,6 +20,8 @@ return [
     'label_paper' => 'Label paper',
     'label_price' => 'Print the price on labels',
     'display_hours' => 'Opening hours (on the display)',
+    'logo_bg' => 'Logo background on the counter bar',
+    'logo_bg_is' => ['white' => 'White', 'dark' => 'Dark (for a white logo)', 'none' => 'Transparent — bar colour'],
     'display_wifi' => 'Guest Wi-Fi name (on the display)',
     'display_paid_seconds' => 'Seconds the "paid" screen stays',
     'owned_where' => 'This changes on the Retail settings page (POS › Settings)',
@@ -32,6 +34,7 @@ return [
         'display_open' => 'Open the display',
         'display_how' => 'Open this address on the second monitor, tablet or TV browser with the same login — this counter\'s bill shows at once.',
         'section' => [
+            'look' => 'Counter look',
             'receipt' => 'Receipt and printer',
             'drawer' => 'Cash drawer and cash limits',
             'scale' => 'Weighing scale',

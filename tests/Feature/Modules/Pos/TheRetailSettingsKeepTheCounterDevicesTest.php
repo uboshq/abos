@@ -66,7 +66,7 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $html = (string) $this->actingAs($this->person(['pos.view', 'pos.settings.manage']))
             ->get(route('pos.settings'))->assertOk()->getContent();
 
-        foreach (['receipt', 'labels', 'drawer', 'scale', 'display', 'more'] as $section) {
+        foreach (['receipt', 'look', 'labels', 'drawer', 'scale', 'display', 'more'] as $section) {
             $this->assertStringContainsString('data-retail-settings-section="'.$section.'"', $html);
         }
         foreach (['ecr'] as $device) {

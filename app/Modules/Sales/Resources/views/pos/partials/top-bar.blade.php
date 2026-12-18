@@ -10,13 +10,14 @@
     $u = auth()->user();
     $company = $u?->currentCompany;
     $logo = $company?->logo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($company->logo_path) : null;
+    $logoBg = (string) app(\App\Core\Services\SettingsService::class)->get('pos.logo.background', 'white');
     $txn = $resumedId ? (\App\Modules\Sales\Models\SalesInvoice::query()->whereKey($resumedId)->value('document_no') ?? '—') : __('sales::counter.txn_new');
 @endphp
 <header class="pos-top" data-pos-top>
     <div class="pos-top-r1">
         <span class="pos-top-co">
             @if ($logo)
-                <img src="{{ $logo }}" alt="" class="pos-top-logo">
+                <img src="{{ $logo }}" alt="" class="pos-top-logo is-bg-{{ $logoBg }}">
             @else
                 <span class="pos-top-logo is-text" aria-hidden="true">{{ mb_substr((string) $company?->name(), 0, 1) }}</span>
             @endif

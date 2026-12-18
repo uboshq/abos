@@ -1331,3 +1331,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r1 .pos-top-ph { width: 56px; height: 56px; font-size: 20px; }
 /* ⭐ ডিলারের পয়েন্ট চিপ — হলুদ, গোল (মালিক, ১৮ ডিসেম্বর) */
 .pos-top-chip.is-point { background: #facc15; color: #3b2a00; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+/* ⭐ লোগোর পেছনের রং — কাউন্টারের সেটিং (সাদা ডিফল্ট / গাঢ় / স্বচ্ছ), মালিক ১৮ ডিসেম্বর */
+.pos-top-co .pos-top-logo.is-bg-white { background: #fff; }
+.pos-top-co .pos-top-logo.is-bg-dark { background: #0b2e25; }
+.pos-top-co .pos-top-logo.is-bg-none { background: transparent; }

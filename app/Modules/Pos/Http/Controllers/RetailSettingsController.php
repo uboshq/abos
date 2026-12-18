@@ -29,6 +29,7 @@ final class RetailSettingsController implements HasMiddleware
     /** ভাগ => তার ঘরগুলো (নমুনার ক্রমে) */
     public const SECTIONS = [
         'receipt' => ['pos.receipt.paper'],
+        'look' => ['pos.logo.background'],
         'labels' => ['pos.label.paper', 'pos.label.price'],
         'display' => ['pos.display.hours', 'pos.display.wifi', 'pos.display.paid_seconds'],
         'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
