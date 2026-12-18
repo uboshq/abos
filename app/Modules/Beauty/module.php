@@ -15,7 +15,7 @@ declare(strict_types=1);
 $menu = [
     'transactions' => [
         ['label' => 'beauty::menu.calendar', 'icon' => 'calendar', 'route' => 'beauty.calendar', 'permission' => 'beauty.appointment.view', 'planned' => true],
-        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage', 'planned' => true],
+        ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
     ],
     'master' => [
         ['label' => 'beauty::menu.services', 'icon' => 'list', 'route' => 'beauty.service.index', 'permission' => 'beauty.service.view', 'planned' => true],
@@ -113,6 +113,9 @@ return [
         ['key' => 'beauty.queue_token', 'label' => 'beauty::settings.queue_token', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         ['key' => 'beauty.queue_avg_min', 'label' => 'beauty::settings.queue_avg_min', 'type' => 'integer', 'default' => 20, 'group' => 'beauty'],
         ['key' => 'beauty.queue_chairs', 'label' => 'beauty::settings.queue_chairs', 'type' => 'integer', 'default' => 1, 'group' => 'beauty'],
+        // ⭐ সেবা শেষে বিল (abos-64) — সার্ভিস চার্জ সেবার লাইনের ওপর শতাংশে (০ = নেই); কোডটা প্রথম বিলে নিজে বসে
+        ['key' => 'beauty.service_charge_percent', 'label' => 'beauty::settings.service_charge_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty', 'super_admin_only' => true],
+        ['key' => 'beauty.service_charge_code', 'label' => 'beauty::settings.service_charge_code', 'type' => 'string', 'default' => '', 'group' => 'beauty', 'super_admin_only' => true],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt, fe/beauty-ops) — দাম বেঁধে দেওয়া আইনে ঝুঁকি (EU 2022/720, প্রতিযোগিতা আইন ২০১২), তাই ডিফল্ট বন্ধ
         ['key' => 'beauty.franchise.cooling_days', 'label' => 'beauty::settings.franchise_cooling_days', 'type' => 'integer', 'default' => 14, 'group' => 'beauty'],
         ['key' => 'beauty.franchise.vat_percent', 'label' => 'beauty::settings.franchise_vat_percent', 'type' => 'string', 'default' => '15', 'group' => 'beauty'],

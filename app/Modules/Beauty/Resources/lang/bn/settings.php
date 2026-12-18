@@ -11,6 +11,8 @@ return [
     'queue_token' => 'লাইনের টিভি / QR চাবি',
     'queue_avg_min' => 'এক সেবার গড় মিনিট (ওয়াক-ইনের অপেক্ষা)',
     'queue_chairs' => 'ওয়াক-ইনের চেয়ার',
+    'service_charge_percent' => 'সার্ভিস চার্জ (%)',
+    'service_charge_code' => 'সার্ভিস চার্জের পণ্য-কোড',
     'franchise_cooling_days' => 'ফ্র্যাঞ্চাইজ: তথ্যপত্র থেকে সইয়ের আগে দিন',
     'franchise_vat_percent' => 'ফ্র্যাঞ্চাইজ: রয়্যালটিতে ভ্যাট (%)',
     'franchise_wht_percent' => 'ফ্র্যাঞ্চাইজ: রয়্যালটিতে উৎসে কর (%)',

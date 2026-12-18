@@ -1,0 +1,254 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Beauty\Services;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
+use App\Modules\Beauty\Models\QueueTicket;
+use App\Modules\Beauty\Models\Tip;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\PosService;
+use App\Core\Support\DocumentStatus;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ সেবা শেষে বিল (বিউটি B0, নমুনা ট্যাব ৫) — "শেষ ও বিল": সেবা + পণ্য + সার্ভিস চার্জ কাউন্টারে একটা ধরে রাখা বিল,
+ *   টিপ আলাদা আদায়ের ভাউচারে (দোকানের আয় নয়)।
+ *
+ * ⓘ বিউটির নিজের খাতা নেই (B0 নিয়ম): বিল = Sales/POS, ভ্যাট পণ্যের কর থেকে কাউন্টার নিজে ধরে, ভাগে পরিশোধ (বিকাশ + ক্যাশ)
+ *   কাউন্টারের মাল্টি-টেন্ডারে। ⓘ ছাড় এখানে নয় — কাউন্টারের ছাড়ের নিয়ম আর সই একই থাকে।
+ * ⓘ প্যাকেজ/সদস্যপদ থেকে কাটা (CRM-এর ভাগ) এলে লাইনের দাম শূন্য হয়ে এখানেই বসবে, সার্ভিসের প্যাকেজের মতো।
+ */
+final class BeautyCheckout
+{
+    public const SERVICE_CHARGE_KEY = 'beauty.service_charge_code';
+
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly PosService $pos,
+        private readonly QueueDesk $queue,
+    ) {}
+
+    /**
+     * @param  list<array{product_id: int|string, rate?: string|null, by?: string|null}>  $services
+     * @param  list<array{product_id: int|string, qty?: string|null, rate?: string|null, by?: string|null}>  $products
+     * @param  list<array{name: string, amount: string, professional_id?: int|null}>  $tips
+     * @return array{invoice: SalesInvoice, tips: list<Tip>}
+     */
+    public function bill(QueueTicket $ticket, int $warehouseId, array $services, array $products = [], array $tips = [], ?int $moneyAccountId = null, ?int $customerId = null): array
+    {
+        $lines = [...$this->serviceLines($services), ...$this->productLines($products)];
+        if ($lines === []) {
+            throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
+        }
+        $tips = $this->cleanTips($tips);
+        $tipTotal = array_reduce($tips, fn (string $sum, array $t) => bcadd($sum, $t['amount'], 4), '0');
+        if (bccomp($tipTotal, '0', 4) > 0 && $moneyAccountId === null) {
+            throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
+        }
+
+        return DB::transaction(function () use ($ticket, $warehouseId, $lines, $tips, $tipTotal, $moneyAccountId, $customerId): array {
+            /** @var QueueTicket $locked */
+            $locked = QueueTicket::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($ticket->id);
+            if ($locked->state !== QueueTicket::SERVING || $locked->sales_invoice_id !== null) {
+                throw ValidationException::withMessages(['state' => __('beauty::foh.queue.wrong_state', ['token' => $locked->token()])]);
+            }
+
+            $charge = $this->serviceCharge($lines);
+            if ($charge !== null) {
+                $lines[] = $charge;
+            }
+
+            $invoice = $this->pos->park([
+                'customer_id' => $customerId ?? $locked->customer_id,
+                'warehouse_id' => $warehouseId,
+                'narration' => __('beauty::foh.checkout.narration', ['token' => $locked->token(), 'name' => (string) ($locked->name ?? '')]),
+            ], $lines);
+
+            $made = [];
+            if (bccomp($tipTotal, '0', 4) > 0) {
+                $voucher = $this->tipVoucher((int) $locked->branch_id, (int) $moneyAccountId, $tipTotal, $locked->token());
+                foreach ($tips as $t) {
+                    $made[] = Tip::query()->create([
+                        'company_id' => CompanyContext::id(), 'branch_id' => $locked->branch_id, 'queue_ticket_id' => $locked->id,
+                        'professional_id' => $t['professional_id'] ?? null, 'professional_name' => $t['name'], 'amount' => $t['amount'],
+                        'sales_invoice_id' => $invoice->id, 'voucher_id' => $voucher->id, 'created_by' => auth()->id(),
+                    ]);
+                }
+            }
+
+            $this->queue->finish($locked, (int) $invoice->id);
+
+            return ['invoice' => $invoice, 'tips' => $made];
+        });
+    }
+
+    /**
+     * সেবার লাইন — কেবল সেবা-পণ্য (মজুদ নড়ে না); দাম না দিলে পণ্যের বিক্রয় দর; "কে করলেন" লাইনের বর্ণনায় (কমিশন পরে এটাই পড়ে)।
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
+     */
+    private function serviceLines(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            if (! filled($row['product_id'] ?? null)) {
+                continue;
+            }
+            $product = Product::query()->active()->find((int) $row['product_id']);
+            if ($product === null || ! $product->isService()) {
+                throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.not_a_service')]);
+            }
+            $out[] = $this->line($product, '1', $row['rate'] ?? null, $row['by'] ?? null);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
+     */
+    private function productLines(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            if (! filled($row['product_id'] ?? null)) {
+                continue;
+            }
+            $product = Product::query()->active()->find((int) $row['product_id']);
+            if ($product === null) {
+                throw ValidationException::withMessages(['products' => __('beauty::foh.checkout.no_product')]);
+            }
+            $qty = filled($row['qty'] ?? null) ? bcadd((string) $row['qty'], '0', 4) : '1.0000';
+            if (bccomp($qty, '0', 4) <= 0) {
+                throw ValidationException::withMessages(['products' => __('beauty::foh.checkout.qty_bad')]);
+            }
+            $out[] = $this->line($product, $qty, $row['rate'] ?? null, $row['by'] ?? null);
+        }
+
+        return $out;
+    }
+
+    /** @return array{product_id: int, qty: string, rate: string, narration: ?string} */
+    private function line(Product $product, string $qty, mixed $rate, mixed $by): array
+    {
+        $rate = filled($rate) ? bcadd((string) $rate, '0', 4) : bcadd((string) ($product->sale_price ?? '0'), '0', 4);
+        if (bccomp($rate, '0', 4) < 0) {
+            throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.rate_bad')]);
+        }
+        $by = filled($by) ? mb_substr(trim((string) $by), 0, 60) : null;
+
+        return [
+            'product_id' => (int) $product->id,
+            'qty' => $qty,
+            'rate' => $rate,
+            'narration' => $by === null ? null : __('beauty::foh.checkout.by_line', ['name' => $by]),
+        ];
+    }
+
+    /**
+     * ⭐ সার্ভিস চার্জ — সেটিং `beauty.service_charge_percent` (০ = নেই), কেবল সেবার লাইনের ওপর; নিজের সেবা-পণ্যের লাইন,
+     *   তাই ভ্যাট বসলে পণ্যের কর থেকে কাউন্টার নিজে ধরে।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string, narration: ?string}>  $lines
+     * @return array{product_id: int, qty: string, rate: string, narration: ?string}|null
+     */
+    private function serviceCharge(array $lines): ?array
+    {
+        $percent = bcadd((string) $this->settings->get('beauty.service_charge_percent', '0'), '0', 4);
+        if (bccomp($percent, '0', 4) <= 0) {
+            return null;
+        }
+        $services = Product::query()->whereIn('id', array_column($lines, 'product_id'))->get()->filter->isService()->pluck('id')->all();
+        $base = '0';
+        foreach ($lines as $l) {
+            if (in_array($l['product_id'], $services, true)) {
+                $base = bcadd($base, bcmul($l['qty'], $l['rate'], 4), 4);
+            }
+        }
+        $amount = bcdiv(bcmul($base, $percent, 4), '100', 4);
+        if (bccomp($amount, '0', 4) <= 0) {
+            return null;
+        }
+
+        return ['product_id' => (int) $this->chargeProduct()->id, 'qty' => '1', 'rate' => $amount,
+            'narration' => __('beauty::foh.checkout.service_charge_line', ['percent' => rtrim(rtrim($percent, '0'), '.')])];
+    }
+
+    /** সার্ভিস চার্জের সেবা-পণ্য — সেটিংয়ের কোডে; না থাকলে "BW-SVCCHG" খুলে কোডটা সেটিংয়ে বসে (সার্ভিসের [[ServiceProducts]]-এর পথ) */
+    public function chargeProduct(): Product
+    {
+        $code = trim((string) $this->settings->get(self::SERVICE_CHARGE_KEY, ''));
+        $found = $code === '' ? null : Product::query()->where('code', $code)->first();
+        if ($found !== null) {
+            return $found;
+        }
+
+        return DB::transaction(function (): Product {
+            Company::query()->whereKey(CompanyContext::id())->lockForUpdate()->first();
+            for ($n = 1; ; $n++) {
+                $code = $n === 1 ? 'BW-SVCCHG' : 'BW-SVCCHG-'.$n;
+                $same = Product::query()->where('code', $code)->first();
+                if ($same === null || $same->isService()) {
+                    $product = $same ?? Product::query()->create([
+                        'code' => $code, 'name_en' => 'Service charge', 'name_bn' => 'সার্ভিস চার্জ', 'is_service' => true,
+                        'status' => DocumentStatus::CONFIRMED, 'is_active' => true, 'created_by' => auth()->id(),
+                    ]);
+                    $this->settings->set(self::SERVICE_CHARGE_KEY, $code);
+
+                    return $product;
+                }
+            }
+        });
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $tips
+     * @return list<array{name: string, amount: string, professional_id: ?int}>
+     */
+    private function cleanTips(array $tips): array
+    {
+        $out = [];
+        foreach ($tips as $t) {
+            $amount = filled($t['amount'] ?? null) ? bcadd((string) $t['amount'], '0', 4) : '0';
+            if (bccomp($amount, '0', 4) <= 0) {
+                continue;
+            }
+            $name = trim((string) ($t['name'] ?? ''));
+            if ($name === '') {
+                throw ValidationException::withMessages(['tips' => __('beauty::foh.checkout.tip_who')]);
+            }
+            $out[] = ['name' => mb_substr($name, 0, 80), 'amount' => $amount, 'professional_id' => filled($t['professional_id'] ?? null) ? (int) $t['professional_id'] : null];
+        }
+
+        return $out;
+    }
+
+    /** ⓘ টিপের আদায় — ডেবিট টাকার খাত / ক্রেডিট ২১৫৮; শাখার, আজকের, সাথে সাথে খাতায় (সার্ভিসের জামানতের একই পথ) */
+    private function tipVoucher(int $branchId, int $moneyAccountId, string $amount, string $token): Voucher
+    {
+        $vouchers = app(VoucherService::class);
+        if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
+            throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
+        }
+
+        return $vouchers->post($vouchers->create([
+            'type' => Voucher::RECEIPT,
+            'trx_date' => Carbon::now()->toDateString(),
+            'branch_id' => $branchId,
+            'narration' => __('beauty::foh.checkout.tip_narration', ['token' => $token]),
+            'origin' => Voucher::ORIGIN_COUNTER,
+        ], $vouchers->twoLineEntry(type: Voucher::RECEIPT, fromAccountId: (int) StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id, toAccountId: $moneyAccountId, amount: $amount)));
+    }
+}

@@ -406,6 +406,12 @@ final class StandardChart implements ProvisionsCompany
      */
     public const SERVICE_PACKAGES = '2157';
 
+    /**
+     * ⭐ কর্মীর প্রাপ্য টিপ (বিউটি B0, ১৯ ডিসেম্বর ২০২৬) — গ্রাহক কর্মীকে দিলেন, দোকানের আয় নয়; বেতনের সঙ্গে দেওয়া হলে এখান থেকে
+     *   কমে ([[\App\Modules\Beauty\Services\BeautyCheckout]])।
+     */
+    public const TIPS_PAYABLE = '2158';
+
     public const OTHER_INCOME = '4300';
 
     public const RENT_INCOME = '4320';
@@ -1369,6 +1375,7 @@ final class StandardChart implements ProvisionsCompany
             ['2155', 'Tenant Security Deposits', 'ভাড়াটের জামানত', $L, '2100', false, []],
             ['2156', 'Customer Security Deposits', 'গ্রাহকের জামানত', $L, '2100', false, []],
             ['2157', 'Service Packages Paid in Advance', 'আগে কেনা সার্ভিস প্যাকেজের দায়', $L, '2100', false, []],
+            ['2158', 'Tips Payable to Staff', 'কর্মীর প্রাপ্য টিপ', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
             ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে

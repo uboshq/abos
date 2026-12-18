@@ -68,10 +68,15 @@
                         <span class="font-mono font-semibold">{{ $t->token() }}</span>
                         <span>{{ $t->servicesText() }}<span class="block text-xs text-(--color-ink-muted)">{{ $t->station }}</span></span>
                         <span class="tabular-nums text-(--color-ink-muted)">{{ __('beauty::foh.queue.running', ['n' => (int) $t->serving_at?->diffInMinutes(now(), true)]) }}</span>
-                        <form method="POST" action="{{ route('beauty.queue.finish', $t->id) }}">
-                            @csrf
-                            <x-ui.button type="submit">{{ __('beauty::foh.queue.finish') }}</x-ui.button>
-                        </form>
+                        <div class="flex gap-1">
+                            @can('beauty.checkout')
+                                <x-ui.button :href="route('beauty.checkout.create', $t->id)" data-queue-bill>{{ __('beauty::foh.checkout.open') }}</x-ui.button>
+                            @endcan
+                            <form method="POST" action="{{ route('beauty.queue.finish', $t->id) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('beauty::foh.queue.finish') }}</x-ui.button>
+                            </form>
+                        </div>
                     </li>
                 @empty
                     <li class="py-2 text-(--color-ink-muted)">{{ __('beauty::foh.queue.empty') }}</li>

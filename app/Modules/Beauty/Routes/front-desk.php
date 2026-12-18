@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Modules\Beauty\Http\Controllers\CheckoutController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,12 @@ Route::middleware(['auth', 'can:beauty.queue.manage'])->prefix('beauty/queue')->
     Route::post('/{ticket}/serve', [QueueController::class, 'serve'])->whereNumber('ticket')->name('serve');
     Route::post('/{ticket}/finish', [QueueController::class, 'finish'])->whereNumber('ticket')->name('finish');
     Route::post('/{ticket}/leave', [QueueController::class, 'leave'])->whereNumber('ticket')->name('leave');
+});
+
+// ⭐ সেবা শেষে বিল (নমুনা ট্যাব ৫) — কাউন্টারে ধরে রাখা বিল + টিপ
+Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->name('checkout.')->group(function () {
+    Route::get('/queue/{ticket}', [CheckoutController::class, 'create'])->whereNumber('ticket')->name('create');
+    Route::post('/queue/{ticket}', [CheckoutController::class, 'store'])->whereNumber('ticket')->middleware('throttle:30,1,beauty-checkout')->name('store');
 });
 
 // ⭐ লগইন ছাড়া — টিভি, দরজার QR, নিজের টোকেন। ⛔ throttle-এ নিজের নাম (খালি throttle:N,M সব রুটে এক গুনতি)
