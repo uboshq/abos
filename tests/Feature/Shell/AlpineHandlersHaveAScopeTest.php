@@ -337,10 +337,21 @@ class AlpineHandlersHaveAScopeTest extends TestCase
      */
     private function everyIncluderHasScope(string $file, array $seen = []): bool
     {
+        /*
+         * ⓘ একই ফাইলের উত্তর একই গভীরতায় একবারই হিসাব হয় (fc21, ১৮ ডিসেম্বর ২০২৬): অনেকে-ডাকা পার্শিয়ালের পথ প্রতিটা
+         *   শাখায় আবার হাঁটা হত — ছয় ধাপে গুণফল, রান ১০ মিনিটেও শেষ হয়নি। ⚠️ নিয়ম একই; চক্রে পড়া পথ আগের মতোই "না"।
+         */
+        static $memo = [];
+        $key = $file.'|'.count($seen);
+
+        if (isset($memo[$key])) {
+            return $memo[$key];
+        }
+
         $name = $this->viewName($file);
 
         if ($name === null || count($seen) > 6) {
-            return false;
+            return $memo[$key] = false;
         }
 
         $seen[$file] = true;
@@ -351,7 +362,7 @@ class AlpineHandlersHaveAScopeTest extends TestCase
                 continue;
             }
 
-            $source = file_get_contents($other);
+            $source = $this->sourceOf($other);
 
             if ($source === false) {
                 continue;
@@ -363,7 +374,15 @@ class AlpineHandlersHaveAScopeTest extends TestCase
             }
         }
 
-        return $includers !== [] && ! in_array(false, $includers, true);
+        return $memo[$key] = $includers !== [] && ! in_array(false, $includers, true);
+    }
+
+    /** ফাইলের লেখা, একবারই পড়া — পথ হাঁটায় একই ফাইল বারবার আসে। */
+    private function sourceOf(string $file): string|false
+    {
+        static $read = [];
+
+        return $read[$file] ??= file_get_contents($file);
     }
 
     /**
