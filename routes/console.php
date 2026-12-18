@@ -118,6 +118,11 @@ Schedule::command('service:packages-expire')
     ->dailyAt('00:20')
     ->withoutOverlapping();
 
+// ⭐ আগাম-ইঞ্জিন — সদস্যপদের দিনের আয়, তারপর মেয়াদের breakage ([[PrepaidNightly]])
+Schedule::command('prepaid:nightly')
+    ->dailyAt('00:25')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১২১ — "না" বলা কাজের মনে করানো
 Schedule::command('service:declined-work')
     ->dailyAt('10:30')

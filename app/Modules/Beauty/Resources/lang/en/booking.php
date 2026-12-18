@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Beauty digital (D1): the brand's public booking pages
+// Beauty digital (D1, D2): the brand's public booking pages
 return [
     'title' => 'Book at :brand',
     'pick_branch' => 'Pick a branch',
@@ -14,4 +14,43 @@ return [
     'who' => 'Who does it',
     'anyone' => 'Anyone (first free)',
     'other_branch' => 'Another branch',
+    'next' => 'Next: pick a time',
+    'day' => 'Day',
+    'free_times' => 'Free times',
+    'no_times' => 'No free time on this day - try another day.',
+    'name' => 'Your name',
+    'phone' => 'Mobile number',
+    'phone_hint' => 'A 6-digit code comes to this number.',
+    'hold' => 'Hold this time',
+    'your_booking' => 'Your booking',
+    'code' => 'Code from the SMS',
+    'code_hint' => 'The time is held for you for a few minutes.',
+    'confirm' => 'Confirm the booking',
+    'send_request' => 'Send the request',
+    'requested_note' => 'Request sent - the branch will confirm it by SMS.',
+    'confirmed_note' => 'Booked. A reminder comes by SMS.',
+    'lapsed_note' => 'This hold has ended. Please pick a time again.',
+    'book_more' => 'Book something else',
+    'state' => [
+        'requested' => 'Waiting',
+        'confirmed' => 'Confirmed',
+        'arrived' => 'Arrived',
+        'in_service' => 'In service',
+        'completed' => 'Done',
+        'cancelled' => 'Cancelled',
+        'no_show' => 'Did not come',
+        'rescheduled' => 'Moved',
+        'partly_done' => 'Partly done',
+    ],
+    'sms_code' => 'Your booking code: :code (do not share it)',
+    'sms_confirmed' => 'Booking confirmed for :when.',
+    'sms_requested' => 'Request received for :when - the branch will confirm.',
+    'refuse' => [
+        'phone' => 'Give a full mobile number.',
+        'inactive' => 'This number cannot book online - please call the branch.',
+        'taken' => 'That time was just taken - please pick another.',
+        'code_wrong' => 'The code does not match.',
+        'code_gone' => 'This code no longer works - please hold a time again.',
+        'hold_lapsed' => 'The hold ended before the code came - please pick a time again.',
+    ],
 ];
