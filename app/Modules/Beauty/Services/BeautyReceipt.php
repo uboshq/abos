@@ -36,6 +36,7 @@ final class BeautyReceipt
     public function data(SalesInvoice $invoice): array
     {
         $invoice->loadMissing(['lines.product', 'customer', 'branch']);
+        BillLine::rebind((int) $invoice->id); // ⓘ কাউন্টার লাইন নতুন করে লিখে থাকলে — আগে বাঁধা
         $who = BillLine::query()->where('sales_invoice_id', $invoice->id)->whereNotNull('professional_id')->pluck('professional_id', 'sales_invoice_line_id');
         $names = Professional::query()->whereIn('id', $who->values()->unique())->pluck('display_name', 'id');
         $bn = app()->getLocale() === 'bn';
