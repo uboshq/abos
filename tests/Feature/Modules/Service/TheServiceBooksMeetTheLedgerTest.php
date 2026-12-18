@@ -229,7 +229,8 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $closed = $this->job(JobCard::OWN_PAID, JobCard::CANCELLED);
         $open = $this->job(JobCard::OWN_PAID, JobCard::IN_REPAIR);
         foreach ([$closed, $open] as $j) {
-            app(StockService::class)->hold(product: $part, warehouse: $this->main, qty: '1', sourceType: \App\Modules\Service\Services\JobParts::SOURCE, sourceId: (int) $j->id, documentNo: $j->document_no);
+            app(StockService::class)->move(product: $part, warehouse: $this->main, sourceType: \App\Modules\Service\Services\JobParts::SOURCE, sourceId: (int) $j->id,
+                reserved: '1', date: now(), documentNo: $j->document_no); // ⓘ JobParts::reserve()-এর একই পথ
         }
         $stuck = \App\Modules\Service\Http\Controllers\LooseEndsController::stuckHolds();
         $this->assertNotNull($stuck->first(fn (array $r) => (int) $r['job']->id === (int) $closed->id));
