@@ -141,6 +141,8 @@
         <span><b>{{ __('sales::counter.top_when') }}:</b> <span x-text="clock"></span></span>
         <span><b>{{ __('sales::counter.top_shift') }}:</b> {{ __('sales::counter.top_shift_from', ['time' => $shift->opened_at?->format('H:i')]) }} · <span x-text="shiftFor"></span></span>
         {{-- ⭐ নমুনা s4 — পুরনো কেনায় "সদস্য: যাচাই করা আইডি", তবে কেবল NID আর তার ছবি পাওয়ার পরে (আগে "—", মিথ্যা নয়) --}}
+        {{-- ⭐ ডিলারের পয়েন্ট (ছোট ঠিকানা) — নামের পাশে নয়, এখানে হলুদ গোল চিপে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+        <span class="pos-top-chip is-point" x-show="custPoint !== ''" x-cloak x-text="custPoint" data-pos-top-point></span>
         <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="mode === 'buy' ? buyIdShown : memberTier" data-pos-top-member></span><span class="pos-top-days" x-show="tierDaysText !== '' && mode !== 'buy'" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
         <span><b>{{ __('sales::counter.top_online') }}:</b> <span x-text="billSource === 'online' ? @js(__('sales::counter.top_yes')) : @js(__('sales::counter.top_no'))"></span></span>
         <span><b>{{ __('sales::counter.top_credit') }}:</b> <span x-text="'৳' + money(custLimit)"></span></span>

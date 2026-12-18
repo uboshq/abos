@@ -41,7 +41,7 @@
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
              doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),
              custAddresses: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all()),
-             custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->nameAtCounter(), 'phone' => (string) $c->phone,
+             custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->name(), 'point' => config('abos.edition') === 'managio' ? '' : (string) ($c->pointName() ?? ''), 'phone' => (string) $c->phone,
                  // ⓘ কোম্পানির বিলে বাছার যোগ্য — সাধারণ গ্রাহক (CONSUMER) আর হাঁটা খদ্দের নয়
                  'corp' => (int) $c->id !== (int) $walkinId && $c->partyType?->code !== null && $c->partyType->code !== 'CONSUMER',
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),

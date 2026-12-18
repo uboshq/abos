@@ -1329,3 +1329,5 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-r1 .pos-top-mewrap { margin-inline-start: auto; }
 .pos-top-r1 .pos-top-me { padding: 0; border-width: 2px; }
 .pos-top-r1 .pos-top-ph { width: 56px; height: 56px; font-size: 20px; }
+/* ⭐ ডিলারের পয়েন্ট চিপ — হলুদ, গোল (মালিক, ১৮ ডিসেম্বর) */
+.pos-top-chip.is-point { background: #facc15; color: #3b2a00; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }

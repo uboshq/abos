@@ -654,6 +654,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         custOpen: false,
         custName: '',
+        // ⭐ গ্রাহকের পয়েন্ট (ছোট ঠিকানা) — নামের পাশে নয়, নিচের সরু সারিতে হলুদ চিপে (মালিক, ১৮ ডিসেম্বর ২০২৬)
+        custPoint: '',
         custPhone: '',
         custId: '',
         custLimit: 0,
@@ -1013,6 +1015,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const select = document.querySelector('[name=customer_id]');
             const id = select ? String(select.value) : '';
             this.custName = this.customerLabel() || '';
+            const pointRow = (id !== '' && id !== String(this.walkinId)) ? custList.find((c) => String(c.id) === id) : null;
+            this.custPoint = pointRow && pointRow.point ? String(pointRow.point) : '';
             this.custPhone = (id !== '' && id !== String(this.walkinId)) ? (custPhones[id] || '') : '';
             // ⛔ গ্রাহক বদলালে আগের গ্রাহকের পয়েন্ট-সংখ্যা নতুনজনের খাতায় বসে না (বিলের বাক্স রিভিউ, ২০ ডিসেম্বর)
             // ⓘ প্রথম মেলানো (custId '') বাদ — ফেরত আসা বিলের (cart-back) পয়েন্ট থাকে
