@@ -160,4 +160,49 @@ final class TheServiceBooksMeetTheLedgerTest extends TestCase
         $this->get(route('service.books'))->assertOk()->assertSee('data-books-deposits', false)->assertSee('data-books-packages', false)
             ->assertSee('data-held-deposit="'.$issue->id.'"', false);
     }
+
+    /** ⭐ ফাঁক ২০৭, ২০৮ — বাইরের মেরামতের খরচ আর কমিশনের টাকা দেওয়ার খসড়া ভাউচার; একবারই; খাতায় তখনই কিছু বসে না */
+    public function test_outside_repair_cost_and_commission_get_draft_payments(): void
+    {
+        $job = $this->job(JobCard::OWN_PAID, JobCard::IN_REPAIR);
+        $sublet = \App\Modules\Service\Models\JobSublet::query()->create(['job_card_id' => $job->id, 'vendor_name' => 'Board Lab', 'work' => 'Reball',
+            'cost' => '700', 'sent_at' => now()->subDays(3), 'returned_at' => now()]);
+        $cash = StandardChart::accountFor(StandardChart::CASH_IN_HAND);
+        $expense = \App\Modules\Accounts\Models\Account::query()->where('type', \App\Modules\Accounts\Models\Account::EXPENSE)->where('is_group', false)->where('is_active', true)->firstOrFail();
+
+        $this->get(route('service.costs'))->assertOk()->assertSee('data-cost-row="sublet-'.$sublet->id.'"', false)->assertSee('data-cost-state="unbooked"', false);
+        $this->post(route('service.costs.book'), ['kind' => 'sublet', 'ids' => [$sublet->id], 'money_account_id' => $cash->id, 'expense_account_id' => $cash->id])
+            ->assertSessionHasErrors('expense_account_id');
+        $this->post(route('service.costs.book'), ['kind' => 'sublet', 'ids' => [$sublet->id], 'money_account_id' => $cash->id, 'expense_account_id' => $expense->id])
+            ->assertSessionHasNoErrors();
+        $voucher = Voucher::query()->findOrFail($sublet->fresh()->voucher_id);
+        $this->assertTrue($voucher->isDraft(), '⛔ খরচের ভাউচার নিজে পাকা হলো।');
+        $this->assertSame(Voucher::PAYMENT, $voucher->type);
+        $this->post(route('service.costs.book'), ['kind' => 'sublet', 'ids' => [$sublet->id], 'money_account_id' => $cash->id, 'expense_account_id' => $expense->id])
+            ->assertSessionHasErrors('ids');
+
+        $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => $this->owner->id, 'is_active' => true]);
+        $payout = \App\Modules\Service\Models\CommissionPayout::query()->create(['technician_id' => $tech->id, 'period_from' => now()->subMonth()->toDateString(),
+            'period_to' => now()->toDateString(), 'jobs' => 3, 'amount' => '1200', 'paid_by' => $this->owner->id, 'paid_at' => now()]);
+        $v = app(\App\Modules\Service\Services\CostBooking::class)->book('payout', (int) $payout->id, $cash, $expense);
+        $this->assertSame((int) $v->id, (int) $payout->fresh()->voucher_id);
+        $this->assertTrue($v->isDraft());
+    }
+
+    /** ⭐ ফাঁক ২০৯ — অনুমোদিত ভ্যান গণনার কম পড়া টেকনিশিয়ান ধরে, খরচের দামে */
+    public function test_van_shrinkage_is_shown_per_technician(): void
+    {
+        $user = User::factory()->create(['name' => 'Shrink Tech', 'is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => $this->main->branch_id]);
+        $user->companies()->attach(CompanyContext::id(), ['is_active' => true]);
+        $tech = Technician::query()->create(['branch_id' => $this->main->branch_id, 'user_id' => $user->id, 'is_active' => true]);
+        $van = app(VanStock::class)->open($tech);
+        $part = Product::query()->orderBy('id')->get()->first(fn (Product $p) => ! $p->isService());
+        $count = StockCount::query()->create(['branch_id' => $this->main->branch_id, 'document_no' => 'SC-T209', 'kind' => StockCount::KIND_COUNT,
+            'count_date' => now()->toDateString(), 'warehouse_id' => $van->id, 'status' => \App\Core\Support\DocumentStatus::CONFIRMED, 'created_by' => $this->owner->id]);
+        \App\Modules\Inventory\Models\StockCountLine::query()->create(['stock_count_id' => $count->id, 'product_id' => $part->id,
+            'book_qty' => '5', 'counted_qty' => '3', 'difference' => '-2', 'unit_cost' => '300']);
+
+        $this->get(route('service.van_shrinkage'))->assertOk()->assertSee('data-shrink-row="'.$tech->id.'"', false)
+            ->assertSee(\App\Core\Support\Money::format('600'));
+    }
 }

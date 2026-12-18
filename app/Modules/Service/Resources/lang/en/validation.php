@@ -227,4 +227,7 @@ return [
     'van_count_empty' => 'Enter the count of at least one product.',
     'part_replacement_not_waiting' => 'This return is not waiting for a replacement.',
     'claim_book_skipped' => 'No receipt was made for: :list',
+    'cost_book_nothing' => 'This row has no money to book.',
+    'cost_book_account' => 'Choose an active money account and an active expense account.',
+    'cost_book_skipped' => ':n rows got no voucher (already booked, no money, or outside the viewed branch).',
 ];

@@ -53,4 +53,6 @@ return [
     'unbilled' => 'Unbilled work',
     'part_returns' => 'Part returns match',
     'books_match' => 'Match with the books',
+    'costs' => 'Costs to book',
+    'van_shrinkage' => 'Van shrinkage',
 ];

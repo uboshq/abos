@@ -1195,4 +1195,23 @@ return [
     'books_match_since' => 'কবে থেকে',
     'books_match_deposit' => 'জামানত',
     'books_match_rows' => ':n টা',
+    // ⭐ ফাঁক ২০৭, ২০৮
+    'costs_title' => 'খাতায় তোলা বাকি খরচ',
+    'costs_hint' => 'বাইরের মেরামতের খরচ আর দেওয়া কমিশন — টাকা দেওয়ার খসড়া ভাউচার, পাকা করেন হিসাবরক্ষক',
+    'costs_is' => ['sublet' => 'বাইরের মেরামতকারীর খরচ', 'payout' => 'টেকনিশিয়ানের কমিশন'],
+    'costs_what' => 'কী',
+    'costs_when' => 'কবে',
+    'costs_amount' => 'অঙ্ক',
+    'costs_unbooked' => 'খাতায় তোলা বাকি :amount',
+    'costs_money' => 'কোন খাত থেকে টাকা গেল',
+    'costs_expense' => 'খরচের খাত',
+    'costs_book' => 'বাছাইগুলোর খসড়া ভাউচার বানান',
+    'claim_books_state' => ['posted' => 'খাতায়', 'draft' => 'খসড়া', 'unbooked' => 'বাকি'],
+    // ⭐ ফাঁক ২০৯
+    'shrink_title' => 'ভ্যানের ঘাটতি',
+    'shrink_hint' => 'মজুদে অনুমোদিত ভ্যানের গণনা — কম পড়া আর বেশি পাওয়া, খরচের দামে',
+    'shrink_counts' => 'গণনা',
+    'shrink_short' => 'কম পড়া',
+    'shrink_over' => 'বেশি পাওয়া',
+    'shrink_net' => 'নিট',
 ];

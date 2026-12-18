@@ -23,7 +23,7 @@ class CommissionPayout extends Model
 
     protected $table = 'svc_commission_payouts';
 
-    protected $fillable = ['company_id', 'technician_id', 'period_from', 'period_to', 'jobs', 'amount', 'note', 'paid_by', 'paid_at'];
+    protected $fillable = ['company_id', 'technician_id', 'period_from', 'period_to', 'jobs', 'amount', 'note', 'paid_by', 'paid_at', 'voucher_id'];
 
     protected function casts(): array
     {
@@ -40,5 +40,11 @@ class CommissionPayout extends Model
     public function payer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paid_by');
+    }
+
+    /** ⭐ ফাঁক ২০৭, ২০৮ — খরচের ভাউচার (খসড়া বা পাকা) */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Accounts\Models\Voucher::class, 'voucher_id');
     }
 }

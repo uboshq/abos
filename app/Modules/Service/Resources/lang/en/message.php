@@ -181,4 +181,6 @@ return [
     'van_count_narration' => 'Van count — :name',
     'van_counted' => 'Count draft :no made — waiting for stock approval.',
     'part_replacement_in' => 'Replacement marked as in.',
+    'sublet_book_narration' => 'Outside repair cost — :no (:vendor)',
+    'payout_book_narration' => 'Technician commission — :name (:from – :to)',
 ];

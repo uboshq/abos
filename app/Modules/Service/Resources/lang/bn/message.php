@@ -183,4 +183,7 @@ return [
     'van_count_narration' => 'ভ্যানের গোনা — :name',
     'van_counted' => 'গণনার খসড়া :no হয়েছে — মজুদে অনুমোদনের অপেক্ষায়।',
     'part_replacement_in' => 'বদলি আসা লেখা হলো।', // ⭐ ফাঁক ২০৪
+    // ⭐ ফাঁক ২০৭, ২০৮
+    'sublet_book_narration' => 'বাইরের মেরামতের খরচ — :no (:vendor)',
+    'payout_book_narration' => 'টেকনিশিয়ানের কমিশন — :name (:from – :to)',
 ];

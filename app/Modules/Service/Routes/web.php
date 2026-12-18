@@ -162,6 +162,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/part-returns', \App\Modules\Service\Http\Controllers\PartReturnListController::class)->name('part_returns'); // ⭐ ফাঁক ২০৪
     Route::post('/part-returns/{partReturn}/replaced', [\App\Modules\Service\Http\Controllers\PartReturnListController::class, 'replaced'])->name('part_returns.replaced');
     Route::get('/books-match', \App\Modules\Service\Http\Controllers\BooksMatchController::class)->name('books'); // ⭐ ফাঁক ২০৫, ২০৬
+    Route::get('/costs', \App\Modules\Service\Http\Controllers\CostBookingController::class)->name('costs'); // ⭐ ফাঁক ২০৭, ২০৮
+    Route::post('/costs/book', [\App\Modules\Service\Http\Controllers\CostBookingController::class, 'book'])->name('costs.book');
+    Route::get('/van-shrinkage', \App\Modules\Service\Http\Controllers\VanShrinkageController::class)->name('van_shrinkage'); // ⭐ ফাঁক ২০৯
     // ⭐ ফাঁক ১৫ — অনেক যন্ত্র একসাথে জমা ([[BatchIntakeController]])
     Route::get('/batch/create', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'create'])->name('batch.create');
     Route::post('/batch', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'store'])->name('batch.store');

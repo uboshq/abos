@@ -899,6 +899,9 @@ final class VoucherService
         'hr_held_wage_payments.voucher_id',
         // ⓘ ব্র্যান্ডের ওয়ারেন্টি দাবির টাকার রসিদ — সার্ভিস খসড়া বানায়, হিসাবরক্ষক ভাউচারের পর্দায় পাকা করেন (সার্ভিসের ফাঁক ২০১)
         'svc_job_cards.claim_voucher_id',
+        // ⓘ বাইরের মেরামতকারীর খরচ আর টেকনিশিয়ানের কমিশন — সার্ভিস খসড়া বানায়, হিসাবরক্ষক পাকা করেন (সার্ভিসের ফাঁক ২০৭, ২০৮)
+        'svc_job_sublets.voucher_id',
+        'svc_commission_payouts.voucher_id',
     ];
 
     /**
