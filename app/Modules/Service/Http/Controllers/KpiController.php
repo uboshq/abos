@@ -43,6 +43,7 @@ final class KpiController extends Controller implements HasMiddleware
     {
         [$from, $to] = self::span($request);
 
-        return view('service::report.kpi', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to, 'kpi' => $kpis->compare($from, $to)]);
+        return view('service::report.kpi', ['menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to, 'kpi' => $kpis->compare($from, $to),
+            'techs' => $kpis->technicianScorecard($from, $to)]); // ⭐ ফাঁক ২১৭
     }
 }

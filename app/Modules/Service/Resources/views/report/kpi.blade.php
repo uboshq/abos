@@ -41,4 +41,49 @@
             </section>
         @endforeach
     </div>
+
+    {{-- ⭐ ফাঁক ২১৭ — টেকনিশিয়ানের স্কোরকার্ড --}}
+    <section data-boxed data-kpi-techs class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.kpi_techs') }}</h2>
+        @if ($techs->isEmpty())
+            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead><tr class="text-xs text-(--color-ink-muted)">
+                    <th class="text-start">{{ __('service::field.technician') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_revenue') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_profit') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_hours') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_per_hour') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_t_profit_hour') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_tile_is.comeback_rate') }}</th>
+                    <th class="text-end">{{ __('service::field.kpi_tile_is.csat') }}</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($techs as $t)
+                        <tr class="border-t border-(--color-border)" data-kpi-tech="{{ $t['name'] }}">
+                            <td>{{ $t['name'] }}</td>
+                            <td class="text-end tabular-nums">{{ $t['jobs'] }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($t['revenue']) }}</td>
+                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($t['profit']) }}</td>
+                            <td class="text-end tabular-nums">{{ $t['hours'] ?? '—' }}</td>
+                            <td class="text-end tabular-nums">{{ $t['per_hour'] === null ? '—' : \App\Core\Support\Money::format($t['per_hour']) }}</td>
+                            <td class="text-end tabular-nums">{{ $t['profit_per_hour'] === null ? '—' : \App\Core\Support\Money::format($t['profit_per_hour']) }}</td>
+                            <td class="text-end tabular-nums">{{ $t['comeback_rate'] === null ? '—' : $t['comeback_rate'].'%' }}</td>
+                            <td class="text-end tabular-nums">{{ $t['csat'] ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="border-t border-(--color-border) font-semibold">
+                    <td>{{ __('service::field.total') }}</td>
+                    <td class="text-end tabular-nums">{{ $techs->sum('jobs') }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $techs->reduce(fn (string $s, array $t) => bcadd($s, $t['revenue'], 2), '0')) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $techs->reduce(fn (string $s, array $t) => bcadd($s, $t['profit'], 2), '0')) }}</td>
+                    <td class="text-end tabular-nums">{{ round((float) $techs->sum('hours'), 1) }}</td>
+                    <td></td><td></td><td></td><td></td>
+                </tr></tfoot>
+            </table>
+        @endif
+    </section>
 </x-layouts.app>

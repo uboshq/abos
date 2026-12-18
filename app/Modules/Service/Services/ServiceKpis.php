@@ -77,4 +77,31 @@ final class ServiceKpis
 
         return ['now' => $now, 'before' => $before, 'change' => $change, 'prev_from' => $prevFrom, 'prev_to' => $prevTo];
     }
+
+    /**
+     * ⭐ ফাঁক ২১৭ — টেকনিশিয়ানের স্কোরকার্ড (ServiceTitan-এর "revenue per technician hour"): হাতে দেওয়া কাজ, আয়, লাভ, ঘড়িতে কাজের ঘণ্টা,
+     *   ঘণ্টাপ্রতি আয় আর লাভ, ফেরত আসার হার, সন্তুষ্টি। ⓘ আয়-লাভ [[ServiceReports::profit()]], ঘণ্টা [[ServiceReports::benchKpis()]]-এর
+     *   কাজে লাগা সময়, ফেরত আর সন্তুষ্টি [[ServiceReports::technicians()]] — নাম ধরে জোড়া। ঘণ্টাপ্রতি আয় বেশি আগে।
+     *
+     * @return \Illuminate\Support\Collection<int, array{name: string, jobs: int, revenue: string, profit: string, hours: ?float, per_hour: ?string, profit_per_hour: ?string, comeback_rate: ?float, csat: ?float}>
+     */
+    public function technicianScorecard(Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
+        $money = collect($this->reports->profit($from, $to)['technicians'])->keyBy('name');
+        $hours = collect($this->reports->benchKpis($from, $to)['utilisation'])->keyBy('technician');
+        $people = $this->reports->technicians($from, $to)->keyBy('technician');
+        $names = $money->keys()->merge($hours->keys())->merge($people->keys())->unique()->reject(fn ($n) => $n === '—' || $n === '');
+
+        return $names->map(function (string $name) use ($money, $hours, $people): array {
+            $m = $money->get($name);
+            $h = $hours->get($name)['hours'] ?? null;
+            $revenue = (string) ($m['revenue'] ?? '0');
+            $profit = (string) ($m['profit'] ?? '0');
+            $per = $h === null || $h <= 0 ? null : bcdiv($revenue, (string) $h, 2);
+
+            return ['name' => $name, 'jobs' => (int) ($m['jobs'] ?? ($people->get($name)['done'] ?? 0)), 'revenue' => bcadd($revenue, '0', 2), 'profit' => bcadd($profit, '0', 2),
+                'hours' => $h, 'per_hour' => $per, 'profit_per_hour' => $h === null || $h <= 0 ? null : bcdiv($profit, (string) $h, 2),
+                'comeback_rate' => $people->get($name)['comeback_rate'] ?? null, 'csat' => $people->get($name)['csat'] ?? null];
+        })->sort(fn (array $a, array $b) => bccomp((string) ($b['per_hour'] ?? '-1'), (string) ($a['per_hour'] ?? '-1'), 2))->values();
+    }
 }
