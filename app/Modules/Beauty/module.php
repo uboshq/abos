@@ -125,6 +125,7 @@ return [
     'listeners' => [
         \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
         \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class],
+        \App\Core\Events\PrepaidUseReversed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenASessionIsReversed::class],
     ],
 
     'bindings' => [

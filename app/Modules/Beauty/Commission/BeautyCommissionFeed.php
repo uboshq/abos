@@ -9,6 +9,7 @@ use App\Core\Engines\Commission\SaleFacts;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BillLine;
+use App\Modules\Beauty\Models\Commission\CommissionLine;
 use App\Modules\Beauty\Models\PrepaidUse;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
@@ -41,7 +42,21 @@ final class BeautyCommissionFeed
         }
     }
 
-        public static function ref(int $invoiceLineId): string
+        private const SESSION = 'bwline:';
+
+    /** প্যাকেজ/ওয়ালেটের ব্যবহার উল্টানো হলো — সেই সেশনের কমিশন উল্টো সারিতে, এই মাসে। @return int */
+    public function sessionReversed(int $appointmentLineId, int $reversalId): int
+    {
+        $refs = CommissionLine::query()->where('note', self::SESSION.$appointmentLineId)->where('source_ref', 'like', 'inv-line:%')->distinct()->pluck('source_ref');
+        $made = 0;
+        foreach ($refs as $ref) {
+            $made += $this->quietly(fn (): int => $this->engine->reverseSale((string) $ref, 'prepaid-rev:'.$reversalId, '1', now()->format('Y-m')));
+        }
+
+        return $made;
+    }
+
+    public static function ref(int $invoiceLineId): string
     {
         return 'inv-line:'.$invoiceLineId;
     }
@@ -91,6 +106,10 @@ final class BeautyCommissionFeed
             $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
                 'service', $serviceId, $gross, $billCut[(int) $line->id] ?? '0', $vat,
                 $shares, $this->materialCost($serviceId, (string) $line->qty), bcadd((string) $line->qty, '0', 4))));
+            if ($session !== null) {
+                // ⓘ সেশনের চিহ্ন — প্যাকেজের ব্যবহার উল্টালে ([[sessionReversed()]]) এই সারিগুলো খুঁজে উল্টো সারি
+                CommissionLine::query()->where('source_ref', self::ref((int) $line->id))->whereNull('note')->update(['note' => self::SESSION.$booked['appointment_line_id']]);
+            }
         }
 
         return $made;
