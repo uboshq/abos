@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $flow?->name ?? __('commerce::flow.add') }}</x-slot:title>
 
+    <x-ui.page-header :title="$flow?->name ?? __('commerce::flow.add')" />
+
     @php($fieldOptions = collect(\App\Modules\Commerce\Models\Flow::FIELDS)->keys()->mapWithKeys(fn ($k) => [$k => __('commerce::flow.field.'.$k)])->all())
     @php($opOptions = collect(['gte', 'lte', 'in', 'eq'])->mapWithKeys(fn ($k) => [$k => __('commerce::flow.op.'.$k)])->all())
     @php($actionOptions = collect(\App\Modules\Commerce\Models\Flow::ACTIONS)->mapWithKeys(fn ($k) => [$k => __('commerce::flow.action.'.$k)])->all())
@@ -48,8 +50,7 @@
 
         <div class="flex flex-wrap items-center gap-4">
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" class="size-4" @checked(old('is_active', $flow?->is_active ?? true))> {{ __('commerce::flow.active') }}</label>
-            <x-ui.button type="submit" tone="primary">{{ __('commerce::flow.save') }}</x-ui.button>
-            <a href="{{ route('commerce.flow.index') }}" class="text-sm underline">{{ __('commerce::flow.back') }}</a>
         </div>
+        <x-ui.form-actions :cancel="route('commerce.flow.index')" :save="__('commerce::flow.save')" />
     </form>
 </x-layouts.app>

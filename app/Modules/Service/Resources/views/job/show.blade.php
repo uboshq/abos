@@ -35,7 +35,11 @@
         </div>
     @endif
 
-    <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
+    <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more((string) $job->document_no, [
+                          ['label' => __('service::field.print_slip'), 'icon' => 'printer', 'url' => route('service.job.slip', ['job' => $job->id]), 'blank' => true],
+                          ['label' => __('service::field.print_tag'), 'icon' => 'printer', 'url' => route('service.job.tag', ['job' => $job->id]), 'blank' => true],
+                      ])"
+                      :title="__('service::doc.job').' '.$job->document_no"
                       :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
         <x-slot:actions>
             {{-- ⭐ ফাঁক ১৯০ — এই যন্ত্রের নতুন কাজ: গ্রাহক আর যন্ত্র আগে থেকে ভরা জমার ফর্ম (নম্বর থাকলে ওয়ারেন্টি যাচাইও) --}}

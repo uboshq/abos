@@ -58,12 +58,11 @@ final class BeautyDemo extends Command
             return $seeder->run($company, (int) $user->id);
         });
 
-        if (! $result['done']) {
-            $this->info('Nothing done: '.$code.' already has the sample salon.');
-
-            return self::SUCCESS;
-        }
-        $this->info(sprintf('Sample salon ready in %s: %d bookings ahead, %d paid bills.', $code, $result['bookings'], $result['billed']));
+        $this->info($result['done']
+            ? sprintf('Sample salon ready in %s: %d bookings ahead, %d paid bills.', $code, $result['bookings'], $result['billed'])
+            : $code.' already has the sample salon — bookings and bills kept; the other lists below.');
+        // ⓘ বাকি তালিকার নমুনা — প্রতিটা কয়টা সারি বসল (০ = আগেই ছিল), বা কেন বাদ ([[DemoExtras]])
+        $this->table(['List', 'Rows added'], collect($result['extras'] ?? [])->map(fn ($v, $k) => [$k, (string) $v])->values()->all());
 
         return self::SUCCESS;
     }

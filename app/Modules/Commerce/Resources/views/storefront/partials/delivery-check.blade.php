@@ -2,10 +2,8 @@
 <section data-delivery-check aria-labelledby="delivery-check-title" class="space-y-1 text-sm">
     <h2 id="delivery-check-title" class="font-medium">{{ __('commerce::delivery_check.title') }}</h2>
     <form method="GET" action="{{ url()->current() }}" class="flex flex-wrap items-center gap-2">
-        <label for="delivery-area" class="sr-only">{{ __('commerce::delivery_check.area') }}</label>
-        <input id="delivery-area" type="text" name="area" list="delivery-areas" maxlength="{{ \App\Modules\Commerce\Services\DeliveryCheck::MAX_AREA }}"
-               value="{{ $check['area'] ?? '' }}" placeholder="{{ __('commerce::delivery_check.area') }}" autocomplete="address-level2"
-               class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+        <x-ui.field cell id="delivery-area" name="area" list="delivery-areas" :maxlength="\App\Modules\Commerce\Services\DeliveryCheck::MAX_AREA"
+                    :value="$check['area'] ?? ''" :label="__('commerce::delivery_check.area')" :placeholder="__('commerce::delivery_check.area')" autocomplete="address-level2" />
         <datalist id="delivery-areas">
             @foreach ($areas as $a)
                 <option value="{{ $a }}"></option>

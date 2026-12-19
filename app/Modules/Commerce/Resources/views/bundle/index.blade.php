@@ -49,9 +49,9 @@
                         <x-ui.field name="name_en" :label="__('commerce::bundle.field.name_en')" :value="old('name_en', $editing?->name_en)" maxlength="120" required />
                         <x-ui.field name="name_bn" :label="__('commerce::bundle.field.name_bn')" :value="old('name_bn', $editing?->name_bn)" maxlength="120" />
                     </div>
-                    <label class="block space-y-1 text-sm">
+                    <label for="ta-items" class="block space-y-1 text-sm">
                         <span class="font-medium">{{ __('commerce::bundle.col.items') }}</span>
-                        <textarea name="items" rows="5" maxlength="2000" spellcheck="false" aria-describedby="items-hint" required
+                        <textarea id="ta-items" name="items" rows="5" maxlength="2000" spellcheck="false" aria-describedby="items-hint" required
                                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('items', $editing?->items->map(fn ($i) => $i->product?->code.' '.rtrim(rtrim(\App\Core\Support\Money::round($i->qty, 4), '0'), '.'))->implode("\n")) }}</textarea>
                         <span id="items-hint" class="block text-xs text-(--color-ink-muted)">{{ __('commerce::bundle.field.items_hint', ['max' => \App\Modules\Commerce\Models\Bundle::MAX_ITEMS]) }}</span>
                         @error('items')<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror

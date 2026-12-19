@@ -20,9 +20,9 @@
                 <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.sms_placeholders') }}: {{ $r['placeholders'] === [] ? '—' : ':'.implode(' :', $r['placeholders']) }}</p>
                 <div class="mt-2 grid gap-3 sm:grid-cols-2">
                     @foreach (['bn', 'en'] as $loc)
-                        <label class="grid gap-1 text-sm">
+                        <label for="sms-{{ $loc }}-{{ $r['key'] }}" class="grid gap-1 text-sm">
                             <span>{{ $loc === 'bn' ? 'বাংলা' : 'English' }}</span>
-                            <textarea name="templates[{{ $loc }}][{{ $r['key'] }}]" rows="2" maxlength="480" placeholder="{{ $r['default'][$loc] }}"
+                            <textarea id="sms-{{ $loc }}-{{ $r['key'] }}" name="templates[{{ $loc }}][{{ $r['key'] }}]" rows="2" maxlength="480" placeholder="{{ $r['default'][$loc] }}"
                                 class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2">{{ old('templates.'.$loc.'.'.$r['key'], $custom[$loc][$r['key']] ?? '') }}</textarea>
                             @error('templates.'.$loc.'.'.$r['key'])<span class="text-xs text-(--color-danger)">{{ $message }}</span>@enderror
                         </label>

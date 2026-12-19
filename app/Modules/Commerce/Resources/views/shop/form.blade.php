@@ -165,9 +165,9 @@
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />
                     {{-- ⭐ গ্যাপ ২৫ — দোকানের robots.txt; খালি = নিরাপদ ডিফল্ট --}}
-                    <label class="block text-sm sm:col-span-2" data-robots-txt>
+                    <label for="ta-robotstxt" class="block text-sm sm:col-span-2" data-robots-txt>
                         <span class="mb-1 block font-medium">{{ __('commerce::shop.robots_txt') }}</span>
-                        <textarea name="robots_txt" rows="5" maxlength="5000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-xs">{{ old('robots_txt', $shop->robots_txt) }}</textarea>
+                        <textarea id="ta-robotstxt" name="robots_txt" rows="5" maxlength="5000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-xs">{{ old('robots_txt', $shop->robots_txt) }}</textarea>
                         <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('commerce::shop.robots_txt_hint') }}</span>
                         @error('robots_txt')<span class="block text-xs text-(--color-danger)">{{ $message }}</span>@enderror
                     </label>
@@ -178,10 +178,7 @@
             </section>
 
             @if ($canManage)
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-                    <x-ui.button tone="secondary" :href="route('commerce.shop.index')">{{ __('core.action.cancel') }}</x-ui.button>
-                </div>
+                <x-ui.form-actions :cancel="route('commerce.shop.index')" />
             @endif
         </form>
 
