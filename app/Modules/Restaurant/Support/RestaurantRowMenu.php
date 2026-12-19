@@ -166,6 +166,79 @@ final class RestaurantRowMenu
             ...self::look(null, (string) $c->code)];
     }
 
+    /** @return list<array<string, mixed>> এক যন্ত্র — সম্পাদনা, সার্ভিস হলো, ইতিহাস */
+    public static function equipment(object $e): array
+    {
+        $items = [RowMenu::head((string) $e->name, __('restaurant::screen.eq_status.'.$e->status)), ...self::look(null, (string) $e->name)];
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('restaurant.equipment.edit', ['equipment' => $e->id]), 'peek' => false,
+            'off' => self::key('restaurant.equipment.manage')];
+        $items[] = self::post(__('restaurant::screen.eq_serviced'), 'check', route('restaurant.equipment.serviced', ['equipment' => $e->id]),
+            $e->status === 'retired' ? __('restaurant::rowmenu.why_state') : self::key('restaurant.equipment.manage'));
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক অতিথি — সম্পাদনা, গ্রাহকের পাতা, ইতিহাস */
+    public static function guest(object $g): array
+    {
+        $name = (string) ($g->customer?->name() ?? '—');
+        $items = [RowMenu::head($name, (string) ($g->customer?->phone ?? '')), ...self::look(null, $name)];
+        if ($g->customer && \Illuminate\Support\Facades\Route::has('customer.show')) {
+            $items[] = ['label' => __('restaurant::screen.gu_customer'), 'icon' => 'person', 'url' => route('customer.show', $g->customer), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('restaurant.guest.edit', ['guest' => $g->id]), 'peek' => false,
+            'off' => self::key('restaurant.guest.manage')];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> এক রান্না — দেখা, নিশ্চিত করা (খসড়া হলে), মোছা (খসড়া হলে) */
+    public static function production(object $p): array
+    {
+        $draft = $p->status === \App\Core\Support\DocumentStatus::DRAFT;
+        $user = auth()->user();
+        $items = [RowMenu::head((string) $p->document_no, __('core.status.'.$p->status)), ...self::look(route('restaurant.production.show', $p), (string) $p->document_no)];
+        $items[] = RowMenu::group('work');
+        $items[] = self::post(__('inventory::action.confirm_production'), 'check', route('restaurant.production.confirm', $p),
+            ! $draft ? __('restaurant::rowmenu.why_state') : ($user?->can('confirm', $p) ? null : __('core.row_menu.why_no_key')), __('restaurant::rowmenu.sure'));
+        $items[] = ['label' => __('core.action.delete'), 'icon' => 'trash', 'tone' => 'danger', 'method' => 'delete', 'url' => route('restaurant.production.destroy', $p),
+            'confirm' => __('restaurant::rowmenu.sure'), 'off' => ! $draft ? __('restaurant::rowmenu.why_state') : ($user?->can('delete', $p) ? null : __('core.row_menu.why_no_key'))];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> রান্নার পাতার মাথার "⋯" — সব রান্না, রেসিপি, ইতিহাস */
+    public static function productionMore(object $p): array
+    {
+        return [['label' => __('restaurant::menu.cooking'), 'icon' => 'list', 'url' => route('restaurant.production.index'), 'peek' => false],
+            ['label' => __('restaurant::menu.recipes'), 'icon' => 'book', 'url' => route('restaurant.recipe.index'), 'peek' => false],
+            ...self::look(null, (string) $p->document_no)];
+    }
+
+    /** @return list<array<string, mixed>> এক পরিচ্ছন্নতা-চেক — ইতিহাস; লেখা হয়ে গেলে বদল নেই (প্রমাণ) */
+    public static function hygiene(object $c): array
+    {
+        $what = __('restaurant::screen.hy_area_is.'.$c->area).($c->spot ? ' · '.$c->spot : '');
+
+        return [RowMenu::head($what, $c->checked_at->format('d/m H:i')), ...self::look(null, (string) ($c->spot ?: $c->area))];
+    }
+
+    /** @return list<array<string, mixed>> এক অনলাইন চ্যানেল — সম্পাদনা, গ্রাহকের পাতা, ইতিহাস */
+    public static function channel(object $c): array
+    {
+        $items = [RowMenu::head((string) $c->name, __('restaurant::screen.on_kind_is.'.$c->kind)), ...self::look(null, (string) $c->name)];
+        if ($c->customer && \Illuminate\Support\Facades\Route::has('customer.show')) {
+            $items[] = ['label' => __('restaurant::screen.on_customer'), 'icon' => 'person', 'url' => route('customer.show', $c->customer), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('restaurant.online.edit', ['channel' => $c->id]), 'peek' => false,
+            'off' => self::key('restaurant.online.manage')];
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {
