@@ -20,9 +20,20 @@ return new class extends Migration
                 $t->foreignId('vat_account_id')->nullable()->constrained('accounts', 'id', 'bwacp_vat_account_fk')->restrictOnDelete();
             }
         });
-        if (Schema::hasIndex('bw_enrolment_payments', 'bwacp_key_uq')) {
+        // ⛔ প্রতিটা ধাপ আলাদা পাহারায় — MySQL-এ DDL ফেরে না, আগের চেষ্টা মাঝপথে থেমে থাকতে পারে (ডেমোতে 1061, ১৯ ডিসেম্বর)
+        if (! Schema::hasIndex('bw_enrolment_payments', 'bwacp_enrol_key_uq')) {
             Schema::table('bw_enrolment_payments', function (Blueprint $t) {
                 $t->unique(['enrolment_id', 'idempotency_key'], 'bwacp_enrol_key_uq');
+            });
+        }
+        if (Schema::hasIndex('bw_enrolment_payments', 'bwacp_key_uq')) {
+            // ⓘ পুরনো unique-টাই company_id-র FK-কে সূচি দিত — আগে নিজের সূচি, নইলে MySQL 1553-এ ফেলে দেওয়া যায় না
+            if (! Schema::hasIndex('bw_enrolment_payments', 'bwacp_company_ix')) {
+                Schema::table('bw_enrolment_payments', function (Blueprint $t) {
+                    $t->index('company_id', 'bwacp_company_ix');
+                });
+            }
+            Schema::table('bw_enrolment_payments', function (Blueprint $t) {
                 $t->dropUnique('bwacp_key_uq');
             });
         }
