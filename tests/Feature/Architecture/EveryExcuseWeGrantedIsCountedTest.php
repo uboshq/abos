@@ -658,7 +658,11 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      *   সেগুলো আগেই লাইভে। ⭐ ছাদ এখন মাপা সংখ্যায়, তাই নতুন একটাও ঢুকবে না। ⛔ ঋণ: প্ল্যাটফর্মের পাতার অনুমতি ঠিক
      *   করে ছাড়গুলো সরানো, আর সরানোর সাথে সাথে ছাদ নামানো।
      */
-    private const CEILING = 715;
+    /*
+     * ⭐ 715 → 696, 20 Dec 2026 (shop PWA): the open shop's 20 OPEN_TO_THE_WORLD rows became one door row
+     *   (DOORS_THAT_CHECK_THEIR_OWN_KEY → OpensTheShopDoor, proved by AShopDoorShutsEveryShopPageUnlessTheShopIsLiveTest) - −19.
+     */
+    private const CEILING = 696;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
