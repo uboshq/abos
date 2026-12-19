@@ -36,6 +36,20 @@ final class ServiceRowMenu
         return $items;
     }
 
+    /**
+     * কাজের (জব কার্ড) সারির মেনু — দেখা, ইতিহাস, স্লিপ আর ট্যাগ ছাপা; কাজ, RMA, পিকআপ, গ্রাহকের কাজ — সব তালিকায় একই।
+     *
+     * @param  list<array<string, mixed>|null>  $work
+     */
+    public static function job(\App\Modules\Service\Models\JobCard $job, array $work = []): \Illuminate\Contracts\View\View
+    {
+        return self::render(self::build((string) $job->document_no, __('service::field.state_is.'.$job->status), route('service.job.show', ['job' => $job->id]), (string) $job->document_no, [
+            ['label' => __('service::field.print_slip'), 'icon' => 'printer', 'url' => route('service.job.slip', ['job' => $job->id]), 'blank' => true],
+            ['label' => __('service::field.print_tag'), 'icon' => 'printer', 'url' => route('service.job.tag', ['job' => $job->id]), 'blank' => true],
+            ...$work,
+        ]));
+    }
+
     /** তালিকার `:row-menu` — সারির মেনু আঁকা ([[service::partials.row-menu]]) */
     public static function render(array $items): \Illuminate\Contracts\View\View
     {

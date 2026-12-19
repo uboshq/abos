@@ -16,14 +16,20 @@
                  : $j->expected_back_on->format('d/m/Y'))],
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '8rem', 'render' => fn ($j) => __('service::field.state_is.'.$j->status)],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j);
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.rma') }}</x-slot:title>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.rma')" :count="(string) $jobs->total()" :columns="$columns" />
-        <x-ui.table :empty="__('service::message.no_rma')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.rma')" :count="(string) $jobs->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_rma')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$jobs" />
         <x-ui.pager :rows="$jobs" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -10,6 +10,8 @@
         ['key' => 'model', 'label' => __('service::field.device'), 'width' => '12rem', 'render' => fn ($j) => $j->deviceName()],
         ['key' => 'bin', 'label' => __('service::field.bin'), 'width' => '7rem'],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::day('day', __('service::field.pickups_day'), $day->toDateString())]);
+    $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -17,14 +19,14 @@
 
     <x-ui.page-header :title="__('service::field.pickups_title')" :subtitle="$day->format('d/m/Y')" />
 
-    <form method="GET" class="mb-3 flex items-end gap-2">
-        <div class="w-44"><x-ui.field name="day" type="date" :label="__('service::field.pickups_day')" :value="$day->toDateString()" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
-
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-pickups class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.table :empty="__('service::message.no_rows')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.pickups_title')" :count="(string) $jobs->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_rows')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$jobs" :columns="$columns" />
         <x-ui.pager :rows="$jobs" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
