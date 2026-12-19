@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\PicksADemoCompany;
 use App\Core\Services\SettingsService;
+use App\Modules\Commerce\Demo\CommerceDemoExtras;
 use App\Modules\Commerce\Demo\CommerceDemoSeeder;
 use Illuminate\Console\Command;
 
@@ -21,19 +22,23 @@ final class CommerceDemo extends Command
 
     protected $description = 'Fill a DEMO company with a sample online shop: 20 listings, 10 orders in every state (one returned), rider parcels and a flash sale';
 
-    public function handle(CommerceDemoSeeder $seeder, SettingsService $settings): int
+    public function handle(CommerceDemoSeeder $seeder, CommerceDemoExtras $extras, SettingsService $settings): int
     {
-        $result = $this->inDemoCompany(function ($company, $user) use ($seeder, $settings): ?array {
+        $result = $this->inDemoCompany(function ($company, $user) use ($seeder, $extras, $settings): ?array {
             if (! (bool) $settings->get('commerce.enabled')) {
                 $this->error('Refused: Commerce is off for '.$company->code.' - switch it on first, then run this again.');
 
                 return null;
             }
 
-            return $seeder->run($company, $user);
+            // ⓘ second batch (demo walk, 20 Dec 2026) - the shop's set-up and marketing screens; runs on a shop seeded before too
+            return [...$seeder->run($company, $user), 'extras' => $extras->run()];
         });
         if ($result === null) {
             return self::FAILURE;
+        }
+        if ($result['extras']['done']) {
+            $this->info('Shop screens filled: '.collect($result['extras']['made'])->map(fn (int $n, string $k) => $k.' '.$n)->implode(', ').'.');
         }
         if (! $result['done']) {
             $this->info('Nothing done: the sample shop is already there.');
