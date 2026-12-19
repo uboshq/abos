@@ -329,4 +329,7 @@ return [
     'approvals' => [
         'gift_card_free' => 'pos::gift.free_approval_action',
     ],
+
+    // ⛔ বিনামূল্যের গিফট কার্ড খাতায় দায় বসায় (ডেবিট 5300 / ক্রেডিট 2151) — একসাথে অনুমোদনে নয়, একটা একটা দেখে ([[BulkApproval::movesMoney()]])
+    'moves_money' => ['gift_card_free'],
 ];

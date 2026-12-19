@@ -75,7 +75,7 @@
 
         <section class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" data-gift-moves>
             <h2 class="border-b border-(--color-border) px-4 py-3 text-base font-semibold">{{ __('pos::gift.page.moves') }}</h2>
-            <x-ui.table :empty="__('pos::gift.page.no_moves')" :rows="$moves" :columns="$moveColumns" :row-attributes="fn ($m) => ['data-gift-move' => $m->kind]" />
+            <x-ui.table :empty="__('pos::gift.page.no_moves')" :rows="$moves" :columns="$moveColumns" :totals="['after' => $money($card->balance)]" :totals-label="__('pos::gift.page.balance_now')" :row-attributes="fn ($m) => ['data-gift-move' => $m->kind]" />
             <x-ui.list-totals :rows="$moves" />
             <x-ui.pager :rows="$moves" />
         </section>

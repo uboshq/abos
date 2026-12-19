@@ -48,7 +48,8 @@
         <section class="grid gap-4 lg:grid-cols-2">
             <div class="{{ $box }} overflow-hidden" data-liab-kind>
                 <h2 class="border-b border-(--color-border) px-4 py-3 text-base font-semibold">{{ __('pos::gift.liab.by_kind') }}</h2>
-                <x-ui.table :rows="array_map(fn ($k) => ['k' => $k] + $byKind[$k], array_keys($byKind))" :columns="[
+                <x-ui.table :rows="array_map(fn ($k) => ['k' => $k] + $byKind[$k], array_keys($byKind))"
+                    :totals="['count' => (string) array_sum(array_column($byKind, 'count')), 'balance' => $money(array_reduce(array_column($byKind, 'balance'), fn ($c, $v) => bcadd($c, (string) $v, 4), '0'))]" :totals-label="__('pos::gift.liab.total')" :columns="[
                     ['key' => 'k', 'label' => '', 'render' => fn ($r) => __('pos::gift.kind.'.$r['k'])],
                     ['key' => 'count', 'label' => __('pos::gift.liab.cards'), 'numeric' => true, 'render' => fn ($r) => $r['count']],
                     ['key' => 'balance', 'label' => __('pos::gift.liab.balance'), 'numeric' => true, 'render' => fn ($r) => $money($r['balance'])],
@@ -56,7 +57,8 @@
             </div>
             <div class="{{ $box }} overflow-hidden" data-liab-age>
                 <h2 class="border-b border-(--color-border) px-4 py-3 text-base font-semibold">{{ __('pos::gift.liab.age') }}</h2>
-                <x-ui.table :rows="$ageRows" :columns="[
+                <x-ui.table :rows="$ageRows"
+                    :totals="['count' => (string) array_sum(array_column($ageRows, 'count')), 'balance' => $money(array_reduce(array_column($ageRows, 'balance'), fn ($c, $v) => bcadd($c, (string) $v, 4), '0'))]" :totals-label="__('pos::gift.liab.total')" :columns="[
                     ['key' => 'key', 'label' => '', 'render' => fn ($r) => __('pos::gift.liab.ages.'.$r['key'])],
                     ['key' => 'count', 'label' => __('pos::gift.liab.cards'), 'numeric' => true, 'render' => fn ($r) => $r['count']],
                     ['key' => 'balance', 'label' => __('pos::gift.liab.balance'), 'numeric' => true, 'render' => fn ($r) => $money($r['balance'])],
@@ -71,7 +73,8 @@
                 <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::gift.liab.to') }}<x-ui.date name="to" :value="$to" /></label>
                 <x-ui.button type="submit">{{ __('pos::gift.liab.show') }}</x-ui.button>
             </form>
-            <x-ui.table :rows="array_map(fn ($k) => ['k' => $k, 'v' => $flow[$k]], array_keys($flow))" :columns="[
+            <x-ui.table :rows="array_map(fn ($k) => ['k' => $k, 'v' => $flow[$k]], array_keys($flow))"
+                :totals="['v' => $money(bcsub(bcsub(bcsub((string) $flow['issued'], (string) $flow['spent'], 4), (string) $flow['refunded'], 4), (string) $flow['breakage'], 4))]" :totals-label="__('pos::gift.liab.net')" :columns="[
                 ['key' => 'k', 'label' => '', 'render' => fn ($r) => __('pos::gift.liab.'.$r['k'])],
                 ['key' => 'v', 'label' => __('pos::gift.mcol.amount'), 'numeric' => true, 'render' => fn ($r) => $money($r['v'])],
             ]" />

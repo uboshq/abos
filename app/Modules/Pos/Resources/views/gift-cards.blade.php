@@ -40,9 +40,9 @@
             <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-gift-bulk-list>
                 <div class="mb-2 flex items-center justify-between gap-3">
                     <h2 class="text-base font-semibold">{{ __('pos::gift.bulk_list') }}</h2>
-                    <x-ui.button type="button" icon="printer" onclick="window.print()">{{ __('pos::gift.print_list') }}</x-ui.button>
+                    <x-ui.button type="button" icon="printer" data-action="print">{{ __('pos::gift.print_list') }}</x-ui.button>
                 </div>
-                <x-ui.table :rows="$bulkCards" :columns="[
+                <x-ui.table :rows="$bulkCards" :totals="['pin' => __('pos::gift.bulk_total', ['count' => count($bulkCards)])]" :columns="[
                     ['key' => 'code', 'label' => __('pos::gift.col.code'), 'render' => fn ($r) => $r['code']],
                     ['key' => 'pin', 'label' => __('pos::gift.pin'), 'render' => fn ($r) => $r['pin']],
                 ]" />
@@ -80,11 +80,11 @@
                         </x-slot:actions>
                     </x-ui.toolbar>
                 </form>
-                <x-ui.table :empty="__('pos::gift.empty')" :rows="$cards" :columns="$columns" :compact="\App\Core\Support\Ui::compact()"
+                <x-ui.table :empty="__('pos::gift.empty')" :rows="$cards" :columns="$columns" :compact="\App\Core\Support\Ui::compact()" :grand="$grand ?? []"
                     :view-url="fn ($c) => route('pos.gift_cards.show', $c->public_id)"
                     :row-attributes="fn ($c) => ['data-gift-row' => $c->code]"
                     :row-menu="fn ($c) => view('pos::partials.gift-menu', ['card' => $c])" />
-                <x-ui.list-totals :rows="$cards" />
+                <x-ui.list-totals :rows="$cards" :grand="$grand ?? []" :columns="$columns" />
                 <x-ui.pager :rows="$cards" />
             </div>
         </x-ui.filter-layout>
