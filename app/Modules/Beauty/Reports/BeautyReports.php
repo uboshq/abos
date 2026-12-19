@@ -408,6 +408,26 @@ final class BeautyReports
         return array_slice($rows, 0, max(1, $limit));
     }
 
+    /**
+     * ⭐ জীবনভর মূল্য অন্তত `$amount` যাঁদের — [[guests()]]-এর একই অঙ্ক (বিল − ফেরত + আগাম কেনা, ভ্যাট বাদে), SQL-এ, CRM-এর ভাগের জন্য
+     *   ([[\App\Modules\Beauty\Customers\BeautySegmentRules]]; পরিকল্পনা ৭১)। ফেরত = `customer_id`-এর প্রশ্ন।
+     */
+    public function spentAtLeast(string $amount): Builder
+    {
+        $company = $this->company();
+        $bills = DB::table('sal_invoices as i')->where('i.company_id', $company)->whereIn('i.status', DocumentStatus::POSTED)->whereNull('i.deleted_at')
+            ->where(fn ($q) => $this->onlyBeautyBills($q, $company))
+            ->selectRaw('i.customer_id AS c, (i.total - i.tax) AS v');
+        $returns = DB::table('sal_returns as r')->join('sal_invoices as i', 'i.id', '=', 'r.sales_invoice_id')
+            ->where('r.company_id', $company)->where('i.company_id', $company)->whereIn('r.status', DocumentStatus::POSTED)->whereNull('r.deleted_at')
+            ->where(fn ($q) => $this->onlyBeautyBills($q, $company))
+            ->selectRaw('r.customer_id AS c, (r.tax - r.total) AS v');
+        $prepaid = DB::table('bw_prepaid_sales as s')->where('s.company_id', $company)->selectRaw('s.customer_id AS c, s.net AS v');
+
+        return DB::query()->fromSub($bills->unionAll($returns)->unionAll($prepaid), 'clv')
+            ->groupBy('clv.c')->havingRaw('SUM(clv.v) >= ?', [bcadd($amount, '0', 4)])->select('clv.c');
+    }
+
     /** বিউটির বিল — বুকিং, দলের বুকিংয়ের লাইন, ওয়াক-ইন টোকেন বা কর্মীসহ লাইন ([[billed()]]-এর একই চার পথ); `i` = sal_invoices */
     private function onlyBeautyBills(Builder $q, int $company): void
     {

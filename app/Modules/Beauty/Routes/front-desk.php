@@ -11,6 +11,7 @@ use App\Modules\Beauty\Http\Controllers\GroupBookingController;
 use App\Modules\Beauty\Http\Controllers\KioskController;
 use App\Modules\Beauty\Http\Controllers\MyDayController;
 use App\Modules\Beauty\Http\Controllers\QueueController;
+use App\Modules\Beauty\Http\Controllers\QuoteController;
 use App\Modules\Beauty\Http\Controllers\ReceiptController;
 use App\Modules\Beauty\Http\Controllers\VisitRecordController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
@@ -95,6 +96,17 @@ Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/wai
 Route::middleware(['auth', 'can:beauty.appointment.create'])->prefix('beauty/group')->name('group.')->group(function () {
     Route::get('/', [GroupBookingController::class, 'index'])->name('index');
     Route::post('/', [GroupBookingController::class, 'store'])->middleware('throttle:30,1,beauty-group-book')->name('store');
+});
+
+// ⭐ ব্রাইডাল কোটেশন আর কিস্তির সূচি (abos-64, সারি 52): বুকিং থেকে দামের কাগজ, রাজি হলে কিস্তি ধরে পে-লিংক
+Route::middleware(['auth', 'can:beauty.quote.manage'])->prefix('beauty')->name('quote.')->group(function () {
+    Route::get('/bookings/{appointment:public_id}/quote', [QuoteController::class, 'create'])->name('create');
+    Route::post('/bookings/{appointment:public_id}/quote', [QuoteController::class, 'store'])->middleware('throttle:30,1,beauty-quote-make')->name('store');
+    Route::get('/quotes/{quote:public_id}', [QuoteController::class, 'show'])->name('show');
+    Route::get('/quotes/{quote:public_id}/paper', [QuoteController::class, 'paper'])->name('paper');
+    Route::post('/quotes/{quote:public_id}/accept', [QuoteController::class, 'accept'])->name('accept');
+    Route::post('/quotes/{quote:public_id}/installments/{seq}/send', [QuoteController::class, 'send'])->whereNumber('seq')
+        ->middleware('throttle:30,1,beauty-quote-link')->name('send');
 });
 
 // ⭐ শাখার ট্যাবলেটে নিজে চেক-ইন (abos-64): ডেস্ক নতুন চাবি দেয়; ট্যাবলেটের পাতা টোকেন-দরজার পেছনে (শাখার চাবি, রাখা কেবল sha256;
