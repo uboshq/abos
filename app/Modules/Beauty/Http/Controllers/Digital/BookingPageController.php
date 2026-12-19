@@ -21,6 +21,9 @@ final class BookingPageController extends Controller
     /** the bookings held in this browser (public ids) — only these open */
     public const MINE = 'beauty.web.mine';
 
+    /** plan row 30 - the "pro" value that asks for any female professional of the branch */
+    public const WOMEN = 'women';
+
     public const PAY = 'beauty.web.pay';
 
     public function __construct(private readonly BookingCatalog $catalog, private readonly WebBookings $bookings) {}
@@ -44,6 +47,7 @@ final class BookingPageController extends Controller
             'profile' => $row['profile'],
             'services' => $this->catalog->services($b, (int) $row['branch']->id),
             'professionals' => $this->catalog->professionals((int) $row['branch']->id),
+            'hasWomen' => $this->womenOf((int) $row['branch']->id) !== [],
         ]);
     }
 
@@ -53,15 +57,19 @@ final class BookingPageController extends Controller
         [$b, $row] = $this->branchOf($request, $branch);
         $services = $this->servicesAsked($b, (int) $row['branch']->id, $request->query('s'));
         abort_if($services === [], 404);
-        $pro = $this->proAsked((int) $row['branch']->id, $request->query('pro'));
+        // plan row 30 - "any woman": the free times of every female professional of the branch, together
+        $women = $request->query('pro') === self::WOMEN;
+        $pro = $women ? null : $this->proAsked((int) $row['branch']->id, $request->query('pro'));
         $days = $this->bookings->days($row['profile']);
         $day = is_string($request->query('day')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('day')) === 1
             ? \Carbon\CarbonImmutable::parse($request->query('day'), $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
 
         return view('beauty::digital.times', [
-            'brand' => $b, 'branch' => $row['branch'], 'profile' => $row['profile'], 'services' => $services, 'pro' => $pro,
+            'brand' => $b, 'branch' => $row['branch'], 'profile' => $row['profile'], 'services' => $services, 'pro' => $pro, 'women' => $women,
             'days' => $days, 'day' => $day,
-            'starts' => $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day),
+            'starts' => $women
+                ? $this->bookings->freeStartsWithOneOf($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $day)
+                : $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day),
             'prices' => $this->catalog->prices($b, (int) $row['branch']->id, array_map(fn ($s) => (int) $s->id, $services)),
             'policy' => $this->policy($row['profile']),
         ]);
@@ -92,7 +100,7 @@ final class BookingPageController extends Controller
         $data = $request->validate([
             's' => ['required', 'array', 'min:1', 'max:'.WebBookings::MAX_SERVICES],
             's.*' => ['required', 'string', 'uuid'],
-            'pro' => ['nullable', 'string', 'uuid'],
+            'pro' => ['nullable', 'string', 'regex:/^(?:'.self::WOMEN.'|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/'],
             'starts' => ['required', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:20'],
@@ -102,8 +110,9 @@ final class BookingPageController extends Controller
         ], ['policy.accepted' => __('beauty::booking.refuse.policy')]);
         $services = $this->servicesAsked($b, (int) $row['branch']->id, $data['s']);
         abort_if($services === [] || count($services) !== count(array_unique($data['s'])), 422);
-        $pro = $this->proAsked((int) $row['branch']->id, $data['pro'] ?? null);
-        abort_if(filled($data['pro'] ?? null) && $pro === null, 422);
+        $women = ($data['pro'] ?? null) === self::WOMEN;
+        $pro = $women ? null : $this->proAsked((int) $row['branch']->id, $data['pro'] ?? null);
+        abort_if(! $women && filled($data['pro'] ?? null) && $pro === null, 422);
 
         try {
             $startsAt = \Carbon\CarbonImmutable::parse($data['starts'])->utc();
@@ -111,7 +120,14 @@ final class BookingPageController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
         }
 
-        $appointment = $this->bookings->hold($row['profile'], $services, $pro?->id, $startsAt, $data['name'], $data['phone'], $request->session()->getId());
+        $proId = $pro?->id;
+        if ($women) {
+            // the first female professional free at that start does it; none free = the time was taken
+            $proId = $this->bookings->oneOfFreeAt($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $startsAt)
+                ?? throw \Illuminate\Validation\ValidationException::withMessages(['starts' => __('beauty::booking.refuse.taken')]);
+        }
+
+        $appointment = $this->bookings->hold($row['profile'], $services, $proId, $startsAt, $data['name'], $data['phone'], $request->session()->getId());
         // D6 - the channel that brought this booking (Book Now on Facebook / Instagram / Google, the website widget ...)
         app(\App\Modules\Beauty\Services\Digital\BookNowLinks::class)->stamp($request, $appointment);
         $appointment->forceFill(['policy_accepted_at' => now()])->saveQuietly();
@@ -186,6 +202,12 @@ final class BookingPageController extends Controller
         $sold = $this->catalog->services($brand, $branchId)->keyBy(fn (array $r) => (string) $r['service']->public_id);
 
         return array_values(array_filter(array_map(fn (string $id) => $sold->get($id)['service'] ?? null, $ids)));
+    }
+
+    /** @return list<int> the branch's online female professionals (plan row 30) */
+    private function womenOf(int $branchId): array
+    {
+        return $this->catalog->professionals($branchId)->where('gender', 'female')->map(fn ($p) => (int) $p->id)->values()->all();
     }
 
     private function proAsked(int $branchId, mixed $id): ?\App\Modules\Beauty\Models\Professional
