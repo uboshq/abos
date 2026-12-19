@@ -152,8 +152,16 @@ class AbosTopBar extends StatefulWidget implements PreferredSizeWidget {
 
 enum TopBarLeading { menu, back }
 
-/// আসল খাতার সার্ভার `erp.adi.com.bd`; অন্য যেকোনো ঠিকানা ডেমো/পরীক্ষার
-bool isDemoServer([String? baseUrl]) => Uri.tryParse(baseUrl ?? AppConfig.apiBaseUrl)?.host != 'erp.adi.com.bd';
+/// ডেমো কেবল আসল ডেমো ঠিকানা (mgo/abos.ubosbd.com, demo.* ) আর পরীক্ষার যন্ত্র (localhost, IP)।
+/// managio.ubosbd.com, erp.adi.com.bd-এর মতো আসল খাতার সার্ভার ডেমো নয়।
+const Set<String> _demoHosts = {'mgo.ubosbd.com', 'abos.ubosbd.com', 'demo.adi.com.bd'};
+
+bool isDemoServer([String? baseUrl]) {
+  final host = Uri.tryParse(baseUrl ?? AppConfig.apiBaseUrl)?.host ?? '';
+  if (host.isEmpty) return false;
+  if (_demoHosts.contains(host) || host.startsWith('demo.') || host == 'localhost') return true;
+  return RegExp(r'^[0-9.]+$').hasMatch(host);
+}
 
 /// বাংলা অঙ্ক — পর্দা-পাঠকের বাংলা বাক্যে; ইংরেজিতে ([locale] বা [AppLocale.current]) অঙ্ক যেমন আছে
 String bnDigits(Object value, [Locale? locale]) => AppLocale.isEnglish(locale)
