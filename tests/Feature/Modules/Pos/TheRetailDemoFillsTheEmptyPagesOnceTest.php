@@ -27,6 +27,7 @@ use Tests\TestCase;
  *   ⓷ খোলা শিফট শেষে বন্ধ; কোনো SMS যায় না
  *   ⓸ দ্বিতীয়বার সব ০
  *   ⓹ পাতাগুলো সারি নিয়ে খোলে
+ *   ⓺ একটা বিলও না বসলে কাউন্টারের পুরোটা ফেরে — শিফট, বন্ধের গরমিল, রাখা বিল কিছুই থাকে না (CO, তৃতীয় ডেমো চালানো)
  */
 final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
 {
@@ -89,5 +90,26 @@ final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
             $this->get(route($route))->assertOk();
         }
         $this->get(route('pos.stamp_cards'))->assertSee(RetailDemoSeeder::MARK);
+    }
+
+    public function test_when_no_bill_lands_the_whole_counter_rolls_back(): void
+    {
+        config(['abos.demo_companies' => ['TDEPOT']]);
+        $till = CompanyContext::forCompany($this->company->id, fn () => app(CashTillService::class)->ensurePrimaryTill());
+        $shifts = CounterShift::query()->count();
+
+        // ⓘ checkout-এর নিজের রায়ে ফেরা — বিল লেখার মুহূর্তে (PosService final, তাই নকল নয়)
+        \App\Modules\Sales\Models\SalesInvoice::creating(function (): never {
+            throw \Illuminate\Validation\ValidationException::withMessages(['qty' => 'refused in the test']);
+        });
+
+        $this->assertSame(0, Artisan::call('retail:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id, '--till' => $till->id]));
+        $out = Artisan::output();
+
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        $this->assertStringContainsString('refused in the test', $out, "⛔ বিলের চেষ্টাই হয়নি — পরীক্ষাটা কিছু দেখল না:\n".$out);
+        $this->assertStringContainsString('rolled back', $out);
+        $this->assertSame($shifts, CounterShift::query()->count(), '⛔ বিল না বসলেও শিফট (আর বন্ধের গরমিল) রয়ে গেল।');
+        $this->assertSame(0, \App\Modules\Sales\Models\SalesInvoice::query()->where('narration', 'like', RetailDemoSeeder::MARK.'%')->count(), '⛔ রাখা বিল রয়ে গেল।');
     }
 }
