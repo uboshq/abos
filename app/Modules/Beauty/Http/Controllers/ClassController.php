@@ -46,7 +46,9 @@ final class ClassController extends Controller
             ->where('ends_at', '>=', now()->utc()->toDateTimeString())->orderBy('starts_at')->limit(100)->get();
         $seats = Appointment::query()->whereIn('class_session_id', $classes->pluck('id'))->where('state', '!=', BookingFlow::CANCELLED)
             ->orderBy('id')->get(['id', 'public_id', 'class_session_id', 'customer_id', 'state']);
-        $names = DB::table('customers')->where('company_id', CompanyContext::id())->whereIn('id', $seats->pluck('customer_id')->filter())->pluck('name', 'id');
+        $names = DB::table('customers')->where('company_id', CompanyContext::id())->whereIn('id', $seats->pluck('customer_id')->filter())
+            // ⓘ customers-এ `name` কলাম নেই — name_en/name_bn (ডেমোতে পাতাটা এতেই 500 দিত)
+            ->get(['id', 'name_en', 'name_bn'])->mapWithKeys(fn ($c) => [(int) $c->id => (string) ($bn && filled($c->name_bn) ? $c->name_bn : $c->name_en)]);
         $services = Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'duration_min']);
         $label = fn ($s): string => $bn ? ($s->name_bn ?: $s->name_en) : $s->name_en;
 
