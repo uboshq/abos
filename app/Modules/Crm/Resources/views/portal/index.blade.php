@@ -19,4 +19,6 @@
             <li class="text-sm text-(--color-ink-muted)">{{ __('crm::portal.none') }}</li>
         @endforelse
     </ul>
+    <div class="mt-3"><x-ui.pager :rows="$tickets" /></div>
+    <x-ui.list-totals :rows="$tickets" />
 </x-sales::portal.layout>

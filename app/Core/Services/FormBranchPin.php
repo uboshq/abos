@@ -115,6 +115,8 @@ final class FormBranchPin
         'crm.forecast.lock',                  // পূর্বাভাসের শেষ অঙ্ক তালা দেওয়া
         'crm.goal.set',                       // কর্মীর লক্ষ্য
         'crm.team.add',                       // সুযোগের দলে নতুন সদস্য
+        // Digital Commerce (Architecture red ba4, CO, 20 Dec 2026) - a new card settlement paper in the working branch, and it posts money
+        'commerce.payment.submit',            // gateway settlement: receipts to bank, fee, refunds (CardSettlements::submit, branch_id = working branch)
         'sales.pos.checkout',                 // কাউন্টারের বিক্রি — বিল, মাল বেরোনো, টিলে টাকা
         'sales.pos.park',                     // কাউন্টারের বিল তুলে রাখা — খসড়া বিল
         'sales.pos.return',                   // কাউন্টারে ফেরত — ফেরতের কাগজ আর টিল থেকে টাকা

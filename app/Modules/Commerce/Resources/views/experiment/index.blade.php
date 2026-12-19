@@ -64,6 +64,8 @@
         @empty
             <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::experiment.none') }}</p>
         @endforelse
+        <x-ui.pager :rows="$rows" />
+        <x-ui.list-totals :rows="$rows" />
 
         @if ($canManage && $shops !== [])
             <form method="POST" action="{{ route('commerce.experiment.store') }}" data-boxed aria-labelledby="new-h"
