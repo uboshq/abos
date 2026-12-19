@@ -60,7 +60,7 @@ final class BeautyCommissionFeed
         $ratio = bcdiv(ltrim($value, '-'), $total, 6);
         $made = 0;
         foreach (CommissionLine::query()->where('note', self::PACKAGE_PRODUCT.$billLineId)->where('source_ref', 'like', 'inv-line:%')->distinct()->pluck('source_ref') as $ref) {
-            if ($this->takenBack((string) $ref, 'ret:')) {
+            if ($this->takenBack((string) $ref, 'ret:') || $this->takenBack((string) $ref, 'cxl:')) {
                 continue;
             }
             $made += $this->quietly(fn (): int => $this->engine->reverseSale((string) $ref, 'prepaid-rev:'.$reversalId, $ratio, now()->format('Y-m')));
@@ -76,7 +76,7 @@ final class BeautyCommissionFeed
         $made = 0;
         foreach ($refs as $ref) {
             // ⓘ বিল ফেরতেই কমিশন আগে ফিরে থাকলে (ফেরত → আগাম উল্টানো → এই ঘোষণা) দ্বিতীয়বার নয়
-            if ($this->takenBack((string) $ref, 'ret:')) {
+            if ($this->takenBack((string) $ref, 'ret:') || $this->takenBack((string) $ref, 'cxl:')) {
                 continue;
             }
             $made += $this->quietly(fn (): int => $this->engine->reverseSale((string) $ref, 'prepaid-rev:'.$reversalId, '1', now()->format('Y-m')));
@@ -180,6 +180,24 @@ final class BeautyCommissionFeed
                 continue;
             }
             $made += $this->engine->reverseSale(self::ref((int) $original->id), 'ret:'.$return->id, bcdiv((string) $r->qty, (string) $original->qty, 6), $return->trx_date->format('Y-m'));
+        }
+
+        return $made;
+    }
+
+    /**
+     * The whole bill was cancelled: every line's commission is turned back in full, once ('cxl:' rows); a line already
+     * turned back by a package reversal is left alone (Abos CO, 19 Dec 2026). @return int
+     */
+    public function cancelled(int $invoiceId, string $period): int
+    {
+        $made = 0;
+        foreach (SalesInvoiceLine::query()->where('sales_invoice_id', $invoiceId)->orderBy('id')->pluck('id') as $lineId) {
+            $ref = self::ref((int) $lineId);
+            if ($this->takenBack($ref, 'cxl:') || $this->takenBack($ref, 'prepaid-rev:')) {
+                continue;
+            }
+            $made += $this->engine->reverseSale($ref, 'cxl:'.$invoiceId, '1', $period);
         }
 
         return $made;

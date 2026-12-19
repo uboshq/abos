@@ -113,10 +113,28 @@ final class AConfirmedBillChecksThePackageLineBeforeItCutsTest extends TestCase
         return SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
     }
 
+    /**
+     * The cashier finishes the held bill on the counter - the real checkout route, with the lines as they stand and the
+     * money they come to (nothing when the package covered it all); a forceFill(CONFIRMED) here skipped the counter and the
+     * books (Abos CO, 19 Dec 2026).
+     */
     private function confirm(SalesInvoice $invoice): void
     {
-        $invoice->forceFill(['status' => DocumentStatus::CONFIRMED])->save();
-        event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+        if ($invoice->fresh()->status !== DocumentStatus::DRAFT) { // a bill already done: the counter will not take it again, the event comes twice at most
+            event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+
+            return;
+        }
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        $resumed = app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
+        $lines = $resumed->lines->map(fn ($l): array => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate,
+            'discount' => (string) ($l->discount ?? '0')])->values()->all();
+        $total = (string) $resumed->fresh()->total;
+        $sum = $resumed->lines->reduce(fn (string $c, $l): string => bcadd($c, bcsub(bcmul((string) $l->qty, (string) $l->rate, 4), (string) ($l->discount ?? '0'), 4), 4), '0');
+        $total = bccomp($sum, $total, 4) > 0 ? $sum : $total; // a price put on a line pays for what the line now says
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse, 'lines' => $lines]
+            + (bccomp($total, '0', 4) > 0 ? ['paid' => $total] : []))->assertSessionHasNoErrors();
+        $this->assertSame(DocumentStatus::CONFIRMED, $invoice->fresh()->status, 'confirmed through the counter');
     }
 
     private function serviceLine(SalesInvoice $invoice): SalesInvoiceLine
@@ -159,17 +177,22 @@ final class AConfirmedBillChecksThePackageLineBeforeItCutsTest extends TestCase
         $this->get(route('beauty.checkout.booking', $booking->public_id))->assertOk()->assertSee('data-settle-stuck', false);
     }
 
+    /** the counter cannot drop the package line: a cart without it is refused, the bill stays held and nothing is cut */
     public function test_a_package_line_removed_at_the_counter_is_not_cut(): void
     {
         [$booking, $line] = $this->bookingInTheChair();
         $package = $this->package();
         $invoice = $this->billFrom($booking, $line, $package);
-        $this->serviceLine($invoice)->delete();
+        $others = SalesInvoiceLine::query()->where('sales_invoice_id', $invoice->id)->whereKeyNot($this->serviceLine($invoice)->id)->get()
+            ->map(fn ($l): array => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate])->values()->all();
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
 
-        $this->confirm($invoice);
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse,
+            'lines' => $others])->assertSessionHasErrors('lines');
 
+        $this->assertSame(DocumentStatus::DRAFT, $invoice->fresh()->status);
         $this->assertSame(3, (int) $package->fresh()->units_left);
-        $this->assertSame(__('beauty::prepaid.settle_line_gone'), (string) $line->fresh()->settle_failed_reason);
     }
 
     public function test_run_again_cuts_once_after_the_fix_and_then_the_commission_lands(): void
