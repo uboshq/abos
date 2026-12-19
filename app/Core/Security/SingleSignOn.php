@@ -68,6 +68,12 @@ final class SingleSignOn
      */
     public const APP_SCHEME = 'com.abos.abosmobile';
 
+    /**
+     * ⓘ এক কোডের দুই অ্যাপ (মালিক, ২০ ডিসেম্বর ২০২৬) — প্রতিটার নিজের scheme, যাতে দুটোই ফোনে থাকলে বাছার জানালা না আসে।
+     * অ্যাপ শুরুতে `app=` বলে; অচেনা বা না বললে ABOS।
+     */
+    public const APP_SCHEMES = ['abos' => self::APP_SCHEME, 'managio' => 'com.ubosbd.managio'];
+
     /** ব্রাউজারের সেশনে — আমন্ত্রণের চাবি, provider-এর পাতা থেকে ফেরা পর্যন্ত */
     public const INVITE_SESSION = 'login.invite_trip';
 
@@ -381,10 +387,16 @@ final class SingleSignOn
         return preg_match('/^[A-Za-z0-9_.:-]{1,64}$/', $device) === 1;
     }
 
-    /** অ্যাপে ফেরার ঠিকানা — `com.abos.abosmobile:/sso?code=…` বা `?error=…` */
-    public static function appReturn(array $query): string
+    /** কোন অ্যাপ — APP_SCHEMES-এর চাবি; অচেনা হলে 'abos' */
+    public static function flavor(mixed $flavor): string
     {
-        return self::APP_SCHEME.':/sso?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+        return is_string($flavor) && isset(self::APP_SCHEMES[$flavor]) ? $flavor : 'abos';
+    }
+
+    /** অ্যাপে ফেরার ঠিকানা — `com.abos.abosmobile:/sso?code=…` বা `?error=…` */
+    public static function appReturn(array $query, string $flavor = 'abos'): string
+    {
+        return self::APP_SCHEMES[self::flavor($flavor)].':/sso?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     }
 
     /**

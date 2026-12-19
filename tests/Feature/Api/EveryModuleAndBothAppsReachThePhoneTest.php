@@ -124,4 +124,19 @@ final class EveryModuleAndBothAppsReachThePhoneTest extends TestCase
             'note' => ['bn' => null, 'en' => null],
         ]]);
     }
+
+    /**
+     * ⭐ ফোনের SSO প্রতিটা অ্যাপে নিজের scheme-এ ফেরে — দুটোই ফোনে থাকলেও বাছার জানালা আসে না। অচেনা `app=` হলে ABOS।
+     */
+    public function test_single_sign_on_returns_to_the_app_that_started_it(): void
+    {
+        $this->get('/login/app-sso?app=managio&provider=nope')
+            ->assertStatus(302)->assertHeader('Location', 'com.ubosbd.managio:/sso?error=bad_request');
+
+        $this->get('/login/app-sso?provider=nope')
+            ->assertStatus(302)->assertHeader('Location', 'com.abos.abosmobile:/sso?error=bad_request');
+
+        $this->get('/login/app-sso?app=evil&provider=nope')
+            ->assertStatus(302)->assertHeader('Location', 'com.abos.abosmobile:/sso?error=bad_request');
+    }
 }
