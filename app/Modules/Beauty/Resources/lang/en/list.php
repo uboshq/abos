@@ -5,6 +5,9 @@ declare(strict_types=1);
 /* Beauty list bar - filters and row actions (owner's order, 19 Dec 2026) */
 return [
     'filter' => [
+        'sent' => 'Sent',
+        'teacher' => 'Teacher',
+        'when' => 'When',
         'visits' => 'Visits',
         'joined' => 'Joined',
         'day' => 'Day',
@@ -25,6 +28,10 @@ return [
     'state' => ['on' => 'Active', 'off' => 'Inactive'],
     'visits' => ['never' => 'Never came', 'came' => 'Has come', 'regular' => 'Regular (5 or more)'],
     'profile' => ['set' => 'Profile set'],
+    'when' => ['coming' => 'Coming', 'past' => 'Past', 'cancelled' => 'Cancelled', 'all' => 'All'],
+    'queue' => ['today' => 'Today\'s line', 'waiting' => 'Waiting', 'serving' => 'In service', 'done' => 'Done', 'left' => 'Left'],
+    'f' => ['guests' => 'Guests', 'token' => 'Token', 'version' => 'Version'],
+    'consent_none' => 'No consent sent yet.',
     'action' => [
         'activate' => 'Activate',
         'deactivate' => 'Deactivate',
@@ -39,6 +46,11 @@ return [
         'book_at' => 'Book - :at',
         'book_other' => 'Book at another time',
         'remove_confirm' => 'Remove from the waitlist?',
+        'remove_block_confirm' => 'Remove this block? The time opens for bookings again.',
+        'pro_calendar' => 'Calendar for that day',
+        'seat_by_turn' => 'Seat - by turn',
+        'seat_with' => 'Seat - :name',
+        'left_because' => 'Left - :why',
         'activated' => ':name is active.',
         'deactivated' => ':name is inactive.',
     ],
@@ -51,6 +63,9 @@ return [
         'closed' => 'The booking is over or cancelled',
         'waitlist_done' => 'No longer waiting - booked or removed',
         'no_time' => 'No time - book at another time',
+        'block_past' => 'The time has passed',
+        'no_seat' => 'Nobody is seated',
+        'queue_closed' => 'This token is finished',
     ],
     'search' => [
         'service' => 'Search by code or name',
@@ -58,5 +73,6 @@ return [
         'resource' => 'Search by name',
         'branch' => 'Search by code or name',
         'group' => 'Search by group name',
+        'queue' => 'Token, name or phone',
     ],
 ];

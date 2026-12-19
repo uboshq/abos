@@ -7,8 +7,11 @@ namespace App\Modules\Beauty\Http\Controllers;
 use App\Core\Contracts\CustomerByPhone;
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Booking\SlotTaken;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Booking\ClassSeats;
 use App\Modules\Beauty\Models\Appointment;
@@ -17,6 +20,7 @@ use App\Modules\Beauty\Models\ClassSession;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Support\BranchWall;
+use App\Modules\Beauty\Support\Lists\ClassListFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,10 +46,17 @@ final class ClassController extends Controller
         $tz = $this->tz($branchId);
         $bn = app()->getLocale() === 'bn';
 
-        $classes = ClassSession::query()->where('branch_id', $branchId)->where('state', ClassSession::OPEN)
-            ->where('ends_at', '>=', now()->utc()->toDateTimeString())->orderBy('starts_at')->limit(100)->get();
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — আগে কেবল খোলা আর আসছে, 100-তে থামা; এখন ছাঁকনি আর পাতা ([[ClassListFilters]]).
+        //   ⓘ আসন দেওয়া, ছাড়া, বাতিল — সারির ⋮ থেকে `?pick=` দিয়ে নিচের "এই ক্লাসের কাজ" অংশে (কারণ নিজের হাতে লেখা থাকে)
+        $list = ClassSession::query()->where('branch_id', $branchId)->tap(fn ($w) => ListSort::apply($w, $request, ClassListFilters::SORTS));
+        $filters = ClassListFilters::set($tz);
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
+        $picked = is_string($request->query('pick')) ? ClassSession::query()->where('branch_id', $branchId)->where('public_id', $request->query('pick'))->first() : null;
+        $classes = collect($rows->items())->when($picked !== null && ! collect($rows->items())->contains('id', $picked?->id), fn ($c) => $c->push($picked));
         // ⓘ অনলাইনের জমা-না-দেওয়া আসন, লিংকের মেয়াদ শেষ হলে ডেস্কেও ফেরত (Tab2-র WebClasses; নইলে ডেস্ক বেশি "ভরা" দেখে)
-        foreach ($classes as $c) {
+        foreach ($classes->where('state', ClassSession::OPEN) as $c) {
             app(\App\Modules\Beauty\Services\Digital\WebClasses::class)->releaseUnpaid($c);
         }
         $seats = Appointment::query()->whereIn('class_session_id', $classes->pluck('id'))->where('state', '!=', BookingFlow::CANCELLED)
@@ -61,7 +72,10 @@ final class ClassController extends Controller
             'services' => $services->mapWithKeys(fn ($s) => [$s->id => $label($s).' · '.$s->duration_min.' '.__('beauty::desk.min')])->all(),
             'pros' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
             'formKey' => (string) Str::uuid7(),
-            'classes' => $classes->map(fn (ClassSession $c) => [
+            'rows' => $rows,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'picked' => $picked?->public_id,
+            'classes' => $classes->mapWithKeys(fn (ClassSession $c) => [$c->public_id => [
                 'model' => $c,
                 'service' => $label($services->firstWhere('id', $c->service_id) ?? Service::query()->find($c->service_id)),
                 'pro' => (string) Professional::query()->whereKey($c->professional_id)->value('display_name'),
@@ -70,7 +84,7 @@ final class ClassController extends Controller
                     'id' => $a->public_id, 'name' => (string) ($names[$a->customer_id] ?? '-'), 'state' => $a->state,
                 ])->values(),
                 'left' => (int) $c->seats - $seats->where('class_session_id', $c->id)->count(),
-            ]),
+            ]]),
         ]);
     }
 

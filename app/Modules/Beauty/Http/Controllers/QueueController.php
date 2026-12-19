@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\Engines\Queue\QueueEngine;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
-use App\Core\Engines\Queue\QueueEngine;
 use App\Modules\Beauty\Queue\QueueErrors;
+use App\Modules\Beauty\Support\Lists\QueueListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -36,15 +40,24 @@ final class QueueController extends Controller
         $this->desk->noteDroppedBills($branch); // ⓘ ফেলা বিল → টোকেনের ইতিহাসে এক লাইন (মাল ফেরে না; CO, সিদ্ধান্ত ক)
         $today = QueueTicket::query()->where('branch_id', $branch)->whereDate('day', today());
         $pros = Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id');
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — আগে তিন খোপের <ul>; এখন আজকের এক তালিকা: অপেক্ষায় (লাইনের ক্রমে), সেবায়, শেষ/চলে গেছেন।
+        //   ⓘ ছাঁকনি আর খোঁজা সারিতে ([[QueueListFilters]]); কাজগুলো সারির ⋮-এ
+        $all = self::models($this->desk->waiting($branch))
+            ->concat((clone $today)->where('state', QueueTicket::SERVING)->orderBy('serving_at')->get())
+            ->concat((clone $today)->whereIn('state', [QueueTicket::DONE, QueueTicket::LEFT])->orderByDesc('number')->get());
+        $kept = QueueListFilters::keep($all, $request);
+        $per = PerPage::of();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $rows = new LengthAwarePaginator($kept->forPage($page, $per)->values(), $kept->count(), $per, $page, ['path' => $request->url(), 'query' => $request->query()]);
 
         return view('beauty::foh.queue.index', [
             'services' => self::serviceNames(Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_bn'])),
             'pros' => $pros,
             'turns' => $this->desk->turns($branch),
             'menu' => $this->menu->forUser($request->user()),
-            'waiting' => self::models($this->desk->waiting($branch)),
-            'serving' => (clone $today)->where('state', QueueTicket::SERVING)->orderBy('serving_at')->get(),
-            'finished' => (clone $today)->whereIn('state', [QueueTicket::DONE, QueueTicket::LEFT])->orderByDesc('number')->limit(50)->get(),
+            'rows' => $rows,
+            'filters' => Panel::plain(QueueListFilters::set(), $request),
+            'q' => trim((string) $request->query('q', '')),
             'stats' => $this->desk->stats($branch),
             'fromAway' => (clone $today)->whereIn('state', QueueTicket::OPEN)->whereIn('source', ['web', 'sms', 'qr'])->count(),
         ]);

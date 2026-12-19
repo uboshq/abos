@@ -57,6 +57,6 @@ final class BeautyFacets
         return (new DateRangeFacet('date', $label, function (Builder $q, ?string $start, ?string $end) use ($column, $utc): void {
             $q->when($start !== null, fn (Builder $w) => $w->where($column, '>=', $utc((string) $start, false)))
                 ->when($end !== null, fn (Builder $w) => $w->where($column, '<=', $utc((string) $end, true)));
-        }))->look('sky', '📅')->onTheBar();
+        }, fromKey: 'day_from', toKey: 'day_to'))->look('sky', '📅')->onTheBar();
     }
 }

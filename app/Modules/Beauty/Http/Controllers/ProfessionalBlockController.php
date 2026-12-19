@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\ProfessionalBlock;
 use App\Modules\Beauty\Models\SlotHold;
+use App\Modules\Beauty\Support\Lists\BlockListFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,17 +33,29 @@ final class ProfessionalBlockController extends Controller
     public function index(Request $request): View
     {
         $tz = $this->tz();
+        $q = trim((string) $request->query('q', ''));
+        $list = ProfessionalBlock::query()
+            ->when($q !== '', fn ($w) => $w->where('reason', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%'))
+            ->tap(fn ($w) => ListSort::apply($w, $request, BlockListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — আগে কেবল আসছে-গুলো, 200-তে থামা; এখন ছাঁকনি আর পাতা ([[BlockListFilters]])
+        $filters = BlockListFilters::set($tz);
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
+        $names = Professional::query()->whereIn('id', $rows->pluck('professional_id'))->pluck('display_name', 'id');
+        $rows->setCollection($rows->getCollection()->map(fn (ProfessionalBlock $b) => (object) [
+            'model' => $b,
+            'pro' => (string) ($names[$b->professional_id] ?? ''),
+            'from' => CarbonImmutable::parse((string) $b->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz),
+            'to' => CarbonImmutable::parse((string) $b->getRawOriginal('ends_at'), 'UTC')->setTimezone($tz),
+        ]));
 
         return view('beauty::booking.blocks', [
             'menu' => $this->menu->forUser($request->user()),
             'pros' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
-            'blocks' => ProfessionalBlock::query()->where('ends_at', '>=', now()->utc()->toDateTimeString())->orderBy('starts_at')->limit(200)->get()
-                ->map(fn (ProfessionalBlock $b) => [
-                    'model' => $b,
-                    'pro' => (string) Professional::query()->whereKey($b->professional_id)->value('display_name'),
-                    'from' => CarbonImmutable::parse((string) $b->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz),
-                    'to' => CarbonImmutable::parse((string) $b->getRawOriginal('ends_at'), 'UTC')->setTimezone($tz),
-                ]),
+            'rows' => $rows,
+            'q' => $q,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
         ]);
     }
 
