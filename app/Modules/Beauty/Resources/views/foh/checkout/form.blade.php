@@ -4,6 +4,7 @@
 
     <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.($ticket ? $ticket->token() : __('beauty::foh.today.booking'))" :subtitle="__('beauty::foh.checkout.hint')" />
 
+    @include('beauty::foh._settle-stuck')
     <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->public_id) : route('beauty.checkout.booking.store', $booking->public_id) }}" data-beauty-checkout class="space-y-4">
         @csrf
         @if ($booking)

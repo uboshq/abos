@@ -5,6 +5,7 @@
     <x-ui.page-header :title="__('beauty::foh.today.title').' · '.$day->format('d/m/Y')" :subtitle="__('beauty::foh.today.hint')"
         :more="[['label' => __('beauty::foh.today.print'), 'url' => route('beauty.today.print', ['day' => $day->toDateString()])]]" />
 
+    @include('beauty::foh._settle-stuck')
     @error('state') <p class="mb-3 text-sm text-(--color-danger)" data-today-error>{{ $message }}</p> @enderror
     @error('reason') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
     @if ($shortages->isNotEmpty())

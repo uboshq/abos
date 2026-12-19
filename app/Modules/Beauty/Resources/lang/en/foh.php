@@ -78,6 +78,7 @@ return [
         'rate_bad' => 'Price cannot be below zero.',
         'tip_who' => 'Name the staff member for the tip.',
         'tip_account' => 'Pick the account the tip came into.',
+        'tip_post_failed' => 'The tip voucher could not be posted — run it again; if it still fails, tell accounts.',
         'by_line' => 'by :name',
         'narration' => 'Beauty · token :token :name',
         'service_charge_line' => 'Service charge :percent%',
@@ -301,6 +302,15 @@ return [
         'not_found_note' => 'No booking near this time for that number. Check the number, or take a walk-in token.',
         'take_token' => 'Take a walk-in token',
         'start_over' => 'Start again',
+    ],
+    'settle' => [
+        'title' => 'Something is stuck on a confirmed bill',
+        'hint' => 'The bill is in the books, but the work below did not happen. Fix the reason, then press "Run again". What already happened will not happen twice.',
+        'bill' => 'Bill :no',
+        'tip' => 'Tip — :name, ৳:amount',
+        'retry' => 'Run again',
+        'done' => 'Bill :no — the stuck work is done.',
+        'still_stuck' => 'Bill :no — something is still stuck, see the reason below.',
     ],
     'receipt' => [
         'title' => 'Receipt',
