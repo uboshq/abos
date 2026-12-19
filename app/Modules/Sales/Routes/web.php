@@ -60,7 +60,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
 
     // ⭐ মজুদ ধরে রাখা — মজুদের তালিকার সারির মেনু থেকে পপআপে (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[CustomerHoldController]])
     Route::prefix('customer-holds')->name('customer_hold.')->group(function () {
-        Route::get('/product/{product}', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'create'])->whereNumber('product')->name('create');
+        // ⓘ খোলে মজুদের তালিকার ⋮ থেকে — বাঁয়ে মজুদের মেনু আর পথ-রেখা থাকে ([[MenuBuilder::onThisScreen()]]; মালিক, MRG, ২০ ডিসেম্বর ২০২৬)
+        Route::get('/product/{product}', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'create'])->whereNumber('product')->name('create')
+            ->defaults('_menu_row', 'inventory.stock.index');
         Route::post('/product/{product}', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'store'])->whereNumber('product')->name('store');
         Route::post('/{hold}/release', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'release'])->whereNumber('hold')->name('release');
     });
