@@ -108,7 +108,7 @@
         <td>@include('sales::print.partials.invoice-transport', ['v' => $v, 'facts' => $facts])</td>
         <td style="padding-right: 0">
             {{-- ⓘ নম্বর, তারিখ আর ধরন উপরের পট্টিতে — এখানে কেবল বাকিটা, একই কথা দুইবার নয় --}}
-            <div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], 'en')) }}</div>
+            <div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>
             @if ($v->shows('order_no'))<div data-order-no>{{ $v->label('order_no') }}: <strong>{{ $facts['bill']['order_no'] }}</strong></div>@endif
             <div>{{ $v->label('created_by') }}: {{ $facts['bill']['created_by'] }}</div>
         </td>

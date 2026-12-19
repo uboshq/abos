@@ -13,7 +13,7 @@
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#123b5e';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -87,8 +87,8 @@
                  ⚠️ mPDF টেবিল-ঘরের ভিতরের div-এর margin মানে না, তাই `.cap`-এর margin-top কাগজে পৌঁছাত না; ঘরের padding মানে। --}}
             <table class="rows">
                 <tr><td>
-                    <div class="title">INVOICE</div>
-                    <div class="subtitle">With Accounts Statement</div>
+                    <div class="title">{{ mb_strtoupper($v->acct('invoice')) }}</div>
+                    <div class="subtitle">{{ $v->acct('with_statement') }}</div>
                 </td></tr>
                 <tr><td class="sec">
                     <div class="no">{{ $facts['bill']['bill_no'] }}</div>
@@ -103,7 +103,7 @@
 
                 @if ($v->shows('transport'))
                     <tr><td class="sec">
-                        <div class="cap">DRIVER</div>
+                        <div class="cap">{{ mb_strtoupper($v->acct('driver')) }}</div>
                         <div class="box" data-transport>
                             @php($driver = ($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? ''))
                             @if ($driver !== '')<div>{{ $driver }}</div>@endif
@@ -116,11 +116,11 @@
 
                 @if ($target !== null)
                     <tr><td class="sec">
-                        <div class="cap">TARGET REMINDER</div>
+                        <div class="cap">{{ mb_strtoupper($v->acct('target_reminder')) }}</div>
                         <table class="kv" data-target>
                             <tr><td>{{ $target['month'] }} target</td><td class="num">{{ $target['target'] }}</td></tr>
-                            <tr><td>Inflow achieved</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                            <tr class="strong"><td>Remaining</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                            <tr><td>{{ $v->acct('inflow_achieved') }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                            <tr class="strong"><td>{{ $v->acct('remaining') }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
                             <tr><td class="muted">Closes {{ $target['closes_on'] }}</td><td class="num muted">{{ $target['bank_days'] }} bank days</td></tr>
                         </table>
                     </td></tr>
@@ -129,7 +129,7 @@
                 <tr><td class="sec qr">@include('sales::print.partials.invoice-qr', ['v' => $v, 'width' => '28mm'])</td></tr>
 
                 <tr><td class="sec">
-                    <div class="cap">INVOICE SUMMARY</div>
+                    <div class="cap">{{ mb_strtoupper($v->acct('invoice_summary')) }}</div>
                     <div class="box">
                         <table class="kv" data-invoice-summary>
                             <tr><td>{{ $v->label('grand_total') }}</td><td class="num">{{ $paper->money($s['grand_total']) }}</td></tr>
@@ -194,7 +194,7 @@
 
             <div class="footnote"><div style="text-align: left; font-size: 80%; line-height: 1.35">{!! nl2br(e($v->footnote)) !!}</div></div>
             @include('sales::print.partials.invoice-signatures', ['v' => $v])
-            <div class="printed">{{ $v->printedAt() }} · {{ __('sales::settings.design.special_db', [], 'en') }} · A5</div>
+            <div class="printed">{{ $v->printedAt() }} · {{ __('sales::settings.design.special_db', [], \App\Core\Support\PaperLanguage::pin('en')) }} · A5</div>
         </td>
     </tr>
 </table>

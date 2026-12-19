@@ -13,7 +13,7 @@
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#0b5394';
     $tint = '#eef4fa';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -93,7 +93,7 @@
         </td>
         <td style="width: 22mm; text-align: center">@include('sales::print.partials.invoice-qr', ['v' => $v, 'width' => '18mm'])</td>
         <td style="width: 68mm; text-align: right">
-            <div class="title">INVOICE &amp; ACCOUNT STATEMENT</div>
+            <div class="title">{{ mb_strtoupper($v->acct('invoice_statement')) }}</div>
             <div class="no">{{ $facts['bill']['bill_no'] }}</div>
             <div class="right muted">{{ $v->label('bill_date') }} {{ $facts['bill']['bill_date'] }}</div>
             @if ($v->shows('order_no'))<div class="right muted" data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif
@@ -125,7 +125,7 @@
                     @if ($v->shows('previous_due'))
                         <tr data-previous-due><td>{{ $v->label('previous_due') }}</td><td class="num">{{ $v->previousBeforeBill() }}</td></tr>
                     @endif
-                    <tr><td>+ {{ __('sales::print.this_invoice', [], 'en') }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
+                    <tr><td>+ {{ __('sales::print.this_invoice', [], \App\Core\Support\PaperLanguage::pin('en')) }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
                     <tr><td>− {{ $v->label('paid') }}</td><td class="num">{{ $paper->money($s['paid']) }}</td></tr>
                     @if ($v->shows('previous_due'))
                         <tr class="final"><td data-balance-word>{{ $v->balanceWord() }}</td><td class="num">{{ $v->balanceAmount() }}</td></tr>
@@ -137,14 +137,14 @@
         </td>
         <td class="cell last">
             @if ($target !== null)
-                <div class="cap-accent">TARGET REMINDER</div>
+                <div class="cap-accent">{{ mb_strtoupper($v->acct('target_reminder')) }}</div>
                 <div class="tintbox">
                     <table class="kv" data-target>
                         <tr><td>{{ $target['month'] }} target</td><td class="num">{{ $target['target'] }}</td></tr>
-                        <tr><td>Inflow achieved</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                        <tr class="final"><td>Remaining</td><td class="num">{{ $target['remaining'] }}</td></tr>
-                        <tr><td>Closing date</td><td class="num">{{ $target['closes_on'] }}</td></tr>
-                        <tr><td class="muted">Remaining bank days</td><td class="num muted">{{ $target['bank_days'] }}</td></tr>
+                        <tr><td>{{ $v->acct('inflow_achieved') }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                        <tr class="final"><td>{{ $v->acct('remaining') }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                        <tr><td>{{ $v->acct('closing_date') }}</td><td class="num">{{ $target['closes_on'] }}</td></tr>
+                        <tr><td class="muted">{{ $v->acct('bank_days') }}</td><td class="num muted">{{ $target['bank_days'] }}</td></tr>
                     </table>
                 </div>
             @endif
@@ -178,7 +178,7 @@
                         </tr>
                     @endforeach
                     <tr class="closing">
-                        <td colspan="4">{{ __('sales::print.closing_balance', [], 'en') }} · {{ $facts['bill']['bill_date'] }}</td>
+                        <td colspan="4">{{ __('sales::print.closing_balance', [], \App\Core\Support\PaperLanguage::pin('en')) }} · {{ $facts['bill']['bill_date'] }}</td>
                         <td class="num">{{ $v->balanceAmount() }} {{ $v->balanceWord() }}</td>
                     </tr>
                 </table>
@@ -207,6 +207,6 @@
 <table class="foot">
     <tr>
         <td>{{ $v->printedAt() }}</td>
-        <td style="text-align: right">Invoice &amp; Account Statement</td>
+        <td style="text-align: right">{{ $v->acct('invoice_statement') }}</td>
     </tr>
 </table>

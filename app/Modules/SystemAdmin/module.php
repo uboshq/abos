@@ -654,6 +654,20 @@ return [
             'part' => 'logo',
             'per_branch' => true,
         ],
+        /*
+         * ⭐ ছাপার ভাষা — মালিক, ২০ ডিসেম্বর ২০২৬: প্রতিটা কাগজ, নকশা আর মাপের সব লেখা (শিরোনাম, কলাম, ঘরের নাম, মোট, কথায় টাকা, নিচের
+         *   লাইন) এই ভাষায়; নাম-ঠিকানা যেমন লেখা। খালি = নকশা যেমন — আগের মতো, কোনো চমক নয় ([[PaperLanguage]])।
+         * ⓘ নিজের পাতায় (ছাপার নিয়ন্ত্রণ), সাধারণ সেটিংসে নয়।
+         */
+        [
+            'key' => 'print.language',
+            'label' => 'system_admin::settings.print_language',
+            'type' => 'string',
+            'options' => ['', 'bn', 'en'],
+            'default' => '',
+            'group' => 'print_paper',
+            'owned_by' => 'system_admin.print_control',
+        ],
         [
             'key' => 'print.default_paper',
             'label' => 'system_admin::settings.default_paper',

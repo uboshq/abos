@@ -14,7 +14,7 @@
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#3949ab';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -135,7 +135,7 @@
             @include('sales::print.partials.invoice-company', ['v' => $v])
         </td>
         <td style="text-align: right">
-            <div class="doc-title">INVOICE &amp; ACCOUNT STATEMENT</div>
+            <div class="doc-title">{{ mb_strtoupper($v->acct('invoice_statement')) }}</div>
             <div class="doc-no">{{ $facts['bill']['bill_no'] }} · {{ $facts['bill']['bill_date'] }}</div>
             @if ($v->shows('order_no'))<div class="muted" data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif
             @if ($v->shows('invoice_type'))<div class="muted" data-invoice-type>{{ $v->en('type') }} {{ $facts['bill']['type'] }}</div>@endif
@@ -153,7 +153,7 @@
             @include('sales::print.partials.invoice-bill-to', ['v' => $v, 'facts' => $facts])
             @if ($v->shows('transport'))
                 <div data-transport>
-                    <div class="cap" style="margin-top: 1mm">DRIVER</div>
+                    <div class="cap" style="margin-top: 1mm">{{ mb_strtoupper($v->acct('driver')) }}</div>
                     <div>{{ collect([($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? ''), $transport['driver_phone'] ?? '', $transport['vehicle'] ?? ''])->filter(fn ($x) => $x !== '' && $x !== null)->implode(' · ') }}</div>
                     @if (($transport['delivery_date'] ?? '') !== '')<div class="muted">{{ $v->en('delivery_date') }} {{ $transport['delivery_date'] }}</div>@endif
                 </div>
@@ -174,20 +174,20 @@
                     </tr>
                 </table>
                 <table class="kv" style="margin-top: 0.8mm">
-                    <tr><td>Done</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                    <tr><td style="font-weight: bold; color: {{ $accent }}">Left</td><td class="num" style="font-weight: bold; color: {{ $accent }}">{{ $target['remaining'] }}</td></tr>
+                    <tr><td>{{ $v->acct('done') }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                    <tr><td style="font-weight: bold; color: {{ $accent }}">{{ $v->acct('left') }}</td><td class="num" style="font-weight: bold; color: {{ $accent }}">{{ $target['remaining'] }}</td></tr>
                     <tr><td colspan="2" class="muted">by {{ $target['closes_on'] }} · {{ $target['bank_days'] }} bank days</td></tr>
                 </table>
             </td>
         @endif
         @if ($v->shows('previous_due'))
             <td class="cell balance" style="width: 54mm">
-                <div class="lbl">Closing balance · <span data-balance-word>{{ $v->balanceWord() }}</span></div>
+                <div class="lbl">{{ $v->acct('closing_balance') }} · <span data-balance-word>{{ $v->balanceWord() }}</span></div>
                 <div class="big">{{ $v->balanceAmount() }}</div>
                 <table class="kv light" style="margin-top: 1mm">
-                    <tr data-previous-due><td>Previous</td><td class="num" style="color: #d8dbf0">{{ $v->previousBeforeBill() }}</td></tr>
-                    <tr><td>+ Invoice</td><td class="num" style="color: #d8dbf0">{{ $paper->money($s['net_payable']) }}</td></tr>
-                    <tr><td>− Paid</td><td class="num" style="color: #d8dbf0">{{ $paper->money($s['paid']) }}</td></tr>
+                    <tr data-previous-due><td>{{ $v->acct('previous') }}</td><td class="num" style="color: #d8dbf0">{{ $v->previousBeforeBill() }}</td></tr>
+                    <tr><td>+ {{ $v->acct('invoice') }}</td><td class="num" style="color: #d8dbf0">{{ $paper->money($s['net_payable']) }}</td></tr>
+                    <tr><td>− {{ $v->acct('paid') }}</td><td class="num" style="color: #d8dbf0">{{ $paper->money($s['paid']) }}</td></tr>
                 </table>
             </td>
         @endif
@@ -200,7 +200,7 @@
     <tr>
         <td class="cell" style="padding-right: 4mm">
             @if ($v->shows('deposits') && $parts !== [])
-                <div class="section">How it was paid · <span style="font-family: dejavusans">{{ $paper->money(\App\Core\Support\Money::format($received)) }}</span></div>
+                <div class="section">{{ $v->acct('how_paid') }} · <span style="font-family: dejavusans">{{ $paper->money(\App\Core\Support\Money::format($received)) }}</span></div>
                 <table class="bar" style="margin-top: 0.8mm">
                     <tr>
                         @foreach ($parts as $part)

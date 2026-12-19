@@ -26,6 +26,26 @@
     @component('system_admin::control-panel.partials.side', ['tab' => $tab])
     @include('system_admin::print-control.partials.papers', ['current' => $paper])
 
+    {{-- ⭐ ছাপার ভাষা — কোম্পানির এক সেটিং, প্রতিটা কাগজ, নকশা আর মাপ (মালিক, ২০ ডিসেম্বর ২০২৬; [[PaperLanguage]]).
+         ⓘ "নকশা যেমন" = আগের মতো (বাংলা নকশা বাংলায়, ইংরেজি নকশা ইংরেজিতে); নাম-ঠিকানা যেমন লেখা তেমনই ছাপে। --}}
+    <form method="POST" action="{{ route('system_admin.print_control.update') }}" data-print-language
+          class="mb-4 flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3">
+        @csrf
+        @method('PUT')
+        <input type="hidden" name="paper" value="{{ $paper }}">
+        <input type="hidden" name="size" value="{{ $size }}">
+        <label class="text-sm">
+            <span class="mb-1 block font-semibold">{{ __('system_admin::settings.print_language') }}</span>
+            <select name="print_language" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3">
+                @foreach (['', \App\Core\Support\PaperLanguage::BN, \App\Core\Support\PaperLanguage::EN] as $one)
+                    <option value="{{ $one }}" @selected($printLanguage === $one)>{{ __('system_admin::settings.print_language_options.'.($one === '' ? 'design' : $one)) }}</option>
+                @endforeach
+            </select>
+        </label>
+        <p class="min-w-60 flex-1 text-xs text-(--color-ink-muted)">{{ __('system_admin::settings.print_language_note') }}</p>
+        <x-ui.button type="submit" tone="secondary">{{ __('system_admin::settings.print_language_save') }}</x-ui.button>
+    </form>
+
     {{-- ── কোন শাখার — মালিক, ৩০ সেপ্টেম্বর ২০২৬: শাখা ধরে আলাদা নকশা ─────────── --}}
     <nav aria-label="{{ __('system_admin::settings.invoice_info_for') }}" data-branch-picker
          class="mb-3 flex flex-wrap items-center gap-1">

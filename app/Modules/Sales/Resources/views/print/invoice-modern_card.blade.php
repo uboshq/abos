@@ -81,7 +81,7 @@
     <table class="three">
         <tr>
             <td>@include('sales::print.partials.invoice-bill-to', ['v' => $v, 'facts' => $facts])</td>
-            <td><div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], 'en')) }}</div>@include('sales::print.partials.invoice-company', ['v' => $v])@if ($v->shows('order_no'))<div data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif @if ($v->shows('invoice_type'))<div data-invoice-type>{{ $v->en('type') }} {{ $facts['bill']['type'] }}</div>@endif</td>
+            <td><div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>@include('sales::print.partials.invoice-company', ['v' => $v])@if ($v->shows('order_no'))<div data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif @if ($v->shows('invoice_type'))<div data-invoice-type>{{ $v->en('type') }} {{ $facts['bill']['type'] }}</div>@endif</td>
             <td>@include('sales::print.partials.invoice-transport', ['v' => $v, 'facts' => $facts])</td>
         </tr>
     </table>

@@ -88,7 +88,7 @@ class InvoiceSampleController extends Controller implements HasMiddleware
             'transport' => ['carrier' => $s('carrier'), 'driver_name' => 'Karim', 'driver_phone' => '01800-000000', 'vehicle' => 'Truck DM-TA-11-0000',
                 'delivery_date' => $today],
             'bill' => ['bill_date' => $today, 'bill_no' => 'S-0000', 'order_no' => 'SO-0000',
-                'type' => __('sales::print.classic.credit', [], 'en'), 'created_by' => $s('creator')],
+                'type' => __('sales::print.classic.credit', [], \App\Core\Support\PaperLanguage::pin('en')), 'created_by' => $s('creator')],
             'total_items' => '2',
             'total_delivery' => '16',
             'items' => [

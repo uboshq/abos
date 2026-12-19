@@ -60,10 +60,18 @@ final class PlatformBilling
         $branches = Branch::query()->withoutGlobalScopes()->where('company_id', $company->id)->count();
         $months = $yearly ? 12 : 1;
 
-        foreach ([
+        $kinds = [
             ['users', $users, (int) ($plan?->max_users ?? 0), (string) ($plan?->extra_user_price ?? '0')],
             ['branches', $branches, (int) ($plan?->max_branches ?? 0), (string) ($plan?->extra_branch_price ?? '0')],
-        ] as [$kind, $used, $included, $price]) {
+        ];
+        // ⭐ বাড়তি কোম্পানি — মূলের বিলে, গ্রাহক নিজে যতগুলো খুলেছেন তার মধ্যে প্যাকেজের বেশি (খালি সীমা = বাড়তি নেই;
+        //   CO, মালিকের সিদ্ধান্ত ২০ ডিসেম্বর ২০২৬)। ⓘ সন্তান কোম্পানির আলাদা বিল নেই ([[billable()]])
+        if (($company->platform_parent_id ?? null) === null && $plan?->max_companies !== null) {
+            $kinds[] = ['companies', app(\App\Core\Platform\PlatformLimits::class)->of($company, 'companies')['used'],
+                (int) $plan->max_companies, (string) ($plan->extra_company_price ?? '0')];
+        }
+
+        foreach ($kinds as [$kind, $used, $included, $price]) {
             $extra = max(0, $used - $included);
             if ($extra > 0 && bccomp($price, '0', 2) > 0) {
                 $rate = bcmul($price, (string) $months, 2);
@@ -138,6 +146,11 @@ final class PlatformBilling
         if ($company->platform_status !== 'active') {
             return false;
         }
+        // ⛔ গ্রাহকের নিজের খোলা কোম্পানির আলাদা বিল নেই — সেটা মূলের প্যাকেজে, মূলের বিলে বাড়তি কোম্পানি হয়ে ওঠে
+        //   (CO, মালিকের সিদ্ধান্ত ২০ ডিসেম্বর ২০২৬: "never as a separate ৳0 bill")
+        if (($company->platform_parent_id ?? null) !== null) {
+            return false;
+        }
         if (($company->billing_cycle ?? 'monthly') === 'yearly') {
             // ⓘ বাৎসরিক — বছরে একবার, যে মাসে প্রথম খোলা হয়েছিল
             return (int) ($company->created_at?->month ?? $day->month) === $day->month;
@@ -154,6 +167,13 @@ final class PlatformBilling
     public function nextBillOn(Company $company, ?Carbon $today = null): ?Carbon
     {
         $today = ($today ?? today())->copy()->startOfDay();
+
+        // ⓘ গ্রাহকের খোলা কোম্পানি — বিল মূলের, তাই পরের বিলও মূলের
+        if (($company->platform_parent_id ?? null) !== null) {
+            $root = app(\App\Core\Platform\PlatformLimits::class)->root($company);
+
+            return $root->is($company) ? null : $this->nextBillOn($root, $today);
+        }
 
         if ($company->platform_status === 'trial') {
             return $company->trial_ends_at ? Carbon::parse($company->trial_ends_at)->addDay()->startOfDay() : null;

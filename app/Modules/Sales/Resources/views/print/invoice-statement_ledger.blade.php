@@ -16,7 +16,7 @@
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#0f766e';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $tiles = [
         [$v->label('previous_due'), $v->sums['previous_due'], false],
         ['+ '.$v->label('net_payable'), $v->sums['net_payable'], false],

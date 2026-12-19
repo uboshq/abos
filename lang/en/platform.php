@@ -194,7 +194,7 @@ return [
         'kinds' => ['issued' => 'New bill', 'due_soon' => 'Due soon', 'overdue' => 'Overdue', 'warning' => 'Final warning'],
         'notice_status' => ['sent' => 'Sent', 'logged' => 'Logged (voice provider not set yet)', 'failed' => 'Failed', 'skipped' => 'No address'],
         'company_bills' => 'This company\'s bills', 'no_plan' => 'No plan', 'monthly' => 'monthly', 'yearly' => 'yearly',
-        'extra_users' => 'Extra users (:n)', 'extra_branches' => 'Extra branches (:n)', 'extra_storage' => 'Extra storage (:n GB)', 'discount_line' => 'Special discount — :note',
+        'extra_users' => 'Extra users (:n)', 'extra_branches' => 'Extra branches (:n)', 'extra_companies' => 'Extra companies (:n)', 'extra_storage' => 'Extra storage (:n GB)', 'discount_line' => 'Special discount — :note',
         'not_open' => 'This bill takes no more payments.', 'amount_range' => 'Amount must be above 0 and at most the due (৳:due).', 'cannot_void' => 'A paid or already void bill cannot be voided.',
         'no_email' => 'No email', 'no_phone' => 'No phone', 'preview' => 'Next bill preview (as of today)',
         'mail_subject_issued' => ':app — new bill :no', 'mail_subject_due_soon' => ':app — bill :no is due soon', 'mail_subject_overdue' => ':app — bill :no is overdue',
@@ -212,7 +212,7 @@ return [
         'system' => 'System', 'major' => 'Major', 'none' => 'No actions.',
     ],
     'plan_new' => 'New plan', 'plan_code' => 'Code', 'plan_name_en' => 'Name (English)', 'plan_name_bn' => 'Name (Bangla)', 'plan_add' => 'Add plan',
-    'plan_yearly' => 'Yearly price', 'plan_setup' => 'Setup fee', 'plan_extra_user' => 'Extra user / month', 'plan_extra_branch' => 'Extra branch / month', 'plan_vat' => 'VAT %', 'plan_active' => 'Active', 'plan_hidden' => 'Hidden', 'plan_description' => 'Description',
+    'plan_yearly' => 'Yearly price', 'plan_setup' => 'Setup fee', 'plan_extra_user' => 'Extra user / month', 'plan_extra_branch' => 'Extra branch / month', 'plan_extra_company' => 'Extra company / month', 'plan_vat' => 'VAT %', 'plan_active' => 'Active', 'plan_hidden' => 'Hidden', 'plan_description' => 'Description',
 
     // ⭐ 15 Dec night, round 2 — super admin, subscriptions, settings, legal, print, dunning
     'find_company' => 'Name, code, email or phone', 'export_excel' => 'Export to Excel', 'col_code' => 'Code',

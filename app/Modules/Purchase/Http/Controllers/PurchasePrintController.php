@@ -183,7 +183,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
 
             $lines[] = [
                 'code' => (string) ($line->product->code ?? ''),
-                'name' => (string) ($line->product?->name() ?? ''),
+                'name' => (string) ($line->product?->name(\App\Core\Support\PaperLanguage::for()) ?? ''),
                 'lot' => (string) ($line->batch_no ?? ''),
                 'qty' => $this->qty($qty),
                 'unit' => $line->packedUnitName(),
@@ -381,7 +381,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
             // যে প্যাকে লেখা হয়েছিল সেটাই কাগজে — সরবরাহকারীর বিলের
             // সাথে মেলাতে গেলে "১০ বাক্স" খুঁজতে হয়, "১০০০ পিস" নয়
             $row = [
-                'name' => trim(($line->product->code ?? '').' '.($line->product?->name() ?? '')),
+                'name' => trim(($line->product->code ?? '').' '.($line->product?->name(\App\Core\Support\PaperLanguage::for()) ?? '')),
                 'qty' => $this->qty($line->packedQty($qtyField)),
                 'unit' => $line->packedUnitName(),
 

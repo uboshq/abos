@@ -86,7 +86,7 @@
             <td>@include('sales::print.partials.invoice-transport', ['v' => $v, 'facts' => $facts])</td>
             <td style="padding-right: 0">
                 {{-- ⭐ বিলের তারিখ, নম্বর, অর্ডার, ধরন, তৈরি — সব এখানে (উপরের পট্টি নেই) --}}
-                <div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], 'en')) }}</div>
+                <div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>
                 @include('sales::print.partials.invoice-bill-facts', ['v' => $v, 'layout' => 'rows'])
             </td>
         @else
@@ -111,7 +111,7 @@
                 @endif
             </td>
             <td style="padding-right: 0">
-                <div class="cap">{{ (string) __('sales::invoice_design.details', [], 'bn') }}</div>
+                <div class="cap">{{ (string) __('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div>
                 <div>{{ $L('bill_no') }}: <strong>{{ $bill['bill_no'] }}</strong></div>
                 <div>{{ $L('bill_date') }}: {{ $bill['bill_date'] }}</div>
                 @if ($v->shows('order_no'))<div data-order-no>{{ $L('order_no') }}: {{ $bill['order_no'] }}</div>@endif

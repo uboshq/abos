@@ -70,7 +70,7 @@
     <tr>
         <td>@include('sales::print.partials.invoice-bill-to', ['v' => $v, 'facts' => $facts])</td>
         <td>@include('sales::print.partials.invoice-transport', ['v' => $v, 'facts' => $facts])</td>
-        <td><div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], 'en')) }}</div>{{ $v->en('bill_date') }} {{ $facts['bill']['bill_date'] }}@if ($v->shows('order_no'))<div data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif<div>{{ $v->en('created_by') }} {{ $facts['bill']['created_by'] }}</div></td>
+        <td><div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>{{ $v->en('bill_date') }} {{ $facts['bill']['bill_date'] }}@if ($v->shows('order_no'))<div data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif<div>{{ $v->en('created_by') }} {{ $facts['bill']['created_by'] }}</div></td>
     </tr>
 </table>
 

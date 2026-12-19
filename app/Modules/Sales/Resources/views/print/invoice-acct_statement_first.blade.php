@@ -14,7 +14,7 @@
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#9a3412';
     $soft = '#fbeee6';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -86,7 +86,7 @@
         <td class="bar">&nbsp;</td>
         @if ($v->logo)<td style="width: 22mm; padding-left: 3mm"><img src="{{ $v->logo }}" style="max-height: 16mm; max-width: 22mm;" alt=""></td>@endif
         <td style="padding-left: 3mm">
-            <div class="kicker">INVOICE &amp; ACCOUNT STATEMENT</div>
+            <div class="kicker">{{ mb_strtoupper($v->acct('invoice_statement')) }}</div>
             <div class="co-name">{{ $v->head['name'] }}</div>
             @include('sales::print.partials.invoice-company', ['v' => $v])
         </td>
@@ -135,7 +135,7 @@
             <td class="side">
                 @if ($v->shows('previous_due'))
                     <div class="closing">
-                        <div class="closing-cap">Closing balance</div>
+                        <div class="closing-cap">{{ $v->acct('closing_balance') }}</div>
                         <div class="closing-fig">{{ $v->balanceAmount() }} <span data-balance-word>{{ $v->balanceWord() }}</span></div>
                         <div class="closing-cap" data-previous-due>Previous {{ $v->previousBeforeBill() }}</div>
                     </div>
@@ -144,9 +144,9 @@
                     <div class="target">
                         <div class="section">Target · {{ $target['month'] }}</div>
                         <table class="kv" data-target>
-                            <tr><td>Target</td><td class="num">{{ $target['target'] }}</td></tr>
-                            <tr><td>Inflow</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                            <tr class="strong"><td>Remaining</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                            <tr><td>{{ $v->acct('target') }}</td><td class="num">{{ $target['target'] }}</td></tr>
+                            <tr><td>{{ $v->acct('inflow') }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                            <tr class="strong"><td>{{ $v->acct('remaining') }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
                             <tr><td colspan="2" class="muted">Closes {{ $target['closes_on'] }} · {{ $target['bank_days'] }} bank days</td></tr>
                         </table>
                     </div>
@@ -164,7 +164,7 @@
             <td>
                 @if ($v->shows('transport'))
                     <div data-transport>
-                        <div class="cap">Driver</div>
+                        <div class="cap">{{ $v->acct('driver') }}</div>
                         <div class="party">{{ ($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? '') }}@if (($transport['driver_phone'] ?? '') !== '') · {{ $transport['driver_phone'] }}@endif</div>
                         @if (($transport['vehicle'] ?? '') !== '')<div>{{ $v->en('vehicle') }} {{ $transport['vehicle'] }}</div>@endif
                         @if (($transport['delivery_date'] ?? '') !== '')<div class="muted">{{ $v->en('delivery_date') }} {{ $transport['delivery_date'] }}</div>@endif

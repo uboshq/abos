@@ -8,6 +8,7 @@ use App\Core\Engines\Print\PrintableDocument;
 use App\Core\Engines\Print\PrintProfile;
 use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
+use App\Core\Support\PaperLanguage;
 use App\Models\Company;
 use Illuminate\Support\Facades\Lang;
 
@@ -130,28 +131,49 @@ final class InvoicePaperView
         return $this->look->shows($what);
     }
 
-    /** ঘরের নাম, ইংরেজিতে — ক্লাসিকের সেই একই লেখা */
+    /*
+     * ⭐ নকশা ঘরের নাম যে ভাষায় চায় (`en()`, `bn()`, `label(…, 'bn')`) সেটা কেবল তার নিজের ভাষা — ছাপার মেনুর বাছাই বা কোম্পানির
+     *   "ছাপার ভাষা" থাকলে সেটাই খাটে ([[PaperLanguage::pin()]]; মালিক, ২০ ডিসেম্বর ২০২৬: "বাংলা বাছলেও ইংরেজি ছাপে")।
+     *   কিছু বলা না থাকলে নকশা যেমন ছিল তেমনই।
+     */
+
+    /** ঘরের নাম, নকশার ইংরেজিতে — ক্লাসিকের সেই একই লেখা */
     public function en(string $key, array $replace = []): string
     {
-        return $this->duplicateIn($key, 'en') ?? (string) __('sales::print.classic.'.$key, $replace, 'en');
+        return $this->word($key, PaperLanguage::pin(PaperLanguage::EN), $replace);
     }
 
-    /** ঘরের নাম, বাংলায় */
+    /** ঘরের নাম, নকশার বাংলায় */
     public function bn(string $key, array $replace = []): string
     {
-        return $this->duplicateIn($key, 'bn') ?? (string) __('sales::print.classic.'.$key, $replace, 'bn');
+        return $this->word($key, PaperLanguage::pin(PaperLanguage::BN), $replace);
     }
 
     /** ঘরের নাম, যেকোনো ভাষায় — `en` বা `bn` */
     public function t(string $key, string $locale = 'en', array $replace = []): string
     {
-        return $locale === 'bn' ? $this->bn($key, $replace) : $this->en($key, $replace);
+        return $this->word($key, PaperLanguage::pin($locale === 'bn' ? PaperLanguage::BN : PaperLanguage::EN), $replace);
     }
 
     /** শেষের ':' বা ',' ছাড়া — শিরোনাম-ধাঁচের ঘরে */
     public function label(string $key, string $locale = 'en'): string
     {
-        return rtrim($locale === 'bn' ? $this->bn($key) : $this->en($key), ':,');
+        return rtrim($this->t($key, $locale), ':,');
+    }
+
+    /**
+     * বিল + হিসাবের বিবরণীর নকশার লেখা (acct_*, special_db) — ⛔ আগে নকশায় ইংরেজি বাঁধা ছিল ("TARGET REMINDER", "Remaining"…);
+     * এখন ভাষার ফাইলে, কাগজের ভাষায় ([[PaperLanguage::pin()]]; মালিক, ২০ ডিসেম্বর ২০২৬)। নকশা ইংরেজি, তাই কিছু বলা না থাকলে ইংরেজি।
+     */
+    public function acct(string $key): string
+    {
+        return (string) __('sales::print.acct.'.$key, [], PaperLanguage::pin(PaperLanguage::EN));
+    }
+
+    /** একটা ঘরের নাম, ঠিক এই ভাষায় */
+    private function word(string $key, string $locale, array $replace = []): string
+    {
+        return $this->duplicateIn($key, $locale) ?? (string) __('sales::print.classic.'.$key, $replace, $locale);
     }
 
     /**
@@ -168,10 +190,10 @@ final class InvoicePaperView
         $list = [
             [$this->label('bill_no'), (string) ($bill['bill_no'] ?? ''), null],
             [$this->label('bill_date'), (string) ($bill['bill_date'] ?? ''), null],
-            [(string) __('sales::invoice_design.due_date', [], 'en'), (string) ($bill['due_date'] ?? ''), null],
+            [(string) __('sales::invoice_design.due_date', [], PaperLanguage::pin(PaperLanguage::EN)), (string) ($bill['due_date'] ?? ''), null],
             $this->shows('order_no') ? [$this->label('order_no'), (string) ($bill['order_no'] ?? ''), 'data-order-no'] : null,
             $this->shows('invoice_type') ? [$this->label('type'), (string) ($bill['type'] ?? ''), 'data-invoice-type'] : null,
-            [(string) __('sales::invoice_design.sales_officer', [], 'en'), (string) ($bill['sales_officer'] ?? ''), null],
+            [(string) __('sales::invoice_design.sales_officer', [], PaperLanguage::pin(PaperLanguage::EN)), (string) ($bill['sales_officer'] ?? ''), null],
             [$this->label('created_by'), (string) ($bill['created_by'] ?? ''), null],
             // ⭐ পাইকারি বিক্রি হলে বিলেই লেখা (MRG ২০ ডিসেম্বর ২০২৬); সাধারণ বিক্রিতে ঘরটা নেই
             ($bill['wholesale'] ?? false) ? [$this->label('sale_kind'), $this->en('wholesale_sale'), 'data-sale-kind'] : null,
@@ -289,9 +311,9 @@ final class InvoicePaperView
     public function balanceWord(): string
     {
         return match ($this->sign($this->signed['outstanding'] ?? '0')) {
-            1 => 'Due',
-            -1 => 'Advance',
-            default => 'No Due',
+            1 => $this->acct('due'),
+            -1 => $this->acct('advance'),
+            default => $this->acct('no_due'),
         };
     }
 
@@ -328,7 +350,7 @@ final class InvoicePaperView
     /** এই বিলের ঘরের নাম — বেশি দিলে Extra Paid। */
     public function billLeftWord(): string
     {
-        return $this->sign($this->extraPaid()) > 0 ? 'Extra Paid' : 'Invoice Due';
+        return $this->sign($this->extraPaid()) > 0 ? $this->acct('extra_paid') : $this->acct('invoice_due');
     }
 
     /** এই বিলের ঘরের অঙ্ক — বাকি, বা যতটা বেশি দেওয়া হয়েছে। */

@@ -3,4 +3,4 @@
     ⓘ কাঠামো, সুইচ আর `data-*` চিহ্ন থার্মাল partial-এ; এখানে কেবল সাজ।
 --}}
 {{-- ⭐ বাংলা নকশা — লেখা বাংলায়, টাকা আর সংখ্যা ইংরেজি অঙ্কে (মালিক, ২৪ অক্টোবর ২০২৬: "বাংলা কাগজে টাকা ইংরেজি অঙ্কে থাকবে, শুধু কথায় লেখা টাকা বাংলায়" — "ok"; ১০ অক্টোবরের বাংলা-অঙ্ক নিয়ম বদলায়) --}}
-@include('sales::print.partials.invoice-thermal', ['style' => ['lang' => 'bn', 'header' => 'left', 'rule' => 'solid', 'items' => 'lines', 'total' => 'double']])
+@include('sales::print.partials.invoice-thermal', ['style' => ['lang' => \App\Core\Support\PaperLanguage::pin('bn'), 'header' => 'left', 'rule' => 'solid', 'items' => 'lines', 'total' => 'double']])

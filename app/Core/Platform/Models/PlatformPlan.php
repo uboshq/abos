@@ -36,7 +36,7 @@ final class PlatformPlan extends Model
 
     protected $table = 'platform_plans';
 
-    protected $fillable = ['code', 'name_bn', 'name_en', 'for_bn', 'monthly_price', 'yearly_price', 'setup_fee', 'extra_user_price', 'extra_branch_price', 'extra_storage_gb_price', 'vat_percent', 'description_bn', 'modules', 'max_users', 'max_branches', 'max_companies', 'limit_mode', 'storage_mb', 'trial_days', 'is_active', 'sort'];
+    protected $fillable = ['code', 'name_bn', 'name_en', 'for_bn', 'monthly_price', 'yearly_price', 'setup_fee', 'extra_user_price', 'extra_branch_price', 'extra_company_price', 'extra_storage_gb_price', 'vat_percent', 'description_bn', 'modules', 'max_users', 'max_branches', 'max_companies', 'limit_mode', 'storage_mb', 'trial_days', 'is_active', 'sort'];
 
     protected function casts(): array
     {
@@ -47,6 +47,7 @@ final class PlatformPlan extends Model
             'extra_user_price' => 'decimal:2',
             'extra_branch_price' => 'decimal:2',
             'extra_storage_gb_price' => 'decimal:2',
+            'extra_company_price' => 'decimal:2',
             'vat_percent' => 'decimal:2',
             'max_users' => 'integer',
             'max_branches' => 'integer',

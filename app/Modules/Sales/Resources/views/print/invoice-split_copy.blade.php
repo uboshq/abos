@@ -97,7 +97,7 @@
 
 @include('sales::print.partials.invoice-signatures', ['v' => $v])
 
-<div class="cut">{{ __('sales::invoice_design.cut_here', [], 'bn') }}</div>
+<div class="cut">{{ __('sales::invoice_design.cut_here', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div>
 
 <table class="stub">
     <tr>
@@ -114,8 +114,8 @@
 <table class="stub-signs">
     <tr>
         <td><div class="sig-line">{{ $v->bn('received_by') }}</div></td>
-        <td><div class="sig-line">{{ __('core.print.driver', [], 'bn') }}</div></td>
-        <td><div class="sig-line">{{ __('core.print.gate_officer', [], 'bn') }}</div></td>
+        <td><div class="sig-line">{{ __('core.print.driver', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div></td>
+        <td><div class="sig-line">{{ __('core.print.gate_officer', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div></td>
     </tr>
 </table>
 

@@ -17,7 +17,7 @@
     $ink = '#111111';
     $grid = '#8a8a8a';
     $shade = '#e9e9e9';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -80,7 +80,7 @@
 <table class="titlebar">
     <tr>
         <td class="rule">&nbsp;</td>
-        <td class="label">INVOICE &amp; ACCOUNT STATEMENT</td>
+        <td class="label">{{ mb_strtoupper($v->acct('invoice_statement')) }}</td>
         <td class="rule">&nbsp;</td>
     </tr>
 </table>
@@ -158,7 +158,7 @@
                 @if ($v->shows('previous_due'))
                     <tr data-previous-due><td>{{ $v->label('previous_due') }}</td><td class="num">{{ $v->previousBeforeBill() }}</td></tr>
                 @endif
-                <tr><td>This invoice</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
+                <tr><td>{{ $v->acct('this_invoice') }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
                 <tr><td>{{ $v->label('paid') }}</td><td class="num">{{ $paper->money($s['paid']) }}</td></tr>
                 <tr class="strong"><td data-bill-left>{{ $v->billLeftWord() }}</td><td class="num">{{ $v->billLeftAmount() }}</td></tr>
                 @if ($v->shows('previous_due'))
@@ -169,9 +169,9 @@
             @if ($target !== null)
                 <table class="box" style="margin-top: 2mm" data-target>
                     <tr><th colspan="2">Target · {{ $target['month'] }}</th></tr>
-                    <tr><td>Target</td><td class="num">{{ $target['target'] }}</td></tr>
-                    <tr><td>Inflow achieved</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                    <tr class="strong"><td>Remaining</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                    <tr><td>{{ $v->acct('target') }}</td><td class="num">{{ $target['target'] }}</td></tr>
+                    <tr><td>{{ $v->acct('inflow_achieved') }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                    <tr class="strong"><td>{{ $v->acct('remaining') }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
                     <tr><td colspan="2">Closes {{ $target['closes_on'] }} · {{ $target['bank_days'] }} bank days</td></tr>
                 </table>
             @endif

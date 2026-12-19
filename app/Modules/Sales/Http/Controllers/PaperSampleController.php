@@ -149,6 +149,6 @@ abstract class PaperSampleController extends Controller implements HasMiddleware
     /** @return array{0: string, 1: string} ইংরেজি আর বাংলায় কথায় টাকা */
     protected function words(string $amount): array
     {
-        return [AmountInWords::of($amount, 'en'), AmountInWords::of($amount, 'bn')];
+        return [AmountInWords::of($amount, \App\Core\Support\PaperLanguage::pin('en')), AmountInWords::of($amount, \App\Core\Support\PaperLanguage::pin('bn'))];
     }
 }

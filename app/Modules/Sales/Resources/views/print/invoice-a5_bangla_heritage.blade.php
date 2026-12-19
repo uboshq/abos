@@ -74,7 +74,7 @@
                 @if (filled($facts['bill_to']['phone']))<div>{{ $bn('phone') }}: {{ $facts['bill_to']['phone'] }}</div>@endif
             </td>
             <td>
-                <div class="cap">{{ __('sales::invoice_design.details', [], 'bn') }}</div>
+                <div class="cap">{{ __('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div>
                 <div>{{ $bn('bill_no') }}: {{ $facts['bill']['bill_no'] }} · {{ $bn('bill_date') }}: {{ $facts['bill']['bill_date'] }}</div>
                 @if ($v->shows('order_no'))<div data-order-no>{{ $bn('order_no') }}: {{ $facts['bill']['order_no'] }}</div>@endif
                 @if ($v->shows('invoice_type'))<div data-invoice-type>{{ $bn('type') }}: {{ $facts['bill']['type'] }}</div>@endif
@@ -85,15 +85,15 @@
         </tr>
     </table>
 
-    @include('sales::print.partials.invoice-items', ['v' => $v, 'facts' => $facts, 'paper' => $paper, 'narrow' => true, 'upper' => false, 'lang' => 'bn'])
+    @include('sales::print.partials.invoice-items', ['v' => $v, 'facts' => $facts, 'paper' => $paper, 'narrow' => true, 'upper' => false, 'lang' => \App\Core\Support\PaperLanguage::pin('bn')])
 
     <table class="bottom">
         <tr>
             <td class="side" style="width: 55%; padding-right: 3.6mm">
-                @include('sales::print.partials.invoice-payments', ['v' => $v, 'doc' => $doc, 'lang' => 'bn'])
+                @include('sales::print.partials.invoice-payments', ['v' => $v, 'doc' => $doc, 'lang' => \App\Core\Support\PaperLanguage::pin('bn')])
                 <div style="margin-top: 1.3mm; text-align: left">@include('sales::print.partials.invoice-qr', ['v' => $v, 'width' => '16mm'])</div>
             </td>
-            <td class="side">@include('sales::print.partials.invoice-sums', ['v' => $v, 'paper' => $paper, 'lang' => 'bn'])</td>
+            <td class="side">@include('sales::print.partials.invoice-sums', ['v' => $v, 'paper' => $paper, 'lang' => \App\Core\Support\PaperLanguage::pin('bn')])</td>
         </tr>
     </table>
 

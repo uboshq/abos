@@ -45,8 +45,8 @@ final class OrderPaperFacts
             'items' => (string) $order->lines->count(),
             'total_qty' => self::byUnit($byUnit),
             'total' => Money::format($order->total),
-            'words' => AmountInWords::of((string) $order->total, 'en'),
-            'words_bn' => AmountInWords::of((string) $order->total, 'bn'),
+            'words' => AmountInWords::of((string) $order->total, \App\Core\Support\PaperLanguage::pin('en')),
+            'words_bn' => AmountInWords::of((string) $order->total, \App\Core\Support\PaperLanguage::pin('bn')),
         ];
     }
 
@@ -75,8 +75,8 @@ final class OrderPaperFacts
                 'amount' => Money::format($line->amount),
             ])->all(),
             'total' => Money::format($collection->amount),
-            'words' => AmountInWords::of((string) $collection->amount, 'en'),
-            'words_bn' => AmountInWords::of((string) $collection->amount, 'bn'),
+            'words' => AmountInWords::of((string) $collection->amount, \App\Core\Support\PaperLanguage::pin('en')),
+            'words_bn' => AmountInWords::of((string) $collection->amount, \App\Core\Support\PaperLanguage::pin('bn')),
             'narration' => (string) ($collection->narration ?? ''),
             /*
              * ⛔ আগে কেবল চলতি কাগজ (`print.document`) এগুলো ছাপত; রসিদের ডিফল্ট নকশা ট্যালি ক্লাসিক ([[PaperDesigns::defaultFor()]])
@@ -101,10 +101,10 @@ final class OrderPaperFacts
         };
 
         return [
-            'name' => (string) ($customer?->name('en') ?? ''),
+            'name' => (string) ($customer?->name(\App\Core\Support\PaperLanguage::pin('en')) ?? ''),
             // ⭐ "পয়েন্ট · শাখা" — এক লাইনে, কাগজের মাপ অক্ষত ([[PaperPlace::of()]]; মালিক, ১৯ অক্টোবর ২০২৬)
             'point' => PaperPlace::of($customer instanceof Customer ? $customer : null, $point),
-            'address' => (string) ($customer?->address('en') ?? ''),
+            'address' => (string) ($customer?->address(\App\Core\Support\PaperLanguage::pin('en')) ?? ''),
             'phone' => (string) ($customer?->phone ?? ''),
         ];
     }
