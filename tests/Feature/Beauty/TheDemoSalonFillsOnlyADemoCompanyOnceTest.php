@@ -200,6 +200,9 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         );
         app(\App\Core\Services\CompanyProvisioner::class)->grantAccess($company, $owner);
         \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', $company->id)->delete();
+        // ⓘ সালনের কোম্পানিতে বিউটি চালু — ডেমোর DEMOSALON-এর মতো। বন্ধ থাকলে বিক্রির দাম-নিয়ম বিউটিকে জিজ্ঞেস করে না
+        //   ([[PricedBillsBook::members()]]), আর নতুন কোম্পানির "0%" নিয়মে প্যাকেজের ০ দামের সারি আটকাত (Mac রান bq3 #11)
+        CompanyContext::forCompany((int) $company->id, fn () => app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true));
 
         return $company;
     }
