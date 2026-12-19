@@ -442,4 +442,48 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertNotNull($this->engine()->place($this->branchId, [['service_id' => $massage->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC')), 'one guest still gets the single room');
         $this->assertSame($single->id, $this->engine()->place($this->branchId, [['service_id' => $massage->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'))[0]->resourceIds[0]);
     }
+
+    public function test_a_yoga_class_takes_only_as_many_guests_as_it_has_seats_and_holds_the_teacher_and_room(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $teacher = $this->pro('Nadia');
+        $rooms = ResourceType::query()->create(['name' => 'Studio', 'kind' => 'room']);
+        Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $rooms->id, 'name' => 'Studio 1']);
+        $yoga = $this->service('YOGA', 60);
+        DB::table('bw_service_needs')->insert(['company_id' => $this->companyId, 'service_id' => $yoga->id, 'resource_type_id' => $rooms->id,
+            'qty' => 1, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->post(route('beauty.classes.store'), ['service_id' => $yoga->id, 'professional_id' => $teacher->id, 'date' => '2028-03-06', 'time' => '11:00',
+            'seats' => 2, 'form_key' => 'yoga-1'])->assertSessionHasNoErrors()->assertRedirect(route('beauty.classes'));
+        // ⛔ একই ফর্ম দুবার — একটাই ক্লাস
+        $this->post(route('beauty.classes.store'), ['service_id' => $yoga->id, 'professional_id' => $teacher->id, 'date' => '2028-03-06', 'time' => '11:00',
+            'seats' => 2, 'form_key' => 'yoga-1']);
+        $class = \App\Modules\Beauty\Models\ClassSession::query()->sole();
+        $at = CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC');
+
+        // ⭐ প্রশিক্ষক আর স্টুডিও পুরো ঘণ্টা ধরা — আর কেউ সেখানে বসে না
+        $this->assertNull($this->engine()->place($this->branchId, [['service_id' => $yoga->id]], $at));
+
+        $seat = fn (string $phone, string $key) => $this->post(route('beauty.classes.seat', $class->public_id), ['phone' => $phone, 'name' => 'Guest '.$phone, 'form_key' => $key]);
+        $seat('01711000101', 'a')->assertSessionHasNoErrors();
+        $seat('01711000101', 'a2')->assertSessionHasErrors('phone');   // একই অতিথি দুবার নয়
+        $seat('01711000102', 'b')->assertSessionHasNoErrors();
+        $seat('01711000103', 'c')->assertSessionHasErrors('phone');    // ভরা
+        $seats = DB::table('bw_appointments')->where('class_session_id', $class->id)->orderBy('id')->get();
+        $this->assertCount(2, $seats);
+        $this->assertSame([$teacher->id, $teacher->id], DB::table('bw_appointment_lines')->whereIn('appointment_id', $seats->pluck('id'))->pluck('professional_id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(0, DB::table('bw_slot_holds')->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->whereIn('appointment_id', $seats->pluck('id'))->pluck('id'))->count(), 'a seat holds no cells - the class does');
+
+        // ⭐ একজন ছাড়লে আসন খালি — পরের জন বসেন
+        $this->post(route('beauty.classes.release', [$class->public_id, $seats[0]->public_id]), ['reason' => 'ill'])->assertSessionHasNoErrors();
+        $seat('01711000103', 'c2')->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('bw_appointments')->where('class_session_id', $class->id)->where('state', '!=', 'cancelled')->count());
+
+        // ⭐ পুরো ক্লাস বাতিল — সব আসন বাতিল, প্রশিক্ষক আর স্টুডিও ছাড়া
+        $this->post(route('beauty.classes.cancel', $class->public_id), ['reason' => 'teacher ill'])->assertSessionHasNoErrors();
+        $this->assertSame(0, DB::table('bw_appointments')->where('class_session_id', $class->id)->where('state', '!=', 'cancelled')->count());
+        $this->assertSame('cancelled', $class->fresh()?->state);
+        $this->assertNotNull($this->engine()->place($this->branchId, [['service_id' => $yoga->id]], $at));
+        $this->get(route('beauty.classes'))->assertOk();
+    }
 }
