@@ -19,7 +19,9 @@ final class MaterialColors
     public const DEFAULT = 'purple';
 
     /** ক্রম = বাছাইয়ের ক্রম: বেগুনি (M3 baseline) প্রথমে, তারপর Google নীল, তারপর রংধনুর ক্রমে */
-    public const ALL = ['purple', 'blue', 'indigo', 'cyan', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'brown'];
+    public const ALL = ['purple', 'blue', 'indigo', 'cyan', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'brown',
+        // ⭐ পাঁচটা সবুজ (মালিক, ২০ ডিসেম্বর ২০২৬) — ভূমিকাগুলো scripts/material-colors.mjs বানায়
+        'emerald', 'royal_emerald', 'jade', 'royal_green', 'mint'];
 
     /** ⭐ মেনু খোলার ধরন (মালিক, ৩ ডিসেম্বর ২০২৬: "২টার ব্যবস্থায় রাখবা, যে যেটা পছন্দ করে") — push: পাতা সরিয়ে পাশে বসে (ডিফল্ট);
      *  overlay: M3-এর modal expanded rail — পাতার উপরে ভাসে, পিছনে scrim, বাইরে চাপলে বা পাতা বাছলে বন্ধ */

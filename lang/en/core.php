@@ -478,6 +478,12 @@ return [
     ],
 
     'appearance' => [
+        // ⭐ My own colour (owner, 20 Dec 2026)
+        'custom_box' => 'Colour brightness and depth',
+        'custom_hue' => 'Colour strip',
+        'custom_save' => 'Keep this colour',
+        'custom_bad' => 'Give the colour as #rrggbb, e.g. #10b981.',
+        'custom_low_contrast' => 'Button text is hard to read on this colour — buttons get a slightly deeper shade of it.',
         'look_row' => 'Look',
         'more_looks' => 'More looks…',
         'density' => 'List rows',
@@ -547,6 +553,7 @@ return [
         'jade' => 'Jade',
         'royal_green' => 'Deep Royal Green',
         'mint' => 'Mint Fresh',
+        'custom' => 'My own colour',
         'slate' => 'Slate',
         'pink' => 'Pink',
         'magenta' => 'Magenta',

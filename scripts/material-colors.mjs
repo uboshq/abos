@@ -26,6 +26,12 @@ export const SEEDS = {
     red: '#ea4335',
     pink: '#e91e63',
     brown: '#795548',
+    // ⭐ পাঁচটা সবুজ — মালিক, ২০ ডিসেম্বর ২০২৬ (প্রতিটা রং বাছার জায়গায়)
+    emerald: '#10b981',
+    royal_emerald: '#009b77',
+    jade: '#00a86b',
+    royal_green: '#0b7a55',
+    mint: '#34d399',
 };
 
 const ROLES = {

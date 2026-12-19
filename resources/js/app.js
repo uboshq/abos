@@ -1,6 +1,7 @@
 // ⛔ প্রথমে, Alpine-এর আগে — নইলে Alpine `window.fence` পড়ে Chrome-এর সতর্কতা তোলে (quiet-fence.js)
 import './quiet-fence.js'
 import { watchGoSelects } from './components/go-select.js'
+import { accentPicker } from './accent-ramp.js'
 import Alpine from '@alpinejs/csp'
 import morph from '@alpinejs/morph'
 import { wireActions } from './components/actions.js'
@@ -133,6 +134,8 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('brandBook', brandBook)
     // ⭐ টপ বারে কোম্পানির নাম — কোম্পানির প্রোফাইলের ফন্ট আর রং (মালিক, ২০ ডিসেম্বর ২০২৬)
     Alpine.data('barNameSettings', barNameSettings)
+    // ⭐ চেহারার "নিজের রং" ([[accent-ramp.js]])
+    Alpine.data('accentPicker', accentPicker)
 
     /*
      * রসিদ ও পরিশোধের পর্দা — পক্ষ, বকেয়া, আর বিলের ভাগ।

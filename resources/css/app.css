@@ -3809,3 +3809,7 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
     [data-print-toolbar] > * { width: 100%; }
     [data-print-toolbar] select { flex: 1 1 auto; min-width: 0; }
 }
+
+/* ⭐ চেহারার "নিজের রং" — গোলের রং বাছা রঙেই ([[accent-ramp.js]] --custom-accent); বাক্স আর ফিতে নামের রঙের ঘরের [data-picker-*] */
+[data-accent-custom-dot] { background: var(--custom-accent, rgb(var(--accent-500))); }
+[data-accent-custom] [data-picker-sv] { max-width: 28rem; }

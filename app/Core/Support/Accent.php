@@ -600,7 +600,18 @@ final class Accent
     /** @return array{label: string, swatch: string, ink: string, dark: string, dark_600: string, dark_ink: string, scale: array<int, string>, frame?: array{bg: string, ink: string, ink_muted: string, field: string, hover: string, border: string}} */
     public static function get(string $key): array
     {
+        // ⭐ নিজের রং — `#rrggbb` থেকে পুরো ধাপ, একই পাহারায় ([[AccentRamp]]; মালিক, ২০ ডিসেম্বর ২০২৬)
+        if (AccentRamp::valid($key)) {
+            return AccentRamp::fromHex($key);
+        }
+
         return self::all()[$key] ?? self::all()[self::DEFAULT];
+    }
+
+    /** তালিকার নাম, নয়তো নিজের রং (#rrggbb) — চেহারার পাতা যা রাখতে পারে */
+    public static function choosable(string $key): bool
+    {
+        return self::exists($key) || AccentRamp::valid($key);
     }
 
     /**

@@ -431,7 +431,12 @@ class WorkspaceController extends Controller
         $validated = $request->validate([
             // মুক্ত পিকার নয় — যাচাই করা তালিকার বাইরের কোনো মান নেওয়া হয় না,
             // কারণ একটা অপঠনযোগ্য রঙে সেভ বোতামটাই হারিয়ে যায়।
-            'accent' => ['required', 'string', Rule::in(Accent::keys())],
+            // ⭐ নিজের রং (#rrggbb)-ও — তার বোতামের লেখা পড়া যাবেই, ধাপগুলো সেভাবেই গড়া ([[AccentRamp]]; মালিক, ২০ ডিসেম্বর ২০২৬)
+            'accent' => ['required', 'string', 'max:16', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! Accent::choosable((string) $value)) {
+                    $fail(__('validation.in', ['attribute' => $attribute]));
+                }
+            }],
             'theme' => ['required', 'string', 'in:light,dark'],
             /*
              * চেহারা — এলে যাচাই হয়, না এলে যা আছে তাই থাকে।

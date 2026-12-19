@@ -184,6 +184,42 @@
                     </label>
                 @endforeach
             </div>
+
+            {{-- ⭐ নিজের রং — হাতে বাছা একটা রং থেকে পুরো ধাপ, তালিকার রঙের একই পাহারায় ([[AccentRamp]], [[accent-ramp.js]]; মালিক, ২০ ডিসেম্বর
+                 ২০২৬)। বাছলেই গোটা পাতায় নমুনা; "রাখুন" চাপলে কেবল এই মানুষের জন্য রাখা। রং বাছার ঘর টপ বারের নামের রঙের একই। --}}
+            @php
+                $customAccent = \App\Core\Support\AccentRamp::valid((string) $current['accent']) ? strtolower((string) $current['accent']) : '';
+            @endphp
+            <div x-data="accentPicker" data-current="{{ $customAccent }}" data-accent-custom class="mt-4 max-w-md space-y-2">
+                <label class="group flex min-h-(--spacing-touch) w-fit cursor-pointer select-none items-center gap-2 rounded-(--radius-field) border
+                              border-(--color-border) px-3 transition-colors hover:bg-(--color-surface-hover) has-[:checked]:border-(--color-brand-500)
+                              has-[:checked]:bg-(--color-surface-selected) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2
+                              has-[:focus-visible]:outline-(--color-brand-500)">
+                    <input type="radio" name="accent" x-bind:value="hex" x-bind:checked="chosen" class="sr-only" @checked($customAccent !== '')>
+                    <span data-accent-custom-dot class="size-5 shrink-0 rounded-full ring-1 ring-black/10" aria-hidden="true"></span>
+                    <span class="text-sm">{{ __('core.accent.custom') }}</span>
+                    <span class="hidden text-(--color-brand-500) group-has-[:checked]:inline" aria-hidden="true">✓</span>
+                </label>
+                <div x-ref="sv" data-picker-sv tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"
+                     aria-label="{{ __('core.appearance.custom_box') }}" x-bind:aria-valuetext="hexField"
+                     @pointerdown="svDown" @pointermove="svMove" @pointerup="svUp" @pointercancel="svUp" @keydown="svKey">
+                    <span data-picker-knob></span>
+                </div>
+                <label class="block">
+                    <span class="sr-only">{{ __('core.appearance.custom_hue') }}</span>
+                    <input type="range" min="0" max="360" step="1" x-model="hue" @input="hueInput" data-picker-hue>
+                </label>
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <label class="flex items-center gap-2">
+                        <span>Hex</span>
+                        <input type="text" x-model="hexField" @input="hexInput" maxlength="7" spellcheck="false" autocomplete="off" x-bind:aria-invalid="hexBad"
+                               class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface) px-2 py-1 font-mono text-sm">
+                    </label>
+                    <x-ui.button type="submit" tone="primary" data-accent-custom-save>{{ __('core.appearance.custom_save') }}</x-ui.button>
+                </div>
+                <p x-show="hexBad" x-cloak class="text-xs text-(--color-danger)">{{ __('core.appearance.custom_bad') }}</p>
+                <p x-show="adjusted" x-cloak role="status" class="text-xs text-(--color-ink-muted)" data-accent-custom-warn>{{ __('core.appearance.custom_low_contrast') }}</p>
+            </div>
         </section>
 
         {{-- থিম --}}
