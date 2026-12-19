@@ -66,6 +66,10 @@ final class CommerceDemoSeeder
 {
     public const MARK = 'commerce.demo_seeded_at';
 
+    public const STARTING_LIMIT_KEY = 'commerce.new_buyer_credit_limit';
+
+    public const STARTING_LIMIT = 5000;
+
     private const SHOP = 'DEMOSHOP';
 
     private const PREFIX = 'CDM-';
@@ -113,9 +117,23 @@ final class CommerceDemoSeeder
         private readonly QuickCommerce $quick,
     ) {}
 
+    /**
+     * ⭐ নমুনা দোকানে নতুন ক্রেতা ক্যাশ অন ডেলিভারিতে অর্ডার দিতে পারেন — শুরুর বাকি-সীমা 5000 (CO, 20 Dec 2026)।
+     * ⓘ আগে বসানো দোকানেও আবার চালালে বসে (একবার-চলার চিহ্নের আগে); কেউ নিজে অঙ্ক বসিয়ে থাকলে তা থাকে।
+     */
+    private function startingLimit(): void
+    {
+        $now = trim((string) $this->settings->get(self::STARTING_LIMIT_KEY, '0'));
+        if ($now === '' || (preg_match('/^\d{1,14}(\.\d{1,4})?$/', $now) === 1 && bccomp($now, '0', 4) <= 0)) {
+            $this->settings->set(self::STARTING_LIMIT_KEY, self::STARTING_LIMIT);
+        }
+    }
+
     /** @return array{done: bool, listings: int, orders: int, flash: string, held: int} */
     public function run(Company $company, User $by): array
     {
+        $this->startingLimit();
+
         if (filled($this->settings->get(self::MARK))) {
             return ['done' => false, 'listings' => 0, 'orders' => 0, 'flash' => '', 'held' => 0];
         }

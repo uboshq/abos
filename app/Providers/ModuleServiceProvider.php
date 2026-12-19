@@ -144,6 +144,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ কমার্স না থাকলে বিক্রয় আদেশের বিলে ডেলিভারি চার্জ নেই ([[SalesOrderFreight]], D4)
         $this->app->bind(SalesOrderFreight::class, NoSalesOrderFreight::class);
+        // ⓘ কমার্স না থাকলে আদেশের সারির দর দোকানের নয় — বিলের দাম-নিয়ম আগের মতো ([[\App\Core\Contracts\OrderLinePricedElsewhere]])
+        $this->app->bind(\App\Core\Contracts\OrderLinePricedElsewhere::class, \App\Core\Services\NoOrderLinePricedElsewhere::class);
         // ⓘ কমার্স না থাকলে কোনো বিক্রয় আদেশ আটকানো নয় ([[SalesOrderHolds]], কমার্স গ্যাপ ২৯)
         $this->app->bind(SalesOrderHolds::class, NoSalesOrderHolds::class);
         // ⓘ সম্মতির খাতা (CRM) না থাকলে "জানা নেই" ([[CustomerConsent]], কমার্স D5জ)

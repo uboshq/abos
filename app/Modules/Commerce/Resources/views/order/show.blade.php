@@ -37,6 +37,20 @@
             </div>
         @endif
 
+        @if (session('warning'))
+            <p role="status" class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ session('warning') }}</p>
+        @endif
+
+        {{-- ⭐ চালান বাকি — মাল খাতায় নামে চালানে, Sales-এর পর্দায় আদেশ ধরে ([[OnlineOrder::challanPending()]], CO 20 Dec 2026) --}}
+        @if ($order->challanPending())
+            <p role="status" data-order-challan-pending class="flex flex-wrap items-center gap-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-sm text-(--color-badge-pending-ink)">
+                <span>{{ __('commerce::order.challan_pending') }}</span>
+                @if ($so !== null && auth()->user()?->can('sales.challan.create') && \Illuminate\Support\Facades\Route::has('sales.challan.create'))
+                    <a data-order-make-challan class="font-semibold text-(--color-link) underline-offset-2 hover:underline" href="{{ route('sales.challan.create', ['sales_order_id' => $so->id]) }}">{{ __('commerce::order.make_challan') }}</a>
+                @endif
+            </p>
+        @endif
+
         <x-ui.errors />
 
         <div class="grid gap-4 lg:grid-cols-3">

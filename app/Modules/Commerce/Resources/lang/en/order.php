@@ -119,4 +119,7 @@ return [
 
     // ⭐ E6
     'coupon_at_bill' => 'apply it when billing (Promotion coupon, checked there)',
+    'challan_pending' => 'Challan pending — the goods have not left the books yet. The challan and the bill are made on the Sales screens, from this order.',
+    'make_challan' => 'Make the challan',
+    'handed_over_no_challan' => 'Handed over, but there is no challan yet — make this order\'s challan on the Sales screens so the goods leave the books.',
 ];
