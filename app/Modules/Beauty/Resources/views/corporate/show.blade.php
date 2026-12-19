@@ -24,7 +24,13 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $company?->name() ?? __('beauty::corporate.title') }}</x-slot:title>
 
-    <x-ui.page-header :title="$company?->name() ?? __('beauty::corporate.title')" :subtitle="__('beauty::corporate.statement_hint')" />
+    {{-- ⓘ "⋯" — সীমা বদল · মাসের হিসাব ছাপা · প্রতিষ্ঠানের গ্রাহক-পাতা (সম্পাদনা আর ইতিহাস সেখানে) — Tab2-এর House-Rules, CO ২০ ডিসেম্বর --}}
+    <x-ui.page-header :more="array_values(array_filter([
+        ['label' => __('beauty::list.crm.edit_limit'), 'url' => '#corporate-limit', 'icon' => 'edit', 'peek' => false],
+        ['label' => __('beauty::list.crm.print'), 'url' => route('beauty.corporate.show', [$account->public_id, 'month' => $month->format('Y-m'), 'print' => 1]), 'icon' => 'printer', 'blank' => true],
+        auth()->user()?->can('customer.view') && \Illuminate\Support\Facades\Route::has('customer.show') ? ['label' => __('beauty::list.crm.open_customer'), 'url' => route('customer.show', $account->customer_id), 'icon' => 'eye', 'peek' => false] : null,
+    ]))" :title="$company?->name() ?? __('beauty::corporate.title')" :subtitle="__('beauty::corporate.statement_hint')" />
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" data-corporate-status>{{ session('status') }}</p> @endif
     <x-ui.errors />
 

@@ -138,6 +138,28 @@ final class MembershipBenefits
         ]);
     }
 
+    /**
+     * ⭐ এই মেয়াদে সেবা ধরে ফ্রি সেশন — মোট, গেছে, বাকি (গ্রাহকের পাতা; abos-64-এর ডেমো, CO ২০ ডিসেম্বর ২০২৬)।
+     *   বিক্রির দিনের সুবিধা আগে, না থাকলে পরিকল্পনার।
+     *
+     * @return list<array{service_id: int, name: string, total: int, used: int, left: int}>
+     */
+    public function freeLeft(Membership $membership): array
+    {
+        $benefits = (array) ($membership->benefits ?? MembershipPlan::query()->find($membership->plan_id)?->benefits ?? []);
+        $out = [];
+        foreach ((array) ($benefits['free'] ?? []) as $serviceId => $total) {
+            if ((int) $total <= 0) {
+                continue;
+            }
+            $used = $this->freeUsed((int) $membership->id, (int) $serviceId);
+            $out[] = ['service_id' => (int) $serviceId, 'name' => (string) (\App\Modules\Beauty\Models\Service::query()->find((int) $serviceId)?->name_en ?? '#'.$serviceId),
+                'total' => (int) $total, 'used' => $used, 'left' => max(0, (int) $total - $used)];
+        }
+
+        return $out;
+    }
+
     /** ফ্রি সেশন কয়টা গেল — বেঁচে থাকা বিলের (বাতিল বা মোছা নয়), এই লাইনটা বাদে (আবার বিল হলে নিজেকে গোনে না) */
     public function freeUsed(int $membershipId, int $serviceId, int $exceptLineId = 0): int
     {

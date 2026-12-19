@@ -47,6 +47,9 @@ final class BeautyCheckout
 {
     public const SERVICE_CHARGE_KEY = 'beauty.service_charge_code';
 
+    /** ⓘ সারির ভেতরের চিহ্ন — দামটা বিউটির ইঞ্জিনের, কারণসহ; Sales-এ যায় না, কেবল [[park()]]-এ মাফের তালিকা হয় */
+    private const PRICED = '_priced_by';
+
     public function __construct(
         private readonly SettingsService $settings,
         private readonly PosService $pos,
@@ -98,6 +101,7 @@ final class BeautyCheckout
                         $freeHere[(int) $serviceId] = ($freeHere[(int) $serviceId] ?? 0) + 1;
                     }
                     $lines[$i]['rate'] = $member['rate'];
+                    $lines[$i][self::PRICED] = __('beauty::prepaid.priced_member');
                     $lines[$i]['narration'] = trim(($l['narration'] ?? '').' '.($member['kind'] === \App\Modules\Beauty\Models\MembershipBenefitUse::FREE
                         ? __('beauty::prepaid.member_free') : __('beauty::prepaid.member_off', ['percent' => $member['percent']])));
                     $benefits[] = [$member, (int) $serviceId];
@@ -179,8 +183,10 @@ final class BeautyCheckout
                 }
                 // ⭐ সদস্যের সুবিধা — আগাম থেকে না দিলে: ফ্রি সেশন বা ছাড় (পরিকল্পনা §৭-১০; [[MembershipBenefits]])
                 $member = null;
+                $pricedBy = null;
                 if (isset($prepaid[(int) $l->id])) {
                     $rate = $this->checkPrepaid($prepaid[(int) $l->id], $booking, $l);
+                    $pricedBy = __('beauty::prepaid.priced_'.(str_starts_with((string) $prepaid[(int) $l->id], 'wallet:') ? 'wallet' : 'package'));
                 } elseif ($booking->customer_id !== null) {
                     $member = app(MembershipBenefits::class)->priceFor($l, (int) $booking->customer_id, BranchClock::today((int) $booking->branch_id));
                     $rate = $member['rate'];
@@ -188,7 +194,11 @@ final class BeautyCheckout
                     $rate = (string) $l->price;
                 }
                 $row = $this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE);
+                if ($pricedBy !== null) {
+                    $row[self::PRICED] = $pricedBy;
+                }
                 if (($member['kind'] ?? null) !== null) {
+                    $row[self::PRICED] = __('beauty::prepaid.priced_member');
                     $row['narration'] = trim(($row['narration'] ?? '').' '.($member['kind'] === \App\Modules\Beauty\Models\MembershipBenefitUse::FREE
                         ? __('beauty::prepaid.member_free') : __('beauty::prepaid.member_off', ['percent' => $member['percent']])));
                     $benefits[(int) $l->id] = [$member, (int) $l->service_id];
@@ -561,6 +571,7 @@ final class BeautyCheckout
                 continue;
             }
             $lines[$i]['rate'] = bcsub((string) $row['rate'], $worth, 4);
+            $lines[$i][self::PRICED] = __('beauty::prepaid.priced_welcome');
             $lines[$i]['narration'] = trim(($row['narration'] ?? '').' '.__('beauty::guest.referral.welcome_narration', ['code' => $welcome->code]));
 
             return ['lines' => $lines, 'index' => $i, 'worth' => $worth, 'context' => $context, 'welcome' => $welcome];
@@ -603,6 +614,7 @@ final class BeautyCheckout
                 continue;
             }
             $lines[$i]['rate'] = $member['rate'];
+            $lines[$i][self::PRICED] = __('beauty::prepaid.priced_member');
             $lines[$i]['narration'] = trim(($l['narration'] ?? '').' '.__('beauty::prepaid.member_off', ['percent' => $member['percent']]));
         }
 
@@ -648,8 +660,15 @@ final class BeautyCheckout
         if ($charge !== null) {
             $lines[] = $charge;
         }
-        $invoice = $this->pos->park(['customer_id' => $customerId, 'warehouse_id' => $warehouseId, 'narration' => $narration],
-            array_map(fn (array $l): array => array_diff_key($l, ['professional_id' => 1, 'kind' => 1, 'appointment_line_id' => 1]), $lines));
+        // ⭐ দাম বিউটির ইঞ্জিনের যে সারিগুলোর — কেবল সেগুলো বিক্রির দাম-নিয়মের মাফ পায়, এই ডাকের ভেতরেই ([[BeautyPricedBills::vouching()]])
+        $vouched = [];
+        foreach ($lines as $l) {
+            if (filled($l[self::PRICED] ?? null)) {
+                $vouched[] = ['product_id' => (int) $l['product_id'], 'rate' => (string) $l['rate'], 'reason' => (string) $l[self::PRICED]];
+            }
+        }
+        $invoice = BeautyPricedBills::vouching($vouched, fn () => $this->pos->park(['customer_id' => $customerId, 'warehouse_id' => $warehouseId, 'narration' => $narration],
+            array_map(fn (array $l): array => array_diff_key($l, ['professional_id' => 1, 'kind' => 1, 'appointment_line_id' => 1, self::PRICED => 1]), $lines)));
         $this->recordWho($invoice, $lines, $branchId);
 
         $made = [];
@@ -688,15 +707,19 @@ final class BeautyCheckout
             }
             $pro = $row['professional_id'] ?? $tokenProfessional;
             $rate = $row['rate'] ?? null;
+            $tier = false;
             // ⭐ সারি 50: হাতে দাম না লিখলে — যিনি করলেন তাঁর স্তরের দাম (বুকিংয়ের মতোই [[StaffTierPrice]]);
             //    স্তরের সারি দাম না বদলালে আগের মতো পণ্যের দাম
             if (! filled($rate) && filled($pro)) {
                 $serviceId = Service::query()->where('product_id', $product->id)->value('id');
                 if ($serviceId !== null) {
                     $rate = app(StaffTierPrice::class)->onlyIfTierChangesIt((int) $serviceId, $branchId, (int) $pro);
+                    $tier = filled($rate);
                 }
             }
-            $out[] = $this->line($product, '1', $rate, $pro, $row['by'] ?? null, BillLine::SERVICE);
+            $line = $this->line($product, '1', $rate, $pro, $row['by'] ?? null, BillLine::SERVICE);
+            // ⓘ স্তরের দাম ইঞ্জিনের — হাতে লেখা দাম নয়, তাই কেবল এটাই দাম-নিয়মের মাফ পায় ([[park()]])
+            $out[] = $tier ? [...$line, self::PRICED => __('beauty::prepaid.priced_tier')] : $line;
         }
 
         return $out;
@@ -794,6 +817,7 @@ final class BeautyCheckout
 
         foreach ($picks as $i => [, $units]) {
             $lines[$i]['rate'] = '0.0000';
+            $lines[$i][self::PRICED] = __('beauty::prepaid.priced_package');
             $lines[$i]['prepaid_units'] = $units;
             $lines[$i]['narration'] = trim(($lines[$i]['narration'] ?? '').' '.__('beauty::prepaid.from_package'));
         }

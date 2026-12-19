@@ -1441,6 +1441,21 @@ final class SalesInvoiceService
             $priceVariance = null;
             $drift = $pricing->verdictOn($rate, $standardPrice);
 
+            /*
+             * ⭐ দাম অন্য মডিউলের ইঞ্জিনের — বিউটির প্যাকেজ বা সদস্যের ফ্রি সেশন (0), সদস্যের ছাড়, স্বাগত কুপন ([[\App\Core\Contracts\BillPricedElsewhere::pricedLine()]])।
+             * ⓘ কেবল সেই মডিউল বিল রাখার সময় সার্ভারের ভেতর থেকে যে সারি জানিয়েছে, পণ্য আর দর হুবহু মিলিয়ে, একবার; অনুরোধের কোনো ঘর এখানে আসে না।
+             *   বাকি সব সারি (হাতে বসানো দামও) আগের মতোই নিয়মে আটকায়। মাফের কারণ সারির বর্ণনায়।
+             * ⛔ ডেমো, 19 Dec 2026: নিয়ম "নিচে নয়, 0%" থাকায় সেলুনের প্যাকেজ/সদস্যের প্রতিটা বিল কাউন্টারে ফেরত আসত।
+             */
+            if ($drift !== PricingRule::ALLOW) {
+                $pricedBy = app(\App\Core\Contracts\BillPricedElsewhere::class)->pricedLine($productId, $rate);
+                if ($pricedBy !== null) {
+                    $drift = PricingRule::ALLOW;
+                    $said = trim((string) ($line['narration'] ?? ''));
+                    $line['narration'] = $said === '' ? $pricedBy : $said.' · '.$pricedBy;
+                }
+            }
+
             if ($drift === PricingRule::BLOCK) {
                 throw ValidationException::withMessages([
                     'lines' => __('sales::validation.price_out_of_range', [

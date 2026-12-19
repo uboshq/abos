@@ -75,4 +75,9 @@ return [
     'freeze_not_active' => 'Only a running membership can be paused.',
     'freeze_days_bad' => 'This plan allows :left more paused days.',
     'not_frozen' => 'This membership is not paused.',
+    'priced_package' => 'Priced by Beauty: from a package',
+    'priced_wallet' => 'Priced by Beauty: from the wallet',
+    'priced_member' => 'Priced by Beauty: membership benefit',
+    'priced_welcome' => 'Priced by Beauty: welcome coupon',
+    'priced_tier' => 'Priced by Beauty: the professional\'s level price',
 ];

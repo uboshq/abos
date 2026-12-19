@@ -26,6 +26,8 @@ return [
     'sessions_left' => ':total সেশনের :left বাকি',
     'left' => 'জের',
     'until' => ':date পর্যন্ত',
+    'paused_until' => 'স্থগিত, :date পর্যন্ত',
+    'free_left' => ':service — এই মেয়াদে :total টার মধ্যে :left টা ফ্রি সেশন বাকি',
     'no_prepaid' => 'কোনো প্যাকেজ, মেম্বারশিপ বা ওয়ালেট নেই।',
     'gift_cards' => 'গিফট কার্ড',
     'points' => 'পয়েন্ট',

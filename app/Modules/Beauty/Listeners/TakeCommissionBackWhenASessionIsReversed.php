@@ -15,12 +15,16 @@ final class TakeCommissionBackWhenASessionIsReversed
     public function handle(PrepaidUseReversed $event): void
     {
         $p = $event->payload;
-        if (($p['source_type'] ?? null) !== 'beauty_appointment_line' || ! is_numeric($p['source_id'] ?? null)) {
+        $type = $p['source_type'] ?? null;
+        if (! in_array($type, ['beauty_appointment_line', 'beauty_bill_line'], true) || ! is_numeric($p['source_id'] ?? null)) {
             return;
         }
         // ⓘ উল্টানো আগেই খাতায় — কমিশনের ভুলে কিছু থামে না, খবর লগে
         try {
-            $this->feed->sessionReversed((int) $p['source_id'], (int) ($p['reversal_id'] ?? 0));
+            // ⭐ প্যাকেজ থেকে দেওয়া পণ্যের একক ([[BeautyCommissionFeed::packageProductReversed()]]) — উল্টানো মূল্যের অনুপাতে
+            $type === 'beauty_bill_line'
+                ? $this->feed->packageProductReversed((int) $p['source_id'], (int) ($p['reversal_id'] ?? 0), (string) ($p['value'] ?? '0'))
+                : $this->feed->sessionReversed((int) $p['source_id'], (int) ($p['reversal_id'] ?? 0));
         } catch (\Throwable $e) {
             report($e);
         }

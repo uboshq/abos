@@ -73,4 +73,5 @@ return [
     'reason_needed' => 'Write why.',
     'pick_dish' => 'Dish code or name',
     'no_branch' => 'Pick a branch you can work in first (top bar).',
+    'priced_by_card' => 'Menu card price (:card)',
 ];

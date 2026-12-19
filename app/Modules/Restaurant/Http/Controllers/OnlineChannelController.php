@@ -11,6 +11,9 @@ use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Models\OnlineChannel;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesInvoiceLine;
+use App\Modules\Sales\Models\SalesReturn;
+use App\Modules\Sales\Models\SalesReturnLine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -50,13 +53,51 @@ class OnlineChannelController extends Controller implements HasMiddleware
         $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($listing, $request, ['name' => fn ($w) => $w->orderByDesc('is_active')->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
         $channels = $listing->get();
         $ids = $channels->pluck('customer_id')->filter()->unique()->all();
-        $sales = $ids === [] ? collect() : SalesInvoice::query()
-            ->whereIn('customer_id', $ids)->whereNull('cancelled_at')->whereIn('status', DocumentStatus::POSTED)
-            ->where('trx_date', '>=', now()->subDays(30)->toDateString())
-            ->selectRaw('customer_id, count(*) as bills, sum(total) as amount')->groupBy('customer_id')->get()->keyBy('customer_id');
+        $sales = $this->netSales($ids, now()->subDays(30)->toDateString());
 
         return view('restaurant::online.index', ['menu' => $this->menu->forUser($request->user()), 'channels' => $channels, 'sales' => $sales,
             'sort' => $sort, 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
+    }
+
+    /**
+     * Each channel's last 30 days at NET sales - VAT out, returns out (CO, 19 Dec 2026: the platform's commission is on net
+     * sales, IFRS 15). Per bill: lines' amount less their VAT, plus the bill's rounding, less its bill discount (the
+     * [[\App\Modules\Sales\Reports\LineNetSale]] basis); less the posted returns (their line amount is already VAT-free).
+     * The rows keep the shape the page reads: `bills` and `amount` per customer.
+     *
+     * @param  list<int>  $customerIds
+     * @return \Illuminate\Support\Collection<int, object{bills: int, amount: string}>
+     */
+    private function netSales(array $customerIds, string $since): \Illuminate\Support\Collection
+    {
+        if ($customerIds === []) {
+            return collect();
+        }
+
+        $bills = SalesInvoice::query()->whereIn('customer_id', $customerIds)->whereNull('cancelled_at')
+            ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '>=', $since)
+            ->get(['id', 'customer_id', 'rounding_amount', 'bill_discount']);
+        $lines = $bills->isEmpty() ? collect() : SalesInvoiceLine::query()->whereIn('sales_invoice_id', $bills->pluck('id'))
+            ->groupBy('sales_invoice_id')->selectRaw('sales_invoice_id, SUM(amount - tax) as net')->pluck('net', 'sales_invoice_id');
+
+        $returns = SalesReturn::query()->whereIn('customer_id', $customerIds)->whereIn('status', DocumentStatus::POSTED)
+            ->where('trx_date', '>=', $since)->get(['id', 'customer_id']);
+        $returned = $returns->isEmpty() ? collect() : SalesReturnLine::query()->whereIn('sales_return_id', $returns->pluck('id'))
+            ->groupBy('sales_return_id')->selectRaw('sales_return_id, SUM(amount) as back')->pluck('back', 'sales_return_id');
+
+        $out = [];
+        foreach ($bills as $bill) {
+            $row = $out[(int) $bill->customer_id] ??= (object) ['bills' => 0, 'amount' => '0'];
+            $net = bcsub(bcadd((string) ($lines[$bill->id] ?? '0'), (string) ($bill->rounding_amount ?? '0'), 4), (string) ($bill->bill_discount ?? '0'), 4);
+            $row->bills++;
+            $row->amount = bcadd($row->amount, $net, 4);
+        }
+        foreach ($returns as $return) {
+            $row = $out[(int) $return->customer_id] ??= (object) ['bills' => 0, 'amount' => '0'];
+            $row->amount = bcsub($row->amount, bcadd((string) ($returned[$return->id] ?? '0'), '0', 4), 4);
+        }
+
+        return collect($out);
     }
 
     public function create(Request $request): View

@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Modules\Restaurant\Services\RestaurantBranch;
+use App\Modules\Restaurant\Services\RestaurantTakings;
 use App\Modules\Restaurant\Models\RestOrder;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
  */
 final class PaymentController implements HasMiddleware
 {
-    public function __construct(private readonly MenuBuilder $menu) {}
+    public function __construct(private readonly MenuBuilder $menu, private readonly RestaurantTakings $takings) {}
 
     public static function middleware(): array
     {
@@ -46,26 +47,8 @@ final class PaymentController implements HasMiddleware
         $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['time' => fn ($w) => $w->orderBy('billed_at'), 'recent' => fn ($w) => $w->orderByDesc('billed_at')]);
         $orders = $query->get();
 
-        $rows = [];
-        $sum = ['billed' => '0', 'paid' => '0', 'waiting' => 0, 'by_way' => [], 'by_waiter' => []];
-        foreach ($orders as $o) {
-            $invoice = $o->invoice;
-            $total = (string) ($invoice?->total ?? '0');
-            $paid = $invoice !== null && $o->status === RestOrder::PAID ? $invoice->paidByReceiptVouchers() : '0';
-            $receipts = $invoice !== null && $o->status === RestOrder::PAID ? $invoice->receiptVouchers()->get(['id', 'public_id', 'document_no', 'amount', 'instrument']) : collect();
-
-            $sum['billed'] = bcadd($sum['billed'], $total, 4);
-            $sum['paid'] = bcadd($sum['paid'], $paid, 4);
-            $sum['waiting'] += $o->status === RestOrder::BILLED ? 1 : 0;
-            foreach ($receipts as $r) {
-                $way = (string) ($r->instrument ?: 'cash');
-                $sum['by_way'][$way] = bcadd($sum['by_way'][$way] ?? '0', (string) $r->amount, 4);
-            }
-            $waiter = (string) ($o->waiter?->name ?? '—');
-            $sum['by_waiter'][$waiter] = bcadd($sum['by_waiter'][$waiter] ?? '0', $total, 4);
-
-            $rows[] = ['order' => $o, 'total' => $total, 'paid' => $paid, 'due' => bcsub($total, $paid, 4), 'receipts' => $receipts];
-        }
+        // each receipt counts only its share on the bill, all receipts in two queries ([[RestaurantTakings]])
+        ['rows' => $rows, 'sum' => $sum] = $this->takings->of($orders);
 
         // ⓘ যোগফল গোটা ছাঁকা দিনের; তালিকা পাতা ধরে
         $page = new \Illuminate\Pagination\LengthAwarePaginator(array_slice($rows, (\Illuminate\Pagination\Paginator::resolveCurrentPage() - 1) * \App\Core\Support\PerPage::of(), \App\Core\Support\PerPage::of()),
