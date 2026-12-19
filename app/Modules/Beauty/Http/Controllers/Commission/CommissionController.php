@@ -143,9 +143,16 @@ final class CommissionController extends Controller implements HasMiddleware
 
     public function plans(Request $request): View
     {
-        return view('beauty::commission.plans', ['menu' => $this->menu->forUser($request->user()),
-            'plans' => CommissionPlan::query()->orderBy('name')->get(),
-            'people' => Professional::query()->where('active', true)->orderBy('display_name')->get(['id', 'display_name', 'engagement']),
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::rates();
+        $q = trim((string) $request->query('q', ''));
+        $base = fn () => Professional::query()->where('active', true)->when($q !== '', fn ($w) => $w->where('display_name', 'like', '%'.$q.'%'));
+        $people = $base();
+        $set->apply($people, $request);
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($people, $request, ['name' => fn ($w) => $w->orderBy('display_name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+
+        return view('beauty::commission.plans', ['menu' => $this->menu->forUser($request->user()), 'sort' => $sort,
+            'plans' => CommissionPlan::query()->orderBy('name')->get(), 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'people' => $people->paginate(PerPage::of(), ['id', 'public_id', 'display_name', 'engagement'])->withQueryString(),
             'terms' => PayTerm::query()->get()->keyBy('professional_id')]);
     }
 

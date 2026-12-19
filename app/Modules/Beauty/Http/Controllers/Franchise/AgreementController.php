@@ -123,12 +123,18 @@ final class AgreementController extends Controller implements HasMiddleware
 
     public function show(Request $request, FranchiseAgreement $agreement): View
     {
-        $agreement->load(['franchisee', 'parent', 'disclosures', 'runs']);
+        $agreement->load(['franchisee', 'parent', 'disclosures']);
+        // ⓘ পাতার তারিখের পরিসর — রয়্যালটির মাস আর পরিদর্শনের দিন একই পরিসরে ([[BeautyListFilters::agreementPage()]])
+        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
+        $runs = $agreement->runs()->when($from, fn ($q) => $q->where('period', '>=', substr($from, 0, 7)))->when($to, fn ($q) => $q->where('period', '<=', substr($to, 0, 7)))->get();
 
         return view('beauty::franchise.show', ['menu' => $this->menu->forUser($request->user()), 'agreement' => $agreement,
             'behind' => $this->franchise->openingBehind($agreement), 'clashes' => $this->franchise->territoryClashes($agreement),
-            'lastMonth' => Carbon::today()->subMonthNoOverflow()->format('Y-m'),
-            'inspections' => \App\Modules\Beauty\Models\Franchise\Inspection::query()->where('agreement_id', $agreement->id)->with(['checklist', 'branch'])->orderByDesc('inspected_at')->limit(20)->get()]);
+            'lastMonth' => Carbon::today()->subMonthNoOverflow()->format('Y-m'), 'runs' => $runs,
+            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::agreementPage($request),
+            'inspections' => \App\Modules\Beauty\Models\Franchise\Inspection::query()->where('agreement_id', $agreement->id)->with(['checklist', 'branch'])
+                ->when($from, fn ($q) => $q->where('inspected_at', '>=', $from))->when($to, fn ($q) => $q->where('inspected_at', '<', Carbon::parse($to)->addDay()->toDateString()))
+                ->orderByDesc('inspected_at')->limit(20)->get()]);
     }
 
     public function disclose(Request $request, FranchiseAgreement $agreement): RedirectResponse

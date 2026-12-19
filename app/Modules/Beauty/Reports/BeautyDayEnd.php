@@ -110,7 +110,7 @@ final class BeautyDayEnd
                 ->selectRaw('COALESCE(SUM(debit), 0) AS d, COALESCE(SUM(credit), 0) AS c')->first();
             $in = bcadd((string) ($moves->d ?? '0'), '0', 4);
             $gone = bcadd((string) ($moves->c ?? '0'), '0', 4);
-            $out[] = ['till' => $till->name(), 'opening' => $opening, 'in' => $in, 'out' => $gone, 'closing' => bcsub(bcadd($opening, $in, 4), $gone, 4)];
+            $out[] = ['till' => $till->name(), 'key' => (string) $till->getRouteKey(), 'opening' => $opening, 'in' => $in, 'out' => $gone, 'closing' => bcsub(bcadd($opening, $in, 4), $gone, 4)];
         }
 
         return $out;

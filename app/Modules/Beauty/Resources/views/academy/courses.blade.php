@@ -1,26 +1,38 @@
 {{-- ⭐ বিউটি একাডেমি — কোর্স ([[AcademyController::courses()]]) --}}
 @php
     $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
+    $columns = [
+        ['key' => 'code', 'label' => __('beauty::academy.f.code'), 'width' => '8rem', 'render' => fn ($c) => $c->code],
+        ['key' => 'name', 'label' => __('beauty::academy.f.name'), 'width' => '16rem', 'render' => fn ($c) => $c->name],
+        ['key' => 'hours', 'label' => __('beauty::academy.f.hours'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($c) => $c->hours ?? '—'],
+        ['key' => 'fee', 'label' => __('beauty::academy.f.fee'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => \App\Core\Support\Money::format((string) $c->fee)],
+        ['key' => 'installments', 'label' => __('beauty::academy.f.installments'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($c) => $c->installments],
+        ['key' => 'min_attendance', 'label' => __('beauty::academy.f.min_attendance'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($c) => $c->min_attendance.'%'],
+        ['key' => 'active', 'label' => __('beauty::shopfloor.f.active'), 'width' => '6rem', 'render' => fn ($c) => __($c->active ? 'beauty::shopfloor.yes' : 'beauty::shopfloor.no')],
+    ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::academy.courses') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::academy.courses')" />
     <x-ui.errors />
 
-    <section data-boxed data-academy-courses class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        @if ($courses->isEmpty())
-            <p class="text-(--color-ink-muted)">{{ __('beauty::academy.no_courses') }}</p>
-        @else
-            <table class="ui-list w-full">
-                <thead><tr><th>{{ __('beauty::academy.f.code') }}</th><th>{{ __('beauty::academy.f.name') }}</th><th class="num">{{ __('beauty::academy.f.hours') }}</th><th class="num">{{ __('beauty::academy.f.fee') }}</th><th class="num">{{ __('beauty::academy.f.installments') }}</th><th class="num">{{ __('beauty::academy.f.min_attendance') }}</th></tr></thead>
-                <tbody>
-                    @foreach ($courses as $c)
-                        <tr><td>{{ $c->code }}</td><td>{{ $c->name }}</td><td class="num tabular-nums">{{ $c->hours ?? '—' }}</td><td class="num tabular-nums">{{ \App\Core\Support\Money::format((string) $c->fee) }}</td><td class="num tabular-nums">{{ $c->installments }}</td><td class="num tabular-nums">{{ $c->min_attendance }}%</td></tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
+    <div data-boxed data-academy-courses class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::academy.courses')" :count="(string) $courses->total()" :columns="$columns" search
+                :search-placeholder="__('beauty::academy.f.name')"
+                :sort="['name' => __('beauty::lists.sort.name'), 'recent' => __('beauty::lists.sort.recent')]" :facets="$filters" view>
+                <x-slot:actions>
+                    <x-ui.button tone="secondary" icon="list" :href="route('beauty.academy.index')">{{ __('beauty::academy.batches') }}</x-ui.button>
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :grid="request('view') === 'grid'" :empty="__('beauty::academy.no_courses')" :rows="$courses" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($c) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::course($c)])" />
+        <x-ui.list-totals :rows="$courses" />
+        <x-ui.pager :rows="$courses" />
+    </div>
+    </x-ui.filter-layout>
 
     <section data-boxed data-academy-new-course class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-2 font-semibold">{{ __('beauty::academy.new_course') }}</h2>

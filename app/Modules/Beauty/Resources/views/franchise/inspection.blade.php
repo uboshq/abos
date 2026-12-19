@@ -11,18 +11,16 @@
     <p class="mb-3"><x-ui.badge :tone="$tone" data-inspection-score>{{ __('beauty::franchise.insp.f.score') }} {{ $inspection->score }}</x-ui.badge></p>
 
     <section data-boxed data-inspection class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
-        <table class="ui-list w-full">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('beauty::franchise.insp.f.question') }}</th><th class="num">{{ __('beauty::franchise.insp.f.weight') }}</th><th class="text-start">{{ __('beauty::franchise.insp.f.answer') }}</th></tr></thead>
-            <tbody>
-                @foreach (array_values((array) $inspection->checklist?->items) as $i => $item)
-                    <tr class="border-t border-(--color-border)">
-                        <td>{{ is_array($item) ? ($item['text'] ?? '') : (string) $item }}</td>
-                        <td class="num tabular-nums">{{ is_array($item) ? ($item['weight'] ?? '1') : '1' }}</td>
-                        <td>@if ($answers[$i] ?? false)<x-ui.badge tone="success">{{ __('beauty::franchise.insp.yes') }}</x-ui.badge>@else<x-ui.badge tone="danger">{{ __('beauty::franchise.insp.no') }}</x-ui.badge>@endif</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        {{-- ⓘ এক পরিদর্শনের কাগজ — প্রশ্ন আর উত্তর, তালিকা নয় --}}
+        <ol class="divide-y divide-(--color-border) border-y border-(--color-border)" data-answers>
+            @foreach (array_values((array) $inspection->checklist?->items) as $i => $item)
+                <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>{{ is_array($item) ? ($item['text'] ?? '') : (string) $item }}
+                        <span class="ms-1 text-xs text-(--color-ink-muted) tabular-nums">{{ __('beauty::franchise.insp.f.weight') }} {{ is_array($item) ? ($item['weight'] ?? '1') : '1' }}</span></span>
+                    @if ($answers[$i] ?? false)<x-ui.badge tone="success">{{ __('beauty::franchise.insp.yes') }}</x-ui.badge>@else<x-ui.badge tone="danger">{{ __('beauty::franchise.insp.no') }}</x-ui.badge>@endif
+                </li>
+            @endforeach
+        </ol>
         <x-ui.list-totals :rows="count((array) $inspection->checklist?->items)" />
         @if ($inspection->note)
             <p class="mt-3"><span class="font-medium">{{ __('beauty::franchise.insp.f.note') }}:</span> {{ $inspection->note }}</p>

@@ -29,6 +29,17 @@ final class BeautyRowMenu
         return $items;
     }
 
+    /** @return list<array<string, mixed>> একাডেমির কোর্স — নতুন ব্যাচের ফর্ম কোর্স বাছা অবস্থায় খোলে */
+    public static function course(object $c): array
+    {
+        $items = [RowMenu::head((string) $c->name, (string) $c->code), ...self::look(null, (string) $c->name)];
+        $items[] = RowMenu::group('work');
+        $items[] = ['label' => __('beauty::academy.new_batch'), 'icon' => 'plus', 'url' => route('beauty.academy.index', ['course' => $c->id]).'#new-batch', 'peek' => false,
+            'off' => $c->active ? null : __('beauty::rowmenu.why_state')];
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> ব্যাচের এক ছাত্র */
     public static function enrolment(object $batch, object $e, string $due): array
     {
@@ -78,6 +89,19 @@ final class BeautyRowMenu
         $items[] = RowMenu::group('paper');
         $items[] = ['label' => __('core.row_menu.print'), 'icon' => 'printer', 'blank' => true,
             'url' => route('beauty.commission.statement', ['professional' => $r->professional_id, 'period' => $period, 'print' => 1])];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> কমিশনের হার — এক কর্মী; হার বদলানো সারির ঘরেই (লেখার ঘর লাগে) */
+    public static function commissionRate(object $p): array
+    {
+        $items = [RowMenu::head((string) $p->display_name, __('beauty::commission.engagement.'.($p->engagement ?? 'staff'))), ...self::look(null, (string) $p->display_name)];
+        $items[] = ['label' => __('beauty::rowmenu.statement'), 'icon' => 'receipt', 'url' => route('beauty.commission.statement', ['professional' => $p->id]), 'peek' => false];
+        if (Route::has('beauty.professional.edit') && $p->public_id) {
+            $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('beauty.professional.edit', ['professional' => $p->public_id]), 'peek' => false,
+                'off' => auth()->user()?->can('beauty.professional.view') ? null : __('core.row_menu.why_no_key')];
+        }
 
         return $items;
     }
@@ -304,6 +328,36 @@ final class BeautyRowMenu
         if (($r['customer_id'] ?? null) && Route::has('customer.show')) {
             $items[] = ['label' => __('beauty::rowmenu.customer'), 'icon' => 'person', 'url' => route('customer.show', $r['customer_id']), 'peek' => false];
         }
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> গ্রুপের পাতা — এক কোম্পানি (যোগফলের সারি); দেখা = সেই কোম্পানির নামের অডিট ইতিহাস */
+    public static function groupCompany(array $c): array
+    {
+        return [RowMenu::head((string) $c['name'], __('beauty::group.bills').': '.$c['bills']), ...self::look(null, (string) $c['name'])];
+    }
+
+    /** @return list<array<string, mixed>> দিন-শেষ — এক নগদ ড্রয়ার; টিলের পাতায় জের আর হস্তান্তর */
+    public static function dayEndTill(array $r): array
+    {
+        $items = [RowMenu::head((string) $r['till'], '')];
+        $items[] = RowMenu::group('look');
+        $has = Route::has('accounts.till.show') && ($r['key'] ?? '') !== '';
+        $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => $has ? route('accounts.till.show', $r['key']) : '#', 'peek' => false, 'opens' => true,
+            'off' => $has && auth()->user()?->can('accounts.view') ? null : __('core.row_menu.why_no_key')];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> দিন-শেষ — এক ধরনের আগাম বিক্রি (প্যাকেজ, সদস্যপদ…) */
+    public static function dayEndPrepaid(array $r): array
+    {
+        $items = [RowMenu::head(__('beauty::dayend.kinds.'.$r['kind']), (string) $r['n'])];
+        $items[] = RowMenu::group('look');
+        $plans = in_array($r['kind'], ['package', 'membership'], true) && Route::has('beauty.prepaid.plans');
+        $items[] = ['label' => __('beauty::rowmenu.plans'), 'icon' => 'list', 'url' => $plans ? route('beauty.prepaid.plans') : '#', 'peek' => false,
+            'off' => ! $plans ? __('beauty::rowmenu.why_off') : (auth()->user()?->can('beauty.price.manage') ? null : __('core.row_menu.why_no_key'))];
 
         return $items;
     }

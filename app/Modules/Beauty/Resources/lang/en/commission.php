@@ -36,6 +36,7 @@ return [
     'approve' => 'Approve',
     'print' => 'Print with signature',
     'empty' => 'No commission this month.',
+    'no_people' => 'No active staff.',
     'settle' => 'Settle now',
     'due' => 'Due to settle',
     'settle_from' => 'Pay from',

@@ -36,11 +36,11 @@
     </x-ui.filter-layout>
 
     @if ($courses !== [])
-        <section data-boxed data-academy-new-batch class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+        <section id="new-batch" data-boxed data-academy-new-batch class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <h2 class="mb-2 font-semibold">{{ __('beauty::academy.new_batch') }}</h2>
             <form method="POST" action="{{ route('beauty.academy.batches.store') }}" class="grid gap-3 sm:grid-cols-3">
                 @csrf
-                <x-ui.select name="course_id" :label="__('beauty::academy.f.course')" :options="$courses" :selected="old('course_id')" required />
+                <x-ui.select name="course_id" :label="__('beauty::academy.f.course')" :options="$courses" :selected="old('course_id', request('course'))" required />
                 <x-ui.select name="branch_id" :label="__('beauty::academy.f.branch')" :options="$branches" :selected="old('branch_id', \App\Core\Support\CompanyContext::branchId())" required />
                 <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.name') }}</span><input name="name" required maxlength="120" value="{{ old('name') }}" class="{{ $field }}"></label>
                 <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.starts_on') }}</span><input type="date" name="starts_on" required value="{{ old('starts_on') }}" class="{{ $field }}"></label>

@@ -18,5 +18,6 @@ return [
     'today_checks' => "Today's checks",
     'checklist' => 'Checklists',
     'customer' => 'Customer',
+    'plans' => 'Package and membership plans',
     'again' => 'Same move again',
 ];

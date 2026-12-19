@@ -23,42 +23,42 @@
         @if ($grid['people'] === [])
             <p class="p-4 text-sm text-(--color-ink-muted)">{{ __('beauty::rota.empty') }}</p>
         @else
-            <table class="ui-grid w-full text-sm">
-                <thead><tr>
-                    <th class="text-start">{{ __('beauty::rota.f.professional') }}</th>
+            {{-- ⓘ সপ্তাহের ছক (কর্মী × দিন), তালিকা নয় — প্রতিটা ঘর নিজেই কাজ: চাপলে নিচের ফর্মে সেই কর্মী আর দিন বসে --}}
+            <div role="table" aria-label="{{ __('beauty::rota.title') }}" class="grid min-w-[56rem] text-sm"
+                 style="grid-template-columns: minmax(10rem, 1.4fr) repeat({{ count($grid['days']) }}, minmax(6rem, 1fr)) 5rem">
+                <div role="row" class="contents">
+                    <div role="columnheader" class="border-b border-(--color-border) px-3 py-2 text-start font-medium">{{ __('beauty::rota.f.professional') }}</div>
                     @foreach ($grid['days'] as $d)
-                        <th class="text-start">{{ \Carbon\CarbonImmutable::parse($d)->translatedFormat('D d/m') }}</th>
+                        <div role="columnheader" class="border-b border-(--color-border) px-3 py-2 text-start font-medium">{{ \Carbon\CarbonImmutable::parse($d)->translatedFormat('D d/m') }}</div>
                     @endforeach
-                    <th class="num">{{ __('beauty::rota.hours') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($grid['people'] as $p)
-                        <tr data-rota-person="{{ $p['id'] }}">
-                            <td class="font-medium">{{ $p['name'] }}
-                                @if ($p['home_branch_id'] !== null && $p['home_branch_id'] !== $branchId)<x-ui.badge tone="info">{{ __('beauty::rota.transfer') }}</x-ui.badge>@endif
-                            </td>
-                            @foreach ($grid['days'] as $d)
-                                @php($cell = $p['cells'][$d])
-                                <td data-rota-cell="{{ $cell['kind'] }}">
-                                    <a class="block hover:underline" href="{{ route('beauty.rota.index', ['week' => $monday->toDateString(), 'professional_id' => $p['id'], 'date' => $d]) }}#rota-edit">
-                                        @if ($cell['kind'] === 'shift')
-                                            <span class="tabular-nums">{{ $cell['start'] }}–{{ $cell['end'] }}</span>
-                                            @foreach ($cell['breaks'] as $b)<span class="block text-xs text-(--color-ink-muted)">⏸ {{ $b[0] }}–{{ $b[1] }}</span>@endforeach
-                                        @elseif ($cell['kind'] === 'leave')
-                                            <x-ui.badge tone="pending">{{ __('beauty::rota.leave') }}</x-ui.badge>
-                                        @elseif ($cell['kind'] === 'elsewhere')
-                                            <x-ui.badge tone="info">{{ __('beauty::rota.elsewhere') }}</x-ui.badge>
-                                        @else
-                                            <span class="text-(--color-ink-muted)">{{ __('beauty::rota.off') }}</span>
-                                        @endif
-                                    </a>
-                                </td>
-                            @endforeach
-                            <td class="num tabular-nums">{{ $hours($p['minutes']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    <div role="columnheader" class="border-b border-(--color-border) px-3 py-2 text-end font-medium">{{ __('beauty::rota.hours') }}</div>
+                </div>
+                @foreach ($grid['people'] as $p)
+                    <div role="row" class="contents" data-rota-person="{{ $p['id'] }}">
+                        <div role="rowheader" class="border-b border-(--color-border) px-3 py-2 font-medium">{{ $p['name'] }}
+                            @if ($p['home_branch_id'] !== null && $p['home_branch_id'] !== $branchId)<x-ui.badge tone="info">{{ __('beauty::rota.transfer') }}</x-ui.badge>@endif
+                        </div>
+                        @foreach ($grid['days'] as $d)
+                            @php($cell = $p['cells'][$d])
+                            <div role="cell" class="border-b border-(--color-border) px-3 py-2" data-rota-cell="{{ $cell['kind'] }}">
+                                <a class="block hover:underline" href="{{ route('beauty.rota.index', ['week' => $monday->toDateString(), 'professional_id' => $p['id'], 'date' => $d]) }}#rota-edit">
+                                    @if ($cell['kind'] === 'shift')
+                                        <span class="tabular-nums">{{ $cell['start'] }}–{{ $cell['end'] }}</span>
+                                        @foreach ($cell['breaks'] as $b)<span class="block text-xs text-(--color-ink-muted)">⏸ {{ $b[0] }}–{{ $b[1] }}</span>@endforeach
+                                    @elseif ($cell['kind'] === 'leave')
+                                        <x-ui.badge tone="pending">{{ __('beauty::rota.leave') }}</x-ui.badge>
+                                    @elseif ($cell['kind'] === 'elsewhere')
+                                        <x-ui.badge tone="info">{{ __('beauty::rota.elsewhere') }}</x-ui.badge>
+                                    @else
+                                        <span class="text-(--color-ink-muted)">{{ __('beauty::rota.off') }}</span>
+                                    @endif
+                                </a>
+                            </div>
+                        @endforeach
+                        <div role="cell" class="border-b border-(--color-border) px-3 py-2 text-end tabular-nums">{{ $hours($p['minutes']) }}</div>
+                    </div>
+                @endforeach
+            </div>
         @endif
     </div>
 

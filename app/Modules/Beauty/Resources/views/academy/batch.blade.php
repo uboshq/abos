@@ -3,11 +3,7 @@
     $box = 'mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm';
     $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm';
     $money = fn ($v) => \App\Core\Support\Money::format((string) $v);
-    $active = $rows->where('state', 'active');
-    // ⓘ তালিকার মোট — নিট, পাওয়া, বাকি (কলামে যা দেখায়, তারই যোগ)
-    $sumNet = $rows->reduce(fn (string $s, $e): string => bcadd($s, bcsub((string) $e->fee, (string) $e->discount, 4), 4), '0');
-    $sumPaid = $rows->reduce(fn (string $s, $e): string => bcadd($s, (string) ($e->paid ?? '0'), 4), '0');
-    $sumDue = bcsub($sumNet, $sumPaid, 4);
+    $active = $all->where('state', 'active');
     $netOf = fn ($e): string => bcsub((string) $e->fee, (string) $e->discount, 4);
     $dueOf = fn ($e): string => bcsub($netOf($e), (string) ($e->paid ?? '0'), 4);
     $columns = [
@@ -26,7 +22,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $batch->name }}</x-slot:title>
     <x-ui.page-header :title="$batch->name.' — '.$batch->course?->name"
-        :subtitle="$batch->starts_on?->format('d/m/Y').' – '.($batch->ends_on?->format('d/m/Y') ?? '…').' · '.__('beauty::academy.state.'.$batch->state).' · '.__('beauty::academy.seats', ['n' => $rows->where('state', '!=', 'dropped')->count(), 'cap' => $batch->capacity])" />
+        :subtitle="$batch->starts_on?->format('d/m/Y').' – '.($batch->ends_on?->format('d/m/Y') ?? '…').' · '.__('beauty::academy.state.'.$batch->state).' · '.__('beauty::academy.seats', ['n' => $all->where('state', '!=', 'dropped')->count(), 'cap' => $batch->capacity])" />
 
     <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
         @if ($batch->state === 'open')
@@ -38,16 +34,22 @@
     </div>
     <x-ui.errors />
 
-    <section data-boxed data-academy-students class="{{ $box }}">
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
+    <div data-boxed data-academy-students class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::academy.f.students')" :count="(string) $rows->total()" :columns="$columns" :search="false" :facets="$filters" />
+        </form>
         <x-ui.table :empty="__('beauty::academy.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
                     :row-attributes="fn ($e) => ['data-academy-enrolment' => $e->id]"
                     :row-menu="fn ($e) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::enrolment($batch, $e, $dueOf($e))])" />
-        <x-ui.list-totals :rows="$rows->count()" :totals="[
-            ['label' => __('beauty::academy.f.net'), 'value' => $money($sumNet)],
-            ['label' => __('beauty::academy.f.paid'), 'value' => $money($sumPaid), 'tone' => 'ok'],
-            ['label' => __('beauty::academy.f.due'), 'value' => $money($sumDue), 'tone' => 'bad'],
+        <x-ui.list-totals :rows="$rows->total()" :totals="[
+            ['label' => __('beauty::academy.f.net'), 'value' => $money($totals['net'])],
+            ['label' => __('beauty::academy.f.paid'), 'value' => $money($totals['paid']), 'tone' => 'ok'],
+            ['label' => __('beauty::academy.f.due'), 'value' => $money($totals['due']), 'tone' => 'bad'],
         ]" />
-    </section>
+        <x-ui.pager :rows="$rows" />
+    </div>
+    </x-ui.filter-layout>
 
     @if ($batch->state !== 'closed')
         <section data-boxed data-academy-enrol class="{{ $box }}">

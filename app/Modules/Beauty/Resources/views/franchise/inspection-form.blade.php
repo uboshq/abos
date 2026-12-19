@@ -15,21 +15,19 @@
             <x-ui.select name="agreement_id" :label="__('beauty::franchise.insp.f.agreement')" :selected="old('agreement_id')" placeholder="—" :options="$agreements" />
         </div>
         <x-ui.errors />
-        <table class="ui-list w-full">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('beauty::franchise.insp.f.question') }}</th><th class="num">{{ __('beauty::franchise.insp.f.weight') }}</th><th class="text-start">{{ __('beauty::franchise.insp.f.answer') }}</th></tr></thead>
-            <tbody>
-                @foreach (array_values((array) $checklist->items) as $i => $item)
-                    <tr class="border-t border-(--color-border)" data-question="{{ $i }}">
-                        <td>{{ is_array($item) ? ($item['text'] ?? '') : (string) $item }}</td>
-                        <td class="num tabular-nums">{{ is_array($item) ? ($item['weight'] ?? '1') : '1' }}</td>
-                        <td>
-                            <label class="me-3 inline-flex items-center gap-1"><input type="radio" name="answers[{{ $i }}]" value="1" required @checked(old('answers.'.$i) === '1')> {{ __('beauty::franchise.insp.yes') }}</label>
-                            <label class="inline-flex items-center gap-1"><input type="radio" name="answers[{{ $i }}]" value="0" @checked(old('answers.'.$i) === '0')> {{ __('beauty::franchise.insp.no') }}</label>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        {{-- ⓘ ফর্ম, তালিকা নয় — প্রতিটা প্রশ্নের হ্যাঁ/না; ওজন প্রশ্নের পাশে --}}
+        <ol class="divide-y divide-(--color-border) border-y border-(--color-border)" data-questions>
+            @foreach (array_values((array) $checklist->items) as $i => $item)
+                <li class="flex flex-wrap items-center justify-between gap-2 py-2" data-question="{{ $i }}">
+                    <span>{{ is_array($item) ? ($item['text'] ?? '') : (string) $item }}
+                        <span class="ms-1 text-xs text-(--color-ink-muted) tabular-nums">{{ __('beauty::franchise.insp.f.weight') }} {{ is_array($item) ? ($item['weight'] ?? '1') : '1' }}</span></span>
+                    <span role="radiogroup" aria-label="{{ __('beauty::franchise.insp.f.answer') }}">
+                        <label class="me-3 inline-flex items-center gap-1"><input type="radio" name="answers[{{ $i }}]" value="1" required @checked(old('answers.'.$i) === '1')> {{ __('beauty::franchise.insp.yes') }}</label>
+                        <label class="inline-flex items-center gap-1"><input type="radio" name="answers[{{ $i }}]" value="0" @checked(old('answers.'.$i) === '0')> {{ __('beauty::franchise.insp.no') }}</label>
+                    </span>
+                </li>
+            @endforeach
+        </ol>
         <x-ui.list-totals :rows="count((array) $checklist->items)" />
         <label class="mt-3 flex max-w-xl flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.insp.f.note') }}</span>
             <textarea name="note" rows="3" maxlength="500" class="{{ $field }}">{{ old('note') }}</textarea></label>
