@@ -124,6 +124,8 @@ return [
         'sales' => ['start', 'price', 'promo', 'crm', 'quote', 'orders', 'direct', 'deliver', 'bill', 'returns', 'credit', 'target', 'control', 'reports'],
         // ⭐ ১৮ ডিসেম্বর ২০২৬ (মালিক, "ok"): সারাদিন লাগে এমন ৫টা খোলা সারি সবার উপরে ('*' = দল-ছাড়া 'direct'), বাকি সব দলে
         'purchase' => ['*', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
+        // ⭐ ২০ ডিসেম্বর ২০২৬ (মালিক): সরাসরি সারি উপরে → নিয়ন্ত্রণ → রিপোর্ট সবার নিচে
+        'promotion' => ['*', 'control', 'reports'],
         'restaurant' => ['*', 'kitchen', 'customers', 'money', 'master', 'reports', 'setup'],
         'inventory' => ['start', 'master', 'stock', 'inspect', 'control', 'reports'],
         // ⭐ মালিক, ২৩ নভেম্বর ২০২৬ — আমার নোটিশ → গ্রাহককে বার্তা → সেটআপ ও নজরদারি
@@ -652,13 +654,13 @@ return [
             'purchase::menu.store_direct' => ['direct', 'shopping-bag'],
         ],
         'promotion' => [
-            'promotion::dashboard.title' => ['start', 'layout-dashboard'],
-            'promotion::menu.promotions' => ['offers', 'badge-percent'],
-            'promotion::action.new' => ['offers', 'circle-plus'],
-            'promotion::menu.gifts' => ['offers', 'gift'],
-            'promotion::coupon_screen.menu' => ['offers', 'ticket'],
-            'promotion::loyalty_screen.title' => ['offers', 'star'],
-            'promotion::calendar.title' => ['offers', 'calendar-days'],
+            'promotion::dashboard.title' => ['direct', 'layout-dashboard'],
+            'promotion::menu.promotions' => ['direct', 'badge-percent'],
+            'promotion::action.new' => ['direct', 'circle-plus'],
+            'promotion::menu.gifts' => ['direct', 'gift'],
+            'promotion::coupon_screen.menu' => ['direct', 'ticket'],
+            'promotion::loyalty_screen.title' => ['direct', 'star'],
+            'promotion::calendar.title' => ['direct', 'calendar-days'],
             'promotion::report.title_register' => ['reports', 'book-open'],
             'promotion::report.title_active' => ['reports', 'circle-play'],
             'promotion::report.title_expired' => ['reports', 'calendar-x'],
