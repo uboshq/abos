@@ -113,7 +113,7 @@ class LabelController extends Controller implements HasMiddleware
             ->where('company_id', \App\Core\Support\CompanyContext::id())
             ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids))
             ->groupBy('product_id')->selectRaw('product_id, SUM(floor_change) AS q')->pluck('q', 'product_id')
-            ->map(fn ($q) => max(0, (int) floor((float) $q)))->all();
+            ->map(fn ($q) => bccomp((string) $q, '0', 4) > 0 ? (int) bcadd((string) $q, '0', 0) : 0)->all(); // ⓘ পুরো টুকরো কয়টা — bcadd শূন্যের দিকে কাটে, ঋণাত্মক হলে ০
     }
 
     private function defaultPaper(): string
