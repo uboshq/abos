@@ -25,7 +25,7 @@
         @elseif ($appointment->state === 'requested' && $appointment->customer_id !== null && $depositOwed && ! $requestOnly)
             <p class="rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-(--color-badge-warning-ink)" data-deposit-owed>{{ __('beauty::pay.deposit_note', ['amount' => $profile->currency.' '.\App\Core\Support\Money::format($appointment->deposit_due, 2)]) }}</p>
             @if (is_string($payToken))
-                <p><a href="{{ route('beauty.public.pay', $payToken) }}" class="font-semibold underline" data-pay-deposit>{{ __('beauty::pay.pay_now') }}</a></p>
+                <p><a href="{{ route('beauty.public.pay', $payToken) }}" class="inline-flex min-h-6 items-center font-semibold underline" data-pay-deposit>{{ __('beauty::pay.pay_now') }}</a></p>
             @endif
         @elseif ($appointment->state === 'requested' && $appointment->customer_id !== null)
             <p class="rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)" data-requested>{{ __('beauty::booking.requested_note') }}</p>
@@ -34,6 +34,6 @@
         @else
             <p class="text-(--color-ink-muted)">{{ __('beauty::booking.lapsed_note') }}</p>
         @endif
-        <p><a href="{{ route('beauty.public.book.branch', [$brand->booking_slug, $branch->public_id]) }}" class="underline">{{ __('beauty::booking.book_more') }}</a></p>
+        <p><a href="{{ route('beauty.public.book.branch', [$brand->booking_slug, $branch->public_id]) }}" class="inline-flex min-h-6 items-center underline">{{ __('beauty::booking.book_more') }}</a></p>
     </section>
 @endsection

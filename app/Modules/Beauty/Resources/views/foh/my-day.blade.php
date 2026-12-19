@@ -8,6 +8,8 @@
         <p data-not-a-professional class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">{{ __('beauty::foh.my_day.not_linked') }}</p>
     @else
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    {{-- plan row 18 - her bookings in her phone calendar --}}
+    <p class="mb-3 text-sm"><a href="{{ route('beauty.my_calendar') }}" class="inline-flex min-h-6 items-center underline" data-my-calendar-link>{{ __('beauty::booking.staff_calendar.link') }}</a></p>
     @error('state') <p role="alert" class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
 
     @if ($next)

@@ -7,7 +7,7 @@
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h1 class="text-base font-semibold">{{ __('beauty::portal.sign_in') }}</h1>
         @if (session('status'))
-            <p class="rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)" data-status>{{ session('status') }}</p>
+            <p class="rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)" role="status" data-status>{{ session('status') }}</p>
         @endif
         <x-ui.errors />
         <form method="POST" action="{{ route('beauty.public.me.ask', $brand->booking_slug) }}" class="space-y-2" data-ask-code>

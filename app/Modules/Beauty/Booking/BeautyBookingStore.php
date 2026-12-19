@@ -96,6 +96,11 @@ final class BeautyBookingStore implements BookingStore
             ->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all();
     }
 
+    public function capacity(int $resourceId): int
+    {
+        return max(1, (int) Resource::query()->whereKey($resourceId)->value('capacity'));
+    }
+
     public function takenCells(int $branchId, string $holder, array $ids, CarbonImmutable $from, CarbonImmutable $to): array
     {
         if ($ids === []) {
@@ -140,6 +145,7 @@ final class BeautyBookingStore implements BookingStore
             'starts_at' => $lines[0]->startsAt->utc(),
             'ends_at' => max(array_map(fn ($l) => $l->endsAt, $lines))->utc(),
             'idempotency_key' => $idempotencyKey,
+            'group_key' => $request->groupKey,
             'notes' => $request->notes,
             'created_by' => $request->createdBy,
         ]);
@@ -168,6 +174,9 @@ final class BeautyBookingStore implements BookingStore
             }
             foreach ($line->resourceIds as $rid) {
                 foreach ($line->resourceCells as $cell) {
+                    if (isset($line->sharedCells[$rid.':'.$cell])) {
+                        continue;   // ⓘ কাপল রুম — দলের আগের অতিথি এই ঘর ধরেছেন
+                    }
                     $holds[] = $this->hold($companyId, $request->branchId, 'resource', $rid, $cell, (int) $row->id, $expires, $stamp);
                 }
             }

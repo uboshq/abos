@@ -118,9 +118,83 @@ final class BookingEngine
      */
     public function place(int $branchId, array $lines, CarbonImmutable $start, bool $parallel = false): ?array
     {
+        $usedPro = [];
+        $usedRes = [];
+        $room = null;
+
+        return $this->placeInto($branchId, $lines, $start, $parallel, $usedPro, $usedRes, $room);
+    }
+
+    /**
+     * ⭐ দলগত আর কাপল বুকিং (পরিকল্পনা §13 সারি ৮ আর ৯) — কয়েকজন অতিথি এক লেনদেনে, প্রত্যেকে নিজের বুকিং, একই group_key।
+     *
+     * ⓘ এক অতিথির কর্মী বা চেয়ার আরেকজনকে দেওয়া হয় না — সবার ধরা ঘর একসাথে গোনা হয় (বিয়ের দল: ৪ জনে ৪ কর্মী)।
+     * ⭐ $sameRoom (কাপল/স্পা): প্রথম অতিথির রুম পরের অতিথিরাও পান, যদি রুমটার capacity অতিথির সংখ্যার সমান বা বেশি হয়;
+     *    রুমের ঘর একবারই ধরা হয়, তাই রুমটা অন্য কেউ পায় না, আর দুজন সত্যিই একই রুমে।
+     * ⛔ কেউ না বসলে কারও বুকিং হয় না (সবাই, নয়তো কেউ না) — দেয়াল আর idempotency [[book()]]-এর মতোই; চাবি অতিথি ধরে "$key:g<i>"।
+     *
+     * @param  list<BookingRequest>  $guests  একই শাখা
+     * @return list<int>  বুকিংয়ের id, অতিথির ক্রমে
+     *
+     * @throws SlotTaken কেউ না বসলে
+     */
+    public function bookGroup(array $guests, bool $sameRoom, string $idempotencyKey): array
+    {
+        if (count($guests) < 2 || count(array_unique(array_map(static fn (BookingRequest $g): int => $g->branchId, $guests))) !== 1) {
+            throw new \InvalidArgumentException('a group is two or more guests at one branch');
+        }
+        $branchId = $guests[0]->branchId;
+
+        try {
+            return DB::transaction(function () use ($guests, $sameRoom, $idempotencyKey, $branchId): array {
+                $this->store->lockBranch($branchId);
+
+                $earlier = $this->store->findByIdempotencyKey($branchId, $idempotencyKey.':g0');
+                if ($earlier !== null) {
+                    return array_values(array_filter(array_map(
+                        fn (int $i): ?int => $this->store->findByIdempotencyKey($branchId, $idempotencyKey.':g'.$i),
+                        array_keys($guests),
+                    )));
+                }
+
+                $usedPro = [];
+                $usedRes = [];
+                $room = $sameRoom ? ['need' => count($guests), 'ids' => []] : null;
+                $all = [];
+                foreach ($guests as $guest) {
+                    $placed = $this->placeInto($branchId, $guest->lines, $guest->startsAt, $guest->parallel, $usedPro, $usedRes, $room);
+                    if ($placed === null) {
+                        throw new SlotTaken('slot_taken');
+                    }
+                    $all[] = $placed;
+                }
+
+                $ids = [];
+                foreach ($guests as $i => $guest) {
+                    $ids[] = $this->store->persist($guest, $all[$i], $idempotencyKey.':g'.$i);
+                }
+
+                return $ids;
+            });
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() === '23000' && ((int) ($e->errorInfo[1] ?? 0) === 1062 || str_contains($e->getMessage(), 'UNIQUE constraint failed'))) {
+                throw new SlotTaken('slot_taken', 0, $e);
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @param  list<array{service_id:int, variant_id?:int|null, professional_id?:int|null}>  $lines
+     * @param  array<int, array<int, true>>  $usedPro  এই অনুরোধে (বা দলে) ইতিমধ্যে ধরা: proId => [cell => true]
+     * @param  array<int, array<int, true>>  $usedRes  resId => [cell => true]
+     * @param  array{need:int, ids: array<int, int>}|null  $room  কাপল: typeId => প্রথম অতিথির রুম
+     * @return list<PlacedLine>|null
+     */
+    private function placeInto(int $branchId, array $lines, CarbonImmutable $start, bool $parallel, array &$usedPro, array &$usedRes, ?array &$room): ?array
+    {
         $placed = [];
-        $usedPro = [];      // এই অনুরোধে ইতিমধ্যে ধরা: proId => [cell => true]
-        $usedRes = [];      // resId => [cell => true]
         $cursor = $start;
 
         foreach ($lines as $line) {
@@ -157,17 +231,39 @@ final class BookingEngine
             }
 
             $resources = [];
+            $shared = [];
             foreach ($shape['needs'] as $typeId => $qty) {
                 $ids = $this->store->resources($branchId, (int) $typeId);
                 $busy = $this->store->takenCells($branchId, 'resource', $ids, $lineStart, $lineEnd);
+
+                // ⭐ কাপল: আগের অতিথির রুম — বাইরের কারও ধরা না থাকলেই চলবে; দলের নিজের ধরা ঘর আবার ধরা হয় না
+                $mine = $room['ids'][(int) $typeId] ?? null;
+                if ($mine !== null) {
+                    if (! self::free($resCells, $busy['resource:'.$mine] ?? [], [])) {
+                        return null;
+                    }
+                    $resources[] = $mine;
+                    foreach ($resCells as $c) {
+                        if (isset($usedRes[$mine][$c])) {
+                            $shared[$mine.':'.$c] = true;
+                        }
+                    }
+
+                    continue;
+                }
+
                 $got = 0;
                 foreach ($ids as $rid) {
                     if ($got >= $qty) {
                         break;
                     }
-                    if (self::free($resCells, $busy['resource:'.$rid] ?? [], $usedRes[$rid] ?? [])) {
+                    if (self::free($resCells, $busy['resource:'.$rid] ?? [], $usedRes[$rid] ?? [])
+                        && ($room === null || $qty !== 1 || $this->store->capacity($rid) >= $room['need'])) {
                         $resources[] = $rid;
                         $got++;
+                        if ($room !== null && $qty === 1) {
+                            $room['ids'][(int) $typeId] = $rid;
+                        }
                     }
                 }
                 if ($got < $qty) {
@@ -193,6 +289,7 @@ final class BookingEngine
                 price: $shape['price'],
                 proCells: $proCells,
                 resourceCells: $resCells,
+                sharedCells: $shared,
             );
             $cursor = $lineEnd;
         }

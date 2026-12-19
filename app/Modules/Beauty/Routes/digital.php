@@ -10,10 +10,12 @@ use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
 use App\Modules\Beauty\Http\Controllers\Digital\PwaController;
 use App\Modules\Beauty\Http\Controllers\Digital\ShopController;
+use App\Modules\Beauty\Http\Controllers\Digital\StaffCalendarController;
 use App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor;
 use App\Modules\Beauty\Http\Middleware\RequiresTheProvedPhone;
 use App\Modules\Beauty\TokenDoors\BeautyPayLinkDoor;
 use App\Modules\Beauty\TokenDoors\BeautyPaymentTryDoor;
+use App\Modules\Beauty\TokenDoors\BeautyStaffCalendarDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -70,4 +72,16 @@ Route::group(['middleware' => ['throttle:60,1,beauty.public.pay'], RefuseSwitche
 // D3 — staff send a pay link to the booking's customer by SMS
 Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty')->group(function () {
     Route::post('/bookings/{appointment}/pay-link', PayLinkSendController::class)->whereNumber('appointment')->middleware('throttle:30,1,beauty.pay_link.send')->name('pay_link.send');
+});
+
+// plan row 18 - a professional's bookings in her own phone calendar: a read-only iCalendar feed behind the token door (only the
+// token's hash is kept; no customer data in it), and her own page to make or remove the link (as on "My day")
+Route::group(['middleware' => ['throttle:60,1,beauty.public.calendar'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    Route::get('/book-calendar/{token}.ics', [StaffCalendarController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware(TokenDoor::for(BeautyStaffCalendarDoor::class))->name('public.calendar');
+});
+Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my-calendar')->name('my_calendar')->group(function () {
+    Route::get('/', [StaffCalendarController::class, 'show']);
+    Route::post('/link', [StaffCalendarController::class, 'issue'])->middleware('throttle:10,1,beauty.my_calendar.issue')->name('.issue');
+    Route::post('/link/remove', [StaffCalendarController::class, 'revoke'])->middleware('throttle:10,1,beauty.my_calendar.revoke')->name('.revoke');
 });

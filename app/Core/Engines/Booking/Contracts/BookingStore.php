@@ -30,6 +30,9 @@ interface BookingStore
     /** শাখার এই ধরনের চালু রিসোর্স (চেয়ার/রুম/যন্ত্র)। @return list<int> */
     public function resources(int $branchId, int $resourceTypeId): array;
 
+    /** রিসোর্সে একসাথে কতজন (কাপল রুম = ২)। */
+    public function capacity(int $resourceId): int;
+
     /**
      * ধরা ঘর — "holder:id" → [ঘরের সংখ্যা => true]। মেয়াদ পেরোনো অনলাইন-ধরা বাদ।
      *

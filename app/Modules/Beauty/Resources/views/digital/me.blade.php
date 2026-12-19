@@ -25,8 +25,8 @@
             <p class="text-(--color-ink-muted)" data-no-upcoming>{{ __('beauty::portal.no_upcoming') }}</p>
         @endforelse
         <p class="flex flex-wrap gap-4">
-            <a href="{{ route('beauty.public.book', $brand->booking_slug) }}" class="underline">{{ __('beauty::booking.book_more') }}</a>
-            <a href="{{ route('beauty.public.me.shop', $brand->booking_slug) }}" class="underline" data-shop-link>{{ __('beauty::shop.title') }}</a>
+            <a href="{{ route('beauty.public.book', $brand->booking_slug) }}" class="inline-flex min-h-6 items-center underline">{{ __('beauty::booking.book_more') }}</a>
+            <a href="{{ route('beauty.public.me.shop', $brand->booking_slug) }}" class="inline-flex min-h-6 items-center underline" data-shop-link>{{ __('beauty::shop.title') }}</a>
         </p>
     </section>
 

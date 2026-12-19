@@ -175,6 +175,29 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
         $this->assertStringContainsString('/book-pay/', (string) SmsOutbox::query()->where('source', 'beauty_pay_link')->latest('id')->value('body'));
     }
 
+    public function test_with_new_guests_only_a_served_guest_pays_no_deposit_but_one_who_did_not_come_does(): void
+    {
+        app(SettingsService::class)->set('beauty.web_deposit_new_only', true);
+
+        // plan §13 row 20 - a new guest pays the deposit
+        [$first] = $this->bookAndProve('01719800021');
+        $this->assertSame('200.0000', (string) $first->deposit_due);
+
+        // she was served: the next web booking is confirmed by the code alone
+        Appointment::query()->whereKey($first->id)->update(['state' => 'completed']);
+        [$second] = $this->bookAndProve('01719800021');
+        $this->assertSame($first->customer_id, $second->customer_id);
+        $this->assertSame('confirmed', $second->state);
+        $this->assertSame('0.0000', (string) $second->deposit_due);
+        $this->assertSame(1, PayLink::query()->count(), 'no new deposit link');
+
+        // she once did not come: the deposit is asked again
+        Appointment::query()->whereKey($second->id)->update(['state' => 'no_show']);
+        [$third] = $this->bookAndProve('01719800021');
+        $this->assertSame('requested', $third->state);
+        $this->assertSame('200.0000', (string) $third->deposit_due);
+    }
+
     /** @return array{0: Appointment, 1: string} */
     private function bookAndProve(string $phone): array
     {

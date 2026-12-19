@@ -45,7 +45,10 @@ final class PersonalData
 
     public const VIAS = ['in_person', 'phone', 'email', 'letter', 'portal'];
 
-    public function __construct(private readonly ApprovalEngine $approvals) {}
+    public function __construct(
+        private readonly ApprovalEngine $approvals,
+        private readonly \App\Core\Module\ModuleRegistry $modules,
+    ) {}
 
     public function open(Customer $customer, string $kind, string $via, ?string $note, ?int $by): DataRequest
     {
@@ -93,8 +96,16 @@ final class PersonalData
             'activities' => Activity::query()->withoutGlobalScopes()->where('company_id', $customer->company_id)->where('customer_id', $customer->id)
                 ->get(['kind', 'subject', 'description', 'due_at', 'done_at'])->toArray(),
         ];
-        $request->forceFill(['status' => 'done', 'done_by' => $by, 'done_at' => CarbonImmutable::now(),
-            'result' => collect($out)->except(['request', 'made_at', 'customer'])->map(fn ($rows) => count($rows))->all()])->save();
+        // ⭐ অন্য মডিউলের রাখা তথ্য — বিউটির অ্যালার্জি, ফর্মুলা, ছবি… (পরিকল্পনা ৪৩; [[HoldsCustomerPersonalData]])
+        $counts = collect($out)->except(['request', 'made_at', 'customer'])->map(fn ($rows) => count($rows))->all();
+        foreach ($this->holders() as $holder) {
+            $part = $holder->export((int) $customer->company_id, (int) $customer->id);
+            $out[$holder->section()] = $part;
+            foreach ($part as $name => $rows) {
+                $counts[$holder->section().'.'.$name] = count($rows);
+            }
+        }
+        $request->forceFill(['status' => 'done', 'done_by' => $by, 'done_at' => CarbonImmutable::now(), 'result' => $counts])->save();
 
         return $out;
     }
@@ -170,10 +181,29 @@ final class PersonalData
                     ->update(['address' => 'erased:'.$c->id, 'contact_name' => null, 'last_text' => null]);
                 $done['conversations']++;
             }
+            // ⭐ অন্য মডিউলের ভাগও একই লেনদেনে — একটা ভাঙলে পুরো মোছা ফেরে ([[HoldsCustomerPersonalData]])
+            foreach ($this->holders() as $holder) {
+                foreach ($holder->erase($companyId, (int) $customer->id) as $name => $n) {
+                    $done[$holder->section().'.'.$name] = $n;
+                }
+            }
             $locked->forceFill(['status' => 'done', 'done_by' => $by, 'done_at' => CarbonImmutable::now(), 'result' => $done])->save();
 
             return $done;
         });
+    }
+
+    /** @return list<\App\Core\Contracts\HoldsCustomerPersonalData> */
+    private function holders(): array
+    {
+        $out = [];
+        foreach ($this->modules->all() as $module) {
+            foreach ($module->personalData as $class) {
+                $out[] = app($class);
+            }
+        }
+
+        return $out;
     }
 
     private function customer(DataRequest $request): Customer

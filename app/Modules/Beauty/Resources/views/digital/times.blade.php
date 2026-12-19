@@ -19,7 +19,7 @@
         @foreach ($days as $d)
             <a href="{{ route('beauty.public.book.times', [$brand->booking_slug, $branch->public_id, ...$query, 'day' => $d->toDateString()]) }}"
                @if ($d->isSameDay($day)) aria-current="date" @endif
-               @class(['shrink-0 rounded-(--radius-field) border px-2 py-1 text-center', 'border-(--color-accent) font-semibold' => $d->isSameDay($day), 'border-(--color-border)' => ! $d->isSameDay($day)])>{{ $d->translatedFormat('D d M') }}</a>
+               @class(['inline-flex min-h-8 shrink-0 items-center rounded-(--radius-field) border px-2 py-1 text-center', 'border-(--color-accent) font-semibold' => $d->isSameDay($day), 'border-(--color-border)' => ! $d->isSameDay($day)])>{{ $d->translatedFormat('D d M') }}</a>
         @endforeach
     </nav>
 
@@ -32,18 +32,22 @@
         <div class="hidden" aria-hidden="true"><input type="text" name="website" value="" tabindex="-1" autocomplete="off"></div>
         <x-ui.errors />
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="text-sm font-semibold">{{ __('beauty::booking.free_times') }}</h2>
             @if ($starts === [])
+                <h2 class="text-sm font-semibold">{{ __('beauty::booking.free_times') }}</h2>
                 <p class="text-sm text-(--color-ink-muted)" data-no-times>{{ __('beauty::booking.no_times') }}</p>
             @else
-                <div class="grid grid-cols-4 gap-2 text-sm">
+                {{-- WCAG 2.2 1.3.1 - the times are one radio group with its name; 1.4.10 - three across on a narrow phone --}}
+                <fieldset>
+                <legend class="mb-2 text-sm font-semibold">{{ __('beauty::booking.free_times') }}</legend>
+                <div class="grid grid-cols-3 gap-2 text-sm sm:grid-cols-4">
                     @foreach ($starts as $start)
-                        <label class="flex items-center justify-center gap-1 rounded-(--radius-field) border border-(--color-border) py-1" data-start>
+                        <label class="flex min-h-8 items-center justify-center gap-1 rounded-(--radius-field) border border-(--color-border) py-1" data-start>
                             <input type="radio" name="starts" value="{{ $start['starts_at']->utc()->toIso8601String() }}" required>
                             {{ $start['starts_at']->setTimezone($profile->timezone ?: 'Asia/Dhaka')->format('H:i') }}
                         </label>
                     @endforeach
                 </div>
+                </fieldset>
             @endif
         </section>
         @if ($starts !== [])

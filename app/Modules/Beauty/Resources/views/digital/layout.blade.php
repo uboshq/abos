@@ -8,7 +8,8 @@
     <meta property="og:site_name" content="{{ $brand->name_en }}">
     <meta property="og:title" content="@yield('title', $brand->name_en)">
     <meta property="og:url" content="{{ url()->current() }}">
-    @if (is_string($brand->accent) && preg_match('/^#[0-9a-fA-F]{6}$/', $brand->accent) === 1)
+    {{-- WCAG 2.2 1.4.11 - the brand accent only with 3:1 on white ([[AccentContrast]]) --}}
+    @if (\App\Modules\Beauty\Services\Digital\AccentContrast::usable($brand->accent))
         <style data-brand-accent @nonce>:root { --color-accent: {{ $brand->accent }}; }</style>
     @endif
     {{-- D8 - the brand's app: its manifest, colour and worker (registered by a file, no inline script) --}}
@@ -21,17 +22,19 @@
     <script src="{{ asset('beauty-pwa.js') }}" data-sw="/book/{{ $brand->booking_slug }}/sw.js" data-scope="/book/{{ $brand->booking_slug }}/" defer @nonce></script>
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">
+    {{-- WCAG 2.2 2.4.1 - a keyboard user skips the header --}}
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-(--radius-field) focus:bg-(--color-surface-card) focus:px-3 focus:py-2" data-skip-link>{{ __('beauty::booking.skip_to_main') }}</a>
     <header class="border-b border-(--color-border) bg-(--color-surface-card)">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-            <a href="{{ route('beauty.public.book', $brand->booking_slug) }}" class="text-base font-semibold">{{ app()->getLocale() === 'bn' && filled($brand->name_bn) ? $brand->name_bn : $brand->name_en }}</a>
+            <a href="{{ route('beauty.public.book', $brand->booking_slug) }}" class="inline-flex min-h-6 items-center text-base font-semibold">{{ app()->getLocale() === 'bn' && filled($brand->name_bn) ? $brand->name_bn : $brand->name_en }}</a>
             @hasSection('header_right')
                 @yield('header_right')
             @else
-                <a href="{{ route('beauty.public.me', $brand->booking_slug) }}" class="text-sm underline" data-my-bookings>{{ __('beauty::portal.title') }}</a>
+                <a href="{{ route('beauty.public.me', $brand->booking_slug) }}" class="inline-flex min-h-6 items-center text-sm underline" data-my-bookings>{{ __('beauty::portal.title') }}</a>
             @endif
         </div>
     </header>
-    <main class="mx-auto max-w-3xl space-y-4 px-4 py-4">
+    <main id="main" tabindex="-1" class="mx-auto max-w-3xl space-y-4 px-4 py-4">
         @yield('page')
     </main>
 </body>

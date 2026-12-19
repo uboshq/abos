@@ -177,6 +177,25 @@ final class WebBookings
      *
      * @return array{0: Appointment, 1: ?string}
      */
+    /**
+     * Plan §13 row 20 - "deposit from new guests only" (beauty.web_deposit_new_only, default off): a guest who has already
+     * been served here pays no deposit; a new guest, or one who once did not come, still does (Fresha/Phorest practice).
+     */
+    private function knownGuest(Appointment $appointment): bool
+    {
+        if (! (bool) $this->settings->get('beauty.web_deposit_new_only', false) || $appointment->customer_id === null) {
+            return false;
+        }
+
+        $past = Appointment::query()->where('customer_id', $appointment->customer_id)->whereKeyNot($appointment->id)
+            ->whereIn('state', [BookingFlow::COMPLETED, BookingFlow::PARTLY_DONE, BookingFlow::NO_SHOW])
+            ->pluck('state')->all();
+
+        return in_array(BookingFlow::COMPLETED, $past, true) || in_array(BookingFlow::PARTLY_DONE, $past, true)
+            ? ! in_array(BookingFlow::NO_SHOW, $past, true)
+            : false;
+    }
+
     public function prove(Appointment $appointment, string $code): array
     {
         $key = $this->cacheKey($appointment);
@@ -209,7 +228,7 @@ final class WebBookings
         $token = null;
 
         if (! $this->requestOnly($appointment)) {
-            $deposit = $this->payLinks->depositFor($this->payLinks->priceOf($appointment));
+            $deposit = $this->knownGuest($appointment) ? '0' : $this->payLinks->depositFor($this->payLinks->priceOf($appointment));
 
             if (bccomp($deposit, '0', 2) > 0) {
                 // the deposit link lives as long as the hold; the paid deposit confirms the booking

@@ -12,7 +12,7 @@
             <ul class="divide-y divide-(--color-border)">
                 @foreach ($branches as $row)
                     <li class="py-2" data-branch="{{ $row['branch']->public_id }}">
-                        <a href="{{ route('beauty.public.book.branch', [$brand->booking_slug, $row['branch']->public_id]) }}" class="font-medium underline">{{ $row['branch']->name() }}</a>
+                        <a href="{{ route('beauty.public.book.branch', [$brand->booking_slug, $row['branch']->public_id]) }}" class="inline-flex min-h-6 items-center font-medium underline">{{ $row['branch']->name() }}</a>
                     </li>
                 @endforeach
             </ul>
