@@ -22,6 +22,8 @@ $menu = [
         ['label' => 'beauty::menu.replies', 'icon' => 'chat', 'route' => 'beauty.replies.index', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.group', 'icon' => 'people', 'route' => 'beauty.group.index', 'permission' => 'beauty.appointment.create'],
         ['label' => 'beauty::menu.classes', 'icon' => 'people', 'route' => 'beauty.classes', 'permission' => 'beauty.appointment.view'],
+        // ⭐ স্পা-দিনের যাত্রাপথ — এখন কোথায় (§13-94)
+        ['label' => 'beauty::menu.journey', 'icon' => 'swap', 'route' => 'beauty.journey.desk', 'permission' => 'beauty.appointment.view'],
         ['label' => 'beauty::menu.queue', 'icon' => 'list', 'route' => 'beauty.queue.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.consent', 'icon' => 'check-circle', 'route' => 'beauty.consent.index', 'permission' => 'beauty.queue.manage'],
         ['label' => 'beauty::menu.my_day', 'icon' => 'person', 'route' => 'beauty.my_day', 'permission' => 'beauty.commission.view_own'],

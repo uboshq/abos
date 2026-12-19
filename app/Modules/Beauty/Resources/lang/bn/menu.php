@@ -22,6 +22,7 @@ return [
     'rota_attendance' => 'রোস্টার বনাম হাজিরা',
     'backbar' => 'ব্যাকবারে মাল',
     'linen' => 'তোয়ালে ও লন্ড্রি',
+    'journey' => 'এখন কোথায়',
     'day_end' => 'দিন-শেষ',
     'rc_bookings' => 'বুকিং, শাখা ধরে',
     'rc_prepaid_sold' => 'আগাম বিক্রি',

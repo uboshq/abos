@@ -37,6 +37,8 @@ final class TheRotaSaysWhoCameLateOrNeverCameTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->branch = (int) CompanyContext::branchId();
+        // ⓘ HR চালু — অনুমানের ওপর নয় (CO, ১৯ ডিসেম্বর)
+        app(\App\Core\Services\SettingsService::class)->set(app(\App\Core\Services\MenuSwitches::class)->forModule('hr'), true);
     }
 
     private function person(string $name, ?string $code): Professional

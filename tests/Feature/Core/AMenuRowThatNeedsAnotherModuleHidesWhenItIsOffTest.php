@@ -32,6 +32,8 @@ final class AMenuRowThatNeedsAnotherModuleHidesWhenItIsOffTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        // ⓘ HR চালু — অনুমানের ওপর নয় (CO, ১৯ ডিসেম্বর)
+        app(\App\Core\Services\SettingsService::class)->set(app(\App\Core\Services\MenuSwitches::class)->forModule('hr'), true);
     }
 
     /** @return array{0: ModuleDefinition, 1: string, 2: array<string, mixed>} বিক্রয়ের প্রথম (ড্যাশবোর্ড নয়) দলের প্রথম সারি */
