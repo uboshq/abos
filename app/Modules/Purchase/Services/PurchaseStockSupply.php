@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Purchase\Services;
 
 use App\Core\Contracts\StockSupply;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Modules\Purchase\Models\PurchaseOrder;
 use App\Modules\Purchase\Models\PurchaseReceipt;
@@ -37,7 +38,11 @@ final class PurchaseStockSupply implements StockSupply
 
         $out = [];
 
+        // ⓘ the line tables have no company_id - the head's is named in the query itself, as the walls do for models
+        //   (console without a company reads all, like the model scope)
         DB::table('pur_order_lines as ol')
+            ->join('pur_orders as o', 'o.id', '=', 'ol.purchase_order_id')
+            ->when(CompanyContext::id(), fn ($q, $company) => $q->where('o.company_id', $company))
             ->whereIn('ol.purchase_order_id', $orders->keys()->all())
             ->whereRaw("ol.ordered_qty > {$received}")
             ->select(['ol.product_id', 'ol.purchase_order_id', DB::raw("ol.ordered_qty - {$received} as left_qty")])
@@ -71,6 +76,8 @@ final class PurchaseStockSupply implements StockSupply
                 where bl.purchase_receipt_line_id = rl.id and b.deleted_at is null and b.status in ({$posted}))";
 
         $rows = DB::table('pur_receipt_lines as rl')
+            ->join('pur_receipts as r', 'r.id', '=', 'rl.purchase_receipt_id')
+            ->when(CompanyContext::id(), fn ($q, $company) => $q->where('r.company_id', $company))
             ->whereIn('rl.purchase_receipt_id', $receipts->keys()->all())
             ->whereRaw("rl.received_qty > {$billed}")
             ->groupBy('rl.purchase_receipt_id')
@@ -131,6 +138,7 @@ final class PurchaseStockSupply implements StockSupply
                 $onTime = substr((string) $r->trx_date, 0, 10) <= substr((string) $order->expected_on, 0, 10);
                 $ordered = $order->lines->reduce(fn (string $c, $l) => bcadd($c, (string) $l->ordered_qty, 4), '0');
                 $got = (string) DB::table('pur_receipt_lines as rl')->join('pur_receipts as r2', 'r2.id', '=', 'rl.purchase_receipt_id')
+                    ->when(CompanyContext::id(), fn ($q, $company) => $q->where('r2.company_id', $company))
                     ->where('r2.purchase_order_id', $order->id)->where('r2.status', '<>', DocumentStatus::CANCELLED)
                     ->where('r2.trx_date', '<=', $r->trx_date)->sum('rl.received_qty');
                 $good += $onTime && bccomp($got, $ordered, 4) >= 0 ? 1 : 0;
@@ -155,6 +163,7 @@ final class PurchaseStockSupply implements StockSupply
             ->distinct()->pluck('source_id')->flip();
         $passed = $receipts->reject(fn ($r) => $failed->has($r->id));
         $matched = DB::table('pur_bill_lines as bl')->join('pur_bills as b', 'b.id', '=', 'bl.purchase_bill_id')
+            ->when(CompanyContext::id(), fn ($q, $company) => $q->where('b.company_id', $company))
             ->join('pur_receipt_lines as rl', 'rl.id', '=', 'bl.purchase_receipt_line_id')
             ->whereIn('rl.purchase_receipt_id', $passed->pluck('id')->all() ?: [0])
             ->whereNull('b.deleted_at')->where('b.match_state', \App\Modules\Purchase\Models\PurchaseBill::MATCH_MATCHED)

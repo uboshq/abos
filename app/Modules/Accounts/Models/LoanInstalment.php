@@ -6,6 +6,7 @@ namespace App\Modules\Accounts\Models;
 
 use App\Core\Concerns\BelongsToCompanyThroughParent;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Contracts\Drillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,8 @@ class LoanInstalment extends Model implements Drillable
     use BelongsToCompanyThroughParent;
     use HasFactory;
     use HasPublicId;
+    // ⓘ an instalment changes after it is made (paid, paid on, how much) - who did it is kept, its books are its loan's
+    use IsAudited;
 
     public const DUE = 'due';
 

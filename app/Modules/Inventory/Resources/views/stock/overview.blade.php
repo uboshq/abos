@@ -102,17 +102,21 @@
                  * সবচেয়ে বড় সংখ্যাটাই ১০০% — নাহলে সব বার সমান লম্বা
                  * হত আর চার্টটা কিছুই বলত না।
                  */
-                $peak = collect($flow)->flatMap(fn ($m) => [(float) $m['in'], (float) $m['out']])->max() ?: 1;
+                // ⓘ bcmath, as the figures themselves are - a bar's height is only drawn, but a float here was a rule's excuse
+                $peak = collect($flow)->flatMap(fn ($m) => [(string) $m['in'], (string) $m['out']])
+                    ->reduce(fn (string $top, string $v) => bccomp($v, $top, 4) > 0 ? $v : $top, '0');
+                $peak = bccomp($peak, '0', 4) > 0 ? $peak : '1';
+                $barOf = fn ($qty) => max(2, (int) \App\Core\Support\Money::round(bcdiv(bcmul((string) $qty, '100', 4), $peak, 4), 0));
             @endphp
 
             <div class="flex items-end gap-4 px-4 pt-8 pb-2" style="height: var(--spacing-chart)">
                 @foreach ($flow as $month)
                     <div class="flex flex-1 items-end justify-center gap-1" style="height:100%">
                         <div class="w-1/2 rounded-t bg-(--color-brand-500)"
-                             style="height:{{ max(2, (int) round((float) $month['in'] / $peak * 100)) }}%"
+                             style="height:{{ $barOf($month['in']) }}%"
                              title="{{ __('inventory::overview.moved_in') }}: {{ $month['in'] }}"></div>
                         <div class="w-1/2 rounded-t bg-(--color-brand-700)/25"
-                             style="height:{{ max(2, (int) round((float) $month['out'] / $peak * 100)) }}%"
+                             style="height:{{ $barOf($month['out']) }}%"
                              title="{{ __('inventory::overview.moved_out') }}: {{ $month['out'] }}"></div>
                     </div>
                 @endforeach
@@ -165,8 +169,8 @@
                     ['floor', $states['floor'], 'bg-(--color-ink-muted)'],
                 ] as [$key, $qty, $colour])
                     @php
-                        $floor = (float) $states['floor'] ?: 1;
-                        $share = min(100, max(0, (int) round((float) $qty / $floor * 100)));
+                        $floor = bccomp((string) $states['floor'], '0', 4) !== 0 ? (string) $states['floor'] : '1';
+                        $share = min(100, max(0, (int) \App\Core\Support\Money::round(bcdiv(bcmul((string) $qty, '100', 4), $floor, 4), 0)));
                     @endphp
                     <div>
                         <div class="mb-1 flex items-baseline justify-between text-xs">

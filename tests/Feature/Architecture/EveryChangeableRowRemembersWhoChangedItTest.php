@@ -188,7 +188,6 @@ class EveryChangeableRowRemembersWhoChangedItTest extends TestCase
         // ApprovalFlow নিজে অডিটে আছে" — ⚠️ কিন্তু ছকের অডিট কেবল ছকের ঘর
         // দেখে, **কে সই দেবেন** তা নয়। ⓘ অর্থাৎ অনুমোদনকারী বদলানো ছিল
         // গোটা ব্যবস্থার একমাত্র খাতাহীন ক্ষমতা-বদল।
-        'App\Modules\Accounts\Models\LoanInstalment' => 'কিস্তি ঋণ থেকেই তৈরি হয়, আর Loan নিজে অডিটে আছে',
 
         // ── ব্যাকআপের নিজের খাতা (৩ সেপ্টেম্বর ২০২৬) ────────────────
         //
