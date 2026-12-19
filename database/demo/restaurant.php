@@ -190,7 +190,7 @@ return [
             'address_en' => 'Tejgaon I/A, Dhaka',
             'type' => 'B2B',
             'credit_limit' => '100000',
-            'credit_days' => 30,
+            'credit_days' => 45, // ⓘ গল্পের ৩০ দিনের বেশি — বাকির মেয়াদ আজ থেকে মাপা হয়, পেছনের বিল আজকের আগে ফুরোলে পরের বাকি-বিক্রি আটকাত
             'opening_due' => '22000',
         ],
         [
@@ -201,7 +201,7 @@ return [
             'address_en' => 'Mohammadpur, Dhaka',
             'type' => 'B2B',
             'credit_limit' => '60000',
-            'credit_days' => 15,
+            'credit_days' => 45, // ⓘ গল্পের ৩০ দিনের বেশি — বাকির মেয়াদ আজ থেকে মাপা হয়, পেছনের বিল আজকের আগে ফুরোলে পরের বাকি-বিক্রি আটকাত
             'opening_due' => '8000',
         ],
         [
