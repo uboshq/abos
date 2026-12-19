@@ -41,9 +41,9 @@
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
-                            <tr data-crosssell="{{ $names[$row['id']]?->public_id ?? $row['id'] }}">
+                            <tr data-crosssell="{{ $names->get($row['id'])?->public_id ?? $row['id'] }}">
                                 <td>
-                                    <a class="text-(--color-link) underline" href="{{ route('customer.show', $row['id']) }}">{{ $names[$row['id']]?->name() }}</a>
+                                    <a class="text-(--color-link) underline" href="{{ route('customer.show', $row['id']) }}">{{ $names->get($row['id'])?->name() }}</a>
                                     <p class="text-xs text-(--color-ink-muted)">{{ collect(array_keys($row['bought']))->map(fn ($id) => $categories[$id]['name'] ?? '')->join(' · ') }}</p>
                                 </td>
                                 <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row['total']) }}</td>
