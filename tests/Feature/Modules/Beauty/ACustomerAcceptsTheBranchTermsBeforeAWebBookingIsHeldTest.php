@@ -94,6 +94,10 @@ final class ACustomerAcceptsTheBranchTermsBeforeAWebBookingIsHeldTest extends Te
         $html = $this->times();
         $this->assertStringContainsString(e(__('beauty::booking.policy.window_minutes', ['n' => 90])), $html);
         $this->assertStringContainsString(e(__('beauty::booking.policy.deposit', ['p' => '20'])), $html);
+
+        // row 20 - "new guests only": the terms say a guest served here before pays none
+        app(SettingsService::class)->set('beauty.web_deposit_new_only', true);
+        $this->assertStringContainsString(e(__('beauty::booking.policy.deposit_new', ['p' => '20'])), $this->times());
     }
 
     public function test_a_hold_without_the_tick_is_refused_and_with_it_the_moment_is_kept(): void

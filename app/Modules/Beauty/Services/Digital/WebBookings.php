@@ -174,12 +174,6 @@ final class WebBookings
     }
 
     /**
-     * Prove the code; on success the customer is found or made and the booking confirmed (or left a request, or left waiting
-     * for its web deposit - then the second value is the pay link's token, shown once).
-     *
-     * @return array{0: Appointment, 1: ?string}
-     */
-    /**
      * Plan §13 row 20 - "deposit from new guests only" (beauty.web_deposit_new_only, default off): a guest who has already
      * been served here pays no deposit; a new guest, or one who once did not come, still does (Fresha/Phorest practice).
      */
@@ -198,6 +192,12 @@ final class WebBookings
             : false;
     }
 
+    /**
+     * Prove the code; on success the customer is found or made and the booking confirmed (or left a request, or left waiting
+     * for its web deposit - then the second value is the pay link's token, shown once).
+     *
+     * @return array{0: Appointment, 1: ?string}
+     */
     public function prove(Appointment $appointment, string $code): array
     {
         $key = $this->cacheKey($appointment);

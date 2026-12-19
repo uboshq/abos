@@ -63,6 +63,7 @@ return [
         'window_minutes' => 'You can cancel or move it online up to :n minutes before the time.',
         'window_any' => 'You can cancel or move it online until the time.',
         'deposit' => 'A deposit of :p% of the price is paid by link to confirm the booking.',
+        'deposit_new' => 'A first visit pays a deposit of :p% of the price by link to confirm the booking (a guest served here before does not).',
         'accept' => 'I have read and accept these terms.',
     ],
     // plan row 18 - the professional's own calendar link

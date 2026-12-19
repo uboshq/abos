@@ -65,7 +65,7 @@
                     <ul class="list-disc space-y-1 ps-5 text-(--color-ink-muted)">
                         <li>{{ $policy['window_minutes'] === 0 ? __('beauty::booking.policy.window_any') : ($policy['window_hours'] !== null ? trans_choice('beauty::booking.policy.window_hours', $policy['window_hours'], ['n' => $policy['window_hours']]) : __('beauty::booking.policy.window_minutes', ['n' => $policy['window_minutes']])) }}</li>
                         @if ($policy['deposit_percent'] !== null)
-                            <li>{{ __('beauty::booking.policy.deposit', ['p' => $policy['deposit_percent']]) }}</li>
+                            <li>{{ __($policy['deposit_new_only'] ? 'beauty::booking.policy.deposit_new' : 'beauty::booking.policy.deposit', ['p' => $policy['deposit_percent']]) }}</li>
                         @endif
                     </ul>
                     <label class="flex min-h-6 items-start gap-2">
