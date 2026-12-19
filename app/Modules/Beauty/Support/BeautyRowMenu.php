@@ -564,6 +564,25 @@ final class BeautyRowMenu
     }
 
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
+    /** @return list<array<string, mixed>> রুমে যাওয়া একটা চার্জ (হোটেলের স্পা, সারি 95; [[\App\Modules\Beauty\Pms\RoomCharges]]) */
+    public static function roomCharge(object $c, ?string $billNo): array
+    {
+        $can = (bool) auth()->user()?->can('beauty.pms.manage');
+        $open = route('beauty.pms.charge', ['charge' => $c->public_id]);
+        $items = [RowMenu::head(__('beauty::pms.room').' '.$c->room_no.' · '.$c->guest_name, __('beauty::pms.states.'.$c->state)),
+            ...self::look($open, (string) ($billNo ?? $c->idem_key))];
+        if ($billNo !== null && \Illuminate\Support\Facades\Route::has('sales.invoice.show')) {
+            $items[] = ['label' => __('beauty::pms.open_bill', ['no' => $billNo]), 'icon' => 'receipt', 'url' => route('sales.invoice.show', $c->sales_invoice_id), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        $items[] = self::post(__('beauty::pms.retry'), 'refresh', route('beauty.pms.retry', ['charge' => $c->public_id]),
+            ! $can ? __('core.row_menu.why_no_key') : (in_array($c->state, ['failed', 'retrying'], true) ? null : __('beauty::rowmenu.why_state')));
+        $items[] = ['label' => __('beauty::pms.match'), 'icon' => 'check', 'url' => $open, 'peek' => false,
+            'off' => ! $can ? __('core.row_menu.why_no_key') : ($c->state === 'accepted' ? __('beauty::rowmenu.why_state') : null)];
+
+        return $items;
+    }
+
     private static function look(?string $url, string $historyQ): array
     {
         return RowMenu::look($url, $historyQ, 'beauty');

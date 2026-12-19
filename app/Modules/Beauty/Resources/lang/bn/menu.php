@@ -34,6 +34,7 @@ return [
     'reports' => 'রিপোর্ট',
     'offers' => 'অফার আর তার ফল',
     'corporate' => 'কর্পোরেট খাতা',
+    'room_charges' => 'রুমের চার্জ মেলানো',
     'renewals' => 'সদস্যপদের নবায়ন',
     'liability_report' => 'আগাম দায়ের রিপোর্ট',
     'expiry_report' => 'মেয়াদের রিপোর্ট',
