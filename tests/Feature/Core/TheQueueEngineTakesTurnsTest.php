@@ -74,6 +74,53 @@ final class TheQueueEngineTakesTurnsTest extends TestCase
         $this->engine->finish($a);
     }
 
+    /**
+     * ⭐ সারি 25 (পরিকল্পনা §11): পালা দক্ষতা দেখে, সামনের বুকিং দেখে, আর গ্রাহকের চাওয়া কাজ পালায় গোনে না।
+     */
+    public function test_the_turn_skips_the_unskilled_and_the_booked_and_does_not_count_a_request(): void
+    {
+        // ⓘ সেবা 50 (রং) কেবল 2 নম্বর পারেন
+        $this->store->skills = [50 => [2]];
+        $colour = $this->engine->issue(7, ['name' => 'রং', 'service_ids' => [50]]);
+        $this->engine->serve($colour);
+        $this->assertSame(2, $this->store->rows[$colour]['professional_id'], '1 নম্বর পালায় আগে, কিন্তু রং পারেন না');
+
+        // ⓘ গ্রাহক 1 নম্বরকে চাইলেন — কাজ হয়, পালায় গোনা হয় না
+        $asked = $this->engine->issue(7, ['name' => 'চাওয়া', 'professional_id' => 1]);
+        $this->assertTrue($this->store->rows[$asked]['requested']);
+        $this->engine->serve($asked);
+        $this->engine->finish($asked);
+        $this->engine->finish($colour);
+        $board = collect($this->engine->turns(7))->keyBy('professional_id');
+        $this->assertSame([0, 1], [$board[1]['turns'], $board[1]['requests']]);
+        $this->assertSame([1, 0], [$board[2]['turns'], $board[2]['requests']]);
+        $this->assertSame(1, $this->engine->nextProfessional(7), 'চাওয়া কাজটা গোনা হয়নি — 1 নম্বরের পালা এখনো 0');
+
+        // ⓘ 1 নম্বরের বুকিং আসছে — পালা 2 নম্বরে
+        $this->store->booked = [1];
+        $this->assertSame(2, $this->engine->nextProfessional(7));
+        $this->assertTrue(collect($this->engine->turns(7))->firstWhere('professional_id', 1)['booked_soon']);
+    }
+
+    public function test_the_desk_cannot_seat_a_walk_in_with_someone_unskilled(): void
+    {
+        $this->store->skills = [50 => [2]];
+        $t = $this->engine->issue(7, ['service_ids' => [50]]);
+
+        try {
+            $this->engine->serve($t, null, 1);
+            $this->fail('রং না-পারা কর্মী চেয়ারে বসলেন');
+        } catch (QueueRefused $e) {
+            $this->assertSame(['not_skilled', 'professional_id'], [$e->reason, $e->field]);
+        }
+        $this->assertSame(QueueEngine::WAITING, $this->store->rows[$t]['state']);
+
+        // ⓘ সেবা না বললে কোনো বাধা নেই (আগের মতো)
+        $free = $this->engine->issue(7, ['services' => ['কাট']]);
+        $this->engine->serve($free, null, 1);
+        $this->assertSame(1, $this->store->rows[$free]['professional_id']);
+    }
+
     public function test_a_phone_from_the_door_gets_three_tokens_a_day(): void
     {
         for ($i = 0; $i < 3; $i++) {
@@ -95,6 +142,12 @@ final class MemoryQueue implements QueueStore
 {
     /** @var array<int, array<string, mixed>> */
     public array $rows = [];
+
+    /** @var array<int, list<int>> সেবা => যাঁরা পারেন (নেই = সবাই) */
+    public array $skills = [];
+
+    /** @var list<int> যাঁদের বুকিং আসছে */
+    public array $booked = [];
 
     /** @param list<int> $pros */
     public function __construct(private readonly array $pros) {}
@@ -138,6 +191,24 @@ final class MemoryQueue implements QueueStore
     public function professionals(int $branchId): array
     {
         return $this->pros;
+    }
+
+    public function canServe(int $branchId, array $serviceIds, CarbonImmutable $at): ?array
+    {
+        if ($serviceIds === []) {
+            return null;
+        }
+        $able = $this->pros;
+        foreach ($serviceIds as $id) {
+            $able = array_values(array_intersect($able, $this->skills[$id] ?? $this->pros));
+        }
+
+        return $able;
+    }
+
+    public function bookedNear(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->booked;
     }
 
     public function defaultServiceMinutes(): int

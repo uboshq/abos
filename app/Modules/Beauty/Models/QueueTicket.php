@@ -46,7 +46,7 @@ class QueueTicket extends Model
     protected $fillable = [
         'company_id', 'branch_id', 'day', 'number', 'customer_id', 'name', 'phone', 'services', 'professional_id',
         'priority', 'state', 'source', 'eta_min', 'station', 'called_at', 'serving_at', 'done_at', 'left_at', 'left_reason',
-        'appointment_id', 'sales_invoice_id', 'created_by',
+        'appointment_id', 'sales_invoice_id', 'created_by', 'service_ids', 'requested',
     ];
 
     protected function casts(): array
@@ -54,6 +54,8 @@ class QueueTicket extends Model
         return [
             'day' => 'date',
             'services' => 'array',
+            'service_ids' => 'array',
+            'requested' => 'boolean',
             'called_at' => 'datetime',
             'serving_at' => 'datetime',
             'done_at' => 'datetime',

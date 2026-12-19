@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Queue;
 
+use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Queue\Contracts\QueueStore;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Services\SettingsService;
@@ -11,6 +12,8 @@ use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\AuditTrail;
+use App\Modules\Beauty\Booking\BeautyBookingStore;
+use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Sales\Models\SalesInvoice;
 use Carbon\CarbonImmutable;
@@ -25,7 +28,10 @@ final class BeautyQueueStore implements QueueStore
     /** ⓘ অডিটের কাজের নাম — governance::action.bill_dropped */
     private const BILL_DROPPED = 'bill_dropped';
 
-    public function __construct(private readonly SettingsService $settings) {}
+    /** ⓘ যে বুকিং এখনো চেয়ার ধরে আছে বা ধরবে — বাতিল, না-আসা আর শেষ বাদ */
+    private const BOOKED = [BookingFlow::REQUESTED, BookingFlow::CONFIRMED, BookingFlow::ARRIVED, BookingFlow::IN_SERVICE];
+
+    public function __construct(private readonly SettingsService $settings, private readonly BeautyBookingStore $booking) {}
 
     public function lockedMaxNumber(int $branchId, CarbonImmutable $day): int
     {
@@ -76,6 +82,30 @@ final class BeautyQueueStore implements QueueStore
     public function professionals(int $branchId): array
     {
         return \App\Modules\Beauty\Models\Shift::query()->where('branch_id', $branchId)->whereDate('date', CarbonImmutable::today()->toDateString())
+            ->distinct()->pluck('professional_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** ⓘ বুকিংয়ের একই দক্ষতা-নিয়ম ([[BeautyBookingStore::candidates()]]) — প্রতিটা সেবার দক্ষদের মিল */
+    public function canServe(int $branchId, array $serviceIds, CarbonImmutable $at): ?array
+    {
+        if ($serviceIds === []) {
+            return null;
+        }
+        $able = null;
+        foreach ($serviceIds as $serviceId) {
+            $who = $this->booking->candidates($branchId, (int) $serviceId, $at);
+            $able = $able === null ? $who : array_values(array_intersect($able, $who));
+        }
+
+        return array_map('intval', $able ?? []);
+    }
+
+    public function bookedNear(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return AppointmentLine::query()->whereNotNull('professional_id')
+            ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
+            ->whereExists(fn ($q) => $q->from('bw_appointments as a')->whereColumn('a.id', 'bw_appointment_lines.appointment_id')
+                ->where('a.branch_id', $branchId)->whereIn('a.state', self::BOOKED))
             ->distinct()->pluck('professional_id')->map(fn ($id) => (int) $id)->all();
     }
 
@@ -156,7 +186,8 @@ final class BeautyQueueStore implements QueueStore
             'priority' => (string) $t->priority, 'phone' => $t->phone, 'station' => $t->station,
             'professional_id' => $t->professional_id === null ? null : (int) $t->professional_id,
             'sales_invoice_id' => $t->sales_invoice_id === null ? null : (int) $t->sales_invoice_id,
-            'eta_min' => $t->eta_min, 'created_at' => $at($t->created_at), 'called_at' => $at($t->called_at),
+            'eta_min' => $t->eta_min, 'service_ids' => array_map('intval', (array) $t->service_ids), 'requested' => (bool) $t->requested,
+            'created_at' => $at($t->created_at), 'called_at' => $at($t->called_at),
             'serving_at' => $at($t->serving_at), 'done_at' => $at($t->done_at), 'left_at' => $at($t->left_at),
         ];
     }
