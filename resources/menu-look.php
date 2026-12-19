@@ -723,6 +723,7 @@ return [
             'beauty::menu.replies' => ['orders', 'messages-square'],
             'beauty::menu.group' => ['orders', 'users'],
             'beauty::menu.queue' => ['counter', 'list-ordered'],
+            'beauty::menu.journey' => ['counter', 'route'],
             'beauty::menu.consent' => ['counter', 'clipboard-check'],
             'beauty::menu.customers' => ['counter', 'contact'],
             'beauty::menu.shop_checks' => ['counter', 'list-checks'],
