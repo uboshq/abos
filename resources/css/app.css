@@ -3710,3 +3710,28 @@ header[data-topbar] [data-managio-wordmark] { display: none !important; }
 /* ⭐ বিক্রয় ড্যাশবোর্ড — লক্ষ্যের বাক্স (দ্বিতীয় বাক্স) কড়া সবুজ জমিন, সাদা লেখা স্পষ্ট — সব চেহারায় (মালিক, ১৮ ডিসেম্বর ২০২৬: "সাদা কালারটা দেখা যাচ্ছে না … কড়া সবুজ") */
 main#main section[data-sales-target] { background: #065f46 !important; background-image: none !important; color: #fff !important; }
 main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div, dt, dd) { color: #fff !important; }
+
+/* ⭐ Managio-র শেল, সব রূপে একই (মালিক, ২০ ডিসেম্বর ২০২৬, CO মারফত): রেলের মাথায় রঙিন অ্যাপ-আইকন নেই, প্রথম মডিউলের পাশে সাদা তীর
+   ([[shell.sidebar]]-এর rail-menu-toggle); বারে "≡<" নেই; ৯ ফোঁটা ডানে প্রোফাইলের পাশে ([[shell.topbar]]-এর data-m3-module-launcher);
+   কোম্পানির লোগো একদম বাঁয়ে, বর্গাকার, বারের পুরো উচ্চতা; নাম font-weight 900। ⓘ navy রূপ আগে থেকেই এমন — এখানে বাকি রূপ (Univer) একই। */
+@media (min-width: 768px) {
+    /* বারের বাঁয়ের পুরোনো ⊞ — ঘরটা contents, যাতে মডিউলের তালিকার পাতা থাকে আর ডানের ৯ ফোঁটা সেটাই খোলে */
+    html:root:not([data-ui='navy']) header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { display: contents !important; }
+    html:root:not([data-ui='navy']) header[data-topbar]:has([data-managio-wordmark]) [data-module-launcher] { display: none !important; }
+    html:root:not([data-ui='navy']) header[data-topbar]:has([data-managio-wordmark]) [data-shell-start] { order: -4 !important; flex: 1 1 auto; min-width: 0; }
+    html:root:not([data-ui='navy']) header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] { display: flex !important; }
+    html:root:not([data-ui='navy']):has([data-managio-wordmark]) nav[data-rail] [data-rail-launcher] { display: none !important; }
+    html:root:not([data-ui='navy']):has([data-managio-wordmark]) nav[data-rail]:has([data-rail-menu-toggle]) { position: relative; }
+    html:root:not([data-ui='navy']):has([data-managio-wordmark]) nav[data-rail] [data-rail-menu-toggle] { color: white !important; opacity: 1 !important; filter: drop-shadow(0 0 1px rgb(0 0 0 / .45)); }
+
+    /* লোগো: একদম বাঁ কিনারায়, বর্গ, বারের পুরো উচ্চতা (নিচের ১px দাগ বাদে) */
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-shell-start] { margin-inline-start: 0 !important; }
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] { border-radius: 0 !important; }
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] > span {
+        width: calc(var(--spacing-header) - 1px) !important; height: calc(var(--spacing-header) - 1px) !important; border-radius: 0 !important;
+    }
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] > [data-company-initials] { font-size: 20px; }
+    /* কোম্পানির নাম — সবচেয়ে মোটা */
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span:first-of-type > span:first-child,
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-weight: 900 !important; }
+}
