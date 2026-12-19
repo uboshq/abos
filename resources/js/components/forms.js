@@ -405,6 +405,32 @@ export function productPricing ({ cost = '', sale = '', wsale = '' } = {}) {
 }
 
 /*
+ * ⭐ "বারকোড বানান" — দোকানের নিজের EAN-13 সার্ভার থেকে এনে ঘরে বসায় (মালিক, ১৯ ডিসেম্বর ২০২৬)।
+ * ⓘ ঘরে আগে থেকে কিছু থাকলে বদলায় না — গায়ের আসল বারকোড মুছে যাওয়ার ভয়।
+ */
+export function barcodeMaker ({ url = '' } = {}) {
+    return {
+        busy: false,
+
+        async make () {
+            const box = this.$root.querySelector('input[name="barcode"]')
+            if (! box || box.value.trim() !== '' || this.busy) return
+            this.busy = true
+            try {
+                const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                if (res.ok) {
+                    const data = await res.json()
+                    box.value = data.barcode || ''
+                    box.dispatchEvent(new Event('input', { bubbles: true }))
+                }
+            } finally {
+                this.busy = false
+            }
+        },
+    }
+}
+
+/*
  * ⭐ পণ্য কীভাবে ধরা হবে — পিসের নম্বর, লট, পরিদর্শন, সেবা (মালিক, ১৯ ডিসেম্বর ২০২৬)।
  * ⓘ নম্বরের ধরন নিজে থেকে "সিরিয়াল"; শ্রেণি মোবাইল হলে IMEI। হাতে বাছলে আর নিজে বদলায় না।
  */

@@ -3,6 +3,9 @@
 --}}
 @php
     $isNew = ! $product->exists;
+    // ⓘ দাম দুই দশমিকে দেখায় (মালিক, ১৯ ডিসেম্বর ২০২৬: "0.0000 কেন") — ঘরে চার দশমিক রাখা থাকলে সেটাই, কিছু হারায় না
+    $money2 = static fn ($v) => $v === null || $v === '' ? null
+        : (bccomp(bcadd((string) $v, '0', 2), (string) $v, 4) === 0 ? bcadd((string) $v, '0', 2) : (string) $v);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -55,11 +58,17 @@
                             :hint="$isNew ? __('inventory::message.code_auto') : null" />
                 </div>
 
-                {{-- বারকোড — কাউন্টারে স্ক্যানার এই নম্বরটাই পাঠায় --}}
-                <div class="xl:col-span-2">
-                <x-ui.field name="barcode" :label="__('inventory::field.barcode')"
-                            :value="old('barcode', $product->barcode)"
-                            :hint="__('inventory::message.barcode_hint')" />
+                {{-- বারকোড — কাউন্টারে স্ক্যানার এই নম্বরটাই পাঠায়। ⭐ পাশে "বানান" — গায়ে বারকোড না থাকলে দোকানের নিজের EAN-13 (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
+                <div class="xl:col-span-2 flex items-start gap-2" x-data="barcodeMaker({ url: @js(route('inventory.product.barcode.next')) })">
+                    <div class="min-w-0 flex-1">
+                    <x-ui.field name="barcode" :label="__('inventory::field.barcode')"
+                                :value="old('barcode', $product->barcode)"
+                                :hint="__('inventory::message.barcode_hint')" />
+                    </div>
+                    @can('create', \App\Modules\Inventory\Models\Product::class)
+                        <button type="button" class="mt-6 min-h-(--spacing-touch) shrink-0 rounded-(--radius-field) border border-(--color-border) px-3 text-sm font-medium hover:bg-(--color-surface-muted)"
+                                @click="make()" :disabled="busy" data-barcode-make>{{ __('inventory::action.make_barcode') }}</button>
+                    @endcan
                 </div>
 
                 <div class="xl:col-span-2">
@@ -280,9 +289,9 @@
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4"
                  @if ($showCost)
                  x-data="productPricing({
-                     cost: @js((string) old('purchase_price', $product->purchase_price)),
-                     sale: @js((string) old('sale_price', $product->sale_price)),
-                     wsale: @js((string) old('wholesale_price', $product->wholesale_price)),
+                     cost: @js((string) old('purchase_price', $money2($product->purchase_price))),
+                     sale: @js((string) old('sale_price', $money2($product->sale_price))),
+                     wsale: @js((string) old('wholesale_price', $money2($product->wholesale_price))),
                  })"
                  @endif>
             <h2 class="mb-3 font-semibold">{{ __('inventory::section.pricing') }}</h2>
@@ -296,7 +305,7 @@
                     <div class="sm:col-span-4">
                     <x-ui.field name="purchase_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.purchase_price')"
-                                :value="old('purchase_price', $product->purchase_price)"
+                                :value="old('purchase_price', $money2($product->purchase_price))"
                                 x-model="cost" @input="fromPrices()" numeric />
                     </div>
                     <div class="sm:col-span-4">
@@ -314,7 +323,7 @@
                     <div class="sm:col-span-4">
                     <x-ui.field name="sale_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.sale_price')"
-                                :value="old('sale_price', $product->sale_price)"
+                                :value="old('sale_price', $money2($product->sale_price))"
                                 x-model="sale" @input="fromPrices()" numeric />
                     </div>
                     {{-- markup_pct/margin_pct জমা পড়ে না — ProductRequest ওগুলো চেনে না; শুধু হিসাবের ঘর। --}}
@@ -332,7 +341,7 @@
                     <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_price')"
-                                :value="old('wholesale_price', $product->wholesale_price)"
+                                :value="old('wholesale_price', $money2($product->wholesale_price))"
                                 x-model="wsale" @input="fromWPrices()" numeric />
                     </div>
                     <div class="sm:col-span-4">
@@ -358,12 +367,12 @@
                     <div class="sm:col-span-4">
                     <x-ui.field name="sale_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.sale_price')"
-                                :value="old('sale_price', $product->sale_price)" numeric />
+                                :value="old('sale_price', $money2($product->sale_price))" numeric />
                     </div>
                     <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_price')"
-                                :value="old('wholesale_price', $product->wholesale_price)" numeric />
+                                :value="old('wholesale_price', $money2($product->wholesale_price))" numeric />
                     </div>
                     <div class="sm:col-span-4">
                     <x-ui.select name="tax_id" :label="__('inventory::field.tax')" :options="$taxOptions"

@@ -54,4 +54,5 @@ return [
     'remove_split_place' => 'মুছুন',
     // ⭐ ফেরত পিস — দেখে গুদামে ফেরত (মজুদ ছ৩)
     'serial_back_to_stock' => 'দেখে গুদামে ফেরত নিন',
+    'make_barcode' => 'বারকোড বানান',
 ];

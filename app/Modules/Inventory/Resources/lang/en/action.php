@@ -53,4 +53,5 @@ return [
     'add_split_place' => '+ Another place',
     'remove_split_place' => 'Remove',
     'serial_back_to_stock' => 'Checked — back into stock',
+    'make_barcode' => 'Make barcode',
 ];
