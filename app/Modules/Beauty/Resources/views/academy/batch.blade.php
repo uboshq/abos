@@ -4,6 +4,10 @@
     $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm';
     $money = fn ($v) => \App\Core\Support\Money::format((string) $v);
     $active = $rows->where('state', 'active');
+    // ⓘ তালিকার মোট — নিট, পাওয়া, বাকি (কলামে যা দেখায়, তারই যোগ)
+    $sumNet = $rows->reduce(fn (string $s, $e): string => bcadd($s, bcsub((string) $e->fee, (string) $e->discount, 4), 4), '0');
+    $sumPaid = $rows->reduce(fn (string $s, $e): string => bcadd($s, (string) ($e->paid ?? '0'), 4), '0');
+    $sumDue = bcsub($sumNet, $sumPaid, 4);
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $batch->name }}</x-slot:title>
@@ -48,7 +52,7 @@
                                 <form method="POST" action="{{ route('beauty.academy.pay', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" class="flex flex-wrap items-end gap-1">
                                     @csrf
                                     <input type="hidden" name="key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                                    <input name="amount" inputmode="decimal" required value="{{ bcadd($due, '0', 2) }}" class="{{ $field }} w-28">
+                                    <input name="amount" inputmode="decimal" required value="{{ bcadd($due, '0', 2) }}" aria-label="{{ __('beauty::academy.pay') }} — {{ $e->student?->name }}" class="{{ $field }} w-28">
                                     <x-ui.money-account name="money_account_id" :accounts="$accounts" compact required />
                                     <x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.pay') }}</x-ui.button>
                                 </form>
@@ -59,7 +63,7 @@
                                     <form method="POST" action="{{ route('beauty.academy.refund', ['batch' => $batch->public_id, 'enrolment' => $e->public_id]) }}" class="flex flex-wrap items-end gap-1">
                                         @csrf
                                         <input type="hidden" name="key" value="{{ \Illuminate\Support\Str::uuid() }}">
-                                        <input name="amount" inputmode="decimal" required value="{{ bcadd((string) $e->held, '0', 2) }}" class="{{ $field }} w-28">
+                                        <input name="amount" inputmode="decimal" required value="{{ bcadd((string) $e->held, '0', 2) }}" aria-label="{{ __('beauty::academy.refund') }} — {{ $e->student?->name }}" class="{{ $field }} w-28">
                                         <x-ui.money-account name="money_account_id" :accounts="$accounts" compact required />
                                         <x-ui.button type="submit" tone="secondary">{{ __('beauty::academy.refund') }}</x-ui.button>
                                     </form>
@@ -77,6 +81,11 @@
                 @endforeach
             </tbody>
         </table>
+        <x-ui.list-totals :rows="$rows->count()" :totals="[
+            ['label' => __('beauty::academy.f.net'), 'value' => $money($sumNet)],
+            ['label' => __('beauty::academy.f.paid'), 'value' => $money($sumPaid), 'tone' => 'ok'],
+            ['label' => __('beauty::academy.f.due'), 'value' => $money($sumDue), 'tone' => 'bad'],
+        ]" />
     </section>
 
     @if ($batch->state !== 'closed')
