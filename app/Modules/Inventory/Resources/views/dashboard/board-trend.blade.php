@@ -9,16 +9,19 @@
     $dioLine = '';
     $lastDio = null;
     if ($trend !== null && $trend !== []) {
-        $vals = array_map(fn ($t) => (float) $t['value'], $trend);
-        $lo = max(0.0, min($vals) * 0.6);
-        $hi = max(max($vals), $lo + 1);
+        // ⓘ the stock's money stays in bcmath: base = 60% of the smallest month (not below 0), top at least base + 1
+        $vals = array_map(fn ($t) => bcadd((string) $t['value'], '0', 4), $trend);
+        $least = array_reduce($vals, fn ($c, $v) => $c === null || bccomp($v, $c, 4) < 0 ? $v : $c);
+        $most = array_reduce($vals, fn ($c, $v) => $c === null || bccomp($v, $c, 4) > 0 ? $v : $c);
+        $lo = bccomp($least, '0', 4) > 0 ? bcmul($least, '0.6', 8) : '0';
+        $hi = bccomp($most, bcadd($lo, '1', 8), 8) > 0 ? $most : bcadd($lo, '1', 8);
         $dios = array_values(array_filter(array_map(fn ($t) => $t['dio'], $trend), fn ($d) => $d !== null));
         $dlo = $dios === [] ? 0 : min($dios);
         $dhi = $dios === [] ? 1 : max(max($dios), $dlo + 1);
         $pts = [];
         foreach ($trend as $i => $t) {
             $x = 22 + $i * 62;
-            $h = round(((float) $t['value'] - $lo) / ($hi - $lo) * 150);
+            $h = (int) \App\Core\Support\Money::round(bcdiv(bcmul(bcsub((string) $t['value'], $lo, 8), '150', 8), bcsub($hi, $lo, 8), 8), 0);
             $bars[] = ['x' => $x, 'xc' => $x + 19, 'h' => max(2, $h), 'y' => 176 - max(2, $h), 'ty' => 170 - max(2, $h), 'v' => bcdiv($t['value'], '10000000', 2), 'm' => $t['month']];
             if ($t['dio'] !== null) { $pts[] = ($x + 19).','.round(266 - ($t['dio'] - $dlo) / ($dhi - $dlo) * 56); $lastDio = $t['dio']; }
         }
@@ -30,7 +33,8 @@
     $acc = 0.0;
     $C = 2 * M_PI * 60;
     foreach ($warehouses as $i => $w) {
-        $len = bccomp($whTotal, '0', 4) > 0 ? (float) $w['value'] / (float) $whTotal * $C : 0;
+        // ⓘ the money share in bcmath; only the ring's arc (pi) is geometry
+        $len = bccomp($whTotal, '0', 4) > 0 ? $C * bcdiv($w['value'], $whTotal, 8) : 0;
         $ring[] = ['dash' => round(max($len - 2, 0), 1).' '.round($C - $len + 2, 1), 'off' => round(-$acc, 1), 'c' => $whPaint[$i % count($whPaint)], 'name' => $w['name'], 'value' => $short($w['value'])];
         $acc += $len;
     }
