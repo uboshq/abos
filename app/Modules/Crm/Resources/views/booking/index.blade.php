@@ -36,8 +36,7 @@
                         </td>
                         <td>
                             @if ($p->is_active)
-                                <input type="text" readonly value="{{ route('crm.book.public', $p->token) }}" aria-label="{{ __('crm::booking.address') }}"
-                                       class="w-72 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+                                <x-ui.field cell readonly name="link" id="crm-booking-index-link-1" label="{{ __('crm::booking.address') }}" type="text" value="{{ route('crm.book.public', $p->token) }}" class="w-72 text-xs" />
                             @else
                                 -
                             @endif
@@ -80,8 +79,7 @@
                         <td>
                             <form method="POST" action="{{ route('crm.booking.cancel', $b->id) }}" class="flex items-center gap-2">
                                 @csrf
-                                <input type="text" name="reason" required maxlength="200" aria-label="{{ __('crm::booking.reason') }}" placeholder="{{ __('crm::booking.reason') }}"
-                                       class="w-40 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+                                <x-ui.field cell required name="reason" id="crm-booking-index-reason-2" label="{{ __('crm::booking.reason') }}" type="text" maxlength="200" placeholder="{{ __('crm::booking.reason') }}" class="w-40 text-xs" />
                                 <x-ui.button type="submit" tone="secondary">{{ __('crm::booking.cancel') }}</x-ui.button>
                             </form>
                         </td>

@@ -3,8 +3,13 @@
     <x-slot:title>{{ $record->request_no }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$record->request_no . ' · ' . __('crm::privacy.kinds.' . $record->kind)" :subtitle="__('crm::privacy.status.' . $record->status)" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.privacy.index'), 'icon' => 'list'],
+        ]" :title="$record->request_no . ' · ' . __('crm::privacy.kinds.' . $record->kind)" :subtitle="__('crm::privacy.status.' . $record->status)" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>

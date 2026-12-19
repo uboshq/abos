@@ -32,11 +32,11 @@
             </label>
             <p role="status" class="text-sm text-(--color-ink-muted)" x-text="status"></p>
 
-            <label class="block text-sm">
-                <span class="mb-1 block font-medium">{{ __('crm::card.text') }}</span>
-                <textarea x-ref="text" rows="8" maxlength="4000" aria-label="{{ __('crm::card.text') }}"
+            <div class="block text-sm">
+                <label for="crm-card-create-text" class="mb-1 block font-medium">{{ __('crm::card.text') }}</label>
+                <textarea id="crm-card-create-text" x-ref="text" rows="8" maxlength="4000" aria-label="{{ __('crm::card.text') }}"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm"></textarea>
-            </label>
+            </div>
             <x-ui.button type="button" tone="secondary" x-on:click="suggest" x-bind:disabled="busy">{{ __('crm::card.again') }}</x-ui.button>
         </section>
 
@@ -54,12 +54,12 @@
             @if ($locations !== [])
                 <x-ui.select name="location_id" id="card-location" :label="__('crm::card.location')" :options="['' => '—'] + $locations" :selected="old('location_id')" />
             @endif
-            <label class="block text-sm">
-                <span class="mb-1 block font-medium">{{ __('crm::card.notes') }}</span>
-                <textarea name="notes" rows="3" maxlength="5000" data-card-field="notes"
+            <div class="block text-sm">
+                <label for="crm-card-create-notes" class="mb-1 block font-medium">{{ __('crm::card.notes') }}</label>
+                <textarea id="crm-card-create-notes" name="notes" rows="3" maxlength="5000" data-card-field="notes"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('notes') }}</textarea>
                 <span class="text-2xs text-(--color-ink-muted)" data-card-why="notes"></span>
-            </label>
+            </div>
 
             <div x-show="hasTwins" class="rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-sm" data-card-twins>
                 <p>{{ __('crm::card.twins_here') }}</p>
@@ -76,7 +76,7 @@
                 </label>
             @endif
 
-            <x-ui.button type="submit" tone="primary">{{ __('crm::card.save') }}</x-ui.button>
+            <x-ui.form-actions :cancel="route('sales.lead.index')" :save="__('crm::card.save')" />
         </section>
     </form>
 

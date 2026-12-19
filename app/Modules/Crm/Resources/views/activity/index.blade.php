@@ -30,8 +30,7 @@
         <h2 class="mb-1 text-sm font-semibold">{{ __('crm::activity.feed') }}</h2>
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::activity.feed_note') }}</p>
         @if (session('feed_url'))
-            <input type="text" readonly value="{{ session('feed_url') }}" aria-label="{{ __('crm::activity.feed') }}"
-                   class="mb-2 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+            <x-ui.field cell readonly name="link" id="crm-activity-index-link-1" label="{{ __('crm::activity.feed') }}" type="text" value="{{ session('feed_url') }}" class="mb-2 w-full text-xs" />
             <p class="mb-2 text-xs">{{ __('crm::activity.feed_once') }}</p>
         @elseif ($feed)
             <p class="mb-2 text-xs">{{ __('crm::activity.feed_on', ['when' => $feed->last_read_at?->diffForHumans() ?? __('crm::activity.feed_never')]) }}</p>

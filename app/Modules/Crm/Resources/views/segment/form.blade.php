@@ -80,10 +80,7 @@
             @endforeach
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.segment.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.segment.index')" />
     </form>
 
     @if ($editing && $segment->kind === 'static')
