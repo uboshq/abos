@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Purchase\Http\Controllers;
 
 use App\Core\Concerns\GrandTotals;
+use App\Core\Support\ListSummary;
 use App\Core\Support\Money;
 use App\Core\Support\PartyLedger;
 use App\Core\Support\PhoneInput;
@@ -153,12 +154,21 @@ class PurchaseApiController extends Controller implements HasMiddleware
         $page = (clone $query)->with('supplier.branch')->when($kind === 'bill' && $cost, fn (Builder $q) => $q->withPaid())
             ->orderByDesc("{$table}.trx_date")->orderByDesc("{$table}.id")->paginate(\App\Core\Support\PerPage::of(self::PER_PAGE));
 
+        /*
+         * ⓘ The total from [[ListSummary]]'s groups, not added here (excuse cut, 20 Dec 2026): `total` is the same figure as before
+         *   (everything but cancelled = counted + draft); `summary` is new, with each group's count and total.
+         */
+        $summary = $cost ? ListSummary::of(clone $query, $model::listSummary(), ['from' => $from, 'to' => $to]) : null;
+
         return response()->json([
             'kind' => $kind,
             'from' => $from,
             'to' => $to,
             'count' => $page->total(),
-            ...($cost ? ['total' => Money::round((string) (clone $query)->where("{$table}.status", '!=', 'cancelled')->sum("{$table}.total"), 4)] : []),
+            ...($summary !== null ? [
+                'total' => Money::round(bcadd($summary[ListSummary::COUNTED]['total'], $summary[ListSummary::DRAFT]['total'], 4), 4),
+                'summary' => $summary,
+            ] : []),
             'rows' => collect($page->items())->map(fn (PurchaseBill|PurchaseReceipt $p) => $this->purchaseRow($p, $cost))->values(),
             'next_page' => $page->hasMorePages() ? $page->currentPage() + 1 : null,
         ]);

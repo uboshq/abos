@@ -38,7 +38,7 @@ final class EveryListSummaryAddsDecimalsTest extends TestCase
         //   কোনো ট্যাবে আসে না), টাকা অনুরোধের দিনের; দুইটা জায়গা — সবগুলোর টাকা আর ট্যাবের গোনার যোগ
         'app/Http/Controllers/Api/ApprovalApiController.php' => [2, 'স্থায়ী — কাগজের তালিকা নয়: অনুমোদনের অনুরোধের সারি, ট্যাবে ছাঁকা'],
         'app/Http/Controllers/Api/PhonePaperApiController.php' => [1, 'cb — ফেরত, কেনার কাগজ আর ট্রান্সফারের যোগফল; ListSummary-তে সরবে (তালিকার মোটের শাখা)'],
-        'app/Modules/Purchase/Http/Controllers/PurchaseApiController.php' => [2, 'cb — কেনার তালিকা (status != cancelled) ListSummary-তে সরবে; অন্যটা সরবরাহকারীর দেনা: স্থায়ী — কাগজের তালিকা নয়'],
+        'app/Modules/Purchase/Http/Controllers/PurchaseApiController.php' => [1, 'স্থায়ী — সরবরাহকারীর দেনা, কাগজের তালিকা নয়; কেনার তালিকার মোট ২০ ডিসেম্বর ২০২৬ থেকে ListSummary-র দলে (2 → 1)'],
         // ⓘ ১ → ২ (fe, ৩১ অক্টোবর ২০২৬): main-এর আদায়ের সারিতে "বিলে প্রয়োগ হয়নি" = আদায় − তার লাইনের যোগ (`$c->lines->sum`) —
         //   একটা সারির নিজের হিসাব, তালিকার মোট নয়; তালিকার মোটটা আগের মতোই একটা (ListSummary-তে সরবে)
         'app/Modules/Sales/Http/Controllers/CollectionApiController.php' => [2, 'a6 → fe — আদায়ের মোট ListSummary-তে সরবে; অন্যটা সারির নিজের বাকি, স্থায়ী'],

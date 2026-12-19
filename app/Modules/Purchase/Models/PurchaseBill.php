@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\DB;
  * @property \Illuminate\Support\Carbon|null $be_date
  * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
-class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Core\Contracts\ShowsItselfForSigning, \App\Core\Contracts\NoteTarget, \App\Core\Contracts\NoteTargetLines, \App\Core\Contracts\ReturnsGoodsForNotes, \App\Core\Contracts\RevaluesStockForNotes
+class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Core\Contracts\ShowsItselfForSigning, \App\Core\Contracts\NoteTarget, \App\Core\Contracts\NoteTargetLines, \App\Core\Contracts\ReturnsGoodsForNotes, \App\Core\Contracts\RevaluesStockForNotes, \App\Core\Contracts\SummarisesItsList
 {
     use BelongsToCompany;
     use HasDocumentStatus;
@@ -877,5 +877,18 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
     {
         return "(SELECT COALESCE(SUM(n.total), 0) FROM acc_notes n WHERE n.against_type = 'purchase_bill' AND n.against_id = pur_bills.id AND n.company_id = pur_bills.company_id"
             ." AND n.direction = 'debit' AND n.deleted_at IS NULL AND n.status IN ('".implode("','", DocumentStatus::POSTED)."'))";
+    }
+
+    /**
+     * ⭐ The list's total ([[ListSummary]]) - counted only [[DocumentStatus::POSTED]]; drafts and cancelled in their own groups
+     * (the phone's purchase list; excuse cut, 20 Dec 2026).
+     */
+    public static function listSummary(): \App\Core\Support\SummaryShape
+    {
+        return new \App\Core\Support\SummaryShape(self::class, 'total', [
+            ...array_fill_keys(\App\Core\Support\DocumentStatus::POSTED, \App\Core\Support\ListSummary::COUNTED),
+            \App\Core\Support\DocumentStatus::DRAFT => \App\Core\Support\ListSummary::DRAFT,
+            \App\Core\Support\DocumentStatus::CANCELLED => \App\Core\Support\ListSummary::CANCELLED,
+        ]);
     }
 }
