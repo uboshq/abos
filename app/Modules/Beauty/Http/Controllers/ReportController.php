@@ -31,7 +31,7 @@ use Illuminate\View\View;
  */
 final class ReportController extends Controller implements HasMiddleware
 {
-    public const TABS = ['overview', 'staff', 'services', 'prepaid', 'guests', 'liability', 'expiry'];
+    public const TABS = ['overview', 'staff', 'services', 'prepaid', 'guests', 'nudges', 'liability', 'expiry'];
 
     /** ⓘ এই ভাগগুলো "অমুক দিন পর্যন্ত" — সময়ের শুরু নেই (দায়, মেয়াদ, অতিথির জীবনভর মূল্য) */
     public const AS_ON_TABS = ['guests', 'liability', 'expiry'];
@@ -122,6 +122,14 @@ final class ReportController extends Controller implements HasMiddleware
             $this->capture(__('beauty::report.tab.guests'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->guestsTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['bills', 'returns', 'prepaid', 'value'])]);
+        }
+
+        // ⭐ B4 — তাগিদের ফল ([[BeautyReports::nudges()]])
+        if ($tab === 'nudges') {
+            $rows = $reports->nudges($from, $to, $branches);
+            $this->capture(__('beauty::report.tab.nudges'), $range, $branchName, $this->nudgesTable($rows));
+
+            return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->counted($rows, ['sent', 'no_consent', 'skipped', 'guests', 'came_back'])]);
         }
 
         if ($tab === 'prepaid') {
@@ -281,6 +289,40 @@ final class ReportController extends Controller implements HasMiddleware
             $this->money($r['prepaid']), $this->money($r['value']), $this->money($r['average']),
         ], $rows), [__('beauty::report.total'), (string) array_sum(array_column($rows, 'visits')), '', '', $this->money($t['bills']),
             $this->money($t['returns']), $this->money($t['prepaid']), $this->money($t['value']), '']];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $keys
+     * @return array<string, int>
+     */
+    private function counted(array $rows, array $keys): array
+    {
+        $out = [];
+        foreach ($keys as $k) {
+            $out[$k] = array_sum(array_map('intval', array_column($rows, $k)));
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{0: list<array{0: string, 1: bool}>, 1: list<list<string>>, 2: list<string>|null}
+     */
+    private function nudgesTable(array $rows): array
+    {
+        $t = $this->counted($rows, ['sent', 'no_consent', 'skipped', 'guests', 'came_back']);
+
+        return [[
+            [__('beauty::report.nudge_kind'), false], [__('beauty::report.nudge_sent'), true], [__('beauty::report.nudge_no_consent'), true],
+            [__('beauty::report.nudge_skipped'), true], [__('beauty::report.nudge_guests'), true], [__('beauty::report.nudge_came_back'), true],
+            [__('beauty::report.nudge_rate'), true],
+        ], array_map(fn (array $r): array => [
+            (string) __('beauty::retention.kind.'.$r['kind']), (string) $r['sent'], (string) $r['no_consent'], (string) $r['skipped'],
+            (string) $r['guests'], (string) $r['came_back'], $r['rate'].'%',
+        ], $rows), [__('beauty::report.total'), (string) $t['sent'], (string) $t['no_consent'], (string) $t['skipped'], (string) $t['guests'],
+            (string) $t['came_back'], \App\Modules\Beauty\Reports\BeautyReports::percent($t['came_back'], $t['guests']).'%']];
     }
 
     /**

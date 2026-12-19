@@ -6,7 +6,7 @@ declare(strict_types=1);
 return [
     'title' => 'Beauty reports',
     'subtitle' => 'Revenue, staff, services and prepaid liability — by branch and date',
-    'tab' => ['overview' => 'Dashboard', 'staff' => 'By staff', 'services' => 'By service', 'prepaid' => 'Package and wallet liability', 'guests' => 'Guest lifetime value', 'liability' => 'Prepaid liability vs books', 'expiry' => 'Expiry'],
+    'tab' => ['overview' => 'Dashboard', 'staff' => 'By staff', 'services' => 'By service', 'prepaid' => 'Package and wallet liability', 'guests' => 'Guest lifetime value', 'nudges' => 'Nudge results', 'liability' => 'Prepaid liability vs books', 'expiry' => 'Expiry'],
     'from' => 'From',
     'to' => 'To',
     'branch' => 'Branch',
@@ -91,4 +91,7 @@ return [
     'day' => 'Date',
     'units_left' => 'Sessions left',
     'left' => 'Value left',
+    'nudge_kind' => 'Nudge', 'nudge_sent' => 'Sent', 'nudge_no_consent' => 'No consent', 'nudge_skipped' => 'Left out (no phone, limit, already)',
+    'nudge_guests' => 'Guests', 'nudge_came_back' => 'Came back', 'nudge_rate' => 'Came-back rate',
+    'nudges_hint' => 'Guests who booked or took a token within :days days of the message (cancelled bookings left out). A chosen branch means the guest\'s home branch.',
 ];

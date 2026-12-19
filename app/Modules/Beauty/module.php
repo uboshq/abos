@@ -211,6 +211,7 @@ return [
 
     // plan rows 17/73 - a guest's "1" / "2" reply ([[\App\Core\Services\InboundReplyBook]])
     'inbound_replies' => [
+        \App\Modules\Beauty\Services\Digital\StopReplies::class, // "STOP" আগে — বিজ্ঞাপন বন্ধ
         \App\Modules\Beauty\Services\Digital\TwoWayReplies::class,
     ],
 
@@ -297,6 +298,7 @@ return [
         ['key' => 'beauty.retention.review', 'label' => 'beauty::settings.retention_review', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.retention.review_hours', 'label' => 'beauty::settings.retention_review_hours', 'type' => 'integer', 'default' => 3, 'group' => 'beauty'],
         ['key' => 'beauty.retention.rebook', 'label' => 'beauty::settings.retention_rebook', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        ['key' => 'beauty.retention.promo_gap_days', 'label' => 'beauty::settings.retention_promo_gap_days', 'type' => 'integer', 'default' => 0, 'group' => 'beauty'],
         ['key' => 'beauty.retention.greet', 'label' => 'beauty::settings.retention_greet', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // ⭐ অফার (CO, ১৯ ডিসেম্বর ২০২৬) — ⛔ ডিফল্ট বন্ধ; ছাড় = শতাংশ আর/বা কুপন-অফারের কোড (Promotion মডিউল); SMS-সম্মতি ছাড়া নয়
         // ⭐ সদস্যপদের নবায়ন — ⛔ নিজে-চলা SMS ডিফল্ট বন্ধ; grace-এর দিনে পে-লিংক চলে

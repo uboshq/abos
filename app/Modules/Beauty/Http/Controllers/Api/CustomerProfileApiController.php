@@ -102,7 +102,7 @@ final class CustomerProfileApiController extends Controller
         $data = $request->validate([
             'channel' => ['required', Rule::in(ProfileConsent::CHANNELS)],
             'granted' => ['required', 'boolean'],
-            'source' => ['required', Rule::in(array_values(array_diff(ProfileConsent::SOURCES, [ProfileConsent::IMPORT])))],
+            'source' => ['required', Rule::in(array_values(array_diff(ProfileConsent::SOURCES, [ProfileConsent::IMPORT, ProfileConsent::REPLY])))],
         ]);
         abort_unless($request->user()->can('beauty.appointment.update'), 403);
         $this->profiles->consent((int) $customer->id, $data['channel'], (bool) $data['granted'], $data['source'],

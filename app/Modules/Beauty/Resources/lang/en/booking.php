@@ -127,6 +127,7 @@ return [
             'confirmed' => 'Confirmed',
             'cancelled' => 'Cancelled',
             'already' => 'Was already confirmed',
+            'opted_out' => 'Stopped promotions (STOP)',
             'for_desk' => 'The desk must look',
         ],
     ],

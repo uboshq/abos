@@ -429,6 +429,52 @@ final class BeautyReports
     }
 
     /** বিউটির বিল — বুকিং, দলের বুকিংয়ের লাইন, ওয়াক-ইন টোকেন বা কর্মীসহ লাইন ([[billed()]]-এর একই চার পথ); `i` = sal_invoices */
+    /** ⓘ তাগিদের পরে কত দিনের মধ্যে বুকিং বা টোকেন হলে "ফিরলেন" ধরা */
+    public const NUDGE_RETURN_DAYS = 30;
+
+    /**
+     * ⭐ B4 — তাগিদের ফল: কোন ধরনে কতজনকে গেল, কতজন বাদ (সম্মতি/ফোন নেই, সীমা, আগেই), আর পাঠানোর পরের
+     *   [[NUDGE_RETURN_DAYS]] দিনে কতজন বুকিং করলেন বা টোকেন নিলেন (বাতিল বুকিং বাদ)।
+     * ⓘ শাখা বাছলে অতিথির নিজের শাখা (`customers.home_branch_id`) ধরে; তাগিদ কোম্পানির, শাখার নয়।
+     *
+     * @param  list<int>|null  $branches
+     * @return list<array{kind: string, sent: int, no_consent: int, skipped: int, guests: int, came_back: int, rate: string}>
+     */
+    public function nudges(CarbonInterface $from, CarbonInterface $to, ?array $branches): array
+    {
+        $company = $this->company();
+        $base = fn (): Builder => DB::table('bw_retention_sends as s')->where('s.company_id', $company)
+            ->whereBetween('s.created_at', [$from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')])
+            ->when($branches !== null, fn (Builder $q) => $q->whereIn('s.customer_id', DB::table('customers')->where('company_id', $company)
+                ->whereIn('home_branch_id', $branches)->select('id')));
+
+        $counts = $base()->groupBy('s.kind')->selectRaw("s.kind, SUM(CASE WHEN s.outcome = 'sent' THEN 1 ELSE 0 END) AS sent,"
+            ." SUM(CASE WHEN s.outcome = 'no_consent' THEN 1 ELSE 0 END) AS no_consent,"
+            ." SUM(CASE WHEN s.outcome NOT IN ('sent', 'no_consent') THEN 1 ELSE 0 END) AS skipped,"
+            ." COUNT(DISTINCT CASE WHEN s.outcome = 'sent' THEN s.customer_id END) AS guests")->get()->keyBy('kind');
+
+        $within = 'DATE_ADD(s.created_at, INTERVAL '.self::NUDGE_RETURN_DAYS.' DAY)';
+        $back = $base()->where('s.outcome', 'sent')
+            ->where(fn (Builder $q) => $q->whereExists(fn (Builder $e) => $e->from('bw_appointments as a')->where('a.company_id', $company)
+                ->whereColumn('a.customer_id', 's.customer_id')->whereColumn('a.created_at', '>', 's.created_at')->whereRaw('a.created_at <= '.$within)
+                ->whereNotIn('a.state', [BookingFlow::CANCELLED])->selectRaw('1'))
+                ->orWhereExists(fn (Builder $e) => $e->from('bw_queue_tickets as t')->where('t.company_id', $company)
+                    ->whereColumn('t.customer_id', 's.customer_id')->whereColumn('t.created_at', '>', 's.created_at')->whereRaw('t.created_at <= '.$within)
+                    ->selectRaw('1')))
+            ->groupBy('s.kind')->selectRaw('s.kind, COUNT(DISTINCT s.customer_id) AS came_back')->pluck('came_back', 'kind');
+
+        $rows = [];
+        foreach ($counts as $kind => $c) {
+            $guests = (int) $c->guests;
+            $came = (int) ($back[$kind] ?? 0);
+            $rows[] = ['kind' => (string) $kind, 'sent' => (int) $c->sent, 'no_consent' => (int) $c->no_consent, 'skipped' => (int) $c->skipped,
+                'guests' => $guests, 'came_back' => $came, 'rate' => self::percent($came, $guests)];
+        }
+        usort($rows, fn (array $a, array $b): int => $b['sent'] <=> $a['sent'] ?: strcmp($a['kind'], $b['kind']));
+
+        return $rows;
+    }
+
     private function onlyBeautyBills(Builder $q, int $company): void
     {
         $q->whereIn('i.id', DB::table('bw_appointments')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))

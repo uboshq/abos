@@ -85,8 +85,32 @@ final class BeautyRetentionSource implements RetentionSource
         if ($this->profiles->optedOut($nudge->customerId, 'sms')) {
             return null;
         }
+        // ⭐ বিজ্ঞাপনের ভিড় নয় — দুটো বিজ্ঞাপনী SMS-এর মাঝে কমপক্ষে N দিন (সেটিং, ০ = সীমা নেই); মতামত চাওয়া বিজ্ঞাপন নয়, ছাড়
+        if ($nudge->promotional && $this->promotedWithin($nudge->customerId)) {
+            return null;
+        }
 
-        return $this->offers->finish($nudge);
+        $final = $this->offers->finish($nudge);
+
+        // ⭐ বিজ্ঞাপনের শেষে বন্ধের পথ — কেবল উত্তর আসার পথ চালু থাকলে, নইলে "STOP লিখুন" ফাঁকা কথা ([[\App\Modules\Beauty\Services\Digital\StopReplies]])
+        if ($final !== null && $final->promotional && (bool) $this->settings->get('beauty.two_way', false)) {
+            $final = new Nudge($final->kind, $final->key, $final->customerId, $final->phone,
+                rtrim($final->body).' '.__('beauty::retention.stop_line'), true, $final->meta);
+        }
+
+        return $final;
+    }
+
+    /** ⓘ বিজ্ঞাপনী ধরনগুলো — যেগুলো সম্মতি চায় ([[Nudge::$promotional]]); মতামত চাওয়া সেবার খবর */
+    public const PROMO_KINDS = [RetentionEngine::REBOOK, RetentionEngine::GREETING, RetentionEngine::OFFER, RetentionEngine::WINBACK, RetentionEngine::LAPSED];
+
+    /** এই অতিথি সীমার দিনের ভেতরে কোনো বিজ্ঞাপনী SMS পেয়েছেন কি — সীমা ০ হলে কখনো না */
+    private function promotedWithin(int $customerId): bool
+    {
+        $days = max(0, (int) $this->settings->get('beauty.retention.promo_gap_days', 0));
+
+        return $days > 0 && RetentionSend::query()->where('customer_id', $customerId)->where('outcome', 'sent')
+            ->whereIn('kind', self::PROMO_KINDS)->where('created_at', '>=', now()->subDays($days))->exists();
     }
 
     public function record(Nudge $nudge, string $outcome, ?int $smsId): void

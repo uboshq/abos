@@ -128,6 +128,7 @@ return [
             'cancelled' => 'বাতিল হয়েছে',
             'already' => 'আগেই নিশ্চিত ছিল',
             'for_desk' => 'ডেস্ককে দেখতে হবে',
+            'opted_out' => 'বিজ্ঞাপন বন্ধ করলেন (STOP)',
         ],
     ],
     // plan row 10 online - a seat in a class
