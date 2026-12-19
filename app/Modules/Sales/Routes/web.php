@@ -65,6 +65,15 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/{hold}/release', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'release'])->whereNumber('hold')->name('release');
     });
 
+    // ⭐ টাকা ফেরত — গ্রাহকের জমা নগদে, আর মালিকের কাছে আসা অনুরোধ (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[CounterRefundController]])
+    Route::prefix('refunds')->name('refund.')->group(function () {
+        Route::get('/customer/{customer}', [\App\Modules\Sales\Http\Controllers\CounterRefundController::class, 'create'])->whereNumber('customer')->name('advance.create');
+        Route::post('/customer/{customer}', [\App\Modules\Sales\Http\Controllers\CounterRefundController::class, 'store'])->whereNumber('customer')->name('advance.store');
+        Route::get('/{refund}', [\App\Modules\Sales\Http\Controllers\CounterRefundController::class, 'show'])->whereNumber('refund')->name('show');
+        Route::post('/{refund}/approve', [\App\Modules\Sales\Http\Controllers\CounterRefundController::class, 'approve'])->whereNumber('refund')->name('approve');
+        Route::post('/{refund}/reject', [\App\Modules\Sales\Http\Controllers\CounterRefundController::class, 'reject'])->whereNumber('refund')->name('reject');
+    });
+
     /*
      * কাউন্টার — সবচেয়ে উপরে, কারণ দিনের সবচেয়ে বেশি ব্যবহৃত পর্দা এটাই।
      */

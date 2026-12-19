@@ -17,6 +17,7 @@
                     <x-ui.icon name="eye" :size="16" /> {{ __('customer::action.details') }}
                 </x-ui.button>
                 {{-- ⭐ পাওনা-দেনা নিশ্চিতকরণের চিঠি (ISA 505, ২০ অক্টোবর ২০২৬) — পাতার খাতার একই জের, A4 --}}
+                @includeIf('sales::refund.partials.customer-button', ['customer' => $customer])
                 <x-ui.button tone="secondary" icon="print" :href="route('customer.balance_confirmation', $customer)" data-balance-confirmation>
                     {{ __('confirmation.button') }}
                 </x-ui.button>

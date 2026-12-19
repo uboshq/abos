@@ -1087,13 +1087,29 @@ final class PosService
      *
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
-     * @return array{return: SalesReturn, refund: ?Voucher}
+     * ⭐ টাকার পথ তিনটা (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; `refund_mode`): `way` — যে পথে দিয়েছিল সে পথে, অনুমোদনসহ
+     *   ([[CounterRefunds]]); `credit` — গ্রাহকের জমায় থাকে (ফেরতে পাওনা কমেছে, টাকা যায় না; নামের গ্রাহকই কেবল);
+     *   `none` — কিছু না। ⓘ পুরনো ফর্মের `refund` = `way`।
+     *
+     * @return array{return: SalesReturn, refund: ?Voucher, counter_refund: ?\App\Modules\Sales\Models\CounterRefund}
      */
     public function takeBack(array $data, array $lines): array
     {
         $invoice = $this->soldOn($data['document_no'] ?? '');
+        $mode = self::refundMode($data);
+        $refunds = app(CounterRefunds::class);
+        $me = auth()->user();
 
-        return DB::transaction(function () use ($data, $lines, $invoice) {
+        if ($mode === 'credit' && (int) $invoice->customer_id === (int) $this->settings->get('sales.walkin_customer_id', 0)) {
+            throw ValidationException::withMessages(['refund_mode' => __('sales::refund.credit_needs_a_name')]);
+        }
+
+        // ⛔ পিন লেনদেনের বাইরে দেখা — ভুলের গোনা থেকে যায় ([[CounterPins::verify()]])
+        $pinApprover = $mode === 'way' && $me instanceof \App\Models\User
+            ? $refunds->checkedApprover($me, $data['approver_id'] ?? null, $data['approver_pin'] ?? null)
+            : null;
+
+        return DB::transaction(function () use ($data, $lines, $invoice, $mode, $refunds, $pinApprover) {
             $return = $this->returns->create([
                 'customer_id' => $invoice->customer_id,
                 'warehouse_id' => $data['warehouse_id'] ?? $invoice->warehouse_id,
@@ -1106,19 +1122,23 @@ final class PosService
             $return = $this->returns->confirm($return);
 
             $refund = null;
+            $counterRefund = null;
 
-            if (($data['refund'] ?? false) && bccomp((string) $return->total, '0', 4) > 0) {
+            if ($mode === 'way' && bccomp((string) $return->total, '0', 4) > 0) {
                 // ⛔ কেবল যতটা শোধ বাকির বেশি হয়ে গেছে — বাকির বিলের ফেরতে ড্রয়ার থেকে নগদ নয় ([[refundable()]])
                 $amount = $this->refundable($invoice->fresh(), (string) $return->total);
                 // ⭐ ক্যাশব্যাক আগেই খরচ হয়ে থাকলে ঘাটতিটা ফেরতের নগদ থেকে — পাওনায় লেখা ডেবিট এতে মেলে ([[GiftCardService::clawback()]])
                 $amount = bcsub($amount, app(\App\Core\Contracts\CounterGiftCards::class)->shortfall('return:'.$return->id), 4);
 
                 if (bccomp($amount, '0', 4) > 0) {
-                    $refund = $this->refund($return, $amount);
+                    // ⭐ পথে পথে, অনুমোদনসহ — ছাড়া না পেলে মালিকের কাছে অনুরোধ, টাকা যায় পরে ([[CounterRefunds::forReturn()]])
+                    $counterRefund = $refunds->forReturn($return, $invoice->fresh(), $amount, array_values((array) ($data['refund_parts'] ?? [])), $pinApprover);
+                    $first = ((array) $counterRefund->voucher_ids)[0] ?? null;
+                    $refund = $first !== null ? Voucher::query()->find((int) $first) : null;
                 }
             }
 
-            return ['return' => $return, 'refund' => $refund];
+            return ['return' => $return, 'refund' => $refund, 'counter_refund' => $counterRefund];
         });
     }
 
@@ -1129,6 +1149,21 @@ final class PosService
      * বাতিলে সেটা ইতিমধ্যে ফেরত ধরা হয়েছে। দুইটার যেকোনোটায় ফেরত নিলে
      * গুদামে এমন মাল ঢুকত যা কোনোদিন বেরোয়নি।
      */
+    /**
+     * ফেরতের টাকার পথ — `refund_mode` (way · credit · none); না এলে পুরনো `refund` চেক = way।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function refundMode(array $data): string
+    {
+        $mode = (string) ($data['refund_mode'] ?? '');
+        if (in_array($mode, ['way', 'credit', 'none'], true)) {
+            return $mode;
+        }
+
+        return filter_var($data['refund'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 'way' : 'none';
+    }
+
     public function soldOn(string $documentNo): SalesInvoice
     {
         $documentNo = trim($documentNo);
@@ -1219,26 +1254,6 @@ final class PosService
         }
 
         return bccomp($over, $returned, 4) < 0 ? $over : $returned;
-    }
-
-    private function refund(SalesReturn $return, string $amount): Voucher
-    {
-        $voucher = $this->vouchers->create([
-            'type' => Voucher::PAYMENT,
-            'trx_date' => $return->trx_date,
-            'party_type' => 'customer',
-            'party_id' => $return->customer_id,
-            'narration' => __('sales::message.pos_refund_narration', ['no' => $return->document_no]),
-        ], $this->vouchers->twoLineEntry(
-            type: Voucher::PAYMENT,
-            // ⓘ যে টিলে কাউন্টারের রসিদ নামে, ফেরতও সেখান থেকে ([[tillAccount()]]; ২০ নভেম্বর ২০২৬) — কারও নামে টিল না বসলে আগের মতোই প্রধান টিল
-            fromAccountId: $this->tillAccount(),
-            // ⛔ খাত কোড ধরে, মানে ধরেই — না পেলে থামা, ভুল খাতে বা অর্ধেক জাবেদায় নয় ([[StandardChart::accountFor()]])
-            toAccountId: StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
-            amount: $amount,
-        ));
-
-        return $this->vouchers->post($voucher);
     }
 
     /**

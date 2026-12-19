@@ -1020,7 +1020,40 @@
                                 <input type="hidden" :name="'lines[' + i + '][sales_invoice_line_id]'" :value="line.id">
                             </div>
                         </template>
-                        <label class="pos-row"><input type="checkbox" name="refund" value="1" x-model="refunding"> {{ __('sales::message.pos_refund_cash') }}</label>
+                        {{-- ⭐ টাকার পথ আর অনুমোদন (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[CounterRefunds]]) --}}
+                        <fieldset class="pos-row" data-refund-mode>
+                            <legend class="sr-only">{{ __('sales::refund.mode_title') }}</legend>
+                            <label><input type="radio" name="refund_mode" value="way" x-model="refundMode"> {{ __('sales::refund.mode_way') }}</label>
+                            <label><input type="radio" name="refund_mode" value="credit" x-model="refundMode"> {{ __('sales::refund.mode_credit') }}</label>
+                            <label><input type="radio" name="refund_mode" value="none" x-model="refundMode"> {{ __('sales::refund.mode_none') }}</label>
+                        </fieldset>
+                        <div x-show="isWayRefund()" data-refund-ways>
+                            <p class="pos-hint">{{ __('sales::refund.parts_hint') }}</p>
+                            <template x-for="(way, w) in bill.ways" :key="w">
+                                <div class="pos-row">
+                                    <span class="pos-grow" :id="'posrw-' + w" x-text="way.label"></span>
+                                    <span class="tabular-nums" x-text="way.room"></span>
+                                    <input type="hidden" :name="'refund_parts[' + w + '][method_id]'" :value="way.method_id">
+                                    <input type="number" step="0.01" min="0" class="pos-cell" x-model="way.amount" :name="'refund_parts[' + w + '][amount]'"
+                                           :aria-labelledby="'posrw-' + w" placeholder="{{ __('sales::refund.auto') }}">
+                                    <input type="text" class="pos-cell" x-model="way.reference" :name="'refund_parts[' + w + '][reference]'"
+                                           autocomplete="off" aria-label="{{ __('sales::refund.reference') }}" placeholder="{{ __('sales::refund.reference') }}">
+                                </div>
+                            </template>
+                            <template x-if="hasApprovers()">
+                                <div class="pos-row" data-refund-pin>
+                                    <select name="approver_id" aria-label="{{ __('sales::refund.approver') }}">
+                                        <option value="">{{ __('sales::refund.approver') }}</option>
+                                        <template x-for="a in bill.approvers" :key="a.id">
+                                            <option :value="a.id" x-text="a.name"></option>
+                                        </template>
+                                    </select>
+                                    <input type="password" name="approver_pin" inputmode="numeric" autocomplete="off" class="pos-cell"
+                                           aria-label="{{ __('sales::refund.approver_pin') }}" placeholder="{{ __('sales::refund.approver_pin') }}">
+                                </div>
+                            </template>
+                            <p class="pos-hint">{{ __('sales::refund.approval_hint') }}</p>
+                        </div>
                         <div class="pos-row">
                             <button type="submit" class="pos-kb is-pay">{{ __('sales::action.take_back') }}</button>
                             <button type="button" class="pos-kb" @click="returning = false">{{ __('core.action.cancel') }}</button>

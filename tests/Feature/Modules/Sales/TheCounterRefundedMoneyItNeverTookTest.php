@@ -168,6 +168,9 @@ final class TheCounterRefundedMoneyItNeverTookTest extends TestCase
 
     private function takeBack(SalesInvoice $invoice, string $qty): void
     {
+        // ⓘ ক্যাশিয়ার সীমার ভিতরে নিজেই ফেরত দেন — এই পরীক্ষা টাকার অঙ্ক মাপে, অনুমোদন নয় ([[CounterRefunds::decide()]])
+        app(\App\Core\Services\SettingsService::class)->set('sales.refund.staff_limit', 100000);
+
         $this->actingAs($this->cashier->fresh())->post(route('sales.pos.return'), [
             'document_no' => $invoice->document_no,
             'warehouse_id' => $this->warehouse->id,

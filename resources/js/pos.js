@@ -219,6 +219,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         bill: null,
         billError: '',
         refunding: true,
+        // ⭐ টাকার পথ — যে পথে দিয়েছিল · গ্রাহকের জমায় · কিছু না (CounterRefunds)
+        refundMode: 'way',
+
+        isWayRefund() {
+            return this.refundMode === 'way';
+        },
+
+        hasApprovers() {
+            return Boolean(this.bill && Array.isArray(this.bill.approvers) && this.bill.approvers.length > 0);
+        },
 
         openReturn() {
             this.returning = true;
@@ -258,6 +268,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 // প্রতিটা সারিতে "কতটুকু ফেরত নিচ্ছি" — শুরুতে
                 // খালি, কারণ বেশিরভাগ ফেরতে এক-দুইটা পণ্যই আসে
                 bill.lines.forEach((l) => { l.take = ''; });
+                bill.ways = Array.isArray(bill.ways) ? bill.ways : [];
+                bill.approvers = Array.isArray(bill.approvers) ? bill.approvers : [];
 
                 this.bill = bill;
             } catch {

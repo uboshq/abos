@@ -148,6 +148,11 @@ class ShiftController extends Controller implements HasMiddleware
              * ⓘ খোলা শিফটে এই অংশ নেই — তখন জমা কাউন্টারের Alt+B পর্দায়।
              */
             'deposit' => $shift->isOpen() ? null : $this->depositPart($request, $shift),
+            // ⭐ এই দিনের টাকা ফেরত — কে, কত, মালিক নিজে না অনুমতি নিয়ে (CO, ২১ ডিসেম্বর ২০২৬; [[CounterRefunds::onDay()]])
+            'refundsToday' => app(\App\Modules\Sales\Services\CounterRefunds::class)->onDay(
+                ($shift->opened_at ?? now())->toDateString(),
+                $shift->branch_id !== null ? (int) $shift->branch_id : null,
+            ),
         ]);
     }
 

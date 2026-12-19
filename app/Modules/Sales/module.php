@@ -634,6 +634,10 @@ return [
         'sales.return.create',
         'sales.return.cancel',
 
+        // ⭐ টাকা ফেরত (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[CounterRefunds]]) — গ্রাহকের জমা নগদে, আর মালিকের কাছে আসা অনুরোধ খোলা/ছাড়া
+        'sales.refund.cash_back',
+        'sales.refund.approve',
+
         /*
          * কারণ ধরে ফেরতের রিপোর্ট — NEXUS §২৪। `sales.report` থেকে আলাদা:
          * যাঁর ফেরত মাপা হচ্ছে, মাপকাঠিটা তাঁর হাতে থাকা চলে না।
@@ -1663,6 +1667,27 @@ return [
             'type' => 'boolean',
             'default' => false,
             'group' => 'entry',
+        ],
+        /*
+         * ⭐ টাকা ফেরতের অনুমোদন (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[CounterRefunds::decide()]])। ⓘ কেবল টাকা ফেরতে —
+         *   অন্য কোনো অনুমোদনের ধারা এতে চালু হয় না। দোকানে মালিকের ছাড় চালু, ডিপোতে বন্ধ ([[BusinessKindSetup]])।
+         */
+        [
+            'key' => 'sales.refund.staff_limit',
+            // ⛔ কেবল মালিক — টাকার নিয়ম শিথিল করার সুইচ
+            'super_admin_only' => true,
+            'label' => 'sales::refund.setting_staff_limit',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'limits',
+        ],
+        [
+            'key' => 'sales.refund.owner_self',
+            'super_admin_only' => true,
+            'label' => 'sales::refund.setting_owner_self',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'limits',
         ],
         [
             /*
