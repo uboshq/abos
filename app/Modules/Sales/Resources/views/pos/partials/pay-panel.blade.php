@@ -149,6 +149,18 @@
                         <span><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.bs_due'))">{{ __('sales::counter.bs_due') }}</span><small x-show="mode === 'sale'" x-text="bsVatSaveText" data-pos-tx></small></span>
                         <b x-text="'৳' + money(billDue)"></b>
                     </div>
+                    {{-- ⭐ ফেরত দিন — ক্রেতা নগদে বেশি দিলে, "মোট দেয়"-এর ঠিক নিচে: নগদ জমা, তারপর সবচেয়ে বড় লেখায় ফেরত; ভাগে পরিশোধে
+                         নগদের ভাগ কত লাগত (মালিক, ২০ ডিসেম্বর ২০২৬; Square · Shopify POS-এর মতো; [[pos-change.js]])।
+                         ⓘ পর্দা-পাঠকের ঘোষণার ঘরটা সবসময় আছে, ভেতরটা কেবল ফেরত থাকলে — তাই বদলটা পড়ে শোনানো হয় --}}
+                    <div aria-live="polite" data-pos-bs-change-live>
+                        <div class="pos-bs-row is-cash" x-show="changeDue > 0" x-cloak data-pos-bs-cash>
+                            <span class="pos-bs-l">{{ __('sales::counter.cash_given') }}</span><span class="pos-bs-c"><small x-text="cashPartText"></small></span>
+                            <span class="pos-bs-v" x-text="'৳' + money(cashGiven)"></span>
+                        </div>
+                        <div class="pos-bs-change" x-show="changeDue > 0" x-cloak data-pos-bs-change>
+                            <span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(changeDue)"></b>
+                        </div>
+                    </div>
                     <button type="button" class="pos-bs-row is-gift is-tap" @click="bsOpen('gift')" data-pos-bs-gift>
                         <span class="pos-bs-l">{{ __('sales::counter.bs_gift') }}</span><span class="pos-bs-c"><small x-text="giftCredit > 0 ? giftCode : ''"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(giftCredit)"></span>
