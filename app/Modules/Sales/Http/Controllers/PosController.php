@@ -1624,6 +1624,14 @@ class PosController extends Controller implements HasMiddleware
             'serial' => (bool) $product->track_serial,
             'piece' => $piece === null ? null : $this->pieceFacts($piece),
             'vat' => $this->vatOutside($product),
+
+            // ⭐ মজুদের বেশি বিলে উঠবে না (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — কাউন্টার-গুদামের বিক্রয়যোগ্য মজুদ; সেবা পণ্যে সীমা নেই
+            'available' => $product->isService() ? null : $this->recipes->sellableQty(
+                (int) $product->id,
+                app(StockService::class)->availableQty($product, $this->warehouse($request)),
+                $this->warehouse($request)?->id,
+            ),
+            'service' => $product->isService(),
         ]);
     }
 
@@ -2059,6 +2067,7 @@ class PosController extends Controller implements HasMiddleware
                 // ⭐ পুরনো মালের মজুদে থাকা পিসের গ্রেড — পপআপের ট্যাগ "পুরনো · গ্রেড B" (নমুনা v2 s1b/s7)
                 'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',
                 'available' => $this->sellable($p, $warehouse),
+                'service' => $p->isService(),
                 'fav' => isset($favourites[(int) $p->id]),
                 // ⭐ ওষুধের তথ্য (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — জেনেরিক (১৩), MRP আর ৯০ দিনের মধ্যে বদলালে পুরনোটা (১৫), নিয়ন্ত্রিত (১৪), পাতার মাপ (১৬)
                 'generic' => filled($p->generic_name) ? trim($p->generic_name.' '.(string) $p->strength) : '',

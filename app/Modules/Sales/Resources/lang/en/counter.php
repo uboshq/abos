@@ -229,6 +229,7 @@ return [
     'closed' => ':till closed — Z taken.',
     // ⭐ Ctrl+P দাম যাচাই · F11 মজুদ (৯ ডিসেম্বর ২০২৬)
     'k_stock' => 'Stock',
+    'k_check' => 'Price/stock check',
     'k_price' => 'Price check',
     'check_title' => 'Price and stock',
     'check_hint' => 'Scan or type a name — nothing is added to the bill.',
@@ -295,6 +296,8 @@ return [
     'used_warranty' => 'Shop warranty :days days',
     'piece_unknown' => ':no is not a piece of this product in this warehouse.',
     'piece_no_line' => 'No numbered product on the bill.',
+    'stock_only' => 'Only :n in stock',
+    'stock_line' => 'Stock :n · on bill :m',
     'piece_load_fail' => 'Could not load the pieces — try again.',
     'piece_gap' => 'Quantity :need, picked :have — they must be equal to go on the bill.',
 

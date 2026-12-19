@@ -482,6 +482,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             last.qty = weight;
             last.weighed = true;
             this.weighing = false;
+            // ⛔ ওজনও মজুদের বেশি নয় (MRG ২০ ডিসেম্বর ২০২৬)
+            this.capQty(last);
         },
 
         /*
@@ -2256,6 +2258,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     serial: product.serial,
                     // ⭐ IMEI/সিরিয়াল স্ক্যান হলে সেই পিস — সারিতে বসে ([[PosController::lookup()]])
                     piece: product.piece,
+                    // ⭐ কাউন্টার-গুদামের মজুদ আর সেবা কি না — মজুদের বেশি বিলে ওঠে না (MRG ২০ ডিসেম্বর ২০২৬)
+                    available: product.available,
+                    service: product.service,
                 });
             } catch {
                 /*
@@ -2300,7 +2305,30 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             // পরিমাণ এক বাড়ে — রসিদে একই জিনিস দুই সারিতে
             // দেখলে গ্রাহক ভাবেন দুইবার ধরা হয়েছে
             // ⓘ ওজনের বারকোড পরিমাণ সাথে আনে (1.250); নাহলে এক পিস। দশমিক যোগে ভাসমান-বিন্দুর লেজ কাটা হয় (3 ঘর)
-            const step = product.qty != null && Number(product.qty) > 0 ? Number(product.qty) : 1;
+            let step = product.qty != null && Number(product.qty) > 0 ? Number(product.qty) : 1;
+
+            /*
+             * ⛔ মজুদের বেশি বিলে নয় (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — একই পণ্যের সব সারি মিলিয়ে; বেশি হলে মজুদেই থামে,
+             *   বিপ আর "স্টকে আছে মাত্র N টা"; মজুদ শূন্য হলে সারিই ওঠে না। সেবা পণ্যে সীমা নেই। "মজুদের বেশি বেচতে দাও"
+             *   চালু থাকলে শুধু বিপ আর নোটিশ। সার্ভারও বিল জমার সময় একই সীমা মানে ([[SalesInvoiceService::assertEnoughToSell()]])।
+             */
+            const fillsGap = piece && existing && existing.serial && this.pieceGap(existing) > 0;
+            const stock = this.stockFor(product);
+            const room = stock === null || fillsGap ? null : stock - this.inBill(product.id);
+
+            if (room !== null && step > room + 0.0005) {
+                this.stockWarn(stock);
+
+                if (! this.features.allow_negative) {
+                    if (room <= 0.0005 || piece) {
+                        this.term = '';
+
+                        return;
+                    }
+
+                    step = Math.round(room * 1000) / 1000;
+                }
+            }
 
             if (existing) {
                 // ⓘ নম্বর-রাখা পণ্যে আগের সারির পিসের ঘর ভরা না থাকলে পিস সেখানেই বসে, পরিমাণ বাড়ে না
@@ -2326,6 +2354,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     grade: piece?.grade ?? null,
                     qty: step,
                     weighed: product.qty != null && Number(product.qty) > 0,
+                    // ⓘ মজুদ (null = সীমা নেই: সেবা বা অজানা) — "মজুদ N · বিলে M" আর সীমার পাহারা
+                    stock,
 
                     // ছাড় শুরুতে খালি — শূন্য লিখলে ঘরটায়
                     // "0" বসে থাকত আর টাইপ করতে আগে মুছতে হত
@@ -2489,7 +2519,109 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            line.qty = (Number(line.qty) || 0) + this.qtyStep(line);
+            const step = this.qtyStep(line);
+            const room = this.roomFor(line.id);
+
+            // ⛔ মজুদের বেশি নয় — বাকি যতটুকু আছে ততটুকুই ওঠে, বিপ আর নোটিশ (MRG ২০ ডিসেম্বর ২০২৬)
+            if (room !== null && step > room + 0.0005) {
+                this.stockWarn(this.stockOf(line.id));
+
+                if (! this.features.allow_negative) {
+                    if (room > 0.0005) line.qty = Math.round(((Number(line.qty) || 0) + room) * 1000) / 1000;
+
+                    return;
+                }
+            }
+
+            line.qty = Math.round(((Number(line.qty) || 0) + step) * 1000) / 1000;
+        },
+
+        /** লিখে বসানো পরিমাণ — একই পণ্যের সব সারি মিলিয়ে মজুদের বেশি হলে মজুদে নামে; কিছুই না থাকলে সারিটা যায় */
+        capQty(line) {
+            const stock = this.stockOf(line.id);
+            if (stock === null) return;
+
+            const over = this.inBill(line.id) - stock;
+            if (over <= 0.0005) return;
+
+            this.stockWarn(stock);
+            if (this.features.allow_negative) return;
+
+            const left = Math.round(((Number(line.qty) || 0) - over) * 1000) / 1000;
+
+            if (left > 0.0005) {
+                line.qty = left;
+            } else {
+                this.lines.splice(this.lines.indexOf(line), 1);
+            }
+        },
+
+        /** পণ্যের মজুদ — স্ক্যান/তালিকা যা পাঠায়, নাহলে তালিকার পণ্য থেকে; সেবা বা অজানা হলে null (সীমা নেই) */
+        stockFor(product) {
+            const item = this.catalogueItem(product.id);
+            if (product.service || item.service) return null;
+
+            const n = product.available ?? item.available ?? null;
+
+            return n === null || n === '' || ! Number.isFinite(Number(n)) ? null : Number(n);
+        },
+
+        /** বিলের সারির মজুদ — সারিতে রাখা, নাহলে তালিকা থেকে (রাখা/ফেরানো বিল) */
+        stockOf(id) {
+            const line = this.lines.find((l) => l.id === id && l.stock != null);
+
+            return line ? Number(line.stock) : this.stockFor({ id });
+        },
+
+        /** এই পণ্য বিলে কতটা — সব সারি মিলিয়ে */
+        inBill(id) {
+            return this.lines.filter((l) => l.id === id).reduce((sum, l) => sum + (Number(l.qty) || 0), 0);
+        },
+
+        roomFor(id) {
+            const stock = this.stockOf(id);
+
+            return stock === null ? null : stock - this.inBill(id);
+        },
+
+        qtyText(n) {
+            return String(Math.round(Number(n) * 1000) / 1000);
+        },
+
+        stockNote(line) {
+            const stock = this.stockOf(line.id);
+            if (stock === null) return '';
+
+            return (texts.stockLine || '').replace(':n', this.qtyText(stock)).replace(':m', this.qtyText(this.inBill(line.id)));
+        },
+
+        stockClass(line) {
+            const room = this.roomFor(line.id);
+
+            return room !== null && room <= 0.0005 ? 'is-full' : '';
+        },
+
+        /** বিপ (Web Audio, ফাইল ছাড়া) আর "স্টকে আছে মাত্র N টা" — কয়েক সেকেন্ড পরে নিজেই সরে */
+        stockWarn(stock) {
+            this.stockMsg = (texts.stockOnly || '').replace(':n', this.qtyText(stock));
+            clearTimeout(this.stockTimer);
+            this.stockTimer = setTimeout(() => { this.stockMsg = ''; }, 4000);
+
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'square';
+                osc.frequency.value = 440;
+                gain.gain.value = 0.08;
+                osc.connect(gain).connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.18);
+                osc.onended = () => ctx.close();
+            } catch {
+                // শব্দ না বাজলেও নোটিশ আছে, বিক্রি থামে না
+            }
         },
 
         /*
@@ -2565,6 +2697,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (on) {
                 const pack = Number(line.pack);
                 line.qty = Math.max(1, Math.ceil((Number(line.qty) || 1) / pack)) * pack;
+                // ⛔ পুরো পাতা মজুদ ছাড়ালে মজুদে নামে (MRG ২০ ডিসেম্বর ২০২৬)
+                this.capQty(line);
             }
         },
 
@@ -3471,6 +3605,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         pieceErr: '',
         pieceScan: '',
         pieceMsg: '',
+        stockMsg: '',
+        stockTimer: null,
 
         /** সারিতে আর কয়টা পিসের নম্বর লাগবে — ঋণাত্মক মানে বেশি বাছা (পরিমাণ কমানো হয়েছে) */
         pieceGap(line) {

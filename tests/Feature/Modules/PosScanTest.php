@@ -10,7 +10,9 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackBarcode;
+use App\Modules\Inventory\Services\StockService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -89,6 +91,27 @@ class PosScanTest extends TestCase
         $this->scan('08901234567890')
             ->assertOk()
             ->assertJsonPath('id', $this->product->id);
+    }
+
+    /**
+     * ⭐ স্ক্যানের উত্তরে কাউন্টার-গুদামের মজুদ — পর্দা এর বেশি বিলে তোলে না (মালিক, MRG ২০ ডিসেম্বর ২০২৬);
+     *   সেবা পণ্যে মজুদ নেই, সীমাও নেই।
+     */
+    public function test_a_scan_tells_the_stock_and_a_service_tells_none(): void
+    {
+        $stock = app(StockService::class)->availableQty($this->product, Warehouse::defaultInView());
+
+        $this->scan('08901234567890')
+            ->assertOk()
+            ->assertJsonPath('available', $stock)
+            ->assertJsonPath('service', false);
+
+        $this->product->forceFill(['is_service' => true])->save();
+
+        $this->scan('08901234567890')
+            ->assertOk()
+            ->assertJsonPath('available', null)
+            ->assertJsonPath('service', true);
     }
 
     /** যে কোড কোনো পণ্যের নয়, তাতে ৪০৪ — আগের মতোই। */

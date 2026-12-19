@@ -36,7 +36,7 @@
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
-             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on()]),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on(), 'allow_negative' => (bool) app(\App\Core\Services\SettingsService::class)->get('sales.allow_negative_stock', false)]),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
              doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),
@@ -54,7 +54,7 @@
                      scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')),
                      couponNone: @js(__('sales::counter.coupon_none')), couponFailed: @js(__('sales::counter.coupon_failed')),
                      pieceNotSellable: @js(__('sales::counter.piece_not_sellable')), pieceTwice: @js(__('sales::counter.piece_twice')), pieceOtherPrice: @js(__('sales::counter.piece_other_price')), pieceUnknown: @js(__('sales::counter.piece_unknown')),
-                     pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
+                     pieceNoLine: @js(__('sales::counter.piece_no_line')), stockOnly: @js(__('sales::counter.stock_only')), stockLine: @js(__('sales::counter.stock_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
                      elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), cbPick: @js(__('sales::counter.cb_pick_company')), mrp: @js(__('sales::counter.mrp')), rxPhoto: @js(__('sales::counter.rx_photo')), cbName: @js(__('sales::counter.cb_need_name')), cbShare: @js(__('sales::counter.cb_need_share')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
@@ -211,6 +211,8 @@
             @include('sales::pos.partials.colour-ask')
             {{-- ⛔ পিসের স্ক্যান বিলে উঠল না — বিক্রিযোগ্য নয় বা একই পিস দুবার --}}
             <p x-show="pieceMsg !== ''" x-cloak class="pos-miss" role="alert" x-text="pieceMsg"></p>
+            {{-- ⭐ মজুদের বেশি উঠল না — "স্টকে আছে মাত্র N টা", সাথে বিপ (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
+            <p x-show="stockMsg !== ''" x-cloak class="pos-miss" role="alert" x-text="stockMsg" data-pos-stock-msg></p>
 
             {{-- ⭐ ১খ · পণ্যের পপআপ — বিলের উপরে; ভাগের বোতাম আর "ছাঁকনি ও সাজানো" এর ভেতরে, ছাঁকনিও এর ভেতরেই খোলে (s7) --}}
             <div class="pos-pop" id="pos-pop" role="dialog" aria-label="{{ __('sales::counter.pop_title') }}" x-show="popOpen" x-cloak @click.outside="closePop()">
@@ -456,6 +458,8 @@
                                         <b :id="'pos-' + i + '-product'" x-text="line.name"></b>
                                         {{-- ⭐ ওষুধ: FEFO-র ব্যাচ আর মেয়াদ (লাল = বেচা যাবে না, হলুদ = ৯০ দিনে মেয়াদ শেষ); নিয়ন্ত্রিত ওষুধের চিহ্ন ([[CounterBatchController]]) --}}
                                         <small class="pos-batch tabular-nums" :class="batchClass(line)" x-show="batchNote(line) !== ''" x-text="batchNote(line)" x-cloak data-pos-batch></small>
+                                        {{-- ⭐ মজুদ N · বিলে M — কাউন্টার-গুদামের মজুদ আর এই পণ্যের সব সারি মিলিয়ে বিলে কত (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
+                                        <small class="pos-stk tabular-nums" :class="stockClass(line)" x-show="stockNote(line) !== ''" x-text="stockNote(line)" x-cloak data-pos-stock></small>
                                         <span class="pos-tag is-warn pos-rxtag" x-show="features.batch_guard && line.rx" x-cloak data-pos-rx>{{ __('sales::counter.rx_tag') }}</span>
                                         {{-- ⭐ প্রতিটা ওষুধে আলাদা "আবার কেনার" মনে-করানো — কত দিন পরে (অ্যাপোলোর Reminder, ১৮ ডিসেম্বর ২০২৬) --}}
                                         <label class="pos-refl" x-show="features.refill" x-cloak data-pos-line-refill :title="@js(__('sales::counter.refill_line_tip'))">
@@ -521,7 +525,7 @@
                                     <td class="pos-c">
                                         <span class="pos-qty">
                                             <button type="button" @click="less(line)" :aria-label="@js(__('sales::counter.qty_less')) + ' · ' + line.name">−</button>
-                                            <input type="number" step="any" min="0.001" inputmode="decimal" autocomplete="off" x-model="line.qty" :name="'lines[' + i + '][qty]'"
+                                            <input type="number" step="any" min="0.001" inputmode="decimal" autocomplete="off" x-model="line.qty" :name="'lines[' + i + '][qty]'" @change="capQty(line)"
                                                    :readonly="line.serial" aria-label="{{ __('sales::counter.col_qty') }}" :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
                                             <button type="button" @click="more(line, i)" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name"
                                                     :title="line.serial ? @js(__('sales::counter.qty_more_piece')) : null">+</button>
@@ -654,6 +658,8 @@
         @endphp
         <nav class="pos-keys" aria-label="{{ __('sales::counter.keys') }}">
             <button type="button" class="pos-kb" @click="helping = !helping">{{ __('sales::counter.k_help') }}<kbd>F1</kbd></button>
+            {{-- ⭐ দাম/মজুদ যাচাই সারিতেই (মালিক, MRG ২০ ডিসেম্বর ২০২৬ — "আরও" মেনুতে খুঁজে পাননি); সব ধরনের বিক্রিতে --}}
+            <button type="button" class="pos-kb" @click="openCheck()" data-pos-check-key>{{ __('sales::counter.k_check') }}<kbd>F11</kbd></button>
 
             {{-- s1 · সাধারণ বিক্রি --}}
             <template x-if="mode === 'sale'">
@@ -726,7 +732,6 @@
                     {{-- ⓘ "কাউন্টারে পাঠান" নমুনার চাবির সারিতে নেই — এখানে, Alt+Q আগের মতো --}}
                     <button type="button" role="menuitem" x-show="features.to_counter && mode === 'sale'" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
                     <button type="button" role="menuitem" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
-                    <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
                     <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
                     <button type="button" role="menuitem" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
                     <button type="button" role="menuitem" @click="openDeposit()">{{ __('sales::counter.k_deposit') }}<kbd>Alt+B</kbd></button>

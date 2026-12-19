@@ -377,23 +377,29 @@
 [data-pos-sale] .pos-tag.is-sn { background: #f1eafe; color: #6d28d9; }
 
 /* s7 · ছাঁকনি — পপআপের ভেতরে, ডানে */
-[data-pos-sale] .pos-fpop { position: absolute; top: 58px; inset-inline-end: 18px; width: min(700px, calc(100% - 36px)); max-height: calc(100% - 70px); overflow: auto; z-index: 15;
+/* ⭐ মালিক, MRG ২০ ডিসেম্বর ২০২৬ — পুরো পর্দা নয়, ডান থেকে বাঁয়ে যতটুকু দরকার চওড়া (৭০০ → ৯৬০); ১৯২০×১০৮০-তে কোনো স্ক্রল নেই,
+   পাশের স্ক্রল কখনোই নয় */
+[data-pos-sale] .pos-fpop { position: absolute; top: 58px; inset-inline-end: 18px; width: min(960px, calc(100% - 36px)); max-height: calc(100% - 70px); overflow-x: hidden; overflow-y: auto; z-index: 15;
     display: flex; flex-direction: column; background: var(--color-surface-card); border: 1px solid var(--color-border-strong); border-radius: 16px; box-shadow: 0 24px 60px rgb(15 23 42 / .28); }
 [data-pos-sale] .pos-fhd { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
 [data-pos-sale] .pos-fhd h3 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
 [data-pos-sale] .pos-fhd .pos-fbtn { margin-inline-start: auto; }
-[data-pos-sale] .pos-fbd { display: grid; grid-template-columns: 1fr; gap: 14px 18px; padding: 16px 18px; }
-/* ⓘ minmax(0, 1fr) — দামের ঘরের চওড়া মাপ বাঁ কলামকে চেপে ধরত (ডেমো s7: ব্র্যান্ড/সাজানো এক চিপে এক সারি) */
-@media (min-width: 768px) { [data-pos-sale] .pos-fbd { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-[data-pos-sale] .pos-grp { display: grid; gap: 6px; }
-[data-pos-sale] .pos-grp > span { font-size: 13px; font-weight: 700; color: var(--color-ink-muted); }
-[data-pos-sale] .pos-opts { display: flex; flex-wrap: wrap; gap: 6px; }
-[data-pos-sale] .pos-opts button { border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); border-radius: 8px; padding: 3px 10px; font-size: 14px; min-height: 32px; cursor: pointer; }
+/* ⓘ সারি আর কলাম — বাঁয়ে নামের একটা কলাম (ব্র্যান্ড, দাম, অবস্থা, অন্য, সাজানো), ডানে চিপ; সব সারিতে একই ফাঁক, সব চিপ একই মাপ */
+[data-pos-sale] .pos-fbd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px 18px; }
+[data-pos-sale] .pos-grp { display: grid; gap: 8px; align-items: center; }
+@media (min-width: 768px) { [data-pos-sale] .pos-grp { grid-template-columns: 120px minmax(0, 1fr); gap: 16px; } }
+[data-pos-sale] .pos-grp > span { font-size: 14px; font-weight: 700; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-pos-sale] .pos-opts button { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; height: 36px; border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); border-radius: 8px; padding: 0 12px; font-size: 14px; white-space: nowrap; cursor: pointer; }
 [data-pos-sale] .pos-opts button small { color: var(--color-ink-muted); margin-inline-start: 4px; }
 [data-pos-sale] .pos-opts button[aria-pressed='true'] { border-color: var(--color-brand-600); background: var(--color-badge-info-bg); color: var(--color-badge-info-ink); font-weight: 600; }
-[data-pos-sale] .pos-rng { display: flex; align-items: center; gap: 8px; }
-[data-pos-sale] .pos-rng input { height: 40px; flex: 1; min-width: 0; border: 1.5px solid var(--color-border-strong); border-radius: var(--pos-r-s); padding: 0 12px; font: inherit; font-weight: 600; background: var(--color-surface-card); color: var(--color-ink); }
-[data-pos-sale] .pos-fft { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--color-border); background: var(--color-surface-muted); border-radius: 0 0 16px 16px; }
+/* ⓘ দামের দুই ঘর পাশাপাশি, পুরোটা দেখা যায় — নির্দিষ্ট চওড়া, চেপে ছোট হয় না */
+[data-pos-sale] .pos-rng { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+[data-pos-sale] .pos-rng > span { font-size: 14px; color: var(--color-ink-muted); white-space: nowrap; }
+[data-pos-sale] .pos-rng input { height: 40px; flex: none; width: 160px; border: 1.5px solid var(--color-border-strong); border-radius: var(--pos-r-s); padding: 0 12px; font: inherit; font-weight: 600; background: var(--color-surface-card); color: var(--color-ink); }
+/* ⓘ "সব মুছুন" আর "N টা পণ্য দেখান" এক সারিতে — মাঝের লেখা জায়গা না পেলে ছোট হয়, সারি ভাঙে না */
+[data-pos-sale] .pos-fft > .pos-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-pos-sale] .pos-fft { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; padding: 12px 18px; border-top: 1px solid var(--color-border); background: var(--color-surface-muted); border-radius: 0 0 16px 16px; }
 [data-pos-sale] .pos-btn { min-height: 44px; border-radius: var(--pos-r-s); border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); font-weight: 600; padding: 0 18px; cursor: pointer; white-space: nowrap; }
 [data-pos-sale] .pos-btn.is-pri { margin-inline-start: auto; background: var(--color-brand-500); border-color: var(--color-brand-500); color: var(--color-brand-ink); }
 
@@ -1000,6 +1006,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-batch { display: block; font-size: 12px; color: var(--color-ink-muted); }
 [data-pos-sale] .pos-batch.is-soon { color: var(--color-warning, #b45309); font-weight: 600; }
 [data-pos-sale] .pos-batch.is-bad { color: var(--color-danger, #b91c1c); font-weight: 700; }
+/* ⭐ মজুদ N · বিলে M — পুরো মজুদ বিলে উঠলে হলুদ (MRG ২০ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-stk { display: block; font-size: 11px; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-stk.is-full { color: var(--color-warning, #b45309); font-weight: 600; }
 [data-pos-sale] .pos-rxtag { margin-inline-start: 4px; }
 [data-pos-sale] .pos-pack { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
 [data-pos-sale] .pos-pack button { padding: 1px 8px; border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 12px; background: var(--color-surface-card); white-space: nowrap; }
