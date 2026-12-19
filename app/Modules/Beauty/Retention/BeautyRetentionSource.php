@@ -91,6 +91,15 @@ final class BeautyRetentionSource implements RetentionSource
 
     public function record(Nudge $nudge, string $outcome, ?int $smsId): void
     {
+        // ⓘ অফারে 'skipped' (কুপন দেওয়া গেল না, SMS বন্ধ …) বছরের চাবি খরচ করে না — দিনের চাবিতে লেখা, পরে আবার চেষ্টা (Tab2-এর review ৭খ)
+        if ($outcome === 'skipped' && in_array($nudge->kind, [RetentionEngine::OFFER, RetentionEngine::WINBACK], true)) {
+            RetentionSend::query()->firstOrCreate(['nudge_key' => mb_substr($nudge->key.':skip:'.CarbonImmutable::today()->toDateString(), 0, 120)], [
+                'kind' => $nudge->kind, 'customer_id' => $nudge->customerId, 'outcome' => $outcome, 'created_by' => auth()->id(),
+            ]);
+
+            return;
+        }
+
         RetentionSend::query()->create([
             'kind' => $nudge->kind, 'nudge_key' => $nudge->key, 'customer_id' => $nudge->customerId,
             'outcome' => $outcome, 'sms_outbox_id' => $smsId, 'created_by' => auth()->id(),

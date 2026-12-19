@@ -223,4 +223,104 @@ final class AMembershipIsRenewedByLinkOrStopsAfterItsGraceTest extends TestCase
         $this->assertSame(0, SmsOutbox::query()->where('source', 'beauty_renewal')->count());
         $this->assertSame(0, MembershipRenewal::query()->count());
     }
+
+    /**
+     * 🔴 Tab2-এর review ১: ডেস্কে নতুন সদস্যপদ বিক্রি হলে খোলা নবায়ন-লিংক বাতিল; তবু (পথে থাকা) টাকা এলে দ্বিতীয় মেয়াদ নয় —
+     *   অর্ডারে "ফেরত দিন", ডেস্কের "আটকে আছে" তালিকায়; আর পরে নতুন সদস্যপদ নেওয়া কাউকে নবায়ন চাওয়া হয় না।
+     */
+    public function test_a_desk_sale_shuts_the_open_link_and_a_late_payment_is_refunded_not_doubled(): void
+    {
+        $this->gateway();
+        app(SettingsService::class)->set('beauty.renewal.on', true);
+        $old = $this->member('01719000631', 'Desk RNW', 5);
+        Membership::query()->whereKey($old->id)->update(['starts_on' => CarbonImmutable::today()->subDays(25)->toDateString()]);
+        $this->assertSame(['asked' => 1, 'lapsed' => 0], app(MembershipRenewals::class)->run());
+        $renewal = MembershipRenewal::query()->sole();
+
+        $newer = app(PrepaidEngine::class)->issue(Holding::MEMBERSHIP, (int) $this->plan->id, (int) $old->customer_id, $this->branch, '1500', 'test_desk', 2, 'rnw:desk-again');
+        $this->assertNotNull(PayLink::query()->findOrFail($renewal->pay_link_id)->cancelled_at, 'the open renewal link is shut');
+        $this->assertTrue(app(MembershipRenewals::class)->replaced($old->fresh()));
+
+        // ⓘ টাকা পথে ছিল — লিংক খোলা ধরে নিয়ে পরখ
+        PayLink::query()->whereKey($renewal->pay_link_id)->update(['cancelled_at' => null]);
+        $this->pay($renewal, 'VAL-LATE');
+        $order = WebOrder::query()->findOrFail($renewal->web_order_id);
+        $this->assertSame(MembershipRenewals::REFUND_DUE, $order->failed_reason);
+        $this->assertNull($order->fulfilled_at);
+        $this->assertSame(2, Membership::query()->where('customer_id', $old->customer_id)->count(), '⛔ no third period');
+
+        $this->get(route('beauty.renewal.index', ['tab' => MembershipRenewals::STUCK]))->assertOk()
+            ->assertSee('data-renewal-problem', false)->assertSee(__('beauty::renewal.refund_due'));
+
+        // ⓘ নতুন সদস্যপদের পরে পুরোনোটার নবায়ন চাওয়া হয় না
+        $other = $this->member('01719000632', 'Other RNW', 5);
+        Membership::query()->whereKey($other->id)->update(['starts_on' => CarbonImmutable::today()->subDays(25)->toDateString()]);
+        app(PrepaidEngine::class)->issue(Holding::MEMBERSHIP, (int) $this->plan->id, (int) $other->customer_id, $this->branch, '1500', 'test_desk', 3, 'rnw:other-again');
+        $this->assertNull(app(MembershipRenewals::class)->ask($other->fresh(), $this->owner->id));
+        $this->assertSame(0, MembershipRenewal::query()->where('membership_id', $other->id)->count());
+        $this->assertNotNull($newer);
+    }
+
+    /** 🔴 Tab2-এর review ২: মেয়াদ গেছে কিন্তু grace চলছে — তখনও লিংক পাঠানো যায় */
+    public function test_a_membership_in_grace_can_still_be_sent_a_link(): void
+    {
+        $this->gateway();
+        $member = $this->member('01719000641', 'Grace RNW', -2);
+        app(PrepaidEngine::class)->expire();
+        $this->assertSame(MembershipRenewals::EXPIRED, $member->fresh()->state);
+
+        $renewal = app(MembershipRenewals::class)->ask($member->fresh(), $this->owner->id);
+        $this->assertNotNull($renewal);
+        $this->assertSame(1, SmsOutbox::query()->where('source', 'beauty_renewal')->count());
+
+        $late = $this->member('01719000642', 'Late RNW', -9);
+        app(PrepaidEngine::class)->expire();
+        $this->assertNull(app(MembershipRenewals::class)->ask($late->fresh(), $this->owner->id), 'past the grace days — no link');
+    }
+
+    /** 🟠 Tab2-এর review ৩: গ্রাহক যে দাম দেখে দিলেন সেই দামেই নবায়ন, মাঝে পরিকল্পনার দাম বদলালেও */
+    public function test_the_price_the_guest_paid_holds_when_the_plan_price_changes(): void
+    {
+        $this->gateway();
+        $member = $this->member('01719000651', 'Price RNW', 5);
+        $renewal = app(MembershipRenewals::class)->ask($member, $this->owner->id);
+        $this->plan->update(['price' => '2000']);
+
+        $this->pay($renewal, 'VAL-PRICE');
+
+        $renewal = $renewal->fresh();
+        $this->assertSame(MembershipRenewal::RENEWED, $renewal->state);
+        $this->assertSame('1500.0000', bcadd((string) Membership::query()->findOrFail($renewal->renewed_membership_id)->price, '0', 4));
+        $this->assertNull(WebOrder::query()->findOrFail($renewal->web_order_id)->failed_reason);
+    }
+
+    /** 🟠 Tab2-এর review ৪, ৫: লিংকের মেয়াদ শাখার ঘড়িতে; লিংক পাঠানো কেবল নিজের শাখার সদস্যপদে */
+    public function test_the_link_ends_on_the_branch_clock_and_only_the_branch_may_send_it(): void
+    {
+        $this->gateway();
+        \App\Modules\Beauty\Models\BranchProfile::query()->updateOrCreate(['branch_id' => $this->branch], ['timezone' => 'America/New_York']);
+        $member = $this->member('01719000661', 'Zone RNW', 5);
+        $renewal = app(MembershipRenewals::class)->ask($member, $this->owner->id);
+        $expected = CarbonImmutable::parse($member->ends_on->addDays(7)->toDateString().' 23:59:59', 'America/New_York')->setTimezone(config('app.timezone'));
+        $this->assertSame($expected->format('Y-m-d H:i'), PayLink::query()->findOrFail($renewal->pay_link_id)->expires_at->format('Y-m-d H:i'));
+
+        $away = (int) (\App\Models\Branch::query()->where('company_id', CompanyContext::id())->whereKeyNot($this->branch)->value('id') ?? 0);
+        $this->assertGreaterThan(0, $away, 'the demo company has a second branch');
+        $there = $this->member('01719000662', 'Away RNW', 5);
+        Membership::query()->whereKey($there->id)->update(['sold_branch_id' => $away]);
+
+        $company = CompanyContext::id();
+        $clerk = User::factory()->create(['current_company_id' => $company]);
+        $clerk->companies()->attach($company, ['is_active' => true]);
+        \App\Models\UserDataScope::query()->create(['company_id' => $company, 'user_id' => $clerk->id, 'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $this->branch]);
+        app(\App\Core\Services\DataScope::class)->forget();
+        foreach (['beauty.view', 'beauty.membership.renewals'] as $key) {
+            \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');
+        }
+        $clerk->givePermissionTo(['beauty.view', 'beauty.membership.renewals']);
+
+        $this->actingAs($clerk)->post(route('beauty.renewal.ask', $there->public_id))->assertNotFound();
+        $this->assertSame(0, MembershipRenewal::query()->where('membership_id', $there->id)->count());
+        $this->actingAs($clerk)->get(route('beauty.renewal.index'))->assertOk()->assertDontSee('Away RNW');
+    }
 }
