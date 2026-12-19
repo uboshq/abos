@@ -11,5 +11,7 @@ return [
     'booked' => 'বুক', 'served' => 'সেবা হয়েছে', 'no_show' => 'আসেননি', 'cancelled' => 'বাতিল', 'online' => 'অনলাইন',
     'kind' => 'ধরন', 'sales' => 'বিক্রি', 'net' => 'নিট', 'vat' => 'ভ্যাট', 'total' => 'মোট',
     'kinds' => ['membership' => 'সদস্যপদ', 'package' => 'প্যাকেজ', 'wallet' => 'ওয়ালেট'],
+    'by_brand' => 'ব্র্যান্ড ধরে — শাখা, বুকিং, আসেননি, আগাম বিক্রি',
+    'brand' => 'ব্র্যান্ড', 'no_brand' => 'ব্র্যান্ড নেই', 'branches' => 'শাখা', 'no_show_rate' => 'আসেননি %', 'prepaid_sales' => 'আগাম বিক্রি',
     'period' => 'মাস', 'professional' => 'কর্মী', 'earned' => 'অর্জিত', 'approved' => 'অনুমোদিত', 'paid' => 'দেওয়া',
 ];

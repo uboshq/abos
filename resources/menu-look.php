@@ -748,6 +748,7 @@ return [
             'beauty::menu.rc_bookings' => ['reports', 'calendar-check'],
             'beauty::menu.rc_prepaid_sold' => ['reports', 'receipt-text'],
             'beauty::menu.rc_commission' => ['reports', 'percent'],
+            'beauty::menu.rc_by_brand' => ['reports', 'tags'],
         ],
         // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
         'service' => [

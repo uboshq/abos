@@ -321,6 +321,32 @@ final class CommissionEngine
     }
 
     /**
+     * ⭐ মাসের লক্ষ্য কতটা হলো (পরিকল্পনা §13-64, CO ১৯ ডিসেম্বর ২০২৬) — মাস বন্ধের লক্ষ্য-বোনাসের ঠিক একই মাপ: মাসের সেবার ভিত্তি
+     *   (ফ্রিল্যান্সারের নিজের উৎস) বনাম পরিকল্পনার লক্ষ্য। লক্ষ্য না থাকলে, বা ভাড়ার চেয়ার হলে null।
+     *
+     * @return array{target: string, bonus: string, base: string, left: string, percent: string, met: bool}|null
+     */
+    public function target(int $professionalId, string $period): ?array
+    {
+        self::month($period);
+        $terms = $this->store->terms($professionalId);
+        if ($terms === null || ! in_array($terms['model'], ['staff', 'freelance'], true)) {
+            return null;
+        }
+        $t = (array) ($terms['rules']['target'] ?? []);
+        if (! is_numeric($t['amount'] ?? null) || bccomp((string) $t['amount'], '0', self::SCALE) <= 0) {
+            return null;
+        }
+        $target = bcadd((string) $t['amount'], '0', self::SCALE);
+        $base = bcadd($this->store->sums($professionalId, $period, $terms['model'] === 'freelance' ? 'freelance' : 'service')['base'], '0', self::SCALE);
+        $left = bcsub($target, $base, self::SCALE);
+
+        return ['target' => $target, 'bonus' => bcadd(is_numeric($t['bonus'] ?? null) ? (string) $t['bonus'] : '0', '0', self::SCALE), 'base' => $base,
+            'left' => bccomp($left, '0', self::SCALE) > 0 ? $left : '0.0000', 'percent' => bcdiv(bcmul($base, '100', self::SCALE), $target, 1),
+            'met' => bccomp($base, $target, self::SCALE) >= 0];
+    }
+
+    /**
      * বেতনের বাড়তি সারি (HR-এর [[\App\Core\Contracts\PayrollExtras]] এটা ডাকে) — অনুমোদিত কমিশন আর টিপ, আলাদা সারিতে।
      *
      * @return array{commission: string, tips: string, ids: list<int>}

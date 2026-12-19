@@ -19,6 +19,7 @@ return [
     'rc_bookings' => 'Bookings by branch',
     'rc_prepaid_sold' => 'Prepaid sold',
     'rc_commission' => 'Commission by person',
+    'rc_by_brand' => 'By brand',
     'reports' => 'Reports',
     'offers' => 'Offers and results',
     'renewals' => 'Membership renewals',

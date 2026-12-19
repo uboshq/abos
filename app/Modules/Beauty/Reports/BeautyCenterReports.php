@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
  *   - বুকিং, শাখা ধরে: বুক, সেবা হয়েছে, আসেননি, বাতিল, অনলাইন;
  *   - আগাম বিক্রি (সদস্যপদ, প্যাকেজ, ওয়ালেট), শাখা আর ধরন ধরে: নিট, ভ্যাট, মোট;
  *   - কমিশন, কর্মী আর মাস ধরে: অর্জিত, অনুমোদিত, দেওয়া।
+ *   - ব্র্যান্ড ধরে (§13-82): শাখা কয়টা, বুক, সেবা, আসেননি আর তার হার, অনলাইন, আগাম বিক্রি কয়টা — শাখার প্রোফাইলের ব্র্যান্ডে।
  * ⓘ বুকিংয়ের সময় UTC-তে রাখা — তারিখের সীমা অ্যাপের ঘড়ি থেকে UTC-তে বদলে তুলনা; created_at অ্যাপের ঘড়িতে।
  * ⓘ সব কাঁচা প্রশ্নে company_id আর শাখার দেয়াল ([[ReportEngine::branchWall()]]); টাকার অঙ্কে চাপলে উৎস খোলে।
  */
@@ -30,11 +31,35 @@ final class BeautyCenterReports
 
     public const COMMISSION = 'beauty.commission';
 
+    public const BY_BRAND = 'beauty.by_brand';
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::bookings());
         $engine->register(self::prepaidSold());
         $engine->register(self::commission());
+        $engine->register(self::byBrand());
+    }
+
+    public static function byBrand(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: self::BY_BRAND,
+            permission: ['beauty.view', 'beauty.report.view'],
+            title: 'beauty::rc.by_brand',
+            filters: ['date_range', 'branch'],
+            query: fn (array $f) => self::brandQuery($f),
+            columns: [
+                ['key' => 'brand_name', 'label' => 'beauty::rc.brand'],
+                ['key' => 'branches', 'label' => 'beauty::rc.branches', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'booked', 'label' => 'beauty::rc.booked', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'served', 'label' => 'beauty::rc.served', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'no_show', 'label' => 'beauty::rc.no_show', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'no_show_rate', 'label' => 'beauty::rc.no_show_rate', 'type' => ReportColumn::PERCENT, 'total' => false],
+                ['key' => 'online', 'label' => 'beauty::rc.online', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'prepaid_sales', 'label' => 'beauty::rc.prepaid_sales', 'type' => ReportColumn::QUANTITY],
+            ],
+        );
     }
 
     public static function bookings(): ReportDefinition
@@ -174,6 +199,55 @@ final class BeautyCenterReports
             ->selectRaw('s.period, s.professional_id, p.display_name AS professional, s.earned, s.approved, s.paid')
             ->orderByDesc('s.period')
             ->orderBy('p.display_name');
+    }
+
+    /** @param array<string, mixed> $f */
+    private static function brandQuery(array $f): Builder
+    {
+        $tz = (string) config('app.timezone');
+        $from = CarbonImmutable::parse($f['from'].' 00:00:00', $tz)->utc()->toDateTimeString();
+        $to = CarbonImmutable::parse($f['to'].' 23:59:59', $tz)->utc()->toDateTimeString();
+        $company = $f['company_id'];
+
+        // ⓘ শাখা ধরে আগে গোনা (দুই উৎস আলাদা উপ-প্রশ্নে — JOIN-এ সারি গুণ হয় না), তারপর শাখার ব্র্যান্ডে যোগ
+        $bookings = DB::table('bw_appointments as a')
+            ->where('a.company_id', $company)
+            ->tap(ReportEngine::branchWall($f, 'a.branch_id'))
+            ->whereBetween('a.starts_at', [$from, $to])
+            ->where('a.state', '<>', BookingFlow::RESCHEDULED)
+            ->groupBy('a.branch_id')
+            ->selectRaw('a.branch_id')
+            ->selectRaw('SUM(CASE WHEN a.state <> ? THEN 1 ELSE 0 END) AS booked', [BookingFlow::CANCELLED])
+            ->selectRaw('SUM(CASE WHEN a.state IN (?, ?) THEN 1 ELSE 0 END) AS served', BeautyReports::SERVED)
+            ->selectRaw('SUM(CASE WHEN a.state = ? THEN 1 ELSE 0 END) AS no_show', [BookingFlow::NO_SHOW])
+            ->selectRaw('SUM(CASE WHEN a.state <> ? AND a.channel IN (?, ?, ?) THEN 1 ELSE 0 END) AS online', [BookingFlow::CANCELLED, ...BeautyReports::ONLINE]);
+        $sales = DB::table('bw_prepaid_sales as p')
+            ->where('p.company_id', $company)
+            ->tap(ReportEngine::branchWall($f, 'p.branch_id'))
+            ->whereBetween('p.created_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59'])
+            ->groupBy('p.branch_id')
+            ->selectRaw('p.branch_id, COUNT(*) AS n');
+        $branches = DB::table('branches as br')
+            ->where('br.company_id', $company)
+            ->tap(ReportEngine::branchWall($f, 'br.id'))
+            ->leftJoin('bw_branch_profiles as bp', fn ($j) => $j->on('bp.branch_id', '=', 'br.id')->where('bp.company_id', '=', $company))
+            ->leftJoinSub($bookings, 'k', 'k.branch_id', '=', 'br.id')
+            ->leftJoinSub($sales, 's', 's.branch_id', '=', 'br.id')
+            ->whereRaw('(k.branch_id IS NOT NULL OR s.branch_id IS NOT NULL)')
+            ->groupBy('bp.brand_id')
+            ->selectRaw('bp.brand_id, COUNT(*) AS branches, COALESCE(SUM(k.booked), 0) AS booked, COALESCE(SUM(k.served), 0) AS served,'
+                .' COALESCE(SUM(k.no_show), 0) AS no_show, COALESCE(SUM(k.online), 0) AS online, COALESCE(SUM(s.n), 0) AS prepaid_sales');
+
+        $name = app()->getLocale() === 'bn' ? "COALESCE(NULLIF(bd.name_bn, ''), bd.name_en)" : 'bd.name_en';
+        $brand = 'COALESCE('.$name.', '.DB::getPdo()->quote((string) __('beauty::rc.no_brand')).')';
+
+        return DB::query()->fromSub($branches, 'x')
+            ->leftJoin('bw_brands as bd', fn ($j) => $j->on('bd.id', '=', 'x.brand_id')->where('bd.company_id', '=', $company))
+            ->selectRaw($brand.' AS brand_name')
+            ->addSelect(['x.branches', 'x.booked', 'x.served', 'x.no_show', 'x.online', 'x.prepaid_sales'])
+            ->selectRaw('CASE WHEN x.booked > 0 THEN ROUND(x.no_show * 100 / x.booked, 1) ELSE 0 END AS no_show_rate')
+            ->orderByDesc('x.booked')
+            ->orderByRaw($brand);
     }
 
     private static function branchName(): string

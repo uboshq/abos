@@ -93,6 +93,7 @@ final class MyDayController extends Controller
                 ->where('posted_on', $today->toDateString())->get(),
                 fn (Tip $t) => (string) $t->amount),
             'month' => $this->commission->own((int) $me->id, $today->format('Y-m')),
+            'target' => $this->commission->target((int) $me->id, $today->format('Y-m')),
         ]);
     }
 

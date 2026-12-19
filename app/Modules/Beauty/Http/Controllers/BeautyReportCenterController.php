@@ -23,6 +23,7 @@ final class BeautyReportCenterController extends Controller implements HasMiddle
         'bookings' => ['key' => BeautyCenterReports::BOOKINGS, 'permission' => 'beauty.report.view'],
         'prepaid-sold' => ['key' => BeautyCenterReports::PREPAID_SOLD, 'permission' => 'beauty.report.view'],
         'commission' => ['key' => BeautyCenterReports::COMMISSION, 'permission' => 'beauty.commission.view'],
+        'by-brand' => ['key' => BeautyCenterReports::BY_BRAND, 'permission' => 'beauty.report.view'],
     ];
 
     public function __construct(private readonly ReportEngine $reports, private readonly MenuBuilder $menu) {}

@@ -19,6 +19,7 @@ return [
     'rc_bookings' => 'বুকিং, শাখা ধরে',
     'rc_prepaid_sold' => 'আগাম বিক্রি',
     'rc_commission' => 'কমিশন, কর্মী ধরে',
+    'rc_by_brand' => 'ব্র্যান্ড ধরে',
     'reports' => 'রিপোর্ট',
     'offers' => 'অফার আর তার ফল',
     'renewals' => 'সদস্যপদের নবায়ন',
