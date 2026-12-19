@@ -43,7 +43,7 @@ final class BeautyKioskStore implements KioskStore
         if (strlen($needle) < 9) {
             return [];
         }
-        $customers = Customer::query()->where('phone', 'like', '%'.$needle)->orderBy('id')->get(['id', 'phone'])
+        $customers = Customer::query()->where('phone', 'like', '%'.substr($needle, -4))->orderBy('id')->get(['id', 'phone'])
             ->filter(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle)
             ->map(fn (Customer $c) => app(CustomerProfiles::class)->current((int) $c->id))->unique()->values()->all();
         if ($customers === []) {

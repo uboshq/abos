@@ -35,7 +35,7 @@ final class StopReplies implements AnswersAnInboundReply
             return false;
         }
 
-        $customerIds = Customer::query()->where('phone', 'like', '%'.$needle)->get(['id', 'phone'])
+        $customerIds = Customer::query()->where('phone', 'like', '%'.substr($needle, -4))->get(['id', 'phone'])
             ->filter(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle)
             ->map(fn (Customer $c) => $this->profiles->current((int) $c->id))
             ->unique()->values()->all();
