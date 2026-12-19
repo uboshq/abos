@@ -55,11 +55,12 @@ return new class extends Migration
             Schema::table('bw_tips', function (Blueprint $t): void {
                 $t->date('posted_on')->nullable();
             });
-            // ⓘ আগে বসা টিপ — তারিখ তার ভাউচার থেকে (বহনযোগ্য correlated subquery, MySQL আর SQLite দুটোতেই)
-            DB::table('bw_tips')->whereNotNull('voucher_id')->update([
-                'posted_on' => DB::raw('(select v.trx_date from vouchers v where v.id = bw_tips.voucher_id)'),
-            ]);
         }
+        // ⓘ আগে বসা টিপ — তারিখ তার ভাউচার থেকে (বহনযোগ্য correlated subquery, MySQL আর SQLite দুটোতেই)।
+        // ⛔ পাহারার বাইরে, কেবল ফাঁকা সারি (মাইগ্রেশনের নিরাপত্তা, ২০ ডিসেম্বর ২০২৬) — ঘর বসার পর থামলে আবার চালানোয় ভরা হয়
+        DB::table('bw_tips')->whereNotNull('voucher_id')->whereNull('posted_on')->update([
+            'posted_on' => DB::raw('(select v.trx_date from vouchers v where v.id = bw_tips.voucher_id)'),
+        ]);
         if (! Schema::hasIndex('bw_tips', 'bwt_posted_on_idx')) {
             Schema::table('bw_tips', function (Blueprint $t): void {
                 $t->index(['branch_id', 'posted_on'], 'bwt_posted_on_idx');

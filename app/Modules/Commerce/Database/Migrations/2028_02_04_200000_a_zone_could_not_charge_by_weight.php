@@ -14,13 +14,22 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('commerce_zone_rates') && ! Schema::hasColumn('commerce_zone_rates', 'basis')) {
+        if (! Schema::hasTable('commerce_zone_rates')) {
+            return;
+        }
+        // ⛔ প্রতিটা ধাপ নিজের পাহারায় (মাইগ্রেশনের নিরাপত্তা, ২০ ডিসেম্বর ২০২৬) — আগে তিনটাই basis ঘরের এক পাহারায় ছিল, ঘর বসার পর
+        //    থামলে নতুন unique আর পুরনোটা ফেলা চিরকাল বাদ পড়ত। ⓘ ক্রম: নতুন unique আগে — zone_id-র FK তখনও সূচি পায় (MySQL 1553)
+        if (! Schema::hasColumn('commerce_zone_rates', 'basis')) {
             Schema::table('commerce_zone_rates', function (Blueprint $table) {
                 $table->string('basis', 8)->default('goods');
             });
+        }
+        if (! Schema::hasIndex('commerce_zone_rates', 'cmzr_basis_uq')) {
             Schema::table('commerce_zone_rates', function (Blueprint $table) {
                 $table->unique(['zone_id', 'basis', 'goods_from'], 'cmzr_basis_uq');
             });
+        }
+        if (Schema::hasIndex('commerce_zone_rates', 'cmzr_one_uq')) {
             Schema::table('commerce_zone_rates', function (Blueprint $table) {
                 $table->dropUnique('cmzr_one_uq');
             });
