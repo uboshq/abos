@@ -22,10 +22,10 @@ final class BrandBook
     /** Top-N choices for the treemap; the rest of the brands become one "Others" box. */
     public const TOPS = [10, 20, 50];
 
-    /** Treemap drawing area (SVG viewBox units). */
-    public const W = 1200;
+    /** Treemap drawing area (SVG viewBox units) — near the size it is drawn at on a laptop, so 14 units of text read as ~12px. */
+    public const W = 720;
 
-    public const H = 460;
+    public const H = 420;
 
     /** Brand colours, light → dark gradient pairs from the dashboard tokens; white text reads on the dark end. */
     public const PAINT = [
