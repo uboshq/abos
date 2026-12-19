@@ -51,6 +51,9 @@ final class ABuyerCancelsTheirOwnOrderBeforeAnyMoneyTest extends TestCase
         $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('commerce.enabled', true);
+        // ⓘ নতুন অনলাইন ক্রেতার শুরুর বাকি-সীমা (CO, 20 Dec 2026) — নিয়ম ক-তে ক্যাশ অন ডেলিভারি সীমায় মাপা হয়, আর নতুন ক্রেতা সীমা ০ নিয়ে
+        //   জন্মান; এই পরীক্ষা বাকির নিয়মের নয়, তাই দোকানের নিজের সেটিংয়ে শুরুর সীমা (ch1, 20 Dec 2026)
+        app(SettingsService::class)->set('commerce.new_buyer_credit_limit', '1000000');
         app(SettingsService::class)->set('sales.reserve_on_order', false);
 
         $this->tea = Product::query()->where('name_en', 'Premium Tea 250gm')->firstOrFail();
@@ -94,10 +97,11 @@ final class ABuyerCancelsTheirOwnOrderBeforeAnyMoneyTest extends TestCase
     {
         $this->shop->update(['buyer_cancel_minutes' => 30]);
 
-        $started = $this->order('01719300003', 'prepaid');
+        // ⓘ গেটওয়ে আগে — চালু গেটওয়ে না থাকলে চেকআউটে "আগাম" বলে কিছু থাকে না (নিয়ম ক, 17 Dec 2026)
         $method = PaymentMethod::query()->create(['code' => 'WEBBC', 'name_en' => 'Web card', 'kind' => 'card', 'account_id' => $this->aBankLeaf()->id, 'is_active' => true]);
         $gateway = PaymentGateway::query()->create(['gateway' => 'sslcommerz', 'payment_method_id' => $method->id,
             'credentials' => ['store_id' => 's', 'store_password' => 'p'], 'sandbox' => true, 'is_active' => true]);
+        $started = $this->order('01719300003', 'prepaid');
         OnlinePayment::query()->create(['online_order_id' => $started->id, 'gateway_id' => $gateway->id, 'gateway' => 'sslcommerz', 'tran_id' => 'C000001ABCDEFGHIJKLMN0',
             'amount' => '170', 'currency' => 'BDT', 'status' => PaymentStatus::STARTED]);
 
