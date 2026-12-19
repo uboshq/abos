@@ -1,5 +1,14 @@
 {{-- রেকর্ড থেকে পাঠানো মেইল — নিজের (manage চাবিতে সবার), খোলা আর ক্লিকের হার, পাতা ভাগ ([[SalesEmailController]]) --}}
 @inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
+@php
+    $columns = [
+        ['key' => 'sent_at', 'label' => __('crm::email.when'), 'width' => '10rem', 'render' => fn ($e) => $e->sent_at->format('d M Y, H:i')],
+        ['key' => 'to', 'label' => __('crm::email.to'), 'width' => '13rem', 'render' => fn ($e) => $fieldGuard->email($e->to_email)],
+        ['key' => 'subject', 'label' => __('crm::email.subject')],
+        ['key' => 'from', 'label' => __('crm::email.from'), 'width' => '10rem', 'render' => fn ($e) => $e->sender?->name],
+        ['key' => 'state', 'label' => __('crm::email.state'), 'width' => '9rem', 'render' => fn ($e) => view('crm::email.state', ['email' => $e])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::email.title') }}</x-slot:title>
 
@@ -22,37 +31,22 @@
         </div>
     </section>
 
-    <div class="mb-3 flex flex-wrap gap-2">
-        <x-ui.button tone="secondary" :href="route('crm.email.templates')">{{ __('crm::email.templates') }}</x-ui.button>
-    </div>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($emails->isEmpty())
-            <x-ui.empty-state :message="__('crm::email.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::email.when') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.to') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.subject') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.from') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.state') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($emails as $email)
-                        <tr data-email="{{ $email->public_id }}">
-                            <td class="tabular-nums">{{ $email->sent_at->format('d M Y, H:i') }}</td>
-                            <td>{{ $fieldGuard->email($email->to_email) }}</td>
-                            <td>{{ $email->subject }}</td>
-                            <td>{{ $email->sender?->name }}</td>
-                            <td>@include('crm::email.state', ['email' => $email])</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$emails" />
-        @endif
-    </section>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::email.title')"
+                          :columns="$columns" :search-placeholder="__('crm::email.subject')" :share="false" :print="false">
+                <x-slot:actions>
+                    <x-ui.button tone="secondary" :href="route('crm.email.templates')">{{ __('crm::email.templates') }}</x-ui.button>
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :rows="$emails" :columns="$columns" :row-menu="fn ($e) => view('crm::email.row-menu', ['email' => $e])" :empty="__('crm::email.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$emails" /></div>
+    <x-ui.list-totals :rows="$emails" :columns="$columns" />
 </x-layouts.app>

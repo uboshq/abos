@@ -1,4 +1,14 @@
 {{-- ⭐ CRM চতুর্থ ফাঁক ৩০ — CRM-এর রপ্তানির খাতা ([[CrmExportLogController]]) --}}
+@php
+    $columns = [
+        ['key' => 'when', 'label' => __('crm::exports.when'), 'width' => '10rem', 'render' => fn ($r) => $r->created_at?->format('d M Y, H:i')],
+        ['key' => 'who', 'label' => __('crm::exports.who'), 'width' => '10rem', 'render' => fn ($r) => $r->who()],
+        ['key' => 'page', 'label' => __('crm::exports.page'), 'wrap' => true,
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString(e($r->route).'<span class="block text-xs text-(--color-ink-muted)">'.e($r->filterSummary()).'</span>')],
+        ['key' => 'rows', 'label' => __('crm::exports.rows'), 'numeric' => true, 'width' => '7rem', 'total' => 'quantity', 'raw' => fn ($r) => (string) $r->row_count,
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString(e((string) $r->row_count).(isset($r->filters['_capped_at']) ? ' '.view('crm::partials.badge', ['tone' => 'pending', 'text' => __('crm::exports.capped')])->render() : ''))],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::exports.title') }}</x-slot:title>
 
@@ -8,29 +18,17 @@
 
     <p data-exports-totals class="mb-3 text-sm">{{ __('crm::exports.totals', $totals) }}</p>
 
-    @if ($rows->isEmpty())
-        <x-ui.empty-state :message="__('crm::exports.none')" />
-    @else
-        <table class="ui-list w-full text-sm">
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::exports.when') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::exports.who') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::exports.page') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::exports.rows') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($rows as $row)
-                    <tr data-export-row>
-                        <td class="tabular-nums">{{ $row->created_at?->format('d M Y, H:i') }}</td>
-                        <td>{{ $row->who() }}</td>
-                        <td>{{ $row->route }}<span class="block text-xs text-(--color-ink-muted)">{{ $row->filterSummary() }}</span></td>
-                        <td class="text-right tabular-nums">{{ $row->row_count }}@if (isset($row->filters['_capped_at'])) <x-ui.badge tone="pending">{{ __('crm::exports.capped') }}</x-ui.badge>@endif</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        <x-ui.pager :rows="$rows" />
-    @endif
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::exports.title')"
+                          :columns="$columns" :search-placeholder="__('crm::exports.page')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-menu="fn ($r) => view('crm::exports.row-menu', ['row' => $r])" :empty="__('crm::exports.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" :columns="$columns" />
 </x-layouts.app>

@@ -9,4 +9,8 @@ return [
         'print' => 'Print',
         'edit' => 'Edit',
     ],
+    'row' => [
+        'open_to' => 'Open who it went to',
+        'open_page' => 'Open the page as exported',
+    ],
 ];
