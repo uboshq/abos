@@ -58,6 +58,12 @@ class CustomerTimelineController extends Controller implements HasMiddleware
             'customer' => $record,
             'entries' => $rows,
             'kinds' => $kinds,
+            // ⭐ ABOS-এর তালিকার ছাঁচ (ba3, 20 Dec 2026) — টাইমলাইন কয়েক জায়গা থেকে মুহূর্তে জোড়া, তাই প্যানেল গোনা ছাড়া; ঘর পুরোনো চাবিই
+            'filters' => \App\Core\ListFilter\Facets::panel([
+                \App\Core\ListFilter\Facets::many('kinds', __('crm::timeline.filter_kinds'),
+                    collect(CustomerTimeline::KINDS)->mapWithKeys(fn (string $k) => [$k => __('crm::timeline.kind.'.$k)])->all()),
+                \App\Core\ListFilter\Facets::dates(__('crm::timeline.when')),
+            ], $request),
             'from' => $data['from'] ?? null,
             'to' => $data['to'] ?? null,
             'totals' => ['rows' => $all->count(), 'by_kind' => $all->countBy('kind')->all()],

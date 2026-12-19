@@ -26,42 +26,34 @@
             @endforeach
         </nav>
 
-        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <x-ui.empty-state :message="__('crm::outlet.none')" />
-            @else
-                <table class="ui-list w-full text-sm">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="text-left">{{ __('crm::outlet.customer') }}</th>
-                            <th scope="col" class="text-left">{{ __('crm::outlet.why') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $row)
-                            <tr data-outlet-row="{{ $view }}">
-                                <td>
-                                    @if (isset($names[$row['customer_id']]))
-                                        <a class="text-(--color-link) underline" href="{{ route('customer.show', $names[$row['customer_id']]) }}">{{ $names[$row['customer_id']]->nameWithPoint() }}</a>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($view === 'quiet')
-                                        <x-ui.badge tone="pending">{{ __('crm::outlet.why_quiet', ['n' => $row['days'], 'date' => $row['last_on']]) }}</x-ui.badge>
-                                    @elseif ($view === 'dues')
-                                        <x-ui.badge tone="danger">{{ __('crm::outlet.why_dues', ['n' => $row['bills'], 'amount' => \App\Core\Support\Money::format($row['amount'])]) }}</x-ui.badge>
-                                    @else
-                                        <x-ui.badge tone="info">{{ $categories[$row['category_id']] ?? '' }}</x-ui.badge>
-                                        <span class="text-xs">{{ __('crm::outlet.why_gap', ['pct' => $row['pct'], 'area' => $areas[$row['area_id']] ?? '', 'category' => $categories[$row['category_id']] ?? '']) }}</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                <x-ui.pager :rows="$rows" />
-            @endif
-        </section>
+        @php
+            $columns = [
+                ['key' => 'customer', 'label' => __('crm::outlet.customer'),
+                 'render' => fn ($row) => isset($names[$row['customer_id']])
+                    ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $names[$row['customer_id']])).'">'.e($names[$row['customer_id']]->nameWithPoint()).'</a>')
+                    : '—'],
+                ['key' => 'why', 'label' => __('crm::outlet.why'), 'wrap' => true,
+                 'render' => fn ($row) => view('crm::outlet.why', ['row' => $row, 'view' => $view, 'categories' => $categories, 'areas' => $areas])],
+            ];
+            // ⓘ বাকির দৃশ্যে টাকার কলাম, সর্বমোট সব পাতার বাকির (OutletBoard); অন্য দুই দৃশ্যে টাকা নেই
+            if ($view === 'dues') {
+                $columns[] = ['key' => 'amount', 'label' => __('crm::outlet.views.dues'), 'numeric' => true, 'width' => '9rem',
+                    'render' => fn ($row) => \App\Core\Support\Money::format($row['amount']), 'total' => 'money', 'raw' => fn ($row) => $row['amount']];
+            }
+        @endphp
+        {{-- ⭐ ABOS-এর তালিকার ছাঁচ — প্যানেলে দৃশ্য (চুপচাপ, বাকি, ফাঁক), বার (কলাম), ⋮ থেকে গ্রাহক খোলা, পাতা, সর্বমোট (ba3) --}}
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$filters" :title="__('crm::outlet.views.' . $view, ['n' => $knobs['crm.outlet.quiet_days']])" :columns="$columns" :share="false" :print="false" :search="false" />
+            </form>
+            <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($row) => ['data-outlet-row' => $view]"
+                        :grand="$view === 'dues' ? ['amount' => $totals['dues_amount']] : []"
+                        :view-url="fn ($row) => isset($names[$row['customer_id']]) ? route('customer.show', $names[$row['customer_id']]) : null" :empty="__('crm::outlet.none')" />
+        </div>
+        </x-ui.filter-layout>
+        <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+        <x-ui.list-totals :rows="$rows" />
     @endif
 
     @if ($canManage)

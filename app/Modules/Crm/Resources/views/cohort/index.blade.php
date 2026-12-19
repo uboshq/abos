@@ -21,37 +21,31 @@
             <div><p class="text-xs text-(--color-ink-muted)">{{ __('crm::cohort.came_back_pct') }}</p><p class="font-semibold tabular-nums">{{ $report['totals']['pct'] }}%</p></div>
         </section>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        @php
+            // ⓘ ছক — প্রথম বিলের মাস, দলের মাপ, তারপর +k মাসে কতজন আবার কিনলেন (শতাংশ; ঘরের উপর রাখলে সংখ্যা)
+            $columns = [
+                ['key' => 'month', 'label' => __('crm::cohort.first_month'), 'render' => fn ($row) => $row['month']],
+                ['key' => 'size', 'label' => __('crm::cohort.size'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($row) => (string) $row['size']],
+            ];
+            for ($k = 1; $k < $span; $k++) {
+                $columns[] = ['key' => 'after_'.$k, 'label' => __('crm::cohort.after', ['n' => $k]), 'numeric' => true,
+                    'render' => fn ($row) => ($row['cells'][$k] ?? null) !== null && $row['size'] > 0
+                        ? new \Illuminate\Support\HtmlString('<span title="'.e((string) $row['cells'][$k]['n']).'">'.e((string) $row['cells'][$k]['pct']).'%</span>') : ''];
+            }
+        @endphp
+        {{-- ⭐ ABOS-এর তালিকার ছাঁচ — প্যানেলে কত মাস, বার (কলাম), ⋮ থেকে দলের গ্রাহকের তালিকা (ba3, 20 Dec 2026) --}}
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$filters" :title="__('crm::cohort.months', ['n' => $span])" :columns="$columns" :share="false" :print="false" :search="false" />
+            </form>
             @if ($report['totals']['customers'] === 0)
                 <x-ui.empty-state :message="__('crm::cohort.none')" />
             @else
-                <table class="ui-grid w-full text-sm">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="text-left">{{ __('crm::cohort.first_month') }}</th>
-                            <th scope="col" class="text-right">{{ __('crm::cohort.size') }}</th>
-                            @for ($k = 1; $k < $span; $k++)
-                                <th scope="col" class="text-right">{{ __('crm::cohort.after', ['n' => $k]) }}</th>
-                            @endfor
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($report['rows'] as $row)
-                            <tr data-cohort-row="{{ $row['month'] }}">
-                                <th scope="row" class="text-left">{{ $row['month'] }}</th>
-                                <td class="text-right tabular-nums">{{ $row['size'] }}</td>
-                                @foreach (array_slice($row['cells'], 1) as $cell)
-                                    <td class="text-right tabular-nums">
-                                        @if ($cell !== null && $row['size'] > 0)
-                                            <span title="{{ $cell['n'] }}">{{ $cell['pct'] }}%</span>
-                                        @endif
-                                    </td>
-                                @endforeach
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <x-ui.table :rows="$report['rows']" :columns="$columns" :row-attributes="fn ($row) => ['data-cohort-row' => $row['month']]"
+                            :view-url="fn ($row) => $row['size'] > 0 ? route('crm.cohort.month', ['month' => $row['month'], 'months' => $span]) : null" />
             @endif
-        </section>
+        </div>
+        </x-ui.filter-layout>
     @endif
 </x-layouts.app>

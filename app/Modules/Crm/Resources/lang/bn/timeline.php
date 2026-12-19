@@ -39,6 +39,8 @@ return [
     'when' => 'কখন',
     'what' => 'কী',
     'paper' => 'কাগজ',
+    'open_ticket' => 'অভিযোগ খুলুন',
+    'open_deal' => 'সুযোগ খুলুন',
     'amount' => 'পরিমাণ',
     'about' => 'বিবরণ',
     'cancelled' => 'বাতিল',

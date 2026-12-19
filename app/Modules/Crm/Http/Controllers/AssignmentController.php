@@ -42,11 +42,20 @@ class AssignmentController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $rules = AssignmentRule::query()->withCount('members')->orderBy('sort_order')->orderBy('name')
-            ->paginate(PerPage::of())->withQueryString();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (ba3, 20 Dec 2026) — চালু/বন্ধ আর বণ্টনের ধরন প্যানেলে (গোনাসহ), পাতা; ক্রম নিয়মের নিজের ক্রম
+        //   (যে ক্রমে নিয়ম খাটে), তাই সাজানোর ড্রপডাউন নেই
+        $list = fn () => AssignmentRule::query();
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::assignment.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+            \App\Core\ListFilter\Columns::is('method', __('crm::assignment.method'), 'method', $this->choices()['methods']),
+        ]);
+        $query = $list()->withCount('members');
+        $filters->apply($query, $request);
+        $rules = $query->orderBy('sort_order')->orderBy('name')->paginate(PerPage::of())->withQueryString();
 
         return view('crm::assignment.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'rules' => $rules,
             'totals' => [
                 'rules' => AssignmentRule::query()->count(),

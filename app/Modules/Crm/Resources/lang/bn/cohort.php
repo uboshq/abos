@@ -16,4 +16,9 @@ return [
     'first_month' => 'প্রথম বিল',
     'size' => 'গ্রাহক',
     'after' => '+:n মাস',
+    'members' => ':month-এর দল',
+    'yes' => 'হ্যাঁ',
+    'no' => 'না',
+    'everyone' => 'সবাই',
+    'back' => 'কোহর্টে ফিরুন',
 ];

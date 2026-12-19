@@ -30,6 +30,15 @@ use App\Modules\Sales\Models\CounterShift;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
+use App\Modules\Inventory\Services\BatchAllocator;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Http\Requests\DirectSaleRules;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Services\DirectSaleService;
+use App\Modules\Sales\Services\SalesOrderService;
+use App\Modules\Sales\Support\SalesOrderStatus;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -44,6 +53,9 @@ use Illuminate\Validation\ValidationException;
 final class RetailDemoSeeder
 {
     public const MARK = 'Retail demo';
+
+    /** ⓘ ডেমোর ট্যাক্স-ফ্রি বিলের কূটনৈতিক কাগজের নম্বর — বারবার চালানোয় চিহ্ন */
+    public const TAX_FREE_REF = 'DEMO-MOFA-0001';
 
     /** ⓘ প্রতিটা ছাড়ের অফারের শতাংশ — নামের সাথে মিলিয়ে */
     private const PERCENT = ['stamp_cards' => '10', 'referrals' => '5', 'birthday_rewards' => '15', 'happy_hours' => '10', 'special_discounts' => '7', 'markdowns' => '20'];
@@ -72,7 +84,7 @@ final class RetailDemoSeeder
         $this->added = [
             'stamp_cards' => 0, 'cashback' => 0, 'referrals' => 0, 'birthday_rewards' => 0, 'bundles' => 0, 'happy_hours' => 0,
             'special_discounts' => 0, 'markdowns' => 0, 'emi_plans' => 0, 'receipts' => 0, 'held_bills' => 0, 'cash_variance' => 0,
-            'feedback' => 0, 'memberships' => 0,
+            'feedback' => 0, 'memberships' => 0, 'layaway' => 0, 'preorders' => 0, 'tax_free' => 0,
         ];
 
         $this->notes = [];
@@ -83,6 +95,12 @@ final class RetailDemoSeeder
         }
         $this->feedback();
         $this->added['memberships'] = $this->tiers();
+        // ⭐ ব্যাচ ২ (CO, ২০ ডিসেম্বর ২০২৬)
+        $this->orders();
+        if ($till !== null) {
+            $this->taxFree($till);
+        }
+        $this->cannotFill();
 
         return $this->added;
     }
@@ -171,23 +189,8 @@ final class RetailDemoSeeder
             throw ValidationException::withMessages(['till' => 'A shift is already open on this till or for this user — close it first.']);
         }
 
-        /*
-         * ⓘ গুদাম: টিলের শাখার, না থাকলে (ডেমোর টিল ৯ শাখাহীন) চলতি শাখার, তারপর কোম্পানির মূল — যেটায় প্রথমে মজুদ মেলে।
-         *   ⛔ প্রথম ডেমো চালানো মূল গুদাম ৩ নিয়েছিল, যার প্রথম ১৫টা পণ্যে মজুদ শূন্য (২০ ডিসেম্বর ২০২৬, পড়ে দেখা)।
-         */
-        $branchId = $till->branch_id ?? CompanyContext::branchId();
-        $candidates = Warehouse::query()->where(fn ($q) => $q->where('branch_id', $branchId)->orWhere('is_default', true))
-            ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [(int) $branchId])->orderByDesc('is_default')->orderBy('id')->get();
-        $warehouse = $candidates->first() ?? Warehouse::query()->orderBy('id')->firstOrFail();
         $customer = $this->aCustomer();
-        $products = collect();
-        foreach ($candidates as $candidate) {
-            $products = $this->sellable($candidate, max($wantBills, 1), $customer);
-            if ($products->isNotEmpty()) {
-                $warehouse = $candidate;
-                break;
-            }
-        }
+        [$warehouse, $products] = $this->stockedWarehouse(max($wantBills, 1) + 5, $customer, $till);
         /*
          * ⛔ বসানোর মতো কিছু না থাকলে শিফটই খোলে না (CO, দ্বিতীয় ডেমো চালানো: বিল ফিরলেও প্রতিবার শিফট খুলত আর গরমিলে সারি বাড়ত)।
          *   মজুদ আর দাম — দুটোই শিফটের আগে দেখা; রাখা বিল আগে থেকে থাকলে বিল ছাড়া শিফট অর্থহীন।
@@ -199,67 +202,234 @@ final class RetailDemoSeeder
             return;
         }
 
-        $shifts = app(ShiftService::class);
-        $shift = $shifts->open($till, '1000', self::MARK.' shift');
+        /*
+         * ⭐ পুরো কাউন্টার এক লেনদেনে (CO, তৃতীয় ডেমো চালানো, ২০ ডিসেম্বর ২০২৬): শিফট খোলা → বিল → রাখা বিল → বন্ধ।
+         *   একটা বিলও না বসলে সব ফিরে যায় — খোলা-বন্ধ শিফট, গরমিলের সারি, রাখা বিল কিছুই থাকে না।
+         *   প্রতিটা বিল নিজের ভেতরের লেনদেনে (savepoint): একটা ফিরলে কেবল সেটুকু ফেরে, পরের পণ্য চেষ্টা হয় — রায় checkout নিজেই দেয়।
+         * ⓘ লেনদেনের বাইরে কিছু যায় না: বিলের ঘটনা [[SalesInvoiceService]] DB::afterCommit-এ — ফেরত গেলে ছোঁড়াই হয় না,
+         *   আর ফেরা savepoint-এর ডাক Laravel ১৩ ফেলে দেয়। শিফট/কাউন্টারের সেবায় queue বা dispatch নেই (পড়ে দেখা)।
+         */
+        $before = $this->added;
+        $notesBefore = count($this->notes);
 
         try {
-            foreach ($products->take($wantBills) as $product) {
-                // ⓘ দর পণ্যের মান দাম — কাউন্টারের পর্দা আর দরের নিয়ম যে সেবা পড়ে ([[SalesPrice::for()]]); নিজে বানানো দর "০%"-এর নিয়মে ফিরত
-                $rate = $this->priceOf($product, $customer);
-                try {
-                    app(PosService::class)->checkout([
-                        'warehouse_id' => $warehouse->id,
-                        'customer_id' => $customer?->id,
-                        'account_id' => $till->account_id,
-                        // ⓘ ক্যাশিয়ারকে দামের দ্বিগুণ নগদ — ভ্যাট থাকলেও বাকি পড়ে না, বাকিটা ফেরত নগদ (কাউন্টারের আসল ধারা)
-                        'paid' => bcmul($rate, '2', 2),
-                        'narration' => self::MARK.' bill '.($billsHave + $this->added['receipts'] + 1),
-                        'idempotency_key' => 'retail-demo-'.CompanyContext::id().'-'.uniqid(),
-                    ], [['product_id' => $product->id, 'qty' => '1', 'rate' => $rate]]);
-                    $this->added['receipts']++;
-                } catch (ValidationException $e) {
-                    // ⛔ আর চুপ নয় (প্রথম ডেমো চালানোয় তিনটা বিলই নীরবে ফিরেছিল) — কারণটা টেবিলের নিচে ছাপা হয়
-                    $this->notes[] = 'Bill with product '.$product->id.' refused: '.implode(' ', array_map('strval', array_merge(...array_values($e->errors()))));
-                }
-            }
+            DB::transaction(function () use ($till, $warehouse, $customer, $products, $wantBills, $billsHave, $heldHas): void {
+                $shifts = app(ShiftService::class);
+                $shift = $shifts->open($till, '1000', self::MARK.' shift');
 
-            if (! $heldHas) {
-                $product = $products->first() ?? Product::query()->where('is_active', true)->orderBy('id')->first();
-                if ($product !== null) {
+                foreach ($products as $product) {
+                    if ($this->added['receipts'] >= $wantBills) {
+                        break;
+                    }
+                    // ⓘ দর পণ্যের মান দাম — কাউন্টারের পর্দা আর দরের নিয়ম যে সেবা পড়ে ([[SalesPrice::for()]]); নিজে বানানো দর "০%"-এর নিয়মে ফিরত
+                    $rate = $this->priceOf($product, $customer);
                     try {
-                        app(PosService::class)->park([
-                            'warehouse_id' => $warehouse->id, 'customer_id' => $customer?->id,
-                            'narration' => self::MARK.' held bill', 'idempotency_key' => 'retail-demo-park-'.uniqid(),
-                        ], [['product_id' => $product->id, 'qty' => '1', 'rate' => $this->priceOf($product, $customer)]]);
-                        $this->added['held_bills'] = 1;
+                        DB::transaction(fn () => app(PosService::class)->checkout([
+                            'warehouse_id' => $warehouse->id,
+                            'customer_id' => $customer?->id,
+                            'account_id' => $till->account_id,
+                            // ⓘ ক্যাশিয়ারকে দামের দ্বিগুণ নগদ — ভ্যাট থাকলেও বাকি পড়ে না, বাকিটা ফেরত নগদ (কাউন্টারের আসল ধারা)
+                            'paid' => bcmul($rate, '2', 2),
+                            'narration' => self::MARK.' bill '.($billsHave + $this->added['receipts'] + 1),
+                            'idempotency_key' => 'retail-demo-'.CompanyContext::id().'-'.uniqid(),
+                        ], [['product_id' => $product->id, 'qty' => '1', 'rate' => $rate]]));
+                        $this->added['receipts']++;
                     } catch (ValidationException $e) {
-                        $this->notes[] = 'Held bill refused: '.implode(' ', array_map('strval', array_merge(...array_values($e->errors()))));
+                        // ⛔ আর চুপ নয় (প্রথম ডেমো চালানোয় তিনটা বিলই নীরবে ফিরেছিল) — কারণটা টেবিলের নিচে ছাপা হয়
+                        $this->notes[] = 'Bill with product '.$product->id.' refused: '.self::said($e);
                     }
                 }
-            }
-        } finally {
-            // ⓘ শিফট খুললে বন্ধ — গোনা আশার চেয়ে ২০ টাকা কম, যাতে গরমিলের পাতায় একটা দেখার মতো সারি থাকে
-            $expected = (string) ($shifts->figures($shift->fresh())['expected'] ?? '1000');
-            $counted = bccomp($expected, '20', 4) > 0 ? bcsub($expected, '20', 4) : $expected;
-            $shifts->close($shift->fresh(), $counted, self::MARK.' close (৳20 short on purpose)');
-            $this->added['cash_variance']++;
+
+                if ($wantBills > 0 && $this->added['receipts'] === 0) {
+                    throw new NoDemoBill;
+                }
+
+                if (! $heldHas) {
+                    $product = $products->first() ?? Product::query()->where('is_active', true)->orderBy('id')->first();
+                    if ($product !== null) {
+                        try {
+                            DB::transaction(fn () => app(PosService::class)->park([
+                                'warehouse_id' => $warehouse->id, 'customer_id' => $customer?->id,
+                                'narration' => self::MARK.' held bill', 'idempotency_key' => 'retail-demo-park-'.uniqid(),
+                            ], [['product_id' => $product->id, 'qty' => '1', 'rate' => $this->priceOf($product, $customer)]]));
+                            $this->added['held_bills'] = 1;
+                        } catch (ValidationException $e) {
+                            $this->notes[] = 'Held bill refused: '.self::said($e);
+                        }
+                    }
+                }
+
+                // ⓘ শিফট খুললে বন্ধ — গোনা আশার চেয়ে ২০ টাকা কম, যাতে গরমিলের পাতায় একটা দেখার মতো সারি থাকে
+                $expected = (string) ($shifts->figures($shift->fresh())['expected'] ?? '1000');
+                $counted = bccomp($expected, '20', 4) > 0 ? bcsub($expected, '20', 4) : $expected;
+                $shifts->close($shift->fresh(), $counted, self::MARK.' close (৳20 short on purpose)');
+                $this->added['cash_variance']++;
+            });
+        } catch (NoDemoBill) {
+            // ⓘ সব ফিরে গেছে — গোনাও আগের জায়গায়; কেন ফিরল তা ওপরের নোটে, এক লাইনে সারাংশ
+            $this->added = $before;
+            $this->notes[] = 'No counter bill landed ('.(count($this->notes) - $notesBefore).' refused) — the shift, held bill and close were rolled back.';
+        } catch (\Throwable $e) {
+            $this->added = $before;
+
+            throw $e;
         }
+    }
+
+    // ── ব্যাচ ২: লেঅ্যাওয়ে আর প্রি-অর্ডার — খসড়া আদেশ ─────────────────────
+
+    /**
+     * ⓘ [[SalesOrderService::create()]]-এ খসড়া — জমা/অনুমোদন মালিকের হাতে (অফারের মতোই)। লেঅ্যাওয়ে মাল ধরে জমার পরে, খসড়ায় নয়।
+     *   ⓘ পাতার "অগ্রিম" ঘর গ্রাহকের খাতার জমা থেকে — অগ্রিম নেওয়া আসল রসিদ, তাই এখানে নয়।
+     */
+    private function orders(): void
+    {
+        $plan = [SalesOrderStatus::SOURCE_LAYAWAY => 'layaway', SalesOrderStatus::SOURCE_PREORDER => 'preorders'];
+        $customer = $this->aCustomer();
+        if ($customer === null) {
+            $this->notes[] = 'No active customer besides walk-in — no layaway or pre-order.';
+
+            return;
+        }
+
+        foreach ($plan as $source => $page) {
+            if (SalesOrder::query()->where('source', $source)->where('narration', 'like', self::MARK.'%')->exists()) {
+                continue;
+            }
+            $refused = [];
+            // ⓘ প্রথম দামি পণ্য যেটা আদেশের শাখায় বেচা যায় — রায় আদেশের সেবার ([[SellableHere]])
+            foreach (Product::query()->where('is_active', true)->orderBy('id')->limit(40)->get() as $product) {
+                $rate = $this->priceOf($product, $customer);
+                if (bccomp($rate, '0', 4) <= 0) {
+                    continue;
+                }
+                try {
+                    DB::transaction(fn () => app(SalesOrderService::class)->create([
+                        'customer_id' => $customer->id, 'source' => $source,
+                        'deliver_on' => $source === SalesOrderStatus::SOURCE_PREORDER ? today()->addDays(14)->toDateString() : null,
+                        'narration' => self::MARK.' '.$page,
+                    ], [['product_id' => $product->id, 'ordered_qty' => '2', 'rate' => $rate]]));
+                    $this->added[$page]++;
+                    $refused = [];
+                    break;
+                } catch (ValidationException $e) {
+                    $refused[] = self::said($e);
+                }
+            }
+            if ($refused !== []) {
+                $this->notes[] = ucfirst($page).' order refused: '.$refused[0];
+            }
+        }
+    }
+
+    // ── ব্যাচ ২: ট্যাক্স-ফ্রি — অফিস কাউন্টারের আসল পথ ─────────────────────
+
+    /**
+     * ⓘ ভ্যাটমুক্ত বিল কেবল সরাসরি বিক্রয়ে ([[CounterVat]]) — তাই ঘরগুলো [[DirectSaleRules::store()]]-এ যাচাই, তারপর
+     *   [[DirectSaleService::complete()]], পর্দার পথ হুবহু। কূটনৈতিক কারণ, কাগজের নম্বরসহ (কাগজ ছাড়া হলে পাতা লালে দেখায়)।
+     *   নিজের savepoint-এ — ফিরলে কিছুই থাকে না, কারণ নোটে। নগদ ঠিক বিলের সমান (ভ্যাট ০)।
+     */
+    private function taxFree(CashTill $till): void
+    {
+        // ⓘ চিহ্ন বিলের কাগজের নম্বর — বর্ণনা চালানে যায়, বিলে নয় ([[CounterVat::exemption()]] বিলেই বসে)
+        if (SalesInvoice::query()->where('vat_exempt_ref', self::TAX_FREE_REF)->exists()) {
+            return;
+        }
+        $customer = $this->aCustomer();
+        $cash = PaymentMethod::query()->active()->where('code', 'CASH')->first();
+        [$warehouse, $products] = $this->stockedWarehouse(4, $customer);
+        if ($customer === null || $cash === null || $till->account_id === null || $products->isEmpty()) {
+            $this->notes[] = 'Tax-free bill skipped: needs a customer, the CASH payment method, a till account and a product in stock.';
+
+            return;
+        }
+
+        $refused = [];
+        foreach ($products as $product) {
+            $rate = bcadd($this->priceOf($product, $customer), '0', 2);
+            $input = [
+                'own_transport' => '1', 'customer_id' => $customer->id, 'warehouse_id' => $warehouse->id,
+                'lines' => [['product_id' => $product->id, 'qty' => '1', 'rate' => $rate]],
+                'deposits' => [['amount' => $rate, 'account_id' => $till->account_id, 'payment_method_id' => $cash->id]],
+                'vat_mode' => 'exempt', 'vat_exempt_reason' => 'diplomatic', 'vat_exempt_ref' => self::TAX_FREE_REF,
+                'narration' => self::MARK.' tax-free bill',
+            ];
+            try {
+                DB::transaction(function () use ($input): void {
+                    $data = Validator::make($input, DirectSaleRules::store((int) CompanyContext::id(), $input))->validate();
+                    app(DirectSaleService::class)->complete($data, $data['lines'], []);
+                });
+                $this->added['tax_free']++;
+
+                return;
+            } catch (ValidationException $e) {
+                $refused[] = self::said($e);
+            }
+        }
+        $this->notes[] = 'Tax-free bill refused: '.($refused[0] ?? '—');
+    }
+
+    /** ⓘ যে পাতা এই কমান্ড ভরে না, আর কেন — টেবিলের নিচে, যাতে "খালি" দেখে কেউ ভুল না বোঝে */
+    private function cannotFill(): void
+    {
+        if ($this->added['emi_plans'] === 0 && ! EmiPlan::query()->exists()) {
+            $this->notes[] = 'Installments stay empty: an EMI sale needs an EMI plan (see the EMI note).';
+        }
+        // ⛔ নগদ তোলা/ব্যাংকে জমায় সাক্ষীর PIN লাগে — কারও PIN বানানো বা চাওয়া এই কমান্ডের কাজ নয়
+        $this->notes[] = 'Cash in/out stays as it is: each move needs a witness and their PIN — do one from the counter screen.';
+        // ⓘ ওয়ারেন্টি সারি আসে নম্বর-রাখা পণ্যের কেনা থেকে — মাস্টার ডেটা আর ক্রয়, এই কমান্ডের বাইরে
+        $this->notes[] = 'Warranty fills from serial-numbered goods with a warranty end date (bought in, then sold) — not made here.';
+        // ⓘ ই-রসিদ পাঠানো = আসল SMS/মেইল — বন্ধ; ডেমোর বিলগুলো পাতায় "পাঠানো হয়নি" হয়ে দেখায়
+        $this->notes[] = 'E-receipts: nothing is sent (no SMS or mail); the demo bills show there as not sent.';
+    }
+
+    /** ⓘ ফেরার কারণ এক লাইনে */
+    private static function said(ValidationException $e): string
+    {
+        return implode(' ', array_map('strval', array_merge(...array_values($e->errors()))));
+    }
+
+    /**
+     * ⓘ গুদাম: টিলের শাখার, না থাকলে (ডেমোর টিল ৯ শাখাহীন) চলতি শাখার, তারপর কোম্পানির মূল — যেটায় প্রথমে মজুদ মেলে।
+     *   ⛔ প্রথম ডেমো চালানো মূল গুদাম ৩ নিয়েছিল, যার প্রথম ১৫টা পণ্যে মজুদ শূন্য (২০ ডিসেম্বর ২০২৬, পড়ে দেখা)।
+     *
+     * @return array{0: Warehouse, 1: \Illuminate\Support\Collection<int, Product>}
+     */
+    private function stockedWarehouse(int $want, ?Customer $customer, ?CashTill $till = null): array
+    {
+        $branchId = $till?->branch_id ?? CompanyContext::branchId();
+        $candidates = Warehouse::query()->where(fn ($q) => $q->where('branch_id', $branchId)->orWhere('is_default', true))
+            ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [(int) $branchId])->orderByDesc('is_default')->orderBy('id')->get();
+        $warehouse = $candidates->first() ?? Warehouse::query()->orderBy('id')->firstOrFail();
+        foreach ($candidates as $candidate) {
+            $products = $this->sellable($candidate, $want, $customer);
+            if ($products->isNotEmpty()) {
+                return [$candidate, $products];
+            }
+        }
+
+        return [$warehouse, collect()];
     }
 
     /**
      * ⓘ মজুদ আছে এমন পণ্য — গুদামে অন্তত ১টা (প্রথম ডেমো চালানোয় প্রথম ১৫টা পণ্যের মজুদ ছিল না, তাই সব বিল ফিরেছিল)।
+     * ⭐ লট-ধরা পণ্যে লটে বসানো পরিমাণ — checkout-এর মজুদ যে [[BatchAllocator]] দিয়ে লট বাছে, তারই [[BatchAllocator::preview()]]
+     *   (CO, তৃতীয় চালানো: তাকের মোট দেখে বাছা ১১০/১৩২/১৫৬ ফিরেছিল "লট ধরা শুরুর আগের মাল" বলে)। ⓘ ২০২৭-০২-০৩-এর পর সব পণ্যই লট-ধরা।
+     *   কয়েকটা বাড়তি প্রার্থী ফেরে — শেষ রায় checkout-এর, একটা ফিরলে পরেরটা।
      *
      * @return \Illuminate\Support\Collection<int, Product>
      */
     private function sellable(Warehouse $warehouse, int $want, ?Customer $customer): \Illuminate\Support\Collection
     {
-        $stock = app(\App\Modules\Inventory\Services\StockService::class);
+        $stock = app(StockService::class);
+        $lots = app(BatchAllocator::class);
         $found = collect();
         if ($want === 0) {
             return $found;
         }
         foreach (Product::query()->where('is_active', true)->orderBy('id')->limit(400)->cursor() as $product) {
-            if (bccomp($this->priceOf($product, $customer), '0', 4) > 0 && bccomp($stock->availableQty($product, $warehouse), '1', 4) >= 0) {
+            if (bccomp($this->priceOf($product, $customer), '0', 4) > 0 && bccomp($stock->availableQty($product, $warehouse), '1', 4) >= 0
+                && (! $product->track_batch || bccomp(self::inLots($lots->preview($product, $warehouse, '1')), '1', 4) >= 0)) {
                 $found->push($product);
                 if ($found->count() >= $want) {
                     break;
@@ -268,6 +438,12 @@ final class RetailDemoSeeder
         }
 
         return $found;
+    }
+
+    /** @param list<array{batch: mixed, qty: string}> $slices */
+    private static function inLots(array $slices): string
+    {
+        return array_reduce($slices, fn (string $sum, array $slice): string => bcadd($sum, (string) $slice['qty'], 4), '0');
     }
 
     /** ⓘ এই গ্রাহকের আজকের মান দাম — দর তালিকা, না থাকলে পণ্যের দাম ([[SalesPrice]]) */

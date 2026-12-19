@@ -40,7 +40,8 @@ class HealthController extends Controller implements HasMiddleware
             \App\Core\ListFilter\Columns::is('band', __('crm::health.band'), 'band',
                 collect(CustomerHealth::BANDS)->mapWithKeys(fn ($b) => [$b => __('crm::health.bands.'.$b)])->all()),
         ]);
-        $query = $list()->with('customer');
+        // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা — গোটা পাতার জন্য একবারে ([[Customer::placeVia()]])
+        $query = $list()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')]);
         $filters->apply($query, $request);
 
         return view('crm::health.index', [

@@ -20,7 +20,9 @@
     </x-slot:header>
 
     @if ($all)
-        <form method="GET" action="{{ route('crm.today.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
+        <form method="GET" action="{{ route('crm.today.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-3">
+            {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
+            <div class="basis-full"><x-ui.toolbar :title="__('crm::today.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
             <x-ui.select name="who" id="today-who" :label="__('crm::today.who')" :options="$team" :selected="$who" />
             <x-ui.button type="submit" tone="primary">{{ __('crm::today.show') }}</x-ui.button>
         </form>
@@ -33,4 +35,5 @@
         <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-today-row' => $r['kind']]" :view-url="fn ($r) => $r['url']" :empty="__('crm::today.nothing')" />
     </section>
     <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" />
 </x-layouts.app>

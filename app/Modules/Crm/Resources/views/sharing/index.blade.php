@@ -1,4 +1,15 @@
 {{-- ⭐ CRM পঞ্চম ফাঁক ৩৮ — শেয়ারিং নিয়ম ([[SharingController]], [[SharingRules]]) --}}
+@php
+    $columns = [
+        ['key' => 'from', 'label' => __('crm::sharing.from'), 'render' => fn ($r) => $r->fromTeam?->name ?? '—'],
+        ['key' => 'to', 'label' => __('crm::sharing.to'), 'render' => fn ($r) => $r->toTeam?->name ?? '—'],
+        ['key' => 'branch', 'label' => __('crm::sharing.branch'), 'render' => fn ($r) => $branchNames[$r->branch_id] ?? '—'],
+        ['key' => 'access', 'label' => __('crm::sharing.access'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r->access === 'edit' ? 'pending' : 'info', 'text' => __('crm::sharing.access_'.$r->access)])],
+        ['key' => 'state', 'label' => __('crm::sharing.state'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r->is_active ? 'success' : 'draft', 'text' => $r->is_active ? __('crm::sharing.on') : __('crm::sharing.off')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::sharing.title') }}</x-slot:title>
 
@@ -13,42 +24,22 @@
 
     <p data-sharing-totals class="mb-4 text-sm">{{ __('crm::sharing.totals', $totals) }}</p>
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rules->isEmpty())
-            <x-ui.empty-state :message="__('crm::sharing.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::sharing.from') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::sharing.to') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::sharing.branch') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::sharing.access') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::sharing.state') }}</th>
-                        <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::sharing.toggle') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rules as $rule)
-                        <tr data-sharing-rule="{{ $rule->public_id }}">
-                            <td>{{ $rule->fromTeam?->name ?? '—' }}</td>
-                            <td>{{ $rule->toTeam?->name ?? '—' }}</td>
-                            <td>{{ $branchNames[$rule->branch_id] ?? '—' }}</td>
-                            <td><x-ui.badge :tone="$rule->access === 'edit' ? 'pending' : 'info'">{{ __('crm::sharing.access_' . $rule->access) }}</x-ui.badge></td>
-                            <td><x-ui.badge :tone="$rule->is_active ? 'success' : 'draft'">{{ $rule->is_active ? __('crm::sharing.on') : __('crm::sharing.off') }}</x-ui.badge></td>
-                            <td class="text-right">
-                                <form method="POST" action="{{ route('crm.sharing.toggle', $rule->id) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="secondary">{{ $rule->is_active ? __('crm::sharing.turn_off') : __('crm::sharing.turn_on') }}</x-ui.button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rules" />
-        @endif
-    </section>
+    <div class="mb-4">
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (সাজানো, কলাম), ⋮ থেকে চালু/বন্ধ, পাতা, সর্বমোট (ba3) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['oldest', 'newest'])" :title="__('crm::sharing.title')"
+                          :columns="$columns" :share="false" :print="false" :search="false" />
+        </form>
+        <x-ui.table :rows="$rules" :columns="$columns" :row-attributes="fn ($r) => ['data-sharing-rule' => $r->public_id]"
+                    :row-menu="fn ($r) => view('crm::sharing.row-menu', ['r' => $r])" :empty="__('crm::sharing.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rules" /></div>
+    <x-ui.list-totals :rows="$rules" :columns="$columns" />
+    </div>
 
     <form method="POST" action="{{ route('crm.sharing.store') }}" data-boxed
           class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2 xl:grid-cols-4">

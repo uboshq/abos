@@ -11,6 +11,7 @@ use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * অভিযোগ বা সেবার অনুরোধ ([[TicketDesk]])। status: open, in_progress, resolved, closed। ⛔ শাখার গ্রাহক।
@@ -73,5 +74,15 @@ class Ticket extends Model implements Drillable
     public function drillRoute(): array
     {
         return ['crm.ticket.show', ['ticket' => $this->id]];
+    }
+
+    /**
+     * টিকিটের বার্তা — গ্রাহকের পোর্টাল এই পথেই পড়ে (নিজের টিকিট থেকে, আইডি ধরে আলাদা কোয়েরি নয়)।
+     *
+     * @return HasMany<TicketMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(TicketMessage::class, 'ticket_id');
     }
 }

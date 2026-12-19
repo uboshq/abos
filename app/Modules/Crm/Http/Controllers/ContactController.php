@@ -53,7 +53,8 @@ class ContactController extends Controller implements HasMiddleware
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('primary', __('crm::contact.primary'), 'is_primary', ['1' => __('crm::contact.primary'), '0' => __('crm::contact.roles.other')]),
         ]);
-        $query = (clone $base)->with(['customer', 'lead']);
+        // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা — গোটা পাতার জন্য একবারে ([[Customer::placeVia()]])
+        $query = (clone $base)->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'lead']);
         $filters->apply($query, $request);
 
         return view('crm::contact.index', [
