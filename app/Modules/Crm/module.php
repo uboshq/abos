@@ -404,6 +404,8 @@ return [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],
         ['model' => \App\Modules\Crm\Models\ScoreRule::class, 'name' => ['name_en', 'name_bn']],
+        // ⓘ কোম্পানির নিজের রেকর্ডের ধরন — একই নামে দুটো হলে মেনু আর রিপোর্টে কোনটা কোনটা বোঝা যেত না
+        ['model' => \App\Modules\Crm\Models\CustomObject::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     /* ⓘ C3: প্রতি ১০ মিনিটে সময় পেরোনো টিকিট এক ধাপ উপরে, দেরির সিঁড়ি, আর অপেক্ষার টিকিট কারো হাতে
