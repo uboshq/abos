@@ -58,7 +58,9 @@ $menu = [
         // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
         // plan row 51 - off-peak prices online
         ['label' => 'beauty::menu.off_peak', 'icon' => 'promotion', 'route' => 'beauty.off_peak', 'permission' => 'beauty.price.manage'],
-        ['label' => 'beauty::menu.prepaid_plans', 'icon' => 'wallet', 'route' => 'beauty.prepaid.plans', 'permission' => 'beauty.price.manage'],
+        // ⭐ প্যাকেজ আর সদস্যপদ বানানোর আসল পাতা (মালিক, CO ২০ ডিসেম্বর ২০২৬) — পুরনো এক-পাতার ছক এখানে ফেরে
+        ['label' => 'beauty::menu.package_plans', 'icon' => 'ticket', 'route' => 'beauty.package_plan.index', 'permission' => 'beauty.package.view'],
+        ['label' => 'beauty::menu.membership_plans', 'icon' => 'crown', 'route' => 'beauty.membership_plan.index', 'permission' => 'beauty.membership.view'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
@@ -124,6 +126,9 @@ return [
         'beauty.membership.sell',
         'beauty.package.view',
         'beauty.package.sell',
+        // ⭐ প্যাকেজ আর সদস্যপদ বানানো, বদলানো, কপি, চালু/বন্ধ ([[\App\Modules\Beauty\Http\Controllers\Plans\PackagePlanController]])
+        'beauty.package.manage',
+        'beauty.membership.manage',
         // ⭐ কর্পোরেট বাকি (পরিকল্পনা ৫৭) — প্রতিষ্ঠানের খাতা, কর্মী, মাসের কাগজ ([[\App\Modules\Beauty\Http\Controllers\CorporateController]])
         'beauty.corporate.manage',
         // ⭐ CRM — দুটো প্রোফাইল এক করা আর পরিবারের অ্যাকাউন্ট ([[CustomerProfiles]])
@@ -166,7 +171,7 @@ return [
     'role_templates' => [
         'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.quote.manage', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family', 'beauty.checklist.do', 'beauty.incident.report', 'beauty.linen.move'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
-        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.quote.manage', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.offer.manage', 'beauty.membership.renewals', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.report.day_end', 'beauty.corporate.manage', 'beauty.checklist.do', 'beauty.checklist.manage', 'beauty.incident.report', 'beauty.incident.close', 'beauty.backbar.restock', 'beauty.clinical.chart', 'beauty.linen.move', 'beauty.linen.manage'],
+        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.quote.manage', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.package.manage', 'beauty.membership.manage', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.offer.manage', 'beauty.membership.renewals', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.report.day_end', 'beauty.corporate.manage', 'beauty.checklist.do', 'beauty.checklist.manage', 'beauty.incident.report', 'beauty.incident.close', 'beauty.backbar.restock', 'beauty.clinical.chart', 'beauty.linen.move', 'beauty.linen.manage'],
         'Franchise Admin' => ['beauty.view', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
         'Beauty Auditor' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.report.day_end'],
     ],

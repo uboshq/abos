@@ -45,7 +45,13 @@ interface PrepaidStore
      *
      * @return array{net: string, vat: string, total: string, vat_account_id: ?int}|null
      */
-    public function quote(string $kind, int $planId, int $branchId): ?array;
+    public function quote(string $kind, int $planId, int $branchId, ?int $customerId = null): ?array;
+
+    /**
+     * ⭐ প্যাকেজের এই সেবার এক সেশনের মূল্য — বিক্রির দিনে জিনিসে বসা ভাগ (সারির মূল্যমানের অনুপাতে, IFRS 15); না থাকলে null,
+     *   তখন ইঞ্জিন সমান ভাগ নেয় ([[\App\Core\Engines\Prepaid\PrepaidEngine::shareOfOneSession()]])।
+     */
+    public function unitShare(Holding $holding, ?int $serviceId): ?string;
 
     /** নতুন জিনিস বসানো (প্যাকেজ/সদস্যপদ পরিকল্পনা থেকে; ওয়ালেটে গ্রাহকের একটাই — জের বাড়ে); জিনিসের id */
     public function issueHolding(string $kind, ?int $planId, int $customerId, int $branchId, string $net, CarbonImmutable $today, ?int $by): int;
