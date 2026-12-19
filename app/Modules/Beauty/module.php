@@ -154,6 +154,11 @@ return [
     'events' => [
         \App\Core\Events\PrepaidUseReversed::class,
     ],
+    /* ⭐ গ্রাহকের তথ্যের অনুরোধে বিউটির ভাগ — অ্যালার্জি, ফর্মুলা, সম্মতিপত্র, ছবি, রিভিউ (পরিকল্পনা ৪৩; [[BeautyPersonalData]]) */
+    'personal_data' => [
+        \App\Modules\Beauty\Customers\BeautyPersonalData::class,
+    ],
+
     /* ⭐ পুরনো সেলুনের খাতা — অতিথি আর প্যাকেজের বাকি, Core-এর ইমপোর্টে (আগে দেখা, ভুল সারির তালিকা; পরিকল্পনা §৭-১৮, ১৯ ডিসেম্বর ২০২৬) */
     'imports' => [
         'beauty_guests' => \App\Modules\Beauty\Imports\GuestImporter::class,
