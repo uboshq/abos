@@ -129,7 +129,8 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         foreach ([['abos', 'navy'], ['abos', 'rose'], ['abos', 'blue'], ['abos', 'material'], ['managio', 'navy'], ['managio', 'blue'], ['managio', 'rose']] as [$brand, $look]) {
             $html = $this->pageFor($brand, $look);
             // ⓘ UBOS (navy) আর Managio-র সব রূপে বারে "≡<" নেই — তীর রেলের মাথায় (মালিক, ১৮ ও ২০ ডিসেম্বর ২০২৬)
-            $onRail = $brand === 'managio' || $look === 'navy';
+            // ⓘ রেল-ছাড়া রূপে (rose) বারের "≡<" থাকে — নইলে মেনু গুটানোর বোতামই থাকত না (Mac imp2, ২০ ডিসেম্বর ২০২৬)
+            $onRail = $look === 'navy' || ($brand === 'managio' && \App\Core\Support\Ui::moduleRail($look) !== 'none');
             $this->assertStringContainsString($onRail ? 'data-rail-menu-toggle' : 'data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: মেনু লুকাও/খোলো তীর নেই।");
             if ($onRail) {
                 $this->assertStringNotContainsString('data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: বারে \"≡<\" ফিরে এল।");

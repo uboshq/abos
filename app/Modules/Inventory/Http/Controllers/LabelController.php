@@ -205,7 +205,11 @@ class LabelController extends Controller implements HasMiddleware
             return $own === '' ? null : $own;
         }
         $want = $tab === 'imei' ? \App\Modules\Inventory\Models\SerialIdentifier::IMEI1 : \App\Modules\Inventory\Models\SerialIdentifier::SERIAL;
-        $other = $piece->identifiers->firstWhere('kind', $want)?->value;
+        // ⛔ প্রতিটা পিসের মূল নম্বরও একটা SERIAL সারি হয়ে বসে ([[SerialNumber::booted()]]) — সেটা বাদ, নইলে ফোনের "সিরিয়াল" স্টিকারে
+        //   বাক্সের সিরিয়ালের বদলে আবার IMEI ছাপত (Mac imp2, ২০ ডিসেম্বর ২০২৬)
+        $own = \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $piece->serial_no);
+        $other = $piece->identifiers->first(fn ($i): bool => $i->kind === $want
+            && \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $i->value) !== $own)?->value;
 
         return filled($other) ? trim((string) $other) : null;
     }

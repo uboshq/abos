@@ -39,7 +39,8 @@ final class TheStockRowMenuPagesStayInTheStockMenuTest extends TestCase
 
         $this->assertMatchesRegularExpression('/data-active-module="inventory"/', $page, 'বাঁয়ের মেনু মজুদের হওয়ার কথা');
         // ⓘ মজুদের সারিটাই "এখানে আছেন" — তার ঠিকানা পাতায় চলতি দাগসহ
-        $this->assertMatchesRegularExpression('/href="'.preg_quote(route('inventory.stock.index'), '/').'"[^>]*aria-current="page"/', $page);
+        // ⓘ রুটটা দুই মডিউলের মেনুতে — ঠিকানায় `?_via=inventory` যোগ হয় ([[MenuBuilder::keepTheHost()]]; Mac imp2)
+        $this->assertMatchesRegularExpression('/href="'.preg_quote(route('inventory.stock.index'), '/').'(\?[^"]*)?"[^>]*aria-current="page"/', $page);
     }
 
     public function test_a_page_with_its_own_row_is_unchanged(): void
@@ -53,7 +54,9 @@ final class TheStockRowMenuPagesStayInTheStockMenuTest extends TestCase
         $this->product->forceFill(['sale_price' => '68500', 'purchase_price' => '61000.1250'])->save();
         $page = (string) $this->get(route('inventory.stock.price', $this->product))->assertOk()->getContent();
 
-        $this->assertStringContainsString('value="68500.00"', $page);
+        // ⓘ ঘরের কম্পোনেন্ট শেষের শূন্য ছাঁটে ("68500"); Alpine-এর শুরুর মান দুই দশমিকে (Mac imp2)
+        $this->assertStringContainsString('value="68500"', $page);
+        $this->assertStringContainsString('68500.00&quot;', $page);
         $this->assertStringNotContainsString('68500.0000', $page);
         $this->assertStringContainsString('61000.1250', $page, 'চার দশমিকের আসল অংশ হারায় না');
     }

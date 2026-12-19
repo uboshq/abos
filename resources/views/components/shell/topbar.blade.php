@@ -117,7 +117,10 @@
         // ⭐ UBOS রূপে (navy) — মালিক, ১৮ ডিসেম্বর ২০২৬: কোম্পানির লোগো একদম বাঁ কিনারায় (রেলের কলামে), তারপর নাম; "≡" বার থেকে
         //   রেলের নিচে ছোট বোতামে ([[shell.sidebar]]), রেলের মাথার হোম-টাইল নেই — লোগোই হোম। অন্য রূপ আগের মতো।
         // ⭐ Managio-র সব রূপে একই শেল (মালিক, ২০ ডিসেম্বর ২০২৬, CO মারফত): "≡<" নেই, লোগো বর্গাকার একদম বাঁয়ে, ৯ ফোঁটা প্রোফাইলের পাশে
-        $ubosLook = $overRail && ($managioLook !== null || \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy');
+        // ⛔ কেবল যে রূপে রেল আঁকা হয় — "≡<"-এর বদলি তীর রেলের মাথায় থাকে; রেল-ছাড়া রূপে (rose) "≡<" না থাকলে মেনু গুটানোর
+        //   কোনো বোতামই থাকত না (Mac imp2, ২০ ডিসেম্বর ২০২৬: managio/rose-এ তীর নেই)
+        $shellLook = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui));
+        $ubosLook = $overRail && ($shellLook === 'navy' || ($managioLook !== null && \App\Core\Support\Ui::moduleRail($shellLook) !== 'none'));
     @endphp
     @if ($overRail)
         {{--
