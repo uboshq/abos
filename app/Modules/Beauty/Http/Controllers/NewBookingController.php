@@ -37,8 +37,6 @@ class NewBookingController extends Controller implements HasMiddleware
 
     /** নিয়মিত বুকিংয়ে মোট সর্বোচ্চ কতবার (১২ বার × ৪ সপ্তাহ ≈ এক বছর) */
     private const MAX_REPEATS = 12;
-    /** দলের সঙ্গী অতিথি সর্বোচ্চ (প্রধান অতিথি বাদে) — বিয়ের দল */
-    private const MAX_GUESTS = 7;
 
     public function __construct(
         private readonly MenuBuilder $menu,
@@ -105,13 +103,6 @@ class NewBookingController extends Controller implements HasMiddleware
             // ⭐ নিয়মিত বুকিং (পরিকল্পনা §13 সারি ৭) — প্রতি N সপ্তাহে, মোট কতবার
             'repeat_weeks' => ['nullable', 'integer', 'min:1', 'max:12'],
             'repeat_times' => ['nullable', 'integer', 'min:2', 'max:'.self::MAX_REPEATS, 'required_with:repeat_weeks'],
-            // ⭐ দলগত/কাপল বুকিং (পরিকল্পনা §13 সারি ৮ আর ৯) — সঙ্গী অতিথিরা একই সময়ে, প্রত্যেকে নিজের বুকিং; নিয়মিত-বুকিংয়ের সাথে মেশে না
-            'guests' => ['nullable', 'array', 'max:'.self::MAX_GUESTS],
-            'guests.*.service_id' => ['nullable', 'integer'],
-            'guests.*.professional_id' => ['nullable', 'integer'],
-            'guests.*.name' => ['nullable', 'string', 'max:160'],
-            'guests.*.phone' => ['nullable', 'string', 'max:30'],
-            'same_room' => ['nullable', 'boolean'],
         ]);
 
         // ⭐ পেছনের সময়ে বুকিং (কাগজের খাতা থেকে তোলা) নিয়মের বাইরে — কেবল beauty.appointment.override-এ (CO, ১৯ ডিসেম্বর ২০২৬)
@@ -140,16 +131,6 @@ class NewBookingController extends Controller implements HasMiddleware
             createdBy: (int) $request->user()->id,
             notes: $data['notes'] ?? null,
         ), $key);
-
-        $guests = array_values(array_filter($data['guests'] ?? [], fn ($g): bool => filled($g['service_id'] ?? null)));
-        if ($guests !== []) {
-            // ⛔ ফর্ম সবসময় খালি সঙ্গী-সারি পাঠায় — তাই নিয়ম এখানে, খালি সারি বাদ দেওয়ার পরে
-            if (filled($data['repeat_weeks'] ?? null)) {
-                throw ValidationException::withMessages(['guests' => __('beauty::desk.group.no_repeat')]);
-            }
-
-            return $this->bookTogether($request, $data, $guests, $companyId, $branchId, $customerId, $startsAt);
-        }
 
         try {
             $firstId = $book($startsAt, 'desk:'.$data['form_key']);
@@ -180,44 +161,6 @@ class NewBookingController extends Controller implements HasMiddleware
         }
 
         return redirect()->route('beauty.calendar', ['date' => $day])->with('saved', $saved);
-    }
-
-    /**
-     * ⭐ সবাই একসাথে, নয়তো কেউ না — ইঞ্জিনের [[BookingEngine::bookGroup()]]; কাপল হলে একই রুম (রুমের capacity ≥ অতিথি)।
-     *
-     * @param  array<string, mixed>  $data
-     * @param  list<array<string, mixed>>  $guests
-     */
-    private function bookTogether(Request $request, array $data, array $guests, int $companyId, int $branchId, ?int $customerId, CarbonImmutable $startsAt): RedirectResponse
-    {
-        abort_unless(Service::query()->whereKey(array_map(fn ($g): int => (int) $g['service_id'], $guests))->count()
-            === count(array_unique(array_map(fn ($g): int => (int) $g['service_id'], $guests))), 404);
-
-        $group = 'desk:'.$data['form_key'];
-        $make = fn (?int $customer, array $line, ?string $note): BookingRequest => new BookingRequest(
-            companyId: $companyId, branchId: $branchId, customerId: $customer, channel: 'desk', startsAt: $startsAt,
-            lines: [$line], createdBy: (int) $request->user()->id, notes: $note, groupKey: $group,
-        );
-
-        $all = [$make($customerId, ['service_id' => (int) $data['service_id'], 'professional_id' => $data['professional_id'] ?? null], $data['notes'] ?? null)];
-        foreach ($guests as $g) {
-            $guestCustomer = null;
-            if (filled($g['phone'] ?? null) && app()->bound(CustomerByPhone::class)) {
-                $guestCustomer = app(CustomerByPhone::class)->forPhone($companyId, (string) $g['phone'], $g['name'] ?? null, $branchId);
-            }
-            // ⓘ ফোন ছাড়া সঙ্গী (বিয়ের দলের কনের বোন) — নামটা নোটে থাকে, প্রধান অতিথির খাতায় নয়
-            $all[] = $make($guestCustomer, ['service_id' => (int) $g['service_id'], 'professional_id' => $g['professional_id'] ?? null],
-                $guestCustomer === null && filled($g['name'] ?? null) ? __('beauty::desk.group.guest_of', ['name' => $g['name']]) : null);
-        }
-
-        try {
-            $this->engine->bookGroup($all, (bool) ($data['same_room'] ?? false), $group);
-        } catch (SlotTaken) {
-            throw ValidationException::withMessages(['starts_at' => __((bool) ($data['same_room'] ?? false) ? 'beauty::desk.group.no_room' : 'beauty::desk.group.taken')]);
-        }
-
-        return redirect()->route('beauty.calendar', ['date' => $startsAt->setTimezone($this->tz($branchId))->toDateString()])
-            ->with('saved', __('beauty::desk.group.saved', ['n' => count($all)]));
     }
 
     private function tz(int $branchId): string

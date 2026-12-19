@@ -270,7 +270,7 @@ return [
         'time' => 'শুরুর সময়',
         'start' => 'শুরু',
         'mode' => 'কীভাবে',
-        'mode_is' => ['together' => 'একসাথে', 'sequential' => 'পরপর'],
+        'mode_is' => ['together' => 'একসাথে', 'sequential' => 'পরপর', 'same_room' => 'একসাথে, একই রুমে (কাপল/স্পা)'],
         'notes' => 'নোট',
         'guests' => 'অতিথি',
         'guest' => 'অতিথির নাম',

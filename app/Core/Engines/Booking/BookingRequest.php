@@ -9,7 +9,8 @@ use Carbon\CarbonImmutable;
 /**
  * ⭐ একটা বুকিংয়ের অনুরোধ — যেকোনো পথ থেকে (ডেস্ক, ফোন, ওয়েব, অ্যাপ, ওয়াক-ইন, গুগল) একই আকারে।
  *
- * `lines` একটার পর একটা চলে; `parallel` হলে সব লাইন একই সময়ে শুরু (দুই কর্মী একসাথে, কাপল বুকিং)।
+ * `lines` একটার পর একটা চলে; `parallel` হলে সব লাইন একই সময়ে শুরু (দুই কর্মী একসাথে, দলের বুকিং);
+ * `sameRoom` হলে একসাথে-চলা লাইনগুলো একটাই রুমে (কাপল/স্পা)।
  */
 final class BookingRequest
 {
@@ -27,6 +28,6 @@ final class BookingRequest
         public readonly ?int $createdBy = null,
         public readonly ?string $notes = null,
         public readonly ?CarbonImmutable $holdUntil = null,
-        public readonly ?string $groupKey = null,
+        public readonly bool $sameRoom = false,
     ) {}
 }
