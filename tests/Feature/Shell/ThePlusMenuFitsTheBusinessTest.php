@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Shell;
 
+use App\Core\Platform\BusinessKinds;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\CreateMenu;
 use App\Models\Company;
@@ -38,7 +39,8 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
     public function test_every_listed_row_is_defined_with_a_route_and_a_label_in_both_languages(): void
     {
         $rows = config('create_menu.rows');
-        $listed = [...array_merge(...array_values(config('create_menu.lists'))), ...array_merge(...array_values(config('create_menu.extra')))];
+        $listed = [...array_merge(...array_values(config('create_menu.lists'))),
+            ...array_merge(...array_map(fn (string $k) => BusinessKinds::get($k)['plus'], BusinessKinds::keys()))];
         foreach (array_unique($listed) as $id) {
             $this->assertArrayHasKey($id, $rows, "⛔ the list names a row that is not defined: {$id}");
         }
@@ -49,7 +51,10 @@ final class ThePlusMenuFitsTheBusinessTest extends TestCase
                 $this->assertNotSame($row['label'], __($row['label'], [], $locale), "⛔ {$id}: no {$locale} label {$row['label']}");
             }
         }
-        $this->assertSame(['depot', 'shop'], collect(config('create_menu.kinds'))->unique()->sort()->values()->all());
+        // ⓘ every family a business kind names has its own list (config/business_kinds.php → create_menu 'lists')
+        $families = collect(BusinessKinds::keys())->map(fn (string $k) => BusinessKinds::family($k))->filter()->unique()->sort()->values()->all();
+        $this->assertSame(['depot', 'shop'], $families);
+        $this->assertSame(['depot', 'shop'], collect(array_keys(config('create_menu.lists')))->sort()->values()->all());
     }
 
     public function test_a_depot_gets_the_depot_rows_and_no_counter(): void

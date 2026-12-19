@@ -64,6 +64,13 @@ describe('a wholesale sale', () => {
         expect(c.lines[0].rate).toBe('95')
     })
 
+    it('leaves a line priced on another screen (beauty) alone', () => {
+        const c = counter([{ product_id: 1, name: 'চাল', rate: '100.0000', qty: '1', locked: true }])
+
+        pick(c, 'wholesale')
+        expect(Number(c.lines[0].rate)).toBe(100)
+    })
+
     it('shows the wholesale price in the list and the price check', () => {
         const c = counter()
         expect(Number(c.priceOf(catalogue[0]))).toBe(100)

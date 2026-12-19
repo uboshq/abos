@@ -1231,6 +1231,14 @@ return [
         'Commerce Staff' => 'কমার্স কর্মী',
         'Service Desk' => 'সার্ভিস ডেস্ক',
         'Technician' => 'টেকনিশিয়ান',
+        // ⓘ ব্যবসার ধরনের নিজের ভূমিকা ([[config/business_kinds.php]] 'made_roles')
+        'Waiter' => 'ওয়েটার',
+        'Beauty Manager' => 'বিউটি ম্যানেজার',
+        'Beauty Reception' => 'বিউটি রিসেপশন',
+        'Stylist / Therapist' => 'স্টাইলিস্ট / থেরাপিস্ট',
+        'Franchise Admin' => 'ফ্র্যাঞ্চাইজ অ্যাডমিন',
+        'Beauty Auditor' => 'বিউটি অডিটর',
+        'Delivery' => 'ডেলিভারি কর্মী',
     ],
 
     /* সক্রিয় / নিষ্ক্রিয় — সব মডিউলে একই দুইটা শব্দ (ইংরেজি ফাইলে কারণ) */

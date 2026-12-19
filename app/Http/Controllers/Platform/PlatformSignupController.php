@@ -25,7 +25,7 @@ final class PlatformSignupController extends Controller
 {
     public function show(): View
     {
-        return view('platform.signup', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => PlatformDesk::BUSINESS_TYPES]);
+        return view('platform.signup', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => \App\Core\Platform\BusinessKinds::offered()]);
     }
 
     public function store(Request $request, PlatformDesk $desk): RedirectResponse
@@ -38,7 +38,7 @@ final class PlatformSignupController extends Controller
 
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:160', 'regex:/[A-Za-z]/'],
-            'business_type' => ['required', Rule::in(PlatformDesk::BUSINESS_TYPES)],
+            'business_type' => ['required', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
             'plan_id' => ['required', 'integer', Rule::exists('platform_plans', 'id')->where('is_active', true)],
             'contact_name' => ['required', 'string', 'max:120'],
             'mobile' => array_merge(['required'], array_values(array_filter(LoginMobile::rules(null), fn ($r) => $r !== 'nullable'))),
@@ -68,7 +68,7 @@ final class PlatformSignupController extends Controller
 
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:160'],
-            'business_type' => ['required', Rule::in(PlatformDesk::BUSINESS_TYPES)],
+            'business_type' => ['required', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
             'plan_id' => ['nullable', 'integer', Rule::exists('platform_plans', 'id')],
             'contact_name' => ['required', 'string', 'max:120'],
             'mobile' => ['required', 'string', 'max:25'],

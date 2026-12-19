@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * ⭐ One list of business kinds (owner's order, 20 Dec 2026). The platform picks one when it opens a company, and the rest
+ *   follows from here through [[\App\Modules\SystemAdmin\Support\BusinessKindSetup::apply()]]:
+ *   - 'family'   - shop or depot. The "+" menu ([[config/create_menu.php]] 'lists') and the default customer/supplier kinds
+ *                  follow it. null = the edition decides (Managio → shop, ABOS → depot).
+ *   - 'modules'  - module codes switched on. Every other module that can be switched is switched off. null = every module on
+ *                  (full access). A plan with its own module list still limits this.
+ *   - 'pos'      - the counter's shop kinds ([[\App\Modules\Pos\Catalogue\KindCatalogue]] keys) switched on for the company.
+ *                  The fields come with them, e.g. a mobile shop asks for the IMEI. null = left as they are.
+ *   - 'seats'    - default number of users. Used only when neither the company nor its plan already names one; the platform
+ *                  admin changes it later on the company page.
+ *   - 'roles'    - roles the company starts with. A name from a module's role_templates takes that template; any other name
+ *                  takes its permissions from 'made_roles' below. A role the company already has is never changed.
+ *   - 'settings' - settings this kind starts with. Each key is declared in a module.php.
+ *   - 'plus'     - extra "+" menu rows ([[config/create_menu.php]] 'rows') this kind adds.
+ *   - 'offered'  - false = kept only so old companies still read (not in the picker).
+ *
+ * ⛔ Labels: platform.types.<key>, in both lang files. Role names: core.role.<name>.
+ */
+
+$shop = ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'approval', 'documents', 'notification', 'messaging', 'mail'];
+$shopRoles = ['Manager', 'Counter', 'Warehouse', 'Accountant'];
+
+// ⭐ beauty and wellness (owner's plan v3.0, 19 Dec 2026): the bill is held at the counter ("take the money at the counter"), so the
+//   counter screen starts on - off, a new salon stuck on its first bill (demo DEMOSALON, CO 19 Dec 2026)
+$beauty = ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'];
+$beautyRoles = ['Beauty Manager', 'Beauty Reception', 'Stylist / Therapist', 'Accountant'];
+$beautySettings = ['sales.screen_pos' => true, 'inventory.lots_always' => false];
+
+return [
+
+    'kinds' => [
+        'grocery' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['supershop'], 'seats' => 5, 'roles' => $shopRoles,
+            'settings' => ['inventory.lots_always' => false]],
+
+        'electronics' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['electronics'], 'seats' => 5, 'roles' => $shopRoles,
+            'settings' => ['inventory.lots_always' => false]],
+
+        'mobile' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['mobile_phone'], 'seats' => 5, 'roles' => $shopRoles,
+            'settings' => ['inventory.lots_always' => false]],
+
+        'gadget_shop' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['electronics', 'mobile_phone', 'computer_it'], 'seats' => 5,
+            'roles' => $shopRoles, 'settings' => ['inventory.lots_always' => false]],
+
+        'service_centre' => ['family' => 'shop', 'modules' => ['service', ...$shop], 'pos' => ['device_repair', 'mobile_phone', 'electronics'], 'seats' => 6,
+            'roles' => ['Manager', 'Counter', 'Service Desk', 'Technician', 'Warehouse', 'Accountant'],
+            'settings' => ['inventory.lots_always' => false], 'plus' => ['repair_job']],
+
+        'pharmacy' => ['family' => 'shop', 'modules' => array_values(array_diff($shop, ['promotion'])), 'pos' => ['pharmacy'], 'seats' => 5,
+            'roles' => $shopRoles, 'settings' => ['inventory.lots_always' => true, 'inventory.batch_enabled' => true, 'inventory.expiry_alert_days' => 90]],
+
+        'cosmetics' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['cosmetics'], 'seats' => 5, 'roles' => $shopRoles,
+            'settings' => ['inventory.lots_always' => false, 'inventory.batch_enabled' => true]],
+
+        'restaurant' => ['family' => 'shop', 'modules' => ['restaurant', ...array_values(array_diff($shop, ['sales', 'promotion']))], 'pos' => ['restaurant'],
+            'seats' => 8, 'roles' => ['Manager', 'Counter', 'Waiter', 'Kitchen', 'Warehouse', 'Accountant'],
+            'settings' => ['inventory.lots_always' => false]],
+
+        'salon' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+
+        'wholesale' => ['family' => 'shop', 'modules' => ['credit_control', ...$shop], 'pos' => ['wholesale'], 'seats' => 8,
+            'roles' => ['Manager', 'Counter', 'Warehouse', 'Accountant', 'Delivery'],
+            'settings' => ['inventory.lots_always' => true, 'customer.credit_limit_enabled' => true]],
+
+        'distributor' => ['family' => 'depot',
+            'modules' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'finance', 'approval', 'hr',
+                'sales_intel', 'documents', 'notification', 'messaging', 'mail', 'executive'],
+            'pos' => null, 'seats' => 15, 'roles' => ['Manager', 'Accountant', 'Warehouse', 'Field Sales', 'Delivery'],
+            'settings' => ['inventory.lots_always' => true, 'customer.credit_limit_enabled' => true]],
+
+        'ecommerce' => ['family' => 'shop', 'modules' => ['commerce', 'crm', ...$shop], 'pos' => ['online_pickup'], 'seats' => 6,
+            'roles' => ['Manager', 'Commerce Manager', 'Commerce Staff', 'Warehouse', 'Accountant', 'Delivery'],
+            'settings' => ['inventory.lots_always' => false]],
+
+        // ⓘ the six beauty kinds of the owner's plan v3.0 - same modules as a salon; the demo opens one of each
+        'barber' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'beauty_parlour' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'spa' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['spa'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'nail_studio' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'beauty_clinic' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 8, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'beauty_chain' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 15,
+            'roles' => [...$beautyRoles, 'Franchise Admin', 'Beauty Auditor'], 'settings' => $beautySettings],
+
+        'full' => ['family' => null, 'modules' => null, 'pos' => null, 'seats' => 10, 'roles' => $shopRoles, 'settings' => []],
+
+        // ⓘ the old "other" - companies opened before the list; reads as full access, not offered any more
+        'other' => ['family' => null, 'modules' => null, 'pos' => null, 'seats' => 10, 'roles' => [], 'settings' => [], 'offered' => false],
+    ],
+
+    // roles a kind names that no module's role_templates starts: name => permissions (only the ones that exist are given)
+    'made_roles' => [
+        'Waiter' => ['restaurant.view', 'restaurant.order.manage', 'restaurant.table.manage', 'restaurant.reservation.manage', 'customer.view',
+            'inventory.product.view', 'assistant.use', 'hr.attendance.self', 'hr.leave.self', 'hr.payslip.self', 'hr.claim.self'],
+        'Delivery' => ['sales.delivery.view', 'sales.delivery.update', 'sales.challan.view', 'sales.gate_pass.view', 'customer.view',
+            'assistant.use', 'hr.attendance.self', 'hr.leave.self', 'hr.payslip.self', 'hr.claim.self'],
+    ],
+];
