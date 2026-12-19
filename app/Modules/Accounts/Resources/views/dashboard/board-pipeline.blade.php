@@ -17,8 +17,9 @@
     $C = 2 * M_PI * 64; $acc = 0.0; $ring = [];
     foreach ($pipe['types'] as $t => $v) {
         if (bccomp($v, '0', 4) <= 0) { continue; }
-        $len = (float) $v / (float) $total * $C;
-        $ring[] = ['t' => $t, 'c' => $typePaint[$t], 'p' => (int) round((float) $v / (float) $total * 100), 'dash' => round(max($len - 2, 0), 1).' '.round($C - $len + 2, 1), 'off' => round(-$acc, 1)];
+        // ⓘ the money share in bcmath; only the ring's arc (pi) is geometry
+        $len = $C * bcdiv($v, $total, 8);
+        $ring[] = ['t' => $t, 'c' => $typePaint[$t], 'p' => (int) \App\Core\Support\Money::round(bcdiv(bcmul($v, '100', 4), $total, 4), 0), 'dash' => round(max($len - 2, 0), 1).' '.round($C - $len + 2, 1), 'off' => round(-$acc, 1)];
         $acc += $len;
     }
 
@@ -42,7 +43,7 @@
     $TC = 2 * M_PI * 50; $tacc = 0.0; $tring = [];
     foreach ($tills as $i => $t) {
         if (bccomp($t['value'], '0', 4) <= 0 || bccomp($tillTotal, '0', 4) <= 0) { continue; }
-        $len = (float) $t['value'] / (float) $tillTotal * $TC;
+        $len = $TC * bcdiv($t['value'], $tillTotal, 8);
         $tring[] = $t + ['c' => $tillPaint[$i % count($tillPaint)], 'dash' => round(max($len - 2, 0), 1).' '.round($TC - $len + 2, 1), 'off' => round(-$tacc, 1)];
         $tacc += $len;
     }
