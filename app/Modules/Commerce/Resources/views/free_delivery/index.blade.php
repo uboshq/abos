@@ -31,14 +31,8 @@
             <form method="POST" action="{{ route('commerce.free_delivery.store') }}" data-boxed data-free-delivery-form
                   class="flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 @csrf
-                <label class="space-y-1 text-sm">
-                    <span class="block">{{ __('commerce::free_delivery.shop') }}</span>
-                    <select name="storefront_id" required class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
-                        @foreach ($shops as $s)
-                            <option value="{{ $s->id }}" @selected((int) old('storefront_id') === (int) $s->id)>{{ $s->code }} · {{ $s->name() }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <x-ui.select name="storefront_id" :label="__('commerce::free_delivery.shop')" required :selected="old('storefront_id')"
+                             :options="$shops->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name()])->all()" />
                 <x-ui.field name="min_goods" type="number" min="1" step="any" :label="__('commerce::free_delivery.min_goods')" :value="old('min_goods')" required />
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::free_delivery.send') }}</x-ui.button>
             </form>

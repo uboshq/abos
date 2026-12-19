@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::quick.setup_title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::quick.setup_title')" />
+
     @php($shopOptions = $shops->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name_en])->all())
     @php($hubOptions = $hubs->mapWithKeys(fn ($h) => [$h->id => $h->name])->all())
 

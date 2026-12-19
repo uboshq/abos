@@ -35,13 +35,13 @@
                 <div></div>
                 <x-ui.field name="title_en" :label="__('commerce::listing.field.title_en')" :value="old('title_en', $page->title_en)" required />
                 <x-ui.field name="title_bn" :label="__('commerce::listing.field.title_bn')" :value="old('title_bn', $page->title_bn)" />
-                <label class="block text-sm">
+                <label for="ta-descriptionen" class="block text-sm">
                     <span class="mb-1 block font-medium">{{ __('commerce::listing.field.description_en') }}</span>
-                    <textarea name="description_en" rows="6" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old('description_en', $page->description_en) }}</textarea>
+                    <textarea id="ta-descriptionen" name="description_en" rows="6" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old('description_en', $page->description_en) }}</textarea>
                 </label>
-                <label class="block text-sm">
+                <label for="ta-descriptionbn" class="block text-sm">
                     <span class="mb-1 block font-medium">{{ __('commerce::listing.field.description_bn') }}</span>
-                    <textarea name="description_bn" rows="6" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old('description_bn', $page->description_bn) }}</textarea>
+                    <textarea id="ta-descriptionbn" name="description_bn" rows="6" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old('description_bn', $page->description_bn) }}</textarea>
                 </label>
                 <x-ui.field name="seo_title" maxlength="70" :label="__('commerce::listing.field.seo_title')" :value="old('seo_title', $page->seo_title)" />
                 <x-ui.field name="seo_description" maxlength="160" :label="__('commerce::listing.field.seo_description')" :value="old('seo_description', $page->seo_description)" />

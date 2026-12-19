@@ -3,9 +3,8 @@
     @csrf
     @method('PUT')
     @foreach (['min_qty' => __('commerce::limits.min'), 'max_qty' => __('commerce::limits.max'), 'max_per_buyer' => __('commerce::limits.each')] as $name => $label)
-        <input type="number" name="{{ $name }}" value="{{ $row->{$name} === null ? '' : \App\Modules\Commerce\Services\OrderLimits::show($row->{$name}) }}"
-               min="0" step="any" inputmode="decimal" aria-label="{{ $label }}" placeholder="{{ $label }}"
-               class="w-16 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-1 py-0.5 text-end tabular-nums">
+        <x-ui.field cell type="number" :name="$name" :id="$name.'-'.$row->id" :value="$row->{$name} === null ? '' : \App\Modules\Commerce\Services\OrderLimits::show($row->{$name})"
+                    min="0" step="any" inputmode="decimal" :label="$label" :placeholder="$label" class="w-16 text-end tabular-nums" />
     @endforeach
     <button type="submit" class="text-sm text-(--color-link) underline-offset-2 hover:underline">{{ __('commerce::limits.save') }}</button>
 </form>

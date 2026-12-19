@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::order_export.title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::order_export.title')" />
+
     <div class="max-w-screen-2xl space-y-4">
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::order_export.intro', ['max' => $max]) }}</p>
 
