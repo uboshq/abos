@@ -85,6 +85,14 @@ export function brandBook () {
             this.paint()
         },
 
+        openBox (event) {
+            const href = event.currentTarget.dataset.href
+
+            if (href) {
+                window.location.assign(href)
+            }
+        },
+
         pickTop (event) {
             this.top = Number(event.currentTarget.dataset.top)
             this.paint()
