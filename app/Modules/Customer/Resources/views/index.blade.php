@@ -198,6 +198,15 @@
                     @endif
 
                     @can('create', \App\Modules\Customer\Models\Customer::class)
+                    {{-- ⭐ Excel থেকে তোলা, পাশে নমুনা (MRG, ২১ ডিসেম্বর ২০২৬) — ধরনটা আগে থেকে বাছা --}}
+                    @can('system_admin.import.manage')
+                        <x-ui.button tone="secondary" :href="route('system_admin.import.template', ['kind' => 'customer'])" data-customer-template>
+                            ↓ {{ __('core.import.template') }}
+                        </x-ui.button>
+                        <x-ui.button tone="secondary" :href="route('system_admin.import.index', ['kind' => 'customer'])" data-customer-import>
+                            {{ __('core.import.from_excel') }}
+                        </x-ui.button>
+                    @endcan
                     <x-ui.button tone="primary" icon="plus" :href="route('customer.create')">
                         {{ __('customer::action.new') }}
                     </x-ui.button>
