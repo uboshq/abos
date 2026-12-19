@@ -19,7 +19,7 @@ final class RestaurantDemo extends Command
 
     protected $signature = 'restaurant:demo {company : the demo company code} {--demo : confirm this is a demo company} {--user= : user id the orders are taken as}';
 
-    protected $description = 'Fill a DEMO company with a sample restaurant: tables, menu cards, recipes, orders (two paid), bookings and wastage';
+    protected $description = 'Fill a DEMO company with a sample restaurant: tables, menu cards, recipes, orders (two paid), bookings, wastage, machines, channels, guests, cookings and today\'s checks';
 
     public function handle(RestaurantDemoSeeder $seeder, SettingsService $settings): int
     {
@@ -40,7 +40,8 @@ final class RestaurantDemo extends Command
 
             return self::SUCCESS;
         }
-        $this->info(sprintf('Sample restaurant ready: %d orders (%d paid), %d table bookings.', $result['orders'], $result['paid'], $result['bookings']));
+        $this->info(sprintf('Sample restaurant ready: %d orders (%d paid), %d table bookings; %d more rows (machines, channels, guests, cookings, today\'s checks and booking).',
+            $result['orders'], $result['paid'], $result['bookings'], $result['extras']));
 
         return self::SUCCESS;
     }

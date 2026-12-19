@@ -16,14 +16,21 @@ use App\Modules\Inventory\Services\StockAdjustmentService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Models\DiningTable;
+use App\Modules\Restaurant\Models\Equipment;
+use App\Modules\Restaurant\Models\GuestProfile;
+use App\Modules\Restaurant\Models\HygieneCheck;
 use App\Modules\Restaurant\Models\MenuCard;
 use App\Modules\Restaurant\Models\MenuCardItem;
+use App\Modules\Restaurant\Models\OnlineChannel;
+use App\Modules\Restaurant\Models\Production;
 use App\Modules\Restaurant\Models\Recipe;
 use App\Modules\Restaurant\Models\RecipeLine;
 use App\Modules\Restaurant\Models\RestOrder;
 use App\Modules\Restaurant\Models\TableBooking;
 use App\Modules\Restaurant\Models\Wastage;
+use App\Modules\Restaurant\Services\ProductionService;
 use App\Modules\Restaurant\Services\RestaurantOrders;
 use App\Modules\Restaurant\Services\TableBookings;
 use App\Modules\Restaurant\Services\WastageBook;
@@ -32,11 +39,16 @@ use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * A sample restaurant in a DEMO company, so the owner's demo has something on every Restaurant screen (CO, 19 Dec 2026):
  *   12 tables in 2 areas, 2 menu cards with 15 dishes each, 5 made-to-order recipes (with stocked ingredients),
  *   8 orders (dine-in, takeaway, delivery - 2 billed and paid at the counter), 3 table bookings and 2 wastage entries.
+ * The screens the first cut left empty (demo walk, 20 Dec 2026) - see extras(): 3 machines (one overdue for service), 2 guest
+ *   profiles, 2 delivery channels, a batch recipe with 2 cookings (one confirmed, one draft), today's hygiene checks and a
+ *   booking later today. Extras run on every call (each looked up first), so a company seeded before them gets them too, and
+ *   a run on another day adds that day's hygiene checks and booking.
  *
  * Books only through the real paths: orders [[RestaurantOrders]] (open, addLine, fire, bill), the counter takes the money
  *   ([[PosService::resume()]] + [[PosService::checkout()]]) and the paid listener closes the order; stock in through
@@ -113,6 +125,34 @@ final class RestaurantDemoSeeder
         '01715550903' => ['Arif Chowdhury', 4, 2, '19:30', null],
     ];
 
+    /** code => [name, location, status, service every days, days since last service] */
+    private const EQUIPMENT = [
+        'EQ-FRIDGE' => ['Walk-in fridge', 'Back kitchen', 'working', 90, 100],
+        'EQ-OVEN' => ['Tandoor oven', 'Hot line', 'working', 180, 30],
+        'EQ-DISH' => ['Dishwasher', 'Wash area', 'down', 60, 70],
+    ];
+
+    /** name => [kind, commission %, prep minutes] */
+    private const CHANNELS = ['Foodpanda Dhanmondi' => ['foodpanda', '25', 25], 'Pathao Food Banani' => ['pathao_food', '20', 30]];
+
+    /** the guest profiles go on the company's first customers (not the cash customer): [diet, allergies, seating, likes] */
+    private const GUESTS = [['halal', 'Prawn', 'Window table', 'Less spicy'], ['vegetarian', null, 'Roof', 'Borhani']];
+
+    /** today's checks: [area, spot, reading|null, passed (unmeasured areas), action when it fails] */
+    private const HYGIENE = [
+        ['fridge', 'Walk-in fridge', '4', null, null],
+        ['hot_hold', 'Biryani pot', '58', null, 'Pot back on the burner, checked again in 15 minutes'],
+        ['cleaning', 'Kitchen floor', null, true, null],
+    ];
+
+    /** batch-cooked plain rice: one cooking of 10 plates takes [ingredient => qty]; cookings: narration => [plates, confirm] */
+    private const BATCH = ['RICE', '10', ['I-RICE' => '1.2', 'I-OIL' => '0.05']];
+
+    private const COOKINGS = ['demo:cook:1' => ['20', true], 'demo:cook:2' => ['10', false]];
+
+    /** a booking later today, so the bookings screen (it opens on today) is not empty: phone => [guest, party, table] */
+    private const TODAY = ['01715550904' => ['Nusrat Jahan', 4, 'H5']];
+
     /** n => [code (dish or ingredient), qty, cause] */
     private const WASTE = [1 => ['I-CHICKEN', '1.5', 'spoiled'], 2 => ['FIRNI', '3', 'dropped']];
 
@@ -132,28 +172,138 @@ final class RestaurantDemoSeeder
         private readonly WastageBook $wastage,
     ) {}
 
-    /** @return array{done: bool, orders: int, paid: int, bookings: int} */
+    /** @return array{done: bool, orders: int, paid: int, bookings: int, extras: int} */
     public function run(Company $company, User $by): array
     {
-        if (filled($this->settings->get(self::MARK))) {
-            return ['done' => false, 'orders' => 0, 'paid' => 0, 'bookings' => 0];
-        }
+        $first = blank($this->settings->get(self::MARK));
 
-        return DB::transaction(function () use ($company, $by): array {
-            $this->walkIn->ensure();
+        return DB::transaction(function () use ($company, $by, $first): array {
+            $walkIn = $this->walkIn->ensure();
             $this->warehouse = $this->warehouse($company);
             $this->catalogue();
-            $this->stockIn();
-            $this->recipes();
             $this->tables($company);
-            $this->cards($company);
-            [$orders, $paid] = $this->orders($by);
-            $booked = $this->bookings($by);
-            $this->waste($by);
-            $this->settings->set(self::MARK, now()->toIso8601String());
+            [$orders, $paid, $booked] = [0, 0, 0];
+            if ($first) {
+                $this->stockIn();
+                $this->recipes();
+                $this->cards($company);
+                [$orders, $paid] = $this->orders($by);
+                $booked = $this->bookings($by);
+                $this->waste($by);
+                $this->settings->set(self::MARK, now()->toIso8601String());
+            }
+            $extras = $this->extras($company, $by, (int) $walkIn->id);
 
-            return ['done' => true, 'orders' => $orders, 'paid' => $paid, 'bookings' => $booked];
+            return ['done' => $first || $extras > 0, 'orders' => $orders, 'paid' => $paid, 'bookings' => $booked, 'extras' => $extras];
         });
+    }
+
+    /** The rows the first cut left out - each looked up before it is made; returns how many were made now. */
+    private function extras(Company $company, User $by, int $walkInId): int
+    {
+        $made = 0;
+        $branchId = CompanyContext::branchId();
+
+        foreach (self::EQUIPMENT as $code => [$name, $where, $status, $every, $since]) {
+            if (Equipment::query()->where('code', $code)->exists()) {
+                continue;
+            }
+            Equipment::query()->create(['company_id' => $company->id, 'branch_id' => $branchId, 'code' => $code, 'name' => $name, 'location' => $where,
+                'status' => $status, 'service_every_days' => $every, 'last_serviced_on' => now()->subDays($since)->toDateString(),
+                'bought_on' => now()->subYears(2)->toDateString(), 'note' => 'demo', 'created_by' => $by->id]);
+            $made++;
+        }
+
+        foreach (self::CHANNELS as $name => [$kind, $pct, $prep]) {
+            if (OnlineChannel::query()->where('name', $name)->exists()) {
+                continue;
+            }
+            OnlineChannel::query()->create(['company_id' => $company->id, 'kind' => $kind, 'name' => $name, 'commission_pct' => $pct,
+                'prep_minutes' => $prep, 'is_active' => true, 'created_by' => $by->id]);
+            $made++;
+        }
+
+        $customers = Customer::query()->inViewedBranch()->whereKeyNot($walkInId)->orderBy('id')->limit(count(self::GUESTS))->get();
+        foreach ($customers->values() as $i => $customer) {
+            [$diet, $allergies, $seating, $likes] = self::GUESTS[$i];
+            if (GuestProfile::query()->where('customer_id', $customer->id)->exists()) {
+                continue;
+            }
+            GuestProfile::query()->create(['company_id' => $company->id, 'customer_id' => $customer->id, 'diet' => $diet, 'allergies' => $allergies,
+                'seating' => $seating, 'likes' => $likes, 'note' => 'demo', 'created_by' => $by->id]);
+            $made++;
+        }
+
+        foreach (self::HYGIENE as [$area, $spot, $reading, $passed, $action]) {
+            if (HygieneCheck::query()->where('area', $area)->where('spot', $spot)->whereDate('checked_at', today())->exists()) {
+                continue;
+            }
+            $ok = HygieneCheck::measured($area) ? HygieneCheck::passes($area, (string) $reading) : (bool) $passed;
+            HygieneCheck::query()->create(['company_id' => $company->id, 'branch_id' => $branchId, 'checked_at' => now(), 'area' => $area,
+                'spot' => $spot, 'reading' => $reading, 'passed' => $ok, 'action_taken' => $ok ? null : $action, 'checked_by' => $by->id]);
+            $made++;
+        }
+
+        $made += $this->cookings();
+        $made += $this->bookingToday($by);
+
+        return $made;
+    }
+
+    /** A batch recipe (plain rice, 10 plates a pot) and its cookings, through the cooking service - the first confirmed, the second a draft. */
+    private function cookings(): int
+    {
+        [$dish, $yield, $lines] = self::BATCH;
+        $recipe = Recipe::query()->firstOrCreate(['product_id' => $this->products[$dish]->id],
+            ['company_id' => CompanyContext::id(), 'kind' => Recipe::BATCH, 'yield_qty' => $yield, 'is_active' => true, 'note' => 'demo']);
+        if (! $recipe->lines()->exists()) {
+            $sort = 0;
+            foreach ($lines as $ingredient => $qty) {
+                RecipeLine::query()->create(['company_id' => CompanyContext::id(), 'recipe_id' => $recipe->id,
+                    'product_id' => $this->products[$ingredient]->id, 'qty' => $qty, 'waste_pct' => '0', 'sort' => $sort++]);
+            }
+        }
+
+        $made = 0;
+        $service = app(ProductionService::class);
+        foreach (self::COOKINGS as $note => [$plates, $confirm]) {
+            if (Production::query()->where('narration', $note)->exists()) {
+                continue;
+            }
+            $cooking = $service->create(['recipe_id' => $recipe->id, 'qty' => $plates, 'trx_date' => now()->toDateString(),
+                'warehouse_id' => $this->warehouse->id, 'narration' => $note]);
+            $made++;
+            if ($confirm) {
+                try {
+                    // its own savepoint: a company whose cookings wait for a signature keeps this one as a draft, and the run goes on
+                    DB::transaction(fn () => $service->confirm($cooking->fresh()));
+                } catch (ValidationException) {
+                }
+            }
+        }
+
+        return $made;
+    }
+
+    /** One booking later today (an hour from now, on the half hour) - none when that falls on tomorrow. */
+    private function bookingToday(User $by): int
+    {
+        $at = CarbonImmutable::now()->addHour()->second(0);
+        $at = $at->minute < 30 ? $at->minute(30) : $at->addHour()->minute(0);
+        if (! $at->isSameDay(CarbonImmutable::now())) {
+            return 0;
+        }
+        $made = 0;
+        foreach (self::TODAY as $phone => [$guest, $party, $table]) {
+            if (TableBooking::query()->where('guest_phone', $phone)->whereDate('starts_at', $at->toDateString())->exists()) {
+                continue;
+            }
+            $this->bookings->book(['guest_name' => $guest, 'guest_phone' => $phone, 'party_size' => $party, 'starts_at' => $at->format('Y-m-d H:i'),
+                'minutes' => 90, 'table_id' => $this->tables[$table], 'note' => 'demo'], $by);
+            $made++;
+        }
+
+        return $made;
     }
 
     /** The branch's own store - made through Inventory's service when the branch has none. */
