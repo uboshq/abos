@@ -37,4 +37,5 @@ return [
     'prepaid_plans' => 'Package and membership plans',
     'reviews' => 'Reviews',
     'lapsed' => 'Lapsed guests',
+    'replies' => 'Guest replies',
 ];

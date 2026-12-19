@@ -89,6 +89,8 @@ return [
     'types' => [
         // ⭐ একটা কাগজের নয়, পার্টির পুরো খাতার — বাকির তাগাদা, হিসাব বিবরণী (ধাপ ৩)
         'party_account' => 'পার্টির হিসাব',
+        // a booking's reminder (WhatsApp, reply 1 / 2) - not a paper
+        'booking_reminder' => 'বুকিংয়ের মনে-করানো',
         'sales_invoice' => 'বিক্রয় বিল',
         'sales_invoice_cancellation' => 'বাতিল বিল',
         'sales_challan' => 'চালান',

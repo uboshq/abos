@@ -88,6 +88,8 @@ return [
     'types' => [
         // ⭐ not one paper but the party's whole account — due reminder, account statement (step 3)
         'party_account' => 'Party account',
+        // a booking's reminder (WhatsApp, reply 1 / 2) - not a paper
+        'booking_reminder' => 'Booking reminder',
         'sales_invoice' => 'Sales invoice',
         'sales_invoice_cancellation' => 'Cancelled invoice',
         'sales_challan' => 'Challan',

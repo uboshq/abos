@@ -41,7 +41,10 @@ final class BookingRemind extends Command
                         if (! $source->markReminded($row['id'], $now)) {
                             return false;
                         }
-                        app(SmsOutboxService::class)->queue($row['phone'], $row['body'], 'booking_reminder', $row['id']);
+                        // a source with its own road (Beauty: approved WhatsApp template) tries it first; else SMS as before
+                        if (! ($source instanceof \App\Core\Engines\Booking\Contracts\SendsItsOwnReminders && $source->sendItself($row))) {
+                            app(SmsOutboxService::class)->queue($row['phone'], $row['body'], 'booking_reminder', $row['id']);
+                        }
 
                         return true;
                     });

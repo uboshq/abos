@@ -9,6 +9,7 @@ use App\Models\NotificationChannel;
 use App\Models\PartyMessageTemplate;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -287,6 +288,12 @@ class WhatsAppCloud
                                 is_string($error) ? mb_substr($error, 0, 255) : null);
                             $used++;
                         }
+
+                        // plan rows 17/73 (CO 19 Dec 2026) - a customer's reply goes to the modules that answer replies
+                        // ([[InboundReplyBook]]); one message id is handed once, however often Meta sends it again
+                        foreach (array_slice((array) ($value['messages'] ?? []), 0, self::MAX_ITEMS) as $message) {
+                            $used += $this->inbound($companyId, $message) ? 1 : 0;
+                        }
                     } elseif ($field === 'message_template_status_update') {
                         if ($wabaId === null || (string) ($entry['id'] ?? '') !== $wabaId) {
                             continue;
@@ -302,6 +309,34 @@ class WhatsAppCloud
     }
 
     /** the webhook's GET handshake: the stored verify token, compared in constant time */
+    /**
+     * One inbound message: its text (typed, a quick-reply button, or a list/button reply's title) and its sender go to the
+     * reply book once per message id (kept 7 days - Meta retries for a shorter time).
+     */
+    private function inbound(int $companyId, mixed $message): bool
+    {
+        if (! is_array($message) || ! is_string($message['id'] ?? null) || ! is_string($message['from'] ?? null)) {
+            return false;
+        }
+
+        $text = match ((string) ($message['type'] ?? '')) {
+            'text' => $message['text']['body'] ?? null,
+            'button' => $message['button']['text'] ?? ($message['button']['payload'] ?? null),
+            'interactive' => $message['interactive']['button_reply']['title'] ?? ($message['interactive']['list_reply']['title'] ?? null),
+            default => null,
+        };
+
+        if (! is_string($text) || trim($text) === '') {
+            return false;
+        }
+
+        if (! Cache::add('wa.inbound.'.$companyId.'.'.hash('sha256', $message['id']), 1, now()->addDays(7))) {
+            return false;
+        }
+
+        return app(InboundReplyBook::class)->answer($message['from'], $text);
+    }
+
     public function verifies(?string $token): bool
     {
         $stored = $this->config()?->secret('verify_token');
