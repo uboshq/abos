@@ -75,6 +75,17 @@ final class ImageEngine
     public const PAPER_EDGE = 2000;
 
     /**
+     * ⭐ সংযুক্তির ছবি — লম্বা বাহু সর্বোচ্চ ১২০০, WebP মান ~৮০ (মালিক, ২০ ডিসেম্বর ২০২৬: স্টোরেজ — "প্রতিটা আপলোড ছোট")।
+     *
+     * ⓘ [[PAPER_EDGE]] থাকল বার্তার ছবির জন্য ([[photo()]]); বিল, স্লিপ, পণ্য, কর্মী আর গ্রাহকের ছবি ([[paper()]]) এখন ১২০০-তে।
+     *   ১২০০ [[READABLE_EDGE]]-এর ওপরে — স্লিপের সংখ্যা তবুও পড়া যায়।
+     */
+    public const STORED_EDGE = 1200;
+
+    /** ⓘ WebP-র মানের ধাপ — ৮০ থেকে শুরু, বাজেটে না ঢুকলে নামে; ৪০-এর নিচে নয় (লেখা ভাঙে) */
+    public const WEBP_QUALITIES = [80, 70, 60, 50, 45, 40];
+
+    /**
      * ⭐ একটা কাগজের ছবি সর্বোচ্চ কত বাইট।
      *
      * ⓘ মালিক বলেছেন *"কত কেবি/এমবি হবে নিজের বানিয়ে নিতে হবে"* — তাই
@@ -288,12 +299,28 @@ final class ImageEngine
     {
         $image = $this->open($path);
         $image = $this->straighten($image, $path);
-        $image = $this->fit($image, self::PAPER_EDGE);
+        $image = $this->fit($image, self::STORED_EDGE);
         $image = $this->trimPlainEdges($image);
         $image = $this->clarify($image);
         $image = $this->wear($image, $look);
 
-        return $this->squeezeSmaller($image, $budget ?? self::budgetFor('paper'));
+        // ⭐ WebP — একই চেহারায় JPEG-এর চেয়ে ~৩০% কম বাইট (স্টোরেজ, ২০ ডিসেম্বর ২০২৬); GD-তে WebP না থাকলে JPEG
+        return $this->squeezeSmaller($image, $budget ?? self::budgetFor('paper'), self::writesWebp());
+    }
+
+    /**
+     * ⭐ আগে তোলা ছবি আবার ছোট করা — কেবল বাহু ১২০০ আর WebP; ছাঁটা বা পরিষ্কার করা আবার নয় (`abos:storage-shrink`, হাতে চালানো)।
+     *
+     * ⓘ পুরনো সংযুক্তি তোলার সময়েই একবার ছাঁটা-পরিষ্কার হয়েছিল ([[paper()]]); আবার করলে কনট্রাস্ট দুবার বাড়ত। ⓘ ফেরে WebP
+     *   (GD-তে না থাকলে JPEG) — ডাকার জায়গা কেবল তখনই বসায়, যখন নতুনটা পুরনোর চেয়ে ছোট।
+     */
+    public function smaller(string $path, ?int $budget = null): string
+    {
+        $image = $this->open($path);
+        $image = $this->straighten($image, $path);
+        $image = $this->fit($image, self::STORED_EDGE);
+
+        return $this->squeezeSmaller($image, $budget ?? self::budgetFor('paper'), self::writesWebp());
     }
 
     /**
@@ -338,13 +365,13 @@ final class ImageEngine
      *   ঢোকে না। তাই মান ৪০-এও না ঢুকলে বাহু ৮৫% করে ছোট, তবে লম্বা বাহু [[READABLE_EDGE]]-এর নিচে নয় — তার নিচে স্লিপের
      *   সংখ্যা পড়া যায় না, আর পড়া যায় না এমন ছোট ছবির চেয়ে একটু বড় পড়া-যায় ছবি ভালো।
      */
-    private function squeezeSmaller(GdImage $image, int $budget): string
+    private function squeezeSmaller(GdImage $image, int $budget, bool $webp = false): string
     {
-        $bytes = $this->squeeze($image, $budget);
+        $bytes = $webp ? $this->squeezeWebp($image, $budget) : $this->squeeze($image, $budget);
 
         while (strlen($bytes) > $budget && max(imagesx($image), imagesy($image)) * 0.85 >= self::READABLE_EDGE) {
             $image = $this->scaleBy($image, 0.85);
-            $bytes = $this->squeeze($image, $budget);
+            $bytes = $webp ? $this->squeezeWebp($image, $budget) : $this->squeeze($image, $budget);
         }
 
         return $bytes;
@@ -915,6 +942,43 @@ final class ImageEngine
      * ছাপা লেখা ভাঙতে শুরু করে। ⓘ ঐ মানেও বাজেট না মিললে যা পাওয়া গেল
      * তাই রাখা হয় — **একটা বড় ছবি রাখা, ছবিটা হারানোর চেয়ে ভালো**।
      */
+    /** ⓘ এই PHP-র GD কি WebP লিখতে পারে — EBN, Mac, Zenbook তিনটাতেই পারে (২০ ডিসেম্বর ২০২৬ দেখা); না পারলে JPEG */
+    public static function writesWebp(): bool
+    {
+        return function_exists('imagewebp') && (bool) (gd_info()['WebP Support'] ?? false);
+    }
+
+    /** ⓘ বাইটগুলো কি WebP — `RIFF....WEBP` */
+    public static function isWebp(string $bytes): bool
+    {
+        return strlen($bytes) >= 12 && str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP';
+    }
+
+    /**
+     * ⭐ [[squeeze()]]-এর WebP রূপ — মান ৮০ থেকে ধাপে ধাপে, বাজেটে ঢুকলেই থামা।
+     *
+     * ⓘ পটভূমি সাদা করা হয় ([[flatten()]]) — কাগজের ছবিতে স্বচ্ছতার কাজ নেই, আর PDF-এ বসাতে সাদাই নিরাপদ।
+     * ⓘ নতুন করে লেখা মানে EXIF (জিপিএস, ফোনের নাম) বাদ — ঘোরানো আগেই হয়েছে ([[straighten()]])।
+     */
+    private function squeezeWebp(GdImage $image, int $budget): string
+    {
+        $image = $this->flatten($image);
+
+        $bytes = '';
+
+        foreach (self::WEBP_QUALITIES as $quality) {
+            ob_start();
+            imagewebp($image, null, $quality);
+            $bytes = (string) ob_get_clean();
+
+            if (strlen($bytes) <= $budget) {
+                break;
+            }
+        }
+
+        return $bytes === '' ? $this->squeeze($image, $budget) : $bytes;
+    }
+
     private function squeeze(GdImage $image, int $budget): string
     {
         $image = $this->flatten($image);

@@ -54,6 +54,7 @@ final class PlatformPlanController extends PlatformController
             'setup_fee' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:9999999'],
             'extra_user_price' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:999999'],
             'extra_branch_price' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:999999'],
+            'extra_storage_gb_price' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:999999'],
             'vat_percent' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:100'],
             'is_active' => ['sometimes', 'required', 'boolean'],
             'description_bn' => ['nullable', 'string', 'max:500'],

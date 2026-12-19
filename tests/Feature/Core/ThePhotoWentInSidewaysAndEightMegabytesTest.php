@@ -103,11 +103,9 @@ class ThePhotoWentInSidewaysAndEightMegabytesTest extends TestCase
         // ⚠️ এটাই সেই দাবি যেটা ভাঙা কোডে লাল হত: আগে ফাইলটা অপরিবর্তিত বসত
         $this->assertLessThan($before, strlen($stored), 'ছবিটা মোটেই ছোট হয়নি।');
 
-        $this->assertLessThanOrEqual(ImageEngine::PAPER_EDGE, max($size[0], $size[1]));
-
-        // ফলাফল সবসময় JPEG, আর সারিতে সেটাই লেখা থাকে — নাম দেখে নয়
-        $this->assertSame('jpg', $attachment->extension);
-        $this->assertSame('image/jpeg', $attachment->mime_type);
+        // ⭐ স্টোরেজ, ২০ ডিসেম্বর ২০২৬: লম্বা বাহু ১২০০, ফল WebP (GD-তে WebP না থাকলে JPEG) — সারিতে যা বসল তাই, নাম দেখে নয়
+        $this->assertLessThanOrEqual(ImageEngine::STORED_EDGE, max($size[0], $size[1]));
+        $this->assertSame(ImageEngine::writesWebp() ? ['webp', 'image/webp'] : ['jpg', 'image/jpeg'], [$attachment->extension, $attachment->mime_type]);
         $this->assertSame(strlen($stored), (int) $attachment->size_bytes);
     }
 
@@ -117,7 +115,7 @@ class ThePhotoWentInSidewaysAndEightMegabytesTest extends TestCase
 
         // ⓘ তালিকায় মানুষ নিজের ফাইলটা চিনতে চান; বদলে যায় কেবল যা সত্যিই বদলেছে
         $this->assertSame('IMG_20260914.jpg', $attachment->original_name);
-        $this->assertStringEndsWith('.jpg', $attachment->stored_path);
+        $this->assertStringEndsWith(ImageEngine::writesWebp() ? '.webp' : '.jpg', $attachment->stored_path);
     }
 
     public function test_a_contract_pdf_is_left_exactly_as_it_came(): void

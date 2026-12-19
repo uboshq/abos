@@ -78,6 +78,8 @@ final class NotificationKinds
              * মানুষ খোলে **ঠিক ঐ দিনটায়**, যেদিন ওটা লাগে।
              */
             'backup.failed' => 'core.notify.kind.backup_failed',
+            // ⭐ প্ল্যানের স্টোরেজ 80% — কোম্পানির মালিককে, একবার ([[StorageUsage]], ২০ ডিসেম্বর ২০২৬)
+            'storage.near_full' => 'core.notify.kind.storage_near_full',
             // ⭐ অফিসের SMS ফোন বন্ধ — SMS ২ ঘণ্টার বেশি সারিতে ([[SmsWatch]])
             'sms.overdue' => 'core.notify.kind.sms_overdue',
             // ⭐ কোপাইলটের সকালের খবর — নিজের চাবির নজর ([[CopilotMorning]])
@@ -219,6 +221,7 @@ final class NotificationKinds
             $type === 'notification.scheduled' => ['update', 'normal'],
             $type === 'notification.template_test' => ['system', 'low'],
             $type === 'backup.failed' => ['system', 'critical'],
+            $type === 'storage.near_full' => ['system', 'high'],
             default => ['task', 'normal'],
         };
 

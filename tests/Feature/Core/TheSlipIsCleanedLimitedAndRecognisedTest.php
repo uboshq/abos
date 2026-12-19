@@ -64,11 +64,11 @@ final class TheSlipIsCleanedLimitedAndRecognisedTest extends TestCase
 
         $this->assertStringNotContainsString("Exif\0\0", $bytes, '⛔ জমা স্লিপে EXIF রয়ে গেছে');
         $this->assertStringNotContainsString('GPSLatitude', $bytes, '⛔ জমা স্লিপে দোকানের জিপিএস রয়ে গেছে');
-        $this->assertSame('image/jpeg', $slip->mime_type);
+        $this->assertSame(ImageEngine::writesWebp() ? 'image/webp' : 'image/jpeg', $slip->mime_type);
         $this->assertLessThan($before, strlen($bytes), '⛔ স্লিপ ছোট হয়নি');
 
         [$w, $h] = getimagesizefromstring($bytes);
-        $this->assertLessThanOrEqual(ImageEngine::PAPER_EDGE, max($w, $h), '⛔ লম্বা বাহু ২০০০-এর বেশি');
+        $this->assertLessThanOrEqual(ImageEngine::STORED_EDGE, max($w, $h), '⛔ লম্বা বাহু ১২০০-এর বেশি');
         $this->assertSame(hash('sha256', $bytes), $slip->checksum, '⛔ বাইটের ছাপ পরিষ্কার করা ফাইলের নয়');
     }
 

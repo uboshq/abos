@@ -8,6 +8,7 @@ use App\Core\Platform\Models\PlatformDiscount;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformInvoice;
 use App\Core\Platform\Models\PlatformPayment;
+use App\Core\Platform\StorageUsage;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
@@ -21,6 +22,7 @@ use Illuminate\Validation\ValidationException;
  * ── হিসাব ─────────────────────────────────────────────────────────────
  * প্ল্যানের দাম (কোম্পানির নিজের দাম থাকলে সেটা; বাৎসরিক চক্রে বছরে একবার, বাৎসরিক দামে)
  * + বাড়তি ব্যবহারকারী × দাম + বাড়তি শাখা × দাম (প্ল্যানে যা ধরা তার বেশি)
+ * + বাড়তি স্টোরেজ, প্রতি শুরু হওয়া GB × দাম (প্ল্যানের জায়গার বেশি — প্ল্যাটফর্ম কোম্পানিকে বেশি জায়গা দিলে; [[StorageUsage]], ২০ ডিসেম্বর ২০২৬)
  * − বিশেষ ছাড় (বিলের দিনে চালু থাকা ছাড়গুলোর মধ্যে সবচেয়ে বড়টা — একাধিক ছাড় যোগ হয় না)
  * + VAT (প্ল্যানের হারে, ছাড়ের পরের অঙ্কে) = মোট।
  *
@@ -67,6 +69,16 @@ final class PlatformBilling
                 $rate = bcmul($price, (string) $months, 2);
                 $lines[] = ['label' => __('platform.bill.extra_'.$kind, ['n' => $extra]), 'qty' => $extra, 'rate' => $rate, 'amount' => bcmul($rate, (string) $extra, 2)];
             }
+        }
+
+        // ⭐ বাড়তি স্টোরেজ — প্ল্যানের জায়গার ওপরে যতগুলো GB শুরু হয়েছে (১ বাইট বেশি = ১ GB), প্রতি GB প্ল্যানের দামে
+        $includedBytes = (int) ($plan?->storage_mb ?? 0) * StorageUsage::MB;
+        $gbPrice = (string) ($plan?->extra_storage_gb_price ?? '0');
+        $overBytes = StorageUsage::used((int) $company->id) - $includedBytes;
+        if ($includedBytes > 0 && $overBytes > 0 && bccomp($gbPrice, '0', 2) > 0) {
+            $gb = intdiv($overBytes + StorageUsage::GB - 1, StorageUsage::GB);
+            $rate = bcmul($gbPrice, (string) $months, 2);
+            $lines[] = ['label' => __('platform.bill.extra_storage', ['n' => $gb]), 'qty' => $gb, 'rate' => $rate, 'amount' => bcmul($rate, (string) $gb, 2)];
         }
 
         $subtotal = '0.00';

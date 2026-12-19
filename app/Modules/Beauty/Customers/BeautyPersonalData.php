@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Customers;
 
 use App\Core\Contracts\HoldsCustomerPersonalData;
+use App\Core\Platform\StorageUsage;
 use App\Models\Attachment;
 use App\Modules\Beauty\Models\Consent;
 use App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore;
@@ -80,6 +81,7 @@ final class BeautyPersonalData implements HoldsCustomerPersonalData
             ->each(function (Attachment $a) use (&$done): void {
                 if ($a->stored_path) {
                     Storage::disk('local')->delete((string) $a->stored_path);
+                    StorageUsage::freed((int) $a->company_id, (int) $a->size_bytes);
                 }
                 $a->forceDelete();
                 $done['photos']++;
