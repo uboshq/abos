@@ -329,9 +329,11 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
  * ২৩টা মডিউল-ড্যাশবোর্ড (module-v2 + বোর্ডের সারি [data-board-row], board-arrange.js) আর রিটেইলের নিজের (viz-board):
  *   পাতার পট হালকা ধূসর-নীল; প্রতিটা বাক্স ছয় রঙের চক্রে নিজের হালকা রঙে, সীমানা সেই রঙে; জোড় সারিতে চক্র তিন ঘর সরে (পাশাপাশি আর
  *   উপর-নিচে একই রং পড়ে না)। কেবল ABOS-এর তিন রূপে, আলো-থিমে।
+ * ⓘ the dark corner panels (stock value, month close, sales target: own gradient, white text) keep their gradient; tinted light,
+ *   their white text vanished (Tab4, mgo 19 Dec 2026: the stock "value and measures" panel was nearly blank).
  */
 :root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) { background: #eef2f8; }
-:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row] > section, [data-board-row] > div > section, .viz-card, [data-boxed][data-panel], [data-boxed][data-listing], [data-top-sections] > section) {
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row] > section, [data-board-row] > div > section, .viz-card, [data-boxed][data-panel], [data-boxed][data-listing], [data-top-sections] > section):not([style*='background: linear-gradient']) {
     --db-soft: #f3f7ff; --db-edge: #d6e2fb;
     background: var(--db-soft) !important; border: 1px solid var(--db-edge) !important;
     box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 3px 10px rgb(16 24 40 / .05) !important;

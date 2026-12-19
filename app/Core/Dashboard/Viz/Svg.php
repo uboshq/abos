@@ -209,8 +209,13 @@ final class Svg
         $y = 10;
         $bh = min(30, (self::H - 20) / count($v) - 10);
         $s = '';
+        // ⓘ the value sits right of its bar: leave room for the longest one (size 13), so "17,96,170.00" is not cut at the card's edge
+        $room = 60.0;
         foreach ($v as $i => $n) {
-            $w = (self::W - 200) * $n / $max;
+            $room = max($room, self::textWidth((string) ($o['top'][$i] ?? self::short($n))) * 13 / 14 + 10);
+        }
+        foreach ($v as $i => $n) {
+            $w = (self::W - 140 - $room) * $n / $max;
             // ⓘ নামের জায়গা বাঁয়ে 130 একক; 14-মাপের মোটা অক্ষরে 13টার বেশি ধরে না — বেশি হলে প্রথম অক্ষরগুলো ছবির বাইরে কাটা পড়ত
             //   ("QA সীমা দোকান ৩…" → "ꞏA সীমা…", check3 dash-accounts, ১৩ ডিসেম্বর ২০২৬)। ⭐ তাই এখানেই ছেঁটে শেষে "…"।
             $s .= self::t(130, $y + $bh / 2 + 5, self::fitLabel((string) ($o['l'][$i] ?? '')), ['size' => 14, 'fill' => self::INK, 'anchor' => 'end', 'weight' => 600]);
@@ -794,6 +799,7 @@ final class Svg
         $max *= 1.12;
         [$x0, $x1, $y0, $y1] = [16, self::W - 8, 26, self::H - 48];
         $bw = ($x1 - $x0) / count($steps);
+        $crowded = max(array_map(fn (array $st) => self::textWidth((string) $st[0]) * 12.5 / 14, $steps)) > $bw - 4;
         $y = fn (float $v) => $y1 - ($y1 - $y0) * $v / $max;
         $run = 0.0;
         $s = '';
@@ -814,7 +820,9 @@ final class Svg
             $hh = abs($y($a) - $y($b));
             $s .= '<rect x="'.self::n($x).'" y="'.self::n($top).'" width="'.self::n($w).'" height="'.self::n(max($hh, 2)).'" rx="5" fill="'.$c.'"/>';
             $s .= self::t($x + $w / 2, $top - 7, $st[4] ?? self::short((float) $st[1]), ['size' => 12.5, 'fill' => self::INK, 'weight' => 700]);
-            $s .= self::t($x + $w / 2, $y1 + 18, (string) $st[0], ['size' => 12.5]);
+            // ⓘ names longer than a column alternate on two rows (each then has two columns of room) and are cut with "…" past that
+            $stagger = $crowded && $i % 2 === 1 ? 15 : 0;
+            $s .= self::t($x + $w / 2, $y1 + 18 + $stagger, self::fitLabel((string) $st[0], ($crowded ? 2 : 1) * $bw * 14 / 12.5 - 6), ['size' => 12.5]);
         }
 
         return self::svg($s);
@@ -898,19 +906,12 @@ final class Svg
      *   ছোট হাতের/অঙ্ক 8.5, ফাঁকা 4, অন্য চিহ্ন 6, "…" 12।
      * ⓘ ভাগ চোখে দেখা অক্ষরে (grapheme) — "সী" একটা; কোড-পয়েন্টে কাটলে কার-চিহ্ন ঝুলে থাকত।
      */
-    public static function fitLabel(string $label): string
+    public static function fitLabel(string $label, float $budget = 124.0): string
     {
-        $budget = 124.0;
         $parts = preg_split('/(\X)/u', $label, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [];
-        $width = fn (string $g): float => match (true) {
-            strlen($g) > 1 => 15.0,
-            $g === ' ' => 4.0,
-            ctype_upper($g) => 9.5,
-            ctype_alnum($g) => 8.5,
-            default => 6.0,
-        };
+        $width = fn (string $g): float => self::glyphWidth($g);
 
-        if (array_sum(array_map($width, $parts)) <= $budget) {
+        if (self::textWidth($label) <= $budget) {
             return $label;
         }
 
@@ -925,6 +926,25 @@ final class Svg
         }
 
         return rtrim($kept).'…';
+    }
+
+    /** ⓘ a text's rough width at size 14 bold, by the same per-glyph measures as [[fitLabel()]] (scale for other sizes) */
+    public static function textWidth(string $text): float
+    {
+        $parts = preg_split('/(\X)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_sum(array_map(self::glyphWidth(...), $parts));
+    }
+
+    private static function glyphWidth(string $g): float
+    {
+        return match (true) {
+            strlen($g) > 1 => 15.0,
+            $g === ' ' => 4.0,
+            ctype_upper($g) => 9.5,
+            ctype_alnum($g) => 8.5,
+            default => 6.0,
+        };
     }
 
     /** ছোট লেখা — 12500 → 12.5k, 1250000 → 12.5L, 12500000 → 1.25Cr; ছোট সংখ্যা যেমন আছে (ইংরেজি অঙ্ক) */

@@ -46,8 +46,8 @@ return [
         'short' => 'short life',
     ],
     'f' => [
-        'title' => 'Stock roll-forward · this month (crore)',
-        'base' => 'Bars measured from :base crore',
+        'title' => 'Stock roll-forward · this month',
+        'base' => 'Bars measured from :base',
         'open' => 'Month start',
         'in' => 'Received',
         'returned' => 'Returned in',
@@ -92,7 +92,7 @@ return [
     ],
     'g' => [
         'title' => 'Stock value and days of inventory · 12 months',
-        'value' => 'Stock value (crore)',
+        'value' => 'Stock value',
         'dio' => 'Days of inventory (DIO)',
         'dio_short' => 'Days in stock',
         'aria' => 'Stock value and days of inventory over 12 months',

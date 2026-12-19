@@ -3,7 +3,8 @@
     (মালিকের চূড়ান্ত নমুনা HmzeE5CN2wvtyLPE5exjvV; মালিক, 10 নভেম্বর 2026 রাত: অচল মজুদ পুনঃঅর্ডারের পাশে, দিনের বাছাইসহ)।
 --}}
 @php
-    $grid = 'display: grid; grid-template-columns: minmax(0, 2.2fr) 3.75rem 4rem minmax(0, 1.6fr) 4rem 4.375rem 4.625rem 6rem 5.125rem; gap: 0.625rem';
+    // ⓘ nine columns need about 46rem; in a narrower card the rows keep that width and the card scrolls sideways (the last heading was cut, Tab4 19 Dec 2026)
+    $grid = 'display: grid; grid-template-columns: minmax(8rem, 2.2fr) 3.75rem 4rem minmax(5rem, 1.6fr) 4rem 4.375rem 4.625rem 6rem 5.125rem; gap: 0.625rem; min-width: 46rem';
     $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $ink = fn (string $tone) => strtr($tone, ['dash-84cc16' => 'dash-text-84cc16', 'dash-ca8a04' => 'dash-text-ca8a04', 'dash-ea580c' => 'dash-text-ea580c', 'dash-ef4444' => 'dash-text-ef4444', 'dash-eab308' => 'dash-text-eab308']);
 @endphp
