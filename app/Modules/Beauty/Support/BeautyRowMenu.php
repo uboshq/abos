@@ -542,6 +542,27 @@ final class BeautyRowMenu
         return $items;
     }
 
+    /**
+     * প্যাকেজ বা সদস্যপদের এক সারি (বিক্রির সময়ের ছবি) — সেবা হলে সেবার তালিকায় সেই নাম, পণ্য হলে পণ্যের পাতা
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<array<string, mixed>>
+     */
+    public static function planRow(array $row, string $type, string $name): array
+    {
+        $items = [RowMenu::head($name, __('beauty::plan.types.'.$type)), RowMenu::group('look')];
+        if ($type === 'product') {
+            $has = Route::has('inventory.product.show');
+            $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => $has ? route('inventory.product.show', (int) $row['id']) : '#', 'peek' => false,
+                'off' => $has ? null : __('beauty::rowmenu.why_off')];
+        } else {
+            $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => route('beauty.service.index', ['q' => $name]), 'peek' => false,
+                'off' => auth()->user()?->can('beauty.service.view') ? null : __('core.row_menu.why_no_key')];
+        }
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {

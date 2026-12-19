@@ -64,11 +64,16 @@
         @endif
     </section>
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <h2 class="px-4 pt-3 text-sm font-semibold">{{ __('beauty::plan.section.lines') }}</h2>
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::plan.section.lines')" :count="(string) count($items)" :columns="$itemColumns" :search="false" :facets="$filters" :density="false" />
+        </form>
         <x-ui.table :rows="$items" :columns="$itemColumns" :empty="__('beauty::plan.needs_rows')"
-            :totals="['qty' => (string) array_sum(array_map(fn ($r) => (int) $r['qty'], $items)), 'value' => Money::format($total)]" />
+            :totals="['qty' => (string) array_sum(array_map(fn ($r) => (int) $r['qty'], $items)), 'value' => Money::format(\App\Modules\Beauty\Prepaid\PlanBuilder::totalValue($items))]"
+            :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::planRow($r, (string) $r['type'], (string) ($names[$r['type'].':'.$r['id']] ?? '—'))])" />
     </div>
+    </x-ui.filter-layout>
     <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('beauty::plan.snapshot_note') }}</p>
 
     <x-audit.last-change :subject="$plan" />

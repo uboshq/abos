@@ -105,6 +105,8 @@ final class MembershipPlanController extends Controller implements HasMiddleware
             'plan' => $plan,
             'benefits' => $benefits,
             'free' => $this->freeRows($benefits),
+            // ⓘ বিনা মূল্যের সেবা — ছোট তালিকা, ছাঁকনির ঘর নেই; প্যানেল ছাঁচের জন্য (টুলবারের কলাম, ছাপা)
+            'filters' => \App\Core\ListFilter\Facets::panel([], $request),
             'serviceNames' => Service::query()->whereKey(array_keys((array) ($benefits['free'] ?? [])))->pluck('name_en', 'id')->all(),
             'periods' => $this->periods(),
             'sold' => (clone $sold)->count(),
