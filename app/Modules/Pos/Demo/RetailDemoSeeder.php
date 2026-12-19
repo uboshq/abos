@@ -356,9 +356,21 @@ final class RetailDemoSeeder
         $refused = [];
         foreach ($products as $product) {
             $rate = bcadd($this->priceOf($product, $customer), '0', 2);
+            $line = ['product_id' => $product->id, 'qty' => '1', 'rate' => $rate];
+            /*
+             * ⭐ লট-ধরা পণ্যে লট বলা (CO, mgo-তে supershop: "এই পণ্যে লট বাছতে হবে") — সরাসরি বিক্রয় লট না বললে থামে; লট আসে কাউন্টারের
+             *   নিজের বাছাই থেকে ([[BatchAllocator::preview()]], মেয়াদ আগে যায় যেটার), পণ্য বাছার সময় যেটা দেখে [[sellable()]] রাখা হয়েছে।
+             */
+            if ($product->track_batch) {
+                $lot = app(BatchAllocator::class)->preview($product, $warehouse, '1')[0]['batch'] ?? null;
+                if ($lot === null) {
+                    continue;
+                }
+                $line['batch_id'] = $lot->id;
+            }
             $input = [
                 'own_transport' => '1', 'customer_id' => $customer->id, 'warehouse_id' => $warehouse->id,
-                'lines' => [['product_id' => $product->id, 'qty' => '1', 'rate' => $rate]],
+                'lines' => [$line],
                 'deposits' => [['amount' => $rate, 'account_id' => $till->account_id, 'payment_method_id' => $cash->id]],
                 'vat_mode' => 'exempt', 'vat_exempt_reason' => 'diplomatic', 'vat_exempt_ref' => self::TAX_FREE_REF,
                 'narration' => self::MARK.' tax-free bill',
