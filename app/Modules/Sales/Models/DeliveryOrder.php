@@ -36,7 +36,7 @@ use Illuminate\Validation\ValidationException;
  * @property \Illuminate\Support\Carbon|null $accounts_checked_at
  * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
-class DeliveryOrder extends Model implements CounterSaleSource
+class DeliveryOrder extends Model implements \App\Core\Contracts\SummarisesItsList, CounterSaleSource
 {
     // ⭐ বিজ্ঞপ্তিতে "নাম · পয়েন্ট" ([[NamesItsCustomerInNotices]])
     use \App\Modules\Sales\Models\Concerns\NamesItsCustomerInNotices;
@@ -265,5 +265,26 @@ class DeliveryOrder extends Model implements CounterSaleSource
         }
 
         $this->forceFill(['subtotal' => $sum, 'total' => $sum])->save();
+    }
+
+    /**
+     * ⭐ তালিকার মোট ([[ListSummary]]) — counted: হিসাবের অনুমোদনের পর থেকে বিল পর্যন্ত; open: অনুমোদিত, বিল বাকি
+     * (হিসাবের অনুমোদন আর ডিপোর যাচাই)। জমা থেকে হিসাবের আটক পর্যন্ত অপেক্ষায়; খসড়া, ফেরত আর বাতিল নিজের দলে
+     * (তালিকার মোটের চুক্তি v6; excuse কাটা, ২০ ডিসেম্বর ২০২৬)।
+     */
+    public static function listSummary(): \App\Core\Support\SummaryShape
+    {
+        return new \App\Core\Support\SummaryShape(self::class, 'total', [
+            DeliveryOrderStatus::DRAFT => \App\Core\Support\ListSummary::DRAFT,
+            DeliveryOrderStatus::SUBMITTED => \App\Core\Support\ListSummary::PENDING,
+            DeliveryOrderStatus::SUPERVISOR_PENDING => \App\Core\Support\ListSummary::PENDING,
+            DeliveryOrderStatus::SUPERVISOR_APPROVED => \App\Core\Support\ListSummary::PENDING,
+            DeliveryOrderStatus::ACCOUNTS_HELD => \App\Core\Support\ListSummary::PENDING,
+            DeliveryOrderStatus::ACCOUNTS_APPROVED => \App\Core\Support\ListSummary::COUNTED,
+            DeliveryOrderStatus::DEPOT_CHECK => \App\Core\Support\ListSummary::COUNTED,
+            DeliveryOrderStatus::INVOICED => \App\Core\Support\ListSummary::COUNTED,
+            DeliveryOrderStatus::REJECTED => \App\Core\Support\ListSummary::REJECTED,
+            DeliveryOrderStatus::CANCELLED => \App\Core\Support\ListSummary::CANCELLED,
+        ], open: [DeliveryOrderStatus::ACCOUNTS_APPROVED, DeliveryOrderStatus::DEPOT_CHECK]);
     }
 }

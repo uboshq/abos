@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property \Illuminate\Support\Carbon|null $goods_issued_at
  * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
-class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCostVoucher, Drillable, ShowsItselfForSigning
+class DeliveryChallan extends Model implements \App\Core\Contracts\SummarisesItsList, \App\Core\Contracts\ExplainsItsCostVoucher, Drillable, ShowsItselfForSigning
 {
     // ⭐ বিজ্ঞপ্তিতে "নাম · পয়েন্ট" ([[NamesItsCustomerInNotices]])
     use \App\Modules\Sales\Models\Concerns\NamesItsCustomerInNotices;
@@ -308,5 +308,18 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
     public function costVoucherFacts(): array
     {
         return app(\App\Modules\Sales\Services\CostNarration::class)->facts($this);
+    }
+
+    /**
+     * ⭐ তালিকার মোট ([[ListSummary]]) — counted কেবল [[DocumentStatus::POSTED]]; খসড়া আর বাতিল নিজের দলে
+     * (চালানের তালিকা; তালিকার মোটের চুক্তি v6; excuse কাটা, ২০ ডিসেম্বর ২০২৬)।
+     */
+    public static function listSummary(): \App\Core\Support\SummaryShape
+    {
+        return new \App\Core\Support\SummaryShape(self::class, 'total', [
+            ...array_fill_keys(\App\Core\Support\DocumentStatus::POSTED, \App\Core\Support\ListSummary::COUNTED),
+            \App\Core\Support\DocumentStatus::DRAFT => \App\Core\Support\ListSummary::DRAFT,
+            \App\Core\Support\DocumentStatus::CANCELLED => \App\Core\Support\ListSummary::CANCELLED,
+        ]);
     }
 }

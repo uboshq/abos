@@ -16,6 +16,7 @@ use App\Models\Branch;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,7 +41,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property \Illuminate\Support\Carbon|null $depot_check_at
  * @property \Illuminate\Support\Carbon|null $closed_at
  */
-class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSaleSource, Drillable
+class SalesOrder extends Model implements \App\Core\Contracts\SummarisesItsList, \App\Modules\Sales\Contracts\CounterSaleSource, Drillable
 {
     // ⭐ বিজ্ঞপ্তিতে "নাম · পয়েন্ট" ([[NamesItsCustomerInNotices]])
     use \App\Modules\Sales\Models\Concerns\NamesItsCustomerInNotices;
@@ -211,5 +212,23 @@ class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSa
     public function drillRoute(): array
     {
         return ['sales.order.show', ['order' => $this->id]];
+    }
+
+    /**
+     * ⭐ তালিকার মোট ([[ListSummary]]) — counted কেবল [[DocumentStatus::POSTED]]; জমা থেকে বাকির আটক পর্যন্ত অপেক্ষায়,
+     * খসড়া, ফেরত আর বাতিল নিজের দলে (তালিকার মোটের চুক্তি v6; excuse কাটা, ২০ ডিসেম্বর ২০২৬)।
+     */
+    public static function listSummary(): \App\Core\Support\SummaryShape
+    {
+        return new \App\Core\Support\SummaryShape(self::class, 'total', [
+            ...array_fill_keys(DocumentStatus::POSTED, \App\Core\Support\ListSummary::COUNTED),
+            SalesOrderStatus::DRAFT => \App\Core\Support\ListSummary::DRAFT,
+            SalesOrderStatus::SUBMITTED => \App\Core\Support\ListSummary::PENDING,
+            SalesOrderStatus::AWAITING_APPROVAL => \App\Core\Support\ListSummary::PENDING,
+            SalesOrderStatus::APPROVED => \App\Core\Support\ListSummary::PENDING,
+            SalesOrderStatus::CREDIT_HELD => \App\Core\Support\ListSummary::PENDING,
+            SalesOrderStatus::REJECTED => \App\Core\Support\ListSummary::REJECTED,
+            SalesOrderStatus::CANCELLED => \App\Core\Support\ListSummary::CANCELLED,
+        ]);
     }
 }

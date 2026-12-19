@@ -46,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property \Illuminate\Support\Carbon|null $cancelled_at
  * @property \Illuminate\Support\Carbon|null $superseded_at
  */
-class SalesQuotation extends Model implements Drillable
+class SalesQuotation extends Model implements \App\Core\Contracts\SummarisesItsList, Drillable
 {
     // ⭐ বিজ্ঞপ্তিতে "নাম · পয়েন্ট" ([[NamesItsCustomerInNotices]])
     use \App\Modules\Sales\Models\Concerns\NamesItsCustomerInNotices;
@@ -386,5 +386,26 @@ class SalesQuotation extends Model implements Drillable
     public function drillRoute(): array
     {
         return ['sales.quotation.show', ['quotation' => $this->id]];
+    }
+
+    /**
+     * ⭐ তালিকার মোট ([[ListSummary]]) — counted: অনুমোদিত থেকে আদেশ বা মেয়াদ পর্যন্ত; সইয়ের অপেক্ষা আর খসড়া নিজের দলে;
+     * পুরনো সংস্করণ ([[REVISED]]) বাতিলের দলে — নতুনটা তার জায়গা নিয়েছে, নইলে একই দরপত্র দুবার গোনা হত
+     * (তালিকার মোটের চুক্তি v6; excuse কাটা, ২০ ডিসেম্বর ২০২৬)।
+     */
+    public static function listSummary(): \App\Core\Support\SummaryShape
+    {
+        return new \App\Core\Support\SummaryShape(self::class, 'total', [
+            self::DRAFT => \App\Core\Support\ListSummary::DRAFT,
+            self::SUBMITTED => \App\Core\Support\ListSummary::PENDING,
+            self::APPROVED => \App\Core\Support\ListSummary::COUNTED,
+            self::SENT => \App\Core\Support\ListSummary::COUNTED,
+            self::ACCEPTED => \App\Core\Support\ListSummary::COUNTED,
+            self::EXPIRED => \App\Core\Support\ListSummary::COUNTED,
+            self::CONVERTED => \App\Core\Support\ListSummary::COUNTED,
+            self::REJECTED => \App\Core\Support\ListSummary::REJECTED,
+            self::CANCELLED => \App\Core\Support\ListSummary::CANCELLED,
+            self::REVISED => \App\Core\Support\ListSummary::CANCELLED,
+        ]);
     }
 }

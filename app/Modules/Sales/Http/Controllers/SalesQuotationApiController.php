@@ -58,9 +58,9 @@ class SalesQuotationApiController extends Controller implements HasMiddleware
          * ⭐ ছাঁকা তালিকার মোট আর গোনা — পুরো ফলের, পাতার নয় (মালিক, ১৭ অক্টোবর ২০২৬: "সব পর্দায় summary/grand total")।
          * ⓘ বাতিল, ফেরত আর পুরনো সংস্করণ (R1-এর জায়গায় R2 এলে R1 `revised`) সারিতে থাকে, মোটে নয় — নাহলে একই দরপত্র দুবার গোনা হত।
          */
-        $total = bcadd((string) ((clone $query)
-            ->whereNotIn('status', SalesQuotation::UNCOUNTED)
-            ->sum('total') ?? '0'), '0', 2);
+        // ⓘ ListSummary-র দল থেকে — নিজে যোগ নয় (excuse কাটা, ২০ ডিসেম্বর ২০২৬); `summary` নতুন, `total` আগের অঙ্ক
+        $summary = \App\Core\Support\ListSummary::of($query, SalesQuotation::listSummary());
+        $total = \App\Modules\Sales\Support\HappenedTotal::of($summary);
 
         $rows = $query->latest('trx_date')->latest('id')->paginate(\App\Core\Support\PerPage::of());
 
@@ -68,6 +68,7 @@ class SalesQuotationApiController extends Controller implements HasMiddleware
             'quotations' => collect($rows->items())->map(fn (SalesQuotation $q) => $this->facts($q, false))->values(),
             'next_page' => $rows->hasMorePages() ? $rows->currentPage() + 1 : null,
             'total' => $total,
+            'summary' => $summary,
             'count' => $rows->total(),
         ]);
     }
