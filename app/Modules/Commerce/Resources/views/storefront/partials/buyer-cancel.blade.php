@@ -4,10 +4,7 @@
     <form method="POST" action="{{ $action }}" class="mt-2 space-y-2">
         @csrf
         <p class="text-(--color-ink-muted)">{{ __('commerce::buyer_cancel.confirm') }}</p>
-        <label class="block space-y-1">
-            <span>{{ __('commerce::buyer_cancel.note') }}</span>
-            <input type="text" name="note" maxlength="200" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
-        </label>
+        <x-ui.field name="note" :label="__('commerce::buyer_cancel.note')" maxlength="200" />
         <button type="submit" class="rounded-(--radius-field) border border-(--color-danger) px-3 py-1 text-(--color-danger)">{{ __('commerce::buyer_cancel.button') }}</button>
     </form>
 </details>

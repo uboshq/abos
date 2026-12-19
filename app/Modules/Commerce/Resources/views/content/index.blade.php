@@ -57,18 +57,18 @@
                     </div>
                     <div class="grid gap-3 md:grid-cols-2">
                         @foreach (['body_en', 'body_bn'] as $body)
-                            <label class="block space-y-1 text-sm">
+                            <label for="ta-{{ $body }}" class="block space-y-1 text-sm">
                                 <span class="font-medium">{{ __('commerce::content.field.'.$body) }}</span>
-                                <textarea name="{{ $body }}" rows="10" maxlength="20000" aria-describedby="body-hint"
+                                <textarea id="ta-{{ $body }}" name="{{ $body }}" rows="10" maxlength="20000" aria-describedby="body-hint"
                                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old($body, $editing?->{$body}) }}</textarea>
                                 @error($body)<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror
                             </label>
                         @endforeach
                     </div>
                     <p id="body-hint" class="text-xs text-(--color-ink-muted)">{{ __('commerce::content.field.body_hint') }}</p>
-                    <label class="block space-y-1 text-sm">
+                    <label for="ta-products" class="block space-y-1 text-sm">
                         <span class="font-medium">{{ __('commerce::content.field.products') }}</span>
-                        <textarea name="products" rows="3" maxlength="1000" spellcheck="false" aria-describedby="products-hint"
+                        <textarea id="ta-products" name="products" rows="3" maxlength="1000" spellcheck="false" aria-describedby="products-hint"
                                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('products', implode("\n", array_values($codes))) }}</textarea>
                         <span id="products-hint" class="block text-xs text-(--color-ink-muted)">{{ __('commerce::content.field.products_hint', ['max' => \App\Modules\Commerce\Models\ContentPage::MAX_PRODUCTS]) }}</span>
                         @error('products')<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror

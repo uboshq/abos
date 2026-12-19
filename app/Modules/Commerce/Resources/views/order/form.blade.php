@@ -73,10 +73,7 @@
                     </div>
                 </section>
 
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.place') }}</x-ui.button>
-                    <x-ui.button tone="secondary" :href="route('commerce.order.index')">{{ __('core.action.cancel') }}</x-ui.button>
-                </div>
+                <x-ui.form-actions :cancel="route('commerce.order.index')" :save="__('commerce::order.action.place')" />
             </form>
         @endif
     </div>

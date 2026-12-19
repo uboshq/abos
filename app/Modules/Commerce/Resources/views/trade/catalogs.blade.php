@@ -63,9 +63,9 @@
                             <input type="checkbox" name="only_listed" value="1" class="size-4" @checked(old('only_listed', $editing?->only_listed ?? false))>
                             {{ __('commerce::trade_catalog.field.only_listed') }}
                         </label>
-                        <label class="block text-sm">
+                        <label for="ta-codes" class="block text-sm">
                             <span class="mb-1 block font-medium">{{ __('commerce::trade_catalog.field.codes') }}</span>
-                            <textarea name="codes" rows="6" spellcheck="false" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-sm">{{ old('codes', $codes) }}</textarea>
+                            <textarea id="ta-codes" name="codes" rows="6" spellcheck="false" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-sm">{{ old('codes', $codes) }}</textarea>
                             <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('commerce::trade_catalog.field.codes_hint') }}</span>
                         </label>
                         <x-ui.button type="submit" tone="primary">{{ __('commerce::trade_catalog.save') }}</x-ui.button>

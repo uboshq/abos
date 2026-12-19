@@ -187,14 +187,13 @@
                                         class="rounded-(--radius-field) px-1 text-lg leading-none {{ $isWished ? 'text-(--color-badge-danger-ink)' : 'text-(--color-ink-muted)' }}">{{ $isWished ? '♥' : '♡' }}</button>
                             @endif
                             @if ($buyable)
-                                <label class="flex items-center gap-2 text-sm">
-                                    <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
+                                <div class="flex items-center gap-2 text-sm">
                                     {{-- ⭐ E9 — সীমা থাকলে সর্বোচ্চ আর ছোট লেখা; ০ মানে এই পণ্য নিচ্ছেন না, তাই min ০-ই থাকে ([[OrderLimits]]) --}}
                                     @php($limit = \App\Modules\Commerce\Services\OrderLimits::of($shop)[$product->id] ?? null)
-                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, $prefill[$product->id] ?? null) }}" min="0" max="{{ $limit['max'] ?? 1000 }}" step="1" inputmode="numeric"
-                                           @if ($limit) aria-describedby="limit-{{ $product->id }}" @endif
-                                           class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
-                                </label>
+                                    <x-ui.field cell type="number" name="qty[{{ $product->id }}]" :id="'qty-'.$product->id" :label="__('commerce::checkout.qty').' · '.$product->name_en"
+                                                :value="old('qty.'.$product->id, $prefill[$product->id] ?? null)" min="0" :max="$limit['max'] ?? 1000" step="1" inputmode="numeric"
+                                                :aria-describedby="$limit ? 'limit-'.$product->id : null" class="w-20 text-end tabular-nums" />
+                                </div>
                                 @include('commerce::storefront.partials.order-limit')
                             @endif
                             </div>
@@ -219,12 +218,9 @@
                                     @unless ($kit['buyable']) · <span class="text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>@endunless</p>
                             </div>
                             @if ($kit['buyable'])
-                                <label class="flex items-center gap-2 text-sm">
-                                    <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
-                                    <input type="number" name="kit[{{ $kit['bundle']->id }}]" value="{{ old('kit.'.$kit['bundle']->id) }}" min="0" max="{{ $kit['max'] }}" step="1" inputmode="numeric"
-                                           title="{{ __('commerce::bundle.max_hint', ['n' => $kit['max']]) }}"
-                                           class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
-                                </label>
+                                <x-ui.field cell type="number" name="kit[{{ $kit['bundle']->id }}]" :id="'kit-'.$kit['bundle']->id" :label="__('commerce::checkout.qty').' · '.$kit['bundle']->name()"
+                                            :value="old('kit.'.$kit['bundle']->id)" min="0" :max="$kit['max']" step="1" inputmode="numeric"
+                                            :title="__('commerce::bundle.max_hint', ['n' => $kit['max']])" class="w-20 text-end tabular-nums" />
                             @endif
                         </li>
                     @endforeach
@@ -275,9 +271,9 @@
                 @if ($trade)
                     <div class="grid gap-3 sm:grid-cols-2">
                         <x-ui.field name="buyer_ref" :label="__('commerce::checkout.buyer_ref')" maxlength="60" :hint="__('commerce::checkout.buyer_ref_hint')" />
-                        <label class="block space-y-1 text-sm">
+                        <label for="checkout-quick" class="block space-y-1 text-sm">
                             <span class="font-medium">{{ __('commerce::checkout.quick') }}</span>
-                            <textarea name="quick" rows="4" maxlength="3000" spellcheck="false" aria-describedby="quick-hint"
+                            <textarea id="checkout-quick" name="quick" rows="4" maxlength="3000" spellcheck="false" aria-describedby="quick-hint"
                                       class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono">{{ old('quick') }}</textarea>
                             <span id="quick-hint" class="block text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.quick_hint') }}</span>
                             @error('quick')<span class="block text-xs text-(--color-badge-danger-ink)">{{ $message }}</span>@enderror
