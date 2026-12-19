@@ -57,7 +57,7 @@ final class GroupBookingController extends Controller
         $filters = GroupListFilters::set($tz);
         $whole = clone $list;
         $filters->apply($list, $request);
-        if ($request->query('from') === null && $request->query('to') === null) {
+        if ($request->query('day_from') === null && $request->query('day_to') === null) {
             $list->where('starts_at', '>=', now()->utc()->subDays(1)->format('Y-m-d H:i:s'));
         }
         $rows = $list->paginate(PerPage::of())->withQueryString();
