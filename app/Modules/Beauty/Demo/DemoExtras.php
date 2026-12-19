@@ -183,7 +183,7 @@ trait DemoExtras
             \App\Modules\Customer\Models\Customer::query()->where('name_en', $was)->update(['name_en' => $name]);
         }
         // ⓘ হারিয়ে-যাওয়া গ্রাহকের বাংলা নাম (আগে "Lapsed — …" ইংরেজিটাই বাংলার ঘরেও বসত) — কেবল নমুনার ফোন, কেবল ইংরেজি থাকলে
-        foreach (['01715550501' => 'শারমিন আক্তার', '01715550502' => 'দিলরুবা ইয়াসমিন', '01715550503' => 'মৌসুমী রহমান'] as $phone => $bn) {
+        foreach ([$this->phone('5550501') => 'শারমিন আক্তার', $this->phone('5550502') => 'দিলরুবা ইয়াসমিন', $this->phone('5550503') => 'মৌসুমী রহমান'] as $phone => $bn) {
             \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('phone', $phone)->where(fn ($q) => $q->whereNull('name_bn')->orWhere('name_bn', 'like', '%Lapsed%')
                 ->orWhereColumn('name_bn', 'name_en'))->update(['name_bn' => $bn]);
         }
@@ -320,7 +320,7 @@ trait DemoExtras
             'trainer_id' => array_values($this->people)[0] ?? null]);
         $made = 0;
         $enrolled = [];
-        foreach ([['রিয়া সাহা', '01715550401'], ['মিতু আক্তার', '01715550402'], ['সোনিয়া খান', '01715550403'], ['ফাতেমা নূর', '01715550404']] as $i => [$name, $phone]) {
+        foreach ([['রিয়া সাহা', $this->phone('5550401')], ['মিতু আক্তার', $this->phone('5550402')], ['সোনিয়া খান', $this->phone('5550403')], ['ফাতেমা নূর', $this->phone('5550404')]] as $i => [$name, $phone]) {
             $student = Student::query()->firstOrCreate(['phone' => $phone], ['name' => $name]);
             $row = Enrolment::query()->where('batch_id', $batch->id)->where('student_id', $student->id)->first();
             if ($row === null) {
@@ -598,7 +598,7 @@ trait DemoExtras
     private function lapsed(?int $by): int
     {
         $made = 0;
-        foreach ([[70, 'Sharmin Akhter', '01715550501'], [100, 'Dilruba Yasmin', '01715550502'], [130, 'Moushumi Rahman', '01715550503']] as $n => [$back, $name, $phone]) {
+        foreach ([[70, 'Sharmin Akhter', $this->phone('5550501')], [100, 'Dilruba Yasmin', $this->phone('5550502')], [130, 'Moushumi Rahman', $this->phone('5550503')]] as $n => [$back, $name, $phone]) {
             $key = 'bwdemo:lapsed:'.$n;
             if (Appointment::query()->where('idempotency_key', $key)->exists()) {
                 continue;
