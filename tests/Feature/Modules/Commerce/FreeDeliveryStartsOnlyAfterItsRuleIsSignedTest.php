@@ -11,6 +11,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Approval;
 use App\Models\ApprovalFlow;
 use App\Models\ApprovalFlowStep;
+use App\Models\AuditTrail;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
@@ -142,6 +143,25 @@ final class FreeDeliveryStartsOnlyAfterItsRuleIsSignedTest extends TestCase
         auth()->logout();
 
         $this->assertSame('0', $this->charge($this->order('01719480007', '1')));
+    }
+
+    /**
+     * The demo run (19 Dec 2026) found every new rule crashed in the audit: AuditEngine::documentNoFor() read `code` with
+     *   getAttribute(), and FreeDeliveryRule's plain code() method was taken for a relation - "must return a relationship
+     *   instance", the whole save rolled back (fixed by Abos CO, int 999d4ce5b). Proposed from the screen, the rule is in
+     *   and its audit row is there, carrying no paper number the model does not have as a column.
+     */
+    public function test_a_rule_proposed_on_the_screen_is_saved_and_audited(): void
+    {
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->post(route('commerce.free_delivery.store'), ['storefront_id' => $this->shop->id, 'min_goods' => '400'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $rule = FreeDeliveryRule::query()->sole();
+        $this->assertSame('FD-'.$rule->id, $rule->code(), 'the shown code is still the method');
+        $trail = AuditTrail::query()->where('auditable_type', $rule->getMorphClass())->where('auditable_id', $rule->id)->get();
+        $this->assertNotEmpty($trail, 'the new rule is in the audit');
+        $this->assertTrue($trail->every(fn (AuditTrail $t) => $t->document_no === null), 'no paper number read from a method');
     }
 
     private function order(string $phone, string $qty): OnlineOrder
