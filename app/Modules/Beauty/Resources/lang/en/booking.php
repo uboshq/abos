@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Beauty digital (D1, D2): the brand's public booking pages
 return [
     'title' => 'Book at :brand',
+    'skip_to_main' => 'Skip to the page',
     'pick_branch' => 'Pick a branch',
     'no_branch' => 'No branch takes online bookings yet.',
     'services' => 'Services',

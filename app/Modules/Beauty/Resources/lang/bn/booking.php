@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Beauty digital (D1, D2): the brand's public booking pages
 return [
     'title' => ':brand-এ বুকিং',
+    'skip_to_main' => 'সরাসরি পাতার মূল অংশে যান',
     'pick_branch' => 'শাখা বাছুন',
     'no_branch' => 'কোনো শাখা এখনো অনলাইনে বুকিং নেয় না।',
     'services' => 'সেবা',

@@ -108,5 +108,5 @@
         </section>
     @endif
 
-    <p class="text-sm"><a href="{{ route('beauty.public.me', $brand->booking_slug) }}" class="underline">{{ __('beauty::shop.back') }}</a></p>
+    <p class="text-sm"><a href="{{ route('beauty.public.me', $brand->booking_slug) }}" class="inline-flex min-h-6 items-center underline">{{ __('beauty::shop.back') }}</a></p>
 @endsection

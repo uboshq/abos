@@ -9,7 +9,7 @@
     @if ($canChange)
         <div class="flex flex-wrap gap-2">
             @if ($a->state === 'confirmed')
-                <a href="{{ route('beauty.public.me.move', [$brand->booking_slug, $a->public_id]) }}" class="underline" data-move-link>{{ __('beauty::portal.new_time') }}</a>
+                <a href="{{ route('beauty.public.me.move', [$brand->booking_slug, $a->public_id]) }}" class="inline-flex min-h-6 items-center underline" data-move-link>{{ __('beauty::portal.new_time') }}</a>
             @endif
             <form method="POST" action="{{ route('beauty.public.me.cancel', [$brand->booking_slug, $a->public_id]) }}" data-cancel-form>
                 @csrf
