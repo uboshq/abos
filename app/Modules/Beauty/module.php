@@ -62,6 +62,8 @@ $menu = [
         ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt-text', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.group_report', 'icon' => 'building-2', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'tags', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
+        // ⭐ হারানো ওয়াক-ইন, কারণ ধরে (§13 সারি 26)
+        ['label' => 'beauty::menu.rc_walk_ins_lost', 'icon' => 'user-x', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'walk-ins-lost'], 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_commission', 'icon' => 'percent', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],
 ];

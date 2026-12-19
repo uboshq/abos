@@ -29,6 +29,8 @@ return [
         'finish' => 'Service done',
         'leave' => 'Left',
         'leave_reason' => 'Reason',
+        'leave_reasons' => ['Wait too long', 'Preferred stylist not free', 'Price too high', 'Will come later', 'Urgent errand'],
+        'lost_report' => 'Report by reason',
         'left_after' => 'after :n min wait',
         'bill_dropped' => 'The bill was dropped; the products were used (bill :bill)',
         'running' => 'for :n min',

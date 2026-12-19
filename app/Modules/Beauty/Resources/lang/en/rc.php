@@ -13,5 +13,7 @@ return [
     'kinds' => ['membership' => 'Membership', 'package' => 'Package', 'wallet' => 'Wallet'],
     'by_brand' => 'By brand — branches, bookings, no-shows, prepaid sold',
     'brand' => 'Brand', 'no_brand' => 'No brand', 'branches' => 'Branches', 'no_show_rate' => 'No-show %', 'prepaid_sales' => 'Prepaid sold',
+    'walk_ins_lost' => 'Lost walk-ins — by branch and reason',
+    'left_reason' => 'Reason', 'no_reason' => 'No reason written', 'left_count' => 'Left', 'left_share' => '% of tokens', 'avg_wait_min' => 'Average wait (min)',
     'period' => 'Month', 'professional' => 'Person', 'earned' => 'Earned', 'approved' => 'Approved', 'paid' => 'Paid',
 ];
