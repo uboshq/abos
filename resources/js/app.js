@@ -24,6 +24,7 @@ import { guardConfirmOverview } from './confirm-overview.js'
 import { guardFinalConfirm } from './final-confirm.js'
 import { stockPlacement } from './placement.js'
 import { labelPicker } from './label-picker.js'
+import { brandBook } from './brand-book.js'
 import { barNameSettings, watchBarName } from './bar-name.js'
 import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
@@ -128,6 +129,8 @@ document.addEventListener('alpine:init', () => {
      * অঙ্কটা `label-picker.js`-এ, যাতে খুঁজলে বাছাই না হারানো আর লুকানো সারি গোনায় থাকার পরীক্ষা থাকে।
      */
     Alpine.data('labelPicker', labelPicker)
+    // Inventory dashboard: stock by brand, the whole book (search, sort, treemap Top-N; owner, 20 Dec 2026)
+    Alpine.data('brandBook', brandBook)
     // ⭐ টপ বারে কোম্পানির নাম — কোম্পানির প্রোফাইলের ফন্ট আর রং (মালিক, ২০ ডিসেম্বর ২০২৬)
     Alpine.data('barNameSettings', barNameSettings)
 

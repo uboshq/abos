@@ -58,7 +58,7 @@
 
     @if ($dashboard->tiles !== [])
         <div class="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            @foreach ($dashboard->tiles as $tile)
+            @foreach (array_filter($dashboard->tiles, fn ($t) => \App\Core\Support\OpenLink::of($t->href) !== '') as $tile)
                 {{-- ⓘ `data-tile` — পরীক্ষা যেন ক্লাসের নাম ধরে না ঝুলে থাকে।
                      ⚠️ পাতার অন্যত্রও একই ঠিকানা থাকতে পারে (মেনুতে), তাই
                      "প্রথম বোতামটা কোথায় নামে" প্রশ্নটা গোটা পাতা খুঁজে বলা যায় না। --}}
@@ -90,8 +90,8 @@
             'xl:grid-cols-4' => ! $six && ! $five,
         ])>
             @foreach ($dashboard->stats as $stat)
-                <{{ $stat->href ? 'a' : 'div' }}
-                    @if ($stat->href) href="{{ $stat->href }}" @endif
+                <{{ \App\Core\Support\OpenLink::of($stat->href) !== '' ? 'a' : 'div' }}
+                    @if (\App\Core\Support\OpenLink::of($stat->href) !== '') href="{{ $stat->href }}" @endif
                     data-boxed
                     class="block rounded-(--radius-card) border border-(--color-border)
                            bg-(--color-surface-card) px-4 py-3">
@@ -136,7 +136,7 @@
                         ঐচ্ছিক, আর একদিন ব্যাখ্যাহীন একটা সংখ্যা বসে যেত।
                     --}}
                     <div class="mt-1 text-2xs text-(--color-ink-muted)">{{ $stat->hint }}</div>
-                </{{ $stat->href ? 'a' : 'div' }}>
+                </{{ \App\Core\Support\OpenLink::of($stat->href) !== '' ? 'a' : 'div' }}>
             @endforeach
         </div>
     @endif
@@ -207,7 +207,7 @@
                                 <div>
                                     <div @class(['flex items-baseline justify-between text-xs', 'mb-1' => ! $panel->dense, 'mb-0.5' => $panel->dense])>
                                         {{-- ⓘ ভাগে চাপলে তার তালিকা — যে ভাগ নিজের ঠিকানা দেয় (`href`; বাকি নিয়ন্ত্রণ, ১১ অক্টোবর ২০২৬) --}}
-                                        @if (! empty($part['href']))
+                                        @if (\App\Core\Support\OpenLink::of($part['href'] ?? '') !== '')
                                             <a href="{{ $part['href'] }}" class="text-(--color-brand-500) hover:underline">{{ $part['label'] }}</a>
                                         @else
                                             <span class="text-(--color-ink-muted)">{{ $part['label'] }}</span>
@@ -243,7 +243,7 @@
                 {{ __('core.dashboard.needs_doing') }}
             </h2>
             <ul>
-                @foreach ($dashboard->reminders as $item)
+                @foreach (array_filter($dashboard->reminders, fn ($r) => \App\Core\Support\OpenLink::of($r->href) !== '') as $item)
                     <li class="border-b border-(--color-border) last:border-0">
                         <a href="{{ $item->href }}" class="flex items-center gap-3 px-4 py-2.5 text-sm">
                             <span @class([
@@ -269,7 +269,7 @@
                     <h2 class="flex items-baseline gap-2 border-b border-(--color-border) px-4 py-3
                                text-xs font-semibold text-(--color-ink-muted)">
                         {{ $listing->label }}
-                        @if ($listing->href)
+                        @if (\App\Core\Support\OpenLink::of($listing->href) !== '')
                             <a href="{{ $listing->href }}"
                                class="ms-auto font-normal text-(--color-link)">{{ __('core.action.see_all') }}</a>
                         @endif

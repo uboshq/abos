@@ -38,7 +38,17 @@
         $ring[] = ['dash' => round(max($len - 2, 0), 1).' '.round($C - $len + 2, 1), 'off' => round(-$acc, 1), 'c' => $whPaint[$i % count($whPaint)], 'name' => $w['name'], 'value' => $short($w['value'])];
         $acc += $len;
     }
-    $brandPaint = [['var(--color-dash-10b981)', 'var(--color-dash-059669)'], ['var(--color-dash-6366f1)', 'var(--color-dash-4f46e5)'], ['var(--color-dash-f59e0b)', 'var(--color-dash-d97706)'], ['var(--color-dash-0ea5e9)', 'var(--color-dash-0284c7)'], ['var(--color-dash-ec4899)', 'var(--color-dash-db2777)'], ['var(--color-dash-8b5cf6)', 'var(--color-dash-7c3aed)'], ['var(--color-dash-64748b)', 'var(--color-dash-94a3b8)']];
+    // stock value by category (the donut that took the brand treemap's slot; the treemap is now the board's last section)
+    $catPaint = ['var(--color-dash-4f46e5)', 'var(--color-dash-0284c7)', 'var(--color-dash-059669)', 'var(--color-dash-d97706)', 'var(--color-dash-db2777)', 'var(--color-dash-7c3aed)', 'var(--color-dash-64748b)'];
+    $catTotal = array_reduce($categories, fn (string $c, array $g) => bcadd($c, $g['value'], 4), '0');
+    $catRing = [];
+    $catAcc = 0.0;
+    foreach ($categories as $i => $g) {
+        $len = bccomp($catTotal, '0', 4) > 0 ? $C * bcdiv($g['value'], $catTotal, 8) : 0;
+        $catRing[] = ['dash' => round(max($len - 2, 0), 1).' '.round($C - $len + 2, 1), 'off' => round(-$catAcc, 1), 'c' => $catPaint[$i % count($catPaint)],
+            'name' => $g['name'], 'value' => $short($g['value']), 'share' => bccomp($catTotal, '0', 4) > 0 ? bcdiv(bcmul($g['value'], '100', 8), $catTotal, 0) : '0'];
+        $catAcc += $len;
+    }
 @endphp
 <div data-inv-board-trend style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
     <section data-inv-trend style="grid-column: span 2; {{ $card }} gap: 0.375rem; border-top: 0.3125rem solid var(--color-dash-3b82f6)">
@@ -78,16 +88,24 @@
         </div>
     </section>
 
-    <section data-inv-brand style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-ec4899)">
-        <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.b.title') }}</h2>
-        <div style="position: relative; height: 15.625rem; border-radius: 0.75rem; overflow: hidden">
-            @forelse ($brands as $i => $b)
-                <div style="position: absolute; left: {{ \App\Core\Support\Money::round($b['x'], 2) }}%; top: {{ \App\Core\Support\Money::round($b['y'], 2) }}%; width: {{ \App\Core\Support\Money::round($b['w'], 2) }}%; height: {{ \App\Core\Support\Money::round($b['h'], 2) }}%; background: linear-gradient(135deg, {{ $brandPaint[$i % 7][0] }}, {{ $brandPaint[$i % 7][1] }}); color: var(--color-dash-ffffff); box-sizing: border-box; border: 2px solid var(--color-dash-ffffff); border-radius: 0.625rem; padding: 0.5rem 0.625rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
-                    <span style="font-size: 0.8125rem; font-weight: 700">{{ $b['name'] }}</span><span style="font-size: 0.75rem; font-weight: 600">{{ $short($b['value']) }}</span>
-                </div>
-            @empty
-                <p style="margin: 0; font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.b.none') }}</p>
-            @endforelse
-        </div>
+    {{-- Stock value by category: donut with the share of each, the legend beside it; categories past six are "Others" --}}
+    <section data-inv-category class="ib-card ib-cat">
+        <h2 class="ib-cat-title">{{ __('inventory::board.cat.title') }}</h2>
+        @if ($catRing === [])
+            <p class="ib-empty">{{ __('inventory::board.b.none') }}</p>
+        @else
+            <div class="ib-cat-body">
+                <svg role="img" aria-label="{{ __('inventory::board.cat.title') }}" viewBox="0 0 170 170" class="ib-cat-ring">
+                    <g transform="rotate(-90 85 85)">@foreach ($catRing as $d)<circle cx="85" cy="85" r="60" fill="none" stroke="{{ $d['c'] }}" stroke-width="26" stroke-dasharray="{{ $d['dash'] }}" stroke-dashoffset="{{ $d['off'] }}"><title>{{ $d['name'] }}: {{ $d['value'] }} ({{ $d['share'] }}%)</title></circle>@endforeach</g>
+                    <text x="85" y="82" text-anchor="middle" font-size="18" font-weight="800" fill="var(--color-dash-111827)">{{ $short($catTotal) }}</text>
+                    <text x="85" y="100" text-anchor="middle" font-size="11" fill="var(--color-dash-6b7280)">{{ __('inventory::board.cat.count', ['n' => count($catRing)]) }}</text>
+                </svg>
+                <ul class="ib-cat-legend">
+                    @foreach ($catRing as $d)
+                        <li><svg viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="3" fill="{{ $d['c'] }}"></rect></svg><span class="ib-cat-name">{{ $d['name'] }}</span><b>{{ $d['value'] }}</b><small>{{ $d['share'] }}%</small></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </section>
 </div>

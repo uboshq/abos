@@ -11,7 +11,7 @@
 @php
     $key = (string) $chart['key'];
     $type = (string) $chart['type'];
-    $href = (string) ($chart['href'] ?? '');
+    $href = \App\Core\Support\OpenLink::of((string) ($chart['href'] ?? ''));
 @endphp
 
 <section class="hb-card hb-chart" data-board-chart="{{ $key }}" data-boxed>
@@ -122,7 +122,7 @@
         <ol class="hb-bars">
             @foreach ($chart['rows'] as $row)
                 <li>
-                    @if (filled($row['href'] ?? null))
+                    @if (\App\Core\Support\OpenLink::of($row['href'] ?? '') !== '')
                         <a href="{{ $row['href'] }}" class="hb-bar-name" title="{{ $row['label'] }}">{{ $row['label'] }}</a>
                     @else
                         <span class="hb-bar-name" title="{{ $row['label'] }}">{{ $row['label'] }}</span>

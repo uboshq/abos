@@ -94,9 +94,9 @@ describe('finance board', () => {
 
 /* ⭐ মজুদ আর বিক্রয় — প্রথম পর্দায় তিন সারি, সারিতে চারটা সমান কার্ড; সমস্যা কেন্দ্র সবার শেষে, কোনো বক্স হারায় না (মালিক, ৭ ডিসেম্বর ২০২৬) */
 describe.each([
-    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif']]],
-    ['data-sales-board-profit', 'sales-problems', [['sales-ladder', 'sales-target', 'sales-path', 'sales-branches'], ['sales-brands', 'sales-pareto', 'sales-pvm', 'sales-o2c'], ['sales-channels', 'sales-retention', 'sales-cei', 'sales-returns']]],
-])('%s', (mark, problems, firstRows) => {
+    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-category', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif']], 'inv-brand-book'],
+    ['data-sales-board-profit', 'sales-problems', [['sales-ladder', 'sales-target', 'sales-path', 'sales-branches'], ['sales-brands', 'sales-pareto', 'sales-pvm', 'sales-o2c'], ['sales-channels', 'sales-retention', 'sales-cei', 'sales-returns']], 'sales-problems'],
+])('%s', (mark, problems, firstRows, last) => {
     const keys = BOARD_ORDERS[mark].rows.flatMap(r => (Array.isArray(r) ? r : r.keys))
 
     function page () {
@@ -107,7 +107,7 @@ describe.each([
             + order.map(k => `<section data-${k}>${k}</section>`).join('') + '</div></div></main>'
     }
 
-    it('opens on three rows of four equal cards, the problem centre last, no box lost', () => {
+    it('opens on three rows of four equal cards, the problem centre at the end (inventory: its brand book below it), no box lost', () => {
         page()
         const res = arrangeBoards(document, BOARD_ORDERS)
         const first = [...document.querySelectorAll('[data-board-first]')]
@@ -123,7 +123,9 @@ describe.each([
 
         const placed = [...document.querySelectorAll('[data-board-row] > section')].map(s => s.textContent)
         expect(placed).toHaveLength(keys.length)
-        expect(placed.at(-1)).toBe(problems)
+        // the inventory board ends on its brand book (owner, 20 Dec 2026), the problem centre right above it
+        expect(placed.at(-1)).toBe(last)
+        expect(placed.at(last === problems ? -1 : -2)).toBe(problems)
         expect(res.placed).toBe(keys.length)
     })
 })

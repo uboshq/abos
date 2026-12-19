@@ -86,6 +86,19 @@ final class CompanyBackupController extends Controller
         return response()->download((string) CompanyBackups::path($companyId, $files[0]['name']));
     }
 
+    /**
+     * Menu row: shown only to whoever the door below lets in (platform on, and the company's owner). The row asked only for
+     * system_admin.settings.manage, so a manager with that key saw "My backup" and got a 403 (phone audit, 20 Dec 2026).
+     */
+    public static function shownInMenu(): bool
+    {
+        $user = auth()->user();
+        $companyId = (int) CompanyContext::id();
+
+        return \App\Core\Platform\PlatformRole::enabled() && $user !== null && $companyId > 0
+            && app(Ownership::class)->isOwnerIn($user, $companyId);
+    }
+
     private function guard(Request $request): int
     {
         $companyId = (int) CompanyContext::id();

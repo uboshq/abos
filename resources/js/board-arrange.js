@@ -43,7 +43,8 @@ export const BOARD_ORDERS = {
         equal: true,
         rows: [
             ['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'],
-            ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'],
+            // stock value by category took the brand treemap's slot (owner, 20 Dec 2026)
+            ['inv-category', 'inv-ageing', 'inv-daily-flow', 'inv-health'],
             ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif'],
             /*
              * ⭐ মালিক, ৮ ডিসেম্বর ২০২৬ (অর্থের মতো): চার্ট আগে, লেখা আর তালিকা পরে — মাল ঢোকার ধাপের ফানেল প্রথম পর্দায়
@@ -54,6 +55,8 @@ export const BOARD_ORDERS = {
             ['inv-value-corner'],
             ['inv-reorder', 'inv-slow', 'inv-transit'],
             ['inv-problems'],
+            // the brand book is the board's last section, full width, below the problem centre (owner, 20 Dec 2026)
+            ['inv-brand-book'],
         ],
     },
     'data-sales-board-profit': {

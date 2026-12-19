@@ -8,6 +8,8 @@
 /* ⭐ হোমের গোটা-ব্যবসার বোর্ড — কেবল "ABOS"-এ, `[data-ui='rose']` (১৯ নভেম্বর ২০২৬) */
 @import './home-board.css';
 @import './viz-board.css';
+/* Inventory dashboard: stock value by category, and the brand book at the bottom (owner, 20 Dec 2026) */
+@import './inventory-brands.css';
 /* ⭐ বার্তা — টপবারের চ্যাট, কলের পর্দা, "বার্তায় পাঠান" (ওয়েব নমুনা M1UddRxK v7); কেবল `msgr-…` ক্লাস, যা কেবল তিন ABOS রূপে আঁকা হয় */
 @import './messenger-call.css';
 /* ⓘ মিটিং সব পাতায় — তার `.msgr-meet` পপআপ (মিটিংয়ের ডাক) যেকোনো পাতায় আসে ([[messaging::partials.chrome]]) */

@@ -73,7 +73,7 @@
 
         @if ($dashboard->tiles !== [])
             <div class="flex flex-wrap gap-2">
-                @foreach ($dashboard->tiles as $tile)
+                @foreach (array_filter($dashboard->tiles, fn ($t) => \App\Core\Support\OpenLink::of($t->href) !== '') as $tile)
                     <a href="{{ $tile->href }}" data-tile
                        class="inline-flex h-(--spacing-field) items-center gap-2 rounded-(--radius-field) border border-(--color-border)
                               bg-(--color-surface-card) px-4 text-sm font-semibold text-(--color-brand-700)
@@ -105,7 +105,7 @@
                         $change = $stat->value === \App\Core\Engines\Dashboard\Stat::HIDDEN ? null : $stat->change();
                     @endphp
                     {{-- ⓘ নমুনার মতো ঢাল: নিজের রং → তার ৬৮% (কালোর দিকে) — সাদা লেখা দুই প্রান্তেই ৪.৫ঃ১-এর উপরে --}}
-                    <a @if ($stat->href) href="{{ $stat->href }}" @endif data-stat data-stat-solid data-stat-colour="{{ $cardColour[$loop->index] }}"
+                    <a @if (\App\Core\Support\OpenLink::of($stat->href) !== '') href="{{ $stat->href }}" @endif data-stat data-stat-solid data-stat-colour="{{ $cardColour[$loop->index] }}"
                        class="flex min-w-0 flex-col gap-1.5 rounded-(--radius-card) p-4 text-white shadow-(--shadow-card) hover:brightness-110"
                        style="background: linear-gradient(135deg, {{ $cardColour[$loop->index] }}, color-mix(in srgb, {{ $cardColour[$loop->index] }} 68%, black))"
                        title="{{ $stat->hint }}">
@@ -199,7 +199,7 @@
                         [$chipClass, $chipIcon, $chipText] = $chips[$stat->tone] ?? $chips[\App\Core\Engines\Dashboard\Stat::NEUTRAL];
                         $change = $stat->value === \App\Core\Engines\Dashboard\Stat::HIDDEN ? null : $stat->change();
                     @endphp
-                    <a @if ($stat->href) href="{{ $stat->href }}" @endif data-stat
+                    <a @if (\App\Core\Support\OpenLink::of($stat->href) !== '') href="{{ $stat->href }}" @endif data-stat
                        class="flex min-w-0 flex-col gap-1.5 rounded-(--radius-card) border border-(--color-border)
                               bg-(--color-surface-card) p-4 shadow-(--shadow-card) hover:bg-(--color-surface-hover)"
                        title="{{ $stat->hint }}">
@@ -291,7 +291,7 @@
                     ])>
                         <h2 class="flex items-baseline gap-2 border-b border-(--color-border) px-4 py-3 text-sm font-semibold text-(--color-ink)">
                             {{ $listing->label }}
-                            @if ($listing->href)
+                            @if (\App\Core\Support\OpenLink::of($listing->href) !== '')
                                 <a href="{{ $listing->href }}" class="ms-auto text-xs font-normal text-(--color-link)">{{ __('core.action.see_all') }} →</a>
                             @endif
                         </h2>

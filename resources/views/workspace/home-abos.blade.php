@@ -466,7 +466,7 @@
                     <div class="hb-todo-items">
                         @foreach ($boardTodo as $item)
                             @php $level = $item['count'] > 0 ? $item['level'] : 'ok'; @endphp
-                            <a @if ($item['href'] !== '') href="{{ $item['href'] }}" @endif data-today-work data-level="{{ $level }}" data-board-todo="{{ $item['key'] }}"
+                            <a @if (\App\Core\Support\OpenLink::of($item['href']) !== '') href="{{ $item['href'] }}" @endif data-today-work data-level="{{ $level }}" data-board-todo="{{ $item['key'] }}"
                                class="hb-todo-item">
                                 <b class="num">{{ $item['count'] }}</b>
                                 <span class="min-w-0"><span class="line-clamp-2 text-sm font-semibold leading-snug">{{ $item['label'] }}</span><small>{{ $item['hint'] }}</small></span>
