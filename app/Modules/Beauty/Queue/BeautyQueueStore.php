@@ -85,7 +85,8 @@ final class BeautyQueueStore implements QueueStore
 
     public function announceCalled(array $ticket): void
     {
-        if (($ticket['phone'] ?? null) === null) {
+        // ⛔ মালিকের নিয়ম: চালু না করলে কোনো স্বয়ংক্রিয় SMS নয় — সেটিং beauty.queue_sms, ডিফল্ট বন্ধ (Tab3-এর review, ১৯ ডিসেম্বর)
+        if (! (bool) app(\App\Core\Services\SettingsService::class)->get('beauty.queue_sms', false) || ($ticket['phone'] ?? null) === null) {
             return;
         }
         app(SmsOutboxService::class)->queue((string) $ticket['phone'],

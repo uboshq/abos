@@ -32,8 +32,9 @@ use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 /**
- * ⭐ লয়্যালটি আর গিফট কার্ডের জোড়া, বিলের দিক ([[BeautyCheckout::payFromPrepaid()]]; পরিকল্পনা ৫৪):
- * "শেষ ও বিল"-এ সেবাটা প্যাকেজ বা ওয়ালেট থেকে — বিলের লাইন শূন্য, কাটা আগাম-ইঞ্জিনে (দায় → আয়), একবারই;
+ * ⭐ লয়্যালটি আর গিফট কার্ডের জোড়া, বিলের দিক ([[BeautyCheckout::checkPrepaid()]], [[BeautyCheckout::settle()]]; পরিকল্পনা ৫৪):
+ * "শেষ ও বিল"-এ সেবাটা প্যাকেজ বা ওয়ালেট থেকে — বিলের লাইন শূন্য; কাটা আগাম-ইঞ্জিনে (দায় → আয়) কেবল বিল নিশ্চিত হলে, একবারই;
+ * ধরে রাখা বিল ফেলে দিলে কিছুই নড়ে না আর বুকিং আবার বিল হয়; একই প্যাকেজ দুই বেঁচে থাকা ধরে রাখা বিলে নয় (Tab3-এর review, ১৯ ডিসেম্বর);
  * যে প্যাকেজে সেবাটা নেই সেটা থামে আর কিছুই নড়ে না; গিফট কার্ড আর পয়েন্টের জের ফর্মে দেখায় (কাটা কাউন্টারে)।
  */
 final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
@@ -100,6 +101,16 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         return bcadd((string) LedgerEntry::query()->where('account_id', StandardChart::accountFor($code)->id)->sum($side), '0', 2);
     }
 
+    /** ⓘ বিল নিশ্চিত — কাউন্টারের নিশ্চিত যে ঘটনা ছাড়ে, সেটাই (শূন্য টাকার বিল, তাই সরাসরি) */
+    private function confirmed(Appointment $booking): SalesInvoice
+    {
+        $invoice = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
+        $invoice->forceFill(['status' => DocumentStatus::CONFIRMED])->save();
+        event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+
+        return $invoice;
+    }
+
     private function owed(string $code): string
     {
         return bcsub($this->moved($code, 'credit'), $this->moved($code, 'debit'), 2);
@@ -120,6 +131,13 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
 
         $invoice = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
         $this->assertSame(['0.00'], $invoice->lines->map(fn ($l) => bcadd((string) $l->rate, '0', 2))->all(), 'the package paid, the counter takes nothing for it');
+        $this->assertSame(3, (int) $package->fresh()->units_left, 'a held bill spends nothing');
+        $this->assertSame(0, PrepaidUse::query()->count());
+        $this->assertSame($before, $this->moved(StandardChart::SERVICE_PACKAGES, 'debit'));
+        $this->assertSame($key, (string) $line->fresh()->prepaid_pick);
+
+        $this->confirmed($booking);
+        $this->confirmed($booking); // ⓘ দুবার শুনলেও একবারই
         $this->assertSame(2, (int) $package->fresh()->units_left);
         $this->assertSame(1, PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->count());
         $this->assertSame(bcadd($before, '1000', 2), $this->moved(StandardChart::SERVICE_PACKAGES, 'debit'), 'one session = 3000 / 3 out of the liability');
@@ -131,6 +149,7 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $package = $this->package([(string) $this->service->id => 3]);
         $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
             ->assertSessionHasNoErrors();
+        $this->confirmed($booking);
         $use = PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->firstOrFail();
 
         $heard = [];
@@ -156,6 +175,8 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
 
         $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
             ->assertSessionHasNoErrors();
+        $this->assertSame('0.00', bcadd((string) $wallet->fresh()->released, '0', 2), 'nothing leaves the wallet on a held bill');
+        $this->confirmed($booking);
 
         $this->assertSame('1200.00', bcadd((string) $wallet->fresh()->released, '0', 2));
         $invoice = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
@@ -177,6 +198,7 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         [$booking, $line] = $this->bookingInTheChair('1000');
         $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'wallet:'.$wallet->id]])
             ->assertSessionHasNoErrors();
+        $this->confirmed($booking);
 
         // 1000 × 15 ÷ 115 = 130.4347… → 130.43 VAT; the paisa stays on the net: 869.57
         $this->assertSame(bcadd($liability, '1000', 2), $this->moved(StandardChart::GIFT_CARD_LIABILITY, 'debit'), 'the whole amount leaves the wallet liability');
@@ -202,5 +224,33 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertNull($booking->fresh()->sales_invoice_id);
         $this->assertSame(3, (int) $package->fresh()->units_left);
         $this->assertSame(0, PrepaidUse::query()->count());
+    }
+
+    public function test_a_dropped_held_bill_spends_nothing_and_the_booking_bills_again(): void
+    {
+        [$booking, $line] = $this->bookingInTheChair();
+        $package = $this->package([(string) $this->service->id => 3]);
+        $key = 'package:'.$package->id;
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => $key]])
+            ->assertSessionHasNoErrors();
+        $first = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
+
+        // ⓘ আরেক অতিথির বুকিং — একই প্যাকেজ, প্রথম বিল এখনো ধরে রাখা: না
+        [$other, $otherLine] = $this->bookingInTheChair();
+        $this->post(route('beauty.checkout.booking.store', $other->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$otherLine->id => $key]])
+            ->assertSessionHasErrors('prepaid.'.$otherLine->id);
+
+        $first->delete(); // ক্যাশিয়ার ধরে রাখা বিলটা ফেলে দিলেন
+        $this->assertSame(3, (int) $package->fresh()->units_left);
+        $this->assertSame(0, PrepaidUse::query()->count());
+
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => $key]])
+            ->assertSessionHasNoErrors();
+        $second = (int) $booking->fresh()->sales_invoice_id;
+        $this->assertNotSame((int) $first->id, $second, 'a new bill for the same booking');
+        $this->assertSame($second, (int) $line->fresh()->sales_invoice_id);
+        $this->confirmed($booking);
+        $this->assertSame(2, (int) $package->fresh()->units_left);
+        $this->assertSame(1, PrepaidUse::query()->count());
     }
 }

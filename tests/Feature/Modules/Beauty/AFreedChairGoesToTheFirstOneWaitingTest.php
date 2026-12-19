@@ -94,6 +94,12 @@ final class AFreedChairGoesToTheFirstOneWaitingTest extends TestCase
         $tooLate = $engine->add($this->branchId, $c3, $cut->id, null, CarbonImmutable::parse('2028-03-06 06:00:00', 'UTC'), $to, null);
         $second = $engine->add($this->branchId, $c3, $cut->id, $rumana->id, $from, $to, null);
 
+        // ⛔ ডিফল্টে স্বয়ংক্রিয় SMS বন্ধ (মালিকের নিয়ম) — দোকান চালু করলে তবেই
+        $this->assertFalse(app(\App\Modules\Beauty\Waitlist\BeautyWaitlistStore::class)->announce(
+            ['id' => $first, 'customer_id' => $c2, 'service_id' => $cut->id], ['branch_id' => $this->branchId, 'from' => $from, 'booking_id' => $booking]));
+        $this->assertSame(0, SmsOutbox::query()->where('source', 'beauty_waitlist')->count());
+        app(\App\Core\Services\SettingsService::class)->set('beauty.waitlist_sms', true);
+
         app(BookingFlow::class)->move($booking, BookingFlow::CANCELLED, null, 'client called');
 
         $this->assertSame(WaitlistEngine::NOTIFIED, WaitlistEntry::query()->find($first)->state, 'যেকোনো কর্মী চাওয়া প্রথম জন');

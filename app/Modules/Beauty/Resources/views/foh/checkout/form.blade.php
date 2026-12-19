@@ -24,7 +24,7 @@
                     @foreach ($bookingLines as $l)
                         <li class="py-2">
                             <div class="flex justify-between gap-2"><span>@if ($l['guest'] ?? null)<span class="font-medium" data-checkout-line-guest>{{ $l['guest'] }}</span> · @endif{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></div>
-                            {{-- ⓘ আগাম থেকে — প্যাকেজের এক সেশন বা ওয়ালেটের টাকা; বিলে লাইন শূন্য ([[BeautyCheckout::payFromPrepaid()]]) --}}
+                            {{-- ⓘ আগাম থেকে — প্যাকেজের এক সেশন বা ওয়ালেটের টাকা; বিলে লাইন শূন্য ([[BeautyCheckout::checkPrepaid()]] — কাটা বিল নিশ্চিত হলে) --}}
                             @if (($l['prepaid'] ?? []) !== [])
                                 <div class="mt-1" data-checkout-prepaid="{{ $l['id'] }}">
                                     <x-ui.select :name="'prepaid['.$l['id'].']'" :id="'prepaid-'.$l['id']" :label="__('beauty::prepaid.pay_from')" :options="$l['prepaid']"

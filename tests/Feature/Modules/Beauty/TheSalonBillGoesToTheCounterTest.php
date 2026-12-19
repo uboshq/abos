@@ -84,13 +84,54 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
         $rates = $invoice->lines->map(fn ($l) => bcadd((string) $l->rate, '0', 2))->sort()->values()->all();
         $this->assertSame(['250.00', '2500.00'], $rates, 'সেবা ২৫০০ + সার্ভিস চার্জ ১০% = ২৫০');
 
-        $tip = Tip::query()->firstOrFail();
+        // ⛔ ধরে রাখা বিলে টিপ খাতায় নয় (Tab3-এর review, ১৯ ডিসেম্বর) — সারি আছে, ভাউচার নেই, কমিশন/পুলে গোনা নয়
+        $tipsAccount = StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id;
+        $tip = Tip::unposted()->firstOrFail();
         $this->assertSame(['Tania', '100.0000'], [$tip->professional_name, (string) $tip->amount]);
+        $this->assertNull($tip->voucher_id);
+        $this->assertSame(0, Tip::query()->count(), 'না-বসা টিপ গোনার বাইরে');
+        $this->assertDatabaseMissing('voucher_lines', ['account_id' => $tipsAccount]);
+
+        // ⓘ কাউন্টারে বিল শেষ (আসল checkout রুট) → নিশ্চিত → টিপের ভাউচার একবারই
+        $this->finishAtTheCounter($invoice);
+        $tip->refresh();
         $this->assertNotNull($tip->voucher_id);
-        $this->assertDatabaseHas('voucher_lines', [
-            'voucher_id' => $tip->voucher_id,
-            'account_id' => StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id,
-        ]);
+        $this->assertDatabaseHas('voucher_lines', ['voucher_id' => $tip->voucher_id, 'account_id' => $tipsAccount]);
+        $this->assertSame(1, Tip::query()->count());
+        $this->assertSame(['prepaid' => 0, 'tips' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id), 'দুবার নয়');
+    }
+
+    public function test_a_dropped_held_bill_leaves_nothing_in_the_books(): void
+    {
+        $ticket = $this->seated();
+        $cash = (int) app(VoucherService::class)->moneyAccounts()->first()->id;
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
+            'warehouse_id' => $this->warehouse,
+            'services' => [['product_id' => $this->facial->id, 'by' => 'Tania']],
+            'tips' => [['name' => 'Tania', 'amount' => '100']],
+            'money_account_id' => $cash,
+        ])->assertSessionHasNoErrors();
+        $invoice = SalesInvoice::query()->findOrFail($ticket->fresh()->sales_invoice_id);
+        $invoice->delete(); // ⓘ ক্যাশিয়ার ধরে রাখা বিলটা ফেলে দিলেন
+
+        $this->assertDatabaseMissing('voucher_lines', ['account_id' => StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id]);
+        $this->assertSame(0, Tip::query()->count());
+        $this->assertSame(['prepaid' => 0, 'tips' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id));
+    }
+
+    /** কাউন্টারে ধরে রাখা বিল খুলে শেষ — আসল checkout রুট, যেমন ক্যাশিয়ার করেন */
+    private function finishAtTheCounter(SalesInvoice $invoice): void
+    {
+        $resumed = app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
+        $lines = [];
+        $total = '0';
+        foreach ($resumed->lines as $line) {
+            $lines[] = ['product_id' => $line->product_id, 'qty' => '1', 'rate' => (string) $line->rate];
+            $total = bcadd($total, (string) $line->rate, 4);
+        }
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse, 'paid' => $total, 'lines' => $lines])
+            ->assertSessionHasNoErrors();
+        $this->assertContains($invoice->fresh()->status, DocumentStatus::POSTED, 'বিল নিশ্চিত');
     }
 
     public function test_a_tip_without_a_money_account_or_a_ticket_not_in_the_chair_is_refused(): void
@@ -106,6 +147,16 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
         $this->post(route('beauty.checkout.store', QueueTicket::query()->findOrFail($waiting)->public_id), [
             'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $this->facial->id]],
         ])->assertSessionHasErrors('state');
+
+        // ⛔ অন্য শাখার গুদাম নয়; হাতে লেখা দর ০ নয় (Tab3-এর review, ১৯ ডিসেম্বর)
+        $elsewhere = (int) Warehouse::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('branch_id', '!=', $ticket->branch_id)->value('id');
+        $this->assertGreaterThan(0, $elsewhere, 'ডেমোতে আরেক শাখার গুদাম');
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
+            'warehouse_id' => $elsewhere, 'services' => [['product_id' => $this->facial->id]],
+        ])->assertSessionHasErrors('warehouse_id');
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
+            'warehouse_id' => $this->warehouse, 'services' => [['product_id' => $this->facial->id, 'rate' => '0']],
+        ])->assertSessionHasErrors('services.0.rate');
 
         $retail = Product::query()->where('is_service', false)->where('is_active', true)->firstOrFail();
         $this->post(route('beauty.checkout.store', $ticket->public_id), [

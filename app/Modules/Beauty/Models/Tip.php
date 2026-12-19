@@ -8,6 +8,7 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -25,8 +26,23 @@ class Tip extends Model
 
     protected $fillable = [
         'company_id', 'branch_id', 'appointment_id', 'queue_ticket_id', 'professional_id', 'professional_name', 'amount',
-        'sales_invoice_id', 'voucher_id', 'paid_ref', 'created_by',
+        'sales_invoice_id', 'voucher_id', 'money_account_id', 'tip_ref', 'paid_ref', 'created_by',
     ];
+
+    /**
+     * ⛔ টিপ খাতায় বসে বিল নিশ্চিত হলে (voucher_id) — তার আগে ধরে রাখা বিলের টিপ কমিশন, পুল আর "আমার দিন"-এ গোনা নয়
+     *   (ক্যাশিয়ার বিলটা ফেলে দিলে সে টিপ কখনো আসেনি)। Tab3-এর review, ১৯ ডিসেম্বর ২০২৬।
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('posted', fn (Builder $q) => $q->whereNotNull($q->getModel()->getTable().'.voucher_id'));
+    }
+
+    /** @return Builder<static> খাতায় না-বসা টিপসহ (চেকআউট, নিশ্চিতের কাজ, রসিদ) */
+    public static function unposted(): Builder
+    {
+        return static::query()->withoutGlobalScope('posted')->withoutGlobalScope('user-branch');
+    }
 
     protected function casts(): array
     {

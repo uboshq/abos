@@ -10,6 +10,7 @@ return [
     'pay_from' => 'Pay from',
     'pay_at_counter' => 'Pay at the counter',
     'pick_bad' => 'That package or wallet cannot pay for this service.',
+    'pick_held' => 'This package or wallet is already picked on another held bill — finish or drop that bill first.',
     'at_counter' => 'Gift cards :gift and points :points are taken at the counter when the bill is paid.',
     'narration_sold' => 'Prepaid sold: :what',
     'sell_title' => 'Sell prepaid',
