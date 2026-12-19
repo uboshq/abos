@@ -564,6 +564,11 @@ button.viz-kpi:focus-visible,
         min-height: 0 !important;
         overflow-y: auto;
     }
+
+    /* ⓘ a wide table (the reorder list's nine columns) scrolls sideways inside its card instead of losing its last column */
+    :root [data-board-equal] > section[data-board-scroll-x] {
+        overflow-x: auto;
+    }
 }
 
 /* ⭐ প্রথম পর্দায় বারোটা, চারটা করে তিন সারি (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts) — বক্স নিজের মাপে (418px উঁচু) সাজে আর

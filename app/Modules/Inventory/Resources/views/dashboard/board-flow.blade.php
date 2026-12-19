@@ -18,7 +18,7 @@
     $span = bcsub($top, $base, 4);
     // ⓘ a bar's height in rem, worked in bcmath like the figures (at least 0.1875, three places)
     $rem = function (string $v) use ($span): string {
-        $r = bccomp($span, '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($v, '16', 4), $span, 4), 3) : '0';
+        $r = bccomp($span, '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($v, '10.5', 4), $span, 4), 3) : '0';
 
         return bccomp($r, '0.1875', 4) > 0 ? $r : '0.1875';
     };
@@ -55,9 +55,9 @@
             <h2 style="margin: 0; font-size: 1.0625rem; font-weight: 800">{{ __('inventory::board.f.title') }}</h2>
             <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.f.base', ['base' => \App\Modules\Inventory\Dashboard\InventoryBoard::short($base)]) }}</span>
         </div>
-        <div style="display: flex; align-items: flex-end; gap: 0.875rem; height: 18.75rem; border-bottom: 1px solid var(--color-dash-e5e7f0); padding: 0 0.375rem">
+        <div style="display: flex; align-items: flex-end; gap: 0.875rem; height: 12.5rem; border-bottom: 1px solid var(--color-dash-e5e7f0); padding: 0 0.375rem">
             @foreach ($bars as $b)
-                <div data-inv-roll-step="{{ $b['key'] }}" style="flex: 1 1 0; height: 18.75rem; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.1875rem">
+                <div data-inv-roll-step="{{ $b['key'] }}" style="flex: 1 1 0; height: 12.5rem; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.1875rem">
                     <span style="font-size: 0.8125rem; font-weight: 800; color: {{ $paint[$b['key']][1] }}">{{ $b['label'] }}</span>
                     <span style="width: 100%; height: {{ $b['h'] }}rem; margin-bottom: {{ $b['mb'] }}rem; background: {{ $paint[$b['key']][0] }}; border-radius: 0.625rem"></span>
                 </div>
@@ -71,9 +71,9 @@
 
     <section data-inv-cover style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-14b8a6)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.c.title') }}</h2>
-        <div style="display: flex; align-items: flex-end; gap: 0.5rem; height: 14.375rem; border-bottom: 1px solid var(--color-dash-e5e7f0); padding: 0 0.25rem">
+        <div style="display: flex; align-items: flex-end; gap: 0.5rem; height: 11.25rem; border-bottom: 1px solid var(--color-dash-e5e7f0); padding: 0 0.25rem">
             @foreach ($cover['buckets'] as $i => $c)
-                <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.1875rem"><span style="font-size: 0.75rem; font-weight: 800; color: {{ $coverPaint[$i] }}">{{ $c['n'] }}</span><span style="width: 100%; height: {{ max(0.25, round($c['n'] / $maxN * 12.5, 3)) }}rem; background: {{ $coverPaint[$i] }}; border-radius: 0.5rem 0.5rem 0 0"></span></div>
+                <div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 0.1875rem"><span style="font-size: 0.75rem; font-weight: 800; color: {{ $coverPaint[$i] }}">{{ $c['n'] }}</span><span style="width: 100%; height: {{ max(0.25, round($c['n'] / $maxN * 9.5, 3)) }}rem; background: {{ $coverPaint[$i] }}; border-radius: 0.5rem 0.5rem 0 0"></span></div>
             @endforeach
         </div>
         <div style="display: flex; gap: 0.5rem; padding: 0 0.25rem; font-size: 0.625rem; color: var(--color-dash-6b7280)">
