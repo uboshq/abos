@@ -147,19 +147,32 @@
                             {{ trans_choice('core.import.bad_rows', $checked['bad'], ['count' => $checked['bad']]) }}
                         </span>
                     @endif
+
+                    {{-- ⭐ বদলহীন সারি পাতায় আসে না, কেবল গোনা ([[PreviewsARow]]) --}}
+                    @if (($checked['unchanged'] ?? 0) > 0)
+                        <span data-unchanged class="text-(--color-ink-muted)">
+                            {{ trans_choice('core.import.unchanged_rows', $checked['unchanged'], ['count' => $checked['unchanged']]) }}
+                        </span>
+                    @endif
                 </div>
+
+                @if (($checked['hidden'] ?? 0) > 0)
+                    <p data-hidden-rows class="border-b border-(--color-border) px-4 py-2 text-sm text-(--color-ink-muted)">
+                        {{ __('core.import.hidden_rows', ['count' => number_format($checked['hidden'])]) }}
+                    </p>
+                @endif
 
                 @if ($checked['truncated'])
                     {{-- সীমা ছাড়ালে চুপচাপ কাটা হয় না — কাটলে ব্যবহারকারী
                          ভাবতেন পুরো ফাইলটাই ঢুকেছে --}}
                     <p class="border-b border-(--color-border) bg-(--color-badge-pending-bg) px-4 py-2
                               text-sm text-(--color-badge-pending-ink)">
-                        {{ __('core.import.truncated', ['max' => $maxRows]) }}
+                        {{ __('core.import.truncated', ['max' => number_format($checked['max'] ?? $maxRows)]) }}
                     </p>
                 @endif
 
                 <x-ui.table
-                    :empty="__('core.import.empty_file')"
+                    :empty="($checked['unchanged'] ?? 0) > 0 ? __('core.import.nothing_changed') : __('core.import.empty_file')"
                     :rows="$checked['rows']"
                     :columns="[
                         ['key' => 'line', 'label' => __('core.import.line'), 'numeric' => true, 'width' => '5rem',

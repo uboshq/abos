@@ -8,6 +8,7 @@ use App\Core\Contracts\ImportNeedsKeys;
 use App\Core\Contracts\PrefillsItsTemplate;
 use App\Core\Contracts\PreviewsARow;
 use App\Core\Contracts\RefusesAPartialImport;
+use App\Core\Contracts\SetsItsOwnRowLimit;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Services\SalesPriceSetter;
 use App\Modules\MasterData\Models\Brand;
@@ -24,8 +25,16 @@ use App\Modules\MasterData\Models\ProductCategory;
  * ⛔ কেনা দাম দেখা/বদলানো কেবল `inventory.cost.view`-এ — নমুনায় খালি, ফাইলে বদল চাইলে সারি থামে।
  * ⓘ সব-বা-কিছুই-না; যাচাইয়ে প্রতি সারিতে "আগে → পরে" ([[preview()]])।
  */
-final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate, PreviewsARow, RefusesAPartialImport
+final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate, PreviewsARow, RefusesAPartialImport, SetsItsOwnRowLimit
 {
+    /** ⭐ দোকানের পুরো দামের তালিকা এক ফাইলে (MRG ~২,৭৫৮ পণ্য) — অন্য ধরনের সীমা যেমন ছিল ([[ImportRunner::MAX_ROWS]]) */
+    public const MAX_ROWS = 10000;
+
+    public static function maxRows(): int
+    {
+        return self::MAX_ROWS;
+    }
+
     private const PRICES = ['sale_price', 'wholesale_price', 'purchase_price'];
 
     /** @var array<int, true> এই ফাইলে আগে দেখা পণ্য */
@@ -77,7 +86,7 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
     {
         $showCost = (bool) auth()->user()?->can('inventory.cost.view');
 
-        $query = Product::query()->soldInViewedBranch()->active()->orderBy('name_en');
+        $query = Product::query()->soldInViewedBranch()->active()->orderBy('name_en')->orderBy('id');
         if (isset($filters['category']) && ctype_digit($filters['category'])) {
             $query->where('category_id', (int) $filters['category']);
         }
@@ -157,7 +166,8 @@ final class PriceUpdateImporter implements ImportNeedsKeys, PrefillsItsTemplate,
             ]);
         }
 
-        return $product->name().' · '.($changes === [] ? __('inventory::price_file.no_change') : implode(' · ', $changes));
+        // ⓘ বদল নেই → ফাঁকা: সারিটা যাচাইয়ের পাতায় আসে না, কেবল "বদল নেই" গোনায় ([[PreviewsARow]])
+        return $changes === [] ? '' : $product->name().' · '.implode(' · ', $changes);
     }
 
     /**

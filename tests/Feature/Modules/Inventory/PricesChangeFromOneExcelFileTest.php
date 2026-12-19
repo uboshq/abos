@@ -91,7 +91,9 @@ final class PricesChangeFromOneExcelFileTest extends TestCase
         file_put_contents($path, $narrow);
         $checked = $this->runner()->check('price_update', new UploadedFile($path, 'p.csv', 'text/csv', null, true));
         $this->assertSame(0, $checked['bad'], json_encode($checked['rows'], JSON_UNESCAPED_UNICODE));
-        $this->assertStringContainsString(__('inventory::price_file.no_change'), $checked['rows'][0]['preview']);
+        // ⓘ বদলহীন সারি পাতায় আসে না, কেবল গোনা
+        $this->assertSame(1, $checked['unchanged']);
+        $this->assertSame([], $checked['rows']);
     }
 
     public function test_prices_change_through_the_one_door_and_the_stock_cost_stays(): void
