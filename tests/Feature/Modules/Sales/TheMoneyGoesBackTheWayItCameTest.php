@@ -77,7 +77,7 @@ final class TheMoneyGoesBackTheWayItCameTest extends TestCase
 
     public function test_a_shop_owner_refunds_at_once_and_the_audit_says_self_approved(): void
     {
-        app(SettingsService::class)->set('sales.refund.owner_self', true);
+        // ⓘ কিছু না বসিয়ে — ডিফল্টেই চালু: ধরন-না-বাছা কোম্পানিতে মালিক আগের মতো নিজে ফেরত দেন (CO, ২১ ডিসেম্বর ২০২৬)
         $invoice = $this->paidAtTheCounter();
         $payments = $this->payments();
 
@@ -215,10 +215,17 @@ final class TheMoneyGoesBackTheWayItCameTest extends TestCase
         $this->actingAs($this->owner);
         $kinds = app(SetsUpABusinessKind::class);
 
-        $this->assertTrue((bool) ($kinds->preview($this->company, 'mobile')['settings']['sales.refund.owner_self']['to'] ?? false),
-            '⛔ দোকানে মালিকের নিজের ফেরতে ছাড় চালু হয়নি।');
-        $this->assertFalse((bool) ($kinds->preview($this->company, 'distributor')['settings']['sales.refund.owner_self']['to'] ?? false),
-            '⛔ ডিপোতে মালিকের ছাড় চালু হয়ে গেছে।');
+        // ⓘ ডিফল্ট চালু — দোকানে বদলের কিছু নেই (বা চালুতেই বসে); ডিপো বন্ধ করে
+        $this->assertTrue((bool) ($kinds->preview($this->company, 'mobile')['settings']['sales.refund.owner_self']['to'] ?? true),
+            '⛔ দোকানে মালিকের নিজের ফেরতে ছাড় বন্ধ হয়ে গেছে।');
+        $this->assertSame(['from' => true, 'to' => false], $kinds->preview($this->company, 'distributor')['settings']['sales.refund.owner_self'] ?? null,
+            '⛔ ডিপোর ধরন মালিকের ছাড় বন্ধ করেনি।');
+
+        // ⓘ ডিপো বসলে মালিকের নিজের ফেরতও দুই জনের নিয়মে — অপেক্ষায় যায়
+        $kinds->apply($this->company, 'distributor', $this->owner);
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        $this->takeBack($this->owner, $this->paidAtTheCounter(), '1')->assertSessionHasNoErrors();
+        $this->assertSame(CounterRefund::WAITING, CounterRefund::query()->latest('id')->firstOrFail()->status, '⛔ ডিপোতে মালিকের নিজের ফেরত সাথে সাথে চলে গেছে।');
     }
 
     public function test_the_day_close_list_shows_todays_refunds(): void

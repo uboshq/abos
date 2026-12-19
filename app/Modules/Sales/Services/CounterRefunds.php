@@ -38,7 +38,8 @@ use Illuminate\Validation\ValidationException;
  *  ⓘ খাতা: প্রতিটা ভাগ একটা পরিশোধ ভাউচার, ডেবিট পাওনা / ক্রেডিট টাকার খাত — কাউন্টারের আগের ফেরতের একই ছাঁচ।
  *
  * ── অনুমোদন (কেবল টাকা ফেরতে) ──────────────────────────────────────────
- *  ১. মালিক (super_admin বা business_admin) নিজে, আর `sales.refund.owner_self` চালু → সাথে সাথে, অডিটে self_approved।
+ *  ১. মালিক (super_admin বা business_admin) নিজে, আর `sales.refund.owner_self` চালু (ডিফল্ট চালু; ডিপোর ধরন বন্ধ করে) → সাথে সাথে,
+ *     অডিটে self_approved।
  *  ২. সীমার ভিতরে (`sales.refund.staff_limit`, ডিফল্ট ০ = সীমা নেই) → নিজেই।
  *  ৩. কাউন্টারে আরেকজন মালিকের পিন ([[CounterPins::verify()]], নগদ জমা-তোলার সাক্ষীর একই পিন)।
  *  ৪. নইলে মালিকের কাছে অনুরোধ (ঘণ্টির খবর) — টাকা যায় তিনি ছাড়লে ([[approve()]])।
@@ -185,7 +186,7 @@ final class CounterRefunds
      */
     public function decide(User $me, string $amount, ?int $pinApprover): ?array
     {
-        if ((bool) $this->settings->get('sales.refund.owner_self', false) && $this->isOwner($me)) {
+        if ((bool) $this->settings->get('sales.refund.owner_self', true) && $this->isOwner($me)) {
             return ['approval' => CounterRefund::SELF_APPROVED, 'approved_by' => (int) $me->id];
         }
 

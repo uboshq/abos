@@ -1686,7 +1686,8 @@ return [
             'super_admin_only' => true,
             'label' => 'sales::refund.setting_owner_self',
             'type' => 'boolean',
-            'default' => false,
+            // ⓘ চালু — ধরন-না-বাছা আর আগের কোম্পানিতে মালিক আগের মতোই নিজে ফেরত দেন; ডিপোর ধরন বন্ধ করে (CO, ২১ ডিসেম্বর ২০২৬)
+            'default' => true,
             'group' => 'limits',
         ],
         [

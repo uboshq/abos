@@ -411,9 +411,6 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
      */
     public function test_the_cash_goes_back_out_of_the_drawer(): void
     {
-        // ⓘ মালিক নিজে ফেরত দিচ্ছেন — দোকানের মতো ছাড় চালু, দ্বিতীয় অনুমোদন নয় (CO, ২১ ডিসেম্বর ২০২৬; [[CounterRefunds::decide()]])
-        app(\App\Core\Services\SettingsService::class)->set('sales.refund.owner_self', true);
-
         $sale = $this->sell('1000', ['paid' => '1000']);
 
         $afterSale = $this->balanceOf($this->tillAccount());

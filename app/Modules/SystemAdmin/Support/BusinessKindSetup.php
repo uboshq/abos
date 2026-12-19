@@ -40,7 +40,7 @@ final class BusinessKindSetup implements SetsUpABusinessKind
     /** ⓘ the Customer module's switch ([[\App\Modules\Customer\Support\DealerScreens::SETTING]]) - named, not imported: a setting key */
     private const DEALER_SCREENS = 'customer.dealer_screens';
 
-    /** ⓘ the Sales module's switch ([[\App\Modules\Sales\Services\CounterRefunds::decide()]]) - the owner's own refund needs no second approval; on in a shop, off in a depot */
+    /** ⓘ the Sales module's switch ([[\App\Modules\Sales\Services\CounterRefunds::decide()]]) - the owner's own refund needs no second approval; on by default and in a shop, off in a depot */
     private const REFUND_OWNER_SELF = 'sales.refund.owner_self';
 
     public function __construct(
@@ -79,11 +79,11 @@ final class BusinessKindSetup implements SetsUpABusinessKind
             'seats' => $this->seats($company, $spec['seats']),
             'roles' => $this->missingRoles($company, $spec['roles']),
             // ⓘ the kind's own list wins; else the family decides (only a shop has no dealers)
-            // ⭐ মালিক নিজে টাকা ফেরত দিলে দ্বিতীয় অনুমোদন নয় — দোকানে চালু, ডিপোতে বন্ধ (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[REFUND_OWNER_SELF]])
+            // ⭐ মালিক নিজে টাকা ফেরত দিলে দ্বিতীয় অনুমোদন নয় — দোকানে চালু, ডিপোতে বন্ধ; ধরন-পরিবার না থাকলে ছোঁয়া নয় (ডিফল্ট চালু)
+            //   (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[REFUND_OWNER_SELF]])
             'settings' => $this->settingChanges($company, $spec['settings'] + [
                 self::DEALER_SCREENS => ($spec['family'] ?? null) !== 'shop',
-                self::REFUND_OWNER_SELF => ($spec['family'] ?? null) === 'shop',
-            ]),
+            ] + (isset($spec['family']) ? [self::REFUND_OWNER_SELF => $spec['family'] === 'shop'] : [])),
         ];
     }
 

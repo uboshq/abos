@@ -263,9 +263,6 @@ final class TheCounterTakesMoneyOnAReceiptTest extends TestCase
 
     public function test_a_return_with_a_refund_pays_the_money_back_from_the_till_and_keeps_the_receipt(): void
     {
-        // ⓘ মালিক নিজে ফেরত দিচ্ছেন — দোকানের মতো ছাড় চালু, দ্বিতীয় অনুমোদন নয় (CO, ২১ ডিসেম্বর ২০২৬; [[CounterRefunds::decide()]])
-        app(\App\Core\Services\SettingsService::class)->set('sales.refund.owner_self', true);
-
         $invoice = $this->sell('2', '500', ['paid' => '1000'])['invoice'];
         $afterSale = $this->till()->fresh()->balanceOn();
 
@@ -293,9 +290,6 @@ final class TheCounterTakesMoneyOnAReceiptTest extends TestCase
     /** ⓘ বাকিতে বেচা বিলের ফেরতে নগদ বেরোয় না — রসিদ গোনা হয় বিলের শোধে ([[SalesInvoice::collectedAmount()]]) */
     public function test_a_part_paid_counter_bill_refunds_only_the_overpaid_part(): void
     {
-        // ⓘ মালিক নিজে ফেরত দিচ্ছেন — দোকানের মতো ছাড় চালু, দ্বিতীয় অনুমোদন নয় (CO, ২১ ডিসেম্বর ২০২৬; [[CounterRefunds::decide()]])
-        app(\App\Core\Services\SettingsService::class)->set('sales.refund.owner_self', true);
-
         $dealer = Customer::query()->where('name_en', 'Rahim Traders')->firstOrFail();
         $dealer->forceFill(['credit_limit' => '100000'])->save();
 
