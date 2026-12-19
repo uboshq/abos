@@ -178,6 +178,12 @@ trait DemoExtras
         foreach (['Lapsed — Sharmin Akhter' => 'Sharmin Akhter', 'Lapsed — Dilruba Yasmin' => 'Dilruba Yasmin', 'Lapsed — Moushumi Rahman' => 'Moushumi Rahman'] as $was => $name) {
             \App\Modules\Customer\Models\Customer::query()->where('name_en', $was)->update(['name_en' => $name]);
         }
+        // ⓘ হারিয়ে-যাওয়া গ্রাহকের বাংলা নাম (আগে "Lapsed — …" ইংরেজিটাই বাংলার ঘরেও বসত) — কেবল নমুনার ফোন, কেবল ইংরেজি থাকলে
+        foreach (['01715550501' => 'শারমিন আক্তার', '01715550502' => 'দিলরুবা ইয়াসমিন', '01715550503' => 'মৌসুমী রহমান'] as $phone => $bn) {
+            \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('phone', $phone)->where(fn ($q) => $q->whereNull('name_bn')->orWhere('name_bn', 'like', '%Lapsed%')
+                ->orWhereColumn('name_bn', 'name_en'))->update(['name_bn' => $bn]);
+        }
+        $rename(Student::class, 'name', ['Riya Saha' => 'রিয়া সাহা', 'Mitu Akter' => 'মিতু আক্তার', 'Sonia Khan' => 'সোনিয়া খান', 'Fatema Noor' => 'ফাতেমা নূর']);
         FranchiseAgreement::query()->where('renewal_terms', 'demo')->get()->each(function (FranchiseAgreement $a): void {
             if ((array) ($a->territory['areas'] ?? []) === ['Dhanmondi', 'Mohammadpur']) {
                 $a->forceFill(['territory' => ['areas' => ['ধানমন্ডি', 'মোহাম্মদপুর']]])->save();
@@ -310,7 +316,7 @@ trait DemoExtras
             'trainer_id' => array_values($this->people)[0] ?? null]);
         $made = 0;
         $enrolled = [];
-        foreach ([['Riya Saha', '01715550401'], ['Mitu Akter', '01715550402'], ['Sonia Khan', '01715550403'], ['Fatema Noor', '01715550404']] as $i => [$name, $phone]) {
+        foreach ([['রিয়া সাহা', '01715550401'], ['মিতু আক্তার', '01715550402'], ['সোনিয়া খান', '01715550403'], ['ফাতেমা নূর', '01715550404']] as $i => [$name, $phone]) {
             $student = Student::query()->firstOrCreate(['phone' => $phone], ['name' => $name]);
             $row = Enrolment::query()->where('batch_id', $batch->id)->where('student_id', $student->id)->first();
             if ($row === null) {
