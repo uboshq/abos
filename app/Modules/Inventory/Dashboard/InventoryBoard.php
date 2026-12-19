@@ -764,7 +764,7 @@ final class InventoryBoard
     /**
      * ⭐ ব্র্যান্ড ধরে মজুদ (ট্রিম্যাপ) — বড় ছয়টা ব্র্যান্ড আর বাকি "অন্যান্য"; ঘরের মাপ সারি-ভাগ পদ্ধতিতে (slice-and-dice), শতাংশে।
      *
-     * @return list<array{name: string, value: string, x: float, y: float, w: float, h: float}>
+     * @return list<array{name: string, value: string, x: string, y: string, w: string, h: string}>
      */
     public function byBrand(): array
     {
@@ -791,27 +791,28 @@ final class InventoryBoard
 
         // ⓘ সারি-ভাগ: প্রথমটা বাঁয়ে পুরো উচ্চতায়, বাকিগুলো ডানে — পালা করে উল্লম্ব/আনুভূমিক
         $out = [];
-        $box = ['x' => 0.0, 'y' => 0.0, 'w' => 100.0, 'h' => 100.0];
-        $left = (float) $total;
+        // ⓘ box edges are shares of the money, so they stay in bcmath (8 places); the view rounds them to 2
+        $box = ['x' => '0', 'y' => '0', 'w' => '100', 'h' => '100'];
+        $left = $total;
         $vertical = true;
 
         foreach ($top as $i => $g) {
-            $share = $left > 0 ? (float) $g['value'] / $left : 1.0;
+            $share = bccomp($left, '0', 4) > 0 ? bcdiv($g['value'], $left, 8) : '1';
             $last = $i === count($top) - 1;
 
             if ($vertical) {
-                $w = $last ? $box['w'] : $box['w'] * $share;
+                $w = $last ? $box['w'] : bcmul($box['w'], $share, 8);
                 $out[] = $g + ['x' => $box['x'], 'y' => $box['y'], 'w' => $w, 'h' => $box['h']];
-                $box['x'] += $w;
-                $box['w'] -= $w;
+                $box['x'] = bcadd($box['x'], $w, 8);
+                $box['w'] = bcsub($box['w'], $w, 8);
             } else {
-                $h = $last ? $box['h'] : $box['h'] * $share;
+                $h = $last ? $box['h'] : bcmul($box['h'], $share, 8);
                 $out[] = $g + ['x' => $box['x'], 'y' => $box['y'], 'w' => $box['w'], 'h' => $h];
-                $box['y'] += $h;
-                $box['h'] -= $h;
+                $box['y'] = bcadd($box['y'], $h, 8);
+                $box['h'] = bcsub($box['h'], $h, 8);
             }
 
-            $left -= (float) $g['value'];
+            $left = bcsub($left, $g['value'], 4);
             $vertical = ! $vertical;
         }
 
@@ -842,11 +843,11 @@ final class InventoryBoard
         $out = [];
 
         foreach ($byDay as $id => $days) {
-            $values = $days->map(fn ($d) => (float) $d->qty)->all();
-            $values = array_pad($values, 90, 0.0);
-            $mean = array_sum($values) / 90;
-            $var = array_sum(array_map(fn ($v) => ($v - $mean) ** 2, $values)) / 90;
-            $out[(int) $id] = number_format(sqrt($var), 4, '.', '');
+            // ⓘ standard deviation in bcmath; the quantities never leave their strings
+            $values = array_pad($days->map(fn ($d) => bcadd((string) $d->qty, '0', 4))->values()->all(), 90, '0');
+            $mean = bcdiv(array_reduce($values, fn (string $c, string $v) => bcadd($c, $v, 4), '0'), '90', 8);
+            $var = bcdiv(array_reduce($values, fn (string $c, string $v) => bcadd($c, bcpow(bcsub($v, $mean, 8), '2', 8), 8), '0'), '90', 8);
+            $out[(int) $id] = Money::round(bcsqrt($var, 8), 4);
         }
 
         return $out;
@@ -871,7 +872,7 @@ final class InventoryBoard
             ->groupBy('product_id', 'warehouse_id')
             ->selectRaw('product_id, warehouse_id, SUM(floor_change + unplaced_change) as qty')
             ->get()->groupBy('product_id')
-            ->map(fn ($rows) => $names[(int) $rows->sortByDesc(fn ($r) => (float) $r->qty)->first()->warehouse_id] ?? '')
+            ->map(fn ($rows) => $names[(int) $rows->sort(fn ($a, $b) => bccomp((string) $b->qty, (string) $a->qty, 4))->first()->warehouse_id] ?? '')
             ->mapWithKeys(fn ($v, $k) => [(int) $k => $v])->all();
     }
 
@@ -1245,7 +1246,7 @@ final class InventoryBoard
 
             $out[] = [
                 'name' => (string) $w->drillLabel(),
-                'pct' => $cap === null || bccomp($cap, '0', 4) <= 0 ? null : (int) round((float) bcdiv(bcmul($held, '100', 4), $cap, 4)),
+                'pct' => $cap === null || bccomp($cap, '0', 4) <= 0 ? null : (int) Money::round(bcdiv(bcmul($held, '100', 4), $cap, 4), 0),
                 'edit' => self::link('inventory.warehouse.edit', [$w]),
             ];
         }
@@ -1385,10 +1386,16 @@ final class InventoryBoard
             return array_fill(0, count($values), 0);
         }
 
-        $raw = array_map(fn (string $v) => (float) $v * 100 / (float) $total, $values);
-        $floor = array_map(fn (float $r) => (int) floor($r), $raw);
+        // ⓘ each share in bcmath; floor = the whole part, one lower for a negative share with a fraction
+        $raw = array_map(fn (string $v) => bcdiv(bcmul($v, '100', 8), $total, 8), $values);
+        $floor = array_map(function (string $r): int {
+            $whole = bcadd($r, '0', 0);
+
+            return (int) (bccomp($r, $whole, 8) < 0 ? bcsub($whole, '1', 0) : $whole);
+        }, $raw);
+        $rest = array_map(fn (string $r, int $f) => bcsub($r, (string) $f, 8), $raw, $floor);
         $order = array_keys($raw);
-        usort($order, fn (int $a, int $b) => ($raw[$b] - $floor[$b]) <=> ($raw[$a] - $floor[$a]));
+        usort($order, fn (int $a, int $b) => bccomp($rest[$b], $rest[$a], 8));
 
         for ($i = 0, $left = 100 - array_sum($floor); $left > 0; $i++, $left--) {
             $floor[$order[$i % count($order)]]++;

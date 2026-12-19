@@ -78,7 +78,7 @@
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.b.title') }}</h2>
         <div style="position: relative; height: 15.625rem; border-radius: 0.75rem; overflow: hidden">
             @forelse ($brands as $i => $b)
-                <div style="position: absolute; left: {{ round($b['x'], 2) }}%; top: {{ round($b['y'], 2) }}%; width: {{ round($b['w'], 2) }}%; height: {{ round($b['h'], 2) }}%; background: linear-gradient(135deg, {{ $brandPaint[$i % 7][0] }}, {{ $brandPaint[$i % 7][1] }}); color: var(--color-dash-ffffff); box-sizing: border-box; border: 2px solid var(--color-dash-ffffff); border-radius: 0.625rem; padding: 0.5rem 0.625rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
+                <div style="position: absolute; left: {{ \App\Core\Support\Money::round($b['x'], 2) }}%; top: {{ \App\Core\Support\Money::round($b['y'], 2) }}%; width: {{ \App\Core\Support\Money::round($b['w'], 2) }}%; height: {{ \App\Core\Support\Money::round($b['h'], 2) }}%; background: linear-gradient(135deg, {{ $brandPaint[$i % 7][0] }}, {{ $brandPaint[$i % 7][1] }}); color: var(--color-dash-ffffff); box-sizing: border-box; border: 2px solid var(--color-dash-ffffff); border-radius: 0.625rem; padding: 0.5rem 0.625rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
                     <span style="font-size: 0.8125rem; font-weight: 700">{{ $b['name'] }}</span><span style="font-size: 0.75rem; font-weight: 600">{{ $short($b['value']) }}</span>
                 </div>
             @empty
