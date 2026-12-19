@@ -66,6 +66,24 @@ final class CommerceDemoBuyers
     public function __construct(private readonly SettingsService $settings) {}
 
     /** @return array{done: bool, made: array<string, int>} */
+    /**
+     * ⓘ The demo businesses use only 010 numbers (CO, 20 Dec 2026: a number that can't reach anyone - [[\App\Core\DemoBusiness\BusinessFile]]);
+     *   the sample shop of commerce:demo keeps its 0171 ones. Always 11 digits: the prefix replaces the first four.
+     */
+    private string $phonePrefix = '0171';
+
+    public function usePhonePrefix(string $prefix): static
+    {
+        $this->phonePrefix = $prefix;
+
+        return $this;
+    }
+
+    private function phone(string $number): string
+    {
+        return $this->phonePrefix.substr($number, 4);
+    }
+
     public function run(): array
     {
         $shop = Storefront::query()->where('code', 'DEMOSHOP')->first();
@@ -164,6 +182,7 @@ final class CommerceDemoBuyers
         $made = 0;
 
         foreach (self::TRADE_PEOPLE as $name => [$phone, $role, $limit]) {
+            $phone = $this->phone($phone);
             $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', $phone)->exists()
                 || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', $phone)->exists();
             if ($taken || TradeMember::query()->where('customer_id', $customer->id)->count() >= TradeMember::MAX_PER_CUSTOMER) {
