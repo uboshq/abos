@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupTarget, matches, summaryText, tally, visible } from './label-picker.js'
+import { groupTarget, labelPicker, matches, summaryText, tally, visible } from './label-picker.js'
 
 describe('label picker', () => {
     it('finds by every word, in any order, ignoring case', () => {
@@ -38,5 +38,14 @@ describe('label picker', () => {
 
     it('says how many products and labels', () => {
         expect(summaryText(':n টা পণ্য, :m টা লেবেল বাছা', 4, 37)).toBe('4 টা পণ্য, 37 টা লেবেল বাছা')
+    })
+
+    it('a folded group menu closes from outside or Esc, and a closed one stays closed', () => {
+        const picker = labelPicker()
+        picker.$el = { open: true }
+        picker.closeMenu()
+        expect(picker.$el.open).toBe(false)
+        picker.closeMenu()
+        expect(picker.$el.open).toBe(false)
     })
 })
