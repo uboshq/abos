@@ -26,7 +26,8 @@ use Spatie\Permission\PermissionRegistrar;
  *      supplier kinds ([[PresetsPartyKinds]]);
  *   3. seats: the kind's default, only when neither the company nor its plan already names a number;
  *   4. roles: the kind's roles that the company does not have yet, with their permissions (an existing role is never touched);
- *   5. settings: the kind's own, e.g. lots always on in a depot, off in a shop;
+ *   5. settings: the kind's own, e.g. lots always on in a depot, off in a shop; and the dealer screens (dealer list, bindings, field
+ *      force) from the family - off in a shop, on in a depot and in full access or no family ([[DEALER_SCREENS]], CO 20 Dec 2026);
  *   plus the counter's shop kinds (a mobile shop's counter asks for the IMEI) - [[ChoosesShopKinds]].
  *
  * ⓘ preview() changes nothing; apply() changes exactly what preview() lists, in one transaction, each change in the platform log.
@@ -35,6 +36,9 @@ use Spatie\Permission\PermissionRegistrar;
 final class BusinessKindSetup implements SetsUpABusinessKind
 {
     private const GUARD = 'web';
+
+    /** ⓘ the Customer module's switch ([[\App\Modules\Customer\Support\DealerScreens::SETTING]]) - named, not imported: a setting key */
+    private const DEALER_SCREENS = 'customer.dealer_screens';
 
     public function __construct(
         private readonly PlatformModules $modules,
@@ -71,7 +75,8 @@ final class BusinessKindSetup implements SetsUpABusinessKind
             'pos_off' => $posOff,
             'seats' => $this->seats($company, $spec['seats']),
             'roles' => $this->missingRoles($company, $spec['roles']),
-            'settings' => $this->settingChanges($company, $spec['settings']),
+            // ⓘ the kind's own list wins; else the family decides (only a shop has no dealers)
+            'settings' => $this->settingChanges($company, $spec['settings'] + [self::DEALER_SCREENS => ($spec['family'] ?? null) !== 'shop']),
         ];
     }
 
