@@ -125,4 +125,19 @@ return [
         'back' => 'Back to the branch',
         'unpaid_reason' => 'Online seat: the deposit was not paid in time',
     ],
+    // plan row 32 - bring someone along on the same web booking
+    'group' => [
+        'title' => 'Add another person',
+        'hint' => 'Booking for a friend or family too? Add up to :n people, each with one service. One phone code and one booking for all.',
+        'person' => 'Person :n',
+        'name' => 'Their name',
+        'service' => 'Their service',
+        'none' => 'Choose a service',
+        'when' => 'How should we place you?',
+        'after' => 'One after another',
+        'together' => 'All at the same time',
+        'together_hint' => 'At the same time, each person has one service (you too).',
+        'incomplete' => 'Give both a name and a service for this person, or leave both empty.',
+        'one_each' => 'To be served at the same time, choose one service for yourself, or pick "one after another".',
+    ],
 ];

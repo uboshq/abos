@@ -4,7 +4,7 @@
 @section('title', $branch->name().' · '.$brand->name_en)
 
 @section('page')
-    @php($query = ['s' => array_map(fn ($s) => $s->public_id, $services), 'pro' => $women ? 'women' : $pro?->public_id])
+    @php($query = ['s' => array_map(fn ($s) => $s->public_id, $services), 'pro' => $women ? 'women' : $pro?->public_id, 'g' => array_map(fn ($g) => ['n' => $g['name'], 's' => $g['service']->public_id], $guests), 'gm' => $together ? 'together' : 'after'])
     <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h1 class="text-base font-semibold">{{ $branch->name() }}</h1>
         <ul class="space-y-1">
@@ -13,6 +13,15 @@
             @endforeach
         </ul>
         <p class="text-(--color-ink-muted)">{{ $pro ? $pro->display_name : ($women ? __('beauty::booking.any_woman') : __('beauty::booking.anyone')) }}</p>
+        @if ($guests !== [])
+            {{-- plan row 32 - the people brought along, one service each, and how they are placed --}}
+            <ul class="space-y-1 border-t border-(--color-border) pt-2" data-guests>
+                @foreach ($guests as $g)
+                    <li class="flex justify-between gap-3" data-guest><span>{{ $g['name'] }} · {{ app()->getLocale() === 'bn' && filled($g['service']->name_bn) ? $g['service']->name_bn : $g['service']->name_en }}</span><span class="tabular-nums">{{ $profile->currency }} {{ \App\Core\Support\Money::format($prices[(int) $g['service']->id] ?? '0', 2) }}</span></li>
+                @endforeach
+            </ul>
+            <p class="text-(--color-ink-muted)" data-group-mode="{{ $together ? 'together' : 'after' }}">{{ __($together ? 'beauty::booking.group.together' : 'beauty::booking.group.after') }}</p>
+        @endif
     </section>
 
     <nav aria-label="{{ __('beauty::booking.day') }}" class="flex gap-2 overflow-x-auto text-sm">
@@ -29,6 +38,11 @@
             <input type="hidden" name="s[]" value="{{ $s->public_id }}">
         @endforeach
         <input type="hidden" name="pro" value="{{ $women ? 'women' : $pro?->public_id }}">
+        @foreach ($guests as $i => $g)
+            <input type="hidden" name="g[{{ $i }}][n]" value="{{ $g['name'] }}">
+            <input type="hidden" name="g[{{ $i }}][s]" value="{{ $g['service']->public_id }}">
+        @endforeach
+        <input type="hidden" name="gm" value="{{ $together ? 'together' : 'after' }}">
         <div class="hidden" aria-hidden="true"><input type="text" name="website" value="" tabindex="-1" autocomplete="off"></div>
         <x-ui.errors />
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

@@ -10,7 +10,7 @@
         <ul class="space-y-1">
             @foreach ($lines as $l)
                 <li class="flex justify-between gap-3">
-                    <span>{{ \Carbon\CarbonImmutable::parse((string) $l->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz)->translatedFormat('D d M H:i') }} · {{ $names[$l->service_id]?->name_en }}</span>
+                    <span>{{ \Carbon\CarbonImmutable::parse((string) $l->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz)->translatedFormat('D d M H:i') }} · {{ $names[$l->service_id]?->name_en }}@if (filled($l->guest_name) && filled($appointment->group_mode)) · <span data-line-guest>{{ $l->guest_name }}</span>@endif</span>
                     <span class="tabular-nums">{{ $profile->currency }} {{ \App\Core\Support\Money::format($l->price, 2) }}</span>
                 </li>
             @endforeach

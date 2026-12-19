@@ -5,6 +5,7 @@
 
 @section('page')
     <form method="GET" action="{{ route('beauty.public.book.times', [$brand->booking_slug, $branch->public_id]) }}" class="space-y-4">
+    <x-ui.errors />
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h1 class="text-lg font-semibold">{{ $branch->name() }}</h1>
         @if ($services->isEmpty())
@@ -52,6 +53,39 @@
         </section>
     @endif
     @if ($services->isNotEmpty())
+        {{-- plan row 32 - bring someone along on the same booking: a name and one service each (no script: a details box) --}}
+        <details data-group class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm" @if (filled(old('g'))) open @endif>
+            <summary class="min-h-6 cursor-pointer font-semibold">{{ __('beauty::booking.group.title') }}</summary>
+            <p class="mt-2 text-(--color-ink-muted)">{{ __('beauty::booking.group.hint', ['n' => \App\Modules\Beauty\Services\Digital\WebBookings::MAX_GUESTS]) }}</p>
+            @for ($i = 0; $i < \App\Modules\Beauty\Services\Digital\WebBookings::MAX_GUESTS; $i++)
+                <fieldset class="mt-3 grid gap-2 sm:grid-cols-2" data-guest-row="{{ $i }}">
+                    <legend class="mb-1 font-medium">{{ __('beauty::booking.group.person', ['n' => $i + 2]) }}</legend>
+                    <label class="flex flex-col gap-1">
+                        <span>{{ __('beauty::booking.group.name') }}</span>
+                        <input type="text" name="g[{{ $i }}][n]" maxlength="80" autocomplete="off" class="min-h-8 rounded-(--radius-field) border border-(--color-border) px-2">
+                    </label>
+                    <label class="flex flex-col gap-1">
+                        <span>{{ __('beauty::booking.group.service') }}</span>
+                        <select name="g[{{ $i }}][s]" class="min-h-8 rounded-(--radius-field) border border-(--color-border) px-2">
+                            <option value="">{{ __('beauty::booking.group.none') }}</option>
+                            @foreach ($services as $row)
+                                <option value="{{ $row['service']->public_id }}">{{ app()->getLocale() === 'bn' && filled($row['service']->name_bn) ? $row['service']->name_bn : $row['service']->name_en }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    @error('g.'.$i)<p role="alert" class="text-(--color-danger) sm:col-span-2">{{ $message }}</p>@enderror
+                </fieldset>
+            @endfor
+            <fieldset class="mt-3">
+                <legend class="mb-1 font-medium">{{ __('beauty::booking.group.when') }}</legend>
+                <div class="flex flex-wrap gap-2">
+                    <label class="flex min-h-8 items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1"><input type="radio" name="gm" value="after" checked> {{ __('beauty::booking.group.after') }}</label>
+                    <label class="flex min-h-8 items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1"><input type="radio" name="gm" value="together"> {{ __('beauty::booking.group.together') }}</label>
+                </div>
+                <p class="mt-1 text-(--color-ink-muted)">{{ __('beauty::booking.group.together_hint') }}</p>
+                @error('gm')<p role="alert" class="text-(--color-danger)">{{ $message }}</p>@enderror
+            </fieldset>
+        </details>
         <x-ui.button type="submit" tone="primary">{{ __('beauty::booking.next') }}</x-ui.button>
     @endif
     </form>
