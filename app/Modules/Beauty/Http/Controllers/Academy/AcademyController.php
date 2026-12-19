@@ -55,22 +55,21 @@ final class AcademyController extends Controller implements HasMiddleware
     {
         $state = (string) $request->query('state', '');
         $reach = app(DataScope::class)->viewBranchIds($request->user());
-        $rows = Batch::query()->with('course')->withCount(['enrolments as students' => fn ($q) => $q->where('state', '!=', 'dropped')])
-            ->when($reach !== null, fn ($q) => $q->whereIn('branch_id', $reach ?: [0]))
-            ->when(in_array($state, Batch::STATES, true), fn ($q) => $q->where('state', $state))
-            ->when($request->integer('branch') > 0, fn ($q) => $q->where('branch_id', $request->integer('branch')));
-        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
-        $rows->when($from, fn ($q) => $q->where('starts_on', '>=', $from))->when($to, fn ($q) => $q->where('starts_on', '<=', $to));
+        $branches = \App\Models\Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
+            ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::batches($branches);
+        // ⓘ শাখার দেয়াল base-এ — তালিকা আর প্রতিটা বিকল্পের সংখ্যা একই দেয়ালে
+        $base = fn () => Batch::query()->when($reach !== null, fn ($q) => $q->whereIn('branch_id', $reach ?: [0]));
+        $rows = $base()->with('course')->withCount(['enrolments as students' => fn ($q) => $q->where('state', '!=', 'dropped')]);
+        $set->apply($rows, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, [
             'recent' => fn ($q) => $q->orderByDesc('starts_on')->orderByDesc('id'),
             'oldest' => fn ($q) => $q->orderBy('starts_on')->orderBy('id'),
             'name' => fn ($q) => $q->orderBy('name'),
         ]);
-        $branches = \App\Models\Branch::query()->when($reach !== null, fn ($q) => $q->whereIn('id', $reach ?: [0]))->orderBy('name_en')->get()
-            ->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
 
         return view('beauty::academy.index', ['menu' => $this->menu->forUser($request->user()), 'state' => $state, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::batches($request, $branches),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'courses' => Course::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'branches' => \App\Models\Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
             'trainers' => Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all()]);
@@ -78,7 +77,15 @@ final class AcademyController extends Controller implements HasMiddleware
 
     public function courses(Request $request): View
     {
-        return view('beauty::academy.courses', ['menu' => $this->menu->forUser($request->user()), 'courses' => Course::query()->orderBy('name')->get(),
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::courses();
+        $q = trim((string) $request->query('q', ''));
+        $base = fn () => Course::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')));
+        $rows = $base();
+        $set->apply($rows, $request);
+        $sort = \App\Modules\Beauty\Support\BeautyLists::sort($rows, $request, ['name' => fn ($w) => $w->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+
+        return view('beauty::academy.courses', ['menu' => $this->menu->forUser($request->user()), 'sort' => $sort,
+            'courses' => $rows->paginate(PerPage::of())->withQueryString(), 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'taxes' => \App\Modules\MasterData\Models\Tax::query()->orderBy('name_en')->get()->mapWithKeys(fn ($t) => [$t->id => $t->name_en.' · '.$t->rate.'%'])->all()]);
     }
 
@@ -116,14 +123,21 @@ final class AcademyController extends Controller implements HasMiddleware
     {
         BranchWall::guard($request->user(), $batch->branch_id);
         $batch->load('course');
-        $rows = Enrolment::query()->with('student')->where('batch_id', $batch->id)
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::students();
+        $base = fn () => Enrolment::query()->where('batch_id', $batch->id);
+        $rows = $base()->with('student')
             ->withSum('payments as paid', 'amount')
             ->withSum(['payments as held' => fn ($q) => $q->whereIn('booked_to', ['advance', 'refund'])->whereNull('recognized_ref')], 'amount')
             ->withCount(['attendances as days' => fn ($q) => $q, 'attendances as present_days' => fn ($q) => $q->where('present', true)])
             ->orderBy('id');
+        $set->apply($rows, $request);
+        $totals = $this->studentTotals(clone $rows); // ⓘ পাতা ভাগের আগে — paginate কোয়েরিতে limit বসায়
+        // ⓘ আসন আর হাজিরার ঘর পুরো ব্যাচ ধরে — ছাঁকনি কেবল তালিকার
+        $all = Enrolment::query()->with('student')->where('batch_id', $batch->id)->orderBy('id')->get(['id', 'student_id', 'state']);
 
-        return view('beauty::academy.batch', ['menu' => $this->menu->forUser($request->user()), 'batch' => $batch,
-            'rows' => $rows->get(), 'accounts' => $this->accounts($batch), 'today' => $this->today($batch)->toDateString()]);
+        return view('beauty::academy.batch', ['menu' => $this->menu->forUser($request->user()), 'batch' => $batch, 'all' => $all,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'rows' => $rows->paginate(PerPage::of())->withQueryString(), 'totals' => $totals, 'accounts' => $this->accounts($batch), 'today' => $this->today($batch)->toDateString()]);
     }
 
     public function enrol(Request $request, Batch $batch): RedirectResponse
@@ -230,6 +244,23 @@ final class AcademyController extends Controller implements HasMiddleware
     }
 
     /** ব্যাচের শাখার টাকার খাত — অন্য শাখার টিলে বাঁধা খাত বাদ (এই শাখার টিলেও বাঁধা হলে থাকে) */
+    /**
+     * ছাঁকা তালিকার মোট — নিট (ফি − ছাড়), পাওয়া, বাকি; কলামে যা দেখায় তারই যোগ, bcmath-এ
+     *
+     * @return array{net: string, paid: string, due: string}
+     */
+    private function studentTotals(\Illuminate\Database\Eloquent\Builder $rows): array
+    {
+        $net = '0';
+        $paid = '0';
+        foreach ($rows->get() as $e) {
+            $net = bcadd($net, bcsub((string) $e->fee, (string) $e->discount, 4), 4);
+            $paid = bcadd($paid, (string) ($e->paid ?? '0'), 4);
+        }
+
+        return ['net' => $net, 'paid' => $paid, 'due' => bcsub($net, $paid, 4)];
+    }
+
     private function accounts(Batch $batch): Collection
     {
         $tills = CashTill::acrossBranches()->whereNotNull('account_id')->whereNotNull('branch_id')->get(['account_id', 'branch_id']);

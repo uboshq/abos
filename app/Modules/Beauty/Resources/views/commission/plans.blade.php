@@ -3,6 +3,17 @@
     $box = 'mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm';
     $field = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm';
     $planOptions = $plans->where('active', true)->mapWithKeys(fn ($p) => [$p->id => $p->name])->all();
+    // ⓘ হারের ঘর সারির ভেতরেই — প্রতিটা সারির নিজের ফর্ম (`form="terms-{id}"`), মেনুতে কেবল দেখা/বিবরণী
+    $cell = fn (string $which) => fn ($p) => view('beauty::commission._rate', ['p' => $p, 't' => $terms[$p->id] ?? null, 'which' => $which, 'planOptions' => $planOptions, 'field' => $field]);
+    $columns = [
+        ['key' => 'professional', 'label' => __('beauty::commission.f.professional'), 'width' => '12rem', 'render' => fn ($p) => $p->display_name],
+        ['key' => 'engagement', 'label' => __('beauty::commission.f.engagement'), 'width' => '9rem', 'render' => fn ($p) => __('beauty::commission.engagement.'.($p->engagement ?? 'staff'))],
+        ['key' => 'plan', 'label' => __('beauty::commission.f.plan'), 'width' => '11rem', 'render' => $cell('plan')],
+        ['key' => 'service_percent', 'label' => __('beauty::commission.f.service_percent'), 'width' => '7rem', 'render' => $cell('service_percent')],
+        ['key' => 'freelance_percent', 'label' => __('beauty::commission.f.freelance_percent'), 'width' => '7rem', 'render' => $cell('freelance_percent')],
+        ['key' => 'rent_amount', 'label' => __('beauty::commission.f.rent_amount'), 'width' => '8rem', 'render' => $cell('rent_amount')],
+        ['key' => 'save', 'label' => __('beauty::commission.save'), 'width' => '6rem', 'render' => $cell('save')],
+    ];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::commission.plans_title') }}</x-slot:title>
@@ -21,30 +32,21 @@
         @include('beauty::commission.plan-form', ['plan' => null])
     </section>
 
-    <section data-boxed data-commission-terms class="{{ $box }}">
-        <h2 class="mb-2 font-semibold">{{ __('beauty::commission.person_rates') }}</h2>
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
+    <div id="person-rates" data-boxed data-commission-terms class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::commission.person_rates')" :count="(string) $people->total()" :columns="$columns" search
+                :search-placeholder="__('beauty::commission.f.professional')"
+                :sort="['name' => __('beauty::lists.sort.name'), 'recent' => __('beauty::lists.sort.recent')]" :facets="$filters" />
+        </form>
         @foreach ($people as $p)
             <form method="POST" action="{{ route('beauty.commission.terms') }}" id="terms-{{ $p->id }}">@csrf<input type="hidden" name="professional_id" value="{{ $p->id }}"></form>
         @endforeach
-        <table class="ui-list w-full">
-            <thead><tr>
-                <th>{{ __('beauty::commission.f.professional') }}</th><th>{{ __('beauty::commission.f.engagement') }}</th><th>{{ __('beauty::commission.f.plan') }}</th>
-                <th>{{ __('beauty::commission.f.service_percent') }}</th><th>{{ __('beauty::commission.f.freelance_percent') }}</th><th>{{ __('beauty::commission.f.rent_amount') }}</th><th></th>
-            </tr></thead>
-            <tbody>
-                @foreach ($people as $p)
-                    @php($t = $terms[$p->id] ?? null)
-                    <tr data-commission-person="{{ $p->id }}">
-                        <td>{{ $p->display_name }}</td>
-                        <td>{{ __('beauty::commission.engagement.'.($p->engagement ?? 'staff')) }}</td>
-                        <td><select name="plan_id" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.plan') }} — {{ $p->display_name }}" class="{{ $field }}"><option value="">—</option>@foreach ($planOptions as $id => $name)<option value="{{ $id }}" @selected((int) ($t?->plan_id) === (int) $id)>{{ $name }}</option>@endforeach</select></td>
-                        <td><input name="service_percent" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.service_percent') }} — {{ $p->display_name }}" inputmode="decimal" value="{{ ((array) ($t?->rules ?? []))['service']['value'] ?? '' }}" class="{{ $field }}"></td>
-                        <td><input name="freelance_percent" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.freelance_percent') }} — {{ $p->display_name }}" inputmode="decimal" value="{{ $t?->freelance_percent }}" class="{{ $field }}" @disabled($p->engagement !== 'freelance')></td>
-                        <td><input name="rent_amount" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.rent_amount') }} — {{ $p->display_name }}" inputmode="decimal" value="{{ $t?->rent_amount }}" class="{{ $field }}" @disabled($p->engagement !== 'chair_rental')></td>
-                        <td><x-ui.button type="submit" tone="secondary" form="terms-{{ $p->id }}">{{ __('beauty::commission.save') }}</x-ui.button></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </section>
+        <x-ui.table :empty="__('beauty::commission.no_people')" :rows="$people" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-attributes="fn ($p) => ['data-commission-person' => $p->id]"
+                    :row-menu="fn ($p) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::commissionRate($p)])" />
+        <x-ui.list-totals :rows="$people" />
+        <x-ui.pager :rows="$people" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

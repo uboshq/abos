@@ -25,9 +25,9 @@
     </div>
 
     <section data-boxed data-group-companies class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
-        {{-- ⓘ কোম্পানি ধরে যোগফলের সারি — কোনো একটা রেকর্ড নয়, তাই ⋮ মেনু নেই (মালিকের নিয়ম: শুধু মোটের ছকে মেনু লাগে না) --}}
         <x-ui.table :empty="__('beauty::group.empty')" :rows="$companies" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
-                    :row-attributes="fn ($c) => ['data-group-company' => $c['id']]" />
+                    :row-attributes="fn ($c) => ['data-group-company' => $c['id']]"
+                    :row-menu="fn ($c) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::groupCompany($c)])" />
         <x-ui.list-totals :rows="count($companies)" :totals="[
             ['label' => __('beauty::group.billed'), 'value' => $money($total['billed']), 'tone' => 'ok'],
             ['label' => __('beauty::group.booked'), 'value' => (string) $total['booked']],

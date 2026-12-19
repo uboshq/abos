@@ -46,25 +46,31 @@
     @endforeach
 
     <section data-boxed data-franchise-terms class="{{ $box }}">
-        <table class="ui-list w-full">
-            <tbody>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.franchisee') }}</th><td>{{ $agreement->franchisee?->name_bn ?: $agreement->franchisee?->name_en }}</td></tr>
-                @if ($agreement->parent)<tr><th class="text-start">{{ __('beauty::franchise.f.parent') }}</th><td>{{ $agreement->parent->document_no }}</td></tr>@endif
-                <tr><th class="text-start">{{ __('beauty::franchise.f.areas') }}</th><td>{{ implode(', ', (array) (($agreement->territory ?? [])['areas'] ?? [])) ?: '—' }} @if ($agreement->exclusive)<x-ui.badge tone="info">{{ __('beauty::franchise.f.exclusive') }}</x-ui.badge>@endif</td></tr>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.starts_on') }}</th><td>{{ $agreement->starts_on?->format('d/m/Y') }} – {{ $agreement->ends_on?->format('d/m/Y') ?? '—' }}</td></tr>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.initial_fee') }}</th><td>{{ \App\Core\Support\Money::format((string) $agreement->initial_fee) }}</td></tr>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.royalty_mode') }}</th><td data-franchise-royalty>{{ __('beauty::franchise.mode.'.($royalty['mode'] ?? 'percent')) }}
-                    @if (isset($royalty['percent'])) · {{ $royalty['percent'] }}% @endif
-                    @if (isset($royalty['fixed'])) · {{ \App\Core\Support\Money::format((string) $royalty['fixed']) }} @endif
-                    @if (isset($royalty['minimum'])) · {{ __('beauty::franchise.f.royalty_minimum') }} {{ \App\Core\Support\Money::format((string) $royalty['minimum']) }} @endif
-                    @foreach ((array) ($royalty['tiers'] ?? []) as $t) · {{ \App\Core\Support\Money::format((string) $t['from']) }}+ = {{ $t['percent'] }}% @endforeach</td></tr>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.marketing_percent') }}</th><td>{{ $agreement->marketing_percent }}%</td></tr>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.price_mode') }}</th><td>{{ __('beauty::franchise.price.'.$agreement->price_mode) }}</td></tr>
-                <tr><th class="text-start">{{ __('beauty::franchise.f.data_sharing') }}</th><td>{{ __('beauty::franchise.share.'.$agreement->data_sharing) }} · {{ __('beauty::franchise.f.exit_data') }}: {{ __('beauty::franchise.exit.'.$agreement->exit_data) }}</td></tr>
-                @if ($agreement->end_reason)<tr><th class="text-start">{{ __('beauty::franchise.f.end_reason') }}</th><td>{{ $agreement->end_reason }}</td></tr>@endif
-            </tbody>
-        </table>
+        <dl class="grid gap-x-4 gap-y-2 sm:grid-cols-[12rem_1fr]">
+            <dt class="font-medium">{{ __('beauty::franchise.f.franchisee') }}</dt><dd>{{ $agreement->franchisee?->name_bn ?: $agreement->franchisee?->name_en }}</dd>
+            @if ($agreement->parent)<dt class="font-medium">{{ __('beauty::franchise.f.parent') }}</dt><dd>{{ $agreement->parent->document_no }}</dd>@endif
+            <dt class="font-medium">{{ __('beauty::franchise.f.areas') }}</dt><dd>{{ implode(', ', (array) (($agreement->territory ?? [])['areas'] ?? [])) ?: '—' }} @if ($agreement->exclusive)<x-ui.badge tone="info">{{ __('beauty::franchise.f.exclusive') }}</x-ui.badge>@endif</dd>
+            <dt class="font-medium">{{ __('beauty::franchise.f.starts_on') }}</dt><dd>{{ $agreement->starts_on?->format('d/m/Y') }} – {{ $agreement->ends_on?->format('d/m/Y') ?? '—' }}</dd>
+            <dt class="font-medium">{{ __('beauty::franchise.f.initial_fee') }}</dt><dd>{{ \App\Core\Support\Money::format((string) $agreement->initial_fee) }}</dd>
+            <dt class="font-medium">{{ __('beauty::franchise.f.royalty_mode') }}</dt><dd data-franchise-royalty>{{ __('beauty::franchise.mode.'.($royalty['mode'] ?? 'percent')) }}
+                @if (isset($royalty['percent'])) · {{ $royalty['percent'] }}% @endif
+                @if (isset($royalty['fixed'])) · {{ \App\Core\Support\Money::format((string) $royalty['fixed']) }} @endif
+                @if (isset($royalty['minimum'])) · {{ __('beauty::franchise.f.royalty_minimum') }} {{ \App\Core\Support\Money::format((string) $royalty['minimum']) }} @endif
+                @foreach ((array) ($royalty['tiers'] ?? []) as $t) · {{ \App\Core\Support\Money::format((string) $t['from']) }}+ = {{ $t['percent'] }}% @endforeach</dd>
+            <dt class="font-medium">{{ __('beauty::franchise.f.marketing_percent') }}</dt><dd>{{ $agreement->marketing_percent }}%</dd>
+            <dt class="font-medium">{{ __('beauty::franchise.f.price_mode') }}</dt><dd>{{ __('beauty::franchise.price.'.$agreement->price_mode) }}</dd>
+            <dt class="font-medium">{{ __('beauty::franchise.f.data_sharing') }}</dt><dd>{{ __('beauty::franchise.share.'.$agreement->data_sharing) }} · {{ __('beauty::franchise.f.exit_data') }}: {{ __('beauty::franchise.exit.'.$agreement->exit_data) }}</dd>
+            @if ($agreement->end_reason)<dt class="font-medium">{{ __('beauty::franchise.f.end_reason') }}</dt><dd>{{ $agreement->end_reason }}</dd>@endif
+        </dl>
     </section>
+
+    {{-- ⓘ নিচের তিন তালিকা এক ছাঁচে — তারিখের পরিসর রয়্যালটির মাস আর পরিদর্শন দুটোই ছাঁকে --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
+    <form id="list-form" method="GET" class="contents">
+        <div class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <x-ui.toolbar :title="$agreement->document_no" :count="(string) ($runs->count() + $inspections->count())" :columns="$runColumns" :search="false" :facets="$filters" />
+        </div>
+    </form>
 
     {{-- তথ্যপত্র আর ভাবার দিন --}}
     <section data-boxed data-franchise-disclosures class="{{ $box }}">
@@ -110,11 +116,11 @@
     <section data-boxed data-franchise-runs class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.runs') }}</h2>
         <div class="mt-2" id="royalty-runs">
-            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$agreement->runs" :compact="\App\Core\Support\Ui::compact()" :columns="$runColumns"
+            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$runs" :compact="\App\Core\Support\Ui::compact()" :columns="$runColumns"
                         :row-attributes="fn ($r) => ['data-run' => $r->period]"
                         :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::royaltyRun($agreement, $r)])" />
         </div>
-        <x-ui.list-totals :rows="$agreement->runs" />
+        <x-ui.list-totals :rows="$runs" />
         @can('beauty.franchise.royalty')
             <form method="POST" action="{{ route('beauty.franchise.run', ['agreement' => $agreement->id]) }}" data-run-form class="print-hide mt-2 flex flex-wrap items-end gap-2">
                 @csrf
@@ -134,4 +140,5 @@
         <x-ui.list-totals :rows="$inspections" />
         <p class="print-hide mt-2"><a class="text-(--color-link) hover:underline" href="{{ route('beauty.franchise.inspections') }}" data-inspections-link>{{ __('beauty::franchise.insp.title') }}</a></p>
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>

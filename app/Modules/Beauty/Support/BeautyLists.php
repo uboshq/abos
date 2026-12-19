@@ -2,6 +2,9 @@
 
 namespace App\Modules\Beauty\Support;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\DateRangeFacet;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -10,6 +13,36 @@ use Illuminate\Http\Request;
  */
 final class BeautyLists
 {
+    /**
+     * এক ঘরের মান ধরে ছাঁকা, গোনাসহ — `$labels` = [মান => লেখা]; `$apply` দিলে মানের নিজের শর্ত
+     *
+     * @param  array<string|int, string>  $labels
+     * @param  (\Closure(Builder, string): mixed)|null  $apply
+     */
+    public static function choice(string $key, string $label, array $labels, string $column, string $tone = 'blue', string $icon = '●', ?\Closure $apply = null): ChoiceFacet
+    {
+        $options = [];
+        foreach ($labels as $value => $text) {
+            $v = (string) $value;
+            $options[$v] = ['label' => (string) $text, 'apply' => $apply ? fn (Builder $q) => $apply($q, $v) : fn (Builder $q) => $q->where($column, $v)];
+        }
+
+        return (new ChoiceFacet($key, $label, $options))->look($tone, $icon);
+    }
+
+    /** তারিখের পরিসর — `from`/`to`; শেষ দিনটা পুরোটা ধরে (তারিখ আর সময়, দুই ঘরেই খাটে) */
+    public static function dates(string $column, string $label): DateRangeFacet
+    {
+        return (new DateRangeFacet('date', $label, function (Builder $q, ?string $from, ?string $to) use ($column): void {
+            if ($from !== null) {
+                $q->where($column, '>=', $from);
+            }
+            if ($to !== null) {
+                $q->where($column, '<', CarbonImmutable::parse($to)->addDay()->toDateString());
+            }
+        }, fromKey: 'from', toKey: 'to'))->look('sky', '📅')->onTheBar();
+    }
+
     /**
      * সাজানো — প্রথমটা ডিফল্ট; অজানা মান নীরবে ডিফল্টে ফেরে ([[SortsLists]]-এর একই নিয়ম)
      *

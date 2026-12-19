@@ -29,14 +29,16 @@
                 @endif
             </h2>
             @if ($check)
-                <table class="ui-list w-full">
-                    <thead><tr><th>{{ __('beauty::shopfloor.f.checklist') }}</th><th>{{ __('beauty::shopfloor.f.done') }}</th><th>{{ __('beauty::shopfloor.note') }}</th></tr></thead>
-                    <tbody>
-                        @foreach ((array) $check->answers as $a)
-                            <tr><td>{{ $a['item'] ?? '' }}</td><td><x-ui.badge :tone="($a['done'] ?? false) ? 'success' : 'danger'">{{ __(($a['done'] ?? false) ? 'beauty::shopfloor.yes' : 'beauty::shopfloor.no') }}</x-ui.badge></td><td>{{ $a['note'] ?? '' }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                {{-- ⓘ আজকের এক চেকের উত্তর — কাগজ, তালিকা নয়: প্রশ্ন · হলো কি না · নোট --}}
+                <ul class="divide-y divide-(--color-border) border-y border-(--color-border)" data-check-answers>
+                    @foreach ((array) $check->answers as $a)
+                        <li class="flex flex-wrap items-center gap-2 py-1.5">
+                            <span class="flex-1">{{ $a['item'] ?? '' }}</span>
+                            <x-ui.badge :tone="($a['done'] ?? false) ? 'success' : 'danger'">{{ __(($a['done'] ?? false) ? 'beauty::shopfloor.yes' : 'beauty::shopfloor.no') }}</x-ui.badge>
+                            @if (($a['note'] ?? '') !== '')<span class="w-full text-xs text-(--color-ink-muted) sm:w-auto">{{ __('beauty::shopfloor.note') }}: {{ $a['note'] }}</span>@endif
+                        </li>
+                    @endforeach
+                </ul>
                 <x-ui.list-totals :rows="count((array) $check->answers)" :totals="[['label' => __('beauty::shopfloor.f.done'), 'value' => (string) $check->done_count, 'tone' => 'ok'], ['label' => __('beauty::shopfloor.f.missed'), 'value' => (string) ($check->item_count - $check->done_count), 'tone' => 'bad']]" />
             @else
                 <form method="POST" action="{{ route('beauty.shop_check.store', ['checklist' => $list->public_id]) }}" class="p-4">

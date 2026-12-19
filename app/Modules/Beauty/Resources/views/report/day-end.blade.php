@@ -8,7 +8,21 @@
     $owed = $sum($d['commission'], 'total');
     $spent = $sum($d['expenses'], 'amount');
     $sold = $sum($d['prepaid_sold'], 'total');
-    // ⓘ যে সারি কোনো রেকর্ড দেখায় (ভাউচার, কর্মী, বুকিং), তার ⋮ মেনু আছে; কেবল যোগফলের ছক (টাকা, ড্রয়ার, কাল) মেনু ছাড়া
+    // ⓘ প্রতিটা তালিকার ⋮ মেনু; কেবল যোগফলের হিসাব (আজকের টাকা, কাল) তালিকা নয় — সংজ্ঞার সারি (dl)
+    $prepaidColumns = [
+        ['key' => 'kind', 'label' => __('beauty::dayend.kind'), 'width' => '10rem', 'render' => fn ($r) => __('beauty::dayend.kinds.'.$r['kind'])],
+        ['key' => 'n', 'label' => __('beauty::dayend.count'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'net', 'label' => __('beauty::dayend.net'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['net'])],
+        ['key' => 'vat', 'label' => __('beauty::dayend.vat'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $money($r['vat'])],
+        ['key' => 'total', 'label' => __('beauty::dayend.amount'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['total'])],
+    ];
+    $tillColumns = [
+        ['key' => 'till', 'label' => __('beauty::dayend.till'), 'width' => '10rem'],
+        ['key' => 'opening', 'label' => __('beauty::dayend.opening'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['opening'])],
+        ['key' => 'in', 'label' => __('beauty::dayend.in'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['in'])],
+        ['key' => 'out', 'label' => __('beauty::dayend.out'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['out'])],
+        ['key' => 'closing', 'label' => __('beauty::dayend.closing'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $money($r['closing'])],
+    ];
     $expenseColumns = [
         ['key' => 'no', 'label' => __('beauty::dayend.no'), 'width' => '9rem'],
         ['key' => 'narration', 'label' => __('beauty::dayend.narration'), 'width' => '16rem', 'wrap' => true],
@@ -42,16 +56,18 @@
     {{-- ১) আজকের টাকা --}}
     <section data-boxed data-day-end-money class="{{ $box }}">
         <h2 class="{{ $head }}">{{ __('beauty::dayend.money') }}</h2>
-        <table class="ui-list w-full">
-            <thead><tr><th>{{ __('beauty::dayend.what') }}</th><th class="num">{{ __('beauty::dayend.count') }}</th><th class="num">{{ __('beauty::dayend.amount') }}</th></tr></thead>
-            <tbody>
-                <tr><td>{{ __('beauty::dayend.service') }}</td><td class="num tabular-nums">—</td><td class="num tabular-nums">{{ $money($d['service']) }}</td></tr>
-                <tr><td>{{ __('beauty::dayend.product') }}</td><td class="num tabular-nums">—</td><td class="num tabular-nums">{{ $money($d['product']) }}</td></tr>
-                <tr><td class="font-medium">{{ __('beauty::dayend.billed') }}</td><td class="num tabular-nums">{{ $d['bills'] }}</td><td class="num tabular-nums font-medium">{{ $money($d['billed']) }}</td></tr>
-                <tr><td>{{ __('beauty::dayend.prepaid_used') }}</td><td class="num tabular-nums">—</td><td class="num tabular-nums">{{ $money($d['prepaid_used']) }}</td></tr>
-                <tr><td>{{ __('beauty::dayend.tips', ['pooled' => $money($d['tips']['pooled'])]) }}</td><td class="num tabular-nums">{{ $d['tips']['n'] }}</td><td class="num tabular-nums">{{ $money($d['tips']['total']) }}</td></tr>
-            </tbody>
-        </table>
+        {{-- ⓘ যোগফলের হিসাব, তালিকা নয় — কী · কয়টা · কত --}}
+        <dl class="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-1 px-4 py-2" data-day-end-figures>
+            @foreach ([
+                [__('beauty::dayend.service'), '—', $money($d['service']), false],
+                [__('beauty::dayend.product'), '—', $money($d['product']), false],
+                [__('beauty::dayend.billed'), (string) $d['bills'], $money($d['billed']), true],
+                [__('beauty::dayend.prepaid_used'), '—', $money($d['prepaid_used']), false],
+                [__('beauty::dayend.tips', ['pooled' => $money($d['tips']['pooled'])]), (string) $d['tips']['n'], $money($d['tips']['total']), false],
+            ] as [$what, $n, $amount, $strong])
+                <dt @class(['font-medium' => $strong])>{{ $what }}</dt><dd class="text-end tabular-nums">{{ $n }}</dd><dd @class(['text-end tabular-nums', 'font-medium' => $strong])>{{ $amount }}</dd>
+            @endforeach
+        </dl>
         <x-ui.list-totals :rows="5" :totals="[['label' => __('beauty::dayend.billed'), 'value' => $money($d['billed']), 'tone' => 'ok'], ['label' => __('beauty::dayend.average_bill'), 'value' => $money($d['average_bill'])]]" />
     </section>
 
@@ -59,16 +75,8 @@
         {{-- ২) আগাম বিক্রি --}}
         <section data-boxed data-day-end-prepaid class="{{ $box }}">
             <h2 class="{{ $head }}">{{ __('beauty::dayend.prepaid_sold') }}</h2>
-            <table class="ui-list w-full">
-                <thead><tr><th>{{ __('beauty::dayend.kind') }}</th><th class="num">{{ __('beauty::dayend.count') }}</th><th class="num">{{ __('beauty::dayend.net') }}</th><th class="num">{{ __('beauty::dayend.vat') }}</th><th class="num">{{ __('beauty::dayend.amount') }}</th></tr></thead>
-                <tbody>
-                    @forelse ($d['prepaid_sold'] as $r)
-                        <tr><td>{{ __('beauty::dayend.kinds.'.$r['kind']) }}</td><td class="num tabular-nums">{{ $r['n'] }}</td><td class="num tabular-nums">{{ $money($r['net']) }}</td><td class="num tabular-nums">{{ $money($r['vat']) }}</td><td class="num tabular-nums">{{ $money($r['total']) }}</td></tr>
-                    @empty
-                        <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('beauty::dayend.none') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <x-ui.table :empty="__('beauty::dayend.none')" :rows="$d['prepaid_sold']" :compact="\App\Core\Support\Ui::compact()" :columns="$prepaidColumns"
+                        :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::dayEndPrepaid($r)])" />
             <x-ui.list-totals :rows="count($d['prepaid_sold'])" :totals="[['label' => __('beauty::dayend.amount'), 'value' => $money($sold), 'tone' => 'ok']]" />
         </section>
 
@@ -83,16 +91,8 @@
         {{-- ৪) নগদ ড্রয়ার --}}
         <section data-boxed data-day-end-tills class="{{ $box }}">
             <h2 class="{{ $head }}">{{ __('beauty::dayend.tills') }}</h2>
-            <table class="ui-list w-full">
-                <thead><tr><th>{{ __('beauty::dayend.till') }}</th><th class="num">{{ __('beauty::dayend.opening') }}</th><th class="num">{{ __('beauty::dayend.in') }}</th><th class="num">{{ __('beauty::dayend.out') }}</th><th class="num">{{ __('beauty::dayend.closing') }}</th></tr></thead>
-                <tbody>
-                    @forelse ($d['tills'] as $r)
-                        <tr><td>{{ $r['till'] }}</td><td class="num tabular-nums">{{ $money($r['opening']) }}</td><td class="num tabular-nums">{{ $money($r['in']) }}</td><td class="num tabular-nums">{{ $money($r['out']) }}</td><td class="num tabular-nums font-medium">{{ $money($r['closing']) }}</td></tr>
-                    @empty
-                        <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('beauty::dayend.no_tills') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+            <x-ui.table :empty="__('beauty::dayend.no_tills')" :rows="$d['tills']" :compact="\App\Core\Support\Ui::compact()" :columns="$tillColumns"
+                        :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::dayEndTill($r)])" />
             <x-ui.list-totals :rows="count($d['tills'])" :totals="[['label' => __('beauty::dayend.closing'), 'value' => $money($tillTotal)]]" />
         </section>
 
@@ -116,13 +116,12 @@
     {{-- ৭) কাল --}}
     <section data-boxed data-day-end-tomorrow class="{{ $box }}">
         <h2 class="{{ $head }}">{{ __('beauty::dayend.tomorrow') }}</h2>
-        <table class="ui-list w-full">
-            <thead><tr><th class="num">{{ __('beauty::dayend.bookings') }}</th><th class="num">{{ __('beauty::dayend.guests') }}</th><th>{{ __('beauty::dayend.first') }}</th><th>{{ __('beauty::dayend.last') }}</th></tr></thead>
-            <tbody>
-                <tr><td class="num tabular-nums">{{ $d['tomorrow']['bookings'] }}</td><td class="num tabular-nums">{{ $d['tomorrow']['guests'] }}</td>
-                    <td class="tabular-nums">{{ $d['tomorrow']['first'] ?? '—' }}</td><td class="tabular-nums">{{ $d['tomorrow']['last'] ?? '—' }}</td></tr>
-            </tbody>
-        </table>
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-1 px-4 py-2 sm:grid-cols-4" data-day-end-tomorrow-figures>
+            <div><dt class="text-xs text-(--color-ink-muted)">{{ __('beauty::dayend.bookings') }}</dt><dd class="tabular-nums">{{ $d['tomorrow']['bookings'] }}</dd></div>
+            <div><dt class="text-xs text-(--color-ink-muted)">{{ __('beauty::dayend.guests') }}</dt><dd class="tabular-nums">{{ $d['tomorrow']['guests'] }}</dd></div>
+            <div><dt class="text-xs text-(--color-ink-muted)">{{ __('beauty::dayend.first') }}</dt><dd class="tabular-nums">{{ $d['tomorrow']['first'] ?? '—' }}</dd></div>
+            <div><dt class="text-xs text-(--color-ink-muted)">{{ __('beauty::dayend.last') }}</dt><dd class="tabular-nums">{{ $d['tomorrow']['last'] ?? '—' }}</dd></div>
+        </dl>
         <x-ui.list-totals :rows="$d['tomorrow']['bookings']" />
     </section>
     </x-ui.filter-layout>

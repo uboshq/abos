@@ -48,10 +48,10 @@ final class ShopCheckController extends Controller
         $lists = ShopChecklist::query()->where('active', true)->orderBy('name')->get()->sortBy(fn ($l) => $order[$l->kind] ?? 9)->values();
         $done = ShopCheck::query()->with('doer')->where('branch_id', $branch)->whereDate('day', $day->toDateString())->get()->keyBy('checklist_id');
         $reach = array_keys($branches);
-        [$from, $to] = \App\Modules\Beauty\Support\BeautyLists::range($request);
-        $history = ShopCheck::query()->with(['checklist', 'doer'])->whereIn('branch_id', $reach)
-            ->when($request->integer('checklist') > 0, fn ($q) => $q->where('checklist_id', $request->integer('checklist')))
-            ->when($from, fn ($q) => $q->where('day', '>=', $from))->when($to, fn ($q) => $q->where('day', '<=', $to));
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::checks($branches, $branch, ShopChecklist::query()->orderBy('name')->pluck('name', 'id')->all());
+        $base = fn () => ShopCheck::query()->whereIn('branch_id', $reach ?: [0]);
+        $history = $base()->with(['checklist', 'doer']);
+        $set->apply($history, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($history, $request, [
             'recent' => fn ($q) => $q->orderByDesc('day')->orderByDesc('id'),
             'oldest' => fn ($q) => $q->orderBy('day')->orderBy('id'),
@@ -62,7 +62,7 @@ final class ShopCheckController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'branches' => $branches, 'branch' => $branch, 'day' => $day,
             'lists' => $lists, 'done' => $done, 'rows' => $rows, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::checks($request, $branches, $branch, ShopChecklist::query()->orderBy('name')->pluck('name', 'id')->all()),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
         ]);
     }
 
@@ -100,9 +100,10 @@ final class ShopCheckController extends Controller
 
     public function lists(Request $request): View
     {
-        $query = ShopChecklist::query()
-            ->when(in_array((string) $request->query('kind'), ShopChecklist::KINDS, true), fn ($q) => $q->where('kind', (string) $request->query('kind')))
-            ->when(in_array((string) $request->query('active'), ['0', '1'], true), fn ($q) => $q->where('active', $request->query('active') === '1'));
+        $set = \App\Modules\Beauty\Support\BeautyListFilters::checklists();
+        $base = fn () => ShopChecklist::query();
+        $query = $base();
+        $set->apply($query, $request);
         $sort = \App\Modules\Beauty\Support\BeautyLists::sort($query, $request, [
             'name' => fn ($q) => $q->orderBy('kind')->orderBy('name'),
             'recent' => fn ($q) => $q->orderByDesc('id'),
@@ -110,7 +111,7 @@ final class ShopCheckController extends Controller
         $rows = $query->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::shop-floor.lists', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows, 'sort' => $sort,
-            'filters' => \App\Modules\Beauty\Support\BeautyListFilters::checklists($request)]);
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
     }
 
     public function storeList(Request $request): RedirectResponse
