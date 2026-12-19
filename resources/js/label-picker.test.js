@@ -55,6 +55,15 @@ describe('label picker', () => {
         expect([picker.qrSticker, picker.barcodeSticker]).toEqual([false, false])
     })
 
+    it('the on-label menu counts shop, name, price and the always-on bars', () => {
+        const picker = labelPicker()
+        picker.$root = { querySelector: () => ({ dataset: { count: 'লেবেলে: :n' } }) }
+        Object.assign(picker, { showShop: true, showName: true, showPrice: false })
+        expect(picker.fieldsSummary).toBe('লেবেলে: 3')
+        Object.assign(picker, { showShop: false, showName: false })
+        expect(picker.fieldsSummary).toBe('লেবেলে: 1')
+    })
+
     it('says how many products and labels', () => {
         expect(summaryText(':n টা পণ্য, :m টা লেবেল বাছা', 4, 37)).toBe('4 টা পণ্য, 37 টা লেবেল বাছা')
     })

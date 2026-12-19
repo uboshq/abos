@@ -46,6 +46,8 @@ return [
     'copies_stock' => 'মজুদের সমান',
     'copies_fixed' => 'নির্দিষ্ট সংখ্যা',
     'on_label' => 'লেবেলে থাকবে',
+    'copies_short' => 'কপি',
+    'on_label_count' => 'লেবেলে: :n',
     'f_shop' => 'দোকানের নাম',
     'f_name' => 'পণ্যের নাম',
     'f_price' => 'দাম',
