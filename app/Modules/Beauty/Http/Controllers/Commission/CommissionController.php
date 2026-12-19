@@ -237,7 +237,11 @@ final class CommissionController extends Controller implements HasMiddleware
     private function seesAll(Request $request): bool
     {
         $user = $request->user();
-        abort_unless($user !== null && ($user->can('beauty.commission.view') || $user->can('beauty.commission.view_own')), 403);
+        abort_if($user === null, 403);
+        // one's own rows need view_own; anyone without it must hold the full key
+        if (! $user->can('beauty.commission.view_own')) {
+            $this->authorize('beauty.commission.view');
+        }
 
         return $user->can('beauty.commission.view');
     }

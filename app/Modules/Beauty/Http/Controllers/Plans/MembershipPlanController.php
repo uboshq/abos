@@ -70,6 +70,8 @@ final class MembershipPlanController extends Controller implements HasMiddleware
         return view('beauty::plans.membership.index', [
             'menu' => $this->menu->forUser($request->user()),
             'plans' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            // the whole filtered list's active members (every page) - the fee columns are a price list, not added up
+            'grand' => ['members' => (int) (clone $query)->reorder()->get(['id'])->sum('members_count')],
             'q' => $term,
             'sort' => $sort,
             'sortOptions' => $this->sortLabels(),

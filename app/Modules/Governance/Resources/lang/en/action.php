@@ -221,6 +221,7 @@ return [
     'gift_card_spent' => 'Gift card spent',
     'gift_card_pin_reset' => 'Gift card PIN reset',
     'printed' => 'Printed',
+    'viewed' => 'Viewed',
     'gift_card_opening' => 'Gift card opening balance',
     'gift_card_restored' => 'Gift card restored',
     'gift_card_free_refused' => 'Free gift card refused',

@@ -3,14 +3,14 @@
     $money = fn ($v) => \App\Core\Support\Money::format((string) $v);
     $columns = [
         ['key' => 'name', 'label' => __('beauty::group.company'), 'width' => '14rem'],
-        ['key' => 'service', 'label' => __('beauty::group.service'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $money($c['service'])],
-        ['key' => 'product', 'label' => __('beauty::group.product'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $money($c['product'])],
-        ['key' => 'billed', 'label' => __('beauty::group.billed'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $money($c['billed'])],
-        ['key' => 'bills', 'label' => __('beauty::group.bills'), 'numeric' => true, 'width' => '5rem'],
-        ['key' => 'booked', 'label' => __('beauty::group.booked'), 'numeric' => true, 'width' => '5rem'],
-        ['key' => 'served', 'label' => __('beauty::group.served'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'service', 'label' => __('beauty::group.service'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($c) => $money($c['service'])],
+        ['key' => 'product', 'label' => __('beauty::group.product'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($c) => $money($c['product'])],
+        ['key' => 'billed', 'label' => __('beauty::group.billed'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($c) => $money($c['billed'])],
+        ['key' => 'bills', 'label' => __('beauty::group.bills'), 'numeric' => true, 'total' => 'quantity', 'width' => '5rem'],
+        ['key' => 'booked', 'label' => __('beauty::group.booked'), 'numeric' => true, 'total' => 'quantity', 'width' => '5rem'],
+        ['key' => 'served', 'label' => __('beauty::group.served'), 'numeric' => true, 'total' => 'quantity', 'width' => '5rem'],
         ['key' => 'no_show', 'label' => __('beauty::group.no_show'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($c) => $c['no_show'].' ('.$c['no_show_rate'].'%)'],
-        ['key' => 'guests', 'label' => __('beauty::group.guests'), 'numeric' => true, 'width' => '5rem'],
+        ['key' => 'guests', 'label' => __('beauty::group.guests'), 'numeric' => true, 'total' => 'quantity', 'width' => '5rem'],
     ];
 @endphp
 <x-layouts.app :menu="$menu">
@@ -25,7 +25,7 @@
     </div>
 
     <section data-boxed data-group-companies class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
-        <x-ui.table :empty="__('beauty::group.empty')" :rows="$companies" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <x-ui.table :empty="__('beauty::group.empty')" :rows="$companies" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="array_intersect_key($total, array_flip(['service', 'product', 'billed', 'bills', 'booked', 'served', 'guests']))"
                     :row-attributes="fn ($c) => ['data-group-company' => $c['id']]"
                     :row-menu="fn ($c) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::groupCompany($c)])" />
         <x-ui.list-totals :rows="count($companies)" :totals="[

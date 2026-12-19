@@ -440,6 +440,12 @@ final class StandardChart implements ProvisionsCompany
     /** ⭐ মার্কেটিং ফান্ড — ফ্র্যাঞ্চাইজিদের দেওয়া টাকা আলাদা থাকে, আয়ে মেশে না (পরিকল্পনা ৪.৩) */
     public const FRANCHISE_MARKETING_FUND = '2162';
 
+    /**
+     * ⭐ পয়েন্টের দায় — পিছানো আয় (রিওয়ার্ড পয়েন্ট P2, CO/মালিক ২০ ডিসেম্বর ২০২৬; IFRS 15 "material right") — ক্রেতার হাতে খোলা
+     *   পয়েন্টের আশা করা মূল্য বিক্রি থেকে সরে এখানে থাকে; খরচ বা মেয়াদে আবার আয়ে ([[\App\Modules\Promotion\Services\PointsLiability]])।
+     */
+    public const LOYALTY_POINTS_LIABILITY = '2163';
+
     /** ⭐ ফ্র্যাঞ্চাইজির দিকে — রয়্যালটির খরচ */
     public const FRANCHISE_ROYALTY_EXPENSE = '5230';
 
@@ -1413,6 +1419,7 @@ final class StandardChart implements ProvisionsCompany
             ['2159', 'Freelancer Fees Payable', 'ফ্রিল্যান্সারের প্রাপ্য', $L, '2100', false, []],
             ['2161', 'Course Fees Received in Advance', 'আগাম পাওয়া কোর্স ফি', $L, '2100', false, []],
             ['2162', 'Franchise Marketing Fund', 'ফ্র্যাঞ্চাইজের মার্কেটিং ফান্ড', $L, '2100', false, []],
+            ['2163', 'Loyalty Points Liability (Deferred Revenue)', 'পয়েন্টের দায় (পিছানো আয়)', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
             ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে

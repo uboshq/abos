@@ -23,6 +23,12 @@ class AppointmentLine extends Model
 
     protected $table = 'bw_appointment_lines';
 
+    /** money and shares come back as exact decimal strings, never a float */
+    protected function casts(): array
+    {
+        return ['price' => 'decimal:4'];
+    }
+
     protected $guarded = ['id', 'public_id', 'company_id'];
 
     /** @return HasMany<AppointmentLineStaff, $this> */

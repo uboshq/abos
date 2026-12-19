@@ -63,7 +63,9 @@ final class TheBookingPagesMeetWcag22AaTest extends TestCase
         $this->assertStringContainsString('id="main"', $brandPage);
 
         $branchPage = (string) $this->get(route('beauty.public.book.branch', ['glow', $this->branch->public_id]))->assertOk()->getContent();
-        $this->assertSame(2, substr_count($branchPage, '<fieldset'), 'services and who, each a named group');
+        // services, who, and (plan row 32) each person brought along and the together/after choice: every group is named
+        $this->assertGreaterThanOrEqual(2, substr_count($branchPage, '<fieldset'));
+        $this->assertSame(substr_count($branchPage, '<fieldset'), substr_count($branchPage, '<legend'), 'every group of the branch page has its legend');
         $this->assertStringContainsString(e(__('beauty::booking.services')).'</legend>', $branchPage);
         $this->assertStringContainsString(e(__('beauty::booking.who')).'</legend>', $branchPage);
 

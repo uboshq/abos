@@ -27,5 +27,5 @@ class ClassSession extends Model
 
     protected $guarded = ['id', 'public_id', 'company_id'];
 
-    protected $casts = ['seats' => 'integer'];
+    protected $casts = ['seats' => 'integer', 'price' => 'decimal:4'];
 }

@@ -51,11 +51,13 @@ final class DeliveryController implements HasMiddleware
         $query = $base()->with(['lines', 'invoice']);
         $set->apply($query, $request);
         $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['oldest' => fn ($w) => $w->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $grand = RestOrder::grandOf($query);
         $orders = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('restaurant::delivery.index', [
             'menu' => $this->menu->forUser($request->user()),
             'orders' => $orders,
+            'grand' => $grand,
             'sort' => $sort,
             'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'desk' => $this->desk,

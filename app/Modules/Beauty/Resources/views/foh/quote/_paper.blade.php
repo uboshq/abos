@@ -12,7 +12,7 @@
         </dl>
     </header>
     <p class="mb-3">
-        {{ __('beauty::quote.customer') }}: <strong>{{ $customer?->name() ?? '—' }}</strong>
+        {{ __('beauty::quote.customer') }}: <strong>{{ $customer?->nameWithPoint() ?? '—' }}</strong>
         @if ($lines->isNotEmpty()) · {{ __('beauty::quote.event_on') }}: {{ $lines->first()['at']->format('d/m/Y') }} @endif
     </p>
 

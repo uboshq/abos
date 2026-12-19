@@ -118,6 +118,11 @@ class TheDeskBooksAWholeVisitOfManyServicesAtOnceTest extends TestCase
         //   (bq2: "কাগজের তারিখটা কোনো অর্থবছরের মধ্যে পড়ে না"); এই দাবি পুরনো এক-সেবার পোস্টের, নতুন গ্রাহকের নয়
         Customer::query()->create(['code' => 'BW-D2', 'name_en' => 'Rumi', 'phone' => '01711000078', 'is_active' => true]);
 
+        // ⓘ নতুন অতিথির কোড নম্বর-সিরিজ থেকে — আজকের তারিখে (২০২৮-এ ডেমোর কোনো অর্থবছর নেই, Mac রান bq2); তারপর আবার ২০২৮
+        Carbon::setTestNow();
+        app(\App\Core\Contracts\CustomerByPhone::class)->forPhone($this->companyId, '01711000078', 'Rumi', $this->branchId);
+        Carbon::setTestNow(Carbon::parse('2028-03-05 12:00:00', 'UTC'));
+
         // ⓘ ফেরালে কারণটাই দেখাক — Mac রান bq1-এ কেবল "0 সারি" দেখা গিয়েছিল
         $this->withoutExceptionHandling();
         $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $rumana->id,

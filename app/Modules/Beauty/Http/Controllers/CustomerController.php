@@ -39,7 +39,7 @@ final class CustomerController extends Controller
         $visits = fn ($w) => $w->selectRaw('COUNT(*)')->from('bw_appointments')->whereColumn('bw_appointments.customer_id', 'customers.id')
             ->where('bw_appointments.state', BookingFlow::COMPLETED);
 
-        $list = Customer::query()
+        $list = Customer::query()->inViewedBranch() // the salon's guest list follows the branch chosen in the header
             ->when($q !== '', function ($w) use ($q): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
                 $w->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like));

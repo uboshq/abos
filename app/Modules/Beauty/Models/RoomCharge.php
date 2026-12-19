@@ -40,7 +40,7 @@ class RoomCharge extends Model
 
     protected function casts(): array
     {
-        return ['sent_at' => 'datetime', 'settled_at' => 'datetime', 'attempts' => 'integer'];
+        return ['sent_at' => 'datetime', 'settled_at' => 'datetime', 'attempts' => 'integer', 'amount' => 'decimal:4'];
     }
 
     /** ⓘ চেষ্টার গোনা যন্ত্রের হিসাব — প্রতিটা চেষ্টায় অডিটের সারি নয় (অবস্থা বদলালে তো আছেই) */

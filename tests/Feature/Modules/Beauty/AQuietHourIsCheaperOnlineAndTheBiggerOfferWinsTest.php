@@ -161,7 +161,7 @@ final class AQuietHourIsCheaperOnlineAndTheBiggerOfferWinsTest extends TestCase
         $plain = [];
         foreach (array_slice(explode('data-start>', $html), 1) as $chunk) {
             $label = (string) strstr($chunk, '</label>', true);
-            $this->assertSame(1, preg_match('/\b(\d\d:\d\d)\b/', $label, $t));
+            $this->assertSame(1, preg_match('/\b(\d\d:\d\d)\b/', (string) preg_replace('/<input[^>]*>/', '', $label), $t));
             str_contains($label, $attribute) ? $tagged[] = $t[1] : $plain[] = $t[1];
         }
 

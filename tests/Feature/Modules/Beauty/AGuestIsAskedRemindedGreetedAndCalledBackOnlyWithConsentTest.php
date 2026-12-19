@@ -124,7 +124,7 @@ final class AGuestIsAskedRemindedGreetedAndCalledBackOnlyWithConsentTest extends
 
         // ⭐ পরিকল্পনা ৭৫: শাখার গুগল রিভিউর লিংক — ⛔ এক তারা দেওয়া অতিথিও দেখেন (কেবল খুশিদের নয়; review gating নয়)
         \App\Modules\Beauty\Models\BranchProfile::query()->withoutGlobalScopes()->updateOrCreate(
-            ['company_id' => $review->company_id, 'branch_id' => $review->branch_id], ['google_review_url' => 'https://g.page/r/RTX-shop/review']);
+            ['branch_id' => $review->branch_id], ['google_review_url' => 'https://g.page/r/RTX-shop/review']);
         $this->get(route('beauty.public.review', $m[1]))->assertOk()->assertSee('data-review-google', false)->assertSee('https://g.page/r/RTX-shop/review', false);
 
         $this->actingAs($this->owner)->get(route('beauty.review.index', ['bad' => 1]))->assertOk()->assertSee('Waited long RTX');

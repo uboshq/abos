@@ -26,6 +26,6 @@ class Attribution extends Model
 
     protected function casts(): array
     {
-        return ['touched_at' => 'datetime'];
+        return ['touched_at' => 'datetime', 'amount' => 'decimal:2', 'share' => 'decimal:4'];
     }
 }
