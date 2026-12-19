@@ -248,6 +248,13 @@ return [
             'group' => 'display', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.label.price', 'label' => 'pos::settings.label_price', 'type' => 'boolean',
             'default' => false, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        /*
+         * ⭐ লেবেলের কোড — বারকোড না QR (মালিক, ২০ ডিসেম্বর ২০২৬, সব কোম্পানির): লেবেলের পাতা খুললে এটাই বাছা; পাতায় বদলালে কেবল সেই
+         * ছাপায় (ঠিকানার `code`), কোম্পানির সেটিং বদলায় এখান থেকেই। ⓘ QR-এর ভেতরে কেবল নম্বর — পণ্যের বারকোড/কোড বা পিসের IMEI/সিরিয়াল
+         */
+        ['key' => 'pos.label.code', 'label' => 'pos::settings.label_code', 'type' => 'choice', 'options' => ['barcode', 'qr'],
+            'option_label' => 'pos::settings.label_code_', 'default' => 'barcode', 'group' => 'labels', 'owned_by' => 'pos.settings',
+            'owned_where' => 'pos::settings.owned_where'],
         [
             'key' => 'pos.shift.difference_limit',
             'label' => 'pos::settings.difference_limit',

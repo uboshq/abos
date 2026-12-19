@@ -69,6 +69,8 @@ export function labelPicker() {
         // ⓘ নিচে সাঁটা পটির শর্ত `chosen > 0` — ঘরের পাহারা ([[TheSaveButtonWasOffTheScreenTest]]) এই নামটাই খোঁজে
         chosen: 0,
         sticker: true,
+        // ⓘ কোডের ধরন — নমুনায় বারকোড না QR ("কোডের ধরন" ঘর)
+        qr: false,
         sampleName: '',
         sampleCode: '',
         samplePrice: '',
@@ -78,6 +80,7 @@ export function labelPicker() {
             this.mode = ['fixed', 'piece'].includes(root.dataset.mode) ? root.dataset.mode : 'stock'
             this.showPrice = root.dataset.price === '1'
             this.paperChanged()
+            this.codeChanged()
             this.modeChanged()
         },
 
@@ -107,6 +110,19 @@ export function labelPicker() {
 
         get sheet() {
             return ! this.sticker
+        },
+
+        get barcodeSticker() {
+            return this.sticker && ! this.qr
+        },
+
+        get qrSticker() {
+            return this.sticker && this.qr
+        },
+
+        codeChanged() {
+            const select = this.$root.querySelector('select[name="code"]')
+            this.qr = Boolean(select) && select.value === 'qr'
         },
 
         refresh() {

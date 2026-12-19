@@ -354,6 +354,28 @@ final class Barcode
         return '<img src="data:image/svg+xml;base64,'.base64_encode($svg).'" alt="" style="width:'.$width.'mm;height:'.$height.'mm" />';
     }
 
+    /**
+     * ⭐ লেবেলের QR (মালিক, ২০ ডিসেম্বর ২০২৬, সব কোম্পানির) — ভেতরে কেবল নম্বর (পণ্যের বারকোড/কোড, বা পিসের IMEI/সিরিয়াল), কোনো
+     * লিংক নয়; তাই কাউন্টারের স্ক্যানার বারকোডের পথেই পণ্য বা পিস তোলে। ঘরে বানানো [[QrCode]] (EC স্তর M — বিলের QR-এর একই;
+     * mPDF-এর `<barcode type="QR">` লাইভে চলে না, mpdf/qrcode vendor-এ নেই), চার ঘরের ফাঁকা কিনারা।
+     * ⭐ প্রতিটা ঘর ২০৩ dpi-র পূর্ণ ডটে — `$maxSide` মিমির বর্গে যত বড় পূর্ণ ডট ধরে (দাগের একই নিয়ম, [[moduleWidth()]])।
+     */
+    public static function qr(string $value, float $maxSide): string
+    {
+        $value = trim($value);
+        self::symbols($value); // ⓘ দাগের একই পাহারা — ASCII-র বাইরের হরফ (বাংলা অঙ্ক) থামায়, নীরবে বদলায় না
+        $modules = count(QrCode::matrix($value)) + 8;
+        $fit = $maxSide / $modules;
+        $x = floor($fit / self::DOT + 1e-9) * self::DOT;
+        if ($x < self::DOT) {
+            $x = floor($fit * 10000) / 10000;
+        }
+        $side = round($modules * $x, 4);
+
+        return '<img src="data:image/svg+xml;base64,'.base64_encode(QrCode::svg($value, scale: 1, quiet: 4)).'" alt=""'
+            .' style="width:'.$side.'mm;height:'.$side.'mm" />';
+    }
+
     /** ⓘ নিচের দিকে কাটা — উপরে তুললে দাগ স্টিকারের কিনার ছাড়াত (১৫mm-এ ১৩.৫১ মিমি) */
     private static function down(float $size): float
     {

@@ -103,6 +103,8 @@ class LabelController extends Controller implements HasMiddleware
             'papers' => collect([...PaperSize::labelSizes(), PaperSize::A4, ...PaperSize::receiptRolls()])
                 ->mapWithKeys(fn (string $p): array => [$p => PaperSize::of($p)->label()])->all(),
             'defaultPrice' => (bool) $this->settings->get('pos.label.price', false),
+            // ⭐ বারকোড না QR — ঠিকানার `code` থাকলে সেটা (এই পাতায় বাছা), নইলে কোম্পানির সেটিং (মালিক, ২০ ডিসেম্বর ২০২৬)
+            'codeKind' => self::codeKind($request->query('code'), (string) $this->settings->get('pos.label.code', 'barcode')),
             // ⭐ গ্রুপ ধরে বাছা — শ্রেণি আর ব্র্যান্ডের চিপ, এই তালিকার পণ্যগুলোরই (মালিক, MRG, ২০ ডিসেম্বর ২০২৬)
             'categories' => self::groups($products, 'category'),
             // ⓘ নমুনার মাথায় দোকানের নাম — ছাপার কাগজের একই ঘর (কোম্পানির ইংরেজি নাম)
@@ -168,6 +170,21 @@ class LabelController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ডিফল্ট কাগজ 38×25 স্টিকার (মালিক, MRG, ২০ ডিসেম্বর ২০২৬) — কোম্পানির সেটিং থাকলে সেটাই; A4 শীট বাছা যায় */
+    /** ⭐ লেবেলের কোড — দাগের বারকোড, বা বর্গ QR (ভেতরে একই নম্বর) */
+    public const CODE_KINDS = ['barcode', 'qr'];
+
+    /** চাওয়াটা চেনা হলে সেটা, নইলে কোম্পানির সেটিং, তাও অচেনা হলে বারকোড */
+    public static function codeKind(mixed $asked, string $setting): string
+    {
+        foreach ([$asked, $setting] as $kind) {
+            if (is_string($kind) && in_array($kind, self::CODE_KINDS, true)) {
+                return $kind;
+            }
+        }
+
+        return 'barcode';
+    }
+
     /** ⭐ পিস ধরে ছাপার দুই ট্যাব — বারকোডে পিসের IMEI, বা পিসের সিরিয়াল */
     public const PIECE_TABS = ['imei', 'serial'];
 
@@ -263,6 +280,7 @@ class LabelController extends Controller implements HasMiddleware
             'fields' => ['nullable', 'boolean'],
             'show_shop' => ['nullable', 'boolean'],
             'show_name' => ['nullable', 'boolean'],
+            'code' => ['nullable', \Illuminate\Validation\Rule::in(self::CODE_KINDS)],
         ]);
 
         $copies = (int) ($data['copies'] ?? 1);
@@ -289,7 +307,7 @@ class LabelController extends Controller implements HasMiddleware
         $fields = (bool) ($data['fields'] ?? false);
         $pdf = $this->print->render(
             template: 'print.labels',
-            data: ['labels' => $labels, 'show' => [
+            data: ['labels' => $labels, 'code' => self::codeKind($data['code'] ?? null, (string) $this->settings->get('pos.label.code', 'barcode')), 'show' => [
                 'shop' => ! $fields || (bool) ($data['show_shop'] ?? false),
                 'name' => ! $fields || (bool) ($data['show_name'] ?? false),
             ]],

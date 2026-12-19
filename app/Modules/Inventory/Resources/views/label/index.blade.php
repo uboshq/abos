@@ -48,6 +48,17 @@
                 </select>
             </label>
 
+            {{-- ⭐ কোডের ধরন — বারকোড বা QR (মালিক, ২০ ডিসেম্বর ২০২৬); ডিফল্ট কোম্পানির সেটিং `pos.label.code`, এখানে বদলালে কেবল এই ছাপায় --}}
+            <label class="flex shrink-0 items-center gap-1.5 text-sm">
+                <span class="text-(--color-ink-muted)">{{ __('inventory::label.code_kind') }}</span>
+                <select name="code" @change="codeChanged" data-label-code
+                        class="h-8 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                    @foreach (LabelController::CODE_KINDS as $value)
+                        <option value="{{ $value }}" @selected($value === $codeKind)>{{ __('inventory::label.code_'.$value) }}</option>
+                    @endforeach
+                </select>
+            </label>
+
             @unless ($pieceTab)
             <fieldset class="flex shrink-0 items-center gap-2 text-sm" data-label-copies>
                 <legend class="sr-only">{{ __('inventory::label.copies_mode') }}</legend>
@@ -73,12 +84,22 @@
             <div class="ms-auto flex shrink-0 items-center gap-2" data-label-go>
                 <figure class="shrink-0" data-label-preview title="{{ __('inventory::label.preview') }}">
                     <figcaption class="sr-only">{{ __('inventory::label.preview') }}</figcaption>
-                    <div x-show="sticker" class="flex aspect-[38/25] w-[4.5rem] flex-col items-center justify-center overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 text-center leading-none text-black">
+                    <div x-show="barcodeSticker" class="flex aspect-[38/25] w-[4.5rem] flex-col items-center justify-center overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 text-center leading-none text-black">
                         <span x-show="showShop" class="w-full truncate text-[5px] font-bold uppercase">{{ \Illuminate\Support\Str::limit($shop, 28, '') }}</span>
                         <span x-show="showName" x-text="sampleName" class="w-full truncate text-[6px] font-bold"></span>
                         <span class="my-px h-2 w-4/5 bg-[repeating-linear-gradient(90deg,currentColor_0_1px,transparent_1px_2px)]" aria-hidden="true"></span>
                         <span x-text="sampleCode" class="text-[5px] font-bold"></span>
                         <span x-show="showPrice" x-text="samplePrice" class="text-[6px] font-bold"></span>
+                    </div>
+                    {{-- QR-এর নমুনা — বাঁয়ে বর্গ, ডানে লেখা (ছাপার একই সাজ) --}}
+                    <div x-show="qrSticker" class="flex aspect-[38/25] w-[4.5rem] items-center gap-0.5 overflow-hidden rounded-sm border border-(--color-border) bg-white px-0.5 leading-none text-black" data-label-preview-qr>
+                        <span class="aspect-square w-[42%] shrink-0 bg-[repeating-conic-gradient(currentColor_0_25%,transparent_0_50%)] bg-[length:4px_4px] ring-1 ring-current" aria-hidden="true"></span>
+                        <span class="flex min-w-0 flex-1 flex-col gap-px">
+                            <span x-show="showShop" class="truncate text-[4px] font-bold uppercase">{{ \Illuminate\Support\Str::limit($shop, 16, '') }}</span>
+                            <span x-show="showName" x-text="sampleName" class="truncate text-[5px] font-bold"></span>
+                            <span x-show="showPrice" x-text="samplePrice" class="text-[5px] font-bold"></span>
+                            <span x-text="sampleCode" class="truncate text-[4px] font-bold"></span>
+                        </span>
                     </div>
                     <div x-show="sheet" class="grid w-[4.5rem] grid-cols-3 gap-px rounded-sm border border-(--color-border) bg-white p-0.5" title="{{ __('inventory::label.preview_sheet') }}">
                         @for ($i = 0; $i < 6; $i++)
@@ -107,7 +128,7 @@
                 <nav class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) py-1 shadow-lg"
                      aria-label="{{ __('inventory::label.what_to_print') }}">
                     @foreach ($kinds as $key => $name)
-                        <a href="{{ route('inventory.label.index', $key === 'stock' ? [] : ['tab' => $key]) }}" data-label-kind="{{ $key }}"
+                        <a href="{{ route('inventory.label.index', array_filter(['tab' => $key === 'stock' ? null : $key, 'code' => request()->query('code')])) }}" data-label-kind="{{ $key }}"
                            @if ($tab === $key) aria-current="page" @endif
                            class="px-3 py-1.5 hover:bg-(--color-surface-hover) aria-[current=page]:font-semibold aria-[current=page]:text-(--color-brand-600)">{{ $name }}</a>
                     @endforeach
