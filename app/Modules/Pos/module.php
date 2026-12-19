@@ -286,6 +286,14 @@ return [
         ['key' => 'pos.scale.port', 'label' => 'pos::settings.scale_port', 'type' => 'select', 'options' => ['none', 'serial'],
             'option_label' => 'pos::settings.port_is.', 'default' => 'none', 'group' => 'devices', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.scale.baud', 'label' => 'pos::settings.scale_baud', 'type' => 'integer', 'default' => 9600, 'group' => 'devices', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        /*
+         * ⭐ কাউন্টারের বিলে গিফট কার্ড (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[BillGiftCards]]) — পণ্যের কোড নিজে বসে (প্রথম দরকারে খোলা
+         *   সেবা-পণ্য), কোনো পর্দায় দেখানো হয় না; মেয়াদ দিনে (০ = মেয়াদ নেই), রিটেইল সেটিংয়ে।
+         */
+        ['key' => 'pos.gift_card.product', 'label' => 'pos::settings.gift_product', 'type' => 'string', 'default' => '',
+            'group' => 'gift', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        ['key' => 'pos.gift_card.valid_days', 'label' => 'pos::settings.gift_valid_days', 'type' => 'integer', 'default' => 0,
+            'group' => 'gift', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.scale.decimals', 'label' => 'pos::settings.scale_decimals', 'type' => 'integer', 'default' => 3, 'group' => 'scale', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
     ],
 
@@ -310,7 +318,9 @@ return [
     ],
 
     'listeners' => [
-        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Pos\Listeners\SendTheBillToTheEfd::class],
+        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Pos\Listeners\SendTheBillToTheEfd::class,
+            // ⭐ বিলে বেচা গিফট কার্ড (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[BillGiftCards]])
+            \App\Modules\Pos\Listeners\IssueGiftCardsSoldOnTheBill::class],
         // ⭐ বিনামূল্যের গিফট কার্ডের শেষ সই ([[ApplyTheSignedFreeGiftCard]])
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\Pos\Listeners\ApplyTheSignedFreeGiftCard::class],
     ],

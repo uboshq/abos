@@ -28,4 +28,28 @@ interface CounterGiftCards
 
     /** ক্রেডিট আগেই খরচ হয়ে গেলে `$ref`-এর ঘাটতি */
     public function shortfall(string $ref): string;
+
+    /*
+     * ⭐ বিলের সারি হিসেবে গিফট কার্ড বেচা (CO/মালিক, ২০ ডিসেম্বর ২০২৬; Pos-এর [[BillGiftCards]]) — কাউন্টার কেবল পণ্যটা চেনে।
+     */
+
+    /** কাউন্টারের গিফট কার্ড পণ্য (সেবা) — Pos বন্ধ হলে null */
+    public function cardProductId(): ?int;
+
+    /** পণ্যটা গিফট কার্ডের কি না — পয়েন্ট/ছাড় ঐ সারিতে বসে না */
+    public function isCardProduct(int $productId): bool;
+
+    /**
+     * ⛔ বিল বসার আগে — গিফট-কার্ড সারিতে ছাড় নয়, পরিমাণ পূর্ণ সংখ্যা; না মিললে ValidationException
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    public function assertCardLines(array $lines): void;
+
+    /**
+     * রসিদে এই বিলের কার্ড — গোপন কোড কেবল প্রথম ছাপায়, পরে null
+     *
+     * @return list<array{code: string, amount: string, pin: string|null}>
+     */
+    public function receiptCards(int $invoiceId): array;
 }
