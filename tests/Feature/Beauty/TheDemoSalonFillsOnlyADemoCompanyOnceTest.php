@@ -42,6 +42,19 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         config(['abos.beauty_demo_companies' => ['TDEPOT']]);
+        // ⓘ নমুনার সালনে বিউটি চালু — ডেমোর আসল অবস্থা; বন্ধ থাকলে কমান্ড নিজেই থামে (নিচের টেস্ট)
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+    }
+
+    public function test_it_refuses_a_company_where_beauty_is_switched_off(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', false);
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+
+        $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])
+            ->expectsOutputToContain('Beauty is switched off')->assertExitCode(1);
+        $this->assertSame(0, Service::query()->where('code', 'like', 'BWD-%')->count(), 'nothing is made before the refusal');
+        $this->assertFalse(filled(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK)));
     }
 
     public function test_it_refuses_without_the_flag_and_outside_a_demo_company(): void
@@ -200,6 +213,9 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         );
         app(\App\Core\Services\CompanyProvisioner::class)->grantAccess($company, $owner);
         \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', $company->id)->delete();
+        // ⓘ সালনের কোম্পানিতে বিউটি চালু — ডেমোর DEMOSALON-এর মতো। বন্ধ থাকলে বিক্রির দাম-নিয়ম বিউটিকে জিজ্ঞেস করে না
+        //   ([[PricedBillsBook::members()]]), আর নতুন কোম্পানির "0%" নিয়মে প্যাকেজের ০ দামের সারি আটকাত (Mac রান bq3 #11)
+        CompanyContext::forCompany((int) $company->id, fn () => app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true));
 
         return $company;
     }
