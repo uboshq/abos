@@ -22,12 +22,12 @@
     <form id="report-form" method="GET" action="{{ route('crm.builder.index') }}" class="mb-4 space-y-3">
         <section data-boxed class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-3">
             <x-ui.select name="object" id="builder-object" :label="__('crm::builder.object')" required
-                         :options="collect($objects)->mapWithKeys(fn ($o) => [$o => __('crm::builder.objects.' . $o)])->all()"
+                         :options="collect($objects)->mapWithKeys(fn ($o) => [$o => $objectLabels[$o]])->all()"
                          :selected="$settings['object'] ?? request('object')" />
             @if ($settings)
                 @php($f = $fields[$settings['object']])
                 <x-ui.select name="group" id="builder-group" :label="__('crm::builder.group')"
-                             :options="collect($f)->filter(fn ($x) => $x['group'])->mapWithKeys(fn ($x, $k) => [$k => __('crm::builder.field.' . $settings['object'] . '.' . $k)])->all()"
+                             :options="collect($f)->filter(fn ($x) => $x['group'])->mapWithKeys(fn ($x, $k) => [$k => $x['label']])->all()"
                              :placeholder="__('crm::builder.no_group')" :selected="$settings['group']" />
                 <x-ui.select name="measure" id="builder-measure" :label="__('crm::builder.measure')"
                              :options="['count' => __('crm::builder.count'), 'sum' => __('crm::builder.sum')]" :selected="$settings['measure']" />
@@ -35,7 +35,7 @@
                 <x-ui.field name="to" type="date" :label="__('crm::builder.to')" :value="$settings['to']" />
                 <div class="grid grid-cols-2 gap-2">
                     <x-ui.select name="where_field" id="builder-where" :label="__('crm::builder.where')"
-                                 :options="collect($f)->reject(fn ($x) => $x['type'] === 'date')->mapWithKeys(fn ($x, $k) => [$k => __('crm::builder.field.' . $settings['object'] . '.' . $k)])->all()"
+                                 :options="collect($f)->reject(fn ($x) => $x['type'] === 'date')->mapWithKeys(fn ($x, $k) => [$k => $x['label']])->all()"
                                  :placeholder="__('crm::builder.no_where')" :selected="$settings['where_field']" />
                     <x-ui.field name="where_value" :label="__('crm::builder.equals')" maxlength="120" :value="$settings['where_value']" />
                 </div>
@@ -45,7 +45,7 @@
                         @foreach ($f as $key => $x)
                             <label class="flex items-center gap-1">
                                 <input type="checkbox" name="columns[]" value="{{ $key }}" @checked(in_array($key, $settings['columns'], true))>
-                                {{ __('crm::builder.field.' . $settings['object'] . '.' . $key) }}
+                                {{ $x['label'] }}
                             </label>
                         @endforeach
                     </div>
@@ -58,7 +58,7 @@
     @if ($settings)
         <div data-boxed data-builder-result class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :title="__('crm::builder.objects.' . $settings['object'])" :columns="$columns" :search="false" :filter="false" :share="false"
+                <x-ui.toolbar :title="($objectLabels[$settings['object']] ?? $settings['object'])" :columns="$columns" :search="false" :filter="false" :share="false"
                               :count="$totals ? __('crm::builder.total_rows', ['count' => $totals['count']]) . ($totals['total'] !== null ? ' · ' . \App\Core\Support\Money::format($totals['total']) : '') : null" />
             </form>
             @if ($grouped !== null)
@@ -96,7 +96,7 @@
                     :row-menu="fn ($r) => view('crm::builder.saved-menu', ['report' => $r])" :columns="[
             ['key' => 'name', 'label' => __('crm::builder.save_as'),
              'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class=\'text-(--color-link) hover:underline\' href=\''.e(route('crm.builder.open', $r->id)).'\'>'.e($r->name).'</a>')],
-            ['key' => 'object', 'label' => __('crm::builder.object'), 'width' => '9rem', 'render' => fn ($r) => __('crm::builder.objects.'.$r->object)],
+            ['key' => 'object', 'label' => __('crm::builder.object'), 'width' => '9rem', 'render' => fn ($r) => ($objectLabels[$r->object] ?? __('crm::builder.objects.'.$r->object))],
             ['key' => 'whose', 'label' => __('crm::builder.whose'), 'width' => '8rem', 'render' => fn ($r) => $r->is_shared ? __('crm::builder.shared') : __('crm::builder.mine')],
             ['key' => 'every', 'label' => __('crm::builder.every'), 'width' => '18rem', 'render' => fn ($r) => view('crm::builder.every-cell', ['report' => $r, 'mine' => $every->get($r->id)])],
         ]" />

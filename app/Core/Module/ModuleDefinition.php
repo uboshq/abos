@@ -623,6 +623,14 @@ final class ModuleDefinition
          * @var list<class-string<\App\Core\Contracts\BillPricedElsewhere>>
          */
         public readonly array $pricedBills = [],
+
+        /**
+         * ⭐ "নিজের রিপোর্ট"-এ এই মডিউলের তথ্য (`builder_objects`) — পাশাপাশি, `segment_rules`-এর মতো; CRM-এর রিপোর্ট-বানানো
+         *   ([[\App\Modules\Crm\Services\ReportBuilder]]) এখান থেকে পড়ে, মডিউলের টেবিল চেনে না (পরিকল্পনার সারি ৮১; ২০ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<class-string<\App\Core\Contracts\ContributesBuilderObjects>>
+         */
+        public readonly array $builderObjects = [],
     ) {}
 
     /**
@@ -889,6 +897,7 @@ final class ModuleDefinition
             exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
             inboundReplies: self::validateImplements($raw['inbound_replies'] ?? [], \App\Core\Contracts\AnswersAnInboundReply::class, 'inbound reply', $path),
             pricedBills: self::validateImplements($raw['priced_bills'] ?? [], \App\Core\Contracts\BillPricedElsewhere::class, 'priced bills', $path),
+            builderObjects: self::validateImplements($raw['builder_objects'] ?? [], \App\Core\Contracts\ContributesBuilderObjects::class, 'report builder objects', $path),
         );
     }
 
