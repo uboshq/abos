@@ -670,7 +670,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      *   fe/merge-rehearsal-6). Counted on int d05af162a with the test's own rule: 743.
      */
     // ⭐ 743 → 737, 20 Dec 2026: Sales Intel's 7 ext addresses behind their key door (AuthenticatesAnApiKey), one door row
-    private const CEILING = 737;
+    // ⭐ 737 → 725, 20 Dec 2026: the repair shop's 13 open pages with a company code behind OpensTheRepairDoor, one door row
+    private const CEILING = 725;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
