@@ -9,19 +9,8 @@
     use App\Core\Support\Ui;
 
     $money = fn ($v) => '৳'.Money::format((string) $v, 2);
-    $more = array_values(array_filter([
-        $canManage ? ['label' => __('restaurant::cards.edit'), 'url' => route('restaurant.card.edit', $card->id), 'icon' => 'edit'] : null,
-        $canManage ? ['label' => $card->is_active ? __('restaurant::cards.turn_off') : __('restaurant::cards.turn_on'), 'url' => route('restaurant.card.toggle', $card->id), 'method' => 'POST',
-            'tone' => $card->is_active ? 'danger' : null] : null,
-        ['label' => __('restaurant::cards.back'), 'url' => route('restaurant.card.index')],
-    ]));
-    $rowMenu = fn ($i) => view('restaurant::partials.row-menu', ['items' => array_values(array_filter([
-        $canManage ? ['label' => __('restaurant::cards.edit'), 'url' => route('restaurant.card.item.edit', $i->id), 'icon' => 'edit'] : null,
-        $canServe ? ['label' => $i->is_available ? __('restaurant::cards.mark_sold_out') : __('restaurant::cards.mark_back_on'), 'url' => route('restaurant.card.item.availability', $i->id),
-            'method' => 'POST', 'icon' => $i->is_available ? 'pause' : 'play'] : null,
-        $canManage ? ['label' => __('restaurant::cards.remove'), 'url' => route('restaurant.card.item.remove', $i->id), 'method' => 'DELETE', 'tone' => 'danger', 'icon' => 'trash',
-            'confirm' => __('restaurant::cards.remove_confirm')] : null,
-    ]))]);
+    $more = \App\Modules\Restaurant\Support\RestaurantRowMenu::cardMore($card);
+    $rowMenu = fn ($i) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::cardItem($i, $canManage, $canServe)]);
     $columns = [
         ['key' => 'section', 'label' => __('restaurant::cards.section'), 'width' => '9rem', 'render' => fn ($i) => $i->section ?? '—'],
         ['key' => 'dish', 'label' => __('restaurant::cards.dish'), 'width' => '16rem', 'render' => fn ($i) => new \Illuminate\Support\HtmlString(
@@ -31,6 +20,7 @@
         ['key' => 'available', 'label' => __('restaurant::cards.available'), 'width' => '8rem', 'render' => fn ($i) => view('restaurant::partials.state-badge',
             $i->is_available ? ['tone' => 'success', 'text' => __('restaurant::cards.available')] : ['tone' => 'danger', 'text' => __('restaurant::cards.mark_sold_out')])],
     ];
+    $title = $card->code.' · '.$card->name();
     $subtitle = __('restaurant::cards.channel_'.$card->channel).' · '
         .collect(str_split((string) $card->days))->map(fn ($d) => __('restaurant::cards.day_'.$d))->implode(' ').' · '
         .($card->starts_at ? substr((string) $card->starts_at, 0, 5).'–'.substr((string) $card->ends_at, 0, 5) : __('restaurant::cards.all_day'));
@@ -38,7 +28,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $card->name() }}</x-slot:title>
     <x-slot:header>
-        <x-ui.page-header :title="$card->code.' · '.$card->name()" :subtitle="$subtitle" :more="$more" />
+        <x-ui.page-header :title="$title" :subtitle="$subtitle" :more="$more" />
     </x-slot:header>
 
     <div class="space-y-4" data-menu-card="{{ $card->code }}">
@@ -47,10 +37,17 @@
             <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
         @endif
 
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::cards.items')">
         <div data-boxed data-card-items class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.table :empty="__('restaurant::cards.no_items')" :rows="$items" :compact="Ui::compact()" :columns="$columns" :row-menu="$rowMenu" />
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :title="__('restaurant::cards.items')" :count="(string) $items->total()" :columns="$columns"
+                    :search-placeholder="__('restaurant::cards.pick_product')" :sort="$sortOptions" :facets="$filters" view />
+            </form>
+            <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('restaurant::cards.no_items')" :rows="$items" :compact="Ui::compact()" :columns="$columns" :row-menu="$rowMenu" />
             <x-ui.list-totals :rows="$items" :columns="$columns" />
+            <x-ui.pager :rows="$items" />
         </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <form method="POST" action="{{ route('restaurant.card.item.add', $card->id) }}" data-card-add-item

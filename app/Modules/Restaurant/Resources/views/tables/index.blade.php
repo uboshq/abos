@@ -9,12 +9,7 @@
 
     $tones = \App\Modules\Restaurant\Services\FloorBoard::TONES;
     $stateOf = fn ($t) => $states[$t->id] ?? ($t->is_active ? 'free' : 'off');
-    $rowMenu = fn ($t) => view('restaurant::partials.row-menu', ['items' => array_values(array_filter([
-        $canManage ? ['label' => __('restaurant::tables.edit'), 'url' => route('restaurant.table.edit', $t->id), 'icon' => 'edit'] : null,
-        $canServe && $stateOf($t) === 'cleaning' ? ['label' => __('restaurant::tables.mark_cleaned'), 'url' => route('restaurant.table.cleaned', $t->id), 'method' => 'POST', 'icon' => 'check'] : null,
-        $canManage ? ['label' => $t->is_active ? __('restaurant::tables.turn_off') : __('restaurant::tables.turn_on'), 'url' => route('restaurant.table.toggle', $t->id), 'method' => 'POST',
-            'tone' => $t->is_active ? 'danger' : null, 'icon' => $t->is_active ? 'pause' : 'play'] : null,
-    ]))]);
+    $rowMenu = fn ($t) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::table($t, $stateOf($t))]);
     $columns = [
         ['key' => 'code', 'label' => __('restaurant::tables.code'), 'width' => '7rem', 'render' => fn ($t) => $canManage
             ? new \Illuminate\Support\HtmlString('<a class="font-medium text-(--color-link) hover:underline" data-table-row="'.e($t->code).'" href="'.e(route('restaurant.table.edit', $t->id)).'">'.e($t->code).'</a>')

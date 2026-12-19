@@ -8,12 +8,7 @@
     use Illuminate\Support\HtmlString;
 
     $hours = fn ($c) => $c->starts_at ? substr((string) $c->starts_at, 0, 5).'–'.substr((string) $c->ends_at, 0, 5) : __('restaurant::cards.all_day');
-    $rowMenu = fn ($c) => view('restaurant::partials.row-menu', ['items' => array_values(array_filter([
-        ['label' => __('restaurant::cards.open'), 'url' => route('restaurant.card.show', $c->id), 'icon' => 'eye'],
-        $canManage ? ['label' => __('restaurant::cards.edit'), 'url' => route('restaurant.card.edit', $c->id), 'icon' => 'edit'] : null,
-        $canManage ? ['label' => $c->is_active ? __('restaurant::cards.turn_off') : __('restaurant::cards.turn_on'), 'url' => route('restaurant.card.toggle', $c->id), 'method' => 'POST',
-            'tone' => $c->is_active ? 'danger' : null, 'icon' => $c->is_active ? 'pause' : 'play'] : null,
-    ]))]);
+    $rowMenu = fn ($c) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::card($c)]);
     $columns = [
         ['key' => 'code', 'label' => __('restaurant::cards.code'), 'width' => '7rem', 'render' => fn ($c) => new HtmlString(
             '<a class="font-medium text-(--color-link) hover:underline" data-card-row="'.e($c->code).'" href="'.e(route('restaurant.card.show', $c->id)).'">'.e($c->code).'</a>')],

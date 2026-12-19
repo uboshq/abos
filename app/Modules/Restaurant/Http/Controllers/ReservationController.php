@@ -40,11 +40,24 @@ final class ReservationController implements HasMiddleware
         $day = $request->filled('date') ? rescue(fn () => Carbon::parse((string) $request->query('date')), today(), false) : today();
         $branchId = RestaurantBranch::current() ?? 0;
 
+        $q = trim((string) $request->query('q', ''));
+        // ⭐ ABOS-এর তালিকার ছাঁচ — দিনের ঘর (আগের `date` চাবি) আর অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]])
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Core\ListFilter\Facets::day('date', __('restaurant::bookings.day'), $day->toDateString()),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('status', __('restaurant::bookings.status'), collect(TableBooking::STATUSES)->mapWithKeys(fn ($s) => [$s => __('restaurant::bookings.status_'.$s)])->all(), 'status', 'violet'),
+        ]);
+        $base = fn () => TableBooking::query()->where('branch_id', $branchId)->whereDate('starts_at', $day->toDateString())
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
+        $query = $base()->with(['table', 'order']);
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['time' => fn ($w) => $w->orderBy('starts_at'), 'recent' => fn ($w) => $w->orderByDesc('starts_at')]);
+
         return view('restaurant::reservation.index', [
             'menu' => $this->menu->forUser($request->user()),
             'day' => $day,
-            'bookings' => TableBooking::query()->with(['table', 'order'])->where('branch_id', $branchId)
-                ->whereDate('starts_at', $day->toDateString())->orderBy('starts_at')->get(),
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'bookings' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'tables' => DiningTable::query()->where('branch_id', $branchId)->where('is_active', true)->orderBy('area')->orderBy('code')->get(),
             'canManage' => (bool) $request->user()?->can('restaurant.reservation.manage'),
             'canSeat' => (bool) $request->user()?->can('restaurant.order.manage'),

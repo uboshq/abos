@@ -48,7 +48,7 @@
                     <x-ui.select name="recipe_id"
                                  :label="__('inventory::field.dish')"
                                  :options="$recipes"
-                                 :selected="old('recipe_id')"
+                                 :selected="old('recipe_id', request('recipe'))"
                                  placeholder="—"
                                  :hint="__('inventory::field.production_recipe_hint')"
                                  required />
@@ -95,12 +95,7 @@
         </section>
 
         @if ($recipes !== [])
-            <div class="mt-4 flex flex-wrap gap-2">
-                <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-                <x-ui.button :href="route('restaurant.production.index')" tone="secondary">
-                    {{ __('core.action.cancel') }}
-                </x-ui.button>
-            </div>
+            <x-ui.form-actions :cancel="route('restaurant.production.index')" />
         @endif
     </form>
 </x-layouts.app>

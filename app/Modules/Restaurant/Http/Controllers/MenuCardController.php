@@ -91,12 +91,24 @@ final class MenuCardController implements HasMiddleware
     public function show(Request $request, int $card): View
     {
         $row = MenuCard::query()->inReach()->findOrFail($card);
+        $q = trim((string) $request->query('q', ''));
+        // ⓘ the card's dishes as a house list (CO, 19 Dec 2026): section and "available" facets, search on the product, sort, pages
+        $list = MenuCardItem::query()->where('menu_card_id', $row->id)->with('product')
+            ->when($q !== '', fn ($w) => $w->whereHas('product', fn ($p) => $p->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')
+                ->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%'))));
+        ListSort::apply($list, $request, RestaurantListFilters::ITEM_SORTS);
+        $sections = MenuCardItem::query()->where('menu_card_id', $row->id)->whereNotNull('section')->distinct()->orderBy('section')->pluck('section')->all();
+        $filters = RestaurantListFilters::cardItems($sections);
+        $whole = clone $list;
+        $filters->apply($list, $request);
 
         return view('restaurant::cards.show', [
             'menu' => $this->menu->forUser($request->user()),
             'card' => $row,
-            'items' => MenuCardItem::query()->where('menu_card_id', $row->id)->with('product')
-                ->orderBy('section')->orderBy('sort')->orderBy('id')->get(),
+            'items' => $list->paginate(PerPage::of())->withQueryString(),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'sortOptions' => ListSort::labels(array_keys(RestaurantListFilters::ITEM_SORTS)),
+            'q' => $q,
             'products' => Product::query()->active()->orderBy('code')->limit(800)->get(['id', 'code', 'name_en', 'name_bn', 'sale_price']),
             // ⓘ blank dish rows to fill - "more rows" asks for 5 more each time (no script; the page itself grows)
             'blankRows' => min(self::MAX_ADD_ROWS, max(self::ADD_ROWS, (int) $request->query('rows', 0), count((array) $request->old('items', [])))),

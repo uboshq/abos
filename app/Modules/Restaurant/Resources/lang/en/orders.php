@@ -40,6 +40,7 @@ return [
     'amount' => 'Amount',
     'course' => 'Course',
     'kitchen' => 'Kitchen',
+    'sent' => 'Sent',
     'not_sent' => 'Not sent',
     'sent_at' => 'Sent :time',
     'voided' => 'Dish taken off.',

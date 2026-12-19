@@ -35,14 +35,22 @@ class GuestController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $guests = GuestProfile::query()->with('customer')
-            ->when($request->query('diet'), fn ($b, $d) => $b->where('diet', $d))
-            ->when($request->boolean('allergy'), fn ($b) => $b->whereNotNull('allergies')->where('allergies', '!=', ''))
+        // ⭐ ABOS-এর তালিকার ছাঁচ — খাবারের ধরন আর অ্যালার্জি ধরে গোনা ছাঁকনি ([[Panel::of()]]); চাবি আগের মতোই (`diet`, `allergy`)
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('diet', __('restaurant::screen.gu_diet'), collect(GuestProfile::DIETS)->mapWithKeys(fn ($d) => [$d => __('restaurant::screen.gu_diet_is.'.$d)])->all(), 'diet', 'green', '🥗'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('allergy', __('restaurant::screen.gu_allergies'), ['1' => __('restaurant::screen.gu_with_allergy')], 'allergies', 'red', '!',
+                fn ($b, string $v) => $b->whereNotNull('allergies')->where('allergies', '!=', '')),
+        ]);
+        $base = fn () => GuestProfile::query()
             ->when($q !== '', fn ($b) => $b->whereHas('customer', fn ($c) => $c->where(fn ($w) => $w
-                ->where('name_en', 'like', "%{$q}%")->orWhere('name_bn', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%"))))
-            ->latest('updated_at')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+                ->where('name_en', 'like', "%{$q}%")->orWhere('name_bn', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%"))));
+        $query = $base()->with('customer');
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['recent' => fn ($b) => $b->latest('updated_at'), 'oldest' => fn ($b) => $b->oldest('updated_at')]);
+        $guests = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('restaurant::guest.index', ['menu' => $this->menu->forUser($request->user()), 'guests' => $guests, 'q' => $q]);
+        return view('restaurant::guest.index', ['menu' => $this->menu->forUser($request->user()), 'guests' => $guests, 'q' => $q,
+            'sort' => $sort, 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
     }
 
     public function create(Request $request): View|RedirectResponse
