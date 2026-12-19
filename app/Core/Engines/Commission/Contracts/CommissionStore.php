@@ -51,6 +51,13 @@ interface CommissionStore
     /** শাখায় সেদিন কে কত মিনিট কাজ করলেন (পুল ভাগের জন্য)। @return array<int, int> */
     public function minutesWorked(int $branchId, CarbonImmutable $day): array;
 
+    /**
+     * শাখার এক দিনের পুল যা আগে ভাগ হয়েছে (তালা দিয়ে): কর্মী ধরে যোগ, আর কয়বার ভাগ হলো।
+     *
+     * @return array{shares: array<int, string>, rounds: int}
+     */
+    public function poolShares(int $branchId, CarbonImmutable $day): array;
+
     /** মাসের খোলা সারি, তালা দিয়ে। @return list<int> */
     public function lockOpen(string $period, ?int $professionalId): array;
 

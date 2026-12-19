@@ -19,7 +19,7 @@ class CommissionLine extends Model
 
     protected $table = 'bw_commission_lines';
 
-    protected $fillable = ['company_id', 'branch_id', 'professional_id', 'source', 'source_ref', 'base', 'amount', 'period', 'state', 'payroll_ref', 'accrual_ref', 'note', 'approved_by', 'approved_at'];
+    protected $fillable = ['company_id', 'branch_id', 'professional_id', 'source', 'source_ref', 'base', 'amount', 'period', 'state', 'payroll_ref', 'accrual_ref', 'note', 'approved_by', 'approved_at', 'payroll_hold'];
 
     protected function casts(): array
     {

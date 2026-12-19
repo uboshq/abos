@@ -121,6 +121,10 @@ final class SettlementEngine
         if ($toCompanyId === (int) CompanyContext::id()) {
             throw new SettlementRefused('same_company');
         }
+        // ⓘ চুক্তি ছাড়া কোনো কোম্পানির নামে পাওনা বসে না (Tab2-এর review, CO ১৯ ডিসেম্বর)
+        if (! $this->store->inNetwork((int) CompanyContext::id(), $toCompanyId)) {
+            throw new SettlementRefused('no_agreement');
+        }
         $rate = $this->redemptionRate($toCompanyId);
 
         return $this->store->addRedemption(['to_company_id' => $toCompanyId, 'to_branch_id' => $toBranchId, 'kind' => $kind, 'source_id' => $sourceId,
