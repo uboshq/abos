@@ -19,6 +19,9 @@
                           :subtitle="__('inventory::message.tickets_note')" />
     </x-slot:header>
 
+    {{-- A refused step comes back as a reason; show it, or the cook sees nothing happen. --}}
+    <x-ui.errors />
+
     {{--
         ⚠️ ব্যাখ্যাগুলো `x-data`-র **বাইরে**, আর কারণটা একটা লাইভ বাগ।
 

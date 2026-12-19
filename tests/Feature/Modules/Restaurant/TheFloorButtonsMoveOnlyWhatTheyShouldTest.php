@@ -64,7 +64,7 @@ final class TheFloorButtonsMoveOnlyWhatTheyShouldTest extends TestCase
             'yield_qty' => '1', 'is_active' => true]);
     }
 
-    public function test_the_kitchen_advance_door_takes_one_step_and_refuses_an_unknown_state(): void
+    public function test_the_kitchen_advance_door_takes_one_step_and_refuses_a_skipped_or_unknown_one_with_its_reason(): void
     {
         $orders = app(RestaurantOrders::class);
         $order = $orders->open(['kind' => RestOrder::DINE_IN, 'table_id' => $this->table->id], $this->owner);
@@ -81,6 +81,31 @@ final class TheFloorButtonsMoveOnlyWhatTheyShouldTest extends TestCase
         $this->assertNotNull($ticket->started_at);
 
         $this->post(route('restaurant.kitchen.advance', $ticket->id), ['to' => 'burnt'])->assertStatus(422);
+        $this->assertSame(KitchenTicket::COOKING, $ticket->fresh()->state);
+
+        // A skipped step (placed straight to served) comes back with its reason, not a 500, and the ticket stays put.
+        $orders->addLine($order->fresh(), $this->dish, '1', 2, null, $this->owner);
+        $orders->fire($order->fresh());
+        $placed = KitchenTicket::query()->where('source_type', RestOrder::KITCHEN_SOURCE)->whereKeyNot($ticket->id)->sole();
+        $this->assertSame(KitchenTicket::PLACED, $placed->state);
+
+        $this->from(route('restaurant.kitchen.tickets'))
+            ->post(route('restaurant.kitchen.advance', $placed->id), ['to' => KitchenTicket::SERVED])
+            ->assertRedirect(route('restaurant.kitchen.tickets'))
+            ->assertSessionHasErrors(['ticket' => __('inventory::message.ticket_wrong_step')]);
+        $this->assertSame(KitchenTicket::PLACED, $placed->fresh()->state);
+        $this->assertNull($placed->fresh()->served_at);
+        $this->followingRedirects()->from(route('restaurant.kitchen.tickets'))
+            ->post(route('restaurant.kitchen.advance', $placed->id), ['to' => KitchenTicket::SERVED])
+            ->assertOk()->assertSee(__('inventory::message.ticket_wrong_step'));
+
+        $this->postJson(route('restaurant.kitchen.advance', $placed->id), ['to' => KitchenTicket::SERVED])
+            ->assertStatus(422)->assertJsonValidationErrors('ticket');
+        $this->assertSame(KitchenTicket::PLACED, $placed->fresh()->state);
+
+        // Going back a step is refused the same way.
+        $this->postJson(route('restaurant.kitchen.advance', $ticket->id), ['to' => KitchenTicket::PLACED])
+            ->assertStatus(422)->assertJsonValidationErrors('ticket');
         $this->assertSame(KitchenTicket::COOKING, $ticket->fresh()->state);
 
         $outsider = $this->staff(['restaurant.view']);
