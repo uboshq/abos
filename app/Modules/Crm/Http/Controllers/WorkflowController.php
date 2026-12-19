@@ -50,20 +50,31 @@ final class WorkflowController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $rules = Workflow::query()->orderBy('trigger')->orderBy('sort_order')->orderBy('id')->get();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কখন আর চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => Workflow::query()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('trigger', __('crm::workflow.when'), 'trigger',
+                collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all()),
+            \App\Core\ListFilter\Columns::is('active', __('crm::workflow.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+        $rules = \App\Core\ListFilter\ListSort::apply($query, $request, ['code' => [['trigger', 'asc'], ['sort_order', 'asc'], ['id', 'asc']], 'name_az' => ['name', 'asc'], 'newest' => ['id', 'desc']])
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $counts = WorkflowRun::query()->selectRaw('workflow_id, status, COUNT(*) as n')
             ->whereIn('workflow_id', $rules->pluck('id'))->groupBy('workflow_id', 'status')->get()
             ->groupBy('workflow_id')->map(fn ($g) => $g->pluck('n', 'status')->map(fn ($n) => (int) $n)->all())->all();
 
         return view('crm::workflow.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'rules' => $rules,
             'counts' => $counts,
             /* ⭐ চতুর্থ ফাঁক ২৭ — কয়টা জিনিস এখন অপেক্ষায় */
             'waiting' => \App\Modules\Crm\Models\WorkflowWait::query()->selectRaw('workflow_id, COUNT(*) as n')
                 ->whereIn('workflow_id', $rules->pluck('id'))->groupBy('workflow_id')->pluck('n', 'workflow_id')->map(fn ($n) => (int) $n)->all(),
             'runs' => WorkflowRun::query()->orderByDesc('id')->limit(50)->get(),
-            'names' => $rules->pluck('name', 'id')->all(),
+            'names' => Workflow::query()->pluck('name', 'id')->all(),
             'canManage' => $request->user()->can('crm.workflow.manage'),
         ]);
     }
@@ -115,7 +126,7 @@ final class WorkflowController extends Controller implements HasMiddleware
         return view('crm::workflow.form', [
             'menu' => $this->menu->forUser($request->user()),
             'rule' => $rule,
-            'triggers' => collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => __('crm::workflow.triggers.'.$t)])->all(),
+            'triggers' => collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all(),
             'fields' => $trigger !== null
                 ? collect(Workflows::TRIGGERS[$trigger][1])->mapWithKeys(fn ($f) => [$f => __('crm::workflow.fields.'.$f)])->all() : [],
             'ops' => collect(Workflows::OPS)->mapWithKeys(fn ($o) => [$o => __('crm::workflow.ops.'.$o)])->all(),

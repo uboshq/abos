@@ -41,11 +41,22 @@ class OnlineChannelController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $channels = OnlineChannel::query()->with('customer')->orderByDesc('is_active')->orderBy('name')->get();
+        $q = trim((string) $request->query('q', ''));
+        // ⭐ ABOS-এর তালিকার ছাঁচ — ধরন আর চালু ধরে গোনা ছাঁকনি ([[Panel::of()]])
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::screen.on_kind'), collect(OnlineChannel::KINDS)->mapWithKeys(fn ($k) => [$k => __('restaurant::screen.on_kind_is.'.$k)])->all(), 'kind', 'blue', '◆'),
+            \App\Modules\Restaurant\Support\RestaurantLists::yesNo('active', __('restaurant::screen.on_active'), 'is_active'),
+        ]);
+        $base = fn () => OnlineChannel::query()->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.$q.'%'));
+        $listing = $base()->with('customer');
+        $set->apply($listing, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($listing, $request, ['name' => fn ($w) => $w->orderByDesc('is_active')->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $channels = $listing->get();
         $ids = $channels->pluck('customer_id')->filter()->unique()->all();
         $sales = $this->netSales($ids, now()->subDays(30)->toDateString());
 
-        return view('restaurant::online.index', ['menu' => $this->menu->forUser($request->user()), 'channels' => $channels, 'sales' => $sales]);
+        return view('restaurant::online.index', ['menu' => $this->menu->forUser($request->user()), 'channels' => $channels, 'sales' => $sales,
+            'sort' => $sort, 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
     }
 
     /**

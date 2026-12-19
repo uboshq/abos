@@ -1,4 +1,17 @@
 {{-- ⭐ CRM পঞ্চম ফাঁক ৩১ — আজকের কাজ ([[TodayController]], [[TodayList]]) --}}
+@php
+    $columns = [
+        ['key' => 'kind', 'label' => __('crm::today.kind'), 'width' => '8rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r['kind'] === 'task' ? 'info' : ($r['kind'] === 'deal' ? 'pending' : 'danger'), 'text' => __('crm::today.kinds.'.$r['kind'])])],
+        ['key' => 'what', 'label' => __('crm::today.what'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString(($r['url'] !== null ? '<a class="text-(--color-link) hover:underline" href="'.e($r['url']).'">'.e($r['title']).'</a>' : e($r['title']))
+            .'<span class="block text-xs text-(--color-ink-muted)">'.e((string) $r['sub']).'</span>')],
+        ['key' => 'why', 'label' => __('crm::today.why'), 'wrap' => true,
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<span class="text-xs" data-today-why>'.e(collect($r['why'])->map(fn ($w) => str_starts_with($w['code'], 'health:')
+            ? __('crm::health.reasons.'.substr($w['code'], 7))
+            : __('crm::today.why_'.$w['code'], ['n' => $w['n'] ?? '']))->join(' · ')).'</span>')],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::today.title') }}</x-slot:title>
 
@@ -15,40 +28,9 @@
 
     <p data-today-totals class="mb-4 text-sm">{{ __('crm::today.totals', $counts) }}</p>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::today.nothing')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::today.kind') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::today.what') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::today.why') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr data-today-row="{{ $row['kind'] }}">
-                            <td><x-ui.badge :tone="$row['kind'] === 'task' ? 'info' : ($row['kind'] === 'deal' ? 'pending' : 'danger')">{{ __('crm::today.kinds.' . $row['kind']) }}</x-ui.badge></td>
-                            <td>
-                                @if ($row['url'] !== null)
-                                    <a class="text-(--color-link) hover:underline" href="{{ $row['url'] }}">{{ $row['title'] }}</a>
-                                @else
-                                    {{ $row['title'] }}
-                                @endif
-                                <span class="block text-xs text-(--color-ink-muted)">{{ $row['sub'] }}</span>
-                            </td>
-                            <td class="text-xs" data-today-why>
-                                {{ collect($row['why'])->map(fn ($w) => str_starts_with($w['code'], 'health:')
-                                    ? __('crm::health.reasons.' . substr($w['code'], 7))
-                                    : __('crm::today.why_' . $w['code'], ['n' => $w['n'] ?? '']))->join(' · ') }}
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
+    {{-- ⓘ আজকের কাজ মুহূর্তে গোনা (কাজ, ডিল, স্বাস্থ্য থেকে), জমা সারি নয় — তাই ছাঁকনি নয়, "কার" বাছাই উপরে; ⋮ থেকে খোলা --}}
+    <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-today-row' => $r['kind']]" :view-url="fn ($r) => $r['url']" :empty="__('crm::today.nothing')" />
     </section>
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
 </x-layouts.app>

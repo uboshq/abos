@@ -21,6 +21,7 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.hygiene') }}</x-slot:title>
+    <x-ui.page-header :title="__('restaurant::menu.hygiene')" />
     @include('restaurant::partials.saved')
 
     @can('restaurant.hygiene.record')
@@ -45,20 +46,16 @@
         </form>
     @endcan
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
+        <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('restaurant::menu.hygiene').' · '.$day->format('d/m/Y')"
                           :count="$isToday ? __('restaurant::screen.hy_today', ['done' => $checks->count(), 'want' => $perDay]) : (string) $checks->count()"
-                          :columns="$columns">
-                <x-slot:actions>
-                    <x-ui.date name="day" :value="$day->toDateString()" :max="now()->toDateString()" :submit-on-change="true" aria-label="{{ __('restaurant::screen.hy_day') }}" />
-                    <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
-                        <input type="checkbox" name="failed" value="1" @checked(request()->boolean('failed')) class="size-4" data-submit-on-change>
-                        {{ __('restaurant::screen.hy_only_failed') }}
-                    </label>
-                </x-slot:actions>
-            </x-ui.toolbar>
+                          :columns="$columns" :search="false" :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['recent', 'oldest'])" :facets="$filters" />
         </form>
-        <x-ui.table :empty="__('restaurant::screen.hy_none')" :rows="$checks" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('restaurant::screen.hy_none')" :rows="$checks" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($c) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::hygiene($c)])" />
+        <x-ui.list-totals :rows="$checks" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

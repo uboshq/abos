@@ -3,8 +3,13 @@
     <x-slot:title>{{ $record->request_no }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$record->request_no . ' · ' . __('crm::privacy.kinds.' . $record->kind)" :subtitle="__('crm::privacy.status.' . $record->status)" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.privacy.index'), 'icon' => 'list'],
+        ]" :title="$record->request_no . ' · ' . __('crm::privacy.kinds.' . $record->kind)" :subtitle="__('crm::privacy.status.' . $record->status)" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
@@ -31,13 +36,13 @@
     @if ($record->result)
         <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 text-sm font-semibold">{{ __('crm::privacy.result') }}</h2>
-            <table class="ui-list w-full text-sm">
-                <tbody>
-                    @foreach ($record->result as $part => $n)
-                        <tr><th scope="row" class="text-left font-normal">{{ __('crm::privacy.parts.' . $part) }}</th><td class="text-right tabular-nums">{{ $n }}</td></tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ এক অনুরোধের ফল — অংশ আর সংখ্যা, তালিকা নয় --}}
+            <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                @foreach ($record->result as $part => $n)
+                    <dt>{{ __('crm::privacy.parts.' . $part) }}</dt>
+                    <dd class="text-end tabular-nums">{{ $n }}</dd>
+                @endforeach
+            </dl>
         </section>
     @endif
 

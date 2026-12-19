@@ -38,12 +38,31 @@ class EquipmentController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $warn = max(0, (int) $this->settings->get('restaurant.equipment.warn_days', 7));
-        $items = Equipment::query()->with('branch')
-            ->when(! $request->boolean('retired'), fn ($q) => $q->where('status', '!=', Equipment::RETIRED))
-            ->orderBy('name')->get()
-            ->sortBy(fn (Equipment $e) => [$e->serviceDueWithin($warn) ? 0 : 1, $e->status === Equipment::DOWN ? 0 : 1, $e->name])->values();
+        $q = trim((string) $request->query('q', ''));
+        $branches = \App\Modules\Restaurant\Services\RestaurantBranch::reachable();
+        // ⭐ ABOS-এর তালিকার ছাঁচ — অবস্থা আর শাখা ধরে গোনা ছাঁকনি ([[Panel::of()]]); অবস্থা না বাছলে আগের মতোই অবসরপ্রাপ্ত বাদ
+        //   (`?retired=1` পুরনো লিংকে অবসরপ্রাপ্তও)
+        $set = new \App\Core\ListFilter\FilterSet(array_values(array_filter([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('status', __('restaurant::screen.status'), (array) __('restaurant::screen.eq_status'), 'status', 'violet'),
+            $branches->count() > 1 ? \App\Modules\Restaurant\Support\RestaurantLists::choice('branch', __('restaurant::screen.branch'), $branches->mapWithKeys(fn ($b) => [(string) $b->id => $b->name()])->all(), 'branch_id', 'teal', '🏬') : null,
+        ])));
+        $base = fn () => Equipment::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')));
+        $query = $base()->with('branch');
+        $set->apply($query, $request);
+        $picked = $request->query('status');
+        $query->when(($picked === null || $picked === '' || $picked === []) && ! $request->boolean('retired'), fn ($w) => $w->where('status', '!=', Equipment::RETIRED));
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['due' => fn ($w) => $w->orderBy('name'), 'name' => fn ($w) => $w->orderBy('name'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $all = $query->get();
+        // ⓘ "যার সময় আগে" — সার্ভিস কাছে/পেরোনো আর বন্ধ যন্ত্র উপরে (হিসাব মডেলে, তাই PHP-তে সাজানো)
+        if ($sort === 'due') {
+            $all = $all->sortBy(fn (Equipment $e) => [$e->serviceDueWithin($warn) ? 0 : 1, $e->status === Equipment::DOWN ? 0 : 1, $e->name])->values();
+        }
+        $per = \App\Core\Support\PerPage::of();
+        $items = new \Illuminate\Pagination\LengthAwarePaginator($all->forPage(\Illuminate\Pagination\Paginator::resolveCurrentPage(), $per)->values(), $all->count(), $per, null,
+            ['path' => $request->url(), 'query' => $request->query()]);
 
-        return view('restaurant::equipment.index', ['menu' => $this->menu->forUser($request->user()), 'items' => $items, 'warn' => $warn]);
+        return view('restaurant::equipment.index', ['menu' => $this->menu->forUser($request->user()), 'items' => $items, 'warn' => $warn,
+            'sort' => $sort, 'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request)]);
     }
 
     public function create(Request $request): View

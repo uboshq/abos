@@ -73,29 +73,59 @@
 
                 @foreach ($columns as $i => $col)
                     @foreach ($col['cards'] as $card)
+                        @php($short = $card['span'] <= 2)
                         <article class="relative z-[1] m-0.5 overflow-hidden rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-1.5 text-xs shadow-sm"
                                  style="grid-column: {{ $i + 2 }}; grid-row: {{ $card['start'] }} / span {{ $card['span'] }};"
-                                 data-calendar-card="{{ $card['id'] }}" data-state="{{ $card['state'] }}">
-                            <div class="flex items-center justify-between gap-1">
-                                <b>{{ $card['time'] }}</b>
-                                <x-ui.badge :tone="$tone[$card['state']] ?? 'draft'">{{ __('beauty::calendar.state.'.$card['state']) }}</x-ui.badge>
+                                 data-calendar-card="{{ $card['id'] }}" data-state="{{ $card['state'] }}"
+                                 title="{{ $card['time'] }} · {{ $card['customer'] }} · {{ $card['service'] }} · {{ __('beauty::calendar.state.'.$card['state']) }}">
+                            {{-- ⓘ ১৫ মিনিটের বুকিংয়েও নাম আর সময় পড়া যায় — ছোট কার্ডে এক লাইন; সরানো/বাতিল ⋮ মেনুতে (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬) --}}
+                            <div class="flex items-start justify-between gap-1">
+                                <div class="min-w-0 {{ $short ? 'truncate' : '' }}">
+                                    <b>{{ $card['time'] }}</b>
+                                    @if ($short)<span class="font-medium"> · {{ $card['customer'] }}</span><span class="sr-only"> · {{ __('beauty::calendar.state.'.$card['state']) }}</span>@endif
+                                </div>
+                                @if ($card['next'] !== [] && $canMove)
+                                    <div class="shrink-0" data-calendar-move>
+                                        @include('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::calendarCard($card, $canMove, $canCancel)])
+                                    </div>
+                                @endif
                             </div>
-                            <div class="font-medium">{{ $card['customer'] }}</div>
-                            <div class="text-(--color-ink-muted)">{{ $card['service'] }} · {{ __('beauty::calendar.channel.'.$card['channel']) }}</div>
-                            @if ($card['next'] !== [] && $canMove)
-                                <form method="POST" action="{{ route('beauty.appointment.move', ['appointment' => $card['id']]) }}" class="mt-1 flex flex-wrap items-center gap-1" data-calendar-move>
-                                    @csrf
-                                    <x-ui.select name="to" :id="'to-'.$card['id']" :label="__('beauty::calendar.move_to')" required
-                                        :options="collect($card['next'])->reject(fn ($to) => in_array($to, ['cancelled', 'no_show'], true) && ! $canCancel)->mapWithKeys(fn ($to) => [$to => __('beauty::calendar.state.'.$to)])->all()" />
-                                    <x-ui.field name="reason" :id="'why-'.$card['id']" :label="__('beauty::calendar.reason')" maxlength="300" />
-                                    <x-ui.button type="submit" tone="secondary">{{ __('beauty::calendar.go') }}</x-ui.button>
-                                </form>
-                            @endif
+                            @unless ($short)
+                                <x-ui.badge :tone="$tone[$card['state']] ?? 'draft'">{{ __('beauty::calendar.state.'.$card['state']) }}</x-ui.badge>
+                                <div class="truncate font-medium">{{ $card['customer'] }}</div>
+                                <div class="truncate text-(--color-ink-muted)">{{ $card['service'] }} · {{ __('beauty::calendar.channel.'.$card['channel']) }}</div>
+                            @endunless
                         </article>
                     @endforeach
                 @endforeach
             </div>
         </div>
+
+        {{-- ⭐ "কারণসহ বদলান" — পাশের ড্রয়ার (`:target`), কার্ডের বাইরে, তাই কেটে যায় না; বন্ধ = "#" --}}
+        @if ($canMove)
+            @foreach ($columns as $col)
+                @foreach ($col['cards'] as $card)
+                    @continue ($card['next'] === [])
+                    <aside id="move-{{ $card['id'] }}" role="dialog" aria-label="{{ __('beauty::calendar.with_reason') }} — {{ $card['customer'] }}"
+                           class="fixed inset-y-0 end-0 z-50 hidden w-full max-w-sm overflow-y-auto border-s border-(--color-border) bg-(--color-surface-card) p-4 shadow-lg target:block" data-calendar-drawer>
+                        <div class="mb-3 flex items-start justify-between gap-2">
+                            <div>
+                                <p class="font-semibold">{{ $card['customer'] }}</p>
+                                <p class="text-sm text-(--color-ink-muted)">{{ $card['time'] }} · {{ $card['service'] }}</p>
+                            </div>
+                            <x-ui.button tone="secondary" href="#">{{ __('beauty::calendar.close') }}</x-ui.button>
+                        </div>
+                        <form method="POST" action="{{ route('beauty.appointment.move', ['appointment' => $card['id']]) }}" class="space-y-3">
+                            @csrf
+                            <x-ui.select name="to" :id="'to-'.$card['id']" :label="__('beauty::calendar.move_to')" required
+                                :options="collect($card['next'])->reject(fn ($to) => in_array($to, ['cancelled', 'no_show'], true) && ! $canCancel)->mapWithKeys(fn ($to) => [$to => __('beauty::calendar.state.'.$to)])->all()" />
+                            <x-ui.field name="reason" :id="'why-'.$card['id']" :label="__('beauty::calendar.reason')" maxlength="300" />
+                            <x-ui.button type="submit" tone="primary">{{ __('beauty::calendar.go') }}</x-ui.button>
+                        </form>
+                    </aside>
+                @endforeach
+            @endforeach
+        @endif
 
         <p class="mt-2 flex flex-wrap gap-2 text-xs text-(--color-ink-muted)" data-calendar-legend>
             @foreach ($states as $s)

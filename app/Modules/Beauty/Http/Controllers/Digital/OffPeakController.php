@@ -35,6 +35,12 @@ final class OffPeakController extends Controller
             'branch' => $branch,
             'profile' => $profile,
             'rules' => $profile !== null ? LastMinuteOffers::rules($profile) : [],
+            // ⭐ ছাঁকনির বার (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬) — শাখা, আগের `branch` চাবি (public_id); নিয়মগুলো এক শাখার, তাই গোনা নেই
+            'filters' => \App\Core\ListFilter\Facets::panel(array_values(array_filter([
+                $branches->count() > 1 && $branch !== null
+                    ? \App\Core\ListFilter\Facets::one('branch', __('beauty::booking.off_peak.branch'), $branches->mapWithKeys(fn ($b) => [(string) $b->public_id => $b->name()])->all(), (string) $branch->public_id)
+                    : null,
+            ])), $request),
         ]);
     }
 

@@ -59,14 +59,12 @@
         @if ($a->status === 'open')
             <form method="POST" action="{{ route('crm.activity.done', $a->id) }}" class="flex flex-wrap items-center gap-1">
                 @csrf
-                <input type="text" name="outcome" required maxlength="500" aria-label="{{ __('crm::activity.outcome') }}" placeholder="{{ __('crm::activity.outcome') }}"
-                       class="w-44 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+                <x-ui.field cell required name="outcome" id="crm-activity-row-outcome-1" label="{{ __('crm::activity.outcome') }}" type="text" maxlength="500" placeholder="{{ __('crm::activity.outcome') }}" class="w-44 text-xs" />
                 <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.finish') }}</x-ui.button>
             </form>
             <form method="POST" action="{{ route('crm.activity.cancel', $a->id) }}" class="mt-1 flex flex-wrap items-center gap-1">
                 @csrf
-                <input type="text" name="reason" required maxlength="500" aria-label="{{ __('crm::activity.reason') }}" placeholder="{{ __('crm::activity.reason') }}"
-                       class="w-44 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+                <x-ui.field cell required name="reason" id="crm-activity-row-reason-2" label="{{ __('crm::activity.reason') }}" type="text" maxlength="500" placeholder="{{ __('crm::activity.reason') }}" class="w-44 text-xs" />
                 <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.cancel') }}</x-ui.button>
             </form>
         @else

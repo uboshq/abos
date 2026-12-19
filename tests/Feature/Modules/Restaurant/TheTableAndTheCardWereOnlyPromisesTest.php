@@ -128,10 +128,71 @@ final class TheTableAndTheCardWereOnlyPromisesTest extends TestCase
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
         $viewer = $viewer->fresh();
 
-        $this->actingAs($viewer)->get(route('restaurant.table.index'))->assertOk()->assertDontSee('data-table-editor', false);
+        $this->actingAs($viewer)->get(route('restaurant.table.index'))->assertOk()->assertDontSee('data-table-new', false);
+        $this->actingAs($viewer)->get(route('restaurant.table.create'))->assertForbidden();
+        $this->actingAs($viewer)->get(route('restaurant.card.create'))->assertForbidden();
         $this->actingAs($viewer)->get(route('restaurant.card.index'))->assertOk()->assertDontSee('data-card-new', false);
         $this->actingAs($viewer)->post(route('restaurant.table.store'), ['branch_id' => CompanyContext::branchId(), 'code' => 'X', 'seats' => 2, 'shape' => 'bar'])
             ->assertForbidden();
         $this->actingAs($viewer)->post(route('restaurant.card.store'), ['code' => 'X', 'name_en' => 'X', 'channel' => 'all', 'days' => [1]])->assertForbidden();
+    }
+
+    /**
+     * CO, 19 Dec 2026: the two set-up screens were raw tables with the add form inside - now house lists (filter bar,
+     * search, row "Action" menu, pages) with their own new/edit forms, and a way to add many rows at once.
+     */
+    public function test_tables_and_cards_open_their_own_forms_and_take_many_rows(): void
+    {
+        $branch = CompanyContext::branchId();
+
+        $this->get(route('restaurant.table.index'))->assertOk()->assertSee('data-table-new', false)->assertSee('data-floor', false)
+            ->assertDontSee('data-table-editor', false);
+        $this->get(route('restaurant.table.create', ['branch' => $branch]))->assertOk()->assertSee('data-table-form', false)->assertSee('data-form-actions', false);
+
+        // "Save and add another" - the next form opens on the same branch and area
+        $this->post(route('restaurant.table.store'), ['branch_id' => $branch, 'code' => 'H1', 'area' => 'Hall', 'seats' => 4, 'shape' => 'round', 'again' => '1'])
+            ->assertRedirect(route('restaurant.table.create', ['branch' => $branch, 'area' => 'Hall']));
+        $this->get(route('restaurant.table.create', ['branch' => $branch, 'area' => 'Hall']))->assertOk()->assertSee('value="Hall"', false);
+        $table = DiningTable::query()->where('code', 'H1')->firstOrFail();
+
+        $this->get(route('restaurant.table.edit', $table->id))->assertOk()->assertSee('H1');
+        $this->get(route('restaurant.table.index', ['q' => 'H1']))->assertOk()->assertSee('data-table-row="H1"', false);
+        $this->post(route('restaurant.table.toggle', $table->id))->assertRedirect();
+        $this->assertFalse($table->fresh()->is_active);
+        $this->get(route('restaurant.table.index', ['state' => 'on']))->assertOk()->assertDontSee('data-table-row="H1"', false);
+
+        $this->post(route('restaurant.card.store'), ['code' => 'lunch', 'name_en' => 'Lunch', 'channel' => 'dine_in', 'days' => [1, 2, 3]])->assertRedirect();
+        $card = MenuCard::query()->where('code', 'LUNCH')->firstOrFail();
+        $this->get(route('restaurant.card.create'))->assertOk()->assertSee('data-card-form', false);
+        $this->get(route('restaurant.card.edit', $card->id))->assertOk()->assertSee('LUNCH');
+        $this->get(route('restaurant.card.index'))->assertOk()->assertSee('data-card-row="LUNCH"', false);
+
+        // many dishes in one go - blank rows skipped; one bad row adds nothing and names its own row
+        $products = Product::query()->orderBy('id')->limit(2)->get();
+        $this->assertCount(2, $products);
+        $this->post(route('restaurant.card.item.add', $card->id), ['items' => [
+            ['product' => $products[0]->code, 'section' => 'Mains', 'price' => '120'],
+            ['product' => 'NO-SUCH-CODE'],
+        ]])->assertSessionHasErrors('items.1.product');
+        $this->assertSame(0, MenuCardItem::query()->where('menu_card_id', $card->id)->count());
+
+        $this->post(route('restaurant.card.item.add', $card->id), ['items' => [
+            ['product' => $products[0]->code, 'section' => 'Mains', 'price' => '120'],
+            ['product' => '', 'section' => ''],
+            ['product' => $products[1]->code.' · '.$products[1]->name(), 'section' => 'Sides'],
+        ]])->assertRedirect(route('restaurant.card.show', $card->id));
+        $this->assertSame(2, MenuCardItem::query()->where('menu_card_id', $card->id)->count());
+        $this->post(route('restaurant.card.item.add', $card->id), ['items' => [['product' => $products[0]->code]]])->assertSessionHasErrors('items.0.product');
+        $this->post(route('restaurant.card.item.add', $card->id), ['items' => [['product' => '']]])->assertSessionHasErrors('items');
+
+        $this->get(route('restaurant.card.show', $card->id))->assertOk()->assertSee('data-add-rows="5"', false)->assertSee('data-more-rows', false);
+        $this->get(route('restaurant.card.show', ['card' => $card->id, 'rows' => 10]))->assertOk()->assertSee('data-add-rows="10"', false);
+        $this->get(route('restaurant.card.show', ['card' => $card->id, 'available' => 'on', 'q' => $products[1]->code]))->assertOk()
+            ->assertSee('data-card-item="'.$products[1]->code.'"', false)->assertDontSee('data-card-item="'.$products[0]->code.'"', false);
+
+        $item = MenuCardItem::query()->where('menu_card_id', $card->id)->where('product_id', $products[0]->id)->firstOrFail();
+        $this->get(route('restaurant.card.item.edit', $item->id))->assertOk()->assertSee('data-card-item-form', false);
+        $this->post(route('restaurant.card.toggle', $card->id))->assertRedirect();
+        $this->assertFalse($card->fresh()->is_active);
     }
 }

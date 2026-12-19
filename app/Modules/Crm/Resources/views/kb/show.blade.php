@@ -3,8 +3,14 @@
     <x-slot:title>{{ $article->title }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$article->title" :subtitle="__('crm::kb.status.' . $article->status) . ($article->category ? ' · ' . $article->category : '')" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.edit'), 'url' => route('crm.kb.edit', $article->id), 'icon' => 'edit', 'peek' => false],
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.kb.index'), 'icon' => 'list'],
+        ]" :title="$article->title" :subtitle="__('crm::kb.status.' . $article->status) . ($article->category ? ' · ' . $article->category : '')" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>

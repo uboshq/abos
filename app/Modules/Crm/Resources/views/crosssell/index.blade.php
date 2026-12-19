@@ -1,4 +1,14 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১৫ — ক্রস-সেলের ফাঁকা ঘর ([[CrossSellController]], [[CrossSell]]) --}}
+@php
+    $columns = [
+        ['key' => 'customer', 'label' => __('crm::crosssell.customer'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $r['id'])).'">'.e((string) ($names[$r['id']] ?? null)?->name()).'</a>'
+            .'<span class="block text-xs text-(--color-ink-muted)">'.e(collect(array_keys($r['bought']))->map(fn ($id) => $categories[$id]['name'] ?? '')->join(' · ')).'</span>')],
+        ['key' => 'bought', 'label' => __('crm::crosssell.bought'), 'numeric' => true, 'width' => '9rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r['total'])],
+        ['key' => 'offer', 'label' => __('crm::crosssell.offer'), 'wrap' => true,
+         'render' => fn ($r) => view('crm::crosssell.ideas', ['row' => $r, 'categories' => $categories, 'canTask' => $canTask])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::crosssell.title') }}</x-slot:title>
 
@@ -27,48 +37,11 @@
             <x-ui.button type="submit" tone="secondary">{{ __('crm::crosssell.show') }}</x-ui.button>
         </form>
 
-        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <x-ui.empty-state :message="__('crm::crosssell.none')" />
-            @else
-                <table class="ui-list w-full text-sm">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="text-left">{{ __('crm::crosssell.customer') }}</th>
-                            <th scope="col" class="text-right">{{ __('crm::crosssell.bought') }}</th>
-                            <th scope="col" class="text-left">{{ __('crm::crosssell.offer') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $row)
-                            <tr data-crosssell="{{ $names[$row['id']]?->public_id ?? $row['id'] }}">
-                                <td>
-                                    <a class="text-(--color-link) underline" href="{{ route('customer.show', $row['id']) }}">{{ $names[$row['id']]?->name() }}</a>
-                                    <p class="text-xs text-(--color-ink-muted)">{{ collect(array_keys($row['bought']))->map(fn ($id) => $categories[$id]['name'] ?? '')->join(' · ') }}</p>
-                                </td>
-                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row['total']) }}</td>
-                                <td>
-                                    @foreach ($row['ideas'] as $idea)
-                                        <div class="mb-1 flex flex-wrap items-center gap-2">
-                                            <x-ui.badge tone="info">{{ $categories[$idea['category_id']]['name'] }}</x-ui.badge>
-                                            <span class="text-xs">{{ __('crm::crosssell.because', ['pct' => $idea['pct'], 'have' => $categories[$idea['because']]['name'], 'gap' => $categories[$idea['category_id']]['name']]) }}</span>
-                                            @if ($canTask)
-                                                <form method="POST" action="{{ route('crm.crosssell.task') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="customer_id" value="{{ $row['id'] }}">
-                                                    <input type="hidden" name="category_id" value="{{ $idea['category_id'] }}">
-                                                    <x-ui.button type="submit" tone="secondary">{{ __('crm::crosssell.make_task') }}</x-ui.button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                <x-ui.pager :rows="$rows" />
-            @endif
+        <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            {{-- ⓘ ফাঁকা ঘর মুহূর্তে গোনা (CrossSell), শ্রেণি উপরের বাছাইয়ে — ⋮ থেকে গ্রাহক খোলা --}}
+            <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-crosssell' => ($names[$r['id']] ?? null)?->public_id ?? $r['id']]"
+                        :view-url="fn ($r) => route('customer.show', $r['id'])" :empty="__('crm::crosssell.none')" />
+            <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
         </section>
     @endif
 </x-layouts.app>

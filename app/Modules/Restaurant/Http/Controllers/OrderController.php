@@ -44,18 +44,36 @@ final class OrderController implements HasMiddleware
         $branchId = RestaurantBranch::current() ?? 0;
         $status = (string) $request->query('status', 'live');
         $kind = (string) $request->query('kind', '');
+        $q = trim((string) $request->query('q', ''));
 
-        $orders = RestOrder::query()->with(['table', 'lines', 'waiter'])->where('branch_id', $branchId)
-            ->when($status === 'live', fn ($q) => $q->whereIn('status', RestOrder::LIVE))
-            ->when(in_array($status, RestOrder::STATUSES, true), fn ($q) => $q->where('status', $status))
-            ->when(in_array($kind, RestOrder::KINDS, true), fn ($q) => $q->where('kind', $kind))
-            ->latest('id')->paginate(40)->withQueryString();
+        // ⭐ ABOS-এর তালিকার ছাঁচ — গোনা ছাঁকনি ([[Panel::of()]]); শাখার দেয়াল আর খোঁজা base-এ, তাই সংখ্যা আর তালিকা এক কথা বলে।
+        //   ⓘ "চলছে" (খোলা + কাউন্টারে) ডিফল্ট, আগের মতোই; পুরনো লিংক (`?status=paid`, `?kind=delivery`) একই তালিকা খোলে
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('status', __('restaurant::orders.status'),
+                ['live' => __('restaurant::orders.status_live')] + collect(RestOrder::STATUSES)->mapWithKeys(fn ($s) => [$s => __('restaurant::orders.status_'.$s)])->all(),
+                'status', 'violet', '●', fn ($w, string $v) => $v === 'live' ? $w->whereIn('status', RestOrder::LIVE) : $w->where('status', $v), 'live'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::orders.kind'),
+                collect(RestOrder::KINDS)->mapWithKeys(fn ($k) => [$k => __('restaurant::orders.kind_'.$k)])->all(), 'kind', 'blue', '🍽'),
+            \App\Modules\Restaurant\Support\RestaurantLists::dates('created_at', __('restaurant::lists.dates')),
+        ]);
+        $base = fn () => RestOrder::query()->where('branch_id', $branchId)
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('order_no', 'like', '%'.$q.'%')->orWhere('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
+        $query = $base()->with(['table', 'lines', 'waiter']);
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, [
+            'recent' => fn ($w) => $w->latest('id'),
+            'oldest' => fn ($w) => $w->oldest('id'),
+            'number' => fn ($w) => $w->orderBy('order_no'),
+        ]);
+        $orders = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         $states = $floor->statesFor($branchId);
 
         return view('restaurant::orders.index', [
             'menu' => $this->menu->forUser($request->user()),
             'orders' => $orders,
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'status' => $status,
             'kind' => $kind,
             'freeTables' => DiningTable::query()->where('branch_id', $branchId)->where('is_active', true)->orderBy('area')->orderBy('code')->get()
@@ -92,10 +110,35 @@ final class OrderController implements HasMiddleware
         $items = $row->menu_card_id === null ? collect()
             : MenuCardItem::query()->with('product')->where('menu_card_id', $row->menu_card_id)->orderBy('section')->orderBy('sort')->get();
         $states = $floor->statesFor((int) $row->branch_id);
+        $order = $row->fresh(['table', 'card', 'waiter', 'invoice', 'lines.product', 'lines.voider']);
+
+        // ⭐ অর্ডারের পদ — ABOS-এর তালিকার ছাঁচে: কোর্স আর রান্নাঘরের অবস্থা ধরে গোনা ছাঁকনি ([[Panel::of()]])
+        $courses = $order->lines->pluck('course')->unique()->sort()->values();
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('course', __('restaurant::orders.course'),
+                $courses->mapWithKeys(fn ($c) => [(string) $c => __('restaurant::orders.course').' '.$c])->all(), 'course', 'violet', '#'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('kitchen', __('restaurant::orders.kitchen'),
+                ['waiting' => __('restaurant::orders.not_sent'), 'sent' => __('restaurant::orders.sent'), 'off' => __('restaurant::orders.void')], 'fired_at', 'amber', '🔥',
+                fn ($w, string $v) => match ($v) {
+                    'waiting' => $w->whereNull('voided_at')->whereNull('fired_at'),
+                    'sent' => $w->whereNull('voided_at')->whereNotNull('fired_at'),
+                    default => $w->whereNotNull('voided_at'),
+                }),
+        ]);
+        $base = fn () => \App\Modules\Restaurant\Models\RestOrderLine::query()->where('order_id', $order->id);
+        $lines = $base()->with(['product', 'voider']);
+        $set->apply($lines, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($lines, $request, [
+            'time' => fn ($w) => $w->orderBy('course')->orderBy('id'),
+            'recent' => fn ($w) => $w->orderByDesc('id'),
+        ]);
 
         return view('restaurant::orders.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'order' => $row->fresh(['table', 'card', 'waiter', 'invoice', 'lines.product', 'lines.voider']),
+            'order' => $order,
+            'lines' => $lines->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
+            'sort' => $sort,
             'items' => $items,
             'products' => $items->isEmpty() ? Product::query()->active()->orderBy('code')->limit(800)->get(['id', 'code', 'name_en', 'name_bn', 'sale_price']) : collect(),
             'freeTables' => DiningTable::query()->where('branch_id', $row->branch_id)->where('is_active', true)->orderBy('code')->get()

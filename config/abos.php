@@ -420,4 +420,10 @@ return [
      * ⛔ আসল ব্যবসার কোম্পানির কোড এখানে কখনো নয় — নমুনা বুকিং, বিল আর খাতা বসায়।
      */
     'beauty_demo_companies' => array_values(array_filter(array_map('trim', explode(',', (string) env('BEAUTY_DEMO_COMPANIES', ''))))),
+
+    /*
+     * Sample data for the other demo screens (`restaurant:demo`, `commerce:demo`, `offers:demo` - CO, 19 Dec 2026): only these company
+     * codes, or a code that starts with DEMO. Never a real business's code - the samples post bills, stock and books.
+     */
+    'demo_companies' => array_values(array_filter(array_map('trim', explode(',', (string) env('DEMO_COMPANIES', ''))))),
 ];

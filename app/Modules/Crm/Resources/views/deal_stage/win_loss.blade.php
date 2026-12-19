@@ -37,53 +37,21 @@
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::stage.reasons') }}</h2>
-        @if ($report['reasons'] === [])
-            <x-ui.empty-state :message="__('crm::stage.reasons_none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::stage.reason') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::stage.count') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::stage.value') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($report['reasons'] as $row)
-                        <tr data-reason>
-                            <td>{{ $row['reason'] }}</td>
-                            <td class="text-right tabular-nums">{{ $row['count'] }}</td>
-                            <td class="text-right tabular-nums">{{ $fieldGuard->money($row['value']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
+        {{-- ⓘ হারের কারণ — হিসাবের রিপোর্ট, সারি কারণ, রেকর্ড নয় --}}
+        <x-ui.table :rows="$report['reasons']" :row-attributes="fn ($r) => ['data-reason' => true]" :empty="__('crm::stage.reasons_none')" :columns="[
+            ['key' => 'reason', 'label' => __('crm::stage.reason'), 'wrap' => true, 'render' => fn ($r) => $r['reason']],
+            ['key' => 'count', 'label' => __('crm::stage.count'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r['count']],
+            ['key' => 'value', 'label' => __('crm::stage.value'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($r) => $fieldGuard->money($r['value'])],
+        ]" />
     </section>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::stage.days_by_stage') }}</h2>
-        @if ($report['stages'] === [])
-            <x-ui.empty-state :message="__('crm::stage.days_none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::stage.stage') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::stage.moves') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::stage.avg_days') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($report['stages'] as $row)
-                        <tr>
-                            <td>{{ $row['stage'] }}</td>
-                            <td class="text-right tabular-nums">{{ $row['moves'] }}</td>
-                            <td class="text-right tabular-nums">{{ $row['days'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
+        {{-- ⓘ ধাপে কদিন — হিসাবের রিপোর্ট, সারি ধাপ, রেকর্ড নয় --}}
+        <x-ui.table :rows="$report['stages']" :empty="__('crm::stage.days_none')" :columns="[
+            ['key' => 'stage', 'label' => __('crm::stage.stage'), 'render' => fn ($r) => $r['stage']],
+            ['key' => 'moves', 'label' => __('crm::stage.moves'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r['moves']],
+            ['key' => 'days', 'label' => __('crm::stage.avg_days'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => (string) $r['days']],
+        ]" />
     </section>
 </x-layouts.app>

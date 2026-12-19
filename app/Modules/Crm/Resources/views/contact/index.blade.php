@@ -1,5 +1,18 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১১ — সব মানুষ, দেখার দেয়ালের ভিতরে ([[ContactController]], [[Contacts]]) --}}
 @inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
+@php
+    $columns = [
+        ['key' => 'name', 'label' => __('crm::contact.name'),
+         'render' => fn ($c) => new \Illuminate\Support\HtmlString(e($c->name).($c->is_primary ? ' '.view('crm::partials.badge', ['text' => __('crm::contact.primary')])->render() : ''))],
+        ['key' => 'job_title', 'label' => __('crm::contact.job_title'), 'width' => '10rem'],
+        ['key' => 'phone', 'label' => __('crm::contact.phone'), 'width' => '9rem', 'render' => fn ($c) => $fieldGuard->phone($c->phone)],
+        ['key' => 'email', 'label' => __('crm::contact.email'), 'width' => '13rem', 'render' => fn ($c) => $fieldGuard->email($c->email)],
+        ['key' => 'of', 'label' => __('crm::contact.of'),
+         'render' => fn ($c) => $c->customer_id !== null
+            ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $c->customer_id)).'">'.e((string) $c->customer?->name()).'</a>')
+            : new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('sales.lead.show', $c->lead_id)).'">'.e(trim(($c->lead?->document_no ?? '').' · '.($c->lead?->name ?? ''))).'</a>')],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::contact.title') }}</x-slot:title>
 
@@ -18,41 +31,19 @@
     </section>
 
     {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
-    <div class="mb-4"><form method="GET" action="{{ route('crm.contact.index') }}"><x-ui.toolbar :search-placeholder="__('crm::contact.search')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form></div>
+    
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($contacts->isEmpty())
-            <x-ui.empty-state :message="__('crm::contact.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::contact.name') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::contact.job_title') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::contact.phone') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::contact.email') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::contact.of') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($contacts as $contact)
-                        <tr data-contact="{{ $contact->public_id }}">
-                            <td>{{ $contact->name }}@if ($contact->is_primary) <x-ui.badge>{{ __('crm::contact.primary') }}</x-ui.badge>@endif</td>
-                            <td>{{ $contact->job_title }}</td>
-                            <td class="tabular-nums">{{ $fieldGuard->phone($contact->phone) }}</td>
-                            <td>{{ $fieldGuard->email($contact->email) }}</td>
-                            <td>
-                                @if ($contact->customer_id !== null)
-                                    <a class="text-(--color-link) underline" href="{{ route('customer.show', $contact->customer_id) }}">{{ $contact->customer?->name() }}</a>
-                                @else
-                                    <a class="text-(--color-link) underline" href="{{ route('sales.lead.show', $contact->lead_id) }}">{{ $contact->lead?->document_no }} · {{ $contact->lead?->name }}</a>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$contacts" />
-        @endif
-    </section>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :title="__('crm::contact.title')"
+                          :columns="$columns" :search-placeholder="__('crm::contact.search')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$contacts" :columns="$columns" :view-url="fn ($c) => $c->customer_id !== null ? route('customer.show', $c->customer_id) : route('sales.lead.show', $c->lead_id)" :empty="__('crm::contact.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$contacts" /></div>
+    <x-ui.list-totals :rows="$contacts" :columns="$columns" />
 </x-layouts.app>

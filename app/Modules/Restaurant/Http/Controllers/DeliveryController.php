@@ -35,16 +35,29 @@ final class DeliveryController implements HasMiddleware
         $kind = in_array($request->query('kind'), [RestOrder::DELIVERY, RestOrder::TAKEAWAY], true) ? (string) $request->query('kind') : '';
         $done = $request->boolean('done');
 
-        $orders = RestOrder::query()->with(['lines', 'invoice'])->where('branch_id', RestaurantBranch::current() ?? 0)
-            ->whereIn('kind', $kind !== '' ? [$kind] : [RestOrder::DELIVERY, RestOrder::TAKEAWAY])
-            ->where('status', '!=', RestOrder::CANCELLED)
-            ->when(! $done, fn ($q) => $q->whereNotIn('delivery_state', [DeliveryDesk::DELIVERED, DeliveryDesk::COLLECTED]))
-            ->when($done, fn ($q) => $q->whereIn('delivery_state', [DeliveryDesk::DELIVERED, DeliveryDesk::COLLECTED])->whereDate('delivered_at', today()))
-            ->orderBy('id')->get();
+        $q = trim((string) $request->query('q', ''));
+        $finished = [DeliveryDesk::DELIVERED, DeliveryDesk::COLLECTED];
+        // ⭐ ABOS-এর তালিকার ছাঁচ — গোনা ছাঁকনি ([[Panel::of()]]); চাবি আগের মতোই (`done`, `kind`), "চলছে" ডিফল্ট
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('done', __('restaurant::delivery.state'), ['0' => __('restaurant::delivery.running'), '1' => __('restaurant::delivery.done_today')], 'delivery_state', 'violet', '●',
+                fn ($w, string $v) => $v === '1' ? $w->whereIn('delivery_state', $finished)->whereDate('delivered_at', today())
+                    : $w->where(fn ($x) => $x->whereNull('delivery_state')->orWhereNotIn('delivery_state', $finished)), '0'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::orders.kind'), [RestOrder::DELIVERY => __('restaurant::orders.kind_delivery'), RestOrder::TAKEAWAY => __('restaurant::orders.kind_takeaway')], 'kind', 'blue', '🛵'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('step', __('restaurant::delivery.step'), collect(DeliveryDesk::STEPS)->mapWithKeys(fn ($s) => [$s => __('restaurant::delivery.step_'.$s)])->all(), 'delivery_state', 'amber', '→'),
+        ]);
+        $base = fn () => RestOrder::query()->where('branch_id', RestaurantBranch::current() ?? 0)
+            ->whereIn('kind', [RestOrder::DELIVERY, RestOrder::TAKEAWAY])->where('status', '!=', RestOrder::CANCELLED)
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('order_no', 'like', '%'.$q.'%')->orWhere('guest_name', 'like', '%'.$q.'%')->orWhere('guest_phone', 'like', '%'.$q.'%')));
+        $query = $base()->with(['lines', 'invoice']);
+        $set->apply($query, $request);
+        $sort = \App\Modules\Restaurant\Support\RestaurantLists::sort($query, $request, ['oldest' => fn ($w) => $w->orderBy('id'), 'recent' => fn ($w) => $w->orderByDesc('id')]);
+        $orders = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('restaurant::delivery.index', [
             'menu' => $this->menu->forUser($request->user()),
             'orders' => $orders,
+            'sort' => $sort,
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'desk' => $this->desk,
             'kind' => $kind,
             'done' => $done,

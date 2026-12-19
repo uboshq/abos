@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'dates' => 'Dates',
+    'noun' => 'rows',
     'from' => 'From',
     'to' => 'To',
     'show' => 'Show',

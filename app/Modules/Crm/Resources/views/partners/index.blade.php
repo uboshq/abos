@@ -1,5 +1,19 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ২০ — পার্টনার: আমন্ত্রণ, নতুন লিংক, চালু-বন্ধ ([[PartnerController]]) --}}
 @inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
+@php
+    $columns = [
+        ['key' => 'name', 'label' => __('crm::partners.name'),
+         'render' => fn ($p) => new \Illuminate\Support\HtmlString(e($p->name).($p->contact_name ? '<span class="block text-xs text-(--color-ink-muted)">'.e($p->contact_name).'</span>' : ''))],
+        ['key' => 'email', 'label' => __('crm::partners.email'), 'width' => '13rem', 'render' => fn ($p) => $fieldGuard->email($p->email)],
+        ['key' => 'branch', 'label' => __('crm::partners.branch'), 'width' => '9rem', 'render' => fn ($p) => $p->branch?->name()],
+        ['key' => 'owner', 'label' => __('crm::partners.owner'), 'width' => '9rem', 'render' => fn ($p) => $p->owner?->name],
+        ['key' => 'last_login', 'label' => __('crm::partners.last_login'), 'width' => '10rem', 'render' => fn ($p) => $p->last_login_at?->format('d M Y, H:i') ?? __('crm::partners.never')],
+        ['key' => 'pending', 'label' => __('crm::partners.pending'), 'numeric' => true, 'width' => '6rem', 'total' => 'quantity', 'raw' => fn ($p) => (string) $p->pending_count, 'render' => fn ($p) => (string) $p->pending_count],
+        ['key' => 'state', 'label' => __('crm::partners.state'), 'width' => '9rem',
+         'render' => fn ($p) => view('crm::partials.badge', ! $p->is_active ? ['tone' => 'draft', 'text' => __('crm::partners.off')]
+            : ($p->awaitsPassword() ? ['tone' => 'pending', 'text' => __('crm::partners.awaits_password')] : ['tone' => 'success', 'text' => __('crm::partners.on')]))],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::partners.title') }}</x-slot:title>
 
@@ -36,51 +50,22 @@
         </form>
     </section>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <p data-partners-totals class="mb-2 text-sm">{{ __('crm::partners.totals', $totals) }}</p>
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::partners.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::partners.name') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::partners.email') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::partners.branch') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::partners.owner') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::partners.last_login') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::partners.pending') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::partners.state') }}</th>
-                        <th scope="col" class="text-left"><span class="sr-only">{{ __('crm::partners.actions') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $p)
-                        <tr data-partner="{{ $p->public_id }}">
-                            <td>{{ $p->name }}@if ($p->contact_name)<span class="block text-xs text-(--color-ink-muted)">{{ $p->contact_name }}</span>@endif</td>
-                            <td>{{ $fieldGuard->email($p->email) }}</td>
-                            <td>{{ $p->branch?->name() }}</td>
-                            <td>{{ $p->owner?->name }}</td>
-                            <td class="tabular-nums">{{ $p->last_login_at?->format('d M Y, H:i') ?? __('crm::partners.never') }}</td>
-                            <td class="text-right tabular-nums">{{ $p->pending_count }}</td>
-                            <td>
-                                @if (! $p->is_active)
-                                    <x-ui.badge tone="draft">{{ __('crm::partners.off') }}</x-ui.badge>
-                                @elseif ($p->awaitsPassword())
-                                    <x-ui.badge tone="pending">{{ __('crm::partners.awaits_password') }}</x-ui.badge>
-                                @else
-                                    <x-ui.badge tone="success">{{ __('crm::partners.on') }}</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="flex gap-2">
-                                <form method="POST" action="{{ route('crm.partners.door', $p->id) }}">@csrf<x-ui.button type="submit">{{ __('crm::partners.new_door') }}</x-ui.button></form>
-                                <form method="POST" action="{{ route('crm.partners.toggle', $p->id) }}">@csrf<x-ui.button type="submit">{{ $p->is_active ? __('crm::partners.turn_off') : __('crm::partners.turn_on') }}</x-ui.button></form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
-    </section>
+    <p data-partners-totals class="mb-2 text-sm">{{ __('crm::partners.totals', $totals) }}</p>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :title="__('crm::partners.title')"
+                          :columns="$columns" :search-placeholder="__('crm::partners.name')" :share="false" :print="false">
+                <x-slot:actions>
+                    <x-ui.button tone="secondary" :href="route('crm.partners.registrations', ['status' => 'pending'])">{{ __('crm::partners.registrations') }}</x-ui.button>
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($p) => ['data-partner' => $p->public_id]" :row-menu="fn ($p) => view('crm::partners.row-menu', ['p' => $p])" :empty="__('crm::partners.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" :columns="$columns" />
 </x-layouts.app>

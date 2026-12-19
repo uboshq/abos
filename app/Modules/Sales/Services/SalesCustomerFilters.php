@@ -158,7 +158,7 @@ final class SalesCustomerFilters implements CustomerSalesFilters
     public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array
     {
         /* ⓘ শাখা বাছা নয় — রাতের ঘড়ি সব শাখার গ্রাহক দেখে, প্রতিটা গ্রাহকের সারি নিজের শাখার */
-        return SalesInvoice::query()->posted()
+        return SalesInvoice::query()->whereIn('sal_invoices.status', \App\Core\Support\DocumentStatus::POSTED)
             ->where('sal_invoices.company_id', CompanyContext::id())
             ->whereBetween('sal_invoices.trx_date', [$from, $to])
             ->join('sal_invoice_lines as l', 'l.sales_invoice_id', '=', 'sal_invoices.id')
@@ -173,7 +173,8 @@ final class SalesCustomerFilters implements CustomerSalesFilters
 
     private function posted(string $from, string $to): \Illuminate\Database\Eloquent\Builder
     {
-        return ViewedBranch::narrow(SalesInvoice::query()->posted(), 'sal_invoices.branch_id')
+        // ⓘ টেবিলের নামসহ status: সারি আর শ্রেণির join-এ status আরও আছে, খালি 'status' ধোঁয়াটে (CRM cross-sell 500, ডেমো 19 Dec)
+        return ViewedBranch::narrow(SalesInvoice::query()->whereIn('sal_invoices.status', \App\Core\Support\DocumentStatus::POSTED), 'sal_invoices.branch_id')
             ->whereBetween('sal_invoices.trx_date', [$from, $to]);
     }
 

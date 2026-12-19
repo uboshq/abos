@@ -1,4 +1,13 @@
 {{-- ⭐ CRM পঞ্চম ফাঁক ৩২ — আবার কেনার মনে করানো ([[RepurchaseController]], [[Repurchase]]) --}}
+@php
+    $columns = [
+        ['key' => 'category', 'label' => __('crm::repurchase.category'), 'render' => fn ($r) => $r->category ? ($r->category->name_bn ?: $r->category->name_en) : '—'],
+        ['key' => 'days', 'label' => __('crm::repurchase.days'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r->days],
+        ['key' => 'owner', 'label' => __('crm::repurchase.owner'), 'width' => '10rem', 'render' => fn ($r) => $r->owner?->name ?? '—'],
+        ['key' => 'state', 'label' => __('crm::repurchase.state'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r->is_active ? 'success' : 'draft', 'text' => $r->is_active ? __('crm::repurchase.on') : __('crm::repurchase.off')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::repurchase.title') }}</x-slot:title>
 
@@ -13,40 +22,21 @@
 
     <p data-repurchase-totals class="mb-4 text-sm">{{ __('crm::repurchase.totals', $totals) }}</p>
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rules->isEmpty())
-            <x-ui.empty-state :message="__('crm::repurchase.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::repurchase.category') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::repurchase.days') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::repurchase.owner') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::repurchase.state') }}</th>
-                        <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::repurchase.toggle') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rules as $rule)
-                        <tr data-repurchase-rule="{{ $rule->public_id }}">
-                            <td>{{ $rule->category ? ($rule->category->name_bn ?: $rule->category->name_en) : '—' }}</td>
-                            <td class="text-right tabular-nums">{{ $rule->days }}</td>
-                            <td>{{ $rule->owner?->name ?? '—' }}</td>
-                            <td><x-ui.badge :tone="$rule->is_active ? 'success' : 'draft'">{{ $rule->is_active ? __('crm::repurchase.on') : __('crm::repurchase.off') }}</x-ui.badge></td>
-                            <td class="text-right">
-                                <form method="POST" action="{{ route('crm.repurchase.toggle', $rule->id) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="secondary">{{ $rule->is_active ? __('crm::repurchase.turn_off') : __('crm::repurchase.turn_on') }}</x-ui.button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rules" />
-        @endif
-    </section>
+<div class="mb-4">
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['oldest', 'newest'])" :title="__('crm::repurchase.title')"
+                          :columns="$columns" :share="false" :print="false" :search="false" />
+        </form>
+        <x-ui.table :rows="$rules" :columns="$columns" :row-attributes="fn ($r) => ['data-repurchase-rule' => $r->public_id]" :row-menu="fn ($r) => view('crm::repurchase.row-menu', ['r' => $r])" :empty="__('crm::repurchase.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rules" /></div>
+    <x-ui.list-totals :rows="$rules" :columns="$columns" />
+    </div>
 
     <form method="POST" action="{{ route('crm.repurchase.store') }}" data-boxed
           class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2 xl:grid-cols-4">

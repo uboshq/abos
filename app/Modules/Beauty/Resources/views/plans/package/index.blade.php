@@ -20,7 +20,10 @@
         ['key' => 'price', 'label' => __('beauty::plan.col.price'), 'numeric' => true, 'width' => '9rem', 'total' => 'money',
             'raw' => fn ($p) => bcadd((string) $p->price, '0', 4), 'render' => fn ($p) => Money::format((string) $p->price)],
         ['key' => 'saving', 'label' => __('beauty::plan.col.saving'), 'numeric' => true, 'width' => '6rem',
-            'render' => fn ($p) => bccomp($values[$p->id] ?? '0', '0', 4) > 0 ? PlanBuilder::savingPercent($values[$p->id], bcadd((string) $p->price, '0', 4)).'%' : '—'],
+            // ⓘ ঋণাত্মক সাশ্রয় = দাম মোট মূল্যমানের বেশি — লাল দাগ আর সতর্কতা (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬: "Bridal glow −৫.২%")
+            'render' => fn ($p) => bccomp($values[$p->id] ?? '0', '0', 4) > 0
+                ? view('beauty::plans.partials.saving', ['saving' => PlanBuilder::savingPercent($values[$p->id], bcadd((string) $p->price, '0', 4))])
+                : '—'],
         ['key' => 'validity', 'label' => __('beauty::plan.col.validity'), 'width' => '7rem',
             'render' => fn ($p) => $p->validity_days ? __('beauty::plan.days', ['days' => $p->validity_days]) : __('beauty::plan.no_limit')],
         ['key' => 'branches', 'label' => __('beauty::plan.col.branches'), 'width' => '10rem',

@@ -59,9 +59,21 @@ final class CustomObjectController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কীসের সাথে জোড়া প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => CustomObject::query()->when(trim((string) $request->query('q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('name_bn', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('links_to', __('crm::object.links_to'), 'links_to',
+                collect(CustomObject::LINKS)->mapWithKeys(fn ($l) => [$l => __('crm::object.links.'.$l)])->all()),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+
         return view('crm::object.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'objects' => CustomObject::query()->orderBy('name_en')->get(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'objects' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'counts' => $this->records($request->user())->selectRaw('object_id, COUNT(*) as n')->groupBy('object_id')->pluck('n', 'object_id')->all(),
             'canDesign' => $request->user()->can('crm.object.design'),
         ]);

@@ -44,22 +44,27 @@ final class KnowledgeController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $manage = $request->user()->can('crm.kb.manage');
-        $status = $manage && in_array($request->query('status'), self::STATUSES, true) ? (string) $request->query('status') : null;
         $q = trim((string) $request->query('q', ''));
 
-        $articles = KbArticle::query()->where('company_id', CompanyContext::id())
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — অবস্থা প্যানেলে, কেবল যিনি সাজান তাঁর; বাকিরা কেবল প্রকাশিত
+        $base = fn () => KbArticle::query()->where('company_id', CompanyContext::id())
             ->when(! $manage, fn ($b) => $b->where('status', 'published'))
-            ->when($status !== null, fn ($b) => $b->where('status', $status))
             ->when($q !== '', function ($b) use ($q) {
                 foreach (array_filter(preg_split('/\s+/u', $q) ?: []) as $word) {
                     $like = '%'.addcslashes($word, '%_\\').'%';
                     $b->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like)->orWhere('category', 'like', $like));
                 }
-            })
-            ->orderByDesc('helpful')->orderBy('title')
+            });
+        $filters = \App\Core\ListFilter\Columns::set(array_values(array_filter([
+            $manage ? \App\Core\ListFilter\Columns::is('status', __('crm::kb.status_label'), 'status', collect(self::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::kb.status.'.$s)])->all()) : null,
+        ])));
+        $query = $base();
+        $filters->apply($query, $request);
+        $articles = \App\Core\ListFilter\ListSort::apply($query->reorder(), $request, ['newest' => ['helpful', 'desc'], 'name_az' => ['title', 'asc'], 'oldest' => ['id', 'asc']])
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('crm::kb.index', ['menu' => $this->menu->forUser($request->user()), 'articles' => $articles, 'q' => $q, 'canManage' => $manage]);
+        return view('crm::kb.index', ['menu' => $this->menu->forUser($request->user()), 'articles' => $articles,
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request), 'q' => $q, 'canManage' => $manage]);
     }
 
     public function show(Request $request, int $article): View

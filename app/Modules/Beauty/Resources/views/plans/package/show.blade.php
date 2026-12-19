@@ -41,10 +41,13 @@
     </div>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        @if (bccomp((string) $saving, '0', 1) < 0)
+            <p class="mb-3 text-sm font-semibold text-(--color-danger)" role="alert" data-plan-over-priced>⚠ {{ __('beauty::plan.line.over_priced') }}</p>
+        @endif
         <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-4" data-plan-facts>
             <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.total_value') }}</dt><dd class="num">{{ Money::format($total) }}</dd></div>
             <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.package_price') }}</dt><dd class="num">{{ Money::format((string) $plan->price) }}</dd></div>
-            <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.saving') }}</dt><dd class="num">{{ $saving }}%</dd></div>
+            <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.line.saving') }}</dt><dd class="num">@include('beauty::plans.partials.saving', ['saving' => $saving])</dd></div>
             <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.field.vat') }}</dt><dd>{{ $plan->vat_rate_id ? ($taxes[$plan->vat_rate_id] ?? '—') : __('beauty::plan.field.no_vat') }}</dd></div>
             <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.col.validity') }}</dt><dd>{{ $plan->validity_days ? __('beauty::plan.days', ['days' => $plan->validity_days]) : __('beauty::plan.no_limit') }}</dd></div>
             <div><dt class="text-(--color-ink-muted)">{{ __('beauty::plan.col.branches') }}</dt><dd>{{ empty($plan->branches) ? __('beauty::plan.all_branches') : collect($plan->branches)->map(fn ($id) => $branches[$id] ?? '#'.$id)->implode(', ') }}</dd></div>

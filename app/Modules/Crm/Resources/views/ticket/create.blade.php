@@ -47,12 +47,12 @@
 
             <x-ui.field name="category" :label="__('crm::desk.category')" :value="old('category')" />
 
-            <label class="block sm:col-span-2 xl:col-span-3">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::desk.description') }}</span>
-                <textarea name="description" rows="4" maxlength="5000"
+            <div class="block sm:col-span-2 xl:col-span-3">
+                <label for="crm-ticket-create-description" class="mb-1 block text-sm font-medium">{{ __('crm::desk.description') }}</label>
+                <textarea id="crm-ticket-create-description" name="description" rows="4" maxlength="5000"
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('description') }}</textarea>
-            </label>
+            </div>
 
             <div class="sm:col-span-2 xl:col-span-3">
                 <x-ui.field name="outside_contract_reason" :label="__('crm::desk.outside_contract_reason')"
@@ -62,9 +62,6 @@
 
         <x-ui.custom-fields :record="$ticket" />
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.ticket.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.ticket.index')" />
     </form>
 </x-layouts.app>

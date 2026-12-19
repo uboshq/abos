@@ -49,9 +49,17 @@ class ContactController extends Controller implements HasMiddleware
                     ->orWhere('email', 'like', $like)->orWhere('job_title', 'like', $like));
             });
 
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — মুখ্য/অন্য প্যানেলে (গোনাসহ), সাজানো
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('primary', __('crm::contact.primary'), 'is_primary', ['1' => __('crm::contact.primary'), '0' => __('crm::contact.roles.other')]),
+        ]);
+        $query = (clone $base)->with(['customer', 'lead']);
+        $filters->apply($query, $request);
+
         return view('crm::contact.index', [
             'menu' => $this->menu->forUser($user),
-            'contacts' => (clone $base)->with(['customer', 'lead'])->orderBy('name')->orderBy('id')
+            'filters' => \App\Core\ListFilter\Panel::of($filters, fn () => clone $base, $request),
+            'contacts' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
                 ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'totals' => ['all' => (clone $base)->count(), 'primary' => (clone $base)->where('is_primary', true)->count(),
                 'with_email' => (clone $base)->whereNotNull('email')->count()],

@@ -446,6 +446,102 @@ final class BeautyRowMenu
         return [...$items, ...self::look(null, (string) $a->document_no)];
     }
 
+    /**
+     * রিপোর্ট সেন্টারের এক সারি — সারির নিজের "চাপলে উৎস" ঠিকানাগুলো ([[ReportColumn::drillHref()]]), সাথে শাখার দিন-শেষ
+     *
+     * @param  array<string, mixed>  $row  @param  iterable<\App\Core\Engines\Report\ReportColumn>  $columns  @param  array<string, mixed>  $filters
+     * @return list<array<string, mixed>>
+     */
+    public static function reportCenterRow(array $row, iterable $columns, array $filters): array
+    {
+        $first = null;
+        $items = [];
+        $seen = [];
+        foreach ($columns as $column) {
+            $first ??= (string) ($row[$column->key] ?? '');
+            $href = $column->hasDrill() ? $column->drillHref($row, $filters) : null;
+            if ($href !== null && ! isset($seen[$href])) {
+                $seen[$href] = true;
+                $items[] = ['label' => __($column->label), 'icon' => 'eye', 'url' => $href, 'peek' => false];
+            }
+        }
+        $head = [RowMenu::head($first ?? '', '')];
+        if (isset($row['branch_id']) && (int) $row['branch_id'] > 0 && Route::has('beauty.report.day_end')) {
+            $items[] = ['label' => __('beauty::dayend.title'), 'icon' => 'calendar', 'peek' => false,
+                'url' => route('beauty.report.day_end', ['branch' => (int) $row['branch_id']]),
+                'off' => auth()->user()?->can('beauty.report.day_end') ? null : __('core.row_menu.why_no_key')];
+        }
+        if ($items === []) {
+            $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => '#', 'off' => __('beauty::rowmenu.why_off')];
+        }
+
+        return [...$head, RowMenu::group('look'), ...$items];
+    }
+
+    /**
+     * ক্যালেন্ডারের বুকিং কার্ড — পরের ধাপগুলো (বাতিল/না-আসায় নিশ্চিত করা), আর "কারণসহ" পাশের ড্রয়ারে (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬:
+     * কার্ডের ভেতরে ফর্ম বসে কার্ড কেটে যেত)
+     *
+     * @param  array<string, mixed>  $card
+     * @return list<array<string, mixed>>
+     */
+    public static function calendarCard(array $card, bool $canMove, bool $canCancel): array
+    {
+        $items = [RowMenu::head((string) $card['customer'], (string) $card['time'])];
+        if (Route::has('beauty.journey.show')) {
+            $items[] = RowMenu::group('look');
+            $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => route('beauty.journey.show', ['appointment' => $card['id']]), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        foreach ((array) $card['next'] as $to) {
+            $stop = in_array($to, ['cancelled', 'no_show'], true);
+            $items[] = self::post(__('beauty::calendar.state.'.$to), $stop ? 'x' : 'play', route('beauty.appointment.move', ['appointment' => $card['id']]),
+                ! $canMove || ($stop && ! $canCancel) ? __('core.row_menu.why_no_key') : null, $stop ? __('beauty::rowmenu.sure') : null, $stop ? 'danger' : null, ['to' => $to]);
+        }
+        $items[] = ['label' => __('beauty::calendar.with_reason'), 'icon' => 'edit', 'url' => '#move-'.$card['id'], 'peek' => false,
+            'off' => $canMove && $card['next'] !== [] ? null : __('beauty::rowmenu.why_state')];
+
+        return $items;
+    }
+
+    /**
+     * রিসেপশনের আজকের এক বুকিং — মূল বোতামের বাইরের সব কাজ (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬: সারিতে ৬–৭টা ঘর খোলা পড়ে থাকত);
+     * লেখার ঘর লাগে যেগুলোয় (দেরি, পে-লিংক, কারণসহ বাতিল) সেগুলো পাশের ড্রয়ারে
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function today(object $a, ?string $primary, bool $canCheckout, bool $payLink): array
+    {
+        $state = (string) $a->state;
+        $move = route('beauty.today.move', $a->id);
+        $items = [RowMenu::head((string) ($a->customer?->name() ?? '—'), __('beauty::foh.today.state_is.'.$state))];
+        if (Route::has('beauty.journey.show')) {
+            $items[] = RowMenu::group('look');
+            $items[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => route('beauty.journey.show', ['appointment' => $a->public_id]), 'peek' => false];
+        }
+        $items[] = RowMenu::group('work');
+        foreach (['arrive' => 'confirmed', 'start' => 'arrived'] as $go => $from) {
+            if ($primary !== $go) {
+                $items[] = self::post(__('beauty::foh.today.'.$go), 'play', $move, $state === $from ? null : __('beauty::rowmenu.why_state'), null, null, ['action' => $go]);
+            }
+        }
+        $billable = $state === 'in_service' || ($state === 'completed' && ! $a->sales_invoice_id);
+        if ($primary !== 'bill') {
+            $items[] = ['label' => __('beauty::foh.today.bill'), 'icon' => 'receipt', 'url' => route('beauty.checkout.booking', $a->public_id), 'peek' => false,
+                'off' => ! $billable ? __('beauty::rowmenu.why_state') : ($canCheckout ? null : __('core.row_menu.why_no_key'))];
+        }
+        $items[] = ['label' => __('beauty::foh.today.late'), 'icon' => 'clock', 'url' => '#late-'.$a->id, 'peek' => false,
+            'off' => in_array($state, ['arrived', 'in_service'], true) ? null : __('beauty::rowmenu.why_state')];
+        $items[] = ['label' => __('beauty::foh.pay_link.send'), 'icon' => 'cash', 'url' => '#pay-'.$a->id, 'peek' => false,
+            'off' => ! in_array($state, ['requested', 'confirmed', 'arrived', 'in_service'], true) ? __('beauty::rowmenu.why_state') : ($payLink ? null : __('core.row_menu.why_no_key'))];
+        $open = in_array($state, ['confirmed', 'requested', 'arrived'], true);
+        $items[] = self::post(__('beauty::foh.today.no_show'), 'clock', $move, $state === 'confirmed' ? null : __('beauty::rowmenu.why_state'), __('beauty::rowmenu.sure'), 'danger', ['action' => 'no_show']);
+        $items[] = self::post(__('beauty::foh.today.cancel'), 'x', $move, $open ? null : __('beauty::rowmenu.why_state'), __('beauty::rowmenu.sure'), 'danger', ['action' => 'cancel']);
+        $items[] = ['label' => __('beauty::foh.today.cancel_reason'), 'icon' => 'edit', 'url' => '#cancel-'.$a->id, 'peek' => false, 'off' => $open ? null : __('beauty::rowmenu.why_state')];
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {

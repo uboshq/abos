@@ -31,82 +31,31 @@
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::pipeline.changes') }}</h2>
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::pipeline.no_changes')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::pipeline.deal') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.value') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::pipeline.close') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::pipeline.stages') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $d)
-                        <tr data-deal="{{ $d['document_no'] }}">
-                            <td>{{ $d['document_no'] }}<span class="block text-xs text-(--color-ink-muted)">{{ $d['title'] }}</span></td>
-                            <td class="text-right tabular-nums">
-                                @if ($d['value'] !== null && $fieldGuard->seesValue())
-                                    {{ \App\Core\Support\Money::format($d['value'][0] ?? '0') }} → {{ \App\Core\Support\Money::format($d['value'][1] ?? '0') }}
-                                    <x-ui.badge :tone="bccomp($d['value_change'], '0', 2) < 0 ? 'danger' : 'success'">{{ \App\Core\Support\Money::format($d['value_change']) }}</x-ui.badge>
-                                @endif
-                            </td>
-                            <td>
-                                @if ($d['close'] !== null)
-                                    {{ $d['close'][0] ?? '—' }} → {{ $d['close'][1] ?? '—' }}
-                                    @if ($d['close_way'])
-                                        <x-ui.badge :tone="$d['close_way'] === 'pushed' ? 'pending' : 'info'">{{ __('crm::pipeline.' . $d['close_way']) }}</x-ui.badge>
-                                    @endif
-                                @endif
-                            </td>
-                            <td>
-                                @foreach ($d['path'] as [$fromStage, $toStage, $won, $lost])
-                                    <span class="block">{{ $fromStage ?? __('crm::pipeline.new') }} → {{ $toStage ?? '—' }}@if ($won) <x-ui.badge tone="success">{{ __('crm::pipeline.won') }}</x-ui.badge>@elseif ($lost) <x-ui.badge tone="danger">{{ __('crm::pipeline.lost') }}</x-ui.badge>@endif</span>
-                                @endforeach
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
+        {{-- ⓘ সময়ের ভেতরে বদলানো ডিল — মুহূর্তে গোনা রিপোর্ট (PipelineInspection), ⋮ থেকে সুযোগ খোলা --}}
+        <x-ui.table :rows="$rows" :empty="__('crm::pipeline.no_changes')" :row-attributes="fn ($d) => ['data-deal' => $d['document_no']]"
+                    :view-url="fn ($d) => route('sales.opportunity.show', $d['id'])" :columns="[
+            ['key' => 'deal', 'label' => __('crm::pipeline.deal'),
+             'render' => fn ($d) => new \Illuminate\Support\HtmlString(e((string) $d['document_no']).'<span class=\'block text-xs text-(--color-ink-muted)\'>'.e((string) $d['title']).'</span>')],
+            ['key' => 'value', 'label' => __('crm::pipeline.value'), 'numeric' => true, 'width' => '14rem', 'render' => fn ($d) => view('crm::pipeline.inspect-cell', ['d' => $d, 'part' => 'value', 'fieldGuard' => $fieldGuard])],
+            ['key' => 'close', 'label' => __('crm::pipeline.close'), 'width' => '14rem', 'render' => fn ($d) => view('crm::pipeline.inspect-cell', ['d' => $d, 'part' => 'close', 'fieldGuard' => $fieldGuard])],
+            ['key' => 'stages', 'label' => __('crm::pipeline.stages'), 'wrap' => true, 'render' => fn ($d) => view('crm::pipeline.inspect-cell', ['d' => $d, 'part' => 'path', 'fieldGuard' => $fieldGuard])],
+        ]" />
+        <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
     </section>
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-1 font-semibold">{{ __('crm::pipeline.velocity') }}</h2>
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::pipeline.velocity_note') }}</p>
-        @if ($velocity === [])
-            <x-ui.empty-state :message="__('crm::pipeline.no_stages')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::pipeline.stage') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.entered') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.left') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.avg_days') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.forward') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.lost') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::pipeline.rate') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($velocity as $v)
-                        <tr>
-                            <td>{{ $v['stage'] }}</td>
-                            <td class="text-right tabular-nums">{{ $v['entered'] }}</td>
-                            <td class="text-right tabular-nums">{{ $v['left'] }}</td>
-                            <td class="text-right tabular-nums">{{ $v['avg_days'] ?? '—' }}</td>
-                            <td class="text-right tabular-nums">{{ $v['forward'] }}</td>
-                            <td class="text-right tabular-nums">{{ $v['lost'] }}</td>
-                            <td class="text-right tabular-nums">{{ $v['rate'] !== null ? $v['rate'] . '%' : '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
+        {{-- ⓘ ধাপের গতি — হিসাবের রিপোর্ট, সারি ধাপ, রেকর্ড নয় --}}
+        <x-ui.table :rows="$velocity" :empty="__('crm::pipeline.no_stages')" :columns="[
+            ['key' => 'stage', 'label' => __('crm::pipeline.stage'), 'render' => fn ($v) => $v['stage']],
+            ['key' => 'entered', 'label' => __('crm::pipeline.entered'), 'numeric' => true, 'render' => fn ($v) => (string) $v['entered']],
+            ['key' => 'left', 'label' => __('crm::pipeline.left'), 'numeric' => true, 'render' => fn ($v) => (string) $v['left']],
+            ['key' => 'avg_days', 'label' => __('crm::pipeline.avg_days'), 'numeric' => true, 'render' => fn ($v) => (string) ($v['avg_days'] ?? '—')],
+            ['key' => 'forward', 'label' => __('crm::pipeline.forward'), 'numeric' => true, 'render' => fn ($v) => (string) $v['forward']],
+            ['key' => 'lost', 'label' => __('crm::pipeline.lost'), 'numeric' => true, 'render' => fn ($v) => (string) $v['lost']],
+            ['key' => 'rate', 'label' => __('crm::pipeline.rate'), 'numeric' => true, 'render' => fn ($v) => $v['rate'] !== null ? $v['rate'].'%' : '—'],
+        ]" />
     </section>
 
     <section data-boxed class="grid gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2">

@@ -38,18 +38,16 @@
         </div>
     @endif
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                 bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('crm::campaign.campaigns')"
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'name_az'])" :title="__('crm::campaign.campaigns')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::campaign.campaigns_note') : null"
                           :columns="$columns"
                           :search-placeholder="__('crm::campaign.search')"
                           :share="false" :print="false">
                 <x-slot:actions>
-                    <x-ui.select name="status" id="campaign-status" :label="__('crm::campaign.status_label')"
-                                 :options="$statusOptions" :placeholder="__('crm::campaign.all_statuses')"
-                                 :selected="request('status')" />
                     @can('crm.campaign.manage')
                         <x-ui.button tone="primary" icon="plus" :href="route('crm.campaign.create')">
                             {{ __('crm::campaign.new') }}
@@ -61,7 +59,9 @@
 
         <x-ui.table :view-url="fn ($r) => route('crm.campaign.show', $r->id)" :rows="$campaigns" :columns="$columns"
                     :empty="$q ? __('core.empty.no_results') : __('crm::campaign.none')" />
-
-        <x-ui.pager :rows="$campaigns" />
     </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$campaigns" /></div>
+    <x-ui.list-totals :rows="$campaigns" :columns="$columns" />
 </x-layouts.app>

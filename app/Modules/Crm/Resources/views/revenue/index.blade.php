@@ -1,4 +1,20 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১৭ — সামনের মাসগুলোর আয়ের কিস্তি ([[RevenueController]]) --}}
+@php
+    $money = fn ($v) => \App\Core\Support\Money::format($v);
+    $monthRows = collect($months)->map(fn ($m, $ym) => $m + ['ym' => $ym])->values();
+    $monthColumns = [
+        ['key' => 'month', 'label' => __('crm::revenue.month'), 'render' => fn ($m) => \Carbon\CarbonImmutable::createFromFormat('Y-m-d', $m['ym'].'-01')->translatedFormat('M Y')],
+        ['key' => 'open', 'label' => __('crm::revenue.open'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($m) => $money($m['open'])],
+        ['key' => 'won', 'label' => __('crm::revenue.won'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($m) => $money($m['won'])],
+    ];
+    $columns = [
+        ['key' => 'deal', 'label' => __('crm::revenue.deal'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('crm.revenue.show', $r['id'])).'">'.e((string) $r['document_no']).'</a> · '.e((string) $r['title']))],
+        ['key' => 'state', 'label' => __('crm::revenue.state'), 'width' => '8rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r['state'] === 'won' ? 'success' : 'pending', 'text' => __('crm::revenue.states.'.$r['state'])])],
+        ['key' => 'in_window', 'label' => __('crm::revenue.in_window'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($r) => $money($r['total'])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::revenue.title') }}</x-slot:title>
 
@@ -24,53 +40,19 @@
         @endcan
     </div>
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-grid w-full text-sm">
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::revenue.month') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::revenue.open') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::revenue.won') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($months as $ym => $m)
-                    <tr>
-                        <td>{{ \Carbon\CarbonImmutable::createFromFormat('Y-m-d', $ym . '-01')->translatedFormat('M Y') }}</td>
-                        <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($m['open']) }}</td>
-                        <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($m['won']) }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-            <tfoot>
-                <tr><th scope="row" class="text-left">{{ __('crm::revenue.total') }}</th><td colspan="2" class="text-right font-semibold tabular-nums">{{ \App\Core\Support\Money::format($total) }}</td></tr>
-            </tfoot>
-        </table>
+    {{-- ⓘ মাস ধরে আয়ের কিস্তি — হিসাবের রিপোর্ট (RevenueSchedules থেকে গোনা), সারি মাস, রেকর্ড নয় --}}
+    <section data-boxed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.table :rows="$monthRows" :columns="$monthColumns" />
+        <p class="flex justify-between border-t border-(--color-border) px-4 py-2 text-sm font-semibold">
+            <span>{{ __('crm::revenue.total') }}</span><span class="tabular-nums">{{ $money($total) }}</span>
+        </p>
     </section>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::revenue.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::revenue.deal') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::revenue.state') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::revenue.in_window') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr>
-                            <td><a class="text-(--color-link) underline" href="{{ route('crm.revenue.show', $row['id']) }}">{{ $row['document_no'] }}</a> · {{ $row['title'] }}</td>
-                            <td><x-ui.badge :tone="$row['state'] === 'won' ? 'success' : 'pending'">{{ __('crm::revenue.states.' . $row['state']) }}</x-ui.badge></td>
-                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($row['total']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
+    {{-- ⓘ সময়ের ভেতরে কিস্তি পড়া চুক্তি — ⋮ থেকে চুক্তির কিস্তির পাতা --}}
+    <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.table :rows="$rows" :columns="$columns" :view-url="fn ($r) => route('crm.revenue.show', $r['id'])" :empty="__('crm::revenue.none')" />
     </section>
+    @if ($rows instanceof \Illuminate\Contracts\Pagination\Paginator)
+        <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    @endif
 </x-layouts.app>

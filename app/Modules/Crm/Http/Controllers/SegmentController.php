@@ -47,13 +47,19 @@ class SegmentController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $segments = Segment::query()
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা, সাজানো, প্যানেল (গোনাসহ)
+        $base = fn () => Segment::query()
             ->when(! $request->boolean('retired'), fn ($q) => $q->whereNull('retired_at'))
-            ->orderBy('name')
+            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([]);
+        $query = $base();
+        $filters->apply($query, $request);
+        $segments = \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('crm::segment.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
             'segments' => $segments,
             'counts' => $segments->getCollection()->mapWithKeys(fn (Segment $s) => [(int) $s->id => $this->segments->count($s, CompanyContext::branchId())]),
         ]);

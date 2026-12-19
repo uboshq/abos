@@ -58,21 +58,23 @@ class ProductionController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $query = Production::query()
-            ->with(['product', 'warehouse'])
-            ->when((string) $request->query('status') !== '', function ($q) use ($request) {
-                $q->where('status', $request->query('status'));
-            })
+        // ⭐ ABOS-এর তালিকার ছাঁচ — অবস্থা আর তারিখ ধরে গোনা ছাঁকনি ([[Panel::of()]]); চাবি আগের মতোই (`status`, `from`/`to`)
+        $set = new \App\Core\ListFilter\FilterSet([
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('status', __('inventory::field.state'), [DocumentStatus::DRAFT => __('core.status.draft'), DocumentStatus::CONFIRMED => __('core.status.confirmed')], 'status', 'violet'),
+            \App\Modules\Restaurant\Support\RestaurantLists::dates('trx_date', __('core.list_filter.date')),
+        ]);
+        $base = fn () => Production::query()
             ->when((string) $request->query('q') !== '', function ($q) use ($request) {
                 $term = '%'.$request->query('q').'%';
 
-                $q->where('document_no', 'like', $term)
+                $q->where(fn ($w) => $w->where('document_no', 'like', $term)
                     ->orWhereHas('product', fn ($p) => $p
                         ->where('name_en', 'like', $term)
-                        ->orWhere('name_bn', 'like', $term));
+                        ->orWhere('name_bn', 'like', $term)));
             });
-
-        $dates = $this->applyDateRange($query, $request);
+        $query = $base()->with(['product', 'warehouse']);
+        $set->apply($query, $request);
+        $dates = [$request->query('from'), $request->query('to')];
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('trx_date')->orderByDesc('id'),
@@ -82,6 +84,7 @@ class ProductionController extends Controller implements HasMiddleware
         return view('restaurant::production.index', [
             'menu' => $this->menu->forUser($request->user()),
             'productions' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($set, $base, $request),
             'q' => $request->query('q'),
             'status' => $request->query('status'),
             'dates' => $dates,
@@ -116,6 +119,8 @@ class ProductionController extends Controller implements HasMiddleware
         return view('restaurant::production.show', [
             'menu' => $this->menu->forUser($request->user()),
             'production' => $production->load(['lines.product', 'product', 'recipe', 'warehouse', 'creator']),
+            // ⓘ এক রান্নার উপকরণ — ছোট তালিকা, ছাঁকনির ঘর নেই; প্যানেলটা ছাঁচের জন্য (টুলবারের কলাম, ছাপা, Excel)
+            'filters' => \App\Core\ListFilter\Facets::panel([], $request),
         ]);
     }
 
