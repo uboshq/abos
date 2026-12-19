@@ -47,15 +47,14 @@
                 <dd class="text-end tabular-nums">{{ \App\Core\Support\Money::format($amount) }}</dd>
             @endforeach
         </dl>
-        <table class="ui-list" data-claim-brands>
-            <tbody>
-                @forelse ($recon['brands'] as $b)
-                    <tr class="border-t border-(--color-border)"><td>{{ $b['brand'] }} ({{ $b['jobs'] }})</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($b['outstanding']) }}</td></tr>
-                @empty
-                    <tr><td class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm" data-claim-brands>
+            @forelse ($recon['brands'] as $b)
+                <dt class="text-(--color-ink-muted)">{{ $b['brand'] }} ({{ $b['jobs'] }})</dt>
+                <dd class="text-end tabular-nums">{{ \App\Core\Support\Money::format($b['outstanding']) }}</dd>
+            @empty
+                <dt class="col-span-2 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</dt>
+            @endforelse
+        </dl>
     </section>
 
     {{-- ⭐ ফাঁক ২০১ — "এল" টাকা খাতার সাথে মেলানো --}}
@@ -81,7 +80,9 @@
         <form id="list-form" method="GET" class="contents">
             <x-ui.toolbar :title="__('service::menu.warranty_claims')" :count="(string) $jobs->total()" :columns="$columns" :facets="$facetPanel" />
         </form>
-        <x-ui.table :empty="__('service::message.no_claims')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
+        <x-ui.table :row-menu="fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j, [
+                        $j->claimVoucher ? ['label' => __('service::field.claim_voucher'), 'icon' => 'eye', 'url' => route('accounts.voucher.show', ['voucher' => $j->claimVoucher->id])] : null,
+                    ])" :empty="__('service::message.no_claims')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.list-totals :rows="$jobs" :grand="$grand ?? []" :columns="$columns" />
         <x-ui.pager :rows="$jobs" />
     </div>
