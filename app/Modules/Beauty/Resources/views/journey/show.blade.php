@@ -27,7 +27,12 @@
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::journey.title') }}</x-slot:title>
-    <x-ui.page-header :title="__('beauty::journey.title')" :subtitle="trim(($guest ?? '').' · '.($branch ?? '').' · '.($steps[0]['starts']->format('d/m/Y')), ' ·')" />
+    {{-- ⭐ মাথার "⋯" — ডেস্কের তালিকা, সেদিনের রুমের ক্যালেন্ডার, ইতিহাস (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}
+    <x-ui.page-header :more="array_values(array_filter([
+        ['label' => __('beauty::journey.desk_title'), 'icon' => 'list', 'url' => route('beauty.journey.desk', ['branch' => $appointment->branch_id])],
+        Route::has('beauty.calendar') ? ['label' => __('beauty::list.action.room_calendar'), 'icon' => 'calendar', 'url' => route('beauty.calendar', ['date' => $steps[0]['starts']->toDateString(), 'by' => 'room'])] : null,
+        ...\App\Core\Support\RowMenu::look(null, (string) $appointment->public_id, 'beauty'),
+    ]))" :title="__('beauty::journey.title')" :subtitle="trim(($guest ?? '').' · '.($branch ?? '').' · '.($steps[0]['starts']->format('d/m/Y')), ' ·')" />
 
     <section data-boxed data-journey="{{ $appointment->public_id }}" class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
         <x-ui.toolbar :title="__('beauty::journey.title')" :count="(string) count($rows)" :columns="$columns" :search="false" :filter="false">
