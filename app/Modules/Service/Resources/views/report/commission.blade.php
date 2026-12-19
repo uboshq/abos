@@ -20,7 +20,7 @@
         ['key' => 'labour', 'label' => __('service::field.rep_labour'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($r) => Money::format($r['labour'])],
         ['key' => 'incentive', 'label' => __('service::field.rep_incentive'), 'width' => '11rem', 'align' => 'end',
          'render' => fn ($r) => new HtmlString(e(Money::format($r['incentive'])).($r['comeback']
-             ? ' '.\Illuminate\Support\Facades\Blade::render('<x-ui.badge tone="pending">{{ $text }}</x-ui.badge>', ['text' => __('service::field.commission_comeback')]) : ''))],
+             ? ' '.view('components.ui.badge', ['tone' => 'pending', 'slot' => __('service::field.commission_comeback')])->render() : ''))],
     ];
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('technician_id', __('service::field.technician'), $technicians->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all(), '—'),

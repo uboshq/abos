@@ -11,7 +11,6 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\FlashSale;
@@ -221,10 +220,12 @@ final class CommerceDemoSeeder
             'warehouse_id' => $this->warehouse->id, 'areas' => $areas, 'promise_minutes' => 60, 'max_open' => 0, 'is_active' => true]);
         $this->rider = Rider::query()->firstOrCreate(['hub_id' => $hub->id, 'name' => 'Rafiq (demo rider)'],
             ['company_id' => $company->id, 'phone' => '01715550799', 'pay_per_drop' => '40', 'is_active' => true]);
-        if (! CourierAccount::query()->where('courier', 'own')->where('is_active', true)->exists()) {
-            $till = app(CashTillService::class)->ensurePrimaryTill();
+        // ⓘ রাইডারের নগদ বসে কোম্পানির চালু নগদ পদ্ধতির খাতে — কমার্স হিসাব মডিউলের ভেতরে হাত দেয় না (depends_on-এ নেই; ba1 লাল, 20 Dec 2026);
+        //   নগদ পদ্ধতি না থাকলে নিজের কুরিয়ার বসে না, ডেমো তবু চলে
+        $cash = PaymentMethod::query()->where('kind', 'cash')->where('is_active', true)->whereNotNull('account_id')->orderBy('id')->first();
+        if ($cash !== null && ! CourierAccount::query()->where('courier', 'own')->where('is_active', true)->exists()) {
             $method = PaymentMethod::query()->firstOrCreate(['code' => 'DEMO-RIDER'],
-                ['name_en' => 'Rider cash (demo)', 'kind' => 'cash', 'account_id' => $till->account_id, 'is_active' => true]);
+                ['name_en' => 'Rider cash (demo)', 'kind' => 'cash', 'account_id' => $cash->account_id, 'is_active' => true]);
             CourierAccount::query()->create(['company_id' => $company->id, 'courier' => 'own', 'payment_method_id' => $method->id,
                 'sandbox' => false, 'is_active' => true, 'hook_token' => bin2hex(random_bytes(20)), 'credentials' => [], 'created_by' => auth()->id()]);
         }

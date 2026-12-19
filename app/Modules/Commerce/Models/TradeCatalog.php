@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\PriceList;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,8 @@ class TradeCatalog extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    // ⓘ ডিলারের দেয়াল — দেয়ালের বিক্রয়কর্মী কেবল নিজের ডিলারের সারি (ba1 লাল, 20 Dec 2026)
+    use ScopedToUserDealers;
 
     /** ⓘ এক ক্যাটালগে সর্বোচ্চ কয়টা পণ্য */
     public const MAX_ITEMS = 2000;

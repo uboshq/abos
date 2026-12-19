@@ -51,7 +51,15 @@ final class ShopReports
 
     public function prune(): int
     {
-        return DB::table('commerce_visits')->where('day', '<', today()->subDays(self::KEEP_DAYS)->toDateString())->delete();
+        // ⓘ রাতের কমান্ড — কোনো কোম্পানির প্রসঙ্গ নেই; তাই কোম্পানি ধরে ধরে মোছা, প্রতিটা মোছা নিজের কোম্পানির নাম বলে (ba1 লাল, 20 Dec 2026)
+        $before = today()->subDays(self::KEEP_DAYS)->toDateString();
+        $deleted = 0;
+
+        foreach (DB::table('commerce_visits')->where('day', '<', $before)->distinct()->pluck('company_id') as $companyId) {
+            $deleted += DB::table('commerce_visits')->where('company_id', (int) $companyId)->where('day', '<', $before)->delete();
+        }
+
+        return $deleted;
     }
 
     /** @return list<int> */
@@ -110,7 +118,7 @@ final class ShopReports
             ->where('o.created_at', '>=', today())->where('o.status', '!=', OnlineOrderStatus::CANCELLED->value);
 
         return [
-            'now' => (int) DB::table('commerce_visits')->whereIn('storefront_id', $shops)->where('last_seen_at', '>=', now()->subMinutes(self::LIVE_MINUTES))->count(),
+            'now' => (int) DB::table('commerce_visits')->where('company_id', CompanyContext::id())->whereIn('storefront_id', $shops)->where('last_seen_at', '>=', now()->subMinutes(self::LIVE_MINUTES))->count(),
             'today_orders' => (int) (clone $today)->count(),
             'today_gross' => (string) ((clone $today)->sum('so.total') ?? '0'),
             'latest' => (clone $today)->join('commerce_storefronts as s', 's.id', '=', 'o.storefront_id')

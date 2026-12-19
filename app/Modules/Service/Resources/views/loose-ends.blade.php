@@ -6,7 +6,7 @@
 
     $jobLink = fn ($job) => $job === null ? null
         : new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $job->id])).'">'.e($job->document_no).'</a>');
-    $badge = fn (string $tone, string $text) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $tone, 'text' => $text]);
+    $badge = fn (string $tone, string $text) => view('components.ui.badge', ['tone' => $tone, 'slot' => $text]);
     $whereOf = function ($j) use ($papers) {
         $paper = $papers[$j->special_order_id] ?? null;
 

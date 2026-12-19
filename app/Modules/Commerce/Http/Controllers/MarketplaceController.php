@@ -78,7 +78,7 @@ final class MarketplaceController extends Controller implements HasMiddleware
 
         $this->guardAddress($kind, $cred);
 
-        $fill = ['name' => $data['name'], 'storefront_id' => (int) $data['storefront_id'], 'customer_id' => (int) Customer::query()->where('code', $data['customer_code'])->value('id'),
+        $fill = ['name' => $data['name'], 'storefront_id' => (int) $data['storefront_id'], 'customer_id' => (int) Customer::query()->inViewedBranch()->where('code', $data['customer_code'])->value('id'),
             'credentials' => $cred, 'is_active' => $request->boolean('is_active'), 'push_stock' => $request->boolean('push_stock')];
 
         if ($row === null) {

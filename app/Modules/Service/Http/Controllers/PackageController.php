@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -29,6 +30,8 @@ use Illuminate\View\View;
  */
 final class PackageController extends Controller implements HasMiddleware
 {
+    use GrandTotals;
+
     public function __construct(private readonly PackageDesk $desk, private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -44,12 +47,16 @@ final class PackageController extends Controller implements HasMiddleware
     {
         $customer = $request->integer('customer') > 0 ? Customer::query()->inViewedBranch()->find($request->integer('customer')) : null;
 
+        $sold = PackageSale::query()->when($customer !== null, fn ($q) => $q->where('customer_id', $customer->id));
+        // ⭐ সর্বমোট — ছাঁকা বিক্রির দাম, বাতিল বাদ ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
+        $grand = $this->grandTotals(clone $sold, ['price' => "CASE WHEN t.status <> 'cancelled' THEN t.price ELSE 0 END"]);
+
         return view('service::package.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'grand' => $grand,
             'packages' => Package::query()->with('priceItem')->orderByDesc('is_active')->orderBy('name_en')->get(),
             // ⓘ sv24a — বিক্রির তালিকা পাতায় ভাগ, গ্রাহকের নামের পাশে পয়েন্ট আর শাখা
-            'sales' => PackageSale::query()->with(['package', 'customer', ...Customer::placeVia('customer')])
-                ->when($customer !== null, fn ($q) => $q->where('customer_id', $customer->id))
+            'sales' => $sold->with(['package', 'customer', ...Customer::placeVia('customer')])
                 ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'customer' => $customer,
             // ⓘ গ্রাহক খোঁজা — নাম, ফোন বা কোড; শাখার দেয়াল গ্রাহক মডেলের নিজের ছাঁকনিতে

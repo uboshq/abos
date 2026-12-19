@@ -13,9 +13,9 @@
         ['key' => 'amount', 'label' => __('service::field.costs_amount'), 'width' => '9rem', 'align' => 'end',
          'render' => fn ($it) => $it['amount'] === null ? '' : \App\Core\Support\Money::format($it['amount'])],
         ['key' => 'state', 'label' => __('service::field.month_end_state'), 'width' => '9rem',
-         'render' => fn ($it) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', [
+         'render' => fn ($it) => view('components.ui.badge', [
              'tone' => $it['count'] === 0 ? 'success' : 'danger',
-             'text' => $it['count'] === 0 ? __('service::field.month_end_clear') : __('service::field.month_end_open'),
+             'slot' => $it['count'] === 0 ? __('service::field.month_end_clear') : __('service::field.month_end_open'),
          ])],
     ];
     $rows = collect($items);
