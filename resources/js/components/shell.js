@@ -1,3 +1,5 @@
+import { closesOnScroll } from './row-menu-scroll.js'
+
 /*
  * শেলের ছোট কম্পোনেন্টগুলো — খোঁজা, মেনু, ফুল-স্ক্রিন, ভাগ করা।
  *
@@ -668,10 +670,29 @@ export function sidebarFilter () {
 export function rowActions () {
     return {
         open: false,
+        openedAt: 0,
 
-        place () {
+        /** ⓘ `@scroll.window.capture` — [[closesOnScroll()]] */
+        scrolled (event) {
+            if (! this.open) return
+            const t = event?.target
+            const page = t === document || t === document.documentElement || t === document.body || t === window
+            if (closesOnScroll({ target: page ? 'page' : 'element', inMenu: ! page && Boolean(this.$refs.menu?.contains(t)), openedAt: this.openedAt, now: window.scrollY })) {
+                this.open = false
+            }
+        },
+
+        place (tries = 0) {
             const r = this.$refs.button.getBoundingClientRect()
             const m = this.$refs.menu
+
+            // ⓘ মেনু এখনো দেখা দেয়নি (ফোনে ব্যস্ত পাতায় x-show কয়েক শো ms পরে বসে) — মাপ ০ হলে পরের ফ্রেমে আবার মাপি; নইলে উচ্চতা
+            //   ০ ধরে নিচে বসাত, আর মেনু পর্দার নিচ ছাড়িয়ে যেত
+            if (m.offsetHeight === 0 && tries < 30) {
+                requestAnimationFrame(() => this.open && this.place(tries + 1))
+
+                return
+            }
             const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
 
             m.style.insetInlineEnd = (rtl ? r.left : window.innerWidth - r.right) + 'px'
@@ -700,6 +721,7 @@ export function rowActions () {
             this.open = ! this.open
 
             if (this.open) {
+                this.openedAt = window.scrollY
                 this.$nextTick(() => this.place())
             }
         },
