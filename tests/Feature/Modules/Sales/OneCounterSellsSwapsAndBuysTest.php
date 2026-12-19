@@ -75,6 +75,7 @@ final class OneCounterSellsSwapsAndBuysTest extends TestCase
 
         $this->assertSame(1, preg_match('/<select[^>]*data-pos-sale-kind[^>]*>(.*?)<\/select>/s', $html, $m), 'কাউন্টারে ধরনের তালিকা নেই।');
         preg_match_all('/<option value="([a-z]+)"/', $m[1], $values);
-        $this->assertSame(['sale', 'swap', 'buy'], $values[1], '⛔ কাউন্টারের ধরনের তালিকা বদলেছে।');
+        // ⭐ পাইকারি বিক্রি — সাধারণ বিক্রির পরেই (মালিক, MRG ২০ ডিসেম্বর ২০২৬)
+        $this->assertSame(['sale', 'wholesale', 'swap', 'buy'], $values[1], '⛔ কাউন্টারের ধরনের তালিকা বদলেছে।');
     }
 }

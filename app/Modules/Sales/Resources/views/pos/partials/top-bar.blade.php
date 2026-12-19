@@ -65,8 +65,10 @@
             {{-- ⓘ "বিল কোথা থেকে" এখন নিচের চিকন সারিতে — হলুদ বক্স কেবল বিক্রয়কর্মী আর বিক্রির ধরন (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
             <label><small>{{ __('sales::counter.top_kind') }}</small>
                 {{-- ⭐ বদল আর পুরনো কেনা এই ঘর থেকেই (মালিক, ১৭ ডিসেম্বর ২০২৬) — আলাদা কাউন্টার নয় --}}
-                <select data-pos-sale-kind aria-label="{{ __('sales::counter.top_kind') }}" x-model="mode">
+                {{-- ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — সাধারণ বিক্রিরই রূপ; বদলালে বিলের সারির দর নতুন করে ([[pos.js]] kindChanged) --}}
+                <select data-pos-sale-kind aria-label="{{ __('sales::counter.top_kind') }}" :value="kindValue" @change="kindChanged($event)">
                     <option value="sale">{{ __('sales::counter.top_kind_sale') }}</option>
+                    <option value="wholesale" data-pos-kind-wholesale>{{ __('sales::counter.top_kind_wsale') }}</option>
                     @if ($trade)
                         <option value="swap">{{ __('sales::counter.top_kind_swap') }}</option>
                         <option value="buy">{{ __('sales::counter.mode_buy') }}</option>

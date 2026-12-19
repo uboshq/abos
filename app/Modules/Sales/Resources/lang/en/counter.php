@@ -464,6 +464,8 @@ return [
     'top_phone' => 'Phone number',
     'top_kind' => 'Sale type',
     'top_kind_sale' => 'Regular sale',
+    'top_kind_wsale' => 'Wholesale',
+    'wsale_none' => 'No wholesale price',
     'top_terminal' => 'Terminal',
     'top_when' => 'Date/time',
     'top_shift' => 'Shift',
