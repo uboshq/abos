@@ -196,6 +196,18 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertSame(3, (int) $package->fresh()->units_left, 'the session came back');
     }
 
+    /** the bill page names the booked service in the reader's language (demo walk, 19 Dec 2026: "Blow-dry" on a Bengali screen) */
+    public function test_the_bill_page_names_the_service_in_bengali_for_a_bengali_reader(): void
+    {
+        [$booking] = $this->bookingInTheChair();
+        $this->service->forceFill(['name_bn' => 'ফেসিয়াল পিপিএক্স'])->save();
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $owner->forceFill(['locale' => 'bn'])->save();
+        $this->actingAs($owner->fresh());
+
+        $this->get(route('beauty.checkout.booking', $booking->public_id))->assertOk()->assertSee('ফেসিয়াল পিপিএক্স');
+    }
+
     public function test_a_wallet_pays_the_line_price(): void
     {
         [$booking, $line] = $this->bookingInTheChair('1200');

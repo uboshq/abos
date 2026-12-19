@@ -57,6 +57,8 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
 
         $this->assertSame(13, Service::query()->where('code', 'like', 'BWD-%')->count(), '১২টা সেবা আর ক্লাসের যোগব্যায়াম');
+        $this->assertSame(0, \App\Modules\Inventory\Models\Product::query()->where('is_service', true)->where('code', 'like', 'BWD-%')->whereNull('name_bn')->count(),
+            'every service product has its Bengali name - the bill and the counter show it');
         $this->assertSame(6, Professional::query()->whereIn('display_name', ['রুমানা', 'মিতু', 'শিলা', 'দীপা', 'তানিয়া', 'নুসরাত'])->count());
         $this->assertEqualsCanonicalizing(['staff', 'freelance', 'chair_rental'], Professional::query()->distinct()->pluck('engagement')->all());
         $this->assertGreaterThanOrEqual(11, Resource::query()->count());
