@@ -3738,6 +3738,10 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
         width: calc(var(--spacing-header) - 1px) !important; height: calc(var(--spacing-header) - 1px) !important; border-radius: 0 !important;
     }
     html:root header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] > [data-company-initials] { font-size: 20px; }
+    /* ⭐ স্বচ্ছ লোগো — বর্গ নয়, পাত নয়: বারের উচ্চতার ~৮৫%, নিজের চওড়ায়, বাঁয়ে সামান্য ফাঁক (মালিক, ২০ ডিসেম্বর ২০২৬) */
+    html:root header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] > span[data-logo-clear] {
+        width: auto !important; height: calc(var(--spacing-header) * .85) !important; padding-inline: 10px 4px; background: transparent !important;
+    }
     /* কোম্পানির নাম — সবচেয়ে মোটা */
     html:root header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span:first-of-type > span:first-child,
     html:root header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-weight: 900 !important; }
