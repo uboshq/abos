@@ -27,7 +27,6 @@ final class EveryVoucherWaitIsDecidedOnceTest extends TestCase
      * @var array<string, array{0: int, 1: string}>
      */
     private const KNOWN = [
-        'app/Modules/Accounts/Services/VoucherWriter.php' => [2, 'cb — পোস্টের নিজের পথ: stopping()-এর ঠিক পরে যে অনুরোধ এইমাত্র লেখা হলো, সেটাই পড়ে (একটা ভাউচার, বাসি হওয়ার সময় নেই)'],
     ];
 
     /** উত্তরের নিজের ঘর */
