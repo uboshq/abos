@@ -51,6 +51,9 @@ final class BillPointRule
 
         $points = bcdiv($net, $per, 0);
 
+        // ⭐ ক্যাম্পেইনের গুণ (যেমন উৎসবে ২x) — তারিখের ভেতরে থাকলে; ১ বা খালি = কিছুই নয় ([[PointsProgram::campaignMultiplier()]])
+        $points = bcmul($points, app(PointsProgram::class)->campaignMultiplier(), 0);
+
         // ⭐ সদস্যপদের স্তরের গুণ (সিলভার ১.৫x, গোল্ড ২x …) — পূর্ণ সংখ্যা, নিচের দিকে ([[MemberTiers::multiplierFor()]])
         if ($customerId !== null) {
             $points = bcmul($points, app(MemberTiers::class)->multiplierFor($customerId), 0);

@@ -660,6 +660,7 @@ return [
             'promotion::menu.gifts' => ['offers', 'gift'],
             'promotion::coupon_screen.menu' => ['offers', 'ticket'],
             'promotion::loyalty_screen.title' => ['offers', 'star'],
+            'promotion::points.title' => ['offers', 'award'],
             'promotion::calendar.title' => ['offers', 'calendar-days'],
             'promotion::report.title_register' => ['reports', 'book-open'],
             'promotion::report.title_active' => ['reports', 'circle-play'],

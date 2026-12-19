@@ -390,6 +390,85 @@ final class LoyaltyLedger
     }
 
     /**
+     * ⭐ বোনাস পয়েন্ট — যোগদান, জন্মদিন, রেফারেল, ক্যাম্পেইন (CO/মালিক, ২০ ডিসেম্বর ২০২৬; Smile.io / Square Loyalty-র মতো)।
+     * ⛔ একই কারণে একবারই — চাবি (ক্রেতা, `$sourceType`, `$sourceId`); দুইবার ডাকলে আগেরটাই ফেরে। মেয়াদ সেটিং থেকে।
+     */
+    public function bonus(int $customerId, string $points, string $sourceType, int $sourceId, string $note): ?LoyaltyEntry
+    {
+        if (preg_match('/^\d+(\.\d+)?$/', $points) !== 1 || bccomp($points, '0', self::SCALE) <= 0) {
+            return null;
+        }
+        $days = (int) $this->settings->get('promotion.loyalty_valid_days', 0);
+
+        return DB::transaction(function () use ($customerId, $points, $sourceType, $sourceId, $note, $days) {
+            $customer = $this->lockCustomer($customerId);
+            $already = LoyaltyEntry::query()->where('customer_id', $customerId)->where('kind', LoyaltyKind::ADJUST->value)
+                ->where('source_type', $sourceType)->where('source_id', $sourceId)->first();
+            if ($already !== null) {
+                return $already;
+            }
+            $now = Carbon::now();
+
+            return $this->write([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customerId,
+                'kind' => LoyaltyKind::ADJUST,
+                'points' => $points,
+                'expires_on' => $days > 0 ? $now->copy()->addDays($days)->toDateString() : null,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'note' => mb_substr($note, 0, 255),
+                'occurred_at' => $now,
+            ]);
+        });
+    }
+
+    /**
+     * ⭐ ফেরতের সাথে পয়েন্ট ফেরত (CO/মালিক, ২০ ডিসেম্বর ২০২৬) — বিলের অর্জনের `$points` ভাগ কাটা, একটা ফেরতে একবারই।
+     * ⓘ ব্যালান্স ঋণাত্মক হতে পারে (পয়েন্ট আগেই খরচ হয়ে থাকলে) — [[reverse()]]-এর একই নিয়ম: পরের অর্জন আগে ঘাটতি মেটায়।
+     */
+    public function takeBack(int $customerId, string $points, string $sourceType, int $sourceId, string $note): ?LoyaltyEntry
+    {
+        if (preg_match('/^\d+(\.\d+)?$/', $points) !== 1 || bccomp($points, '0', self::SCALE) <= 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($customerId, $points, $sourceType, $sourceId, $note) {
+            $customer = $this->lockCustomer($customerId);
+            $already = LoyaltyEntry::query()->where('customer_id', $customerId)->where('kind', LoyaltyKind::ADJUST->value)
+                ->where('source_type', $sourceType)->where('source_id', $sourceId)->first();
+            if ($already !== null) {
+                return $already;
+            }
+
+            return $this->write([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customerId,
+                'kind' => LoyaltyKind::ADJUST,
+                'points' => bcmul($points, '-1', self::SCALE),
+                'expires_on' => null,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'note' => mb_substr($note, 0, 255),
+                'occurred_at' => Carbon::now(),
+            ]);
+        });
+    }
+
+    /** ⭐ ক্রেতার যে পয়েন্ট ঠিক `$day`-এর পরে ফুরোবে (মেয়াদের শেষ দিন `$day`) — আগাম সতর্কবার্তার জন্য; কেবল পড়ে */
+    public function expiringOn(int $customerId, string $day): string
+    {
+        $sum = '0';
+        foreach ($this->replay($customerId, Carbon::now())['lots'] as $lot) {
+            if (! $lot['closed'] && $lot['expires_on'] === $day && bccomp($lot['remaining'], '0', self::SCALE) > 0) {
+                $sum = bcadd($sum, $lot['remaining'], self::SCALE);
+            }
+        }
+
+        return $sum;
+    }
+
+    /**
      * ⓘ পয়েন্টের টাকার মূল্য — সেটিং `promotion.loyalty_point_value`, না থাকলে ১ পয়েন্ট = ১ টাকা।
      *
      * ⚠️ ইঞ্জিন আজ পয়েন্টকে মুখমূল্যে ধরে ([[PromotionEngine::worthOf()]]),
