@@ -278,7 +278,7 @@
                         <td>{{ \Illuminate\Support\Carbon::parse($w['week'])->format('d/m') }}</td>
                         <td class="text-end tabular-nums">{{ $w['open'] }}</td>
                         <td class="text-end tabular-nums">{{ $w['old'] }}</td>
-                        <td><span class="block h-2 rounded-full bg-(--color-badge-info-bg)" style="width: {{ round($w['open'] * 100 / $peak) }}%"></span></td>
+                        <td><progress class="h-2 w-full" value="{{ $w['open'] }}" max="{{ $peak }}" aria-label="{{ __('service::field.kpi_backlog_open') }}">{{ $w['open'] }}</progress></td>
                     </tr>
                 @endforeach
             </tbody>

@@ -9,6 +9,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.batch_title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('service::field.batch_title')" />
+
     <form method="POST" action="{{ route('service.batch.store') }}" class="grid gap-4" data-batch-form>
         @csrf
         @if ($errors->any())

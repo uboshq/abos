@@ -5,7 +5,6 @@
 
     $items = old('items', $contract->relationLoaded('items') ? $contract->items->map(fn ($i) => $i->only(['code', 'device_type', 'brand', 'model', 'location']))->all() : []);
     $items = array_pad($items, max(count($items) + 3, 5), ['code' => '', 'device_type' => '', 'brand' => '', 'model' => '', 'location' => '']);
-    $input = 'h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm';
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -43,14 +42,12 @@
                 </div>
                 @foreach ($items as $i => $item)
                     <div class="mt-1 grid min-w-[44rem] grid-cols-[11rem_8rem_8rem_1fr_1fr] gap-2">
-                        <input name="items[{{ $i }}][code]" value="{{ $item['code'] ?? '' }}" aria-label="IMEI" class="{{ $input }}">
-                        <select name="items[{{ $i }}][device_type]" aria-label="{{ __('service::field.device_type') }}" class="{{ $input }}">
-                            <option value="">—</option>
-                            @foreach (JobCard::DEVICE_TYPES as $t)<option value="{{ $t }}" @selected(($item['device_type'] ?? '') === $t)>{{ __('service::field.device_type_is.'.$t) }}</option>@endforeach
-                        </select>
-                        <input name="items[{{ $i }}][brand]" value="{{ $item['brand'] ?? '' }}" aria-label="{{ __('service::field.brand') }}" class="{{ $input }}">
-                        <input name="items[{{ $i }}][model]" value="{{ $item['model'] ?? '' }}" aria-label="{{ __('service::field.model') }}" class="{{ $input }}">
-                        <input name="items[{{ $i }}][location]" value="{{ $item['location'] ?? '' }}" aria-label="{{ __('service::field.location') }}" class="{{ $input }}">
+                        <x-ui.field cell name="items[{{ $i }}][code]" :id="'item-'.$i.'-code'" :value="$item['code'] ?? ''" label="IMEI" />
+                        <x-ui.select cell name="items[{{ $i }}][device_type]" :id="'item-'.$i.'-type'" :label="__('service::field.device_type')" placeholder="—" :selected="$item['device_type'] ?? ''"
+                                     :options="collect(JobCard::DEVICE_TYPES)->mapWithKeys(fn ($t) => [$t => __('service::field.device_type_is.'.$t)])->all()" />
+                        <x-ui.field cell name="items[{{ $i }}][brand]" :id="'item-'.$i.'-brand'" :value="$item['brand'] ?? ''" :label="__('service::field.brand')" />
+                        <x-ui.field cell name="items[{{ $i }}][model]" :id="'item-'.$i.'-model'" :value="$item['model'] ?? ''" :label="__('service::field.model')" />
+                        <x-ui.field cell name="items[{{ $i }}][location]" :id="'item-'.$i.'-location'" :value="$item['location'] ?? ''" :label="__('service::field.location')" />
                     </div>
                 @endforeach
             </div>

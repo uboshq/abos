@@ -17,7 +17,8 @@
                 return __('service::field.trip_state_is.'.$t->state);
             }
             $form = '<form method="POST" action="'.e(route('service.trip.settle', ['trip' => $t->id])).'" class="flex flex-wrap items-center gap-1">'.\Illuminate\Support\Facades\Blade::render('@csrf')
-                .'<input name="note" aria-label="'.e(__('service::field.note')).'" placeholder="'.e(__('service::field.note')).'" class="h-(--spacing-field-dense) w-24 rounded-(--radius-field) border border-(--color-border) px-2 text-xs">';
+                .view('service::partials.cell-field', ['name' => 'note', 'id' => 'trip-note-'.$t->id, 'label' => __('service::field.note'),
+                    'attrs' => ['placeholder' => __('service::field.note'), 'class' => 'w-24 text-xs']])->render();
             foreach ([Trip::DONE, Trip::FAILED, Trip::CANCELLED] as $s) {
                 $form .= '<button type="submit" name="state" value="'.$s.'" class="text-xs font-medium text-(--color-link) hover:underline">'.e(__('service::field.trip_state_is.'.$s)).'</button>';
             }
