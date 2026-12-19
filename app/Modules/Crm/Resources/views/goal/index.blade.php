@@ -15,7 +15,11 @@
     @endif
     <x-ui.errors />
 
-    <form method="GET" action="{{ route('crm.goal.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
+    <form method="GET" action="{{ route('crm.goal.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-2">
+
+        {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
+
+        <div class="basis-full"><x-ui.toolbar :title="__('crm::goal.title')" :search="false" :filter="false" :share="false" :print="false" /></div>
         <x-ui.month name="month" :value="$ym" />
         <x-ui.button type="submit" tone="secondary">{{ __('crm::goal.show') }}</x-ui.button>
     </form>

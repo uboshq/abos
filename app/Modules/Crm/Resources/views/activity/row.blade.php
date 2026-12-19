@@ -47,7 +47,7 @@
         @if ($lead)
             <a class="text-(--color-link) hover:underline" href="{{ route('sales.lead.show', $lead->id) }}">{{ $lead->name }}</a>
         @elseif ($customer)
-            {{ $customer->name() }}
+            {{ $customer->nameWithPoint() }}
         @else
             -
         @endif

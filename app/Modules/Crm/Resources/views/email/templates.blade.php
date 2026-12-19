@@ -45,35 +45,18 @@
                  class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="font-semibold">{{ __('crm::email.senders') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('crm::email.senders_note') }}</p>
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::email.branch') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.mailbox') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($branches as $b)
-                        <tr>
-                            <td>{{ $b->name() }}</td>
-                            <td>
-                                <form method="POST" action="{{ route('crm.email.templates.sender') }}" class="flex items-center gap-2">
-                                    @csrf
-                                    <input type="hidden" name="branch_id" value="{{ $b->id }}">
-                                    <select name="mailbox" aria-label="{{ __('crm::email.mailbox') }}"
-                                            class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
-                                        <option value="">{{ __('crm::email.sender_own') }}</option>
-                                        @foreach ($boxes as $id => $title)
-                                            <option value="{{ $id }}" @selected(($senders[$b->id] ?? null) === $id)>{{ $title }}</option>
-                                        @endforeach
-                                    </select>
-                                    <x-ui.button type="submit" tone="secondary">{{ __('core.action.save') }}</x-ui.button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ প্রতিটা শাখার নিজের ছোট ফর্ম (শাখার নামই ঘরের লেবেল) — বসানোর ঘর, তালিকা নয় (ba3, 20 Dec 2026) --}}
+            <div class="space-y-2">
+                @foreach ($branches as $b)
+                    <form method="POST" action="{{ route('crm.email.templates.sender') }}" class="flex flex-wrap items-end gap-2" data-branch-sender="{{ $b->id }}">
+                        @csrf
+                        <input type="hidden" name="branch_id" value="{{ $b->id }}">
+                        <x-ui.select name="mailbox" id="sender-mailbox-{{ $b->id }}" :label="$b->name().' — '.__('crm::email.mailbox')"
+                                     :options="['' => __('crm::email.sender_own')] + collect($boxes)->all()" :selected="(string) ($senders[$b->id] ?? '')" />
+                        <x-ui.button type="submit" tone="secondary">{{ __('core.action.save') }}</x-ui.button>
+                    </form>
+                @endforeach
+            </div>
         </section>
     @endif
 

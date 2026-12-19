@@ -21,7 +21,8 @@
          'render' => fn ($o) => collect($o->salesOrder?->lines ?? [])->map(fn ($l) => rtrim(rtrim(Money::round($l->ordered_qty, 4), '0'), '.').' × '.$l->product?->name_en)->implode(' · ')],
         ['key' => 'ship_area', 'label' => __('commerce::quick.area'), 'width' => '9rem'],
         // ⭐ অর্ডারের মূল্য — তোলার সারিতে কত টাকার মাল, নিচে সারির যোগ (ba1 লাল, CO 20 Dec 2026)
-        ['key' => 'value', 'label' => __('commerce::quick.order_value'), 'width' => '8rem', 'numeric' => true, 'render' => fn ($o) => Money::format(($o->salesOrder?->total ?? 0), 2)],
+        ['key' => 'value', 'label' => __('commerce::quick.order_value'), 'width' => '8rem', 'numeric' => true, 'render' => fn ($o) => Money::format(($o->salesOrder?->total ?? 0), 2),
+         'total' => 'money', 'raw' => fn ($o) => $o->salesOrder?->total ?? '0'],
         ['key' => 'state', 'label' => __('commerce::quick.state'), 'width' => '8rem', 'render' => $stateOf],
     ];
     if ($canAct) {
@@ -33,16 +34,17 @@
         ['key' => 'order', 'label' => __('commerce::quick.order'), 'width' => '10rem',
          'render' => fn ($run) => new HtmlString('<a href="'.e(route('commerce.order.show', $run->online_order_id)).'" class="underline">'.e($run->order?->salesOrder?->document_no).'</a><br><span class="text-xs text-(--color-ink-muted)">'.e($run->order?->ship_area).'</span>')],
         ['key' => 'promised', 'label' => __('commerce::quick.promised'), 'width' => '7rem', 'render' => fn ($run) => $run->order?->promised_at?->format('H:i') ?? '—'],
-        ['key' => 'cash', 'label' => __('commerce::quick.cash'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($run) => Money::format(($run->shipment?->cod_amount ?? 0), 2)],
+        ['key' => 'cash', 'label' => __('commerce::quick.cash'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($run) => Money::format(($run->shipment?->cod_amount ?? 0), 2),
+         'total' => 'money', 'raw' => fn ($run) => $run->shipment?->cod_amount ?? '0'],
         ['key' => 'status', 'label' => __('commerce::quick.state'), 'width' => '8rem', 'render' => fn ($run) => __('commerce::quick.run_status.'.$run->status)],
     ];
     if ($canAct) {
         $roadColumns[] = ['key' => 'act', 'label' => __('commerce::quick.why'), 'width' => '24rem', 'render' => fn ($run) => view('commerce::quick.partials.road-act', ['run' => $run])];
     }
     $sumOf = fn ($items, \Closure $of) => collect($items)->reduce(fn (string $c, $r) => bcadd($c, Money::of($of($r)), 4), '0');
-    // ⓘ দুই সারিই পুরোটা দেখায় (পাতা নেই) — যোগটাই সর্বমোট
-    $queueTotals = ['value' => Money::format($sumOf($queue, fn ($o) => $o->salesOrder?->total ?? '0'), 2)];
-    $roadTotals = ['cash' => Money::format($sumOf($road, fn ($run) => $run->shipment?->cod_amount ?? '0'), 2)];
+    // ⓘ দুই সারিই পুরোটা দেখায় (পাতা নেই) — যোগটাই সর্বমোট, টেবিলের নিজের সর্বমোটের সারিতে (ba3)
+    $queueGrand = ['value' => $sumOf($queue, fn ($o) => $o->salesOrder?->total ?? '0')];
+    $roadGrand = ['cash' => $sumOf($road, fn ($run) => $run->shipment?->cod_amount ?? '0')];
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('hub', __('commerce::quick.hub'), $hubs->mapWithKeys(fn ($h) => [(string) $h->id => $h->name])->all(), __('commerce::quick.all_hubs')),
     ]);
@@ -71,13 +73,13 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::quick.queue')" :count="(string) $queue->count()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::quick.queue_empty')" :rows="$queue" :totals="$queueTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::quick.queue_empty')" :rows="$queue" :grand="$queueGrand" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$queue" />
         </div>
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::quick.road')" :count="(string) $road->count()" :columns="$roadColumns" />
-            <x-ui.table :row-menu="$roadMenu" :empty="__('commerce::quick.road_empty')" :rows="$road" :totals="$roadTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$roadColumns" />
+            <x-ui.table :row-menu="$roadMenu" :empty="__('commerce::quick.road_empty')" :rows="$road" :grand="$roadGrand" :compact="\App\Core\Support\Ui::compact()" :columns="$roadColumns" />
             <x-ui.list-totals :rows="$road" />
         </div>
         </x-ui.filter-layout>

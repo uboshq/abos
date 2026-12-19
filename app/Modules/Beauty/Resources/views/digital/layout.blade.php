@@ -18,6 +18,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="{{ $brand->name_en }}">
+    {{-- ⓘ app.css-এর পাতা-বদলের ফেড বাদ পড়লে কনসোলে ভুল নয় ([[ASkippedPageFadeNeverReachesTheConsoleTest]], ba3) --}}
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('beauty-pwa.js') }}" data-sw="/book/{{ $brand->booking_slug }}/sw.js" data-scope="/book/{{ $brand->booking_slug }}/" defer @nonce></script>
 </head>

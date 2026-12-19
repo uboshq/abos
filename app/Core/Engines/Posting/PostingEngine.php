@@ -25,6 +25,14 @@ use Illuminate\Support\Str;
  */
 final class PostingEngine
 {
+    /**
+     * ⭐ খাতার শিকলের মাথায় ([[\App\Core\Security\LedgerChain::next()]]) দুই পোস্ট একসাথে এলে MySQL একটাকে deadlock (1213) বা
+     *   lock-wait (1205) দিয়ে ফেরায় — আন্তর্জাতিক নিয়মে পুরো লেনদেনটা আবার চালানো। Laravel কেবল সবচেয়ে বাইরের লেনদেনে আবার চালায়;
+     *   ভেতরে থাকলে বাইরেরটায় ছুড়ে দেয় (savepoint-এ ফেরা নয়, কারণ MySQL পুরোটাই ফিরিয়ে দিয়েছে)। ⓘ কেবল আবার চেষ্টা — নিয়ম,
+     *   অঙ্ক, সিল কিছুই বদলায় না; আগের চেষ্টার সব সারি ফিরে গেছে, তাই খাতায় একবারই।
+     */
+    public const DEADLOCK_ATTEMPTS = 3;
+
     /** ⓘ বছর বন্ধের দাখিলার উৎস — মাসের তালা আর পেছনের সীমা পেরোয় (হিসাব ⚠️৯; [[YearEndService::CLOSE_SOURCE]] একই নাম) */
     public const YEAR_CLOSE = 'year_close';
 
@@ -178,7 +186,7 @@ final class PostingEngine
             }
 
             return $created;
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /**
@@ -367,7 +375,7 @@ final class PostingEngine
             }
 
             return $created;
-        });
+        }, self::DEADLOCK_ATTEMPTS);
     }
 
     /**

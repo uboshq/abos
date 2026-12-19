@@ -37,13 +37,9 @@
         @endphp
         {{-- ⓘ পণ্য ধরে পূর্বাভাস — হিসাবের রিপোর্ট ([[Forecasts::byProduct()]]), সারি পণ্য, রেকর্ড নয়; সর্বমোট নিচে --}}
         <section data-boxed data-forecast-products class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <x-ui.table :rows="$productRows" :columns="$columns" :empty="__('crm::forecast.none_products')" />
-            <dl class="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t border-(--color-border) px-4 py-2 text-sm">
-                <dt class="font-semibold">{{ __('crm::forecast.total') }}</dt>
-                @foreach ($cols as $col)
-                    <dd><span class="text-(--color-ink-muted)">{{ __('crm::forecast.col.' . $col) }}</span> <b class="tabular-nums">{{ $money($totals[$col]) }}</b></dd>
-                @endforeach
-            </dl>
+            {{-- ⓘ সর্বমোট টেবিলের নিজের শেষ সারিতে ([[Forecasts::byProduct()]]-এর $totals, গোটা মাসের) — এক চুক্তিতে কয়েক পণ্য থাকে বলে চুক্তির সংখ্যা যোগ হয় না --}}
+            <x-ui.table :rows="$productRows" :columns="$columns" :empty="__('crm::forecast.none_products')"
+                        :totals="collect($cols)->mapWithKeys(fn ($col) => ['c_'.$col => $money($totals[$col])])->all()" :totals-label="__('crm::forecast.total')" />
         </section>
     @endif
 </x-layouts.app>

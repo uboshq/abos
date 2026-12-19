@@ -34,9 +34,11 @@
                 @endif
                 {{-- ⓘ এই চুক্তির নিজের কিস্তি — রেকর্ডের ভেতরের সারি --}}
                 <div class="mb-2">
-                    <x-ui.table :rows="$plan" :columns="[
+                    {{-- ⓘ সব কিস্তি এক পাতায় — সর্বমোট সারির মূল্যের সাথে মেলে (না মিললে উপরে "বদলেছে") --}}
+                    <x-ui.table :rows="$plan" :grand="['amount' => $plan->reduce(fn ($s, $p) => bcadd($s, (string) $p->amount, 2), '0')]" :columns="[
                         ['key' => 'month', 'label' => __('crm::revenue.month'), 'render' => fn ($p) => $p->month->translatedFormat('M Y')],
-                        ['key' => 'amount', 'label' => __('crm::revenue.amount'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($p) => \App\Core\Support\Money::format($p->amount)],
+                        ['key' => 'amount', 'label' => __('crm::revenue.amount'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($p) => \App\Core\Support\Money::format($p->amount),
+                         'total' => 'money'],
                     ]" />
                 </div>
             @endif

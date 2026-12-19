@@ -4,7 +4,8 @@
         ['key' => 'customer', 'label' => __('crm::crosssell.customer'),
          'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $r['id'])).'">'.e((string) ($names[$r['id']] ?? null)?->name()).'</a>'
             .'<span class="block text-xs text-(--color-ink-muted)">'.e(collect(array_keys($r['bought']))->map(fn ($id) => $categories[$id]['name'] ?? '')->join(' · ')).'</span>')],
-        ['key' => 'bought', 'label' => __('crm::crosssell.bought'), 'numeric' => true, 'width' => '9rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r['total'])],
+        ['key' => 'bought', 'label' => __('crm::crosssell.bought'), 'numeric' => true, 'width' => '9rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r['total']),
+         'total' => 'money', 'raw' => fn ($r) => $r['total']],
         ['key' => 'offer', 'label' => __('crm::crosssell.offer'), 'wrap' => true,
          'render' => fn ($r) => view('crm::crosssell.ideas', ['row' => $r, 'categories' => $categories, 'canTask' => $canTask])],
     ];
@@ -30,7 +31,11 @@
             <div><p class="text-xs text-(--color-ink-muted)">{{ __('crm::crosssell.ideas') }}</p><p class="font-semibold tabular-nums">{{ $totals['ideas'] }}</p></div>
         </section>
 
-        <form method="GET" action="{{ route('crm.crosssell.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
+        <form method="GET" action="{{ route('crm.crosssell.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-2">
+
+            {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
+
+            <div class="basis-full"><x-ui.toolbar :title="__('crm::crosssell.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
             <x-ui.select name="category" :label="__('crm::crosssell.category')"
                 :options="['' => __('crm::crosssell.every_category')] + collect($categories)->map(fn ($c) => $c['name'] . ' (' . $c['buyers'] . ')')->all()"
                 :selected="$category" />
@@ -39,9 +44,10 @@
 
         <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             {{-- ⓘ ফাঁকা ঘর মুহূর্তে গোনা (CrossSell), শ্রেণি উপরের বাছাইয়ে — ⋮ থেকে গ্রাহক খোলা --}}
-            <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-crosssell' => ($names[$r['id']] ?? null)?->public_id ?? $r['id']]"
+            <x-ui.table :rows="$rows" :columns="$columns" :grand="$grand" :row-attributes="fn ($r) => ['data-crosssell' => ($names[$r['id']] ?? null)?->public_id ?? $r['id']]"
                         :view-url="fn ($r) => route('customer.show', $r['id'])" :empty="__('crm::crosssell.none')" />
             <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+            <x-ui.list-totals :rows="$rows" />
         </section>
     @endif
 </x-layouts.app>

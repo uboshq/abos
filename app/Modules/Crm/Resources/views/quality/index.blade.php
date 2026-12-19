@@ -27,7 +27,9 @@
     </nav>
 
     @if ($object === 'leads')
-        <form method="GET" action="{{ route('crm.quality.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
+        <form method="GET" action="{{ route('crm.quality.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-3">
+            {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
+            <div class="basis-full"><x-ui.toolbar :title="__('crm::quality.title')" :columns="$columns" :search="false" :filter="false" :share="false" :print="false" /></div>
             <input type="hidden" name="object" value="leads">
             <x-ui.select name="owner" id="quality-owner" :label="__('crm::quality.owner')" :options="['' => __('crm::quality.everyone')] + $people" :selected="$owner" />
             <x-ui.button type="submit">{{ __('crm::quality.show') }}</x-ui.button>
@@ -54,6 +56,7 @@
                     :view-url="fn ($r) => match ($object) { 'customers' => route('customer.show', $r['id']), 'leads' => route('sales.lead.show', $r['id']), default => null }"
                     :empty="__('crm::quality.none')" />
         <div class="mt-3"><x-ui.pager :rows="$found['rows']" /></div>
+        <x-ui.list-totals :rows="$found['rows']" />
     </section>
 
     @if ($object === 'leads')

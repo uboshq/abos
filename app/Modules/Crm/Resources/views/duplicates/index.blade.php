@@ -56,5 +56,6 @@
             </section>
         @endforeach
         <x-ui.pager :rows="$groups" />
+        <x-ui.list-totals :rows="$groups" />
     @endif
 </x-layouts.app>
