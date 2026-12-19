@@ -100,8 +100,8 @@ return [
         'tab' => ['skill' => 'দক্ষতা ও সার্টিফিকেট', 'branch' => 'সাময়িক বদলি'],
     ],
 
-    // the salon's brands - the online booking address (19 Dec 2026)
-    'brand' => [
+    // the salon's brands - the online booking address (19 Dec 2026); 'brand' above is the one-word label
+    'brands' => [
         'new' => 'নতুন ব্র্যান্ড',
         'none' => 'এখনো কোনো ব্র্যান্ড নেই — অনলাইন বুকিংয়ের পাতা খুলতে একটা বানান',
         'name' => 'ব্র্যান্ডের নাম',

@@ -108,9 +108,9 @@ final class BrandController extends Controller
             'accent' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'active' => ['nullable', 'boolean'],
         ], [
-            'booking_slug.regex' => __('beauty::master.brand.slug_rule'),
-            'booking_slug.unique' => __('beauty::master.brand.slug_taken'),
-            'accent.regex' => __('beauty::master.brand.accent_rule'),
+            'booking_slug.regex' => __('beauty::master.brands.slug_rule'),
+            'booking_slug.unique' => __('beauty::master.brands.slug_taken'),
+            'accent.regex' => __('beauty::master.brands.accent_rule'),
         ]);
 
         return [...$data, 'active' => $request->boolean('active')];

@@ -14,13 +14,13 @@
             BeautyRowMenus::deleteKept(),
         ])]);
     $columns = [
-        ['key' => 'name_en', 'label' => __('beauty::master.brand.name'), 'width' => '14rem', 'render' => fn ($b) => new HtmlString(
+        ['key' => 'name_en', 'label' => __('beauty::master.brands.name'), 'width' => '14rem', 'render' => fn ($b) => new HtmlString(
             '<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.brand.edit', $b->public_id)).'">'.e($b->name_en).'</a>'
             .($b->name_bn ? '<span class="block text-xs text-(--color-ink-muted)">'.e($b->name_bn).'</span>' : ''))],
-        ['key' => 'booking_slug', 'label' => __('beauty::master.brand.address'), 'width' => '18rem', 'render' => fn ($b) => $b->active
+        ['key' => 'booking_slug', 'label' => __('beauty::master.brands.address'), 'width' => '18rem', 'render' => fn ($b) => $b->active
             ? new HtmlString('<a class="font-mono text-xs text-(--color-link) hover:underline" target="_blank" rel="noopener" href="'.e(route('beauty.public.book', $b->booking_slug)).'">/book/'.e($b->booking_slug).'</a>')
             : '/book/'.$b->booking_slug],
-        ['key' => 'branches', 'label' => __('beauty::master.brand.branches'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($b) => (string) ($branchCount[$b->id] ?? 0)],
+        ['key' => 'branches', 'label' => __('beauty::master.brands.branches'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($b) => (string) ($branchCount[$b->id] ?? 0)],
         ['key' => 'state', 'label' => __('beauty::list.filter.state'), 'width' => '7rem', 'render' => fn ($b) => $b->active ? __('beauty::list.state.on') : __('beauty::list.state.off')],
     ];
 @endphp
@@ -37,17 +37,17 @@
                 :facets="$filters" view>
                 <x-slot:actions>
                     @can('beauty.settings')
-                        <x-ui.button tone="primary" icon="plus" :href="route('beauty.brand.create')">{{ __('beauty::master.brand.new') }}</x-ui.button>
+                        <x-ui.button tone="primary" icon="plus" :href="route('beauty.brand.create')">{{ __('beauty::master.brands.new') }}</x-ui.button>
                     @endcan
                 </x-slot:actions>
             </x-ui.toolbar>
         </form>
-        <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::master.brand.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+        <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::master.brands.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
             :row-menu="$rowMenu" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
     </x-ui.filter-layout>
-    <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('beauty::master.brand.lead') }}
+    <p class="mt-3 text-sm text-(--color-ink-muted)">{{ __('beauty::master.brands.lead') }}
         <a class="text-(--color-link) hover:underline" href="{{ route('beauty.branch.index') }}">{{ __('beauty::menu.branches') }}</a></p>
 </x-layouts.app>
