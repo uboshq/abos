@@ -27,6 +27,7 @@ return [
     'service' => [
         'new' => 'New service',
         'none' => 'No services yet',
+        'count' => ':n services',
         'code' => 'Code',
         'name' => 'Service',
         'name_en' => 'Name (English)',

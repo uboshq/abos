@@ -9,6 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('beauty::franchise.rs.title') }} {{ $agreement->document_no }} {{ $run->period }}</title>
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css'])
 </head>
 <body class="bg-(--color-surface-card) text-(--color-ink)" data-royalty-paper>
