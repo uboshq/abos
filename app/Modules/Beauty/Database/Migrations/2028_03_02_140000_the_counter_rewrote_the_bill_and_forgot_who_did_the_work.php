@@ -22,12 +22,17 @@ return new class extends Migration
             Schema::table('bw_bill_lines', function (Blueprint $t): void {
                 $t->unsignedInteger('line_no')->nullable();
             });
-            // ⓘ আগের সারিতে ক্রম — তার লাইন থেকে (বহনযোগ্য, সারি ধরে)
-            foreach (DB::table('bw_bill_lines')->whereNotNull('sales_invoice_line_id')->get(['id', 'sales_invoice_line_id']) as $row) {
-                DB::table('bw_bill_lines')->where('id', $row->id)
-                    ->update(['line_no' => DB::table('sal_invoice_lines')->where('id', $row->sales_invoice_line_id)->value('line_no')]);
-            }
         }
+        // ⓘ আগের সারিতে ক্রম — তার লাইন থেকে (বহনযোগ্য, সারি ধরে)। ⛔ পাহারার বাইরে আর কেবল ফাঁকা সারি, টুকরো করে (মাইগ্রেশনের
+        //   নিরাপত্তা, ২০ ডিসেম্বর ২০২৬): ঘর বসার পর থামা চেষ্টা আবার চালালে ভরাটা আর বাদ পড়ে না
+        DB::table('bw_bill_lines')->whereNull('line_no')->whereNotNull('sales_invoice_line_id')->orderBy('id')
+            ->select(['id', 'sales_invoice_line_id'])
+            ->chunkById(500, function ($rows): void {
+                foreach ($rows as $row) {
+                    DB::table('bw_bill_lines')->where('id', $row->id)
+                        ->update(['line_no' => DB::table('sal_invoice_lines')->where('id', $row->sales_invoice_line_id)->value('line_no')]);
+                }
+            });
         // ⛔ প্রতিটা ধাপ আলাদা পাহারায় — MySQL-এ DDL ফেরে না, মাঝপথে থামা চেষ্টা আবার চালালে বাকিটুকুই হবে
         if (Schema::hasForeignKey('bw_bill_lines', 'bwbl_line_fk')) {
             Schema::table('bw_bill_lines', function (Blueprint $t): void {

@@ -25,15 +25,19 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::TABLES as $table) {
-            if (! Schema::hasTable($table) || Schema::hasColumn($table, 'public_id')) {
+            if (! Schema::hasTable($table)) {
                 continue;
             }
 
-            Schema::table($table, function (Blueprint $t): void {
-                $t->publicId();
-            });
+            if (! Schema::hasColumn($table, 'public_id')) {
+                Schema::table($table, function (Blueprint $t): void {
+                    $t->publicId();
+                });
+            }
 
-            DB::table($table)->orderBy('id')->chunkById(500, function ($rows) use ($table): void {
+            // ⛔ The fill stands outside the column's guard and takes only empty rows (migration safety, 20 Dec 2026): a run that stopped
+            //    after the column came would otherwise leave old rows without a key for good - the next run skips a table that has it
+            DB::table($table)->whereNull('public_id')->orderBy('id')->chunkById(500, function ($rows) use ($table): void {
                 foreach ($rows as $row) {
                     DB::table($table)->where('id', $row->id)->update(['public_id' => (string) Str::uuid7()]);
                 }
