@@ -117,7 +117,7 @@ final class BeautyCheckout
                 if ($corporate === null) {
                     throw ValidationException::withMessages(['to_company' => __('beauty::corporate.not_member')]);
                 }
-                $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($guestId)->value('name_en')]);
+                $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($guestId)->first()?->name()]);
             }
 
             [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : $guestId, $warehouseId,
@@ -222,9 +222,11 @@ final class BeautyCheckout
             if ($last && $booking->state === BookingFlow::IN_SERVICE) {
                 app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
             }
-            $narration = __('beauty::foh.checkout.booking_narration', ['at' => \Illuminate\Support\Carbon::parse((string) $booking->starts_at)->format('d/m H:i')]);
+            // ⛔ বুকিংয়ের সময় UTC দেয়াল-ঘড়ি — বর্ণনায় শাখার সময় (ডেমোতে 11টার বুকিং "05:00" লিখত)
+            $narration = __('beauty::foh.checkout.booking_narration', ['at' => \Carbon\CarbonImmutable::parse((string) $booking->getRawOriginal('starts_at'), 'UTC')
+                ->setTimezone(\App\Modules\Beauty\Support\BranchClock::zone((int) $booking->branch_id))->format('d/m H:i')]);
             if ($corporate !== null) {
-                $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($booking->customer_id)->value('name_en')]);
+                $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($booking->customer_id)->first()?->name()]);
             }
             [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : ($booking->customer_id === null ? null : (int) $booking->customer_id), $warehouseId,
                 $narration, (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);

@@ -77,7 +77,17 @@
 
     <section data-boxed data-corporate-statement="{{ $month->format('Y-m') }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <h2 class="mb-1 font-semibold">{{ __('beauty::corporate.statement', ['month' => $month->format('m/Y'), 'company' => $company?->name() ?? '']) }}</h2>
-        @if ($statement['waiting'] > 0) <p class="mb-2 text-xs text-(--color-ink-muted)" data-corporate-waiting>{{ __('beauty::corporate.waiting', ['n' => $statement['waiting']]) }}</p> @endif
+        @if ($statement['waiting'] > 0)
+            <p class="mb-2 text-xs text-(--color-ink-muted)" data-corporate-waiting>{{ __('beauty::corporate.waiting', ['n' => $statement['waiting']]) }}
+                @foreach ($statement['waiting_bills'] ?? [] as $w)
+                    @if (\Illuminate\Support\Facades\Route::has('sales.direct.drafts') && auth()->user()?->can('sales.challan.create'))
+                        <a class="text-(--color-link) underline-offset-2 hover:underline" href="{{ route('sales.direct.drafts', ['q' => $w['no']]) }}" title="{{ __('beauty::corporate.waiting_open') }}" data-corporate-waiting-open>{{ $w['no'] }}</a>
+                    @else
+                        <span>{{ $w['no'] }}</span>
+                    @endif
+                @endforeach
+            </p>
+        @endif
         @if ($statement['rows'] === [])
             <x-ui.empty-state :message="__('beauty::corporate.no_bills')" />
         @else

@@ -25,9 +25,11 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
     /** view path (relative, without .blade.php) => why it is not a list */
     private const PAPERS = [
         'commission/print' => 'the commission statement on paper, with both signatures - a printed document',
+        'foh/quote/create' => 'the form that writes one quotation: its rows are the installment inputs being typed (due day, amount), not records to filter or act on',
         'foh/quote/_paper' => 'the quotation body - the same paper on screen and in print, its lines are the quote itself',
         'foh/today/print' => 'the day sheet on paper for the desk - a printed document',
         'franchise/royalty-print' => 'the monthly royalty statement on paper, with both signatures - a printed document',
+        'journey/show' => 'one booking\'s day route for the guest (time, room, who) - read or printed for that one guest, its lines are steps of one record, not a list to filter',
         'franchise/partials/redemption-rows' => 'the lines of the redemption statement, shared by its screen copy and its printed paper',
         'print/receipt' => 'the guest receipt (roll, A5, A4) - a printed document',
     ];
