@@ -4,16 +4,21 @@ import 'me_features.dart';
 /// tenant this session is inside, never used as a cache key (that stays
 /// `public_id`-based the way [AuthUser] already is).
 class OrgRef {
-  const OrgRef({required this.publicId, required this.code, required this.name});
+  const OrgRef({required this.publicId, required this.code, required this.name, this.logoUrl});
 
   final String publicId;
   final String code;
   final String name;
 
+  /// ⭐ কোম্পানির নিজের লোগো (`/me` `company.logo_url`, মালিক ২০ ডিসেম্বর ২০২৬) — লগইনের পরে বারে নিজের নাম-লোগো, দোকান ধরে
+  /// আলাদা বিল্ড নয়। ⓘ শাখা আর পুরনো সার্ভারে null।
+  final String? logoUrl;
+
   factory OrgRef.fromJson(Map<String, dynamic>? json) => OrgRef(
         publicId: json?['public_id']?.toString() ?? '',
         code: json?['code'] as String? ?? '',
         name: json?['name'] as String? ?? '',
+        logoUrl: (json?['logo_url'] as String?)?.trim().isEmpty ?? true ? null : (json!['logo_url'] as String).trim(),
       );
 
   /// A `companies[]` / `branches[]` list from `/me`. A row without a

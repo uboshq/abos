@@ -9,6 +9,7 @@ import 'package:home_widget/home_widget.dart';
 import 'core/sync_engine/live_sync.dart';
 import 'core/sync_engine/sync_status.dart';
 import 'core/auth/auth_controller.dart';
+import 'core/config/app_channel.dart';
 import 'core/locale/app_locale.dart';
 import 'core/locale/locale_choice.dart';
 import 'core/auth/auth_state.dart';
@@ -300,7 +301,7 @@ class _AbosAppState extends ConsumerState<AbosApp> {
       builder: (context, _) {
         final look = AppLooks.instance.look.value;
         return MaterialApp.router(
-        title: 'ABOS',
+        title: AppChannel.appName,
         debugShowCheckedModeBanner: false,
         // ⓘ Liquid Glass সবসময় কাচের অন্ধকার পটে, Material 3 সবসময় আলোয় — নমুনার মতো; ABOS আগের মতো মানুষের আলো/অন্ধকার
         theme: switch (look) {

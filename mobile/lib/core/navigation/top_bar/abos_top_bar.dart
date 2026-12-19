@@ -29,6 +29,7 @@ class AbosTopBar extends StatefulWidget implements PreferredSizeWidget {
     required this.company,
     required this.branch,
     this.companyCode = '',
+    this.companyLogoUrl,
     this.fallbackTitle = '',
     this.crumbs = const [],
     this.leading = TopBarLeading.menu,
@@ -65,6 +66,9 @@ class AbosTopBar extends StatefulWidget implements PreferredSizeWidget {
   /// কোম্পানির ছোট নাম ("ADI") — পুরো নাম মাঝের জায়গায় না ধরলে এটা দেখায় (মাপে, আন্দাজে নয়); পুরো নাম তখনো
   /// আঙুল চেপে রাখলে আর পর্দা-পাঠকে
   final String companyCode;
+
+  /// ⭐ কোম্পানির নিজের লোগো (`/me`, মালিক ২০ ডিসেম্বর ২০২৬) — নামের আগে ছোট করে; null হলে বার আগের মতোই, এক পিক্সেলও নড়ে না
+  final String? companyLogoUrl;
   final String fallbackTitle;
 
   /// "› মডিউল › পাতা" — হোমে খালি
@@ -332,7 +336,29 @@ class _AbosTopBarState extends State<AbosTopBar> {
                   ),
               ];
               final rows = <Widget>[
-                Row(children: [leading, Expanded(child: title), const SizedBox(width: 4), ...actions]),
+                Row(children: [
+                  leading,
+                  if (widget.companyLogoUrl case final logo?)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.network(
+                          logo,
+                          key: const ValueKey('top-company-logo'),
+                          width: 28,
+                          height: 28,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                          // ⓘ লোগো না এলে (অফলাইন, মুছে ফেলা ফাইল) জায়গাটাই নেই — নাম আগের মতো
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  Expanded(child: title),
+                  const SizedBox(width: 4),
+                  ...actions,
+                ]),
                 // ⭐ পর্দার বোতাম — "› মডিউল › পাতা"-র সারির ডান প্রান্তে
                 if (widget.screenActions.isNotEmpty)
                   Padding(

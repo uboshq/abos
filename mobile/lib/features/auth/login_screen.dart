@@ -11,7 +11,7 @@ import '../../core/config/app_config.dart';
 import '../../core/locale/app_locale.dart';
 import '../../core/locale/l10n.dart';
 import '../../core/navigation/top_bar/abos_top_bar.dart' show bnDigits;
-import '../../core/widgets/live_logo.dart';
+import '../../core/widgets/brand_logo.dart';
 
 /// Identifier + password, then a six-digit code if the account has MFA on —
 /// see docs/Contract, §১ for the 409 branch this screen's [_mfaStage] answers.
@@ -89,7 +89,6 @@ class _Palette {
   static const ink = Color(0xFF0B2A31);
   static const muted = Color(0xFF56747B);
   static const border = Color(0xFFD6E4E8);
-  static const cardBorder = Color(0xFFE3EDF0);
   static const link = Color(0xFF087993);
   static const divider = Color(0xFFBFE3EA);
   static const footer = Color(0xFF59747A);
@@ -289,7 +288,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ⭐ জীবন্ত লোগো — দশটা নড়াচড়া এলোমেলো ক্রমে ([[LiveLogo]])
-            const Center(child: LiveLogo(key: ValueKey('login-live-logo'), width: 140)),
+            const Center(child: BrandLogo(key: ValueKey('login-live-logo'), width: 140)),
             gap,
             Text(greeting,
                 key: const ValueKey('login-greeting'),

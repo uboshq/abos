@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/widgets/live_logo.dart';
+import '../../core/widgets/brand_logo.dart';
 
 /// Shown only while [AuthStatus.unknown] — the moment between the app
 /// starting and [AuthController.restoreSession] answering whether a saved
@@ -15,7 +15,7 @@ class SplashScreen extends StatelessWidget {
     // ⭐ লোড হওয়ার সময় পুরো জীবন্ত লোগো, সাদা জমিনে (মালিক, ১ নভেম্বর ২০২৬: "loding eo Abos er full logo bosbe")
     return const Scaffold(
       backgroundColor: Color(0xFFEEF5F7),
-      body: Center(child: LiveLogo(key: ValueKey('splash-live-logo'), width: 220)),
+      body: Center(child: BrandLogo(key: ValueKey('splash-live-logo'), width: 220)),
     );
   }
 }

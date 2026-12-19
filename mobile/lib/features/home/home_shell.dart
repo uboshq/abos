@@ -362,6 +362,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         : OrgSnapshot(
             company: profile.company.name,
             companyCode: profile.company.code,
+            companyLogoUrl: profile.company.logoUrl,
             branch: profile.viewAllBranches && profile.branches.length > 1
                 ? AppLocale.l10n.homeAllBranches
                 : profile.branch.name,
@@ -788,6 +789,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           company: headerNamesOrg ? org.company : '',
           branch: headerNamesOrg ? org.branch : '',
           companyCode: headerNamesOrg ? org.companyCode : '',
+          companyLogoUrl: headerNamesOrg ? org.companyLogoUrl : null,
           fallbackTitle: user.name,
           crumbs: messaging && _chatPage ? const [] : switch (page.kind) {
             HomePageKind.home => const [],

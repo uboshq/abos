@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../auth/token_storage.dart';
+import '../config/app_channel.dart';
 import '../config/app_config.dart';
 import '../locale/app_locale.dart';
 
@@ -81,6 +82,8 @@ class ApiClient {
           options.headers['X-App-Version'] = AppConfig.appVersion;
           // ⭐ বিল্ডের ছোট কোড — সার্ভার এর সাথে সর্বনিম্ন মেলায়, কম হলে লেখায় ৪২৬ (পূর্ণ নিরীক্ষা §৯ ⚠️৯, [[RetiredBuild]])
           options.headers['X-App-Code'] = '${AppConfig.appVersionCode}';
+          // ⭐ কোন অ্যাপ — ABOS না Managio (মালিক, ২০ ডিসেম্বর ২০২৬): সংস্করণের দরজা আর ৪২৬-এর দেয়াল রূপ ধরে নিজের রিলিজ পড়ে
+          options.headers['X-App-Flavor'] = AppChannel.flavor;
           options.headers['X-Platform'] = defaultTargetPlatform == TargetPlatform.iOS
               ? 'ios'
               : 'android';

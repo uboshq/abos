@@ -1,3 +1,5 @@
+import 'app_channel.dart';
+
 /// Where the app finds the ABOS server, per build.
 ///
 /// Override at build/run time — no code change, no rebuild of the source:
@@ -48,11 +50,14 @@ class AppConfig {
   /// are in people's hands.
   static const String _live = 'https://erp.adi.com.bd/api/v1';
 
+  /// ⭐ Managio অ্যাপের সার্ভার (মালিক, ২০ ডিসেম্বর ২০২৬) — [[AppChannel.isManagio]]
+  static const String _managio = 'https://managio.ubosbd.com/api/v1';
+
   static String get apiBaseUrl {
     if (_baseUrlOverride.isNotEmpty) {
       return _stripTrailingSlash(_baseUrlOverride);
     }
-    return _live;
+    return AppChannel.isManagio ? _managio : _live;
   }
 
   /// Guards against `.../api/v1/` + `/auth/login` producing a double slash,

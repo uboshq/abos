@@ -91,7 +91,10 @@ class SessionRepository {
 /// The two names the home header shows. Names only: never an id, and never
 /// used as a cache key — that stays `public_id`-based, see [AuthUser].
 class OrgSnapshot {
-  const OrgSnapshot({required this.company, required this.branch, this.phoneModules, this.companyCode = ''});
+  const OrgSnapshot({required this.company, required this.branch, this.phoneModules, this.companyCode = '', this.companyLogoUrl});
+
+  /// ⭐ কোম্পানির লোগোর ঠিকানা (`/me`) — উপরের বারে নামের আগে; অফলাইনেও শেষ জানা ঠিকানা থাকে (ছবি নিজে না-ও আসতে পারে)
+  final String? companyLogoUrl;
 
   final String company;
 
@@ -112,6 +115,7 @@ class OrgSnapshot {
       company: json['company']?.toString() ?? '',
       branch: json['branch']?.toString() ?? '',
       companyCode: json['companyCode']?.toString() ?? '',
+      companyLogoUrl: json['companyLogoUrl']?.toString(),
       phoneModules:
           modules is List ? modules.map((e) => e.toString()).toSet() : null,
     );
@@ -121,6 +125,7 @@ class OrgSnapshot {
         'company': company,
         'branch': branch,
         if (companyCode.isNotEmpty) 'companyCode': companyCode,
+        if (companyLogoUrl != null) 'companyLogoUrl': companyLogoUrl,
         if (phoneModules != null) 'phoneModules': phoneModules!.toList()..sort(),
       };
 }

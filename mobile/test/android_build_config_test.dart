@@ -49,12 +49,40 @@ void main() {
       return m!.group(1)!;
     }
 
-    test('exactly two flavors on one dimension', () {
+    test('exactly three flavors on one dimension', () {
       final code = _code();
       expect(code, contains('flavorDimensions += "channel"'));
       expect(RegExp(r'productFlavors\s*\{').hasMatch(code), isTrue);
       final names = RegExp(r'create\("(\w+)"\)\s*\{\s*dimension').allMatches(code).map((m) => m.group(1)).toSet();
-      expect(names, {'side', 'play'});
+      // ⭐ managio — একই কোডের দ্বিতীয় অ্যাপ (মালিক, ২০ ডিসেম্বর ২০২৬)
+      expect(names, {'side', 'play', 'managio'});
+    });
+
+    // ⭐ Managio (মালিক, ২০ ডিসেম্বর ২০২৬): নিজের applicationId, নাম আর আইকন; সই-চাবি side-এরই; ডিফল্ট নয়
+    test('managio is com.ubosbd.managio, named Managio, with its own icon, signed with the release key', () {
+      final managio = flavor('managio');
+      expect(managio, contains('applicationId = "com.ubosbd.managio"'),
+          reason: '⛔ Managio-র applicationId মাঠে গেলে আর বদলায় না');
+      expect(managio, contains('manifestPlaceholders["appLabel"] = "Managio"'));
+      expect(managio, contains('hasReleaseKey) "release"'));
+      expect(managio, isNot(contains('isDefault')));
+      expect(managio, isNot(contains('versionCode')));
+      expect(_code(), contains('manifestPlaceholders["appLabel"] = "ABOS"'), reason: 'side আর play-এর নাম ABOS-ই থাকে');
+      final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(manifest, contains(r'android:label="${appLabel}"'));
+      for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+        for (final name in ['ic_launcher.png', 'ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
+          expect(File('android/app/src/managio/res/mipmap-$density/$name').existsSync(), isTrue,
+              reason: '⛔ Managio-র আইকন $density/$name নেই — ফোনে ABOS-এর আইকন দেখাত');
+        }
+      }
+      final script = File('tool/release-managio.sh').readAsStringSync();
+      final build = script.split('\n').firstWhere((l) => l.trimLeft().startsWith('flutter build apk'));
+      for (final part in ['--release', '--flavor managio', '--dart-define=ABOS_CHANNEL=managio', '--obfuscate']) {
+        expect(build, contains(part));
+      }
+      expect(script.indexOf('flutter test'), lessThan(script.indexOf('flutter build apk')));
+      expect(script, contains('MANAGIO_ANDROID_APK_SHA256='), reason: 'সার্ভারের Managio-র .env লাইন ছাপে');
     });
 
     test('side keeps today\'s app id, today\'s key, and is the default', () {

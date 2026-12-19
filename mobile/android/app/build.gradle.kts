@@ -72,6 +72,8 @@ android {
     defaultConfig {
         // ⓘ আসল applicationId ফ্লেভারে (নিচে) — side আজকেরটাই, play নতুন
         applicationId = "com.abos.abos_mobile"
+        // ⓘ ফোনের তালিকায় অ্যাপের নাম — managio ফ্লেভার নিজেরটা বসায় (নিচে)
+        manifestPlaceholders["appLabel"] = "ABOS"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -141,6 +143,20 @@ android {
             dimension = "channel"
             applicationId = "univer.abos"
             signingConfig = signingConfigs.getByName(if (hasPlayKey) "playUpload" else "debug")
+        }
+        /*
+         * ⭐ Managio — একই কোডের দ্বিতীয় অ্যাপ (মালিক, ২০ ডিসেম্বর ২০২৬; fe/app-all)। side-এর মতোই অফিসের লিংকের APK, নিজে-আপডেট
+         *   সহ, একই সই-চাবি (abos-release.jks) — কেবল নিজের applicationId, নাম "Managio", নিজের আইকন (src/managio/res,
+         *   tool/make_launcher_icons.py managio) আর সার্ভার https://managio.ubosbd.com। Dart-এ --dart-define=ABOS_CHANNEL=managio
+         *   ([[AppChannel]]); লগইনের পরে কোম্পানির নিজের নাম-লোগো সার্ভার থেকে, দোকান ধরে আলাদা বিল্ড নয়।
+         * ⛔ applicationId একবার মাঠে গেলে আর বদলায় না — বদলালে কোনো ফোন আপডেট নেবে না।
+         * ⓘ push: android/app/google-services.json-এ com.ubosbd.managio-র ক্লায়েন্ট না থাকলে এই অ্যাপে বার্তা বন্ধ, অ্যাপ চলে।
+         */
+        create("managio") {
+            dimension = "channel"
+            applicationId = "com.ubosbd.managio"
+            manifestPlaceholders["appLabel"] = "Managio"
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 
