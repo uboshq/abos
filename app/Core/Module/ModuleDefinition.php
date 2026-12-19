@@ -599,6 +599,14 @@ final class ModuleDefinition
          * @var list<class-string<\App\Core\Contracts\ExportRules>>
          */
         public readonly array $exportRules = [],
+
+        /**
+         * A customer's reply to our message (`inbound_replies`, plan rows 17/73) - side by side like `export_rules`,
+         * asked by [[\App\Core\Services\InboundReplyBook]]; a binding would let one module silently replace another's.
+         *
+         * @var list<class-string<\App\Core\Contracts\AnswersAnInboundReply>>
+         */
+        public readonly array $inboundReplies = [],
     ) {}
 
     /**
@@ -854,6 +862,7 @@ final class ModuleDefinition
             ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
             panels: self::validatePanels($raw['panels'] ?? [], $path),
             exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
+            inboundReplies: self::validateImplements($raw['inbound_replies'] ?? [], \App\Core\Contracts\AnswersAnInboundReply::class, 'inbound reply', $path),
         );
     }
 
@@ -1255,6 +1264,9 @@ final class ModuleDefinition
             /* ⓘ রপ্তানির নিয়ম পাশাপাশি থাকে (`export_rules`, [[ExportRuleBook]]) — এখানে বাঁধলে অন্য মডিউলের নিয়ম চুপচাপ হারাত */
             if ($contract === \App\Core\Contracts\ExportRules::class) {
                 throw new InvalidArgumentException("{$path}: export rules go in 'export_rules', not 'bindings' — a binding would silently replace every other module's rule.");
+            }
+            if ($contract === \App\Core\Contracts\AnswersAnInboundReply::class) {
+                throw new InvalidArgumentException("{$path}: inbound replies go in 'inbound_replies', not 'bindings' - a binding would silently replace every other module's.");
             }
             if (! is_string($contract) || ! interface_exists($contract)) {
                 throw new InvalidArgumentException(

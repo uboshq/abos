@@ -49,7 +49,9 @@ final class CheckoutController extends Controller
                     'guest' => $l->guest_name !== null ? (string) $l->guest_name : null, 'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
             'records' => \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::forLines(
                 \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->pluck('id')->map(fn ($id) => (int) $id)->all(),
-                $appointment->customer_id !== null ? (int) $appointment->customer_id : null),
+                $appointment->customer_id !== null ? (int) $appointment->customer_id : null,
+                // ⓘ মুখের চার্ট স্বাস্থ্যের তথ্য — ডেস্কে কেবল চার্টের চাবিধারী দেখেন (সারি 97)
+                (bool) $request->user()?->can('beauty.clinical.chart')),
             'guests' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')
                 ->whereNotNull('guest_name')->orderBy('id')->pluck('guest_name')->unique()->values()->all(),
             'pros' => \App\Modules\Beauty\Models\Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),

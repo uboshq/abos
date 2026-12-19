@@ -79,7 +79,8 @@ final class MyDayController extends Controller
         $recordFor = $rows->filter(fn ($r) => in_array($r['booking']?->state, [BookingFlow::IN_SERVICE, BookingFlow::COMPLETED, BookingFlow::PARTLY_DONE], true));
         $records = [];
         foreach ($recordFor as $r) {
-            $records += BeautyVisitRecordStore::forLines([$r['line_id']], $r['booking']->customer_id !== null ? (int) $r['booking']->customer_id : null);
+            // ⓘ "আমার দিন" কেবল নিজের লাইন — নিজের করা কাজের মুখের চার্ট নিজে দেখেন ও লেখেন (সারি 97)
+            $records += BeautyVisitRecordStore::forLines([$r['line_id']], $r['booking']->customer_id !== null ? (int) $r['booking']->customer_id : null, true);
         }
         $nextRow = $rows->first(fn ($r) => in_array($r['booking']?->state, [BookingFlow::REQUESTED, BookingFlow::CONFIRMED, BookingFlow::ARRIVED], true));
 

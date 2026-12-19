@@ -54,6 +54,27 @@ final class VisitRecordController extends Controller
         return back()->with('status', __('beauty::foh.visit.photo_kept'));
     }
 
+    /**
+     * ⭐ মুখের চার্ট (সারি 97) — লাইনের নিজের কর্মী, নয়তো চার্টের চাবি (beauty.clinical.chart); কাজ [[VisitRecordEngine::chart()]]-এ।
+     */
+    public function chart(Request $request, AppointmentLine $line): RedirectResponse
+    {
+        BranchWall::guard($request->user(), Appointment::query()->whereKey($line->appointment_id)->value('branch_id'));
+        abort_unless($this->ownLine($request->user(), $line) || ($request->user()?->can('beauty.clinical.chart') ?? false), 403);
+        $data = $request->validate([
+            'points' => ['nullable', 'array', 'max:'.(VisitRecordEngine::MAX_POINTS + 3)],
+            'points.*.zone' => ['nullable', Rule::in(VisitRecordEngine::ZONES)],
+            'points.*.product_id' => ['nullable', 'integer'],
+            'points.*.batch_id' => ['nullable', 'integer'],
+            'points.*.amount' => ['nullable', 'string', 'max:12'],
+            'points.*.unit' => ['nullable', Rule::in(VisitRecordEngine::UNITS)],
+            'points.*.note' => ['nullable', 'string', 'max:'.VisitRecordEngine::POINT_NOTE_MAX],
+        ]);
+        $n = $this->refusals(fn () => $this->engine->chart((int) $line->id, array_values($data['points'] ?? []), $request->user()?->id));
+
+        return back()->with('status', __('beauty::foh.visit.chart_saved', ['n' => $n]));
+    }
+
     public function show(Request $request, Attachment $attachment, AttachmentEngine $files): Response
     {
         abort_unless($attachment->source_module === BeautyVisitRecordStore::MODULE
@@ -79,8 +100,12 @@ final class VisitRecordController extends Controller
     private function mayWrite(?User $user, AppointmentLine $line): void
     {
         BranchWall::guard($user, Appointment::query()->whereKey($line->appointment_id)->value('branch_id'));
-        $own = $line->professional_id !== null && Professional::query()->whereKey($line->professional_id)->where('user_id', $user?->id)->exists();
-        abort_unless($own || ($user?->can('beauty.appointment.update') ?? false), 403);
+        abort_unless($this->ownLine($user, $line) || ($user?->can('beauty.appointment.update') ?? false), 403);
+    }
+
+    private function ownLine(?User $user, AppointmentLine $line): bool
+    {
+        return $user !== null && $line->professional_id !== null && Professional::query()->whereKey($line->professional_id)->where('user_id', $user->id)->exists();
     }
 
     private function refusals(\Closure $do): mixed

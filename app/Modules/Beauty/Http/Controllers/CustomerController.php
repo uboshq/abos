@@ -74,6 +74,11 @@ final class CustomerController extends Controller
                     ->whereIn('state', [\App\Core\Engines\Prepaid\Holding::ACTIVE, \App\Modules\Beauty\Services\MembershipBenefits::FROZEN])
                     ->orderBy('id')->limit(20)->get()
                 : collect(),
+            // ⭐ জীবনভর মূল্য (পরিকল্পনা ৭৯) — রিপোর্টের চাবি যাঁর, আর তাঁর শাখা-দেয়ালের ভেতরের বিল/বিক্রি ([[\App\Modules\Beauty\Reports\BeautyReports::guests()]])
+            'lifetime' => $request->user()->can('beauty.report.view')
+                ? (app(\App\Modules\Beauty\Reports\BeautyReports::class)->guests(\Carbon\CarbonImmutable::now()->endOfDay(),
+                    app(\App\Core\Services\DataScope::class)->idsFor($request->user(), \App\Models\UserDataScope::BRANCH), (int) $customer->id, 1)[0] ?? null)
+                : null,
             'professionals' => \Illuminate\Support\Facades\DB::table('bw_professionals')->where('company_id', CompanyContext::id())
                 ->orderBy('display_name')->pluck('display_name', 'id')->all(),
         ]);
