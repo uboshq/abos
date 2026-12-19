@@ -16,6 +16,10 @@
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.home_branch') }}</dt><dd data-guest-home>{{ $card['home_branch'] ?? '—' }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.first_visit') }}</dt><dd>{{ $card['first_visit'] ? \Illuminate\Support\Carbon::parse($card['first_visit'])->format('d/m/Y') : '—' }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.visits') }}</dt><dd class="tabular-nums" data-guest-visits>{{ $card['visits'] }}</dd>
+                @if (($lifetime ?? null) !== null)
+                    <dt class="text-(--color-ink-muted)">{{ __('beauty::report.lifetime_value') }}</dt>
+                    <dd class="tabular-nums" data-guest-lifetime>{{ __('beauty::report.lifetime_line', ['value' => \App\Core\Support\Money::format($lifetime['value']), 'visits' => $lifetime['visits'], 'average' => \App\Core\Support\Money::format($lifetime['average'])]) }}</dd>
+                @endif
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.favourite') }}</dt><dd>{{ $card['favourite_professional'] ?? '—' }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.next_visit') }}</dt><dd>{{ $card['next_visit'] ? \Illuminate\Support\Carbon::parse($card['next_visit'])->format('d/m/Y H:i') : '—' }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.preferences') }}</dt><dd>{{ $card['preferences'] ?? '—' }}</dd>

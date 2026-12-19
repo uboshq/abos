@@ -323,6 +323,100 @@ final class BeautyReports
         return $out;
     }
 
+    /** ⑤ অতিথির জীবনভর মূল্য — তালিকায় কতজন, সবচেয়ে বেশি যিনি দিয়েছেন তিনি আগে */
+    public const GUEST_ROWS = 200;
+
+    /**
+     * ⑤ অতিথির জীবনভর মূল্য (CLV, পরিকল্পনার সারি ৭৯) — `$to` দিন পর্যন্ত সব সময়ের, শাখা দেয়ালের ভেতরের।
+     * ⓘ মূল্য = বিউটির পাকা বিল (total − tax; বিলের মাথার ছাড় total-এ আগেই বাদ) − সেই বিলের পাকা ফেরত (total − tax)
+     *   + প্যাকেজ/সদস্যপদ/ওয়ালেট কেনা (bw_prepaid_sales.net, ভ্যাট বাদ)। প্যাকেজ বিক্রি রসিদে হয়, বিলে নয়
+     *   ([[\App\Modules\Beauty\Http\Controllers\PrepaidSaleController]], [[\App\Modules\Beauty\Services\Digital\WebOrders]]),
+     *   আর প্যাকেজে মেটানো সেবার লাইনের দর ০ — তাই একই টাকা দুবার গোনা হয় না। গিফট কার্ড কেনা গোনা নয় — কিনলেন একজন, খরচ করেন আরেকজন।
+     * ⓘ আসা = সেবা হওয়া বুকিং ([[SERVED]]) + শেষ হওয়া ওয়াক-ইন টোকেন; গড় = মূল্য ÷ আসা।
+     *
+     * @param  list<int>|null  $branches
+     * @return list<array{customer_id: int, visits: int, first: ?string, last: ?string, bills: string, returns: string, prepaid: string, value: string, average: string}>
+     */
+    public function guests(CarbonInterface $to, ?array $branches, ?int $customerId = null, int $limit = self::GUEST_ROWS): array
+    {
+        $company = $this->company();
+        $day = $to->toDateString();
+        $one = fn ($q, string $col) => $q->when($customerId !== null, fn ($w) => $w->where($col, $customerId));
+
+        $bills = $one(DB::table('sal_invoices as i')->where('i.company_id', $company)
+            ->whereIn('i.status', DocumentStatus::POSTED)->where('i.trx_date', '<=', $day)->whereNull('i.deleted_at')
+            ->where(fn ($q) => $this->onlyBeautyBills($q, $company))
+            ->when($branches !== null, fn ($q) => $q->whereIn('i.branch_id', $branches)), 'i.customer_id')
+            ->groupBy('i.customer_id')
+            ->selectRaw('i.customer_id AS c, COALESCE(SUM(i.total - i.tax), 0) AS v')->pluck('v', 'c');
+
+        $returns = $one(DB::table('sal_returns as r')->join('sal_invoices as i', 'i.id', '=', 'r.sales_invoice_id')
+            ->where('r.company_id', $company)->where('i.company_id', $company)
+            ->whereIn('r.status', DocumentStatus::POSTED)->where('r.trx_date', '<=', $day)->whereNull('r.deleted_at')
+            ->where(fn ($q) => $this->onlyBeautyBills($q, $company))
+            ->when($branches !== null, fn ($q) => $q->whereIn('i.branch_id', $branches)), 'r.customer_id')
+            ->groupBy('r.customer_id')
+            ->selectRaw('r.customer_id AS c, COALESCE(SUM(r.total - r.tax), 0) AS v')->pluck('v', 'c');
+
+        $prepaid = $one(DB::table('bw_prepaid_sales as s')->where('s.company_id', $company)
+            ->where('s.created_at', '<=', self::local($to))
+            ->when($branches !== null, fn ($q) => $q->whereIn('s.branch_id', $branches)), 's.customer_id')
+            ->groupBy('s.customer_id')
+            ->selectRaw('s.customer_id AS c, COALESCE(SUM(s.net), 0) AS v')->pluck('v', 'c');
+
+        $visits = [];
+        $booked = $one(DB::table('bw_appointments as a')->where('a.company_id', $company)
+            ->whereIn('a.state', self::SERVED)->whereNotNull('a.customer_id')->where('a.starts_at', '<=', self::utc($to))
+            ->when($branches !== null, fn ($q) => $q->whereIn('a.branch_id', $branches)), 'a.customer_id')
+            ->groupBy('a.customer_id')
+            ->selectRaw('a.customer_id AS c, COUNT(*) AS n, MIN(a.starts_at) AS first, MAX(a.starts_at) AS last')->get();
+        foreach ($booked as $r) {
+            $visits[(int) $r->c] = ['n' => (int) $r->n,
+                'first' => self::local(CarbonImmutable::parse((string) $r->first, 'UTC'))->toDateString(),
+                'last' => self::local(CarbonImmutable::parse((string) $r->last, 'UTC'))->toDateString()];
+        }
+        $walked = $one(DB::table('bw_queue_tickets as t')->where('t.company_id', $company)
+            ->where('t.state', \App\Modules\Beauty\Models\QueueTicket::DONE)->whereNotNull('t.customer_id')->where('t.day', '<=', $day)
+            ->when($branches !== null, fn ($q) => $q->whereIn('t.branch_id', $branches)), 't.customer_id')
+            ->groupBy('t.customer_id')
+            ->selectRaw('t.customer_id AS c, COUNT(*) AS n, MIN(t.day) AS first, MAX(t.day) AS last')->get();
+        foreach ($walked as $r) {
+            $c = (int) $r->c;
+            $first = substr((string) $r->first, 0, 10);
+            $last = substr((string) $r->last, 0, 10);
+            $had = $visits[$c] ?? null;
+            $visits[$c] = ['n' => ($had['n'] ?? 0) + (int) $r->n,
+                'first' => $had !== null && $had['first'] < $first ? $had['first'] : $first,
+                'last' => $had !== null && $had['last'] > $last ? $had['last'] : $last];
+        }
+
+        $rows = [];
+        $ids = array_unique([...array_map('intval', $bills->keys()->all()), ...array_map('intval', $prepaid->keys()->all()), ...array_keys($visits)]);
+        foreach ($ids as $c) {
+            $b = bcadd((string) ($bills[$c] ?? '0'), '0', 4);
+            $r = bcadd((string) ($returns[$c] ?? '0'), '0', 4);
+            $p = bcadd((string) ($prepaid[$c] ?? '0'), '0', 4);
+            $value = bcadd(bcsub($b, $r, 4), $p, 4);
+            $n = $visits[$c]['n'] ?? 0;
+            $rows[] = ['customer_id' => $c, 'visits' => $n, 'first' => $visits[$c]['first'] ?? null, 'last' => $visits[$c]['last'] ?? null,
+                'bills' => $b, 'returns' => $r, 'prepaid' => $p, 'value' => $value,
+                'average' => $n > 0 ? bcdiv($value, (string) $n, 4) : '0.0000'];
+        }
+
+        usort($rows, fn (array $x, array $y): int => bccomp($y['value'], $x['value'], 4) ?: $x['customer_id'] <=> $y['customer_id']);
+
+        return array_slice($rows, 0, max(1, $limit));
+    }
+
+    /** বিউটির বিল — বুকিং, দলের বুকিংয়ের লাইন, ওয়াক-ইন টোকেন বা কর্মীসহ লাইন ([[billed()]]-এর একই চার পথ); `i` = sal_invoices */
+    private function onlyBeautyBills(Builder $q, int $company): void
+    {
+        $q->whereIn('i.id', DB::table('bw_appointments')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))
+            ->orWhereIn('i.id', DB::table('bw_appointment_lines')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))
+            ->orWhereIn('i.id', DB::table('bw_queue_tickets')->where('company_id', $company)->whereNotNull('sales_invoice_id')->select('sales_invoice_id'))
+            ->orWhereIn('i.id', DB::table('bw_bill_lines')->where('company_id', $company)->select('sales_invoice_id'));
+    }
+
     /** গোনার ভাগ, শতাংশে এক দশমিক — ভাজক শূন্য হলে ০ */
     public static function percent(int $part, int $whole): string
     {
