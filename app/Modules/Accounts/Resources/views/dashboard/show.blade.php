@@ -65,7 +65,9 @@
         </section>
     @endif
 
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    {{-- ⓘ data-figures: the card names are muted text above the first box, and foldPageNotes() ([[abos-list-head.js]]) folded them
+         into the title's ⓘ as a page note, leaving four bare numbers (Tab4, mgo 19 Dec 2026) --}}
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-figures>
         @foreach ([
             ['accounts::field.in_hand', $cashInHand, route('accounts.till.index'), 'brand'],
             ['accounts::menu.bank_book', $bankBalance, route('accounts.report.show', ['slug' => 'bank-book'] + $range), 'brand'],
