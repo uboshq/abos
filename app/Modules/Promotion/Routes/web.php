@@ -55,6 +55,10 @@ Route::middleware('auth')->prefix('promotions')->group(function () {
         ->whereNumber('customer')->name('loyalty.show');
     Route::post('/loyalty/{customer}/adjust', [\App\Modules\Promotion\Http\Controllers\PromotionLoyaltyController::class, 'adjust'])
         ->whereNumber('customer')->middleware('throttle:30,1')->name('loyalty.adjust');
+    // ⭐ পয়েন্ট প্রোগ্রামের সব নিয়ম এক পাতায় (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[PromotionPointsController]])
+    Route::get('/points', [\App\Modules\Promotion\Http\Controllers\PromotionPointsController::class, 'edit'])->name('points.edit');
+    Route::put('/points', [\App\Modules\Promotion\Http\Controllers\PromotionPointsController::class, 'update'])
+        ->middleware('throttle:30,1,promotion-points')->name('points.update');
 
     Route::post('/', [PromotionController::class, 'store'])->name('store');
 

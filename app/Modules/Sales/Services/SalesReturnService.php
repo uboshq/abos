@@ -285,6 +285,12 @@ final class SalesReturnService
             $bill = $return->sales_invoice_id !== null ? $return->invoice : null;
             if ($bill !== null && bccomp((string) $bill->total, '0', 4) > 0) {
                 app(\App\Core\Contracts\CounterGiftCards::class)->clawback($bill, 'return:'.$return->id, bcdiv((string) $return->total, (string) $bill->total, 6));
+                // ⭐ বিলের পয়েন্টও ফেরতের ভাগে কাটা — একটা ফেরতে একবারই (রিওয়ার্ড পয়েন্ট, CO/মালিক ২০ ডিসেম্বর ২০২৬)
+                if ($bill->customer_id !== null) {
+                    app(\App\Core\Contracts\SalesOffers::class)->takeBackBillPoints(
+                        (int) $bill->customer_id, bcdiv((string) $return->total, (string) $bill->total, 6), SalesInvoice::drillSourceType(), (int) $bill->id, (int) $return->id,
+                    );
+                }
             }
 
             // ⓘ লেনদেন শেষ হলে — শ্রোতা (বিউটির কমিশন) খাতায় কিছু লেখে না, কেবল নিজের সারি

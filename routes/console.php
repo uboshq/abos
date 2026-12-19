@@ -113,6 +113,11 @@ Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
 
+// ⭐ রিওয়ার্ড পয়েন্ট — মেয়াদ ফুরানো পয়েন্ট বন্ধ, জন্মদিনের বোনাস, মেয়াদের আগাম SMS; সকালে, যাতে SMS রাতে না যায় ([[PointsProgram]])
+Schedule::command('promotion:points-nightly')
+    ->dailyAt('09:05')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১০৯ — মেয়াদ পেরোনো প্যাকেজের বাকি দায় আয়ে
 Schedule::command('service:packages-expire')
     ->dailyAt('00:20')

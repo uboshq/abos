@@ -103,7 +103,7 @@ final class GiftCardOpeningImporter implements ImportNeedsKeys, RefusesAPartialI
             return null;
         }
 
-        return Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('phone', 'like', '%'.$needle)
+        return Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->where('phone', 'like', '%'.substr($needle, -4)) // ⓘ শেষ ৪ অঙ্ক SQL-এ, পুরো মিল PHP-তে — "01719-000111"-এর ড্যাশ শেষ ৯ অঙ্কের ভেতরে (abos-64 68b8e0ce1)
             ->orderBy('id')->get()->first(fn (Customer $c) => DuplicateGuard::normalisePhone((string) $c->phone) === $needle);
     }
 

@@ -333,12 +333,27 @@ final class CounterOffers
          * ⭐ বিলের নিজের পয়েন্ট — ভ্যাট বাদে, সব ছাড় আর পয়েন্টে কাটা অংশের পরে যা দিলেন তার উপর; হাতের এক্সট্রা ছাড়
          * সেটিংয়ের %-এর বেশি হলে শূন্য (মালিক, ১৫ ডিসেম্বর ২০২৬)। ⓘ সেটিং বন্ধ থাকলে কিছুই নয়।
          */
+        /*
+         * ⛔ গিফট-কার্ডের সারি আর "পয়েন্ট নেই" ক্যাটাগরির সারি বাদ — কার্ড টাকার বদলে টাকা (বিক্রি নয়), আর মালিক যে ক্যাটাগরি
+         * বাদ রাখেন (রিওয়ার্ড পয়েন্ট, CO ২০ ডিসেম্বর ২০২৬)। ⓘ মাথার ছাড় বাকি সারির দামের ভাগে।
+         */
+        $cards = app(\App\Core\Contracts\CounterGiftCards::class);
+        $excluded = $this->offers->pointsExcludedCategories();
+        $all = $invoice->lines()->with('product:id,category_id')->get(['id', 'product_id', 'qty', 'rate', 'discount', 'promotion_discount']);
+        $kept = $all->reject(fn ($l): bool => $cards->isCardProduct((int) $l->product_id)
+            || ($l->product !== null && $l->product->category_id !== null && in_array((int) $l->product->category_id, $excluded, true)));
+        $billDiscount = (string) ($invoice->bill_discount ?? '0');
+        if ($kept->count() !== $all->count()) {
+            $grossOf = fn ($rows): string => $rows->reduce(fn (string $c, $l): string => bcadd($c, bcmul(Money::of((string) $l->qty), Money::of((string) $l->rate), 4), 4), '0');
+            $allGross = $grossOf($all);
+            $billDiscount = bccomp($allGross, '0', 4) > 0 ? bcdiv(bcmul(Money::of($billDiscount), $grossOf($kept), 4), $allGross, 4) : '0';
+        }
         [$net, $gross, $extra] = $this->billFigures(
-            $invoice->lines()->get(['qty', 'rate', 'discount', 'promotion_discount'])->map(fn ($l): array => [
+            $kept->map(fn ($l): array => [
                 'qty' => (string) $l->qty, 'rate' => (string) $l->rate,
                 'discount' => (string) ($l->discount ?? '0'), 'promotion_discount' => (string) ($l->promotion_discount ?? '0'),
-            ])->all(),
-            (string) ($invoice->bill_discount ?? '0'),
+            ])->values()->all(),
+            $billDiscount,
         );
 
         $this->offers->earnBillPoints((int) $invoice->customer_id, $net, $gross, $extra, SalesInvoice::drillSourceType(), (int) $invoice->id);
