@@ -248,8 +248,10 @@ final class CustomObjectController extends Controller implements HasMiddleware
     {
         $branchId ??= CompanyContext::branchId();
 
-        return Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+        /* ⓘ কোম্পানি আর ডিলারের দেয়াল মডেলের নিজের স্কোপে (আগে withoutGlobalScopes ডিলারের দেয়াল খুলে দিত);
+           বদলের পাতায় রেকর্ডের শাখা, নইলে হেডারে বাছা শাখা */
+        return Customer::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->inViewedBranch())
             ->orderBy('name_en')->limit(500)->get(['id', 'code', 'name_en'])
             ->mapWithKeys(fn ($c) => [(int) $c->id => $c->code.' · '.$c->name_en])->all();
     }

@@ -48,6 +48,9 @@ final class EveryPartyListFollowsTheViewedBranchTest extends TestCase
         'app/Modules/Beauty/Http/Controllers/JourneyController.php' => 'the guest of one booking, and names for the bookings listed - already this branch\'s',
         'app/Modules/Beauty/Http/Controllers/FrontDeskController.php' => 'names for today\'s bookings at this branch - a guest from another branch who booked here must show',
         'app/Modules/Beauty/Http/Controllers/MyDayController.php' => 'names for the stylist\'s own bookings - whatever branch the guest belongs to',
+        // CRM (Architecture reds ba3, CO, 19 Dec 2026) - each line read: names for ids already listed, not a picker
+        'app/Modules/Crm/Http/Controllers/ActivityController.php' => 'names for the customers of the activities listed - the picker asks inViewedBranch() at save',
+        'app/Modules/Crm/Http/Controllers/PersonalDataController.php' => 'names for the requests listed and the one request shown - the picker itself asks inViewedBranch()',
         'app/Modules/Beauty/Http/Controllers/Digital/PortalController.php' => 'the guest\'s own page - the guest is signed in by phone code, no staff header',
     ];
 

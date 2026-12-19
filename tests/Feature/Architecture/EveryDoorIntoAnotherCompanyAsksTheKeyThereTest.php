@@ -29,6 +29,9 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      * @var array<string, string|null>
      */
     private const DOORS = [
+        // ⭐ CRM প্রচার (Architecture red ba3, CO, ১৯ ডিসেম্বর ২০২৬)
+        'app/Modules/Crm/Services/Campaigns.php' => 'send(): অনুমোদিত প্রচার পাঠানোর সারির কাজ — মানুষ নেই, লগইন নেই; কেবল প্রচারের নিজের কোম্পানিতে '
+            .'(campaign->company_id) ঢুকে SMS সারিতে বসায় আর মেইল পাঠায়; অন্য কোম্পানির কিছু পড়ে না, লেখে না',
         'app/Modules/Mail/Services/MailOptOuts.php' => 'stop(): গ্রাহকের "অফারের মেইল বন্ধ" (RFC 8058) — মানুষ নেই, লগইন নেই; সই করা লিংকের কোম্পানিতে ঢুকে কেবল ঐ ঠিকানাটা অফারের তালিকা থেকে বাদ দেয়, কিছু পড়ে না, কিছু ফেরায় না',
         'app/Modules/Mail/Services/MailAddresses.php' =>'tidy(): দিনের কাজ (abos:mail-daily) — প্রতিটা ঠিকানার নিজের কোম্পানিতে ঢুকে বলা দিনে আবার চালু বা 30 দিন পরে মোছা; কোনো মানুষের দরজা নয়, ঠিকানার নিজের সারি',
         // ⭐ অফিসের SMS ফোন (মালিকের "ঠিক আছে", নমুনা U1X687u5MkwVfEL7ci7MGv) — মানুষ নেই, ফোনের নিজের গোপন চাবি (smsgw_, sha256-এ রাখা)
