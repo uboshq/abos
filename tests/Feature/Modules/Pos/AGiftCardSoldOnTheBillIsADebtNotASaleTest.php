@@ -142,6 +142,19 @@ final class AGiftCardSoldOnTheBillIsADebtNotASaleTest extends TestCase
         $this->assertNull($again[0]['pin'], '⛔ আবার ছাপায় গোপন কোড এল।');
     }
 
+    /** ⭐ ডেমোতে ধরা (২০ ডিসেম্বর): রসিদের যে নকশায় কার্ডের অংশ নেই সেখানে কোড হারাত — কাউন্টারে স্লিপের লিংক, কোড একবারই */
+    public function test_the_counter_offers_a_card_slip_that_shows_the_pin_once(): void
+    {
+        $this->checkout([['product_id' => $this->cardProduct, 'qty' => '1', 'rate' => '700']], 'card-slip')
+            ->assertSessionHasNoErrors()->assertSessionHas('gift_slip_url');
+        $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
+
+        $first = (string) $this->get(route('pos.gift_cards.bill_slip', $invoice->public_id))->assertOk()->getContent();
+        $this->assertStringContainsString('data-gift-slip-pin', $first, '⛔ প্রথম স্লিপে গোপন কোড নেই।');
+        $this->get(route('pos.gift_cards.bill_slip', $invoice->public_id))->assertOk()
+            ->assertSee(GiftCard::query()->sole()->code)->assertDontSee('data-gift-slip-pin', false);
+    }
+
     /** ⓘ নিশ্চিত বিল বাতিল হয় না (মালিক, ২ অক্টোবর ২০২৬; [[SalesInvoiceService::assertNotPosted()]]) — কার্ড ফেরে বিক্রয় ফেরতে */
     public function test_returning_the_card_line_closes_the_card_and_turns_the_journal_back(): void
     {

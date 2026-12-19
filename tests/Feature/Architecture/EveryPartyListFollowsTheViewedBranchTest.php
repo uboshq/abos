@@ -33,6 +33,10 @@ final class EveryPartyListFollowsTheViewedBranchTest extends TestCase
         'app/Modules/Sales/Http/Controllers/DirectSaleApiController.php' => 'ফোনের পাঠানো একজন গ্রাহক public_id ধরে, আর বাছা সরবরাহকারীদের id→public_id মানচিত্র — তালিকা নয়',
         'app/Modules/Sales/Http/Controllers/DirectSaleController.php' => 'জমা দেওয়া একজন গ্রাহককে id ধরে খোঁজা (find) — তালিকা নয়',
         'app/Modules/Customer/Dashboard/CustomerTradeCharts.php' => 'চার্টের নাম — আইডিগুলো আগেই দেখা শাখার বিক্রি আর বকেয়া থেকে বাছা; গোনার তালিকা নিজে inViewedBranch()',
+        // ⓘ ba1 (abos-64, 20 Dec 2026) — কমার্স: তালিকা নয়, একজন; শাখা দোকানের বা ক্রেতার নিজের, হেডারের নয়
+        'app/Modules/Commerce/Http/Controllers/BuyerAccountController.php' => 'দোকানের ক্রেতা নিজের হিসাব বদলান — নিজের সারিতে তালা (whereKey), কর্মীর হেডার নেই',
+        'app/Modules/Commerce/Http/Controllers/TradeCatalogController.php' => 'একজন গ্রাহক কোড ধরে, দোকানের নিজের শাখায় (branch_id = দোকানের) — তালিকা নয়',
+        'app/Modules/Commerce/Http/Controllers/TradeMemberController.php' => 'একজন গ্রাহক কোড ধরে দোকানগুলোর শাখায়, আর ফোন আগে নেওয়া কি না সেই শাখায় — দেখা শাখায় ছাঁকলে অন্য শাখার একই ফোন ধরা পড়ত না',
         'app/Modules/Supplier/Dashboard/SupplierCharts.php' => 'চার্টের নাম — আইডিগুলো আগেই দেখা শাখায় ছাঁকা ক্রয় থেকে ([[DataScope::inView()]])',
         // Beauty (Architecture reds ba1, Tab2, 19 Dec 2026) - each line read: names for ids already picked from this branch's
         // bookings, bills or replies (a guest of another branch who booked here must still show by name), or one guest by key

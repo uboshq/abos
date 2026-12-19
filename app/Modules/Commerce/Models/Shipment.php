@@ -44,6 +44,9 @@ class Shipment extends Model
             'weight_grams' => 'integer',
             'delivered_at' => 'datetime',
             'checked_at' => 'datetime',
+            'cod_amount' => 'decimal:4',
+            'collected' => 'decimal:4',
+            'courier_fee' => 'decimal:4',
         ];
     }
 

@@ -38,4 +38,20 @@ class BundleItem extends Model
     {
         return $this->belongsTo(Product::class, 'product_id');
     }
+
+    /** ⓘ অডিটের সারি কার খাতায় — নিজের company_id নেই, তাই মাথার কিটের কোম্পানি আর তার দোকানের শাখা (ba1 লাল, 20 Dec 2026) */
+    public function auditCompanyId(): ?int
+    {
+        $id = Bundle::query()->whereKey($this->bundle_id)->value('company_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function auditBranchId(): ?int
+    {
+        $shop = Bundle::query()->whereKey($this->bundle_id)->value('storefront_id');
+        $id = $shop === null ? null : Storefront::query()->whereKey($shop)->value('branch_id');
+
+        return $id === null ? null : (int) $id;
+    }
 }

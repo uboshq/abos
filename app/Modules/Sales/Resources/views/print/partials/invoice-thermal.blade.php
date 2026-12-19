@@ -345,7 +345,7 @@
 
 @if ($v->shows('amount_words'))<div class="small" style="margin-top: 1.2mm" data-words>{{ $facts['words'] }}</div>@endif
 {{-- ⭐ NBR EFD/SDC — যন্ত্রের নম্বর আর QR, যন্ত্র নম্বর দিলে তবেই (১৭ ডিসেম্বর ২০২৬; [[ReceiptFiscalMark]], [[EfdLink]]) --}}
-@php $efd = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $doc->id) : null; @endphp
+@php $efd = ($sourceDocument ?? null) instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $sourceDocument->id) : null; @endphp
 @if ($efd)
     <div style="margin-top: 1.5mm; text-align: center" data-efd>
         <div class="small"><strong>{{ $efd['label'] }}</strong> <span data-efd-no>{{ $efd['number'] }}</span>@if ($efd['device'] !== '') · {{ $efd['device'] }}@endif</div>
@@ -353,17 +353,7 @@
     </div>
 @endif
 
-{{-- ⭐ এই বিলে বেচা গিফট কার্ড — নম্বর, মূল্য; গোপন কোড কেবল প্রথম ছাপায়, পরে ঢাকা (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[CounterGiftCards::receiptCards()]]) --}}
-@php $billCards = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\CounterGiftCards::class)->receiptCards((int) $doc->id) : []; @endphp
-@if ($billCards !== [])
-    <div class="rule"></div>
-    <div style="margin-top: 1mm" data-bill-gift-cards>
-        <div class="small"><strong>{{ __('pos::gift.receipt_title') }}</strong></div>
-        @foreach ($billCards as $bc)
-            <div class="small" data-bill-gift-card>{{ $bc['code'] }} · {{ $paper->money(\App\Core\Support\Money::format($bc['amount'])) }} · {{ __('pos::gift.pin') }}: {{ $bc['pin'] ?? __('pos::gift.receipt_pin_hidden') }}</div>
-        @endforeach
-    </div>
-@endif
+@include('sales::print.partials.invoice-gift-cards')
 
 {{-- ── হিসাবের সারাংশ আর চলাচল (বিবরণী-ধাঁচ) ─────────────────────────── --}}
 @if ($st['account'] && $v->shows('previous_due'))

@@ -5,6 +5,17 @@
     use Illuminate\Support\HtmlString;
 
     $net = fn ($t) => Money::format(bcsub(Money::of($t->taken), Money::of($t->back), 4), 2);
+    $sumOf = fn ($items, \Closure $of) => collect($items)->reduce(fn (string $c, $r) => bcadd($c, Money::of($of($r)), 4), '0');
+    // ⭐ গেটওয়ের সারির যোগ — গোটা ছাঁকা তালিকারই (গেটওয়ে ধরে ভাগ করা), তাই এটাই সর্বমোট (ba1 লাল, CO 20 Dec 2026)
+    $gatewayTotals = [
+        'n' => (string) collect($totals)->sum(fn ($t) => (int) $t->n),
+        'taken' => Money::format($sumOf($totals, fn ($t) => $t->taken), 2),
+        'back' => Money::format($sumOf($totals, fn ($t) => $t->back), 2),
+        'net' => Money::format($sumOf($totals, fn ($t) => bcsub(Money::of($t->taken), Money::of($t->back), 4)), 2),
+        'not_booked' => (string) collect($totals)->sum(fn ($t) => (int) $t->not_booked),
+    ];
+    // ⓘ নেওয়া টাকা কেবল সফল (বা পরে ফেরত হওয়া) চেষ্টার — ব্যর্থ বা বাতিল চেষ্টার অঙ্ক যোগে নয়; সর্বমোটও একই নিয়মে ([[PaymentController::index()]])
+    $taken = fn ($p) => in_array($p->status, [\App\Modules\Commerce\Support\PaymentStatus::PAID, \App\Modules\Commerce\Support\PaymentStatus::REFUNDED], true) ? (string) $p->amount : '0';
     $totalColumns = [
         ['key' => 'gateway', 'label' => __('commerce::payment.gateway_label'), 'width' => '10rem', 'render' => fn ($t) => __('commerce::payment.gateway.'.$t->gateway)],
         ['key' => 'n', 'label' => __('commerce::payment.count'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($t) => (string) $t->n],
@@ -21,8 +32,8 @@
             ? new HtmlString('<a href="'.e($orderUrl($p)).'" class="underline">'.e($p->order->salesOrder?->document_no ?? '#'.$p->order->id).'</a>') : null],
         ['key' => 'gateway', 'label' => __('commerce::payment.gateway_label'), 'width' => '8rem', 'render' => fn ($p) => __('commerce::payment.gateway.'.$p->gateway)],
         ['key' => 'ref', 'label' => __('commerce::payment.gateway_ref'), 'width' => '11rem', 'render' => fn ($p) => $p->gateway_ref ?? $p->tran_id],
-        ['key' => 'amount', 'label' => __('commerce::payment.amount'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($p) => Money::format($p->amount, 2)],
-        ['key' => 'refunded', 'label' => __('commerce::payment.given_back'), 'width' => '8rem', 'align' => 'end',
+        ['key' => 'amount', 'label' => __('commerce::payment.amount'), 'width' => '8rem', 'align' => 'end', 'total' => 'money', 'raw' => $taken, 'render' => fn ($p) => Money::format($p->amount, 2)],
+        ['key' => 'refunded', 'label' => __('commerce::payment.given_back'), 'width' => '8rem', 'align' => 'end', 'total' => 'money', 'raw' => fn ($p) => (string) $p->refunded_amount,
          'render' => fn ($p) => bccomp(Money::of($p->refunded_amount), '0', 4) > 0 ? Money::format($p->refunded_amount, 2) : ''],
         ['key' => 'status', 'label' => __('commerce::payment.status_label'), 'width' => '8rem', 'render' => fn ($p) => __('commerce::payment.status.'.$p->status->value)],
         ['key' => 'books', 'label' => __('commerce::payment.books'), 'width' => '10rem', 'render' => fn ($p) => $p->receipt_voucher_id ? __('commerce::payment.in_books') : ($p->failed_reason ?? '')],
@@ -53,12 +64,12 @@
         @if ($totals->isNotEmpty())
             <div data-boxed data-payment-totals class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::payment.gateway_label')" :count="(string) $totals->count()" :columns="$totalColumns" />
-                <x-ui.table :row-menu="$totalMenu" :rows="$totals" :compact="\App\Core\Support\Ui::compact()" :columns="$totalColumns" />
+                <x-ui.table :row-menu="$totalMenu" :rows="$totals" :totals="$gatewayTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$totalColumns" />
             </div>
         @endif
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::payment.list_title')" :count="(string) $payments->total()" :columns="$columns" />
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::payment.none')" :rows="$payments" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::payment.none')" :rows="$payments" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$payments" />
             <x-ui.pager :rows="$payments" />
         </div>

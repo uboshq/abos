@@ -23,7 +23,7 @@
             $state = CostBooking::state($r->voucher, ($s['amount'])($r));
             $link = $r->voucher ? '<a class="text-(--color-link) hover:underline" href="'.e(route('accounts.voucher.show', ['voucher' => $r->voucher->id])).'">'.e($r->voucher->document_no).'</a> · ' : '';
 
-            return new HtmlString($link.\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $toneOf($state), 'text' => __('service::field.claim_books_state.'.$state)]));
+            return new HtmlString($link.view('components.ui.badge', ['tone' => $toneOf($state), 'slot' => __('service::field.claim_books_state.'.$state)])->render());
         }],
         ['key' => 'amount', 'label' => __('service::field.costs_amount'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => Money::format(($s['amount'])($r))],
     ];

@@ -22,6 +22,14 @@
         ['key' => 'settled_ref', 'label' => __('commerce::quick.ref'), 'width' => '9rem'],
         ['key' => 'pay', 'label' => __('commerce::quick.due'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($run) => Money::format($run->pay, 2)],
     ];
+    $sumOf = fn ($items, \Closure $of) => collect($items)->reduce(fn (string $c, $r) => bcadd($c, Money::of($of($r)), 4), '0');
+    // ⭐ রাইডারের পাওনার পাতা পুরোটা দেখায় — যোগটাই সর্বমোট; সাম্প্রতিক মেটানো কেবল শেষ 50টা — তাই "এই পাতা" (ba1 লাল, CO 20 Dec 2026)
+    $sheetTotals = [
+        'drops' => (string) $rows->sum(fn ($row) => (int) $row->drops),
+        'pay' => Money::format($sumOf($rows, fn ($row) => $row->pay), 2),
+        'cash' => Money::format($sumOf($rows, fn ($row) => $row->cash), 2),
+    ];
+    $recentTotals = ['pay' => Money::format($sumOf($recent, fn ($run) => $run->pay), 2)];
     $facetPanel = \App\Core\ListFilter\Facets::panel([]);
     $rowMenu = fn ($row) => CommerceRowMenu::menu((string) $riderOf($row)?->name, Money::format($row->pay, 2), null, null, [
         $riderOf($row)?->phone ? ['label' => (string) $riderOf($row)->phone, 'icon' => 'phone', 'url' => 'tel:'.$riderOf($row)->phone] : null,
@@ -45,13 +53,13 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::quick.pay_title')" :count="(string) $rows->count()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::quick.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::quick.none')" :rows="$rows" :totals="$sheetTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
         </div>
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::quick.recent')" :count="(string) $recent->count()" :columns="$recentColumns" />
-            <x-ui.table :row-menu="$recentMenu" :empty="__('commerce::quick.none')" :rows="$recent" :compact="\App\Core\Support\Ui::compact()" :columns="$recentColumns" />
+            <x-ui.table :row-menu="$recentMenu" :empty="__('commerce::quick.none')" :rows="$recent" :totals="$recentTotals" :compact="\App\Core\Support\Ui::compact()" :columns="$recentColumns" />
             <x-ui.list-totals :rows="$recent" />
         </div>
         </x-ui.filter-layout>

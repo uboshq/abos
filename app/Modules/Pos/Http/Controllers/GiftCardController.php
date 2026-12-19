@@ -297,6 +297,25 @@ final class GiftCardController extends Controller
     }
 
     /** ⭐ ছাপার কার্ড — নম্বর, বারকোড, QR, মূল্য, মেয়াদ, বার্তা (গোপন কোড নয়) */
+    /**
+     * ⭐ বিলে বেচা গিফট কার্ডের স্লিপ — কাউন্টারে বিলের পরে "গিফট কার্ড ছাপুন" (CO/মালিক, ২০ ডিসেম্বর ২০২৬)। ⓘ গোপন কোড কেবল প্রথমবার —
+     * রসিদে আগে এসে থাকলে এখানে ঢাকা ([[CounterGiftCards::receiptCards()]]); বিল দেখার শাখার বাইরে হলে ৪০৪।
+     */
+    public function billSlip(string $invoice): View
+    {
+        $bill = \App\Modules\Sales\Models\SalesInvoice::query()->where('public_id', $invoice)->firstOrFail();
+        $rows = app(\App\Core\Contracts\CounterGiftCards::class)->receiptCards((int) $bill->id);
+        $cards = GiftCard::query()->whereIn('code', array_column($rows, 'code'))->get()->keyBy('code');
+        foreach ($cards as $card) {
+            $card->auditAction('printed', __('pos::gift.audit', ['code' => $card->code, 'amount' => (string) $card->balance]));
+        }
+
+        return view('pos::gift-cards.bill-slip', [
+            'invoice' => $bill,
+            'cards' => array_values(array_filter(array_map(fn (array $r) => isset($cards[$r['code']]) ? ['card' => $cards[$r['code']], 'pin' => $r['pin']] : null, $rows))),
+        ]);
+    }
+
     public function print(string $card): View
     {
         $card = $this->card($card);

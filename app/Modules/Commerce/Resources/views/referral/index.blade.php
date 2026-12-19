@@ -12,7 +12,9 @@
             ? new HtmlString('<a href="'.e($orderUrl($r)).'" class="underline">'.e($r->order->salesOrder?->document_no ?? '#'.$r->order->id).'</a>') : null],
         ['key' => 'status', 'label' => __('commerce::referral.status_label'), 'width' => '12rem',
          'render' => fn ($r) => __('commerce::referral.status.'.$r->status).($r->reason ? ' · '.__('commerce::referral.reason.'.$r->reason) : '')],
-        ['key' => 'amount', 'label' => __('commerce::referral.amount'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($r) => $r->amount !== null ? \App\Core\Support\Money::format($r->amount, 2) : '—'],
+        ['key' => 'amount', 'label' => __('commerce::referral.amount'), 'width' => '8rem', 'align' => 'end', 'total' => 'money',
+         // ⓘ বাতিল রেফারালের পুরস্কার যোগে নয় — সর্বমোটও একই নিয়মে ([[ReferralController::index()]])
+         'raw' => fn ($r) => $r->status === \App\Modules\Commerce\Models\Referral::VOID ? '0' : (string) ($r->amount ?? '0'), 'render' => fn ($r) => $r->amount !== null ? \App\Core\Support\Money::format($r->amount, 2) : '—'],
     ];
     $facetPanel = \App\Core\ListFilter\Facets::panel([]);
     $rowMenu = fn ($r) => CommerceRowMenu::menu((string) $r->customer?->nameWithPoint(), __('commerce::referral.status.'.$r->status), $orderUrl($r), $r->order?->salesOrder?->document_no);
@@ -32,7 +34,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::referral.list_title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::referral.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::referral.none')" :rows="$rows" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
         </div>

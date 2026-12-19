@@ -23,6 +23,12 @@ Route::middleware(['auth', 'can:pos.purchase'])->prefix('pos-counter')->group(fu
         ->middleware('throttle:30,1')->name('purchase.pieces_file');
 });
 
+// ⭐ বিলে বেচা গিফট কার্ডের স্লিপ — কাউন্টারের ক্যাশিয়ারের (sales.pos), রিটেইল ম্যানেজমেন্টের চাবি ছাড়াই ([[GiftCardController::billSlip()]])
+Route::middleware(['auth', 'can:sales.pos', 'throttle:30,1,pos-gift-slip'])->prefix('pos-counter')->group(function () {
+    Route::get('/gift-cards/bill/{invoice}', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'billSlip'])
+        ->where('invoice', '[0-9a-fA-F-]{36}')->name('gift_cards.bill_slip');
+});
+
 Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(function () {
     // ⭐ রিটেইল ড্যাশবোর্ড — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২); ⓘ `{page}`-এর আগে, নাহলে "শীঘ্রই" পাতা ধরে নিত
     Route::get('/dashboard', \App\Modules\Pos\Http\Controllers\RetailDashboardController::class)->name('dashboard');

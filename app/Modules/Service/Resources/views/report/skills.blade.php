@@ -9,7 +9,7 @@
         $columns[] = ['key' => 's_'.$s, 'label' => __('service::field.skill_is.'.$s), 'width' => '8rem', 'render' => function ($r) use ($s, $tone) {
             $state = $r['cells'][$s] ?? 'none';
             $inner = $state === 'none' ? '—'
-                : \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $tone[$state], 'text' => __('service::field.skills_state.'.$state)]);
+                : view('components.ui.badge', ['tone' => $tone[$state], 'slot' => __('service::field.skills_state.'.$state)])->render();
 
             return new HtmlString('<span data-skill-cell="'.e($s.':'.$state).'">'.($state === 'none' ? e($inner) : $inner).'</span>');
         }];

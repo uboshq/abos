@@ -661,7 +661,23 @@ class PosController extends Controller implements HasMiddleware
                 'change' => Money::format($result['change']),
             ]))
             ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]))
-            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']));
+            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']))
+            ->with('gift_slip_url', $this->giftSlipUrl($result['invoice']));
+    }
+
+    /**
+     * ⭐ বিলে গিফট কার্ড বেচা হলে তার স্লিপের ঠিকানা — কাউন্টারে "গিফট কার্ড ছাপুন" (CO/মালিক, ২০ ডিসেম্বর ২০২৬); রসিদের যে নকশায়
+     * কার্ডের অংশ নেই সেখানেও কোডটা একবার ছাপা যায়। ⓘ POS মডিউল বন্ধ থাকলে রুটই নেই — তখন null।
+     */
+    private function giftSlipUrl(SalesInvoice $invoice): ?string
+    {
+        $cards = app(\App\Core\Contracts\CounterGiftCards::class);
+        if (! \Illuminate\Support\Facades\Route::has('pos.gift_cards.bill_slip')
+            || ! $invoice->lines()->pluck('product_id')->contains(fn ($id) => $cards->isCardProduct((int) $id))) {
+            return null;
+        }
+
+        return route('pos.gift_cards.bill_slip', $invoice->public_id);
     }
 
     /**
