@@ -7,19 +7,25 @@
     <x-slot:title>{{ __('beauty::rota.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::rota.title').' · '.($branches[$branchId] ?? '')" :subtitle="__('beauty::rota.week_of', ['date' => $monday->format('d/m/Y')])" />
 
-    <div class="print-hide mb-3 flex flex-wrap items-end gap-2">
-        <x-ui.button tone="secondary" :href="route('beauty.rota.index', ['week' => $monday->subWeek()->toDateString()])">{{ __('beauty::rota.prev') }}</x-ui.button>
-        <x-ui.button tone="secondary" :href="route('beauty.rota.index', ['week' => $monday->addWeek()->toDateString()])">{{ __('beauty::rota.next') }}</x-ui.button>
-        @can('beauty.rota.manage')
-            <form method="POST" action="{{ route('beauty.rota.copy') }}" data-rota-copy>
-                @csrf <input type="hidden" name="week" value="{{ $monday->toDateString() }}">
-                <x-ui.button type="submit" tone="secondary">{{ __('beauty::rota.copy') }}</x-ui.button>
-            </form>
-        @endcan
-    </div>
     <x-ui.errors />
+    @can('beauty.rota.manage')
+        {{-- ⓘ নকলের ফর্ম টুলবারের বাইরে — টুলবারের ছাঁকনির ফর্মের ভেতরে ফর্ম বসে না; বোতামটা `form=` দিয়ে এটাকেই জমা দেয় --}}
+        <form id="rota-copy" method="POST" action="{{ route('beauty.rota.copy') }}" data-rota-copy>@csrf <input type="hidden" name="week" value="{{ $monday->toDateString() }}"></form>
+    @endcan
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed data-rota-week class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::rota.week_of', ['date' => $monday->format('d/m/Y')])" :count="(string) count($grid['people'])" :search="false" :facets="$filters" :density="false">
+                <x-slot:actions>
+                    <x-ui.button tone="secondary" :href="route('beauty.rota.index', ['week' => $monday->subWeek()->toDateString()])">{{ __('beauty::rota.prev') }}</x-ui.button>
+                    <x-ui.button tone="secondary" :href="route('beauty.rota.index', ['week' => $monday->addWeek()->toDateString()])">{{ __('beauty::rota.next') }}</x-ui.button>
+                    @can('beauty.rota.manage')
+                        <x-ui.button type="submit" form="rota-copy" tone="secondary">{{ __('beauty::rota.copy') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
         @if ($grid['people'] === [])
             <p class="p-4 text-sm text-(--color-ink-muted)">{{ __('beauty::rota.empty') }}</p>
         @else
@@ -61,6 +67,8 @@
             </div>
         @endif
     </div>
+
+    </x-ui.filter-layout>
 
     @can('beauty.rota.manage')
         <section id="rota-edit" data-boxed data-rota-edit class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">

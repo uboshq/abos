@@ -722,6 +722,8 @@ return [
             'beauty::menu.waitlist' => ['orders', 'hourglass'],
             'beauty::menu.replies' => ['orders', 'messages-square'],
             'beauty::menu.group' => ['orders', 'users'],
+            // ⓘ ডেমো অডিট (CO, ২০ ডিসেম্বর ২০২৬): এই তিনটা কোনো দলে ছিল না, সাইডবারের নিচে একা ঝুলত
+            'beauty::menu.classes' => ['orders', 'heart-pulse'],
             'beauty::menu.queue' => ['counter', 'list-ordered'],
             'beauty::menu.journey' => ['counter', 'route'],
             'beauty::menu.consent' => ['counter', 'clipboard-check'],
@@ -761,6 +763,8 @@ return [
             'beauty::menu.rc_commission' => ['reports', 'percent'],
             'beauty::menu.rc_by_brand' => ['reports', 'tags'],
             'beauty::menu.group_report' => ['reports', 'building-2'],
+            'beauty::menu.rc_batch_trace' => ['reports', 'scan-barcode'],
+            'beauty::menu.rc_walk_ins_lost' => ['reports', 'user-x'],
         ],
         // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
         'service' => [

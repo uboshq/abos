@@ -170,6 +170,7 @@ return [
         'bill' => 'শেষ ও বিল',
         'no_show' => 'আসেননি',
         'cancel' => 'বাতিল',
+        'cancel_reason' => 'কারণসহ বাতিল…',
         'reason' => 'কারণ',
         'empty' => 'আজ কোনো বুকিং নেই',
         'state_is' => ['requested' => 'অনুরোধ', 'confirmed' => 'নিশ্চিত', 'arrived' => 'এসেছেন', 'in_service' => 'সেবা চলছে', 'completed' => 'শেষ', 'cancelled' => 'বাতিল', 'no_show' => 'আসেননি', 'rescheduled' => 'সময় বদল', 'partly_done' => 'আংশিক'],

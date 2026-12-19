@@ -169,6 +169,7 @@ return [
         'bill' => 'Done and bill',
         'no_show' => 'No-show',
         'cancel' => 'Cancel',
+        'cancel_reason' => 'Cancel with a reason…',
         'reason' => 'Reason',
         'empty' => 'No bookings today',
         'state_is' => ['requested' => 'Requested', 'confirmed' => 'Confirmed', 'arrived' => 'Arrived', 'in_service' => 'In service', 'completed' => 'Done', 'cancelled' => 'Cancelled', 'no_show' => 'No-show', 'rescheduled' => 'Rescheduled', 'partly_done' => 'Partly done'],
