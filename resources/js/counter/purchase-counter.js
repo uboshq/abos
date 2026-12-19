@@ -392,11 +392,12 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
                 return
             }
             try {
-                const r = await fetch(urls.piece, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf },
-                    body: JSON.stringify({ product_id: p.colourId, no, no2: p.no2 || null, kind: line.kind || 'serial' }),
-                })
+                // ⓘ কেবল পড়া — GET (রুটও GET)
+                const q = new URLSearchParams({ product_id: String(p.colourId), no, kind: line.kind || 'serial' })
+                if (p.no2) {
+                    q.set('no2', p.no2)
+                }
+                const r = await fetch(urls.piece + '?' + q.toString(), { headers: { Accept: 'application/json' } })
                 const j = await r.json().catch(() => ({}))
                 p.state = r.ok && j.ok ? 'ok' : 'bad'
                 p.msg = r.ok && j.ok ? '' : (j.message || texts.checkFailed)

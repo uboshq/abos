@@ -108,6 +108,7 @@ return [
     'production_recipe_empty' => 'The recipe for :product has no ingredients — cooking it would make food out of nothing.',
     'production_recipe_no_yield' => 'The recipe yields nothing — without knowing how many one cooking makes there is no arithmetic.',
     'production_not_enough' => 'Not enough :ingredient to cook :product — :available left.',
+    'production_too_small' => 'This cooking of :product is too small: its :ingredient comes to less than 0.0001. Cook a larger quantity.',
 
     /* Physical stock count — the book against the shelf. */
     'count_warehouse_required' => 'Say which store is being counted — a count with no store cannot be matched against any book.',

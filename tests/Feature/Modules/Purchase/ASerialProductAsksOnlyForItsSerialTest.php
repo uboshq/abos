@@ -78,7 +78,7 @@ final class ASerialProductAsksOnlyForItsSerialTest extends TestCase
 
     public function test_the_piece_check_on_the_counter_skips_luhn_for_a_serial_product(): void
     {
-        $this->postJson(route('pos.purchase.piece'), ['product_id' => $this->laptop->id, 'no' => 'SN-0001-AB', 'kind' => 'imei'])
+        $this->getJson(route('pos.purchase.piece', ['product_id' => $this->laptop->id, 'no' => 'SN-0001-AB', 'kind' => 'imei']))
             ->assertOk()->assertJson(['ok' => true]);
     }
 
@@ -87,7 +87,7 @@ final class ASerialProductAsksOnlyForItsSerialTest extends TestCase
         $good = $this->imei();
         $bad = substr($good, 0, 14).(((int) $good[14] + 1) % 10);
 
-        $this->postJson(route('pos.purchase.piece'), ['product_id' => $this->phone->id, 'no' => $bad, 'kind' => 'serial'])
+        $this->getJson(route('pos.purchase.piece', ['product_id' => $this->phone->id, 'no' => $bad, 'kind' => 'serial']))
             ->assertStatus(422)->assertJson(['ok' => false]);
 
         try {
