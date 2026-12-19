@@ -37,6 +37,7 @@ use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PriceList;
 use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\Sales\Demo\WalkInCustomer;
 use App\Modules\Sales\Models\DeliveryChallan;
 use App\Modules\Sales\Models\PriceListItem;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -103,6 +104,7 @@ final class CommerceDemoSeeder
 
     public function __construct(
         private readonly SettingsService $settings,
+        private readonly WalkInCustomer $walkIn,
         private readonly OnlineOrders $orders,
         private readonly QuickCommerce $quick,
     ) {}
@@ -115,6 +117,7 @@ final class CommerceDemoSeeder
         }
 
         return DB::transaction(function () use ($company, $by): array {
+            $this->walkIn->ensure();
             $branchId = (int) CompanyContext::branchId();
             $this->warehouse = $this->warehouse($company, $branchId);
             $list = $this->catalogue();

@@ -20,6 +20,7 @@ use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesReturn;
 use Database\Seeders\DemoSeeder;
@@ -61,7 +62,10 @@ final class TheDemoShopFillsOnlyADemoCompanyOnceTest extends TestCase
 
     public function test_one_run_fills_the_shop_through_the_real_paths_and_a_second_run_adds_nothing(): void
     {
+        // a demo company with no cash customer gets one (the Star Line restaurant run stopped on it - CO, 19 Dec 2026)
+        app(SettingsService::class)->set('sales.walkin_customer_id', 0);
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
+        $this->assertNotNull(Customer::query()->find((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0)), 'the cash customer is set');
 
         $shop = Storefront::query()->where('code', 'DEMOSHOP')->firstOrFail();
         $this->assertSame(StorefrontStatus::LIVE, $shop->status);
