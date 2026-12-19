@@ -68,16 +68,26 @@ final class BookingPageController extends Controller
         $day = is_string($request->query('day')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('day')) === 1
             ? \Carbon\CarbonImmutable::parse($request->query('day'), $row['profile']->timezone ?: 'Asia/Dhaka') : $days[0];
 
+        $starts = $women
+            ? $this->bookings->freeStartsWithOneOf($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $day, $guests, $together)
+            : $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day, $guests, $together);
+        // plan rows 74 + 51 - each start's online offer: the bigger of last-minute and the branch's off-peak hours, never both
+        $offers = app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class);
+        $offerOf = [];
+        foreach ($starts as $s) {
+            if (($o = $offers->best($row['profile'], $s['starts_at'])) !== null) {
+                $offerOf[$s['starts_at']->getTimestamp()] = $o;
+            }
+        }
+
         return view('beauty::digital.times', [
             'brand' => $b, 'branch' => $row['branch'], 'profile' => $row['profile'], 'services' => $services, 'pro' => $pro, 'women' => $women,
             'days' => $days, 'day' => $day, 'guests' => $guests, 'together' => $together,
-            'starts' => $women
-                ? $this->bookings->freeStartsWithOneOf($row['profile'], $services, $this->womenOf((int) $row['branch']->id), $day, $guests, $together)
-                : $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day, $guests, $together),
+            'starts' => $starts,
             'prices' => $this->catalog->prices($b, (int) $row['branch']->id, array_values(array_unique([...array_map(fn ($s) => (int) $s->id, $services), ...array_map(fn (array $g) => (int) $g['service']->id, $guests)]))),
             'policy' => $this->policy($row['profile']),
-            // plan row 74 - starts up to this moment are offered at the last-minute percent off
-            'offer' => ['percent' => app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class)->percent(), 'until' => app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class)->until()],
+            // keyed by the start's timestamp: ['percent' => .., 'kind' => last_minute|off_peak]
+            'offerOf' => $offerOf,
         ]);
     }
 

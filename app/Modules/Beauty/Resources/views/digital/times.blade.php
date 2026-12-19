@@ -53,16 +53,21 @@
                 {{-- WCAG 2.2 1.3.1 - the times are one radio group with its name; 1.4.10 - three across on a narrow phone --}}
                 <fieldset>
                 <legend class="mb-2 text-sm font-semibold">{{ __('beauty::booking.free_times') }}</legend>
-                @if ($offer['until'] !== null && collect($starts)->contains(fn ($s) => $s['starts_at']->lessThanOrEqualTo($offer['until'])))
-                    <p class="mb-2 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-last-minute-note>{{ __('beauty::booking.last_minute.note', ['p' => $offer['percent']]) }}</p>
+                @php($kinds = collect($offerOf)->groupBy('kind'))
+                @if ($kinds->has('last_minute'))
+                    <p class="mb-2 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-last-minute-note>{{ __('beauty::booking.last_minute.note', ['p' => \App\Core\Support\Money::format((string) $kinds['last_minute']->max('percent'), 0)]) }}</p>
+                @endif
+                @if ($kinds->has('off_peak'))
+                    <p class="mb-2 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-off-peak-note>{{ __('beauty::booking.off_peak.note') }}</p>
                 @endif
                 <div class="grid grid-cols-3 gap-2 text-sm sm:grid-cols-4">
                     @foreach ($starts as $start)
                         <label class="flex min-h-8 items-center justify-center gap-1 rounded-(--radius-field) border border-(--color-border) py-1" data-start>
                             <input type="radio" name="starts" value="{{ $start['starts_at']->utc()->toIso8601String() }}" required>
                             {{ $start['starts_at']->setTimezone($profile->timezone ?: 'Asia/Dhaka')->format('H:i') }}
-                            @if ($offer['until'] !== null && $start['starts_at']->lessThanOrEqualTo($offer['until']))
-                                <span class="text-xs font-semibold text-(--color-success)" data-last-minute>{{ __('beauty::booking.last_minute.tag', ['p' => $offer['percent']]) }}</span>
+                            @php($o = $offerOf[$start['starts_at']->getTimestamp()] ?? null)
+                            @if ($o !== null)
+                                <span class="text-xs font-semibold text-(--color-success)" {{ $o['kind'] === 'off_peak' ? 'data-off-peak' : 'data-last-minute' }}>{{ __('beauty::booking.last_minute.tag', ['p' => \App\Core\Support\Money::format($o['percent'], 0)]) }}</span>
                             @endif
                         </label>
                     @endforeach

@@ -90,6 +90,22 @@ return [
         'tag' => ':p% off',
         'given' => 'Last-minute price: :p% off, already in the prices above.',
     ],
+    // plan row 51 - a branch's regular off-peak prices online
+    'off_peak' => [
+        'note' => 'Some quiet hours here are cheaper online - see the tagged times.',
+        'given' => 'Off-peak price: :p% off, already in the prices above.',
+        'hint' => 'Lower the online price in a branch\'s quiet hours, every week: pick the days, the hours (the branch\'s own time) and the percent off. Only bookings made online get it. Leave a rule empty to drop it.',
+        'rule' => 'Rule :n',
+        'from' => 'From',
+        'to' => 'Until',
+        'percent' => '% off',
+        'bigger_wins' => 'When a time is also a last-minute time, the bigger percent is given - never the two together.',
+        'save' => 'Save off-peak prices',
+        'saved' => 'Off-peak prices saved.',
+        'rule_bad' => 'Give this rule its days, a from and an until time (until after from) and a percent, or leave all of it empty.',
+        'no_profile' => 'This branch has no booking profile yet - set its opening hours first.',
+        'branch' => 'Branch',
+    ],
     // plan rows 17/73 - two-way replies
     'two_way' => [
         'cancel_reason' => 'The guest replied to cancel',

@@ -52,6 +52,8 @@ $menu = [
         ['label' => 'beauty::menu.renewals', 'icon' => 'refresh', 'route' => 'beauty.renewal.index', 'permission' => 'beauty.membership.renewals'],
         ['label' => 'beauty::menu.offers', 'icon' => 'promotion', 'route' => 'beauty.offer.index', 'permission' => 'beauty.offer.manage'],
         // ⭐ আগাম বিক্রির পরিকল্পনা (CRM-এর ভাগ) — বেচা গ্রাহকের পাতা থেকে
+        // plan row 51 - off-peak prices online
+        ['label' => 'beauty::menu.off_peak', 'icon' => 'promotion', 'route' => 'beauty.off_peak', 'permission' => 'beauty.price.manage'],
         ['label' => 'beauty::menu.prepaid_plans', 'icon' => 'wallet', 'route' => 'beauty.prepaid.plans', 'permission' => 'beauty.price.manage'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],

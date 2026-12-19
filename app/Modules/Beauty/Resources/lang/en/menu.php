@@ -47,4 +47,5 @@ return [
     'reviews' => 'Reviews',
     'lapsed' => 'Lapsed guests',
     'replies' => 'Guest replies',
+    'off_peak' => 'Off-peak prices',
 ];

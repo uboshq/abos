@@ -729,6 +729,7 @@ return [
             'beauty::menu.incidents' => ['counter', 'triangle-alert'],
             'beauty::menu.linen' => ['counter', 'waves'],
             'beauty::menu.prepaid_plans' => ['master', 'ticket'],
+            'beauty::menu.off_peak' => ['master', 'badge-percent'],
             'beauty::menu.reviews' => ['counter', 'star'],
             'beauty::menu.lapsed' => ['counter', 'megaphone'],
             'beauty::menu.offers' => ['counter', 'gift'],

@@ -16,7 +16,11 @@
             @endforeach
         </ul>
         @if ($appointment->last_minute_percent !== null)
-            <p class="text-(--color-success)" data-last-minute-given>{{ __('beauty::booking.last_minute.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+            @if ($appointment->offer_kind === 'off_peak')
+                <p class="text-(--color-success)" data-off-peak-given>{{ __('beauty::booking.off_peak.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+            @else
+                <p class="text-(--color-success)" data-last-minute-given>{{ __('beauty::booking.last_minute.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+            @endif
         @endif
         @if ($waiting)
             <x-ui.errors />

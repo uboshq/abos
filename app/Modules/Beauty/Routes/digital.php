@@ -6,6 +6,7 @@ use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Http\Middleware\TokenDoor;
 use App\Modules\Beauty\Http\Controllers\Digital\BookingPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\ClassPageController;
+use App\Modules\Beauty\Http\Controllers\Digital\OffPeakController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayLinkSendController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
@@ -90,6 +91,13 @@ Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my
     Route::get('/', [StaffCalendarController::class, 'show']);
     Route::post('/link', [StaffCalendarController::class, 'issue'])->middleware('throttle:10,1,beauty.my_calendar.issue')->name('.issue');
     Route::post('/link/remove', [StaffCalendarController::class, 'revoke'])->middleware('throttle:10,1,beauty.my_calendar.revoke')->name('.revoke');
+});
+
+// plan row 51 - a branch's regular off-peak prices for online bookings (weekdays, hours, a percent)
+Route::middleware(['auth', 'can:beauty.price.manage'])->prefix('beauty/off-peak')->name('off_peak')->group(function () {
+    Route::get('/', [OffPeakController::class, 'edit']);
+    Route::put('/{branch}', [OffPeakController::class, 'update'])->where('branch', '[0-9a-fA-F-]{36}')
+        ->middleware('throttle:30,1,beauty.off_peak.update')->name('.update');
 });
 
 // plan rows 17/73 - the guests' "1" / "2" replies the desk must look at (and every reply, with what it did)
