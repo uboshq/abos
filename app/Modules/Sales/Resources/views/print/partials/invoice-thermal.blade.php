@@ -395,6 +395,8 @@
         @endforeach
     </table>
 @endif
+{{-- ⭐ জমা ও ফেরত — ফেরত থাকলেই ([[invoice-tender]]) --}}
+@include('sales::print.partials.invoice-tender')
 
 <div class="rule"></div>
 <div class="footnote bn">{!! nl2br(e($v->footnoteThermal)) !!}</div>

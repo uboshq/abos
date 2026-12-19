@@ -22,3 +22,5 @@
         @endforeach
     </table>
 @endif
+{{-- ⭐ জমা ও ফেরত — সুইচের বাইরে, ফেরত থাকলেই ([[invoice-tender]]) --}}
+@include('sales::print.partials.invoice-tender')
