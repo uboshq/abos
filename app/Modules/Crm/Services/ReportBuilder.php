@@ -77,10 +77,40 @@ final class ReportBuilder
         ];
     }
 
+    /**
+     * ⭐ CRM-এর নিজের জিনিস আর অন্য মডিউলের দেওয়া ([[\App\Core\Contracts\ContributesBuilderObjects]], module.php-র `builder_objects`;
+     *   পরিকল্পনার সারি ৮১, ২০ ডিসেম্বর ২০২৬) — বাইরের জিনিসের সাথে তার দাতা (`provider`), প্রশ্ন আর নাম সেখান থেকে।
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function all(): array
+    {
+        $out = self::objects();
+        foreach ($this->providers() as $provider) {
+            foreach ($provider->builderObjects((int) CompanyContext::id()) as $key => $def) {
+                $out[$key] = $def + ['provider' => $provider];
+            }
+        }
+
+        return $out;
+    }
+
+    /** জিনিসের নাম — বাইরের জিনিস নিজের লেখা দেয়, CRM-এর নিজেরটা অনুবাদ থেকে */
+    public function objectLabel(string $object): string
+    {
+        return (string) ($this->all()[$object]['label'] ?? __('crm::builder.objects.'.$object));
+    }
+
+    /** ঘরের নাম — একই নিয়ম */
+    public function fieldLabel(string $object, string $field): string
+    {
+        return (string) ($this->all()[$object]['fields'][$field]['label'] ?? __('crm::builder.field.'.$object.'.'.$field));
+    }
+
     /** @return list<string> যে জিনিসগুলো এই মানুষ দেখতে পান */
     public function objectsFor(User $user): array
     {
-        return array_values(array_keys(array_filter(self::objects(), fn ($o) => $user->can($o['permission']))));
+        return array_values(array_keys(array_filter($this->all(), fn ($o) => $user->can($o['permission']))));
     }
 
     /**
@@ -97,9 +127,17 @@ final class ReportBuilder
      */
     public function fieldsFor(string $object, User $user): array
     {
-        $fields = self::objects()[$object]['fields'] ?? [];
+        $fields = $this->all()[$object]['fields'] ?? [];
 
-        return app(FieldGuard::class)->seesValue($user) ? $fields : array_filter($fields, fn ($f) => $f['type'] !== 'money');
+        $fields = app(FieldGuard::class)->seesValue($user) ? $fields : array_filter($fields, fn ($f) => $f['type'] !== 'money');
+
+        // ⓘ প্রতিটা ঘরের নাম সাথে — পর্দা চাবি জোড়া দিয়ে অনুবাদ খোঁজে না ([[fieldLabel()]])
+        $out = [];
+        foreach ($fields as $key => $f) {
+            $out[$key] = $f + ['label' => (string) __('crm::builder.field.'.$object.'.'.$key)];
+        }
+
+        return $out;
     }
 
     public function clean(array $raw, User $user): array
@@ -142,11 +180,13 @@ final class ReportBuilder
     /** @return Builder<\Illuminate\Database\Eloquent\Model> দেখার দেয়াল আর ছাঁকনিসহ */
     public function query(array $s, User $user): Builder
     {
-        $object = self::objects()[$s['object']];
+        $object = $this->all()[$s['object']];
         $query = match ($s['object']) {
             'deals' => Opportunity::query()->visibleTo($user),
             'leads' => Lead::query()->visibleTo($user),
             'tickets' => Ticket::query()->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId())),
+            // ⓘ অন্য মডিউলের জিনিস — দেখার দেয়াল তার নিজের প্রশ্নে
+            default => $object['provider']->builderQuery($s['object'], $user),
         };
         $table = $query->getModel()->getTable();
         $dateCol = $table.'.'.$object['date'];
@@ -173,7 +213,7 @@ final class ReportBuilder
         $rows = $query->toBase()->selectRaw($key.' as grp, COUNT(*) as cnt, '.$sum.' as total')
             ->groupByRaw($key)->orderByDesc($s['measure'] === 'sum' ? 'total' : 'cnt')->limit(self::MAX_GROUPS)->get();
 
-        $type = self::objects()[$s['object']]['fields'][$s['group']]['type'];
+        $type = $this->all()[$s['object']]['fields'][$s['group']]['type'];
         $names = $this->names($type, $rows->pluck('grp')->filter()->all());
 
         return $rows->map(fn ($r) => (object) [
@@ -212,24 +252,25 @@ final class ReportBuilder
         if ($value === null || $value === '') {
             return '—';
         }
-        $type = self::objects()[$object]['fields'][$field]['type'];
+        $type = $this->all()[$object]['fields'][$field]['type'];
 
         return match ($type) {
-            'user', 'stage' => (string) ($names[$type][$value] ?? $value),
             'date' => CarbonImmutable::parse($value)->toDateString(),
             'money' => \App\Core\Support\Money::format($value),
-            default => (string) $value,
+            'text', 'number' => (string) $value,
+            // ⓘ নামওয়ালা ঘর — ব্যবহারকারী, ধাপ, বা অন্য মডিউলের নিজের ধরন
+            default => (string) ($names[$type][$value] ?? $value),
         };
     }
 
-    /** @return array{user: array<int|string, string>, stage: array<int|string, string>} এক পাতার নামগুলো একবারে */
+    /** @return array<string, array<int|string, string>> এক পাতার নামগুলো একবারে — ধরন => [id => নাম] */
     public function namesFor(string $object, iterable $rows): array
     {
         $out = ['user' => [], 'stage' => []];
-        foreach (self::objects()[$object]['fields'] as $field => $f) {
-            if (in_array($f['type'], ['user', 'stage'], true)) {
-                $ids = collect($rows)->pluck($field)->filter()->unique()->all();
-                $out[$f['type']] += $this->names($f['type'], $ids);
+        foreach ($this->all()[$object]['fields'] as $field => $f) {
+            if (! in_array($f['type'], ['text', 'money', 'number', 'date'], true)) {
+                $ids = collect($rows)->pluck($field)->filter()->unique()->values()->all();
+                $out[$f['type']] = ($out[$f['type']] ?? []) + $this->names($f['type'], $ids);
             }
         }
 
@@ -267,8 +308,21 @@ final class ReportBuilder
             'user' => User::query()->whereKey($ids)->pluck('name', 'id')->all(),
             'stage' => OpportunityStage::query()->withTrashed()->whereKey($ids)->get()
                 ->mapWithKeys(fn ($s) => [$s->id => $s->name_bn ?: $s->name_en])->all(),
-            default => [],
+            default => collect($this->providers())->reduce(fn (array $carry, $p): array => $carry + $p->builderNames($type, $ids), []),
         };
+    }
+
+    /** @return list<\App\Core\Contracts\ContributesBuilderObjects> */
+    private function providers(): array
+    {
+        $out = [];
+        foreach (app(\App\Core\Module\ModuleRegistry::class)->all() as $module) {
+            foreach ($module->builderObjects as $class) {
+                $out[] = app($class);
+            }
+        }
+
+        return $out;
     }
 
     private function monthExpr(string $col): string
