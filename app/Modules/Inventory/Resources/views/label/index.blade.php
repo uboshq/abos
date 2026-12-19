@@ -2,14 +2,18 @@
     লেবেল ছাপা — কোন পণ্যের, কয়টা করে।
 
     ── এক পর্দায় সব (মালিক, MRG, ২০ ডিসেম্বর ২০২৬) ─────────────────────
-    উপরে দুই সারি মাত্র (মালিক, MRG, ২০ ডিসেম্বর ২০২৬, দ্বিতীয় দফা): ১) ট্যাব আর ছাপার নিয়ন্ত্রণ (কাগজ · কয় কপি ·
-    লেবেলে কী · ছোট নমুনা · ছাপুন); ২) ফিল্টার বার (খোঁজা · সব · কিছু না · শুধু বাছাগুলো · শ্রেণি ▾ · ব্র্যান্ড ▾ · কয়টা
-    বাছা)। বাকি পুরো উচ্চতা নিজে-স্ক্রল-করা তালিকার — ১৯২০×১০৮০-এ ছাপার বোতাম সবসময় চোখে থাকে। ⓘ খুঁজলে সারি লুকায়, বাছাই হারায় না: বাছা আর কয়টা ফর্মের নিজের ঘরে
+    উপরে দুই সারি মাত্র (মালিক, MRG, ২০ ডিসেম্বর ২০২৬, শেষ রূপ): ১) ছাপার নিয়ন্ত্রণ (কাগজ · কয় কপি — কেবল বারকোডে ·
+    লেবেলে কী · ছোট নমুনা · ছাপুন); ২) ফিল্টার বার (কী ছাপবেন ▾ — স্টকের বারকোড/সব পণ্যের বারকোড/স্টকের IMEI/স্টকের
+    সিরিয়াল · খোঁজা · বাছাই ▾ · শ্রেণি ▾ · ব্র্যান্ড ▾ · কয়টা বাছা)। IMEI/সিরিয়ালে এক পিস এক স্টিকার, দাগে পিসের নম্বর। বাকি পুরো উচ্চতা নিজে-স্ক্রল-করা তালিকার — ১৯২০×১০৮০-এ ছাপার বোতাম সবসময় চোখে থাকে। ⓘ খুঁজলে সারি লুকায়, বাছাই হারায় না: বাছা আর কয়টা ফর্মের নিজের ঘরে
     ([[label-picker.js]])। ⛔ ছাপার নকশা ([[print.labels]]) মালিকের "done" — এখানে কেবল পাতার নিয়ন্ত্রণ।
 --}}
 @php
     use App\Modules\Inventory\Http\Controllers\LabelController;
     use App\Core\Support\Money;
+
+    $pieceTab = in_array($tab, LabelController::PIECE_TABS, true);
+    // ⓘ "কী ছাপবেন"-এর চার বিকল্প — ঠিকানার `tab` ধরে (ফিল্টার বারের শুরুতে)
+    $kinds = ['stock' => __('inventory::label.kind_stock'), 'all' => __('inventory::label.kind_all'), 'imei' => __('inventory::label.kind_imei'), 'serial' => __('inventory::label.kind_serial')];
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::label.title') }}</x-slot:title>
@@ -20,24 +24,19 @@
     </x-slot:header>
 
     <form method="POST" action="{{ route('inventory.label.print.post') }}" target="_blank"
-          x-data="labelPicker" data-mode="{{ $tab === 'stock' ? 'stock' : 'fixed' }}" data-price="{{ $defaultPrice ? '1' : '0' }}"
+          x-data="labelPicker" data-mode="{{ $pieceTab ? 'piece' : ($tab === 'stock' ? 'stock' : 'fixed') }}" data-price="{{ $defaultPrice ? '1' : '0' }}"
           data-summary="{{ __('inventory::label.summary') }}" class="space-y-2" data-label-picker>
         @csrf
         <input type="hidden" name="fields" value="1">
+        @if ($pieceTab)
+            <input type="hidden" name="piece_tab" value="{{ $tab }}">
+        @endif
 
         {{--
-            ⭐ সারি ১ — ট্যাব, আর তাদের ডানে ছাপার সব নিয়ন্ত্রণ (মালিক, MRG, ২০ ডিসেম্বর ২০২৬: "উপরের নিয়ন্ত্রণ অনেক জায়গা নেয়"):
+            ⭐ সারি ১ — ছাপার সব নিয়ন্ত্রণ (মালিক, MRG, ২০ ডিসেম্বর ২০২৬: "উপরের নিয়ন্ত্রণ অনেক জায়গা নেয়"):
               কাগজ · কয় কপি · লেবেলে কী · ছোট নমুনা · ছাপুন — ১৯২০-এ এক সারি; সরু পর্দায় ভাঁজ হয়ে নিচে নামে।
         --}}
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-label-print-row>
-            {{-- দুই ট্যাব — স্টকে আছে (যতটা মজুদ ততটা স্টিকার) আর সব পণ্য (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-            <nav class="flex shrink-0 gap-1.5" aria-label="{{ __('inventory::label.title') }}">
-                @foreach (['stock' => __('inventory::label.tab_stock'), 'all' => __('inventory::label.tab_all')] as $key => $name)
-                    <a href="{{ route('inventory.label.index', $key === 'all' ? ['tab' => 'all'] : []) }}"
-                       @if ($tab === $key) aria-current="page" @endif
-                       class="rounded-full border px-3.5 py-1 text-sm font-medium {{ $tab === $key ? 'border-(--color-brand-600) bg-(--color-brand-600) text-white' : 'border-(--color-border) bg-(--color-surface-card) text-(--color-ink) hover:bg-(--color-surface-hover)' }}">{{ $name }}</a>
-                @endforeach
-            </nav>
 
             <label class="flex shrink-0 items-center gap-1.5 text-sm">
                 <span class="text-(--color-ink-muted)">{{ __('inventory::label.paper') }}</span>
@@ -49,6 +48,7 @@
                 </select>
             </label>
 
+            @unless ($pieceTab)
             <fieldset class="flex shrink-0 items-center gap-2 text-sm" data-label-copies>
                 <legend class="sr-only">{{ __('inventory::label.copies_mode') }}</legend>
                 <span class="text-(--color-ink-muted)" aria-hidden="true">{{ __('inventory::label.copies_mode') }}</span>
@@ -58,6 +58,7 @@
                        aria-label="{{ __('inventory::label.copies') }}" title="{{ __('inventory::label.copies_hint') }}"
                        class="h-8 w-14 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end tabular">
             </fieldset>
+            @endunless
 
             <fieldset class="flex shrink-0 items-center gap-2.5 text-sm" data-label-fields>
                 <legend class="sr-only">{{ __('inventory::label.on_label') }}</legend>
@@ -96,15 +97,39 @@
               চিপ চাপা কি না (aria-pressed) [[label-picker.js]] আগের মতোই বসায়।
         --}}
         <div class="flex items-center gap-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-toolbar) px-2 py-1.5 text-sm max-xl:flex-wrap" data-label-select-row>
+            {{-- ⭐ কী ছাপবেন — আগের ট্যাবের জায়গায় (মালিক, MRG, ২০ ডিসেম্বর ২০২৬, শেষ রূপ): স্টকের বারকোড · সব পণ্যের বারকোড · স্টকের IMEI ·
+                 স্টকের সিরিয়াল। ⓘ প্রতিটা একটা লিংক — ঠিকানা আগের মতোই `?tab=` (পুরনো লিংক ভাঙে না), JS লাগে না --}}
+            <details class="relative shrink-0" data-label-kind-menu @click.outside="closeMenu" @keydown.escape="closeMenu">
+                <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-brand-600) bg-(--color-surface-card) px-3 font-medium hover:bg-(--color-surface-hover)"
+                         aria-label="{{ __('inventory::label.what_to_print') }}: {{ $kinds[$tab] }}" title="{{ __('inventory::label.what_to_print') }}">
+                    {{ $kinds[$tab] }} <span aria-hidden="true">▾</span>
+                </summary>
+                <nav class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) py-1 shadow-lg"
+                     aria-label="{{ __('inventory::label.what_to_print') }}">
+                    @foreach ($kinds as $key => $name)
+                        <a href="{{ route('inventory.label.index', $key === 'stock' ? [] : ['tab' => $key]) }}" data-label-kind="{{ $key }}"
+                           @if ($tab === $key) aria-current="page" @endif
+                           class="px-3 py-1.5 hover:bg-(--color-surface-hover) aria-[current=page]:font-semibold aria-[current=page]:text-(--color-brand-600)">{{ $name }}</a>
+                    @endforeach
+                </nav>
+            </details>
             <label class="min-w-48 flex-1 xl:max-w-md" for="label-search">
                 <span class="sr-only">{{ __('inventory::label.search') }}</span>
                 <input id="label-search" type="search" x-model="q" @input="refresh" autocomplete="off" data-label-search
                        placeholder="{{ __('inventory::label.search_placeholder') }}"
                        class="h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
             </label>
-            <x-ui.button type="button" tone="secondary" @click="selectAll" data-label-all>{{ __('inventory::label.select_all') }}</x-ui.button>
-            <x-ui.button type="button" tone="secondary" @click="selectNone" data-label-none-btn>{{ __('inventory::label.select_none') }}</x-ui.button>
-            <x-ui.button type="button" tone="secondary" @click="toggleOnly" ::aria-pressed="onlyChosen" data-label-only>{{ __('inventory::label.only_chosen') }}</x-ui.button>
+            {{-- বাছাই ▾ — সব বাছুন · সব বাদ · শুধু বাছাগুলো, শ্রেণি/ব্র্যান্ডের মেনুর একই ছাঁচে (মালিক, শেষ রূপ) --}}
+            <details class="relative shrink-0" data-label-select-menu @click.outside="closeMenu" @keydown.escape="closeMenu">
+                <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)">
+                    {{ __('inventory::label.selection') }} <span aria-hidden="true">▾</span>
+                </summary>
+                <div class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col items-stretch gap-1 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-2 shadow-lg">
+                    <x-ui.button type="button" tone="ghost" @click="selectAll" data-label-all>{{ __('inventory::label.select_all') }}</x-ui.button>
+                    <x-ui.button type="button" tone="ghost" @click="selectNone" data-label-none-btn>{{ __('inventory::label.select_none') }}</x-ui.button>
+                    <x-ui.button type="button" tone="ghost" @click="toggleOnly" ::aria-pressed="onlyChosen" data-label-only>{{ __('inventory::label.only_chosen') }}</x-ui.button>
+                </div>
+            </details>
             @foreach (['category' => [$categories, __('inventory::label.by_category')], 'brand' => [$brands, __('inventory::label.by_brand')]] as $kind => [$groups, $title])
                 @if ($groups !== [])
                     <details class="relative shrink-0" data-label-group-menu="{{ $kind }}" @click.outside="closeMenu" @keydown.escape="closeMenu">
@@ -132,10 +157,39 @@
         <section data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-(--color-border) px-4 py-1.5">
                 <h2 class="font-semibold">{{ __('inventory::label.which_products') }}</h2>
-                <span class="text-xs text-(--color-ink-muted)">{{ $tab === 'stock' ? __('inventory::label.stock_hint') : __('inventory::label.copies_hint') }}</span>
+                <span class="text-xs text-(--color-ink-muted)">{{ $pieceTab ? __('inventory::label.piece_hint') : ($tab === 'stock' ? __('inventory::label.stock_hint') : __('inventory::label.copies_hint')) }}</span>
             </div>
 
             <div class="max-h-[calc(100dvh-20rem)] min-h-64 overflow-y-auto" data-label-list>
+                @if ($pieceTab)
+                {{-- ⭐ এক পিস এক সারি: কোড · নাম (আর রং) · নম্বর · গুদাম · ব্র্যান্ড; খোঁজা পিসের নম্বরেও (বাক্সের বাড়তি নম্বরসহ) --}}
+                @forelse ($pieces as $row)
+                    @php
+                        $product = $row['product'];
+                        $piece = $row['piece'];
+                        [, $brandName] = LabelController::groupOf($product, 'brand');
+                        [, $categoryName] = LabelController::groupOf($product, 'category');
+                        $piecePrice = (string) ($piece->sale_price ?? '') !== '' && bccomp((string) $piece->sale_price, '0', 4) > 0 ? (string) $piece->sale_price : (string) ($product->sale_price ?? '0');
+                        $price = bccomp($piecePrice, '0', 4) > 0 ? Money::format($piecePrice) : '';
+                        $place = $piece->warehouse ? (app()->getLocale() === 'bn' && filled($piece->warehouse->name_bn) ? $piece->warehouse->name_bn : $piece->warehouse->name_en) : '';
+                        $colour = trim((string) $piece->color);
+                    @endphp
+                    <label class="flex min-h-(--spacing-touch) items-center gap-3 border-b border-(--color-border) px-4 py-2 text-sm last:border-b-0 hover:bg-(--color-surface-hover)"
+                           data-label-row data-label-piece data-find="{{ mb_strtolower(implode(' · ', array_filter([$row['number'], $piece->serial_no, ...$piece->identifiers->pluck('value')->all(), $product->name(), $product->name_en, $product->code, $brandName, $categoryName, $colour, $place]))) }}"
+                           data-category="{{ LabelController::groupOf($product, 'category')[0] }}" data-brand="{{ LabelController::groupOf($product, 'brand')[0] }}"
+                           data-name="{{ $colour !== '' ? $product->name().' '.$colour : $product->name() }}" data-code="{{ $row['number'] }}" data-price="{{ $price }}">
+                        <input type="checkbox" name="pieces[]" value="{{ $piece->id }}" class="size-4" checked @change="refresh" data-label-box>
+
+                        <span class="w-32 shrink-0 font-medium">{{ $product->code }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ $product->name() }}@if ($colour !== '') <span class="text-(--color-ink-muted)">· {{ $colour }}</span>@endif</span>
+                        <span class="w-44 shrink-0 font-mono text-xs tabular" title="{{ __('inventory::label.piece_number') }}">{{ $row['number'] }}</span>
+                        <span class="hidden w-32 shrink-0 truncate text-xs text-(--color-ink-muted) lg:block" title="{{ __('inventory::label.piece_place') }}">{{ $place }}</span>
+                        <span class="hidden w-32 shrink-0 truncate text-xs text-(--color-ink-muted) xl:block">{{ $brandName }}</span>
+                    </label>
+                @empty
+                    <p class="px-4 py-6 text-center text-sm text-(--color-ink-muted)">{{ __('inventory::label.no_pieces') }}</p>
+                @endforelse
+                @else
                 @foreach ($products as $product)
                     @php
                         [, $brandName] = LabelController::groupOf($product, 'brand');
@@ -146,7 +200,7 @@
                            data-label-row data-find="{{ mb_strtolower(implode(' · ', array_filter([$product->name(), $product->name_en, $product->code, $product->barcode, $brandName, $categoryName]))) }}"
                            data-category="{{ LabelController::groupOf($product, 'category')[0] }}" data-brand="{{ LabelController::groupOf($product, 'brand')[0] }}"
                            data-name="{{ $product->name() }}" data-code="{{ $product->barcode ?: $product->code }}" data-price="{{ $price }}">
-                        <input type="checkbox" name="products[]" value="{{ $product->id }}" class="size-4" @checked($tab === 'stock') @change="refresh">
+                        <input type="checkbox" name="products[]" value="{{ $product->id }}" class="size-4" @checked($tab === 'stock') @change="refresh" data-label-box>
 
                         <span class="w-32 shrink-0 font-medium">{{ $product->code }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ $product->name() }}</span>
@@ -163,6 +217,7 @@
                                class="w-20 shrink-0 rounded-md border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end text-sm tabular disabled:opacity-40">
                     </label>
                 @endforeach
+                @endif
                 <p class="px-4 py-6 text-center text-sm text-(--color-ink-muted)" data-label-none hidden>{{ __('inventory::label.no_match') }}</p>
             </div>
         </section>

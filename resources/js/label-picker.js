@@ -36,7 +36,8 @@ export function tally(rows, mode, copies) {
             continue
         }
         products++
-        labels += mode === 'stock' ? Math.max(0, Math.floor(Number(row.qty) || 0)) : each
+        // ⓘ 'piece' — IMEI/সিরিয়াল ট্যাব: প্রতিটা বাছা পিসে একটা স্টিকার, কয় কপি নেই
+        labels += mode === 'piece' ? 1 : mode === 'stock' ? Math.max(0, Math.floor(Number(row.qty) || 0)) : each
     }
 
     return { products, labels }
@@ -74,7 +75,7 @@ export function labelPicker() {
 
         init() {
             const root = this.$root
-            this.mode = root.dataset.mode === 'fixed' ? 'fixed' : 'stock'
+            this.mode = ['fixed', 'piece'].includes(root.dataset.mode) ? root.dataset.mode : 'stock'
             this.showPrice = root.dataset.price === '1'
             this.paperChanged()
             this.modeChanged()
@@ -83,7 +84,8 @@ export function labelPicker() {
         /** সার্ভারের আঁকা সারি → ছোট বস্তু (প্রতিবার DOM থেকে, তাই কোনো সারির হিসাব আলাদা পড়ে থাকে না) */
         rows() {
             return Array.from(this.$root.querySelectorAll('[data-label-row]')).map((el) => {
-                const box = el.querySelector('input[name="products[]"]')
+                // ⓘ পণ্যের ঘর (products[]) বা পিসের ঘর (pieces[]) — দুটোই `data-label-box`
+                const box = el.querySelector('input[data-label-box]')
                 const qty = el.querySelector('input[data-label-qty]')
 
                 return { el, box, qty, find: el.dataset.find, category: el.dataset.category, brand: el.dataset.brand,

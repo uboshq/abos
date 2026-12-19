@@ -80,16 +80,22 @@ class LabelController extends Controller implements HasMiddleware
          * ⭐ দুই ট্যাব — "স্টকে আছে" (ডিফল্ট) আর "সব পণ্য" (মালিক, ১৮ ডিসেম্বর ২০২৬, MRG): স্টকের ট্যাবে প্রতিটা পণ্যে
          *   যতটা মজুদ ততটা স্টিকার আগে থেকে বসানো, সব টিক দেওয়া; সংখ্যা বাড়ানো-কমানো যায়।
          */
-        $tab = $request->query('tab') === 'all' ? 'all' : 'stock';
+        $tab = in_array($request->query('tab'), ['all', ...self::PIECE_TABS], true) ? (string) $request->query('tab') : 'stock';
         $onHand = $this->onHand();
         $products = Product::query()->soldInViewedBranch()->active()->with(['unit', 'brandRow', 'categoryRow'])->orderBy('name_en')->get();
         if ($tab === 'stock') {
             $products = $products->filter(fn (Product $p) => ($onHand[$p->id] ?? 0) > 0)->values();
         }
+        // ⭐ IMEI/সিরিয়াল ট্যাব — মজুদের প্রতিটা পিস এক সারি, নিজের নম্বরে (মালিক, MRG, ২০ ডিসেম্বর ২০২৬); চিপ এই পিসগুলোর পণ্য ধরে
+        $pieces = in_array($tab, self::PIECE_TABS, true) ? $this->pieces($tab) : collect();
+        if (in_array($tab, self::PIECE_TABS, true)) {
+            $products = $pieces->pluck('product')->unique('id')->values();
+        }
 
         return view('inventory::label.index', [
             'menu' => $this->menu->forUser($request->user()),
             'products' => $products,
+            'pieces' => $pieces,
             'tab' => $tab,
             'onHand' => $onHand,
             'defaultPaper' => $this->defaultPaper(),
@@ -162,6 +168,54 @@ class LabelController extends Controller implements HasMiddleware
     }
 
     /** ⭐ ডিফল্ট কাগজ 38×25 স্টিকার (মালিক, MRG, ২০ ডিসেম্বর ২০২৬) — কোম্পানির সেটিং থাকলে সেটাই; A4 শীট বাছা যায় */
+    /** ⭐ পিস ধরে ছাপার দুই ট্যাব — বারকোডে পিসের IMEI, বা পিসের সিরিয়াল */
+    public const PIECE_TABS = ['imei', 'serial'];
+
+    /**
+     * এই ট্যাবের নম্বর পিসটার — মূল নম্বর (serial_no) পণ্যের ধরন (serial_kind) মতো; উল্টো ধরনের নম্বর পিসের বাড়তি নম্বরে
+     * ([[SerialIdentifier]] — বাক্সের IMEI1 বা SERIAL)। না থাকলে null — পিসটা এই ট্যাবে আসে না।
+     * ⓘ ধরন বসানো নেই এমন পুরোনো পণ্যে মূল নম্বর ১৫ অঙ্ক হলে IMEI, নইলে সিরিয়াল।
+     */
+    public static function numberFor(\App\Modules\Inventory\Models\SerialNumber $piece, string $tab): ?string
+    {
+        $kind = (string) ($piece->product?->serial_kind ?? '');
+        if ($kind === '') {
+            $kind = preg_match('/^\d{15}$/', (string) $piece->serial_no) === 1 ? 'imei' : 'serial';
+        }
+        if ($kind === $tab) {
+            $own = trim((string) $piece->serial_no);
+
+            return $own === '' ? null : $own;
+        }
+        $want = $tab === 'imei' ? \App\Modules\Inventory\Models\SerialIdentifier::IMEI1 : \App\Modules\Inventory\Models\SerialIdentifier::SERIAL;
+        $other = $piece->identifiers->firstWhere('kind', $want)?->value;
+
+        return filled($other) ? trim((string) $other) : null;
+    }
+
+    /**
+     * মজুদে থাকা পিস — নম্বর রাখা পণ্যের, তাকে আছে (বিক্রি নয়), দেখার শাখার গুদামে, নাগালের দেয়াল মেনে; এই ট্যাবের নম্বর আছে এমনগুলো।
+     *
+     * @param  list<int>|null  $only  ছাপার সময় — বাছা পিসগুলোই
+     * @return Collection<int, array{piece: \App\Modules\Inventory\Models\SerialNumber, product: Product, number: string}>
+     */
+    private function pieces(string $tab, ?array $only = null): Collection
+    {
+        $warehouses = \App\Modules\Inventory\Models\Warehouse::idsInViewedBranch();
+
+        return \App\Modules\Inventory\Models\SerialNumber::query()->inReach()->inStock()
+            ->when($warehouses !== null, fn ($q) => $q->whereIn('inv_serial_numbers.warehouse_id', $warehouses))
+            ->when($only !== null, fn ($q) => $q->whereIn('inv_serial_numbers.id', $only))
+            ->whereHas('product', fn ($q) => $q->where('track_serial', true)->where('is_active', true))
+            ->with(['product.brandRow', 'product.categoryRow', 'warehouse', 'identifiers'])
+            ->get()
+            ->map(fn ($piece) => ['piece' => $piece, 'product' => $piece->product, 'number' => self::numberFor($piece, $tab)])
+            // ⓘ দাগ কেবল ASCII বয় — বাংলা অঙ্ক বা অন্য হরফের নম্বর ছাপায় থামিয়ে দিত ([[Barcode::symbols()]]), তাই এখানে বাদ
+            ->filter(fn (array $row) => $row['number'] !== null && $row['product'] !== null && preg_match('/^[\x20-\x7E]+$/', $row['number']) === 1)
+            ->sortBy(fn (array $row) => mb_strtolower($row['product']->name_en.' '.$row['number']))
+            ->values();
+    }
+
     public const DEFAULT_PAPER = 'label-38x25';
 
     private function defaultPaper(): string
@@ -185,8 +239,12 @@ class LabelController extends Controller implements HasMiddleware
              * [[ALabelRunHasALimitTest]])। ⚠️ আগে সীমা কেবল কপিতে: হাজার পণ্য × ২০০ কপি এক অনুরোধে লাখ লেবেলের PDF বানাত,
              * আর সার্ভার মিনিট ধরে আটকে থাকত। ⓘ নিচে মোট লেবেলেরও সীমা ([[self::MAX_LABELS]])।
              */
-            'products' => ['required', 'array', 'min:1', 'max:'.self::MAX_PRODUCTS],
+            'products' => ['required_without:pieces', 'array', 'min:1', 'max:'.self::MAX_PRODUCTS],
             'products.*' => ['integer'],
+            // ⭐ পিস ধরে (IMEI/সিরিয়াল ট্যাব) — প্রতি পিসে একটা স্টিকার; নম্বর এখানে আবার খোঁজা হয়, পাতা থেকে আসা লেখা নয়
+            'pieces' => ['required_without:products', 'array', 'min:1', 'max:'.self::MAX_LABELS],
+            'pieces.*' => ['integer'],
+            'piece_tab' => ['required_with:pieces', \Illuminate\Validation\Rule::in(self::PIECE_TABS)],
 
             /*
              * কপির সংখ্যা — একটা করে নয়।
@@ -210,7 +268,7 @@ class LabelController extends Controller implements HasMiddleware
         $copies = (int) ($data['copies'] ?? 1);
 
         $perProduct = array_map('intval', $data['qty'] ?? []);
-        $total = array_sum(array_map(fn ($id) => $perProduct[$id] ?? $copies, $data['products']));
+        $total = isset($data['pieces']) ? count($data['pieces']) : array_sum(array_map(fn ($id) => $perProduct[$id] ?? $copies, $data['products']));
         if ($total > self::MAX_LABELS) {
             throw ValidationException::withMessages([
                 'copies' => __('inventory::validation.too_many_labels', ['max' => self::MAX_LABELS]),
@@ -222,7 +280,9 @@ class LabelController extends Controller implements HasMiddleware
             ? $data['paper']
             : $this->defaultPaper();
 
-        $labels = $this->labelsFor($data['products'], $copies, $withPrice, $perProduct);
+        $labels = isset($data['pieces'])
+            ? $this->pieceLabels($this->pieces((string) $data['piece_tab'], array_map('intval', $data['pieces'])), $withPrice)
+            : $this->labelsFor($data['products'], $copies, $withPrice, $perProduct);
 
         abort_if($labels->isEmpty(), 404);
 
@@ -262,6 +322,26 @@ class LabelController extends Controller implements HasMiddleware
         $mods = 'space|sky|dark|light|deep|sierra|rose|midnight|jet|matte|sage|ocean|forest|sunset|natural|desert|alpine|pacific|royal|baby|hot';
 
         return preg_match('/(?:^|\s)((?:(?:'.$mods.')\s)?(?:'.$words.'))\s*$/iu', trim($name), $m) === 1 ? $m[1] : '';
+    }
+
+    /**
+     * ⭐ পিস ধরে — একটা পিস, একটা স্টিকার; দাগে পিসের নম্বর ([[Barcode::pdf()]]: ১৫ অঙ্কের IMEI Code C, অক্ষরের সিরিয়াল Code B),
+     * নাম পণ্যের আর পিসের রং; দাম পিসের নিজের (পুরনো যন্ত্র, QC-তে বসানো) থাকলে সেটা, নইলে পণ্যের।
+     */
+    private function pieceLabels(Collection $pieces, bool $withPrice): Collection
+    {
+        return $pieces->map(function (array $row) use ($withPrice): array {
+            $colour = trim((string) $row['piece']->color);
+            $price = (string) ($row['piece']->sale_price ?? '') !== '' && bccomp((string) $row['piece']->sale_price, '0', 4) > 0
+                ? (string) $row['piece']->sale_price : (string) ($row['product']->sale_price ?? '0');
+
+            return [
+                'name' => $colour !== '' ? $row['product']->name().' '.$colour : $row['product']->name(),
+                'colour' => $colour,
+                'payload' => $row['number'],
+                'price' => $withPrice && bccomp($price, '0', 4) > 0 ? $price : null,
+            ];
+        })->values();
     }
 
     private function labelsFor(array $ids, int $copies, bool $withPrice, array $perProduct = []): Collection

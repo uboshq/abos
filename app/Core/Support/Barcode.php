@@ -304,7 +304,13 @@ final class Barcode
         }
         $dots = floor($fits / self::DOT + 1e-9) * self::DOT;
 
-        return $dots >= self::MIN_X ? $dots : floor($fits * 10000) / 10000;
+        if ($dots >= self::MIN_X) {
+            return $dots;
+        }
+
+        // ⭐ ২ ডটে না ধরলে ১ ডট — ভগ্নাংশ নয় (MRG, ২০ ডিসেম্বর ২০২৬: ৩৮×২৫-এ ১২ অক্ষরের সিরিয়াল ০.১৯৫mm = ১.৫৬ ডট — দাগ কোনোটা ১, কোনোটা ২
+        //   ডট ছাপত, ২০৩ dpi-তে পড়া যেত না; পূর্ণ ১ ডটে প্রতিটা দাগ ঠিক মাপে)। এর চেয়েও ছোট (১৫×১০) হলে যতটুকু ধরে
+        return $fits >= self::DOT ? self::DOT : floor($fits * 10000) / 10000;
     }
 
     /**
