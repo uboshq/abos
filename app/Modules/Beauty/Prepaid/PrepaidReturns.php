@@ -95,4 +95,35 @@ final class PrepaidReturns
 
         return $made;
     }
+
+    /**
+     * The whole bill was cancelled: every session or wallet amount it took comes back - the booking lines' picks and the
+     * products taken from a package on their own bill rows - each once ([[PrepaidEngine::reverse()]]).
+     *
+     * @return int how many uses came back
+     */
+    public function cancelled(int $invoiceId, string $paperNo): int
+    {
+        $lines = AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->whereNotNull('prepaid_pick')->pluck('id')->all();
+        $rows = BillLine::query()->where('sales_invoice_id', $invoiceId)->whereNotNull('prepaid_pick')->pluck('id')->all();
+        $uses = PrepaidUse::query()->where('reason', UseLine::USE)
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('source_type', self::SOURCE)->whereIn('source_id', $lines ?: [0]))
+                ->orWhere(fn ($q) => $q->where('source_type', 'beauty_bill_line')->whereIn('source_id', $rows ?: [0])))
+            ->orderBy('id')->pluck('id');
+
+        $made = 0;
+        $why = __('beauty::prepaid.returned_with', ['no' => $paperNo]);
+        foreach ($uses as $use) {
+            try {
+                $this->engine->reverse((int) $use, $why, auth()->id());
+                $made++;
+            } catch (PrepaidRefused $e) {
+                if ($e->reason !== 'already_reversed') {
+                    throw $e;
+                }
+            }
+        }
+
+        return $made;
+    }
 }

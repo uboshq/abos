@@ -105,6 +105,16 @@ final class NoSalesOffers implements SalesOffers
         return '0';
     }
 
+    public function pointsExcludedCategories(): array
+    {
+        return [];
+    }
+
+    public function takeBackBillPoints(int $customerId, string $fraction, string $billSourceType, int $billId, int $returnId): string
+    {
+        return '0';
+    }
+
     public function checkPointsSpend(string $points, string $worth, string $bill): void {}
 
     public function billSuggest(array $lines): array

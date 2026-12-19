@@ -1123,6 +1123,8 @@ final class SalesInvoiceService
             'cancel_reason' => $reason,
         ]);
 
+        event(\App\Modules\Sales\Events\InvoiceCancelled::from($invoice, $paperNo));
+
         // ⭐ বাতিল-ইনভয়েসের পথেও (SO+DO ধাপ ৫)
         app(OrderProgress::class)->refreshOrders($this->ordersOf($invoice));
     }
@@ -1163,6 +1165,12 @@ final class SalesInvoiceService
     {
         $this->putTheGoodsBack($invoice, $date, $reason, $paperNo);
         $this->putCostBackInLayers($invoice, $date);
+
+        // a bill paid before in full with no goods left no voucher ([[postCostOnly()]]) - nothing to turn back
+        if (bccomp((string) $invoice->total, '0', 4) === 0 && bccomp((string) $invoice->cost_of_goods, '0', 4) <= 0
+            && ! \App\Models\LedgerEntry::query()->where('source_type', SalesInvoice::drillSourceType())->where('source_id', $invoice->id)->exists()) {
+            return;
+        }
 
         $this->posting->reverse(
             sourceType: SalesInvoice::drillSourceType(),
@@ -1274,9 +1282,14 @@ final class SalesInvoiceService
         $total = (string) $invoice->total;
 
         if (bccomp($total, '0', 4) <= 0) {
-            throw ValidationException::withMessages([
-                'lines' => __('sales::validation.zero_value_invoice'),
-            ]);
+            if (! $this->paidBeforeInFull($invoice)) {
+                throw ValidationException::withMessages([
+                    'lines' => __('sales::validation.zero_value_invoice'),
+                ]);
+            }
+            $this->postCostOnly($invoice);
+
+            return;
         }
 
         // ⓘ বিলে যোগ করা গাড়িভাড়া বিক্রয় নয় — নিজের আয়ের খাতে (IFRS ১৫, আমরা মূল পক্ষ; ৪ অক্টোবর ২০২৬)
@@ -1340,6 +1353,55 @@ final class SalesInvoiceService
             sourceId: $invoice->id,
             trxDate: $invoice->trx_date,
             lines: $lines,
+            documentNo: $invoice->document_no,
+            branchId: $invoice->branch_id,
+        );
+    }
+
+    /**
+     * A bill worth nothing reaches the books only when every line was paid before the visit (a package session, a wallet, a
+     * member's free session - [[\App\Core\Contracts\BillPricedElsewhere::paidBefore()]]): the income comes when the
+     * owning module releases the prepaid liability on InvoiceConfirmed (IFRS 15), so there is no receivable and no sale here.
+     * A zero rate typed at the counter, or another module's zero bill, is still refused (Abos CO, 19 Dec 2026).
+     */
+    private function paidBeforeInFull(SalesInvoice $invoice): bool
+    {
+        if (bccomp((string) $invoice->total, '0', 4) !== 0) {
+            return false;
+        }
+        $priced = app(\App\Core\Contracts\BillPricedElsewhere::class);
+        if ($priced->owner((int) $invoice->id) === null) {
+            return false;
+        }
+        $lines = $invoice->lines()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        return $lines !== [] && array_diff($lines, $priced->paidBefore((int) $invoice->id)) === [];
+    }
+
+    /** the goods that left the shelf for a bill paid before (recipe, a package shampoo) still cost something: cost of goods only */
+    private function postCostOnly(SalesInvoice $invoice): void
+    {
+        $cost = (string) $invoice->cost_of_goods;
+        if (bccomp($cost, '0', 4) <= 0) {
+            return;
+        }
+
+        $this->posting->post(
+            sourceType: SalesInvoice::drillSourceType(),
+            sourceId: $invoice->id,
+            trxDate: $invoice->trx_date,
+            lines: [
+                [
+                    'account_id' => $this->account(StandardChart::COST_OF_GOODS_SOLD)->id,
+                    'debit' => $cost,
+                    'narration' => __('sales::message.cost_of_goods', ['no' => $invoice->document_no]),
+                ],
+                [
+                    'account_id' => $this->account(StandardChart::INVENTORY)->id,
+                    'credit' => $cost,
+                    'narration' => __('sales::message.stock_out', ['no' => $invoice->document_no]),
+                ],
+            ],
             documentNo: $invoice->document_no,
             branchId: $invoice->branch_id,
         );

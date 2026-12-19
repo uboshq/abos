@@ -361,8 +361,19 @@ final class PromotionSalesOffers implements SalesOffers
         }
 
         app(LoyaltyLedger::class)->earnForBill($customerId, $points, $sourceType, $sourceId);
+        app(PointsProgram::class)->firstBillBonuses($customerId, $sourceType, $sourceId);
 
         return $points;
+    }
+
+    public function pointsExcludedCategories(): array
+    {
+        return app(PointsProgram::class)->excludedCategories();
+    }
+
+    public function takeBackBillPoints(int $customerId, string $fraction, string $billSourceType, int $billId, int $returnId): string
+    {
+        return app(PointsProgram::class)->takeBackForReturn($customerId, $fraction, $billSourceType, $billId, $returnId);
     }
 
     public function checkPointsSpend(string $points, string $worth, string $bill): void

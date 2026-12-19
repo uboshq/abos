@@ -200,6 +200,18 @@ interface SalesOffers
     /** ⭐ ঐ পয়েন্ট খাতায় — বিলে একবারই; বিল বাতিলে [[reverseAll()]] ফেরায়। @return string জমা পয়েন্ট */
     public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string;
 
+    /**
+     * ⭐ পয়েন্ট নেই এমন ক্যাটাগরি — এই ক্যাটাগরির সারির টাকায় বিলের পয়েন্ট নয় (রিওয়ার্ড পয়েন্ট, CO/মালিক ২০ ডিসেম্বর ২০২৬;
+     * Smile.io/Square-এর "excluded collections")। @return list<int>
+     */
+    public function pointsExcludedCategories(): array;
+
+    /**
+     * ⭐ বিল ফেরত হলে ফেরতের ভাগে বিলের পয়েন্ট কাটা — `$fraction` = ফেরতের টাকা ÷ বিলের টাকা; একটা ফেরতে একবারই।
+     * @return string কাটা পয়েন্ট
+     */
+    public function takeBackBillPoints(int $customerId, string $fraction, string $billSourceType, int $billId, int $returnId): string;
+
     /** ⛔ পয়েন্ট খরচের সীমা — কমপক্ষে কত পয়েন্ট, বিলের সর্বোচ্চ কত % */
     public function checkPointsSpend(string $points, string $worth, string $bill): void;
 

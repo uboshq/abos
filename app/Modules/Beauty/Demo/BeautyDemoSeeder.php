@@ -252,7 +252,11 @@ final class BeautyDemoSeeder
         }
         foreach (self::SERVICES as [$code, $cat, $en, $bn, $min, $price, $skill, , $pieces, $recipe]) {
             $product = Product::query()->firstOrCreate(['code' => $prefix.$code],
-                ['name_en' => $en, 'is_service' => true, 'sale_price' => $price, 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
+                ['name_en' => $en, 'name_bn' => $bn, 'is_service' => true, 'sale_price' => $price, 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
+            // the bill line and the counter show the product's name - an earlier run left it English only (demo walk, 19 Dec 2026)
+            if (blank($product->name_bn)) {
+                $product->forceFill(['name_bn' => $bn])->save();
+            }
             $service = Service::query()->firstOrCreate(['code' => $prefix.$code], ['category_id' => $categories[$cat], 'name_en' => $en, 'name_bn' => $bn,
                 'duration_min' => $min, 'price' => $price, 'product_id' => $product->id, 'online_bookable' => true, 'active' => true,
                 'processing' => $pieces === null ? null : json_encode([['kind' => 'work', 'min' => $pieces[0]], ['kind' => 'wait', 'min' => $pieces[1]], ['kind' => 'work', 'min' => $pieces[2]]])]);
