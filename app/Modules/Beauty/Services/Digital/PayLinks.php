@@ -125,7 +125,9 @@ final class PayLinks
             'amount' => bcadd($amount, '0', 2),
             'currency' => $this->currencyOf($appointment),
             'token_hash' => hash('sha256', $token),
-            'expires_at' => $expiresAt ?? CarbonImmutable::now()->addDays(self::LINK_DAYS),
+            // a datetime column keeps the wall clock it is given: a UTC time (the slot hold's) must be turned to the app's
+            // own zone first, or the link would live hours past its hold (UTC+6 read as Dhaka)
+            'expires_at' => $expiresAt?->setTimezone((string) config('app.timezone')) ?? CarbonImmutable::now()->addDays(self::LINK_DAYS),
             'created_by' => $by,
         ]);
 
@@ -154,7 +156,7 @@ final class PayLinks
             'amount' => bcadd((string) $order->total, '0', 2),
             'currency' => $this->currencyFor((int) $order->branch_id),
             'token_hash' => hash('sha256', $token),
-            'expires_at' => $expiresAt ?? CarbonImmutable::now()->addDays(2),
+            'expires_at' => $expiresAt?->setTimezone((string) config('app.timezone')) ?? CarbonImmutable::now()->addDays(2),
         ]);
 
         return [$link, $token];

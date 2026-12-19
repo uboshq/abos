@@ -99,10 +99,13 @@ final class AWebDepositIsPaidOnceAtTheGatewayAndConfirmsTheBookingTest extends T
         $this->assertSame('requested', $booking->state, 'a deposit is owed: not confirmed yet');
         $this->assertNotNull($booking->customer_id);
         $this->assertSame('200.0000', (string) $booking->deposit_due, '20% of 1000');
-        $this->assertTrue(SlotHold::query()->where('expires_at', '>', now()->addMinutes(25))->exists(), 'the hold is longer by the pay minutes');
+        // slot holds keep UTC (BeautyBookingStore); the pay link keeps the app's own zone - both end together
+        $this->assertTrue(SlotHold::query()->where('expires_at', '>', now()->utc()->addMinutes(25)->toDateTimeString())->exists(), 'the hold is longer by the pay minutes');
 
         $link = PayLink::query()->sole();
         $this->assertSame(PayLink::DEPOSIT, $link->purpose);
+        $holdEnds = CarbonImmutable::parse((string) SlotHold::query()->min('expires_at'), 'UTC');
+        $this->assertTrue($link->expires_at->equalTo($holdEnds), 'the link ends with the hold, not hours later');
         $this->assertSame('200.0000', (string) $link->amount);
         $this->assertNotNull(SmsOutbox::query()->where('source', 'beauty_pay_link')->where('source_id', $booking->id)->value('body'));
 
