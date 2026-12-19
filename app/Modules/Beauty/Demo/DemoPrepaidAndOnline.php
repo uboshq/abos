@@ -92,7 +92,7 @@ trait DemoPrepaidAndOnline
         });
     }
 
-    /** One desk sale of a plan, two days ago; the same key again returns the first sale's holding */
+    /** One desk sale of a plan, today (the day-end lists a sale on the day its row is made - receipt and sale on one date); the same key again returns the first sale's holding */
     private function sellPlan(string $kind, int $planId, int $customer, int $branch, string $key, ?int $by): int
     {
         $found = app(PrepaidStore::class)->findSale($key);
@@ -100,7 +100,7 @@ trait DemoPrepaidAndOnline
             return $found;
         }
         $engine = app(PrepaidEngine::class);
-        $day = CarbonImmutable::today()->subDays(2);
+        $day = CarbonImmutable::today();
         $quote = $engine->quote($kind, $planId, $branch, null, $customer);
         $vouchers = app(VoucherService::class);
         $till = (int) app(CashTillService::class)->ensurePrimaryTill()->account_id;
