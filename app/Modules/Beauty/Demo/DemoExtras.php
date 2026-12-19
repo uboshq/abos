@@ -101,6 +101,7 @@ trait DemoExtras
             'academy' => $this->academy($by),
             'inspections' => $this->inspections($by),
             'backbar' => $this->backbar($company),
+            'batch_trace' => $this->batchTrace($by),
             'queue' => $this->queue($by),
             'consent' => $this->consents($by),
             'classes' => $this->classes($by),
@@ -109,6 +110,7 @@ trait DemoExtras
             'lapsed' => $this->lapsed($by),
             'franchise' => $this->franchise($company, $by),
             'offers' => 'skipped: sending an offer is a real SMS to the demo phone numbers',
+            'renewals' => 'skipped: a membership sold today ends in a month; the renewal list needs older ones, and asking sends a real SMS',
             'replies' => 'skipped: guest replies come in by SMS; nothing to fake without a gateway',
         ];
     }
@@ -295,6 +297,64 @@ trait DemoExtras
                 'name_en' => 'Backbar shelf '.($i + 1), 'name_bn' => 'পেছনের তাক '.($i + 1)]);
             $profile->forceFill(['backbar_warehouse_id' => $wh->id])->save();
             $made++;
+        }
+        // ⓘ তাক থাকলে রেসিপির মাল সেখান থেকেই কাটে ([[BeautyBackbarStore::warehouse()]]) — খালি তাক মানে পরের প্রতিটা বিলে "কম" সারি;
+        //   তাই তাকে মাল, মূল গুদামের একই পথে ([[BeautyDemoSeeder::stockIn()]])
+        $reason = \App\Modules\MasterData\Models\ReasonCode::query()->where('context', \App\Modules\MasterData\Models\ReasonCode::STOCK_ADJUSTMENT)->first();
+        foreach ($this->branches as $branch) {
+            $shelf = $this->shelf($branch);
+            if ($reason === null || $shelf === null) {
+                continue;
+            }
+            foreach (['TUBE' => '350', 'DEV' => '120', 'KER' => '1500', 'MASK' => '200', 'GEL' => '300'] as $code => $cost) {
+                $product = \App\Modules\Inventory\Models\Product::query()->findOrFail($this->products[$code]);
+                if (bccomp(app(\App\Modules\Inventory\Services\StockService::class)->floorQty($product, $shelf), '0', 4) <= 0) {
+                    app(\App\Modules\Inventory\Services\StockAdjustmentService::class)->settle($product, $shelf, '40', $reason, null, null, $cost);
+                }
+            }
+        }
+
+        return $made;
+    }
+
+    /** শাখার পেছনের তাকের গুদাম — না থাকলে null */
+    private function shelf(int $branch): ?\App\Modules\Inventory\Models\Warehouse
+    {
+        $id = \App\Modules\Beauty\Backbar\BeautyBackbarStore::backbarWarehouseId($branch);
+
+        return $id === null ? null : \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->find($id);
+    }
+
+    /**
+     * ⭐ কোন ব্যাচ কার গায়ে লাগল (সারি ৯৭, "batch-trace" রিপোর্ট) — ব্যাচ-ধরা পিল সলিউশন, তাকে দুই লটে আসে, ফেসিয়ালের রেসিপিতে;
+     *   আগের দুই দিনের দুটো ফেসিয়াল বাকিদের একই পথে বিল হয় — মজুদ বের হওয়ার সময়েই ব্যাচের সারি ([[BeautyBackbarStore::recordBatches()]])।
+     */
+    private function batchTrace(?int $by): int
+    {
+        $peel = \App\Modules\Inventory\Models\Product::query()->firstOrCreate(['code' => 'BWD-PEEL'],
+            ['name_en' => 'Peel solution 30 ml', 'is_service' => false, 'sale_price' => '0', 'status' => \App\Core\Support\DocumentStatus::CONFIRMED,
+                'is_active' => true, 'track_batch' => true]);
+        \App\Modules\Beauty\Models\ServiceRecipe::query()->firstOrCreate(['service_id' => $this->services['FACIAL'], 'product_id' => $peel->id], ['qty' => '1', 'unit' => 'pc']);
+        $reason = \App\Modules\MasterData\Models\ReasonCode::query()->where('context', \App\Modules\MasterData\Models\ReasonCode::STOCK_ADJUSTMENT)->first();
+        $batches = app(\App\Modules\Inventory\Services\BatchService::class);
+        foreach ($this->branches as $branch) {
+            $shelf = $this->shelf($branch);
+            if ($reason === null || $shelf === null || bccomp(app(\App\Modules\Inventory\Services\StockService::class)->floorQty($peel, $shelf), '0', 4) > 0) {
+                continue;
+            }
+            foreach ([['PEEL-2611', 6, '4'], ['PEEL-2612', 9, '20']] as [$no, $months, $qty]) {
+                $lot = $batches->receive($peel, $no, now()->addMonths($months)->toDateString());
+                app(\App\Modules\Inventory\Services\StockAdjustmentService::class)->settle($peel, $shelf, $qty, $reason, null, null, '180', $lot);
+            }
+        }
+        $made = 0;
+        foreach ([2, 1] as $k => $back) {
+            $id = $this->book(0, 'FACIAL', CarbonImmutable::today()->subDays($back), 600 + $k, 'bwdemo:batch:'.$k, $by);
+            if ($id === null) {
+                continue;
+            }
+            $branch = (int) Appointment::query()->whereKey($id)->value('branch_id');
+            $made += (int) CompanyContext::inBranch($branch, fn (): bool => $this->billOne($id, $branch, 1, 600 + $k, $by));
         }
 
         return $made;

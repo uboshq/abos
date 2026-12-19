@@ -65,7 +65,8 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertGreaterThanOrEqual(6 * 11, Shift::query()->count(), 'রোস্টার: ৬ জন × ১৪ দিন − সাপ্তাহিক ছুটি');
 
         // ⓘ আগের ৩০টা সামনের বুকিং আর ২০ জন গ্রাহক — বাকি তালিকার স্পা-দিন আর হারানো গ্রাহক নিজেদের চাবিতে ([[DemoExtras]])
-        $core = fn () => Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'not like', 'bwdemo:journey:%')->where('idempotency_key', 'not like', 'bwdemo:lapsed:%');
+        $core = fn () => Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'not like', 'bwdemo:journey:%')->where('idempotency_key', 'not like', 'bwdemo:lapsed:%')
+            ->where('idempotency_key', 'not like', 'bwdemo:batch:%');
         $ahead = $core()->where('starts_at', '>=', CarbonImmutable::today())->get();
         $this->assertCount(30, $ahead);
         $this->assertSame(20, $core()->whereNotNull('customer_id')->distinct()->count('customer_id'));
@@ -96,6 +97,7 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame(4, \App\Modules\Beauty\Models\QueueTicket::query()->where('state', 'left')->count(), 'দুই শাখায় দুজন করে চলে গেলেন — হারানো ওয়াক-ইন');
         $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Consent::query()->whereNotNull('signed_at')->count());
         $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Review::query()->whereNotNull('answered_at')->count());
+        $this->assertGreaterThan(0, \App\Modules\Beauty\Models\BackbarUseBatch::query()->count(), 'the peel solution left the shelf by lot — batch trace');
 
         $counts = fn (): array => [Appointment::query()->count(), \App\Modules\Beauty\Models\ShopFloor\ShopCheck::query()->count(),
             \App\Modules\Beauty\Models\Linen\LinenMove::query()->count(), \App\Modules\Beauty\Models\QueueTicket::query()->count(),
