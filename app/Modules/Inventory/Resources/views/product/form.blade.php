@@ -333,17 +333,17 @@
                                 x-model="wsale" @input="fromWPrices()" numeric />
                     </div>
 
-                    <div class="sm:col-span-2">
+                    <div class="sm:col-span-3">
                     <x-ui.field name="wholesale_markup_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_markup')"
                                 x-model="wmarkup" @input="fromWMarkup()" numeric />
                     </div>
-                    <div class="sm:col-span-2">
+                    <div class="sm:col-span-3">
                     <x-ui.field name="wholesale_margin_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_margin')"
                                 x-model="wmargin" @input="fromWMargin()" numeric />
                     </div>
-                    <div class="sm:col-span-8">
+                    <div class="sm:col-span-6">
                     <x-ui.select name="tax_id" :label="__('inventory::field.tax')" :options="$taxOptions"
                                  :selected="$product->tax_id" placeholder="-" />
                     </div>
