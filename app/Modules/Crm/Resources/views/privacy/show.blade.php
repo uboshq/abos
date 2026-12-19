@@ -36,13 +36,13 @@
     @if ($record->result)
         <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-2 text-sm font-semibold">{{ __('crm::privacy.result') }}</h2>
-            <table class="ui-list w-full text-sm">
-                <tbody>
-                    @foreach ($record->result as $part => $n)
-                        <tr><th scope="row" class="text-left font-normal">{{ __('crm::privacy.parts.' . $part) }}</th><td class="text-right tabular-nums">{{ $n }}</td></tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ এক অনুরোধের ফল — অংশ আর সংখ্যা, তালিকা নয় --}}
+            <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+                @foreach ($record->result as $part => $n)
+                    <dt>{{ __('crm::privacy.parts.' . $part) }}</dt>
+                    <dd class="text-end tabular-nums">{{ $n }}</dd>
+                @endforeach
+            </dl>
         </section>
     @endif
 

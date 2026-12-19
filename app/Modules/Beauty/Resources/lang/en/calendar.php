@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'moved' => 'Changed to :state.',
     'move_to' => 'Move to',
+    'with_reason' => 'Change with a reason…',
+    'close' => 'Close',
     'reason' => 'Reason',
     'prev' => 'Previous day',
     'next' => 'Next day',

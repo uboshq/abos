@@ -7,6 +7,7 @@ return [
     'more' => [
         'list' => 'তালিকায় ফিরুন',
         'print' => 'ছাপা',
+        'open_customer' => 'গ্রাহক খুলুন',
         'edit' => 'সম্পাদনা',
     ],
     'state' => [

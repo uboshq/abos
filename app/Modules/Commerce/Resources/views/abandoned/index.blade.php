@@ -1,61 +1,45 @@
 {{-- ⭐ গ্যাপ ৪৯ — ছেড়ে যাওয়া চেকআউট ([[AbandonedCartController]]); কেবল দেখা --}}
+@php
+    use App\Modules\Commerce\Http\Controllers\AbandonedCartController;
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    $buyer = fn ($c) => $c->customer ? $c->customer->code.' · '.$c->customer->nameWithPoint() : ($c->name ?? '—');
+    $columns = [
+        ['key' => 'updated_at', 'label' => __('commerce::abandoned.when'), 'width' => '10rem', 'render' => fn ($c) => $c->updated_at?->format('d M Y H:i')],
+        ['key' => 'shop', 'label' => __('commerce::abandoned.shop'), 'width' => '7rem', 'render' => fn ($c) => $c->storefront?->code],
+        ['key' => 'buyer', 'label' => __('commerce::abandoned.buyer'), 'width' => '13rem', 'render' => $buyer],
+        ['key' => 'phone', 'label' => __('commerce::abandoned.phone'), 'width' => '9rem', 'render' => fn ($c) => $c->consent
+            ? new HtmlString('<a href="tel:'.e($c->phone).'" class="text-(--color-link) underline-offset-2 hover:underline">'.e($c->phone).'</a>')
+            : new HtmlString('<span title="'.e(__('commerce::abandoned.no_consent')).'">'.e(AbandonedCartController::masked($c->phone)).'</span>')],
+        ['key' => 'items', 'label' => __('commerce::abandoned.items'), 'width' => '16rem', 'wrap' => true,
+         'render' => fn ($c) => collect((array) $c->lines)->map(fn ($l) => ($names[(int) ($l['product_id'] ?? 0)] ?? '#'.($l['product_id'] ?? '')).' × '.rtrim(rtrim((string) ($l['qty'] ?? ''), '0'), '.'))->implode(' · ')],
+        ['key' => 'reminders', 'label' => __('commerce::abandoned.reminders'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($c) => (string) (int) $c->reminders],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::one('status', __('commerce::abandoned.status_label'),
+            collect(AbandonedCartController::STATUSES)->mapWithKeys(fn ($s) => [$s => __('commerce::abandoned.status.'.$s)])->all(), $status),
+    ]);
+    // ⓘ কেবল দেখা — ফোনে সম্মতি থাকলে ফোন করা
+    $rowMenu = fn ($c) => CommerceRowMenu::menu($buyer($c), __('commerce::abandoned.status.'.$status), null, (string) $c->public_id, [
+        $c->consent && $c->phone ? ['label' => (string) $c->phone, 'icon' => 'phone', 'url' => 'tel:'.$c->phone] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::menu.abandoned') }}</x-slot:title>
 
     <div class="max-w-screen-2xl space-y-4">
         <p class="text-sm text-(--color-ink-muted)" data-recovery>{{ __('commerce::abandoned.recovery', ['converted' => $recent['converted'], 'all' => $recent['all'], 'days' => 30]) }}</p>
 
-        <form method="GET" class="flex flex-wrap items-center gap-2 text-sm">
-            <label for="abandoned-status">{{ __('commerce::abandoned.status_label') }}</label>
-            <select id="abandoned-status" name="status" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
-                @foreach (\App\Modules\Commerce\Http\Controllers\AbandonedCartController::STATUSES as $s)
-                    <option value="{{ $s }}" @selected($status === $s)>{{ __('commerce::abandoned.status.'.$s) }}</option>
-                @endforeach
-            </select>
-            <x-ui.button type="submit" tone="secondary">{{ __('commerce::abandoned.show') }}</x-ui.button>
-        </form>
-
-        <section data-boxed data-abandoned class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::abandoned.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::abandoned.when') }}</th>
-                            <th scope="col">{{ __('commerce::abandoned.shop') }}</th>
-                            <th scope="col">{{ __('commerce::abandoned.buyer') }}</th>
-                            <th scope="col">{{ __('commerce::abandoned.phone') }}</th>
-                            <th scope="col">{{ __('commerce::abandoned.items') }}</th>
-                            <th scope="col" class="text-end">{{ __('commerce::abandoned.reminders') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $c)
-                            <tr data-cart="{{ $c->public_id }}">
-                                <td class="whitespace-nowrap tabular-nums">{{ $c->updated_at?->format('d M Y H:i') }}</td>
-                                <td>{{ $c->storefront?->code }}</td>
-                                <td>{{ $c->customer ? $c->customer->code.' · '.$c->customer->nameWithPoint() : ($c->name ?? '—') }}</td>
-                                <td class="tabular-nums">
-                                    @if ($c->consent)
-                                        <a href="tel:{{ $c->phone }}" class="text-(--color-link) underline-offset-2 hover:underline">{{ $c->phone }}</a>
-                                    @else
-                                        <span title="{{ __('commerce::abandoned.no_consent') }}">{{ \App\Modules\Commerce\Http\Controllers\AbandonedCartController::masked($c->phone) }}</span>
-                                    @endif
-                                </td>
-                                <td class="text-xs">
-                                    @foreach ((array) $c->lines as $l)
-                                        <span class="block">{{ $names[(int) ($l['product_id'] ?? 0)] ?? '#'.($l['product_id'] ?? '') }} × {{ rtrim(rtrim((string) ($l['qty'] ?? ''), '0'), '.') }}</span>
-                                    @endforeach
-                                </td>
-                                <td class="text-end tabular-nums">{{ (int) $c->reminders }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed data-abandoned class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::menu.abandoned')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::abandoned.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :row-attributes="fn ($c) => ['data-cart' => $c->public_id]" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

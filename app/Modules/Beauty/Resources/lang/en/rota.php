@@ -19,6 +19,7 @@ return [
     'save' => 'Save shift',
     'remove' => 'Remove shift',
     'f' => [
+        'week' => 'Week', 'has' => 'Who', 'has_shift' => 'Has a shift',
         'professional' => 'Person', 'branch' => 'Branch', 'date' => 'Date', 'start' => 'From', 'end' => 'To', 'breaks' => 'Breaks',
     ],
     'h' => [

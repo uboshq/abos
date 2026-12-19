@@ -46,32 +46,14 @@
         @if ($entries->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('crm::webform.no_entries') }}</p>
         @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::webform.at') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::webform.contact') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::webform.status_label') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::webform.lead') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($entries as $entry)
-                        <tr>
-                            <td>{{ $entry->at?->format('d M Y H:i') }}</td>
-                            <td>{{ collect([$entry->payload['name'] ?? null, $fieldGuard->phone($entry->payload['phone'] ?? null), $fieldGuard->email($entry->payload['email'] ?? null)])->filter()->implode(' · ') ?: '-' }}</td>
-                            <td>{{ __('crm::webform.status.' . $entry->status) }}</td>
-                            <td>
-                                @if ($entry->lead_id && \Illuminate\Support\Facades\Route::has('sales.lead.show'))
-                                    <a class="text-(--color-link) hover:underline" href="{{ route('sales.lead.show', $entry->lead_id) }}">#{{ $entry->lead_id }}</a>
-                                @else
-                                    -
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ এই ফর্মের নিজের জমা — রেকর্ডের ভেতরের সারি; ⋮ থেকে লিড --}}
+            <x-ui.table :rows="$entries" :view-url="fn ($e) => $e->lead_id && \Illuminate\Support\Facades\Route::has('sales.lead.show') ? route('sales.lead.show', $e->lead_id) : null" :columns="[
+                ['key' => 'at', 'label' => __('crm::webform.at'), 'width' => '10rem', 'render' => fn ($e) => $e->at?->format('d M Y H:i')],
+                ['key' => 'contact', 'label' => __('crm::webform.contact'),
+                 'render' => fn ($e) => collect([$e->payload['name'] ?? null, $fieldGuard->phone($e->payload['phone'] ?? null), $fieldGuard->email($e->payload['email'] ?? null)])->filter()->implode(' · ') ?: '-'],
+                ['key' => 'status', 'label' => __('crm::webform.status_label'), 'width' => '9rem', 'render' => fn ($e) => __('crm::webform.status.'.$e->status)],
+                ['key' => 'lead', 'label' => __('crm::webform.lead'), 'width' => '6rem', 'render' => fn ($e) => $e->lead_id ? '#'.$e->lead_id : '-'],
+            ]" />
             <x-ui.pager :rows="$entries" />
         @endif
     </section>

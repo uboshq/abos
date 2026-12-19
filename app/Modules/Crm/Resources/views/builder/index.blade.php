@@ -90,49 +90,16 @@
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('crm::builder.saved_title') }}</h2>
-        @if ($saved->isEmpty())
-            <x-ui.empty-state :message="__('crm::builder.saved_none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::builder.save_as') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::builder.object') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::builder.whose') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::builder.every') }}</th>
-                        <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::builder.forget') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($saved as $report)
-                        <tr data-saved-report="{{ $report->public_id }}">
-                            <td><a class="text-(--color-link) hover:underline" href="{{ route('crm.builder.open', $report->id) }}">{{ $report->name }}</a></td>
-                            <td>{{ __('crm::builder.objects.' . $report->object) }}</td>
-                            <td>{{ $report->is_shared ? __('crm::builder.shared') : __('crm::builder.mine') }}</td>
-                            <td>
-                                @php($mine = $every->get($report->id))
-                                <form method="POST" action="{{ route('crm.builder.every', $report->id) }}" class="flex items-end gap-2">
-                                    @csrf
-                                    <x-ui.select name="frequency" :id="'every-' . $report->id" :label="__('crm::builder.every')" :options="['off' => __('crm::builder.every_off'), 'daily' => __('crm::builder.every_daily'), 'weekly' => __('crm::builder.every_weekly'), 'monthly' => __('crm::builder.every_monthly')]" :selected="$mine?->is_active ? $mine->frequency : 'off'" />
-                                    <x-ui.button type="submit" tone="secondary">{{ __('crm::builder.every_set') }}</x-ui.button>
-                                </form>
-                                @if ($mine && ! $mine->is_active)
-                                    <x-ui.badge tone="danger">{{ __('crm::builder.every_why.' . $mine->stopped_because) }}</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="text-right">
-                                @if ((int) $report->owner_user_id === (int) auth()->id())
-                                    <form method="POST" action="{{ route('crm.builder.forget', $report->id) }}">
-                                        @csrf
-                                        <x-ui.button type="submit" tone="secondary">{{ __('crm::builder.forget') }}</x-ui.button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$saved" />
-        @endif
+        {{-- ⓘ রাখা রিপোর্ট — x-ui.table, ⋮ থেকে খোলা আর ভুলে যাওয়া; কত দিন পরপর পাঠানো সারির ঘরে --}}
+        <x-ui.table :rows="$saved" :empty="__('crm::builder.saved_none')"
+                    :row-attributes="fn ($r) => ['data-saved-report' => $r->public_id]"
+                    :row-menu="fn ($r) => view('crm::builder.saved-menu', ['report' => $r])" :columns="[
+            ['key' => 'name', 'label' => __('crm::builder.save_as'),
+             'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class=\'text-(--color-link) hover:underline\' href=\''.e(route('crm.builder.open', $r->id)).'\'>'.e($r->name).'</a>')],
+            ['key' => 'object', 'label' => __('crm::builder.object'), 'width' => '9rem', 'render' => fn ($r) => __('crm::builder.objects.'.$r->object)],
+            ['key' => 'whose', 'label' => __('crm::builder.whose'), 'width' => '8rem', 'render' => fn ($r) => $r->is_shared ? __('crm::builder.shared') : __('crm::builder.mine')],
+            ['key' => 'every', 'label' => __('crm::builder.every'), 'width' => '18rem', 'render' => fn ($r) => view('crm::builder.every-cell', ['report' => $r, 'mine' => $every->get($r->id)])],
+        ]" />
+        <div class="mt-3"><x-ui.pager :rows="$saved" /></div>
     </section>
 </x-layouts.app>

@@ -32,14 +32,13 @@
                 @if (bccomp(\App\Core\Support\Money::of($plan->reduce(fn ($s, $p) => bcadd($s, (string) $p->amount, 4), '0')), $line['value'], 2) !== 0)
                     <p class="mb-2 text-sm" role="alert"><x-ui.badge tone="pending">{{ __('crm::revenue.changed') }}</x-ui.badge></p>
                 @endif
-                <table class="ui-grid mb-2 w-full text-sm">
-                    <thead><tr><th scope="col" class="text-left">{{ __('crm::revenue.month') }}</th><th scope="col" class="text-right">{{ __('crm::revenue.amount') }}</th></tr></thead>
-                    <tbody>
-                        @foreach ($plan as $p)
-                            <tr><td>{{ $p->month->translatedFormat('M Y') }}</td><td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($p->amount) }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                {{-- ⓘ এই চুক্তির নিজের কিস্তি — রেকর্ডের ভেতরের সারি --}}
+                <div class="mb-2">
+                    <x-ui.table :rows="$plan" :columns="[
+                        ['key' => 'month', 'label' => __('crm::revenue.month'), 'render' => fn ($p) => $p->month->translatedFormat('M Y')],
+                        ['key' => 'amount', 'label' => __('crm::revenue.amount'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($p) => \App\Core\Support\Money::format($p->amount)],
+                    ]" />
+                </div>
             @endif
             @if ($canPlan && $deal['may_edit'] && $deal['state'] !== 'lost')
                 <div class="flex flex-wrap items-end gap-2">

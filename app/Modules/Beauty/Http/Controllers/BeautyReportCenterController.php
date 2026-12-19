@@ -50,6 +50,8 @@ final class BeautyReportCenterController extends Controller implements HasMiddle
             'branches' => $definition->hasFilter('branch') ? Branch::query()->active()->orderBy('name_en')->get() : collect(),
             'accounts' => collect(),
             'partyTypes' => collect(),
+            // ⓘ বিউটির নিজের টেবিল — x-ui.table, সারিতে ⋮ (ডেমো অডিট, CO ২০ ডিসেম্বর ২০২৬); বাকি পাতা ভাগের
+            'statementTable' => 'beauty::report.center-table',
         ]);
     }
 }

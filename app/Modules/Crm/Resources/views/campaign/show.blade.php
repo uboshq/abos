@@ -84,17 +84,15 @@
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 text-sm font-semibold">{{ __('crm::campaign.results') }}</h2>
-        <table class="ui-list w-full text-sm">
-            <tbody>
-                @foreach (['queued', 'sent', 'no_consent', 'no_address', 'unsubscribed', 'mail_failed', 'a', 'b'] as $k)
-                    @continue(in_array($k, ['a', 'b'], true) && ! $campaign->body_b)
-                    <tr>
-                        <th scope="row" class="text-left font-normal">{{ __('crm::campaign.res.' . $k) }}</th>
-                        <td class="text-right tabular-nums">{{ $results[$k] ?? 0 }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        {{-- ⓘ এক প্রচারের ফল — নাম আর সংখ্যা, তালিকা নয় --}}
+        <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm" data-campaign-results>
+            @foreach (['queued', 'sent', 'no_consent', 'no_address', 'unsubscribed', 'mail_failed', 'a', 'b'] as $k)
+                @if (! in_array($k, ['a', 'b'], true) || $campaign->body_b)
+                    <dt>{{ __('crm::campaign.res.' . $k) }}</dt>
+                    <dd class="text-end tabular-nums">{{ $results[$k] ?? 0 }}</dd>
+                @endif
+            @endforeach
+        </dl>
 
         @if ($campaign->body_b)
             <p class="mt-3 text-sm">{{ __('crm::campaign.winner') }}: {{ $campaign->ab_winner ? strtoupper($campaign->ab_winner) : '-' }}</p>
@@ -113,53 +111,30 @@
         <section data-boxed data-tracking class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 text-sm font-semibold">{{ __('crm::campaign.tracking') }}</h2>
             <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::campaign.tracking_note') }}</p>
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left"></th>
-                        <th scope="col" class="text-right">{{ __('crm::campaign.res.sent') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::campaign.opened') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::campaign.clicked') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <th scope="row" class="text-left font-normal">{{ __('crm::campaign.all') }}</th>
-                        <td class="text-right tabular-nums">{{ $tracking['sent'] }}</td>
-                        <td class="text-right tabular-nums">{{ $tracking['opened'] }} @if ($tracking['open_pct'] !== null) ({{ $tracking['open_pct'] }}%) @endif</td>
-                        <td class="text-right tabular-nums">{{ $tracking['clicked'] }} @if ($tracking['click_pct'] !== null) ({{ $tracking['click_pct'] }}%) @endif</td>
-                    </tr>
-                    @if ($campaign->body_b)
-                        @foreach ($tracking['by_variant'] as $v => $row)
-                            <tr>
-                                <th scope="row" class="text-left font-normal">{{ strtoupper($v) }}</th>
-                                <td class="text-right tabular-nums">{{ $row['sent'] }}</td>
-                                <td class="text-right tabular-nums">{{ $row['opened'] }}</td>
-                                <td class="text-right tabular-nums">{{ $row['clicked'] }}</td>
-                            </tr>
-                        @endforeach
-                    @endif
-                </tbody>
-            </table>
+            @php
+                $pct = fn ($n, $p) => $n.($p !== null ? ' ('.$p.'%)' : '');
+                $trackRows = [['who' => __('crm::campaign.all'), 'sent' => $tracking['sent'], 'opened' => $pct($tracking['opened'], $tracking['open_pct']), 'clicked' => $pct($tracking['clicked'], $tracking['click_pct'])]];
+                if ($campaign->body_b) {
+                    foreach ($tracking['by_variant'] as $v => $row) {
+                        $trackRows[] = ['who' => strtoupper((string) $v), 'sent' => $row['sent'], 'opened' => $row['opened'], 'clicked' => $row['clicked']];
+                    }
+                }
+            @endphp
+            {{-- ⓘ খোলা আর ক্লিক — এক প্রচারের হিসাব, সারি দল (সব, A, B), রেকর্ড নয় --}}
+            <x-ui.table :rows="$trackRows" :columns="[
+                ['key' => 'who', 'label' => __('crm::campaign.tracking'), 'render' => fn ($r) => $r['who']],
+                ['key' => 'sent', 'label' => __('crm::campaign.res.sent'), 'numeric' => true, 'render' => fn ($r) => (string) $r['sent']],
+                ['key' => 'opened', 'label' => __('crm::campaign.opened'), 'numeric' => true, 'render' => fn ($r) => (string) $r['opened']],
+                ['key' => 'clicked', 'label' => __('crm::campaign.clicked'), 'numeric' => true, 'render' => fn ($r) => (string) $r['clicked']],
+            ]" />
             @if ($tracking['by_link'] !== [])
-                <table class="ui-list mt-3 w-full text-sm">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="text-left">{{ __('crm::campaign.link') }}</th>
-                            <th scope="col" class="text-right">{{ __('crm::campaign.clicks') }}</th>
-                            <th scope="col" class="text-right">{{ __('crm::campaign.people') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($tracking['by_link'] as $l)
-                            <tr>
-                                <td class="break-all">{{ $l['url'] }}</td>
-                                <td class="text-right tabular-nums">{{ $l['clicks'] }}</td>
-                                <td class="text-right tabular-nums">{{ $l['people'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="mt-3">
+                    <x-ui.table :rows="$tracking['by_link']" :columns="[
+                        ['key' => 'url', 'label' => __('crm::campaign.link'), 'wrap' => true, 'render' => fn ($l) => $l['url']],
+                        ['key' => 'clicks', 'label' => __('crm::campaign.clicks'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($l) => (string) $l['clicks']],
+                        ['key' => 'people', 'label' => __('crm::campaign.people'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($l) => (string) $l['people']],
+                    ]" />
+                </div>
             @endif
         </section>
     @endif
