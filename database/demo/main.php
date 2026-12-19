@@ -53,6 +53,18 @@ for ($day = -30; $day <= 0; $day++) {
     $story[] = ['day' => $day, 'do' => 'close_day'];
 }
 
+/*
+ * ⭐ The office papers (CO 20 Dec 2026) - PO → GRN → bill, SO → challan → bill, a delivery order; goods without pieces only
+ *   (a serial laptop and the service day go on purchase and sale rows).
+ * ⛔ Only at the very end: an earlier run found its rows by their place, so nothing above moves (the order guard in Story).
+ */
+$story[] = ['day' => -2, 'do' => 'po', 'supplier' => 'S-002', 'lines' => [['UT-201', 30], ['UT-204', 10]]];
+$story[] = ['day' => -2, 'do' => 'order', 'customer' => 'C-001', 'lines' => [['UT-201', 10], ['UT-204', 4]]];
+$story[] = ['day' => -1, 'do' => 'order', 'customer' => 'C-002', 'lines' => [['UT-202', 8], ['UT-203', 20]], 'until' => 'challan'];
+$story[] = ['day' => 0, 'do' => 'order', 'customer' => 'C-003', 'lines' => [['UT-204', 2]], 'until' => 'order'];
+$story[] = ['day' => 0, 'do' => 'do', 'customer' => 'C-002', 'lines' => [['UT-201', 6], ['UT-203', 12]]];
+$story[] = ['day' => 0, 'do' => 'po', 'supplier' => 'S-002', 'lines' => [['UT-202', 20], ['UT-203', 50]]];
+
 return [
     'kind' => 'main',
 

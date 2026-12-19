@@ -24,7 +24,10 @@ use InvalidArgumentException;
  */
 final class BusinessFile
 {
-    public const ACTIONS = ['purchase', 'sale', 'collect', 'pay', 'expense', 'return', 'close_day'];
+    public const ACTIONS = ['purchase', 'sale', 'collect', 'pay', 'expense', 'return', 'close_day', 'po', 'order', 'do'];
+
+    /** how far an 'order' row goes - the sales order, its challan, or the bill (the default) */
+    public const ORDER_UNTIL = ['order', 'challan', 'bill'];
 
     /** Expense heads a story row may name, and their chart codes; a row may also give a chart code (52xx) itself. */
     public const EXPENSE_HEADS = [
@@ -233,11 +236,14 @@ final class BusinessFile
                     $p[] = "{$at}: {$side} {$who} belongs to branch {$own[$who]}, but this row is in {$here} - drop the {$side}'s branch (company-wide) or move the row";
                 }
             }
-            if (in_array($do, ['purchase', 'pay'], true) && blank($step['supplier'] ?? null)) {
+            if (in_array($do, ['purchase', 'pay', 'po'], true) && blank($step['supplier'] ?? null)) {
                 $p[] = "{$at}: {$do} needs a supplier";
             }
-            if ($do === 'collect' && blank($step['customer'] ?? null)) {
-                $p[] = "{$at}: collect needs a customer";
+            if (in_array($do, ['collect', 'order', 'do'], true) && blank($step['customer'] ?? null)) {
+                $p[] = "{$at}: {$do} needs a customer";
+            }
+            if ($do === 'order' && ! in_array($step['until'] ?? 'bill', self::ORDER_UNTIL, true)) {
+                $p[] = "{$at}: until must be one of ".implode(', ', self::ORDER_UNTIL);
             }
             foreach ((array) ($step['lines'] ?? []) as $n => $line) {
                 if (! in_array($line[0] ?? null, $products, true)) {
@@ -255,14 +261,17 @@ final class BusinessFile
                 if ($do === 'sale' && ! empty($this->product((string) $line[0])['rx_required']) && blank($step['rx']['doctor'] ?? null)) {
                     $p[] = "{$at}: line {$n} sells a prescription medicine - the row needs 'rx' => ['doctor' => ..., 'patient' => ...], as the counter asks";
                 }
-                if (in_array($do, ['sale', 'return'], true) && ($line[2] ?? null) !== null) {
+                if (in_array($do, ['sale', 'return', 'order', 'do'], true) && ($line[2] ?? null) !== null) {
                     $p[] = "{$at}: line {$n} names its own rate - a sale is at the product's price (retail, or wholesale with 'price' => 'wholesale'); leave the 3rd element null";
+                }
+                if (in_array($do, ['po', 'order', 'do'], true) && $this->isSerial($this->product((string) $line[0]))) {
+                    $p[] = "{$at}: line {$n} is serial goods - a {$do} row names no pieces; buy or sell them on a purchase or sale row";
                 }
                 if ($do === 'purchase' && $this->isSerial($this->product((string) $line[0])) && $pieces === []) {
                     $p[] = "{$at}: line {$n} buys serial goods - name the new pieces as the 4th element";
                 }
             }
-            if (in_array($do, ['purchase', 'sale', 'return'], true) && (array) ($step['lines'] ?? []) === []) {
+            if (in_array($do, ['purchase', 'sale', 'return', 'po', 'order', 'do'], true) && (array) ($step['lines'] ?? []) === []) {
                 $p[] = "{$at}: {$do} needs lines";
             }
             if ($do === 'return' && (! is_int($step['of'] ?? null) || ($this->story()[$step['of']]['do'] ?? null) !== 'sale' || $step['of'] >= $i)) {

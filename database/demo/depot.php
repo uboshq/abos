@@ -107,6 +107,22 @@ for ($day = -60; $day <= 0; $day++) {
     $story[] = ['day' => $day, 'do' => 'close_day'];
 }
 
+/*
+ * ⭐ The depot's own papers (CO 20 Dec 2026) - PO → GRN → bill, SO → challan → bill, and the dealer's delivery orders.
+ * ⛔ Only at the very end: an earlier run found its rows by their place, so nothing above moves (the order guard in Story).
+ * ⓘ Orders at the price the system gives the shop (no rate); one order stops at the challan and one at the order, and the two DOs
+ *   wait on the depot desk - so the open lists show real papers waiting.
+ */
+$story[] = ['day' => -2, 'do' => 'po', 'supplier' => 'S-001', 'lines' => [['FM-001', 60], ['FM-002', 120]]];
+$story[] = ['day' => -2, 'do' => 'order', 'customer' => 'C-002', 'lines' => [['FM-001', 10], ['FM-002', 20]]];
+$story[] = ['day' => -1, 'do' => 'po', 'supplier' => 'S-003', 'lines' => [['FM-004', 300], ['FM-016', 400]]];
+$story[] = ['day' => -1, 'do' => 'order', 'customer' => 'C-005', 'lines' => [['FM-004', 60], ['FM-016', 100]]];
+$story[] = ['day' => 0, 'do' => 'order', 'customer' => 'C-008', 'lines' => [['FM-011', 20], ['FM-003', 20]], 'until' => 'challan'];
+$story[] = ['day' => 0, 'do' => 'order', 'customer' => 'C-003', 'lines' => [['FM-005', 24]], 'until' => 'order'];
+$story[] = ['day' => 0, 'do' => 'do', 'customer' => 'C-002', 'lines' => [['FM-009', 24], ['FM-010', 12]]];
+$story[] = ['day' => 0, 'do' => 'do', 'customer' => 'C-005', 'lines' => [['FM-012', 10]]];
+$story[] = ['day' => 0, 'do' => 'po', 'supplier' => 'S-005', 'lines' => [['FM-014', 60], ['FM-015', 100]]];
+
 return [
     'kind' => 'depot',
 

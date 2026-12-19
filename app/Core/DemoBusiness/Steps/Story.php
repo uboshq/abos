@@ -13,20 +13,23 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
-use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\Purchase\Models\Payment;
 use App\Modules\Purchase\Models\PurchaseBill;
+use App\Modules\Purchase\Models\PurchaseOrder;
 use App\Modules\Purchase\Services\DirectPurchaseService;
 use App\Modules\Purchase\Services\PaymentService;
 use App\Modules\Sales\Models\Collection;
 use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\DeliveryOrder;
 use App\Modules\Sales\Models\InvoiceExtra;
 use App\Modules\Sales\Models\InvoiceRx;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Services\CollectionService;
 use App\Modules\Sales\Services\PosService;
@@ -46,6 +49,7 @@ use Illuminate\Validation\ValidationException;
  *   collect   CollectionService create + confirm          pay      PaymentService create + confirm
  *   expense   VoucherService payment voucher + post        return   SalesReturnService create + confirm, bound to its sale
  *   close_day a counter shift opened before the day's first row and closed here, counted at what the till should hold
+ *   po / order / do   a depot's own papers - PO → GRN → bill, SO → challan → bill, a delivery order ([[PaperChains]])
  *
  * Each row writes its mark (demo:<kind>:<index>) on its paper - supplier bill no, narration or counter key - and a row whose mark
  * is found is skipped, so a second run adds nothing. A row the books refuse is rolled back alone (savepoint), counted as failed
@@ -67,6 +71,7 @@ final class Story implements DemoStep
         private readonly ShiftService $shifts,
         private readonly CashTillService $tills,
         private readonly StockService $stock,
+        private readonly PaperChains $chains,
     ) {}
 
     public function run(DemoRun $run): void
@@ -116,6 +121,9 @@ final class Story implements DemoStep
             'expense' => $this->expense($run, $row, $i),
             'return' => $this->giveBack($run, $row, $i),
             'close_day' => $this->closeDay($run, $row, $i),
+            'po' => $this->chains->po($run, $row, $i),
+            'order' => $this->chains->order($run, $row, $i),
+            'do' => $this->chains->deliveryOrder($run, $row, $i),
         };
     }
 
@@ -139,6 +147,9 @@ final class Story implements DemoStep
             'pay' => [Payment::query(), 'narration'],
             'close_day' => [CounterShift::query(), 'narration'],
             'expense' => [Voucher::query()->where('type', Voucher::PAYMENT), 'narration'],
+            'po' => [PurchaseOrder::query()->with('lines'), 'narration'],
+            'order' => [SalesOrder::query()->with('lines'), 'narration'],
+            'do' => [DeliveryOrder::query()->with('lines'), 'narration'],
         ];
         $made = [];
         foreach ($sources as $do => [$query, $column]) {
@@ -177,7 +188,7 @@ final class Story implements DemoStep
      */
     private function differs(DemoRun $run, array $row, string $do, object $record): ?string
     {
-        if (in_array($do, ['purchase', 'sale', 'return'], true)) {
+        if (in_array($do, ['purchase', 'sale', 'return', 'po', 'order', 'do'], true)) {
             $want = [];
             foreach ($row['lines'] as $line) {
                 $id = $run->products[$line[0]]->id ?? null;
@@ -188,7 +199,8 @@ final class Story implements DemoStep
             }
             $have = [];
             foreach ($record->lines as $line) {
-                $have[$line->product_id] = bcadd($have[$line->product_id] ?? '0', (string) $line->qty, 4);
+                // ⓘ an order's line keeps its quantity as ordered_qty (PO, SO), a delivery order's as qty
+                $have[$line->product_id] = bcadd($have[$line->product_id] ?? '0', (string) ($line->qty ?? $line->ordered_qty), 4);
             }
             ksort($want);
             ksort($have);
@@ -216,6 +228,9 @@ final class Story implements DemoStep
             'expense' => Voucher::query()->where('narration', $mark)->exists(),
             'return' => SalesReturn::query()->where('narration', $mark)->exists(),
             'close_day' => CounterShift::query()->where('narration', $mark)->where('status', CounterShift::CLOSED)->exists(),
+            'po' => PurchaseOrder::query()->where('narration', $mark)->exists(),
+            'order' => SalesOrder::query()->where('narration', $mark)->exists(),
+            'do' => DeliveryOrder::query()->where('narration', $mark)->exists(),
             default => false,
         };
     }
