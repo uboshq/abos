@@ -112,20 +112,25 @@ final class GuestReferrals
         }
 
         // ⓘ কাউন্টারের রেফারেল-অফার এই বিলেই যিনি নিয়ে এলেন তাঁকে কার্ড দিয়ে থাকলে — দ্বিতীয়টা নয়
-        $already = DB::table('pos_gift_card_moves as m')->join('pos_gift_cards as c', 'c.id', '=', 'm.gift_card_id')
-            ->where('m.company_id', $company)->where('c.company_id', $company)
-            ->where('m.invoice_id', $invoiceId)->where('c.customer_id', $referrer->id)->exists();
-        if ($already || ReferralReward::query()->where('referred_customer_id', $guest->id)->exists()) {
+        if (ReferralReward::query()->where('referred_customer_id', $guest->id)->exists()) {
             return null;
         }
+        // ⓘ কাউন্টারের রেফারেল-অফার এই বিলেই যিনি নিয়ে এলেন তাঁকে কার্ড দিয়ে থাকলে — দ্বিতীয় কার্ড নয়, তবে পুরস্কারের সারিটা বসে
+        //   (সেই অঙ্কে): নইলে "একবারই"-এর দেয়াল আর অতিথির পাতার "কত পেলেন" সেটা দেখত না (Mac রান bq1: ReferralReward নেই)
+        $given = (string) DB::table('pos_gift_card_moves as m')->join('pos_gift_cards as c', 'c.id', '=', 'm.gift_card_id')
+            ->where('m.company_id', $company)->where('c.company_id', $company)
+            ->where('m.invoice_id', $invoiceId)->where('c.customer_id', $referrer->id)->where('m.kind', 'issue')->sum('m.amount');
+        $already = bccomp($given, '0', 4) > 0;
 
         try {
-            return DB::transaction(function () use ($guest, $referrer, $invoice, $amount): ReferralReward {
+            return DB::transaction(function () use ($guest, $referrer, $invoice, $amount, $already, $given): ReferralReward {
                 $reward = ReferralReward::query()->create([
                     'referred_customer_id' => $guest->id, 'referrer_customer_id' => $referrer->id,
-                    'sales_invoice_id' => $invoice->id, 'amount' => $amount,
+                    'sales_invoice_id' => $invoice->id, 'amount' => $already ? bcadd($given, '0', 4) : $amount,
                 ]);
-                app(CounterGiftCards::class)->cashback($referrer, $amount, $invoice, 'referral');
+                if (! $already) {
+                    app(CounterGiftCards::class)->cashback($referrer, $amount, $invoice, 'referral');
+                }
 
                 return $reward;
             });
