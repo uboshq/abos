@@ -23,4 +23,14 @@ interface BillPricedElsewhere
      *   অনুরোধের কোনো ঘর থেকে কখনো নয়, নইলে যে-কেউ দাম-নিয়ম এড়াত (Abos CO, 19 Dec 2026)।
      */
     public function pricedLine(int $productId, string $rate): ?string;
+
+    /**
+     * Lines of this bill whose price was paid before the visit - a package session, a wallet, a member's free session - so
+     * the line itself carries 0 and the income comes from releasing the prepaid liability (IFRS 15).
+     * [[\App\Modules\Sales\Services\SalesInvoiceService]] confirms a bill worth nothing only when every line is one of these
+     * (Abos CO, 19 Dec 2026); a module with no prepaid answers [].
+     *
+     * @return list<int> sales invoice line ids
+     */
+    public function paidBefore(int $salesInvoiceId): array;
 }

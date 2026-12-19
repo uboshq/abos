@@ -108,12 +108,28 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         return bcadd((string) LedgerEntry::query()->where('account_id', StandardChart::accountFor($code)->id)->sum($side), '0', 2);
     }
 
-    /** ⓘ বিল নিশ্চিত — কাউন্টারের নিশ্চিত যে ঘটনা ছাড়ে, সেটাই (শূন্য টাকার বিল, তাই সরাসরি) */
+    /**
+     * The cashier finishes the held bill on the counter - the real checkout route, nothing to pay when the package covered
+     * it all (a zero bill reaches the books when every line was paid before; Abos CO, 19 Dec 2026). Called again on a
+     * confirmed bill it only repeats the event, to show the listener takes each session once.
+     */
     private function confirmed(Appointment $booking): SalesInvoice
     {
         $invoice = SalesInvoice::query()->findOrFail($booking->fresh()->sales_invoice_id);
-        $invoice->forceFill(['status' => DocumentStatus::CONFIRMED])->save();
-        event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+        if ($invoice->status !== DocumentStatus::DRAFT) {
+            event(\App\Modules\Sales\Events\InvoiceConfirmed::from($invoice->fresh()));
+
+            return $invoice->fresh();
+        }
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        $resumed = app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
+        $lines = $resumed->lines->map(fn ($l): array => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate,
+            'discount' => (string) ($l->discount ?? '0')])->values()->all();
+        $total = (string) $resumed->fresh()->total;
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse, 'lines' => $lines]
+            + (bccomp($total, '0', 4) > 0 ? ['paid' => $total] : []))->assertSessionHasNoErrors();
+        $invoice = $invoice->fresh();
+        $this->assertSame(DocumentStatus::CONFIRMED, $invoice->status, 'confirmed through the counter');
 
         return $invoice;
     }
@@ -133,6 +149,8 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
             ->assertSee('data-checkout-prepaid="'.$line->id.'"', false)->assertSee($key, false)->assertSee('data-checkout-balances', false);
 
         $before = $this->moved(StandardChart::SERVICE_PACKAGES, 'debit');
+        $sales = $this->moved(StandardChart::SALES, 'credit');
+        $receivable = $this->moved(StandardChart::RECEIVABLE, 'debit');
         $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => $key]])
             ->assertSessionHasNoErrors();
 
@@ -148,6 +166,11 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertSame(2, (int) $package->fresh()->units_left);
         $this->assertSame(1, PrepaidUse::query()->where('idempotency_key', 'bwline:'.$line->id)->count());
         $this->assertSame(bcadd($before, '1000', 2), $this->moved(StandardChart::SERVICE_PACKAGES, 'debit'), 'one session = 3000 / 3 out of the liability');
+        $this->assertSame(bcadd($sales, '1000', 2), $this->moved(StandardChart::SALES, 'credit'), 'the income comes from the liability, once');
+        $this->assertSame(0, LedgerEntry::query()->where('source_type', SalesInvoice::drillSourceType())->where('source_id', $invoice->id)->count(),
+            'a bill worth nothing with no goods: no receivable, no sale, no voucher');
+        $this->assertNotSame('', (string) $invoice->fresh()->document_no);
+        $this->assertSame($receivable, $this->moved(StandardChart::RECEIVABLE, 'debit'));
     }
 
     public function test_a_reversed_session_tells_its_listeners_where_it_was_used(): void
@@ -288,6 +311,34 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
 
         $this->assertSame(0, app(\App\Modules\Beauty\Prepaid\PrepaidReturns::class)->salesReturn($return->fresh()), 'heard twice, given back once');
         $this->assertSame(1, PrepaidUse::query()->where('reason', 'reversal')->count());
+    }
+
+    /**
+     * A bill paid in full from a package, confirmed at the counter with nothing to pay, then cancelled by its cancellation
+     * paper: the session comes back and the income turns back, once; the bill left no voucher of its own to reverse
+     * (Abos CO, 19 Dec 2026). The counter's own zero sale stays refused
+     * ([[TheSalonBillGoesToTheCounterTest]]).
+     */
+    public function test_a_package_bill_worth_nothing_is_cancelled_and_the_session_and_the_income_come_back_once(): void
+    {
+        [$booking, $line] = $this->bookingInTheChair();
+        $package = $this->package([(string) $this->service->id => 3]);
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
+            ->assertSessionHasNoErrors();
+        $owedBefore = $this->owed(StandardChart::SERVICE_PACKAGES);
+        $sales = $this->owed(StandardChart::SALES);
+        $invoice = $this->confirmed($booking);
+        $this->assertSame(2, (int) $package->fresh()->units_left);
+        $this->assertSame(bcadd($sales, '1000', 2), $this->owed(StandardChart::SALES));
+
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        app(\App\Modules\Sales\Services\SalesInvoiceCancellationService::class)->request($invoice->fresh(), $owner, 'wrong guest');
+        $this->assertSame(DocumentStatus::CANCELLED, $invoice->fresh()->status);
+        $this->assertSame(3, (int) $package->fresh()->units_left, 'the session came back');
+        $this->assertSame($owedBefore, $this->owed(StandardChart::SERVICE_PACKAGES), 'owed again in full');
+        $this->assertSame($sales, $this->owed(StandardChart::SALES), 'the income turned back');
+        $this->assertSame(0, app(\App\Modules\Beauty\Prepaid\PrepaidReturns::class)->cancelled((int) $invoice->id, 'again'), 'heard twice, given back once');
+
     }
 
     /**

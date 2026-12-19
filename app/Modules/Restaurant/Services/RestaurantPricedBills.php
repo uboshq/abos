@@ -29,6 +29,12 @@ final class RestaurantPricedBills implements BillPricedElsewhere
             : null;
     }
 
+    /** a restaurant sells nothing in advance */
+    public function paidBefore(int $salesInvoiceId): array
+    {
+        return [];
+    }
+
     public function pricedLine(int $productId, string $rate): ?string
     {
         return PricedLines::take(self::MODULE, $productId, $rate);
