@@ -179,6 +179,13 @@ export function labelPicker() {
             this.refresh()
         },
 
+        /** শ্রেণি/ব্র্যান্ডের ভাঁজ-করা মেনু (<details>) — বাইরে চাপলে বা Esc-এ বন্ধ; চিপ চাপলে খোলা থাকে (কয়েকটা বাছা যায়) */
+        closeMenu() {
+            if (this.$el && this.$el.open) {
+                this.$el.open = false
+            }
+        },
+
         paperChanged() {
             const select = this.$root.querySelector('select[name="paper"]')
             this.sticker = ! select || String(select.value).startsWith('label-')
