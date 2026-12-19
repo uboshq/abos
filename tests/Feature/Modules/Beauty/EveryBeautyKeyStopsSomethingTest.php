@@ -76,7 +76,7 @@ final class EveryBeautyKeyStopsSomethingTest extends TestCase
             'with the key the rule may be broken');
 
         $group = ['group_name' => 'Old party KEY', 'phone' => '01719000771', 'date' => CarbonImmutable::now()->subDay()->toDateString(), 'time' => '11:00',
-            'mode' => 'together', 'form_key' => 'key-group-1', 'guests' => [['guest_name' => 'A', 'service_id' => $service->id]]];
+            'mode' => 'together', 'form_key' => 'key-group-1', 'guests' => [['guest_name' => 'A', 'service_id' => $service->id], ['guest_name' => 'B', 'service_id' => $service->id]]]; // ⓘ দল মানে অন্তত দুজন
         $this->actingAs($desk)->post(route('beauty.group.store'), $group)->assertForbidden();
     }
 

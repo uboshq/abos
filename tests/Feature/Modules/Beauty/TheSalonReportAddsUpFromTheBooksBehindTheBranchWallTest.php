@@ -206,7 +206,9 @@ final class TheSalonReportAddsUpFromTheBooksBehindTheBranchWallTest extends Test
         $csv = (string) $this->get(route('beauty.report.index', ['tab' => 'staff', 'export' => 'csv']))->assertOk()->getContent();
         $this->assertStringContainsString('Mina RPT', $csv, 'Excel takes the open table');
         $this->assertStringNotContainsString('<html', $csv);
-        $this->get(route('beauty.report.index', ['tab' => 'services', 'export' => 'print']))->assertOk()->assertSee('Haircut RPT');
+        // ⓘ ছাপা এখন ঘরের কাগজ — PDF (লেখা চাপা, তাই নাম খোঁজা নয়; কাগজটা আসে কিনা)
+        $paper = $this->get(route('beauty.report.index', ['tab' => 'services', 'export' => 'print']))->assertOk();
+        $this->assertStringStartsWith('%PDF', (string) $paper->getContent());
     }
 
     public function test_a_walk_in_bill_counts_under_unknown_staff_and_the_bill_discount_is_spread_over_the_lines(): void
