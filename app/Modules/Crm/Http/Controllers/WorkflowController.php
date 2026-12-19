@@ -115,7 +115,7 @@ final class WorkflowController extends Controller implements HasMiddleware
         return view('crm::workflow.form', [
             'menu' => $this->menu->forUser($request->user()),
             'rule' => $rule,
-            'triggers' => collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => __('crm::workflow.triggers.'.$t)])->all(),
+            'triggers' => collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all(),
             'fields' => $trigger !== null
                 ? collect(Workflows::TRIGGERS[$trigger][1])->mapWithKeys(fn ($f) => [$f => __('crm::workflow.fields.'.$f)])->all() : [],
             'ops' => collect(Workflows::OPS)->mapWithKeys(fn ($o) => [$o => __('crm::workflow.ops.'.$o)])->all(),

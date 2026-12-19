@@ -15,7 +15,7 @@
     @if ($canManage)
         <form method="GET" action="{{ route('crm.workflow.create') }}" class="mb-4 flex flex-wrap items-end gap-2">
             <x-ui.select name="trigger" id="new-rule-trigger" :label="__('crm::workflow.when')"
-                         :options="collect(array_keys(\App\Modules\Crm\Services\Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => __('crm::workflow.triggers.' . $t)])->all()" required />
+                         :options="collect(array_keys(\App\Modules\Crm\Services\Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all()" required />
             <x-ui.button type="submit" tone="primary" icon="plus">{{ __('crm::workflow.new') }}</x-ui.button>
         </form>
     @endif
@@ -46,7 +46,7 @@
                                 {{ $r->name }}
                             @endif
                         </td>
-                        <td>{{ __('crm::workflow.triggers.' . $r->trigger) }}</td>
+                        <td>{{ (__('crm::workflow.triggers')[$r->trigger] ?? $r->trigger) }}</td>
                         <td class="text-right tabular-nums">{{ count((array) $r->conditions) }}</td>
                         <td class="text-right tabular-nums">{{ count((array) $r->actions) }}</td>
                         <td class="text-right tabular-nums" data-waiting>{{ $waiting[$r->id] ?? 0 }}@if ($r->wait_days > 0)<span class="block text-xs text-(--color-ink-muted)">{{ __('crm::workflow.after_days', ['n' => $r->wait_days]) }}</span>@endif</td>
