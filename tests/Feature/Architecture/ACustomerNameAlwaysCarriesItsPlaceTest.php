@@ -54,7 +54,6 @@ final class ACustomerNameAlwaysCarriesItsPlaceTest extends TestCase
      * @var array<string, string>
      */
     private const NOT_YET = [
-        'app/Modules/Sales/Resources/views/pos/index.blade.php::[$c->id => $c->name()]' => 'POS — মালিকের আদেশে ২১ অক্টোবর পর্যন্ত বন্ধ (১৩ অক্টোবর ২০২৬); খুললে nameWithPoint() আর with(Customer::PLACE)',
     ];
 
     private const WINDOW = 8;

@@ -217,7 +217,7 @@
                         bg-(--color-surface-card) p-3">
 
                 <x-ui.select name="customer_id" :label="__('sales::field.customer')"
-                             :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                             :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
                              :selected="($resumedCustomerId ?? 0) ?: ($walkinId ?: null)" />
 
                 {{-- ঝুড়ি --}}

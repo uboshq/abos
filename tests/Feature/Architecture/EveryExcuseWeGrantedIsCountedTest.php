@@ -102,8 +102,7 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'ARowInHandIsLockedAcrossBranchesTest::EXCUSED',
         // ⓘ শাখার ছাপের পাহারার বাইরের প্যারামিটারহীন POST দরজা, প্রতিটা কারণসহ (RCV-0143; ec, ২০ অক্টোবর ২০২৬)
         'EveryNewPaperFormCarriesItsBranchTest::EXCLUDED',
-        // ⓘ গ্রাহকের নামের পাশে পয়েন্ট আর শাখা নেই — POS, মালিকের আদেশে ২১ অক্টোবর পর্যন্ত বন্ধ (মালিক, ১৯ অক্টোবর ২০২৬; a5)
-        'ACustomerNameAlwaysCarriesItsPlaceTest::NOT_YET',
+        // ⓘ ACustomerNameAlwaysCarriesItsPlaceTest::NOT_YET এখন খালি (POS-এর গ্রাহক-পিকার nameWithPoint(), ২০ ডিসেম্বর ২০২৬) — খালি ধ্রুবক চেনা যায় না, তাই নাম নেই
         // ⓘ দেনা: ফোনের তালিকা আজও নিজে মোট যোগ করে — ListSummary-তে সরবে, তালিকা কেবল ছোট হয় (cb, ২৪ অক্টোবর ২০২৬)
         'EveryListSummaryAddsDecimalsTest::KNOWN',
         // ⓘ দেনা: ভাউচারের অপেক্ষা নিজে গোনা — decide()-এর বাইরে, তালিকা কেবল ছোট হয় (cb, ২৪ অক্টোবর ২০২৬)
