@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'enabled' => 'Beauty & Wellness module on',
+    'clinical' => 'Clinical services on (face chart, written consent required)',
     'queue_sms' => 'Text the guest when the token is called',
     'waitlist_sms' => 'Text the guest when a waitlist slot frees up',
     'revenue_branch' => 'Prepaid revenue goes to',

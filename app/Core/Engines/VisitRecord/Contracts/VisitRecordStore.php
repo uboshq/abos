@@ -21,6 +21,18 @@ interface VisitRecordStore
     /** এই লাইনের এই দিকের (আগে/পরে) কয়টা ছবি আছে */
     public function photoCount(int $lineId, string $side): int;
 
+    /** ⭐ সারি 97 — লাইনের সেবা ক্লিনিক্যাল আর ক্লিনিক্যাল সুইচ চালু */
+    public function clinical(int $lineId): bool;
+
+    /** লাইনের বুকিংয়ে সই-করা লিখিত সম্মতি আছে */
+    public function treatmentConsent(int $lineId): bool;
+
+    /** ব্যাচটা এই মালের */
+    public function batchOf(int $batchId, int $productId): bool;
+
+    /** @param list<array{zone: string, product_id: ?int, batch_id: ?int, amount: ?string, unit: ?string, note: ?string}> $points  লাইনের চার্ট বদলে লেখা */
+    public function writeChart(int $lineId, array $points, ?int $by): void;
+
     /** সংযুক্তির মডিউল-নাম (AttachmentEngine-এর পথে বসে) */
     public function module(): string;
 }

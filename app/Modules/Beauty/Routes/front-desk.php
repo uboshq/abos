@@ -117,5 +117,6 @@ Route::group(['prefix' => 'salon/kiosk', 'as' => 'kiosk.', RefuseSwitchedOffScre
 Route::middleware(['auth', 'can:beauty.appointment.view'])->prefix('beauty/visit')->name('visit.')->group(function () {
     Route::post('/{line:public_id}/note', [VisitRecordController::class, 'note'])->middleware('throttle:60,1,beauty-visit-note')->name('note');
     Route::post('/{line:public_id}/photo', [VisitRecordController::class, 'photo'])->middleware('throttle:30,1,beauty-visit-photo')->name('photo');
+    Route::post('/{line:public_id}/chart', [VisitRecordController::class, 'chart'])->middleware('throttle:30,1,beauty-visit-chart')->name('chart');
     Route::get('/photo/{attachment:public_id}', [VisitRecordController::class, 'show'])->whereUuid('attachment')->name('photo.show');
 });
