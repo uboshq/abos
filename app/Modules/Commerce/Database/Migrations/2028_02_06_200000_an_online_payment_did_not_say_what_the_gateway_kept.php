@@ -14,11 +14,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('commerce_online_payments', function (Blueprint $table) {
-            if (! Schema::hasColumn('commerce_online_payments', 'gateway_fee')) {
+        Schema::table('commerce_payments', function (Blueprint $table) {
+            if (! Schema::hasColumn('commerce_payments', 'gateway_fee')) {
                 $table->decimal('gateway_fee', 18, 4)->nullable();
             }
-            if (! Schema::hasColumn('commerce_online_payments', 'gateway_fee_from')) {
+            if (! Schema::hasColumn('commerce_payments', 'gateway_fee_from')) {
                 $table->string('gateway_fee_from', 10)->nullable();
             }
         });
@@ -27,8 +27,8 @@ return new class extends Migration
     public function down(): void
     {
         foreach (['gateway_fee', 'gateway_fee_from'] as $column) {
-            if (Schema::hasColumn('commerce_online_payments', $column)) {
-                Schema::table('commerce_online_payments', function (Blueprint $table) use ($column) {
+            if (Schema::hasColumn('commerce_payments', $column)) {
+                Schema::table('commerce_payments', function (Blueprint $table) use ($column) {
                     $table->dropColumn($column);
                 });
             }
