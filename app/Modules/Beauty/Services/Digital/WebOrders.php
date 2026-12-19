@@ -164,9 +164,18 @@ final class WebOrders
         // the engine's own key makes a second call return the first holding (two IPNs, a retry by staff)
         // ⭐ সদস্যপদের নবায়ন হলে নতুন মেয়াদ পুরোনোটার পরের দিন থেকে ([[MembershipRenewals::startFor()]]); নইলে আজ
         $renewals = app(\App\Modules\Beauty\Services\MembershipRenewals::class);
-        $start = $order->kind === WebOrder::MEMBERSHIP ? $renewals->startFor($order, CarbonImmutable::today()) : null;
+        $renewal = $order->kind === WebOrder::MEMBERSHIP ? $renewals->forOrder($order) : null;
+        // ⛔ এর মধ্যে নতুন মেয়াদ বসে গেছে (ডেস্কে কেনা) — দ্বিতীয় মেয়াদ নয়; অর্ডারে "ফেরত দিন", ডেস্কের "আটকে আছে" তালিকায়
+        if ($renewal !== null && $renewals->refundDue($order, $renewal)) {
+            $order->update(['failed_reason' => \App\Modules\Beauty\Services\MembershipRenewals::REFUND_DUE]);
+
+            return;
+        }
+        $start = $renewal !== null ? $renewals->startFor($order) : null;
+        // ⓘ নবায়ন: গ্রাহক যে দাম দেখে দিলেন সেই দামে (মাঝে পরিকল্পনার দাম বদলালেও) — অর্ডারের quote
+        $paid = $renewal !== null ? ['net' => (string) $order->net, 'vat' => (string) $order->vat, 'total' => (string) $order->total] : null;
         $holdingId = $this->prepaid->issue((string) $order->kind, $order->plan_id !== null ? (int) $order->plan_id : null, (int) $order->customer_id,
-            (int) $order->branch_id, bcadd((string) $order->total, '0', 4), self::SOURCE, (int) $order->id, 'bwweb:'.$order->id, null, $start);
+            (int) $order->branch_id, bcadd((string) $order->total, '0', 4), self::SOURCE, (int) $order->id, 'bwweb:'.$order->id, null, $start, $paid);
         if ($start !== null) {
             $renewals->renewed($order, $holdingId);
         }

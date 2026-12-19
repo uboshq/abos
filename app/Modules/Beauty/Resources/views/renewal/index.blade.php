@@ -45,14 +45,16 @@
                             <td class="tabular-nums">{{ $r['ends_on']->format('d/m/Y') }}</td>
                             <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($r['price']) }}</td>
                             <td>
-                                @if ($r['asked_at'] !== null)
+                                @if ($r['problem'] !== null)
+                                    <span class="text-(--color-danger)" data-renewal-problem>{{ $r['problem'] }}</span>
+                                @elseif ($r['asked_at'] !== null)
                                     {{ $r['asked_at']->format('d/m/Y') }} · {{ __($r['link_open'] ? 'beauty::renewal.link_open' : 'beauty::renewal.link_closed') }}
                                 @else
                                     —
                                 @endif
                             </td>
                             <td class="print-hide">
-                                @if ($tab !== \App\Modules\Beauty\Services\MembershipRenewals::STOPPED && $r['asked_at'] === null)
+                                @if (in_array($tab, [\App\Modules\Beauty\Services\MembershipRenewals::DUE, \App\Modules\Beauty\Services\MembershipRenewals::GRACE], true) && $r['asked_at'] === null)
                                     <form method="POST" action="{{ route('beauty.renewal.ask', $r['public_id']) }}" data-renewal-ask>
                                         @csrf
                                         <x-ui.button type="submit" tone="secondary" icon="send">{{ __('beauty::renewal.send_link') }}</x-ui.button>

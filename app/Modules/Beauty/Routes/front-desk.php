@@ -48,6 +48,7 @@ Route::middleware(['auth', 'can:beauty.checkout'])->prefix('beauty/checkout')->n
 Route::middleware(['auth', 'can:beauty.appointment.update'])->prefix('beauty/today')->group(function () {
     Route::get('/', [FrontDeskController::class, 'today'])->name('today');
     Route::get('/print', [FrontDeskController::class, 'print'])->name('today.print');
+    Route::post('/{appointment}/late', [FrontDeskController::class, 'late'])->whereNumber('appointment')->middleware('throttle:20,1,beauty-today-late')->name('today.late');
     Route::post('/{appointment}/move', [FrontDeskController::class, 'move'])->whereNumber('appointment')->middleware('throttle:60,1,beauty-today-move')->name('today.move');
 });
 

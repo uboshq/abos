@@ -317,4 +317,78 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->post($url, ['share' => [['professional_id' => $rumana->id, 'percent' => '50'], ['professional_id' => $rumana->id, 'percent' => '50']]])->assertSessionHasErrors();
         $this->assertSame(['70.00', '30.00'], array_column($line->fresh()->shares(), 'share_percent'));
     }
+
+    public function test_a_regular_is_booked_every_four_weeks_and_a_taken_day_is_named_not_double_booked(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        foreach (['2028-04-03', '2028-05-01'] as $d) {
+            DB::table('bw_shifts')->insert(['company_id' => $this->companyId, 'professional_id' => $pro->id, 'branch_id' => $this->branchId,
+                'date' => $d, 'start' => '10:00', 'end' => '20:00', 'breaks' => json_encode([]),
+                'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        // ⓘ দ্বিতীয় বার (৩ এপ্রিল) আগেই অন্য কেউ নিয়েছেন
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-04-03 05:00:00'), 'someone-else');
+
+        $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
+            'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3])->assertSessionHasNoErrors()->assertRedirect();
+
+        $series = DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->orderBy('starts_at')->pluck('starts_at')->map(fn ($v) => (string) $v)->all();
+        $this->assertSame(['2028-03-06 05:00:00', '2028-05-01 05:00:00'], $series);
+        $this->assertStringContainsString('03 Apr', (string) session('saved'));
+
+        // ⛔ একই ফর্ম দুবার — নতুন কিছু নয়
+        $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
+            'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3]);
+        $this->assertSame(2, DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->count());
+    }
+
+    public function test_a_stylist_running_late_tells_only_her_next_guest_once(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        \Illuminate\Support\Carbon::setTestNow('2028-03-06 05:10:00');
+        \Carbon\CarbonImmutable::setTestNow('2028-03-06 05:10:00');
+        $pro = $this->pro('Rumana');
+        $other = $this->pro('Mitu');
+        $cut = $this->service('CUT', 30);
+        $guest = \App\Modules\Customer\Models\Customer::query()->create(['name_en' => 'Karim', 'phone' => '01711000001']);
+        $now = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'now');
+        $next = $this->engine()->book(new BookingRequest($this->companyId, $this->branchId, (int) $guest->id, 'desk', CarbonImmutable::parse('2028-03-06 06:00:00', 'UTC'),
+            [['service_id' => $cut->id, 'professional_id' => $pro->id]]), 'next');
+        $this->engine()->book(new BookingRequest($this->companyId, $this->branchId, (int) $guest->id, 'desk', CarbonImmutable::parse('2028-03-06 06:00:00', 'UTC'),
+            [['service_id' => $cut->id, 'professional_id' => $other->id]]), 'someone-else-s');
+        app(BookingFlow::class)->move($now, BookingFlow::ARRIVED);
+
+        $this->post(route('beauty.today.late', $now), ['minutes' => 20])->assertSessionHasNoErrors();
+        $this->post(route('beauty.today.late', $now), ['minutes' => 20]);
+
+        $sent = DB::table('sms_outbox')->where('source', 'booking_late')->get();
+        $this->assertCount(1, $sent);
+        $this->assertSame($next, (int) $sent[0]->source_id);
+        $this->assertStringContainsString('20', (string) $sent[0]->body);
+    }
+
+    public function test_a_blocked_hour_is_never_offered_and_a_block_over_a_booking_is_refused(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        // ⓘ ১২:০০–১৩:০০ ঢাকা = ০৬:০০–০৭:০০ UTC
+        $this->post(route('beauty.blocks.store'), ['professional_id' => $pro->id, 'date' => '2028-03-06', 'from' => '12:00', 'to' => '13:00', 'reason' => 'Doctor'])
+            ->assertSessionHasNoErrors();
+
+        $starts = array_map(fn ($s) => $s['starts_at']->utc()->format('H:i'),
+            $this->engine()->freeStarts($this->branchId, [['service_id' => $cut->id, 'professional_id' => $pro->id]], CarbonImmutable::parse('2028-03-06', 'Asia/Dhaka')));
+        $this->assertNotContains('06:00', $starts);
+        $this->assertNotContains('06:30', $starts);
+        $this->assertNotContains('05:45', $starts);
+        $this->assertContains('07:00', $starts);
+
+        // ⛔ বুকিংয়ের ওপর ব্লক — ফেরে
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 08:00:00'), 'booked');
+        $this->post(route('beauty.blocks.store'), ['professional_id' => $pro->id, 'date' => '2028-03-06', 'from' => '14:00', 'to' => '14:30', 'reason' => 'Lunch'])
+            ->assertSessionHasErrors('from');
+        $this->assertSame(1, DB::table('bw_professional_blocks')->count());
+    }
 }

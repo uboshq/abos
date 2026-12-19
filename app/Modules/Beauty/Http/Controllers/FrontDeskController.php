@@ -39,6 +39,9 @@ final class FrontDeskController extends Controller
         'cancel' => BookingFlow::CANCELLED,
     ];
 
+    /** দেরির বাছাই (মিনিট) */
+    public const LATE_MINUTES = [10, 15, 20, 30, 45, 60];
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public function today(Request $request): View
@@ -78,12 +81,59 @@ final class FrontDeskController extends Controller
     }
 
     /**
+     * ⭐ কর্মী দেরিতে (পরিকল্পনা §13 সারি ১৬) — এই বুকিংয়ের কর্মীদের আজকের পরের পাকা বুকিংয়ের গ্রাহককে SMS: "প্রায় N মিনিট দেরি"।
+     * ⓘ সেবার খবর, বিজ্ঞাপন নয়; একই বুকিংয়ে ৩০ মিনিটে একবারের বেশি নয় (দুবার চাপলেও একটা SMS)।
+     */
+    public function late(Request $request, Appointment $appointment, \App\Core\Services\SmsOutboxService $sms): RedirectResponse
+    {
+        $data = $request->validate(['minutes' => ['required', 'integer', Rule::in(self::LATE_MINUTES)]]);
+        abort_unless((int) $appointment->branch_id === $this->branch(), 404);
+        abort_unless(in_array($appointment->state, [BookingFlow::ARRIVED, BookingFlow::IN_SERVICE], true), 404);
+
+        $tz = self::tz((int) $appointment->branch_id);
+        $pros = AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNotNull('professional_id')->pluck('professional_id')->unique();
+        $endOfDay = Carbon::now($tz)->endOfDay()->utc()->toDateTimeString();
+        $told = 0;
+
+        foreach ($pros as $proId) {
+            $next = Appointment::query()->where('branch_id', $appointment->branch_id)->whereKeyNot($appointment->id)
+                ->whereIn('state', [BookingFlow::CONFIRMED, BookingFlow::REQUESTED])->whereNotNull('customer_id')
+                ->where('starts_at', '>=', now()->utc()->toDateTimeString())->where('starts_at', '<=', $endOfDay)
+                ->whereIn('id', AppointmentLine::query()->where('professional_id', $proId)->select('appointment_id'))
+                ->orderBy('starts_at')->first();
+            if ($next === null) {
+                continue;
+            }
+            $already = \App\Models\SmsOutbox::query()->where('source', 'booking_late')->where('source_id', $next->id)
+                ->where('created_at', '>=', now()->subMinutes(30))->exists();
+            $phone = (string) \Illuminate\Support\Facades\DB::table('customers')->where('company_id', CompanyContext::id())->where('id', $next->customer_id)->value('phone');
+            if ($already || $phone === '') {
+                continue;
+            }
+            $at = Carbon::parse((string) $next->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz);
+            $sms->queue($phone, __('beauty::foh.today.late_sms', ['time' => $at->format('h:i A'), 'minutes' => (int) $data['minutes'],
+                'branch' => (string) Branch::query()->find($appointment->branch_id)?->name()]), 'booking_late', (int) $next->id);
+            $told++;
+        }
+
+        return back()->with('status', __('beauty::foh.today.late_told', ['n' => $told]));
+    }
+
+    private static function tz(int $branchId): string
+    {
+        return (string) (\App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('timezone') ?: 'Asia/Dhaka');
+    }
+
+    /**
      * @return array{day: Carbon, bookings: Collection<int, array<string, mixed>>, walkins: Collection<int, QueueTicket>}
      */
     private function day(int $branch, Carbon $day): array
     {
+        // ⛔ starts_at UTC-তে রাখা — শাখার দিনের সীমা UTC-তে বদলে তবে মেলানো (আগে ঢাকার শাখায় ভোর ৬টা থেকে পরের ভোর ৬টা দেখাত)
+        $tz = self::tz($branch);
+        $local = Carbon::parse($day->toDateString(), $tz);
         $bookings = Appointment::query()->where('branch_id', $branch)
-            ->whereBetween('starts_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
+            ->whereBetween('starts_at', [$local->copy()->startOfDay()->utc()->toDateTimeString(), $local->copy()->endOfDay()->utc()->toDateTimeString()])
             ->orderBy('starts_at')->get();
         $lines = AppointmentLine::query()->whereIn('appointment_id', $bookings->pluck('id'))->orderBy('starts_at')->get()->groupBy('appointment_id');
         $services = Service::query()->whereIn('id', $lines->flatten()->pluck('service_id')->unique())->get()->keyBy('id');
@@ -94,8 +144,8 @@ final class FrontDeskController extends Controller
             'day' => $day,
             'bookings' => $bookings->map(fn (Appointment $a) => [
                 'model' => $a,
-                'at' => Carbon::parse((string) $a->starts_at),
-                'until' => Carbon::parse((string) $a->ends_at),
+                'at' => Carbon::parse((string) $a->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz),
+                'until' => Carbon::parse((string) $a->getRawOriginal('ends_at'), 'UTC')->setTimezone($tz),
                 'customer' => $a->customer_id === null ? null : $customers->get($a->customer_id),
                 'lines' => ($lines->get($a->id) ?? collect())->map(fn ($l) => [
                     'service' => $services->get($l->service_id)?->{app()->getLocale() === 'bn' ? 'name_bn' : 'name_en'} ?: $services->get($l->service_id)?->name_en,

@@ -71,6 +71,17 @@ final class BeautyWorkingTime implements WorkingTimeSource
             array_push($out, ...self::subtract($work, $breaks));
         }
 
+        // ⭐ ব্যক্তিগত ব্লক (ডাক্তার, প্রশিক্ষণ) — সেই দিনের সাথে মেলে এমন সব ব্লক কেটে বাদ
+        if ($out !== []) {
+            $blocks = \App\Modules\Beauty\Models\ProfessionalBlock::query()->where('professional_id', $professionalId)
+                ->where('starts_at', '<', $local->endOfDay()->utc()->toDateTimeString())
+                ->where('ends_at', '>', $local->startOfDay()->utc()->toDateTimeString())
+                ->get(['starts_at', 'ends_at'])
+                ->map(fn ($b) => [CarbonImmutable::parse((string) $b->getRawOriginal('starts_at'), 'UTC'), CarbonImmutable::parse((string) $b->getRawOriginal('ends_at'), 'UTC')])
+                ->all();
+            $out = self::subtract($out, $blocks);
+        }
+
         return $out;
     }
 

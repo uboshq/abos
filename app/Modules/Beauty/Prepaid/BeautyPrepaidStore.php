@@ -258,6 +258,8 @@ final class BeautyPrepaidStore implements PrepaidStore
         }
 
         $plan = MembershipPlan::query()->findOrFail($planId);
+        // ⛔ নতুন সদস্যপদ বসছে — গ্রাহকের খোলা নবায়ন-লিংক বাতিল, যাতে একই মেয়াদের টাকা দুবার না আসে (Tab2-এর review ১)
+        app(\App\Modules\Beauty\Services\MembershipRenewals::class)->closeOpenLinks($customerId);
 
         return (int) Membership::query()->create([
             'plan_id' => $plan->id, 'customer_id' => $customerId, 'sold_branch_id' => $branchId, 'price' => $net,

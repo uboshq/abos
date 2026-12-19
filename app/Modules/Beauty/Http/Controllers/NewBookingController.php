@@ -11,6 +11,7 @@ use App\Core\Engines\Booking\SlotTaken;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use Carbon\CarbonImmutable;
@@ -33,6 +34,9 @@ class NewBookingController extends Controller implements HasMiddleware
 {
     /** ⓘ ফর্ম খোলা থেকে জমা পর্যন্ত কয়েক মিনিট পেরোতে পারে — এর বেশি পেছনে হলে তবে নিয়মের বাইরে */
     private const PAST_GRACE_MIN = 15;
+
+    /** নিয়মিত বুকিংয়ে মোট সর্বোচ্চ কতবার (১২ বার × ৪ সপ্তাহ ≈ এক বছর) */
+    private const MAX_REPEATS = 12;
 
     public function __construct(
         private readonly MenuBuilder $menu,
@@ -71,7 +75,8 @@ class NewBookingController extends Controller implements HasMiddleware
             }
         }
 
-        return view('beauty::desk.create', [
+        // ⓘ পাতাটা booking/create — 9874e878c কেবল শব্দগুলো beauty::desk-এ সরিয়েছিল, পাতা নয় (ডেমোতে 500, 19 ডিসেম্বর)
+        return view('beauty::booking.create', [
             'menu' => $this->menu->forUser($request->user()),
             'services' => $services->mapWithKeys(fn ($s) => [$s->id => ($bn ? ($s->name_bn ?: $s->name_en) : $s->name_en).' · '.$s->duration_min.' '.__('beauty::desk.min')])->all(),
             'pros' => $pros,
@@ -80,6 +85,7 @@ class NewBookingController extends Controller implements HasMiddleware
             'date' => $date->format('Y-m-d'),
             'starts' => $starts,
             'formKey' => (string) Str::uuid7(),
+            'repeatWeeks' => collect([1, 2, 3, 4, 6, 8, 12])->mapWithKeys(fn (int $w) => [$w => __('beauty::desk.repeat.weeks', ['n' => $w])])->all(),
         ]);
     }
 
@@ -93,6 +99,9 @@ class NewBookingController extends Controller implements HasMiddleware
             'name' => ['nullable', 'string', 'max:160'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'form_key' => ['required', 'string', 'max:80'],
+            // ⭐ নিয়মিত বুকিং (পরিকল্পনা §13 সারি ৭) — প্রতি N সপ্তাহে, মোট কতবার
+            'repeat_weeks' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'repeat_times' => ['nullable', 'integer', 'min:2', 'max:'.self::MAX_REPEATS, 'required_with:repeat_weeks'],
         ]);
 
         // ⭐ পেছনের সময়ে বুকিং (কাগজের খাতা থেকে তোলা) নিয়মের বাইরে — কেবল beauty.appointment.override-এ (CO, ১৯ ডিসেম্বর ২০২৬)
@@ -103,29 +112,54 @@ class NewBookingController extends Controller implements HasMiddleware
         $branchId = (int) CompanyContext::branchId();
         abort_unless(Service::query()->whereKey($data['service_id'])->exists(), 404);
 
+        // ⓘ ফর্মের সময় শাখার নিজের ঘড়িতে লেখা — অ্যাপের ঘড়িতে নয় (বিদেশের শাখা)
+        $startsAt = CarbonImmutable::parse($data['starts_at'], $this->tz($branchId))->utc();
+
         $customerId = null;
         if (filled($data['phone'] ?? null) && app()->bound(CustomerByPhone::class)) {
             $customerId = app(CustomerByPhone::class)->forPhone($companyId, (string) $data['phone'], $data['name'] ?? null, $branchId);
         }
 
+        $book = fn (CarbonImmutable $at, string $key): int => $this->engine->book(new BookingRequest(
+            companyId: $companyId,
+            branchId: $branchId,
+            customerId: $customerId,
+            channel: 'desk',
+            startsAt: $at,
+            lines: [['service_id' => (int) $data['service_id'], 'professional_id' => $data['professional_id'] ?? null]],
+            createdBy: (int) $request->user()->id,
+            notes: $data['notes'] ?? null,
+        ), $key);
+
         try {
-            $this->engine->book(new BookingRequest(
-                companyId: $companyId,
-                branchId: $branchId,
-                customerId: $customerId,
-                channel: 'desk',
-                startsAt: CarbonImmutable::parse($data['starts_at'])->utc(),
-                lines: [['service_id' => (int) $data['service_id'], 'professional_id' => $data['professional_id'] ?? null]],
-                createdBy: (int) $request->user()->id,
-                notes: $data['notes'] ?? null,
-            ), 'desk:'.$data['form_key']);
+            $firstId = $book($startsAt, 'desk:'.$data['form_key']);
         } catch (SlotTaken) {
             throw ValidationException::withMessages(['starts_at' => __('beauty::desk.slot_taken')]);
         }
 
-        $day = CarbonImmutable::parse($data['starts_at'])->setTimezone($this->tz($branchId))->toDateString();
+        $day = $startsAt->setTimezone($this->tz($branchId))->toDateString();
+        $saved = __('beauty::desk.saved');
 
-        return redirect()->route('beauty.calendar', ['date' => $day])->with('saved', __('beauty::desk.saved'));
+        // ⭐ বাকি বারগুলো — প্রতিটা আলাদা বুকিং, একই ইঞ্জিন আর দেয়াল; যেদিন খালি নেই সেদিন বাদ, ডেস্ক তালিকা দেখে নিজে সাজায়
+        if (filled($data['repeat_weeks'] ?? null) && filled($data['repeat_times'] ?? null)) {
+            $series = 'desk:'.$data['form_key'];
+            Appointment::query()->whereKey($firstId)->update(['series_key' => $series]);
+            $missed = [];
+            for ($i = 1; $i < (int) $data['repeat_times']; $i++) {
+                $at = $startsAt->addWeeks($i * (int) $data['repeat_weeks']);
+                try {
+                    $id = $book($at, $series.':r'.$i);
+                    Appointment::query()->whereKey($id)->update(['series_key' => $series]);
+                } catch (SlotTaken) {
+                    $missed[] = $at->setTimezone($this->tz($branchId))->format('d M');
+                }
+            }
+            $saved = $missed === []
+                ? __('beauty::desk.repeat.saved', ['n' => (int) $data['repeat_times']])
+                : __('beauty::desk.repeat.saved_some', ['n' => (int) $data['repeat_times'] - count($missed), 'of' => (int) $data['repeat_times'], 'days' => implode(', ', $missed)]);
+        }
+
+        return redirect()->route('beauty.calendar', ['date' => $day])->with('saved', $saved);
     }
 
     private function tz(int $branchId): string

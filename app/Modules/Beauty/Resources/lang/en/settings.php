@@ -49,7 +49,6 @@ return [
     'renewal_grace_days' => 'Days after the end the link still works (grace, 0–30)',
     'offer_greet_on' => 'Send birthday and anniversary offers automatically (only with SMS consent, once a year)',
     'offer_greet_days_before' => 'Days before the day the offer goes out (0–30)',
-    'offer_percent' => 'Discount % (0 = no percentage)',
     'offer_coupon' => 'Coupon offer code (Promotion) — each guest gets a personal single-use coupon',
     'offer_greet_valid_days' => 'Days the offer runs after the day',
     'offer_winback_on' => 'Send win-back offers to lapsed guests automatically (once per guest in 90 days)',
