@@ -174,8 +174,8 @@ return [
         ['key' => 'beauty.queue_sms', 'label' => 'beauty::settings.queue_sms', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.waitlist_sms', 'label' => 'beauty::settings.waitlist_sms', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // ⓘ অগ্রিম (সদস্যপদ/প্যাকেজ/গিফট) কোম্পানির এক দায়; সেবা দিলে আয় কোন শাখার — যে শাখা সেবা দিল (served) না যে বিক্রি করল (sold)
-        ['key' => 'beauty.revenue_branch', 'label' => 'beauty::settings.revenue_branch', 'type' => 'choice', 'options' => ['served', 'sold'], 'default' => 'served', 'group' => 'beauty'],
-        ['key' => 'beauty.breakage', 'label' => 'beauty::settings.breakage', 'type' => 'choice', 'options' => ['on_expiry', 'never'], 'default' => 'on_expiry', 'group' => 'beauty'],
+        ['key' => 'beauty.revenue_branch', 'label' => 'beauty::settings.revenue_branch', 'type' => 'choice', 'options' => ['served', 'sold'], 'option_label' => 'beauty::settings.revenue_branch_', 'default' => 'served', 'group' => 'beauty'],
+        ['key' => 'beauty.breakage', 'label' => 'beauty::settings.breakage', 'type' => 'choice', 'options' => ['on_expiry', 'never'], 'option_label' => 'beauty::settings.breakage_', 'default' => 'on_expiry', 'group' => 'beauty'],
         ['key' => 'beauty.slot_minutes', 'label' => 'beauty::settings.slot_minutes', 'type' => 'integer', 'default' => 5, 'group' => 'beauty'],
         ['key' => 'beauty.hold_minutes', 'label' => 'beauty::settings.hold_minutes', 'type' => 'integer', 'default' => 10, 'group' => 'beauty'],
         // D3 - web deposit, percent of the booking's price (owner decision 19 Dec: 0 = no deposit); asked only with a gateway
