@@ -47,7 +47,9 @@
                 <h3 class="mb-2 text-sm font-semibold">{{ __('beauty::plan.section.free') }}</h3>
                 @error('free') <p class="mb-2 text-sm text-(--color-danger)" role="alert">{{ $message }}</p> @enderror
                 {{-- ⭐ সারির ছক — লাইন-এডিটর, তালিকা নয়: ঘরের CSS ছক (role=table); ঘরগুলো x-ui.field/select `cell` --}}
-                <div role="table" aria-label="{{ __('beauty::plan.section.lines') }}" class="grid min-w-[36rem] grid-cols-[3rem_minmax(14rem,2fr)_8rem_3rem] items-center gap-x-3 gap-y-2 text-sm">
+                {{-- ⓘ ফোনে (390px) ছক পাশে সরে, পাতা নয় — সারির ঘরগুলো চওড়া --}}
+                <div class="-mx-1 overflow-x-auto px-1" data-lines-scroll>
+                <div role="table" aria-label="{{ __('beauty::plan.section.free') }}" class="grid min-w-[36rem] grid-cols-[3rem_minmax(14rem,2fr)_8rem_3rem] items-center gap-x-3 gap-y-2 text-sm">
                         <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
                             <div role="columnheader" class="text-end">{{ __('beauty::plan.line.serial') }}</div>
                             <div role="columnheader" class="text-start">{{ __('beauty::plan.line.service') }}</div>
@@ -79,6 +81,7 @@
                                 </div>
                             </div>
                         </template>
+                </div>
                 </div>
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-4">
                     <x-ui.button type="button" icon="plus" x-on:click="add()" x-bind:disabled="full()" data-add-row>{{ __('beauty::plan.line.add') }}</x-ui.button>

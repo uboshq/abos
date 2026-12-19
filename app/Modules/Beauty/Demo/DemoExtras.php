@@ -420,7 +420,8 @@ trait DemoExtras
         }
         $made = 0;
         foreach ([2, 1] as $k => $back) {
-            $id = $this->book(0, 'FACIAL', CarbonImmutable::today()->subDays($back), 600 + $k, 'bwdemo:batch:'.$k, $by);
+            // ⓘ জোড় ক্রমের অতিথি প্রথম শাখার ([[BeautyDemoSeeder::customers()]]: i % 2) — বিল সেই শাখায়, অতিথিও সেই শাখার (POS-এর নিয়ম)
+            $id = $this->book(0, 'FACIAL', CarbonImmutable::today()->subDays($back), 600 + 2 * $k, 'bwdemo:batch:'.$k, $by);
             if ($id === null) {
                 continue;
             }
@@ -529,7 +530,7 @@ trait DemoExtras
             // ⓘ খালি শুরুর সারিগুলো চাওয়া সেবার একই ক্রমে ([[BookingEngine::freeStarts()]]) — প্রতিটার কর্মী সেখান থেকেই
             $placed = array_map(fn ($l, string $c): array => ['service_id' => $this->services[$c], 'professional_id' => $l->professionalId], $pick['lines'], $codes);
             try {
-                $id = $this->booking->book(new BookingRequest((int) CompanyContext::id(), $branch, $this->customers[10 + $n], 'desk', $pick['starts_at'], $placed, false, $by, 'demo'), $key);
+                $id = $this->booking->book(new BookingRequest((int) CompanyContext::id(), $branch, $this->customers[10 + 2 * $n], 'desk', $pick['starts_at'], $placed, false, $by, 'demo'), $key);
             } catch (SlotTaken) {
                 continue;
             }
