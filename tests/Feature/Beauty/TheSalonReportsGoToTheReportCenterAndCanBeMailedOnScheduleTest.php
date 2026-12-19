@@ -138,6 +138,29 @@ final class TheSalonReportsGoToTheReportCenterAndCanBeMailedOnScheduleTest exten
         $this->get(route('beauty.report.show', ['slug' => 'by-brand']))->assertOk()->assertSee('Glow');
     }
 
+    public function test_the_group_page_puts_each_of_the_owners_companies_side_by_side_and_adds_them_up(): void
+    {
+        $owner = auth()->user();
+        $other = $owner->companies()->where('companies.id', '!=', CompanyContext::id())->orderBy('companies.id')->first();
+        $this->assertNotNull($other, 'ডেমোর মালিক দ্বিতীয় কোম্পানিতে নেই।');
+        $otherBranch = (int) Branch::query()->withoutGlobalScopes()->where('company_id', $other->id)->orderBy('id')->value('id');
+        $today = CarbonImmutable::now(config('app.timezone'))->startOfDay();
+        $this->booking($this->home, 'completed', $today->setTime(10, 0));
+        $this->booking($this->home, 'no_show', $today->setTime(11, 0));
+        DB::table('bw_appointments')->insert(['company_id' => $other->id, 'branch_id' => $otherBranch, 'channel' => 'desk', 'state' => 'completed',
+            'starts_at' => $today->setTime(12, 0)->utc()->format('Y-m-d H:i:s'), 'ends_at' => $today->setTime(13, 0)->utc()->format('Y-m-d H:i:s'),
+            'public_id' => (string) Str::uuid(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $before = (int) CompanyContext::id();
+        $g = app(\App\Modules\Beauty\Reports\BeautyGroupReport::class)->build($owner, $today, $today->endOfDay());
+        $byId = collect($g['companies'])->keyBy('id');
+        $this->assertSame(2, $byId[CompanyContext::id()]['booked']);
+        $this->assertSame(1, $byId[$other->id]['booked'], '⛔ দ্বিতীয় কোম্পানির বুকিং গ্রুপের পাতায় নেই।');
+        $this->assertSame(3, $g['total']['booked']);
+        $this->assertSame($before, (int) CompanyContext::id(), '⛔ পাতা পড়ার পরে কোম্পানির প্রসঙ্গ বদলে গেছে');
+        $this->get(route('beauty.report.group'))->assertOk()->assertSee('data-group-company="'.$other->id.'"', false);
+    }
+
     public function test_a_one_branch_person_sees_only_that_branchs_rows_and_without_the_key_not_the_page(): void
     {
         $this->sale($this->home, 'package', '1000', '0');

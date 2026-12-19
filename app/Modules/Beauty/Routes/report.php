@@ -14,5 +14,7 @@ Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty')->group(function
     // ⭐ মালিকের দিন-শেষ — এক শাখার এক দিন (CO ১৯ ডিসেম্বর)
     // ⭐ রিপোর্ট সেন্টারের তিনটা (বুকিং, আগাম বিক্রি, কমিশন) — সূচি করে ইমেইলে যায় ([[BeautyCenterReports]]); চাবি স্লাগের নিজের
     Route::get('/reports/{slug}', [\App\Modules\Beauty\Http\Controllers\BeautyReportCenterController::class, 'show'])->name('report.show');
+    // ⭐ গ্রুপের এক পাতা — মালিকের সব কোম্পানি পাশাপাশি (পরিকল্পনা §13-82)
+    Route::get('/reports-group', \App\Modules\Beauty\Http\Controllers\GroupReportController::class)->middleware('can:beauty.report.view')->name('report.group');
     Route::get('/day-end', \App\Modules\Beauty\Http\Controllers\DayEndController::class)->middleware('can:beauty.report.day_end')->name('report.day_end');
 });

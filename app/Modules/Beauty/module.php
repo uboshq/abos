@@ -56,6 +56,7 @@ $menu = [
         // ⭐ রিপোর্ট সেন্টারের তিনটা — সূচি করে ইমেইলে (পরিকল্পনা §13-80); স্লাগ [[BeautyReportCenterController::SLUGS]]-এর হুবহু
         ['label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar-check', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt-text', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.group_report', 'icon' => 'building-2', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'tags', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
         ['label' => 'beauty::menu.rc_commission', 'icon' => 'percent', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],

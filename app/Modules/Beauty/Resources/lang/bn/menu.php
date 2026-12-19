@@ -20,6 +20,7 @@ return [
     'rc_prepaid_sold' => 'আগাম বিক্রি',
     'rc_commission' => 'কমিশন, কর্মী ধরে',
     'rc_by_brand' => 'ব্র্যান্ড ধরে',
+    'group_report' => 'গ্রুপ — সব কোম্পানি',
     'reports' => 'রিপোর্ট',
     'offers' => 'অফার আর তার ফল',
     'renewals' => 'সদস্যপদের নবায়ন',
