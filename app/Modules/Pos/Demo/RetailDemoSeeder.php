@@ -32,7 +32,13 @@ use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
 use App\Modules\Inventory\Services\BatchAllocator;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Http\Requests\DirectSaleRules;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Services\DirectSaleService;
+use App\Modules\Sales\Services\SalesOrderService;
+use App\Modules\Sales\Support\SalesOrderStatus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -47,6 +53,9 @@ use Illuminate\Validation\ValidationException;
 final class RetailDemoSeeder
 {
     public const MARK = 'Retail demo';
+
+    /** ⓘ ডেমোর ট্যাক্স-ফ্রি বিলের কূটনৈতিক কাগজের নম্বর — বারবার চালানোয় চিহ্ন */
+    public const TAX_FREE_REF = 'DEMO-MOFA-0001';
 
     /** ⓘ প্রতিটা ছাড়ের অফারের শতাংশ — নামের সাথে মিলিয়ে */
     private const PERCENT = ['stamp_cards' => '10', 'referrals' => '5', 'birthday_rewards' => '15', 'happy_hours' => '10', 'special_discounts' => '7', 'markdowns' => '20'];
@@ -75,7 +84,7 @@ final class RetailDemoSeeder
         $this->added = [
             'stamp_cards' => 0, 'cashback' => 0, 'referrals' => 0, 'birthday_rewards' => 0, 'bundles' => 0, 'happy_hours' => 0,
             'special_discounts' => 0, 'markdowns' => 0, 'emi_plans' => 0, 'receipts' => 0, 'held_bills' => 0, 'cash_variance' => 0,
-            'feedback' => 0, 'memberships' => 0,
+            'feedback' => 0, 'memberships' => 0, 'layaway' => 0, 'preorders' => 0, 'tax_free' => 0,
         ];
 
         $this->notes = [];
@@ -86,6 +95,12 @@ final class RetailDemoSeeder
         }
         $this->feedback();
         $this->added['memberships'] = $this->tiers();
+        // ⭐ ব্যাচ ২ (CO, ২০ ডিসেম্বর ২০২৬)
+        $this->orders();
+        if ($till !== null) {
+            $this->taxFree($till);
+        }
+        $this->cannotFill();
 
         return $this->added;
     }
@@ -174,23 +189,8 @@ final class RetailDemoSeeder
             throw ValidationException::withMessages(['till' => 'A shift is already open on this till or for this user — close it first.']);
         }
 
-        /*
-         * ⓘ গুদাম: টিলের শাখার, না থাকলে (ডেমোর টিল ৯ শাখাহীন) চলতি শাখার, তারপর কোম্পানির মূল — যেটায় প্রথমে মজুদ মেলে।
-         *   ⛔ প্রথম ডেমো চালানো মূল গুদাম ৩ নিয়েছিল, যার প্রথম ১৫টা পণ্যে মজুদ শূন্য (২০ ডিসেম্বর ২০২৬, পড়ে দেখা)।
-         */
-        $branchId = $till->branch_id ?? CompanyContext::branchId();
-        $candidates = Warehouse::query()->where(fn ($q) => $q->where('branch_id', $branchId)->orWhere('is_default', true))
-            ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [(int) $branchId])->orderByDesc('is_default')->orderBy('id')->get();
-        $warehouse = $candidates->first() ?? Warehouse::query()->orderBy('id')->firstOrFail();
         $customer = $this->aCustomer();
-        $products = collect();
-        foreach ($candidates as $candidate) {
-            $products = $this->sellable($candidate, max($wantBills, 1) + 5, $customer);
-            if ($products->isNotEmpty()) {
-                $warehouse = $candidate;
-                break;
-            }
-        }
+        [$warehouse, $products] = $this->stockedWarehouse(max($wantBills, 1) + 5, $customer, $till);
         /*
          * ⛔ বসানোর মতো কিছু না থাকলে শিফটই খোলে না (CO, দ্বিতীয় ডেমো চালানো: বিল ফিরলেও প্রতিবার শিফট খুলত আর গরমিলে সারি বাড়ত)।
          *   মজুদ আর দাম — দুটোই শিফটের আগে দেখা; রাখা বিল আগে থেকে থাকলে বিল ছাড়া শিফট অর্থহীন।
@@ -276,10 +276,139 @@ final class RetailDemoSeeder
         }
     }
 
+    // ── ব্যাচ ২: লেঅ্যাওয়ে আর প্রি-অর্ডার — খসড়া আদেশ ─────────────────────
+
+    /**
+     * ⓘ [[SalesOrderService::create()]]-এ খসড়া — জমা/অনুমোদন মালিকের হাতে (অফারের মতোই)। লেঅ্যাওয়ে মাল ধরে জমার পরে, খসড়ায় নয়।
+     *   ⓘ পাতার "অগ্রিম" ঘর গ্রাহকের খাতার জমা থেকে — অগ্রিম নেওয়া আসল রসিদ, তাই এখানে নয়।
+     */
+    private function orders(): void
+    {
+        $plan = [SalesOrderStatus::SOURCE_LAYAWAY => 'layaway', SalesOrderStatus::SOURCE_PREORDER => 'preorders'];
+        $customer = $this->aCustomer();
+        if ($customer === null) {
+            $this->notes[] = 'No active customer besides walk-in — no layaway or pre-order.';
+
+            return;
+        }
+
+        foreach ($plan as $source => $page) {
+            if (SalesOrder::query()->where('source', $source)->where('narration', 'like', self::MARK.'%')->exists()) {
+                continue;
+            }
+            $refused = [];
+            // ⓘ প্রথম দামি পণ্য যেটা আদেশের শাখায় বেচা যায় — রায় আদেশের সেবার ([[SellableHere]])
+            foreach (Product::query()->where('is_active', true)->orderBy('id')->limit(40)->get() as $product) {
+                $rate = $this->priceOf($product, $customer);
+                if (bccomp($rate, '0', 4) <= 0) {
+                    continue;
+                }
+                try {
+                    DB::transaction(fn () => app(SalesOrderService::class)->create([
+                        'customer_id' => $customer->id, 'source' => $source,
+                        'deliver_on' => $source === SalesOrderStatus::SOURCE_PREORDER ? today()->addDays(14)->toDateString() : null,
+                        'narration' => self::MARK.' '.$page,
+                    ], [['product_id' => $product->id, 'ordered_qty' => '2', 'rate' => $rate]]));
+                    $this->added[$page]++;
+                    $refused = [];
+                    break;
+                } catch (ValidationException $e) {
+                    $refused[] = self::said($e);
+                }
+            }
+            if ($refused !== []) {
+                $this->notes[] = ucfirst($page).' order refused: '.$refused[0];
+            }
+        }
+    }
+
+    // ── ব্যাচ ২: ট্যাক্স-ফ্রি — অফিস কাউন্টারের আসল পথ ─────────────────────
+
+    /**
+     * ⓘ ভ্যাটমুক্ত বিল কেবল সরাসরি বিক্রয়ে ([[CounterVat]]) — তাই ঘরগুলো [[DirectSaleRules::store()]]-এ যাচাই, তারপর
+     *   [[DirectSaleService::complete()]], পর্দার পথ হুবহু। কূটনৈতিক কারণ, কাগজের নম্বরসহ (কাগজ ছাড়া হলে পাতা লালে দেখায়)।
+     *   নিজের savepoint-এ — ফিরলে কিছুই থাকে না, কারণ নোটে। নগদ ঠিক বিলের সমান (ভ্যাট ০)।
+     */
+    private function taxFree(CashTill $till): void
+    {
+        // ⓘ চিহ্ন বিলের কাগজের নম্বর — বর্ণনা চালানে যায়, বিলে নয় ([[CounterVat::exemption()]] বিলেই বসে)
+        if (SalesInvoice::query()->where('vat_exempt_ref', self::TAX_FREE_REF)->exists()) {
+            return;
+        }
+        $customer = $this->aCustomer();
+        $cash = PaymentMethod::query()->active()->where('code', 'CASH')->first();
+        [$warehouse, $products] = $this->stockedWarehouse(4, $customer);
+        if ($customer === null || $cash === null || $till->account_id === null || $products->isEmpty()) {
+            $this->notes[] = 'Tax-free bill skipped: needs a customer, the CASH payment method, a till account and a product in stock.';
+
+            return;
+        }
+
+        $refused = [];
+        foreach ($products as $product) {
+            $rate = bcadd($this->priceOf($product, $customer), '0', 2);
+            $input = [
+                'own_transport' => '1', 'customer_id' => $customer->id, 'warehouse_id' => $warehouse->id,
+                'lines' => [['product_id' => $product->id, 'qty' => '1', 'rate' => $rate]],
+                'deposits' => [['amount' => $rate, 'account_id' => $till->account_id, 'payment_method_id' => $cash->id]],
+                'vat_mode' => 'exempt', 'vat_exempt_reason' => 'diplomatic', 'vat_exempt_ref' => self::TAX_FREE_REF,
+                'narration' => self::MARK.' tax-free bill',
+            ];
+            try {
+                DB::transaction(function () use ($input): void {
+                    $data = Validator::make($input, DirectSaleRules::store((int) CompanyContext::id(), $input))->validate();
+                    app(DirectSaleService::class)->complete($data, $data['lines'], []);
+                });
+                $this->added['tax_free']++;
+
+                return;
+            } catch (ValidationException $e) {
+                $refused[] = self::said($e);
+            }
+        }
+        $this->notes[] = 'Tax-free bill refused: '.($refused[0] ?? '—');
+    }
+
+    /** ⓘ যে পাতা এই কমান্ড ভরে না, আর কেন — টেবিলের নিচে, যাতে "খালি" দেখে কেউ ভুল না বোঝে */
+    private function cannotFill(): void
+    {
+        if ($this->added['emi_plans'] === 0 && ! EmiPlan::query()->exists()) {
+            $this->notes[] = 'Installments stay empty: an EMI sale needs an EMI plan (see the EMI note).';
+        }
+        // ⛔ নগদ তোলা/ব্যাংকে জমায় সাক্ষীর PIN লাগে — কারও PIN বানানো বা চাওয়া এই কমান্ডের কাজ নয়
+        $this->notes[] = 'Cash in/out stays as it is: each move needs a witness and their PIN — do one from the counter screen.';
+        // ⓘ ওয়ারেন্টি সারি আসে নম্বর-রাখা পণ্যের কেনা থেকে — মাস্টার ডেটা আর ক্রয়, এই কমান্ডের বাইরে
+        $this->notes[] = 'Warranty fills from serial-numbered goods with a warranty end date (bought in, then sold) — not made here.';
+        // ⓘ ই-রসিদ পাঠানো = আসল SMS/মেইল — বন্ধ; ডেমোর বিলগুলো পাতায় "পাঠানো হয়নি" হয়ে দেখায়
+        $this->notes[] = 'E-receipts: nothing is sent (no SMS or mail); the demo bills show there as not sent.';
+    }
+
     /** ⓘ ফেরার কারণ এক লাইনে */
     private static function said(ValidationException $e): string
     {
         return implode(' ', array_map('strval', array_merge(...array_values($e->errors()))));
+    }
+
+    /**
+     * ⓘ গুদাম: টিলের শাখার, না থাকলে (ডেমোর টিল ৯ শাখাহীন) চলতি শাখার, তারপর কোম্পানির মূল — যেটায় প্রথমে মজুদ মেলে।
+     *   ⛔ প্রথম ডেমো চালানো মূল গুদাম ৩ নিয়েছিল, যার প্রথম ১৫টা পণ্যে মজুদ শূন্য (২০ ডিসেম্বর ২০২৬, পড়ে দেখা)।
+     *
+     * @return array{0: Warehouse, 1: \Illuminate\Support\Collection<int, Product>}
+     */
+    private function stockedWarehouse(int $want, ?Customer $customer, ?CashTill $till = null): array
+    {
+        $branchId = $till?->branch_id ?? CompanyContext::branchId();
+        $candidates = Warehouse::query()->where(fn ($q) => $q->where('branch_id', $branchId)->orWhere('is_default', true))
+            ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [(int) $branchId])->orderByDesc('is_default')->orderBy('id')->get();
+        $warehouse = $candidates->first() ?? Warehouse::query()->orderBy('id')->firstOrFail();
+        foreach ($candidates as $candidate) {
+            $products = $this->sellable($candidate, $want, $customer);
+            if ($products->isNotEmpty()) {
+                return [$candidate, $products];
+            }
+        }
+
+        return [$warehouse, collect()];
     }
 
     /**
