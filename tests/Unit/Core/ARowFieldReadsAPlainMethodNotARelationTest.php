@@ -39,6 +39,10 @@ final class ARowFieldReadsAPlainMethodNotARelationTest extends TestCase
         $this->assertSame('Up', RowField::get($shop, 'parent.name'), 'a loaded relation, then its column');
         $this->assertSame('FD-9', RowField::get($shop, 'parent.code'), 'a loaded relation, then its plain method');
         $this->assertNull(RowField::get(new RowFieldShop(['id' => 3]), 'untyped'), 'a method that does not say what it returns and is no relation gives nothing, not a 500');
+        $this->assertNull(RowField::get(new RowFieldShop(['id' => 4]), 'label'), 'a method that needs an argument is never called');
+        $this->assertSame(0, RowFieldShop::$labelCalls, 'nothing ran - no write, no side effect');
+        $this->assertNull(RowField::get(new RowFieldShop(['id' => 5]), 'settle'), 'a no-argument method that is no name (an action) is never called');
+        $this->assertSame(0, RowFieldShop::$settleCalls);
 
         $this->assertSame(2, RowField::get(['a' => ['b' => 2]], 'a.b'), 'an array row is data_get as before');
     }
@@ -62,6 +66,26 @@ final class RowFieldShop extends Model
     public function untyped()
     {
         return 'called';
+    }
+
+    public static int $labelCalls = 0;
+
+    /** needs an argument - RowField must not call it */
+    public function label(string $locale): string
+    {
+        self::$labelCalls++;
+
+        return 'label '.$locale;
+    }
+
+    public static int $settleCalls = 0;
+
+    /** an action, not a name - RowField must not call it */
+    public function settle(): string
+    {
+        self::$settleCalls++;
+
+        return 'settled';
     }
 
     public function getShownAttribute(): string
