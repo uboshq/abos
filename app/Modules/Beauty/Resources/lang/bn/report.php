@@ -11,6 +11,7 @@ return [
     'to' => 'পর্যন্ত',
     'branch' => 'শাখা',
     'all_branches' => 'সব শাখা',
+    'dates' => 'তারিখ',
     'show' => 'দেখান',
     'excel' => 'Excel',
     'measure' => 'মাপ',

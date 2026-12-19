@@ -229,7 +229,7 @@ final class BeautyReports
         $ids = collect([...$done->keys(), ...array_keys($billed), ...$prepaid->keys(), ...$cost->keys()])
             ->map(fn ($id) => (int) $id)->unique()->values()->all();
 
-        $services = DB::table('bw_services')->where('company_id', $company)->whereIn('id', $ids)->get(['id', 'name_en', 'name_bn'])->keyBy('id');
+        $services = DB::table('bw_services')->where('company_id', $company)->whereIn('id', $ids)->get(['id', 'public_id', 'name_en', 'name_bn'])->keyBy('id');
         $bn = app()->getLocale() === 'bn';
 
         $rows = [];
@@ -241,6 +241,7 @@ final class BeautyReports
             $profit = bcsub($revenue, $spent, 4);
             $rows[] = [
                 'id' => $id,
+                'key' => $s?->public_id,
                 'name' => $s === null ? '#'.$id : (string) (($bn && filled($s->name_bn)) ? $s->name_bn : $s->name_en),
                 'done' => $count,
                 'revenue' => $revenue,

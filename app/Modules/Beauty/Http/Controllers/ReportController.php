@@ -77,18 +77,25 @@ final class ReportController extends Controller implements HasMiddleware
         abort_if(in_array($tab, self::PREPAID_TABS, true) && ! $request->user()?->can(self::PREPAID_KEY), 403);
         $range = DateRange::label($from, $to);
 
+        $named = $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all();
         $view = [
             'menu' => $this->menu->forUser($request->user()),
             'from' => $from, 'to' => $to, 'range' => $range,
             'tab' => $tab,
             'branch' => $branch,
-            'branches' => $options->mapWithKeys(fn ($b) => [(int) $b->id => $b->name()])->all(),
+            'branches' => $named,
+            // ⭐ ABOS-এর ছাঁকনির প্যানেল (রিপোর্ট মোড) — শাখা আর তারিখের পরিসর; চাবি আগের মতোই (`branch`, `from`/`to`), পুরনো লিংক খোলে
+            'filters' => \App\Core\ListFilter\Facets::panel(array_values(array_filter([
+                count($named) > 1 ? \App\Core\ListFilter\Facets::pick('branch', __('beauty::report.branch'), $named, __('beauty::report.all_branches'))->look('blue', '🏬') : null,
+                \App\Core\ListFilter\Facets::dates(__('beauty::report.dates')),
+            ])), $request, ['from' => $from->toDateString(), 'to' => $to->toDateString()]),
         ];
 
         $branchName = $branch !== null ? (string) ($view['branches'][$branch] ?? '') : (string) __('beauty::report.all_branches');
 
         if ($tab === 'staff') {
             $rows = $reports->staff($from, $to, $branches);
+            $view['sort'] = $this->sortRows($rows, $request, ['revenue' => ['revenue', true], 'name' => ['name', false], 'services' => ['services', true], 'utilisation' => ['utilisation', true]]);
             $this->capture(__('beauty::report.tab.staff'), $range, $branchName, $this->staffTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['service', 'product', 'revenue'])]);
@@ -96,6 +103,7 @@ final class ReportController extends Controller implements HasMiddleware
 
         if ($tab === 'services') {
             $rows = $reports->services($from, $to, $branches);
+            $view['sort'] = $this->sortRows($rows, $request, ['revenue' => ['revenue', true], 'name' => ['name', false], 'done' => ['done', true], 'profit' => ['profit', true]]);
             $this->capture(__('beauty::report.tab.services'), $range, $branchName, $this->servicesTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['revenue', 'cost', 'profit'])]);
@@ -103,6 +111,7 @@ final class ReportController extends Controller implements HasMiddleware
 
         if ($tab === 'liability') {
             $rows = $books->liability($to, $branches);
+            $view['sort'] = $this->sortRows($rows, $request, ['branch' => ['branch', false], 'open' => ['open', true], 'diff_packages' => ['diff_packages', true]]);
             $this->capture(__('beauty::report.tab.liability'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->liabilityTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows,
@@ -111,6 +120,9 @@ final class ReportController extends Controller implements HasMiddleware
 
         if ($tab === 'expiry') {
             $lists = $books->expiry($to, $branches);
+            $sorts = ['day' => ['day', false], 'left' => ['left', true], 'customer' => ['customer', false]];
+            $view['sort'] = $this->sortRows($lists['soon'], $request, $sorts);
+            $this->sortRows($lists['gone'], $request, $sorts);
             $this->capture(__('beauty::report.tab.expiry'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->expiryTable($lists));
 
             return view('beauty::report.index', [...$view, 'rows' => [...$lists['soon'], ...$lists['gone']], 'soon' => $lists['soon'], 'gone' => $lists['gone'],
@@ -119,6 +131,7 @@ final class ReportController extends Controller implements HasMiddleware
 
         if ($tab === 'guests') {
             $rows = $this->named($reports->guests($to, $branches));
+            $view['sort'] = $this->sortRows($rows, $request, ['value' => ['value', true], 'visits' => ['visits', true], 'last' => ['last', true], 'customer' => ['customer', false]]);
             $this->capture(__('beauty::report.tab.guests'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->guestsTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['bills', 'returns', 'prepaid', 'value'])]);
@@ -127,6 +140,7 @@ final class ReportController extends Controller implements HasMiddleware
         // ⭐ B4 — তাগিদের ফল ([[BeautyReports::nudges()]])
         if ($tab === 'nudges') {
             $rows = $reports->nudges($from, $to, $branches);
+            $view['sort'] = $this->sortRows($rows, $request, ['sent' => ['sent', true], 'came_back' => ['came_back', true], 'rate' => ['rate', true]]);
             $this->capture(__('beauty::report.tab.nudges'), $range, $branchName, $this->nudgesTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->counted($rows, ['sent', 'no_consent', 'skipped', 'guests', 'came_back'])]);
@@ -134,6 +148,7 @@ final class ReportController extends Controller implements HasMiddleware
 
         if ($tab === 'prepaid') {
             $rows = $reports->prepaid($from, $to, $branches);
+            $view['sort'] = $this->sortRows($rows, $request, ['balance' => ['balance', true], 'sold' => ['sold', true], 'breakage' => ['breakage', true]]);
             $this->capture(__('beauty::report.tab.prepaid'), $range, $branchName, $this->prepaidTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['balance', 'sold', 'used', 'breakage'])]);
@@ -390,6 +405,34 @@ final class ReportController extends Controller implements HasMiddleware
             [__('beauty::report.part'), false], [__('beauty::report.kind'), false], [__('beauty::report.what'), false], [__('beauty::report.customer'), false],
             [__('beauty::report.branch'), false], [__('beauty::report.day'), false], [__('beauty::report.units_left'), true], [__('beauty::report.left'), true],
         ], $rows, null];
+    }
+
+    /**
+     * সারির সাজানো — প্রথমটা ডিফল্ট; অজানা মান নীরবে ডিফল্টে ([[BeautyLists::sort()]]-এর একই নিয়ম)। টাকার লেখা bcmath-এ তুলনা,
+     * নাম লেখায়, খালি (null) সবশেষে। ⓘ রপ্তানির আগে — ফাইল আর পর্দার সারির ক্রম এক।
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<string, array{0: string, 1: bool}>  $sorts  চাবি => [ঘর, বড় আগে?]
+     */
+    private function sortRows(array &$rows, Request $request, array $sorts): string
+    {
+        $chosen = (string) $request->query('sort', '');
+        if (! array_key_exists($chosen, $sorts)) {
+            $chosen = (string) array_key_first($sorts);
+        }
+        [$field, $desc] = $sorts[$chosen];
+        usort($rows, function (array $a, array $b) use ($field, $desc): int {
+            $x = $a[$field] ?? null;
+            $y = $b[$field] ?? null;
+            if ($x === null || $y === null) {
+                return ($x === null) <=> ($y === null);
+            }
+            $order = is_numeric($x) && is_numeric($y) ? bccomp((string) $x, (string) $y, 4) : strcmp((string) $x, (string) $y);
+
+            return $desc ? -$order : $order;
+        });
+
+        return $chosen;
     }
 
     /** ⓘ ফাইলে খালি সংখ্যা (Excel-এর SUM চলে), কাগজে আর পর্দায় কমাসহ */
