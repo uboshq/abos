@@ -45,6 +45,8 @@ return [
     'copies_stock' => 'Same as stock',
     'copies_fixed' => 'A set number',
     'on_label' => 'On the label',
+    'copies_short' => 'Copies',
+    'on_label_count' => 'On label: :n',
     'f_shop' => 'Shop name',
     'f_name' => 'Product name',
     'f_price' => 'Price',

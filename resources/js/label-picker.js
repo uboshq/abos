@@ -112,6 +112,14 @@ export function labelPicker() {
             return ! this.sticker
         },
 
+        /** "লেবেলে: n" — দোকান, নাম, দাম যতগুলো চালু, আর দাগ (সবসময়); অঙ্ক ইংরেজিতে (ঘরের নিয়ম) */
+        get fieldsSummary() {
+            const n = [this.showShop, this.showName, this.showPrice].filter(Boolean).length + 1
+            const box = this.$root.querySelector('[data-label-fields]')
+
+            return summaryText(box?.dataset.count ?? ':n', n, 0)
+        },
+
         get barcodeSticker() {
             return this.sticker && ! this.qr
         },

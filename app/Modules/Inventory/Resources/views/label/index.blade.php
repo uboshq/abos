@@ -65,23 +65,31 @@
             @unless ($pieceTab)
             <fieldset class="flex shrink-0 items-center gap-2 text-sm" data-label-copies>
                 <legend class="sr-only">{{ __('inventory::label.copies_mode') }}</legend>
-                <span class="text-(--color-ink-muted)" aria-hidden="true">{{ __('inventory::label.copies_mode') }}</span>
+                {{-- ⓘ ছোট রূপ — "কপি: (মজুদের সমান / [n])" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬: মাথা দুই সারিতে আঁটাতে); পুরো কথা legend আর title-এ --}}
+                <span class="text-(--color-ink-muted)" aria-hidden="true" title="{{ __('inventory::label.copies_mode') }}">{{ __('inventory::label.copies_short') }}:</span>
                 <label class="flex items-center gap-1"><input type="radio" value="stock" x-model="mode" @change="modeChanged" class="size-4"> {{ __('inventory::label.copies_stock') }}</label>
-                <label class="flex items-center gap-1"><input type="radio" value="fixed" x-model="mode" @change="modeChanged" class="size-4"> {{ __('inventory::label.copies_fixed') }}</label>
+                <span class="text-(--color-ink-muted)" aria-hidden="true">/</span>
+                <label class="flex items-center gap-1" title="{{ __('inventory::label.copies_fixed') }}"><input type="radio" value="fixed" x-model="mode" @change="modeChanged" class="size-4" aria-label="{{ __('inventory::label.copies_fixed') }}"></label>
                 <input type="number" name="copies" min="1" max="200" value="1" x-model="copies" @input="refresh"
                        aria-label="{{ __('inventory::label.copies') }}" title="{{ __('inventory::label.copies_hint') }}"
                        class="h-8 w-14 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end tabular">
             </fieldset>
             @endunless
 
-            <fieldset class="flex shrink-0 items-center gap-2.5 text-sm" data-label-fields>
-                <legend class="sr-only">{{ __('inventory::label.on_label') }}</legend>
-                <span class="text-(--color-ink-muted)" aria-hidden="true">{{ __('inventory::label.on_label') }}</span>
-                <label class="flex items-center gap-1"><input type="checkbox" name="show_shop" value="1" x-model="showShop" checked class="size-4"> {{ __('inventory::label.f_shop') }}</label>
-                <label class="flex items-center gap-1"><input type="checkbox" name="show_name" value="1" x-model="showName" checked class="size-4"> {{ __('inventory::label.f_name') }}</label>
-                <label class="flex items-center gap-1" title="{{ __('inventory::label.price_note') }}"><input type="checkbox" name="price" value="1" x-model="showPrice" @checked($defaultPrice) class="size-4"> {{ __('inventory::label.f_price') }}</label>
-                <label class="flex items-center gap-1 text-(--color-ink-muted)" title="{{ __('inventory::label.barcode_always') }}"><input type="checkbox" checked disabled class="size-4"> {{ __('inventory::label.f_barcode') }}</label>
-            </fieldset>
+            {{-- ⭐ লেবেলে কী — ছোট মেনু "লেবেলে: n ▾" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; শ্রেণি/ব্র্যান্ডের মেনুর ছাঁচ); ⓘ বন্ধ মেনুর টিকও ফর্মে যায় --}}
+            <details class="relative shrink-0 text-sm" data-label-fields data-count="{{ __('inventory::label.on_label_count') }}" @click.outside="closeMenu" @keydown.escape="closeMenu">
+                <summary class="flex h-8 cursor-pointer list-none items-center gap-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 hover:bg-(--color-surface-hover)"
+                         title="{{ __('inventory::label.on_label') }}">
+                    <span x-text="fieldsSummary">{{ __('inventory::label.on_label') }}</span> <span aria-hidden="true">▾</span>
+                </summary>
+                <fieldset class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col gap-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3 shadow-lg">
+                    <legend class="sr-only">{{ __('inventory::label.on_label') }}</legend>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="show_shop" value="1" x-model="showShop" checked class="size-4"> {{ __('inventory::label.f_shop') }}</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="show_name" value="1" x-model="showName" checked class="size-4"> {{ __('inventory::label.f_name') }}</label>
+                    <label class="flex items-center gap-2" title="{{ __('inventory::label.price_note') }}"><input type="checkbox" name="price" value="1" x-model="showPrice" @checked($defaultPrice) class="size-4"> {{ __('inventory::label.f_price') }}</label>
+                    <label class="flex items-center gap-2 text-(--color-ink-muted)" title="{{ __('inventory::label.barcode_always') }}"><input type="checkbox" checked disabled class="size-4"> {{ __('inventory::label.f_barcode') }}</label>
+                </fieldset>
+            </details>
 
             {{-- ডান কোণে: ছোট নমুনা (প্রথম বাছা পণ্য দিয়ে; আসল মাপ-নকশা ছাপায় — [[print.labels]]) আর ছাপুন --}}
         </div>
