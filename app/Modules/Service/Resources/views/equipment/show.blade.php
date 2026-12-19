@@ -12,7 +12,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $equipment->tagNo() }} · {{ $equipment->name }}</x-slot:title>
 
-    <x-ui.page-header :title="$equipment->tagNo().' · '.$equipment->name" :subtitle="trim($equipment->brand.' '.$equipment->model.' '.$equipment->serial_no)" />
+    <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more($equipment->tagNo(), [['label' => __('service::field.print_tag'), 'icon' => 'printer', 'url' => route('service.equipment.tag', ['equipment' => $equipment->id]), 'blank' => true]])"
+                      :title="$equipment->tagNo().' · '.$equipment->name" :subtitle="trim($equipment->brand.' '.$equipment->model.' '.$equipment->serial_no)" />
 
     <section data-boxed data-equipment-detail class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <dl class="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">

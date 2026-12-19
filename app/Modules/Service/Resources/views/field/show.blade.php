@@ -11,6 +11,9 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.site_visits') }} · {{ $visit->scheduled_at->format('d/m H:i') }}</x-slot:title>
+
+    <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more($job?->document_no, $job ? [['label' => __('service::doc.job').' '.$job->document_no, 'icon' => 'eye', 'url' => route('service.job.show', ['job' => $job->id])]] : [])"
+                      :title="__('service::field.site_visits').' · '.$visit->scheduled_at->format('d/m H:i')" />
     <x-ui.errors />
 
     <div class="mx-auto grid max-w-xl gap-4">

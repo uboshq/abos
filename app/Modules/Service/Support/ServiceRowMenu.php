@@ -50,6 +50,22 @@ final class ServiceRowMenu
         ]));
     }
 
+    /**
+     * দেখার পাতার মাথার "⋯" মেনু (x-ui.page-header :more) — পাতার নিজের কাজ (ছাপা, বদল), তারপর ইতিহাস (কে কী কখন বদলেছেন, অনুমতি থাকলে)।
+     *
+     * @param  list<array<string, mixed>|null>  $work
+     * @return list<array<string, mixed>>
+     */
+    public static function more(?string $historyQ, array $work = []): array
+    {
+        $items = array_values(array_filter($work));
+        foreach (array_slice(RowMenu::look(null, $historyQ, 'service'), 1) as $item) {
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
     /** তালিকার `:row-menu` — সারির মেনু আঁকা ([[service::partials.row-menu]]) */
     public static function render(array $items): \Illuminate\Contracts\View\View
     {
