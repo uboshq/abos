@@ -24,6 +24,8 @@ use App\Modules\Beauty\Models\Service;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockAdjustmentService;
+use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use Database\Seeders\DemoSeeder;
@@ -80,6 +82,9 @@ final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends T
             'code' => 'SHAMPOO-PKP', 'name_en' => 'Shampoo PKP', 'sale_price' => '600',
             'status' => DocumentStatus::CONFIRMED, 'is_active' => true,
         ]);
+        // the shampoo is on the shelf - a bill takes only what can be sold (Mac run bq3: "Shampoo PKP ... available 0")
+        app(StockAdjustmentService::class)->settle($this->shampoo, Warehouse::query()->findOrFail($this->warehouse), '20',
+            ReasonCode::query()->where('context', ReasonCode::STOCK_ADJUSTMENT)->firstOrFail(), null, null, '300');
         $this->seller = Professional::query()->create(['display_name' => 'Mita PKP', 'engagement' => 'freelance']);
         PayTerm::query()->create(['professional_id' => $this->seller->id, 'freelance_percent' => '30']);
     }
