@@ -56,14 +56,15 @@ final class ProvisionedDemoCompany implements OpensADemoCompany
                     'bin' => $data['bin'] ?? null, 'tin' => $data['tin'] ?? null, 'currency' => 'BDT', 'locale' => 'bn', 'is_active' => true,
                 ]);
                 $this->provisioner->setUp($company, $this->branchRows($file), $this->year($file->openingDay()));
-                DB::table('approval_flows')->where('company_id', $company->id)->delete();
-                ApprovalEngine::flowsChanged();
-
                 // ⭐ ধরন বাছলে মডিউল, মেনু, ভূমিকা আর সেটিং নিজে বসে — প্ল্যাটফর্মের নতুন-বিজনেস পর্দার একই পথ ([[SetsUpABusinessKind]])
                 $kind = $this->businessKind($file);
                 if ($kind !== null) {
                     app(SetsUpABusinessKind::class)->apply($company, $kind, null);
                 }
+
+                // ⓘ after the kind's own setup, so no flow it brings stops the story either
+                DB::table('approval_flows')->where('company_id', $company->id)->delete();
+                ApprovalEngine::flowsChanged();
 
                 return $company;
             });

@@ -35,6 +35,9 @@ final class DemoRun
     /** @var array<string, Supplier> */
     public array $suppliers = [];
 
+    /** The shop's second person (accounts) - confirms what its first person proposed ([[DemoSecondHand]]). */
+    public ?User $checker = null;
+
     /** @var array<string, int> */
     private array $counts = [];
 

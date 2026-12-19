@@ -20,6 +20,7 @@ use App\Modules\MasterData\Models\Designation;
 use App\Modules\MasterData\Models\PartyType;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\Unit;
+use App\Modules\Sales\Demo\WalkInCustomer;
 use App\Modules\Supplier\Models\Supplier;
 use App\Modules\Supplier\Services\SupplierService;
 use Illuminate\Validation\ValidationException;
@@ -44,6 +45,7 @@ final class Masters implements DemoStep
         $categories = $this->simple($run, ProductCategory::class, 'categories');
         $brands = $this->simple($run, Brand::class, 'brands');
         $this->products($run, $categories, $brands);
+        $this->walkIn();
         $this->customers($run);
         $this->suppliers($run);
         $this->employees($run);
@@ -141,7 +143,25 @@ final class Masters implements DemoStep
                 }
                 $run->count('customers');
             }
+            // ⓘ a customer the file gives no branch buys in every branch - company-wide, as the customer form's "-" makes it (a party
+            //   belongs to one branch otherwise, and the books refuse its bill elsewhere: mgo run 1, CO 20 Dec 2026); also one an
+            //   earlier run made in the main branch
+            if (blank($row['branch'] ?? null) && $customer->branch_id !== null) {
+                $customer = $this->customerService->update($customer, ['branch_id' => null]);
+            }
             $run->customers[$row['code']] = $customer;
+        }
+    }
+
+    /**
+     * The counter's cash customer - the Sales module's own demo helper ([[WalkInCustomer]]), then company-wide, so every branch's
+     * counter can bill it.
+     */
+    private function walkIn(): void
+    {
+        $walkIn = app(WalkInCustomer::class)->ensure();
+        if ($walkIn->branch_id !== null) {
+            $this->customerService->update($walkIn, ['branch_id' => null]);
         }
     }
 
@@ -156,8 +176,14 @@ final class Masters implements DemoStep
                     'contact_person' => $row['contact_person'] ?? null, 'contact_phone' => $row['contact_phone'] ?? null, 'bin' => $row['bin'] ?? null,
                     'opening_balance' => isset($row['opening_due']) ? (string) $row['opening_due'] : null,
                     'opening_date' => isset($row['opening_due']) ? $run->file->openingDay()->toDateString() : null,
-                ], fn ($v) => $v !== null));
+                ], fn ($v) => $v !== null) + [
+                    // a supplier the file gives no branch serves every branch (company-wide)
+                    'branch_id' => blank($row['branch'] ?? null) ? null : $run->branch($row['branch'])->id,
+                ]);
                 $run->count('suppliers');
+            }
+            if (blank($row['branch'] ?? null) && $supplier->branch_id !== null) {
+                $supplier = $this->supplierService->update($supplier, ['branch_id' => null]);
             }
             $run->suppliers[$row['code']] = $supplier;
         }

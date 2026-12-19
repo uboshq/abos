@@ -21,12 +21,16 @@ use App\Modules\Purchase\Services\DirectPurchaseService;
 use App\Modules\Purchase\Services\PaymentService;
 use App\Modules\Sales\Models\Collection;
 use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\InvoiceExtra;
+use App\Modules\Sales\Models\InvoiceRx;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Services\CollectionService;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\SalesReturnService;
 use App\Modules\Sales\Services\ShiftService;
+use App\Modules\Supplier\Services\LabourCost;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -147,7 +151,7 @@ final class Story implements DemoStep
             'supplier_bill_no' => $run->mark($i),
             'paid_now' => $this->paid($row['paid'] ?? 0, $total),
             'paid_from_account_id' => $this->tillAccount,
-        ], $lines);
+        ] + $this->unloading($row), $lines);
     }
 
     /** @param array<string, mixed> $row */
@@ -160,15 +164,21 @@ final class Story implements DemoStep
         foreach ($row['lines'] as $line) {
             $product = $run->products[$line[0]];
             $spec = $run->file->product((string) $line[0]);
-            $rate = (string) ($line[2] ?? ($wholesale && isset($spec['wholesale_price']) ? $spec['wholesale_price'] : $spec['sale_price']));
+            // ⓘ the product's own price - retail, or wholesale on a wholesale bill; a story never names its own rate ([[BusinessFile]])
+            $byWholesale = $wholesale && isset($spec['wholesale_price']) && bccomp((string) $spec['wholesale_price'], '0', 4) > 0;
+            $rate = (string) ($byWholesale ? $spec['wholesale_price'] : $spec['sale_price']);
             $one = ['product_id' => $product->id, 'qty' => (string) $line[1], 'rate' => $rate];
+            if ($byWholesale) {
+                // the counter's wholesale switch marks each line so ([[PosController::wholesaleLines()]])
+                $one['price_basis'] = InvoiceExtra::WHOLESALE;
+            }
             if ($product->track_serial) {
                 $one['serials'] = (array) ($line[3] ?? []) ?: $this->oldestPieces($product, $warehouse, (int) $line[1]);
             }
             $lines[] = $one;
             $total = bcadd($total, bcmul((string) $line[1], $rate, 4), 4);
         }
-        $this->counter->checkout([
+        $sold = $this->counter->checkout([
             'warehouse_id' => $warehouse->id,
             'customer_id' => isset($row['customer']) ? $run->customers[$row['customer']]->id : null,
             'account_id' => $this->tillAccount,
@@ -177,6 +187,16 @@ final class Story implements DemoStep
             'idempotency_key' => $run->mark($i),
             'trx_date' => $run->day((int) $row['day'], $i)->toDateString(),
         ], $lines);
+        if (filled($row['rx']['doctor'] ?? null)) {
+            // the prescription behind a controlled medicine, kept on the bill as the counter's keepRx() does ([[CounterRx]])
+            InvoiceRx::query()->create(['company_id' => $sold['invoice']->company_id, 'invoice_id' => $sold['invoice']->id,
+                'doctor' => mb_substr((string) $row['rx']['doctor'], 0, 120), 'patient' => $row['rx']['patient'] ?? null, 'has_photo' => false]);
+        }
+        if ($wholesale) {
+            // the bill remembers it was wholesale, as the counter's keepSaleKind() does
+            InvoiceExtra::query()->updateOrCreate(['invoice_id' => $sold['invoice']->id],
+                ['company_id' => $sold['invoice']->company_id, 'sale_kind' => InvoiceExtra::WHOLESALE]);
+        }
     }
 
     /** @param array<string, mixed> $row */
@@ -196,7 +216,8 @@ final class Story implements DemoStep
             'supplier_id' => $run->suppliers[$row['supplier']]->id, 'trx_date' => $run->day((int) $row['day'], $i)->toDateString(),
             'amount' => (string) $row['amount'], 'instrument' => 'cash', 'account_id' => $this->tillAccount, 'narration' => $run->mark($i),
         ], []);
-        $this->payments->confirm($payment);
+        // ⛔ the one who proposed a supplier payment does not pay it (three hands) - the shop's accounts clerk confirms it
+        $this->asTheSecondHand($run, fn () => $this->payments->confirm($payment));
     }
 
     /** @param array<string, mixed> $row */
@@ -245,6 +266,7 @@ final class Story implements DemoStep
 
     private function openShift(DemoRun $run, int $closeIndex): void
     {
+        $this->closeLeftover($run);
         if ($this->shifts->openFor((int) $run->user->id) !== null || CounterShift::query()->open()->where('cash_till_id', $this->till->id)->exists()) {
             $run->note("story[{$closeIndex}] close_day: a shift of this user or till is already open - the day is not opened");
 
@@ -253,6 +275,50 @@ final class Story implements DemoStep
         // the drawer is counted at what the till's books hold when the day starts
         $balance = $this->till->balance();
         $this->shifts->open($this->till, $balance, $run->mark($closeIndex));
+    }
+
+    /**
+     * A day of this demo whose close never happened (its close row failed or an earlier run stopped) leaves its shift open, and
+     * no later day could open one. Such a shift - this kind's mark, this user - is closed now, counted at what the till should
+     * hold, and noted. A shift that is not this demo's own is never touched.
+     */
+    private function closeLeftover(DemoRun $run): void
+    {
+        $left = CounterShift::query()->open()->where('user_id', $run->user->id)
+            ->where('narration', 'like', 'demo:'.$run->file->kind.':%')->get();
+        foreach ($left as $shift) {
+            $this->shifts->close($shift, (string) $this->shifts->figures($shift)['expected'], (string) $shift->narration);
+            $run->note("a shift left open by {$shift->narration} was closed before the next day");
+        }
+    }
+
+    /** @param \Closure(): mixed $work */
+    private function asTheSecondHand(DemoRun $run, \Closure $work): void
+    {
+        $checker = $run->checker ?? throw new \RuntimeException('the shop has no second person to confirm this');
+        Auth::setUser($checker);
+        try {
+            $work();
+        } finally {
+            Auth::setUser($run->user);
+        }
+    }
+
+    /**
+     * The unloading of a direct purchase must be answered before the bill confirms. The file's 'unloading' => amount means the
+     * shop paid the labour in cash from the main till; left out, the supplier's people unloaded it.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function unloading(array $row): array
+    {
+        if (isset($row['unloading']) && is_numeric($row['unloading']) && bccomp((string) $row['unloading'], '0', 2) > 0) {
+            return ['unload_mode' => LabourCost::CASH, 'unload_amount' => (string) $row['unloading'], 'unload_account_id' => $this->tillAccount,
+                'unload_payee' => 'Unloading labour'];
+        }
+
+        return ['unload_mode' => LabourCost::SUPPLIER];
     }
 
     /**
