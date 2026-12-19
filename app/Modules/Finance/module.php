@@ -669,6 +669,8 @@ return [
      * জেনেশুনে এগোনো যায়: একই নামে দুই শাখা সত্যিই থাকতে পারে।
      */
     'duplicates' => [
+        // ⭐ জমার ধরন — "এফডিআর ১ বছর" দুবার নয় (DepositKindController-এর store/update দেখে)
+        ['model' => \App\Modules\Finance\Models\DepositKind::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Institution::class, 'name' => ['name_en', 'name_bn']],
     ],
 

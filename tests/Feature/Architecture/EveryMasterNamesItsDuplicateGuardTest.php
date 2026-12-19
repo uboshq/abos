@@ -9,13 +9,9 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
-use App\Modules\Accounts\Models\CostCenter;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\Finance\Models\DepositKind;
 use App\Modules\Hr\Models\Employee;
-use App\Modules\Hr\Models\LeaveType;
 use App\Modules\Hr\Models\PayslipLine;
-use App\Modules\Hr\Models\SalaryHead;
 use App\Modules\Inventory\Models\StorageLocation;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\Location;
@@ -98,10 +94,6 @@ class EveryMasterNamesItsDuplicateGuardTest extends TestCase
          * যাবে — মডেল যেখানে, নিয়ম সেখানে। ওই ফাইল এখন অন্য হাতে, ছাড়লে
          * ঘোষণা সরে যাবে। **ভুলে বাদ নয়, অপেক্ষমাণ।**
          */
-        CostCenter::class => 'অপেক্ষমাণ — ঘোষণা Accounts/module.php-এ যাবে (মডেল ওখানে)',
-        DepositKind::class => 'ব্যাকলগ — Finance মডিউল',
-        LeaveType::class => 'ব্যাকলগ — Hr মডিউল',
-        SalaryHead::class => 'ব্যাকলগ — Hr মডিউল',
     ];
 
     public function test_every_name_bearing_master_is_declared_or_exempt(): void
