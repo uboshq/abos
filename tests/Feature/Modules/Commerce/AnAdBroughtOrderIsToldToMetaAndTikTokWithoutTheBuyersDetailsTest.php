@@ -46,6 +46,7 @@ final class AnAdBroughtOrderIsToldToMetaAndTikTokWithoutTheBuyersDetailsTest ext
         Http::fake([
             'graph.facebook.com/*' => Http::response(['events_received' => 1], 200),
             'business-api.tiktok.com/*' => Http::response(['code' => 0, 'message' => 'OK'], 200),
+            'www.google-analytics.com/*' => Http::response('', 204),
         ]);
 
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
@@ -101,6 +102,44 @@ final class AnAdBroughtOrderIsToldToMetaAndTikTokWithoutTheBuyersDetailsTest ext
         Http::assertSent(fn (SentRequest $r) => str_contains($r->url(), 'business-api.tiktok.com') && $r->hasHeader('Access-Token', 'SECRET-TT-KEY')
             && str_contains($r->body(), 'PlaceAnOrder') && ! str_contains($r->body(), '01719700001'));
         $this->assertNotNull(SocialChannel::query()->where('kind', 'meta')->value('last_sent_at'));
+    }
+
+    /** Gap 85: GA4 gets the purchase server to server (no script on the page, CSP unchanged), only with the buyer's yes, never their details */
+    public function test_ga4_gets_the_purchase_from_the_server_only_after_the_buyers_yes(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->actingAs($owner)->post(route('commerce.shop.social', [$this->shop, 'ga4']), ['pixel_id' => 'UA-12345', 'access_token' => 'SECRET-GA4', 'is_active' => '1'])
+            ->assertSessionHasErrors('pixel_id');
+        $this->post(route('commerce.shop.social', [$this->shop, 'ga4']), ['pixel_id' => 'G-ABC1234', 'access_token' => 'SECRET-GA4', 'is_active' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->get(route('commerce.shop.edit', $this->shop))->assertOk()->assertSee('Google Analytics 4')->assertDontSee('SECRET-GA4');
+        auth()->logout();
+
+        $ga = fn () => collect(Http::recorded())->filter(fn ($pair) => str_contains($pair[0]->url(), 'google-analytics.com'))->count();
+
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'GA Buyer', 'phone' => '01719700002', 'fulfilment' => 'pickup', 'ship_address' => 'House 7, Road 2', 'qty' => [$this->tea->id => 1],
+        ])->assertSessionHasNoErrors();
+        $order = OnlineOrder::query()->latest('id')->firstOrFail();
+
+        Http::assertSent(function (SentRequest $r) use ($order) {
+            if (! str_contains($r->url(), 'www.google-analytics.com/mp/collect') || ! str_contains($r->url(), 'measurement_id=G-ABC1234')) {
+                return false;
+            }
+            $body = $r->body();
+
+            return str_contains($body, '"purchase"') && str_contains($body, (string) $order->public_id) && str_contains($body, '"currency":"BDT"')
+                && ! str_contains($body, '01719700002') && ! str_contains($body, 'GA Buyer') && ! str_contains($body, 'House 7') && ! str_contains($body, 'SECRET');
+        });
+        $this->assertSame(1, $ga());
+        $this->assertNotNull(SocialChannel::query()->where('kind', 'ga4')->value('last_sent_at'));
+
+        // the shop asks for consent and this buyer has not said yes — nothing goes to Google
+        $this->shop->forceFill(['ads_consent' => true])->save();
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'No Yes', 'phone' => '01719700003', 'fulfilment' => 'pickup', 'ship_address' => 'House 8, Road 2', 'qty' => [$this->tea->id => 1],
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(1, $ga());
     }
 
     public function test_a_switched_off_connection_sends_nothing_and_staff_without_the_key_cannot_change_it(): void

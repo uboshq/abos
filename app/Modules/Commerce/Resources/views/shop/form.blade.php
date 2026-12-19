@@ -156,6 +156,9 @@
                     {{-- ⭐ গ্যাপ ৪১ — ক্যাশ অন ডেলিভারির সর্বোচ্চ; 0 = নেই --}}
                     <x-ui.field name="cod_max" type="number" numeric :label="__('commerce::shop.field.cod_max')"
                                 :value="old('cod_max', $shop->cod_max ?? '0')" :hint="__('commerce::shop.hint.cod_max')" />
+                    {{-- ⭐ গ্যাপ ৬১ — বড় COD-তে ফোনের কোড; 0 = বন্ধ --}}
+                    <x-ui.field name="cod_otp_over" type="number" numeric :label="__('commerce::cod_check.field')"
+                                :value="old('cod_otp_over', $shop->cod_otp_over ?? '0')" :hint="__('commerce::cod_check.hint')" />
                     {{-- ⭐ গ্যাপ ৪০ — চেকআউটে শর্তে সম্মতি; খালি = চাওয়া হয় না --}}
                     <x-ui.field name="terms_slug" maxlength="120" :label="__('commerce::terms.field')" :value="old('terms_slug', $shop->terms_slug)" :hint="__('commerce::terms.hint')" />
                     {{-- ⭐ গ্যাপ ৩৪ — সাধারণ ক্রেতার সর্বনিম্ন অর্ডার; 0 = নেই --}}
@@ -168,9 +171,37 @@
                         <input type="checkbox" name="buyer_address_edit" value="1" class="size-4" @checked(old('buyer_address_edit', $shop->buyer_address_edit))>
                         {{ __('commerce::address_fix.field') }}
                     </label>
+                    {{-- ⭐ রিভিউ (গ্যাপ ৪৭) — দাম কমার SMS বিপণন: দোকানপিছু, ডিফল্ট বন্ধ --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="price_drop_sms" value="0">
+                        <input type="checkbox" name="price_drop_sms" value="1" class="size-4" @checked(old('price_drop_sms', $shop->price_drop_sms))>
+                        {{ __('commerce::wishlist.price_shop_field') }}
+                    </label>
+                    {{-- ⭐ গ্যাপ ৬৯ — ক্রেতাকে অর্ডারের SMS; ডিফল্ট বন্ধ --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="order_sms" value="0">
+                        <input type="checkbox" name="order_sms" value="1" class="size-4" @checked(old('order_sms', $shop->order_sms))>
+                        {{ __('commerce::order_texts.field') }}
+                    </label>
+                    {{-- Gap 76: left-cart reminders, per shop, default off --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="cart_reminders" value="0">
+                        <input type="checkbox" name="cart_reminders" value="1" class="size-4" @checked(old('cart_reminders', $shop->cart_reminders))>
+                        {{ __('commerce::cart.shop_field') }}
+                    </label>
+                    {{-- ⭐ গ্যাপ ৬৭ — ফিডে কেবল মজুদে থাকা পণ্য --}}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="feed_in_stock_only" value="0">
+                        <input type="checkbox" name="feed_in_stock_only" value="1" class="size-4" @checked(old('feed_in_stock_only', $shop->feed_in_stock_only))>
+                        {{ __('commerce::shop.feed.in_stock_only') }}
+                    </label>
                     <x-ui.field name="buyer_cancel_minutes" type="number" min="1" :max="\App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES" step="1"
                                 :label="__('commerce::buyer_cancel.field')" :value="old('buyer_cancel_minutes', $shop->buyer_cancel_minutes)"
                                 :hint="__('commerce::buyer_cancel.hint', ['max' => \App\Modules\Commerce\Services\BuyerCancels::MAX_MINUTES])" />
+                    {{-- ⭐ গ্যাপ ৫১ — দিনে সর্বোচ্চ অর্ডার; খালি = সীমা নেই --}}
+                    <x-ui.field name="max_orders_per_day" type="number" min="1" :max="\App\Modules\Commerce\Services\OrderLimits::MAX_PER_DAY" step="1"
+                                :label="__('commerce::limits.per_day_field')" :value="old('max_orders_per_day', $shop->max_orders_per_day)"
+                                :hint="__('commerce::limits.per_day_hint')" />
                     {{-- ⭐ গ্যাপ ২৫ — দোকানের robots.txt; খালি = নিরাপদ ডিফল্ট --}}
                     <label for="ta-robotstxt" class="block text-sm sm:col-span-2" data-robots-txt>
                         <span class="mb-1 block font-medium">{{ __('commerce::shop.robots_txt') }}</span>
@@ -238,12 +269,44 @@
                 </section>
             </div>
 
+            {{-- ⭐ গ্যাপ ৭৪ — দোকানের চেহারা: রং, লোগো, ব্যানার --}}
+            <section data-boxed data-shop-theme-form aria-labelledby="theme-h" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="theme-h" class="mb-2 text-sm font-semibold">{{ __('commerce::theme.title') }}</h2>
+                <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::theme.note') }}</p>
+                @if ($canManage)
+                    <form method="POST" action="{{ route('commerce.shop.theme', $shop) }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
+                        @csrf
+                        <x-ui.field name="theme_accent" :label="__('commerce::theme.accent')" :value="old('theme_accent', $shop->theme_accent)" placeholder="#1565c0" spellcheck="false" autocomplete="off" />
+                        <label class="text-sm">{{ __('commerce::theme.logo') }}
+                            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" class="mt-1 block text-sm">
+                        </label>
+                        <label class="text-sm">{{ __('commerce::theme.banner') }}
+                            <input type="file" name="banner" accept="image/jpeg,image/png,image/webp" class="mt-1 block text-sm">
+                        </label>
+                        <x-ui.button type="submit" tone="secondary">{{ __('commerce::theme.save') }}</x-ui.button>
+                    </form>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        @foreach (['logo', 'banner'] as $kind)
+                            @if ($shop->{'theme_'.$kind.'_id'})
+                                <form method="POST" action="{{ route('commerce.shop.theme.destroy', [$shop, $kind]) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.button type="submit" tone="secondary">{{ __('commerce::theme.remove_'.$kind) }}</x-ui.button>
+                                </form>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+
             {{-- ⭐ D6খ — পণ্যের ফিড: Google Merchant Center / Facebook / TikTok-এ এই ঠিকানা দিন --}}
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.feed.title') }}</h2>
                 <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('commerce::shop.feed.note') }}</p>
                 @if ($shop->feed_token)
                     <p class="mb-2 break-all font-mono text-xs">{{ route('commerce.storefront.feed', [$shop->public_id, $shop->feed_token]) }}</p>
+                    {{-- ⭐ গ্যাপ ৬৭ — একই ফিড CSV-তে --}}
+                    <p class="mb-2 break-all font-mono text-xs" data-feed-csv>{{ route('commerce.storefront.feed_csv', [$shop->public_id, $shop->feed_token]) }}</p>
                 @endif
                 @if ($canManage)
                     <form method="POST" action="{{ route('commerce.shop.feed_token', $shop) }}">
@@ -287,13 +350,13 @@
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::social.title') }}</h2>
                 <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::social.note') }}</p>
                 <div class="grid gap-4 md:grid-cols-2">
-                    @foreach (['meta', 'tiktok'] as $kind)
+                    @foreach (\App\Modules\Commerce\Models\SocialChannel::KINDS as $kind)
                         @php($row = $socials->get($kind))
                         <form method="POST" action="{{ route('commerce.shop.social', [$shop, $kind]) }}" class="space-y-2 rounded-(--radius-field) border border-(--color-border) p-3">
                             @csrf
                             <h3 class="text-sm font-semibold">{{ __('commerce::social.kind.'.$kind) }}</h3>
-                            <x-ui.field name="pixel_id" :label="__('commerce::social.pixel_id')" :value="$row?->pixel_id" maxlength="40" :disabled="! $canManage" />
-                            <x-ui.field name="access_token" type="password" :label="__('commerce::social.token')" :hint="$row ? __('commerce::social.token_kept') : null" maxlength="1000" autocomplete="off" :disabled="! $canManage" />
+                            <x-ui.field name="pixel_id" :label="__($kind === 'ga4' ? 'commerce::social.ga4_id' : 'commerce::social.pixel_id')" :value="$row?->pixel_id" maxlength="40" :disabled="! $canManage" />
+                            <x-ui.field name="access_token" type="password" :label="__($kind === 'ga4' ? 'commerce::social.ga4_secret' : 'commerce::social.token')" :hint="$row ? __('commerce::social.token_kept') : null" maxlength="1000" autocomplete="off" :disabled="! $canManage" />
                             <x-ui.field name="test_code" :label="__('commerce::social.test_code')" :value="$row?->test_code" maxlength="40" :disabled="! $canManage" />
                             <label class="flex items-center gap-2 text-sm">
                                 <input type="checkbox" name="is_active" value="1" @checked($row?->is_active ?? true) @disabled(! $canManage)>

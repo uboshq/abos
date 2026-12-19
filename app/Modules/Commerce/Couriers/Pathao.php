@@ -145,7 +145,9 @@ final class Pathao implements Courier
 
     private function token(CourierAccount $account): string
     {
-        $key = 'commerce.pathao.token.'.$account->company_id.'.'.($account->sandbox ? 's' : 'l');
+        // Gap 80: one token per set of keys (a shop may have its own) — the key name carries a hash, never the key
+        $key = 'commerce.pathao.token.'.$account->company_id.'.'.($account->sandbox ? 's' : 'l').'.'
+            .substr(hash('sha256', $account->secret('client_id').'|'.$account->secret('username')), 0, 16);
 
         return (string) Cache::remember($key, now()->addMinutes(50), function () use ($account) {
             $token = (string) (Http::timeout(30)->acceptJson()->post($this->base($account).'/aladdin/api/v1/issue-token', [

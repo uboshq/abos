@@ -9,8 +9,13 @@ return [
     'kind' => [
         'meta' => 'Meta (Facebook + Instagram)',
         'tiktok' => 'TikTok',
+        // Gap 85
+        'ga4' => 'Google Analytics 4',
     ],
     'pixel_id' => 'পিক্সেল আইডি',
+    // Gap 85: GA4, server to server, only after the buyer says yes to ad measurement
+    'ga4_id' => 'মেজারমেন্ট আইডি (G-...)',
+    'ga4_secret' => 'মেজারমেন্ট প্রোটোকলের গোপন চাবি (API secret)',
     'token' => 'সার্ভারের চাবি (Access token)',
     'token_kept' => 'ফাঁকা রাখলে আগের চাবিই থাকে।',
     'test_code' => 'পরীক্ষার কোড (ঐচ্ছিক)',

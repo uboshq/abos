@@ -74,6 +74,25 @@ final class AProductPageHasItsOwnAddressAndAnOldOneStillLandsTest extends TestCa
             ->assertSee(route('commerce.storefront.product', [$this->shop->public_id, 'premium-tea']), false);
     }
 
+    /** Gap 83: link previews — OpenGraph and Twitter card on the product page and the shop page */
+    public function test_link_previews_carry_the_products_own_title_text_and_price(): void
+    {
+        $this->savePage('premium-tea');
+        $url = route('commerce.storefront.product', [$this->shop->public_id, 'premium-tea']);
+
+        $this->get($url)->assertOk()
+            ->assertSee('<meta property="og:type" content="product">', false)
+            ->assertSee('<meta property="og:title" content="Premium Tea">', false)
+            ->assertSee('<meta property="og:description" content="Strong morning tea">', false)
+            ->assertSee('<meta property="og:url" content="'.$url.'">', false)
+            ->assertSee('<meta property="product:price:amount" content="170.00">', false)
+            ->assertSee('<meta name="twitter:card"', false);
+
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()
+            ->assertSee('<meta property="og:type" content="website">', false)
+            ->assertSee('<meta property="og:title" content="'.e($this->shop->name()).'">', false);
+    }
+
     public function test_a_changed_address_sends_every_old_one_straight_to_the_new_one(): void
     {
         $this->savePage('premium-tea');

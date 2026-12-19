@@ -3,7 +3,21 @@
 
 @section('title', ($page->seo_title ?: (app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en)).' · '.$shop->name())
 
+{{-- Gap 83: link previews for this product --}}
+@section('og_type', 'product')
+@section('og_title', app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en)
+@if (filled($page->seo_description))
+    @section('og_description', $page->seo_description)
+@endif
+@if ($line['product']->primary_image_id)
+    @section('og_image', route('commerce.storefront.image', [$shop->public_id, $line['product']->id]))
+@elseif ($photos !== [])
+    @section('og_image', route('commerce.storefront.photo', [$shop->public_id, $line['product']->id, $photos[0]]))
+@endif
+
 @section('head')
+    <meta property="product:price:amount" content="{{ \App\Core\Support\Money::round($line['price'], 2) }}">
+    <meta property="product:price:currency" content="{{ $shop->currency }}">
     @if (filled($page->seo_description))
         <meta name="description" content="{{ $page->seo_description }}">
     @endif
@@ -14,13 +28,16 @@
         'name' => $page->title_en,
         'sku' => $line['product']->code,
         'description' => $page->seo_description ?: null,
-        'image' => $line['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $line['product']->id]) : null,
+        'image' => array_values(array_filter([
+            $line['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $line['product']->id]) : null,
+            ...array_map(fn ($pid) => route('commerce.storefront.photo', [$shop->public_id, $line['product']->id, $pid]), $photos),
+        ])) ?: null,
         'aggregateRating' => $summary ? ['@type' => 'AggregateRating', 'ratingValue' => round($summary['avg'], 1), 'reviewCount' => $summary['count']] : null,
         'offers' => [
             '@type' => 'Offer',
             'price' => \App\Core\Support\Money::round($line['price'], 2),
             'priceCurrency' => $shop->currency,
-            'availability' => $line['state']->value === 'sold_out' ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+            'availability' => match ($line['state']->value) { 'sold_out' => 'https://schema.org/OutOfStock', 'preorder' => 'https://schema.org/PreOrder', 'backorder' => 'https://schema.org/BackOrder', default => 'https://schema.org/InStock' },
             'url' => route('commerce.storefront.product', [$shop->public_id, $page->slug]),
         ],
     ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
@@ -53,6 +70,9 @@
             {{ $shop->currency }} {{ \App\Core\Support\Money::format($line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
             @if ($line['state']->value === 'low')
                 · <span class="text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
+            @elseif ($line['state']->isAdvance())
+                {{-- ⭐ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডার --}}
+                · <span class="text-sm text-(--color-badge-info-ink)" data-advance="{{ $line['state']->value }}">{{ __('commerce::advance.badge.'.$line['state']->value) }}@if ($line['available_on'] ?? null) · {{ __('commerce::advance.from', ['day' => \Carbon\CarbonImmutable::parse($line['available_on'])->translatedFormat('d M Y')]) }}@endif</span>
             @elseif ($line['state']->value === 'sold_out')
                 · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
                 {{-- ⭐ মাল এলে জানান — পছন্দের তালিকায় রাখলে তাকে ফেরার দিন একবার SMS --}}
@@ -71,12 +91,13 @@
                     @foreach ($options as $o)
                         @php($oName = filled($o['product']->variant_label) ? $o['product']->variant_label : (app()->getLocale() === 'bn' && filled($o['product']->name_bn) ? $o['product']->name_bn : $o['product']->name_en))
                         @php($oNote = $shop->currency.' '.\App\Core\Support\Money::format($o['price'], 2).($o['state']->value === 'sold_out' ? ' · '.__('commerce::checkout.sold_out') : ''))
+                        @php($oPic = $o['product']->primary_image_id ? route('commerce.storefront.image', [$shop->public_id, $o['product']->id]) : (isset($optionPhotos[$o['product']->id]) ? route('commerce.storefront.photo', [$shop->public_id, $o['product']->id, $optionPhotos[$o['product']->id]]) : null))
                         <li>
                             @if ((int) $o['product']->id === (int) $product->id)
-                                <span aria-current="true" class="inline-block rounded-(--radius-field) border-2 border-(--color-border) px-2 py-1 font-semibold">{{ $oName }} <span class="text-xs tabular-nums">{{ $oNote }}</span></span>
+                                <span aria-current="true" class="inline-flex items-center gap-1 rounded-(--radius-field) border-2 border-(--color-border) px-2 py-1 font-semibold">@if ($oPic)<img src="{{ $oPic }}" alt="" loading="lazy" data-option-pic class="size-8 rounded-(--radius-field) object-cover">@endif{{ $oName }} <span class="text-xs tabular-nums">{{ $oNote }}</span></span>
                             @else
                                 <a href="{{ isset($optionSlugs[$o['product']->id]) ? route('commerce.storefront.product', [$shop->public_id, $optionSlugs[$o['product']->id]]) : route('commerce.storefront.show', $shop->public_id).'#p-'.$o['product']->id }}"
-                                   class="inline-block rounded-(--radius-field) border border-(--color-border) px-2 py-1">{{ $oName }} <span class="text-xs tabular-nums text-(--color-ink-muted)">{{ $oNote }}</span></a>
+                                   class="inline-flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1">@if ($oPic)<img src="{{ $oPic }}" alt="" loading="lazy" data-option-pic class="size-8 rounded-(--radius-field) object-cover">@endif{{ $oName }} <span class="text-xs tabular-nums text-(--color-ink-muted)">{{ $oNote }}</span></a>
                             @endif
                         </li>
                     @endforeach

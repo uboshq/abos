@@ -9,7 +9,7 @@
 
 @if ($returnRoom !== [])
     @php($names = ($order->salesOrder?->lines ?? collect())->mapWithKeys(fn ($l) => [$l->product_id => $l->product?->name_en ?? '#'.$l->product_id]))
-    <details class="border-t border-(--color-border) pt-3">
+    <details id="return" class="border-t border-(--color-border) pt-3">
         <summary class="cursor-pointer font-medium">{{ __('commerce::return.ask_title') }}</summary>
         <form method="POST" action="{{ route('commerce.return.request', $order->pay_token) }}" class="mt-2 space-y-2">
             @csrf

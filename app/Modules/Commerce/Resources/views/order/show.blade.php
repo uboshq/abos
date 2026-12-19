@@ -90,9 +90,22 @@
                                 <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $order->delivery_charge) }}</td>
                             </tr>
                         @endif
+                        {{-- ⭐ গ্যাপ ৭১ — খরচ করা পয়েন্ট (টাকাটা উপরের সারিগুলোর ছাড়ে আছে — কেবল জানানো) --}}
+                        @if (bccomp(\App\Core\Support\Money::of($order->points_used), '0', 4) > 0)
+                            <tr data-points-line>
+                                <th scope="row" colspan="4" class="text-end font-normal text-(--color-ink-muted)">{{ __('commerce::points.line', ['points' => \App\Core\Support\Money::format((string) $order->points_used, 0), 'worth' => \App\Core\Support\Money::format((string) $order->points_discount)]) }}</th>
+                            </tr>
+                        @endif
+                        {{-- ⭐ গ্যাপ ৭০ — চেকআউটের কুপন --}}
+                        @if (bccomp(\App\Core\Support\Money::of($order->coupon_discount), '0', 4) > 0)
+                            <tr data-coupon-line>
+                                <th scope="row" colspan="3" class="text-end font-normal">{{ __('commerce::coupon.line', ['code' => $order->coupon_code, 'amount' => \App\Core\Support\Money::format((string) $order->coupon_discount)]) }}</th>
+                                <td class="text-end tabular-nums">−{{ \App\Core\Support\Money::format((string) $order->coupon_discount) }}</td>
+                            </tr>
+                        @endif
                         <tr>
                             <th scope="row" colspan="3" class="text-end">{{ __('commerce::order.field.total') }}</th>
-                            <td class="text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format(bcadd((string) ($so?->total ?? '0'), (string) $order->delivery_charge, 4)) }}</td>
+                            <td class="text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format(bcsub(bcadd((string) ($so?->total ?? '0'), (string) $order->delivery_charge, 4), \App\Core\Support\Money::of($order->coupon_discount), 4)) }}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -142,6 +155,10 @@
                         @if ($order->risk_reasons)
                             — {{ collect($order->risk_reasons)->map(fn ($r) => __('commerce::order.risk_reason.'.$r))->join(', ') }}
                         @endif
+                        {{-- ⭐ গ্যাপ ৬১ — এই ফোনে আগের ফেরত পার্সেল --}}
+                        <span class="block text-sm @if (($returnedParcels ?? 0) > 0) font-semibold text-(--color-badge-danger-ink) @else text-(--color-ink-muted) @endif" data-returned-parcels="{{ $returnedParcels ?? 0 }}">
+                            {{ __('commerce::cod_check.returned', ['n' => $returnedParcels ?? 0]) }}
+                        </span>
                     </dd>
                     @if ($order->slot_date)
                         {{-- ⭐ E4 — ক্রেতার বাছা সময় --}}
@@ -235,6 +252,14 @@
                                             @csrf
                                             <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.book') }}</x-ui.button>
                                         </form>
+                                    @endif
+                                    {{-- ⭐ গ্যাপ ৬৮ — গেটওয়ের ফি আর হাতে আসার কথা (settlement মিলানোর জন্য) --}}
+                                    @if ($p->gateway_fee !== null)
+                                        <span class="block text-xs text-(--color-ink-muted)" data-gateway-fee>{{ __('commerce::payment.fee_line', [
+                                            'fee' => \App\Core\Support\Money::format($p->gateway_fee, 2),
+                                            'net' => \App\Core\Support\Money::format(bcsub(\App\Core\Support\Money::of($p->amount), \App\Core\Support\Money::of($p->gateway_fee), 4), 2),
+                                            'from' => __('commerce::payment.fee_from.'.$p->gateway_fee_from),
+                                        ]) }}</span>
                                     @endif
                                     @if ($p->failed_reason)
                                         <span class="block text-xs text-(--color-ink-muted)">{{ $p->failed_reason }}</span>

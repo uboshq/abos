@@ -9,6 +9,8 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Modules\Commerce\Models\DeliveryZone;
+use App\Modules\Commerce\Models\FreeDeliveryRule;
+use App\Modules\Commerce\Models\Hub;
 use App\Modules\Commerce\Models\ProductPage;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
@@ -19,6 +21,7 @@ use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 /**
@@ -57,6 +60,24 @@ final class AProductPageTellsIfTheShopDeliversToAnAreaTest extends TestCase
             ->assertSee(__('commerce::delivery_check.by', ['day' => now()->addDays(3)->translatedFormat('D, d M Y')]));
 
         $page(['area' => 'Sylhet'])->assertSee('data-delivery-state="ask"', false);
+
+        // ⓘ রিভিউ (abos-64) — দোকানের সই হওয়া ফ্রি ডেলিভারির নিয়ম দেখানো; থামানো নিয়ম নয়
+        $page(['area' => 'Mymensingh'])->assertDontSee('data-delivery-free', false);
+        $rule = FreeDeliveryRule::query()->forceCreate(['company_id' => $company->id, 'storefront_id' => $shop->id, 'min_goods' => '500',
+            'status' => FreeDeliveryRule::APPROVED, 'approved_at' => now()]);
+        $page(['area' => 'Mymensingh'])->assertSee('data-delivery-free', false)
+            ->assertSee(__('commerce::delivery_check.free_over', ['min' => 'BDT 500.00']));
+        $rule->forceFill(['status' => FreeDeliveryRule::ENDED, 'ended_at' => now()])->save();
+        $page(['area' => 'Mymensingh'])->assertDontSee('data-delivery-free', false);
+
+        // ⓘ রিভিউ — পরামর্শে এই দোকানের হাবের এলাকা, অন্য দোকানের হাবের নয়
+        $other = Storefront::query()->create(['code' => 'WEBDC2', 'name_en' => 'Other', 'branch_id' => $branch->id, 'price_list_id' => $list->id,
+            'status' => StorefrontStatus::LIVE, 'default_locale' => 'en', 'currency' => 'BDT']);
+        $warehouseId = Warehouse::query()->where('code', 'WH-MMS')->value('id');
+        Hub::query()->create(['company_id' => $company->id, 'storefront_id' => $other->id, 'warehouse_id' => $warehouseId, 'name' => 'Other hub',
+            'areas' => ['Elsewhere Town'], 'promise_minutes' => 30, 'is_active' => true]);
+        Cache::flush();
+        $page()->assertDontSee('<option value="Elsewhere Town">', false)->assertSee('<option value="Ganginarpar">', false);
 
         $shop->forceFill(['zones_only' => true])->save();
         $page(['area' => 'Sylhet'])->assertSee('data-delivery-state="none"', false)

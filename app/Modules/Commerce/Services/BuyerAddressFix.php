@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Services\SmsOutboxService;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  * ⓘ দোকানপিছু সুইচ [[Storefront::$buyer_address_edit]], ডিফল্ট বন্ধ।
  * ⛔ কেবল হোম ডেলিভারির "নেওয়া হয়েছে" অর্ডার, আটকানো নয়, কোনো পার্সেল বুক হয়নি; অর্ডারপিছু বড়জোর [[MAX_CHANGES]] বার।
  * ⛔ এলাকা বদলায় না — এলাকায় জোন, চার্জ, হাব আর পৌঁছানোর দিন বাঁধা; এলাকা ভুল হলে কর্মী বা বাতিল।
+ * ⛔ রিভিউ (abos-64) — ফোন বদল কেবল লগইন করা ক্রেতা (লিংক হাতে থাকলেই নয়); বদলের পরে পুরোনো নম্বরে SMS;
+ *    ঝুঁকি আবার গোনা ([[OnlineOrders::rescore()]]); কুরিয়ার বুকিংয়ের একই তালা ([[Shipments::book()]])।
  * ⓘ প্রতিটা বদল অডিটে পুরোনো আর নতুন লেখাসহ ([[IsAudited]]) আর কর্মীর সময়রেখায় ([[OrderTimeline]])।
  */
 final class BuyerAddressFix
@@ -48,32 +52,56 @@ final class BuyerAddressFix
         return $orders->filter(fn (OnlineOrder $o) => $this->why($o, $shop, $booked) === null)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
-    public function change(OnlineOrder $order, string $address, string $phone): OnlineOrder
+    /** @param  string|null  $phone null = ফোন বদলানো নয় (টাকা দেওয়ার লিংক থেকে) */
+    public function change(OnlineOrder $order, string $address, ?string $phone): OnlineOrder
     {
-        return DB::transaction(function () use ($order, $address, $phone): OnlineOrder {
-            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
-            $why = $this->why($fresh, $fresh->storefront);
+        // ⓘ কুরিয়ার বুক আর আটকানোর একই তালা — বুক চলাকালে ঠিকানা বদলায় না
+        $lock = Cache::lock('commerce.ship.'.$order->id, 60);
 
-            if ($why !== null) {
-                throw ValidationException::withMessages(['ship_address' => __('commerce::address_fix.refuse.'.$why)]);
-            }
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['ship_address' => __('commerce::shipment.refuse.busy')]);
+        }
 
-            $address = trim(strip_tags($address));
-            $phone = substr((string) preg_replace('/\D+/', '', $phone), 0, 20);
+        try {
+            [$fresh, $oldPhone] = DB::transaction(function () use ($order, $address, $phone): array {
+                $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+                $why = $this->why($fresh, $fresh->storefront);
 
-            if ($address === (string) $fresh->ship_address && $phone === (string) $fresh->ship_phone) {
-                return $fresh;
-            }
+                if ($why !== null) {
+                    throw ValidationException::withMessages(['ship_address' => __('commerce::address_fix.refuse.'.$why)]);
+                }
 
-            $fresh->forceFill([
-                'ship_address' => mb_substr($address, 0, 500),
-                'ship_phone' => $phone,
-                'address_changes' => (int) $fresh->address_changes + 1,
-                'address_changed_at' => now(),
-            ])->save();
+                $oldPhone = (string) $fresh->ship_phone;
+                $address = trim(strip_tags($address));
+                $phone = $phone === null ? $oldPhone : substr((string) preg_replace('/\D+/', '', $phone), 0, 20);
 
-            return $fresh;
-        });
+                if ($address === (string) $fresh->ship_address && $phone === $oldPhone) {
+                    return [$fresh, null];
+                }
+
+                $fresh->forceFill([
+                    'ship_address' => mb_substr($address, 0, 500),
+                    'ship_phone' => $phone,
+                    'address_changes' => (int) $fresh->address_changes + 1,
+                    'address_changed_at' => now(),
+                ])->save();
+                app(OnlineOrders::class)->rescore($fresh);
+
+                return [$fresh, $oldPhone];
+            });
+        } finally {
+            $lock->release();
+        }
+
+        // ⓘ পুরোনো নম্বরে খবর — অন্য কেউ বদলালে ক্রেতা জানেন (লেনদেনের পরে, আউটবক্সে)
+        if ($oldPhone !== null && $oldPhone !== '') {
+            app(SmsOutboxService::class)->queue($oldPhone, (string) __('commerce::address_fix.sms_changed', [
+                'shop' => (string) ($fresh->storefront?->name_en ?? ''),
+                'no' => (string) (\App\Modules\Sales\Models\SalesOrder::acrossBranches()->whereKey($fresh->sales_order_id)->value('document_no') ?? '#'.$fresh->id),
+            ]), 'commerce_address_changed', (int) $fresh->id);
+        }
+
+        return $fresh;
     }
 
     /** @param  array<int, int>|null  $booked আগে থেকে টানা (তালিকায়); null = এখানে খোঁজা */

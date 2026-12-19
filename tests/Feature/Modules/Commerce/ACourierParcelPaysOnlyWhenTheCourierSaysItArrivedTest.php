@@ -15,9 +15,11 @@ use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Shipment;
+use App\Modules\Commerce\Models\ShopCourierKey;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Services\Shipments;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -30,6 +32,7 @@ use App\Modules\Sales\Models\CardSettlement;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\HasABankLeaf;
@@ -212,6 +215,46 @@ final class ACourierParcelPaysOnlyWhenTheCourierSaysItArrivedTest extends TestCa
         $voucher = Voucher::query()->with('lines')->findOrFail($shipment->fresh()?->cod_voucher_id);
         $this->assertSame(0, bccomp('100', (string) $voucher->lines->sum('credit'), 2));
         $this->post(route('commerce.shipment.collected', $shipment), ['collected' => '50'])->assertSessionHasErrors('collected');
+    }
+
+    /** Gap 80: a shop with its own merchant account books and tracks with its own keys; the page never shows them; company keys untouched */
+    public function test_a_shop_with_its_own_keys_books_and_tracks_with_them(): void
+    {
+        $this->put(route('commerce.courier.shop_keys', ['steadfast', $this->shop->id]), ['credentials' => ['api_key' => 'shop-key-1']])
+            ->assertSessionHasErrors('credentials.secret_key');
+        $this->put(route('commerce.courier.shop_keys', ['steadfast', $this->shop->id]), ['credentials' => ['api_key' => 'shop-key-1', 'secret_key' => 'shop-secret-1']])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, ShopCourierKey::query()->count());
+        $raw = (string) DB::table('commerce_shop_courier_keys')->value('credentials');
+        $this->assertStringNotContainsString('shop-key-1', $raw, 'keys stored encrypted');
+        $this->get(route('commerce.courier.index'))->assertOk()->assertSee(__('commerce::shipment.shop_keys.own'))
+            ->assertDontSee('shop-key-1')->assertDontSee('shop-secret-1');
+
+        $shipment = $this->booked();
+        $this->assertSame((int) $this->steadfast->id, (int) $shipment->courier_id, 'the parcel stays on the company account');
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'create_order') && $r->hasHeader('Api-Key', 'shop-key-1') && $r->hasHeader('Secret-Key', 'shop-secret-1'));
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'create_order') && $r->hasHeader('Api-Key', 'k'));
+
+        app(Shipments::class)->refresh($shipment);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'status_by_cid') && $r->hasHeader('Api-Key', 'shop-key-1'));
+        $this->assertSame('k', $this->steadfast->fresh()?->secret('api_key'), 'company keys untouched');
+
+        // the copy carrying the shop's keys is never written back
+        $copy = $this->steadfast->fresh()?->forShop((int) $this->shop->id);
+        $this->assertTrue((bool) $copy?->isBorrowed());
+        try {
+            $copy?->save();
+            $this->fail('a borrowed copy was saved');
+        } catch (\LogicException) {
+        }
+
+        // blank keeps, remove goes back to the company keys
+        $this->put(route('commerce.courier.shop_keys', ['steadfast', $this->shop->id]), ['credentials' => ['api_key' => '', 'secret_key' => '']])->assertSessionHasNoErrors();
+        $this->assertSame('shop-key-1', ShopCourierKey::query()->sole()->credentials['api_key']);
+        $this->put(route('commerce.courier.shop_keys', ['steadfast', $this->shop->id]), ['remove' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(0, ShopCourierKey::query()->count());
+        $this->assertFalse($this->steadfast->fresh()?->forShop((int) $this->shop->id)->isBorrowed());
     }
 
     private function readyCodOrder(): OnlineOrder

@@ -45,6 +45,7 @@
             </form>
             <p class="mt-3 text-xs text-(--color-ink-muted)">{{ __('platform.int.how_api') }}
                 <code class="block font-mono">GET {{ url('/api/open/v1/customers') }}</code>
+                <code class="block font-mono">GET {{ url('/api/commerce/v1/orders') }}</code>
                 <code class="block font-mono">SCIM: {{ url('/api/scim/v2') }}</code></p>
         </section>
 

@@ -11,6 +11,12 @@ return [
     'mine' => 'পছন্দের তালিকা',
     'notify_note' => 'তালিকার কোনো পণ্য শেষ হয়ে আবার এলে, বা দাম আগের চেয়ে কমলে, SMS-এ জানাব।',
     // gap 47: price drop on a wished item
+    'price_shop_field' => 'পছন্দের পণ্যের দাম কমলে ক্রেতাকে SMS (বিপণন; কেবল যে ক্রেতা রাজি)',
+    'price_alert_on' => 'এখানের কোনো পণ্যের দাম কমলে আপনি SMS পাবেন।',
+    'price_alert_off' => 'এখানের কোনো পণ্যের দাম কমলে SMS চান? দিনে বড়জোর একটা।',
+    'price_alert_start' => 'হ্যাঁ, SMS দিন',
+    'price_alert_stop' => 'এই SMS বন্ধ করুন',
+    'price_alert_saved' => 'রাখা হলো।',
     'price_sms' => ':shop — আপনার পছন্দের পণ্যের দাম কমেছে: :items। :link',
     'sms' => ':shop — আপনার পছন্দের পণ্য আবার এসেছে: :items। :link',
     'pick' => [

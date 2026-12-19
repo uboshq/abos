@@ -86,6 +86,17 @@ return [
     'collected_saved' => 'Collected amount saved.',
     'narration' => 'Online order :no — :courier COD, parcel :ref',
 
+    // Gap 80: a shop's own keys at a courier
+    'shop_keys' => [
+        'title' => 'Shop keys at a courier',
+        'note' => 'A shop with its own merchant account at a courier books and tracks its parcels with its own keys; other shops use the company keys above. Keys are never shown again - leave blank to keep.',
+        'own' => 'own keys',
+        'company' => 'company keys',
+        'remove' => 'Remove - use the company keys',
+        'saved' => 'Keys saved for :shop.',
+        'removed' => ':shop now uses the company keys.',
+        'no_account' => 'Set up this courier for the company first.',
+    ],
     'refuse' => [
         'no_courier' => 'No connection for this courier.',
         'courier_off' => 'This courier is switched off.',

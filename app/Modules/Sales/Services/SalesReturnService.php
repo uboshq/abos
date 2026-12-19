@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Approval\DocumentApproval;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
@@ -21,6 +22,7 @@ use App\Modules\Inventory\Services\ReadsPackedQuantities;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
+use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Models\SalesReturnLine;
 use Illuminate\Support\Carbon;
@@ -291,6 +293,7 @@ final class SalesReturnService
                         (int) $bill->customer_id, bcdiv((string) $return->total, (string) $bill->total, 6), SalesInvoice::drillSourceType(), (int) $bill->id, (int) $return->id,
                     );
                 }
+                $this->givePointsBack($return, $bill);
             }
 
             // ⓘ লেনদেন শেষ হলে — শ্রোতা (বিউটির কমিশন) খাতায় কিছু লেখে না, কেবল নিজের সারি
@@ -299,6 +302,23 @@ final class SalesReturnService
 
             return $return->fresh(['lines']);
         });
+    }
+
+    /**
+     * ⭐ ফেরতে খরচ করা পয়েন্টের ভাগ ফেরত (CO, ১৯ ডিসেম্বর ২০২৬) — কাউন্টারের বিলে খরচ হলে বিলের অনুপাতে,
+     *    অনলাইনের আদেশে খরচ হলে (আদেশের সারির ছাড়ে, [[OrderPoints]]) সেই আদেশের অনুপাতে; এক ফেরতে একবার, খরচের বেশি নয়।
+     */
+    private function givePointsBack(SalesReturn $return, SalesInvoice $bill): void
+    {
+        $offers = app(SalesOffers::class);
+        $offers->givePointsBack(SalesInvoice::drillSourceType(), (int) $bill->id, bcdiv((string) $return->total, (string) $bill->total, 12), 'sales_return', (int) $return->id);
+
+        foreach (app(SalesInvoiceService::class)->ordersOf($bill) as $orderId) {
+            $orderTotal = (string) (SalesOrder::acrossBranches()->whereKey($orderId)->value('total') ?? '0');
+            if (bccomp($orderTotal, '0', 4) > 0) {
+                $offers->givePointsBack('sales_order', (int) $orderId, bcdiv((string) $return->total, $orderTotal, 12), 'sales_return', (int) $return->id);
+            }
+        }
     }
 
     /**

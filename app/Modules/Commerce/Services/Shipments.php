@@ -78,7 +78,8 @@ final class Shipments
             $invoice = (string) $order->salesOrder?->document_no.($tries > 0 ? '-'.($tries + 1) : '');
 
             // ⓘ কুরিয়ারের সাথে কথা লেনদেনের বাইরে — নেটওয়ার্কের দেরিতে সারি আটকে থাকে না
-            $booked = $this->driver($account->courier)->book($account, [
+            // Gap 80: the shop's own keys at this courier, if it has them
+            $booked = $this->driver($account->courier)->book($account->forShop((int) $order->storefront_id), [
                 'invoice' => $invoice,
                 'name' => (string) ($order->ship_name ?: ($order->customer?->name() ?? '-')),
                 'phone' => (string) $order->ship_phone,
@@ -117,10 +118,57 @@ final class Shipments
         }
     }
 
+    /**
+     * ⭐ গ্যাপ ৭৫ — কুরিয়ারের নিজের পোর্টালে আগেই বুক করা পার্সেল (ট্র্যাকিং CSV থেকে): কুরিয়ারকে আবার ডাকা নয়, কেবল লেখা।
+     * ⛔ [[book()]]-এর সব পাহারা একই (ধাপ, আটকানো, আগাম টাকা, ঠিকানা, খোলা পার্সেল); একই কুরিয়ারে একই নম্বর দুবার নয়।
+     */
+    public function recordBooked(OnlineOrder $order, CourierAccount $account, string $tracking, ?string $consignment = null): Shipment
+    {
+        $lock = Cache::lock('commerce.ship.'.$order->id, 60);
+
+        if (! $lock->get()) {
+            throw ValidationException::withMessages(['courier' => __('commerce::shipment.refuse.busy')]);
+        }
+
+        try {
+            return DB::transaction(function () use ($order, $account, $tracking, $consignment): Shipment {
+                $order = OnlineOrder::query()->with('salesOrder')->lockForUpdate()->findOrFail($order->id);
+                $this->assertShippable($order, $account);
+                $consignment = $consignment ?: $tracking;
+
+                if (Shipment::query()->where('courier_id', $account->id)
+                    ->where(fn ($q) => $q->where('consignment_id', $consignment)->orWhere('tracking_code', $tracking))->exists()) {
+                    throw ValidationException::withMessages(['courier' => __('commerce::order_queue.tracking_used', ['code' => $tracking])]);
+                }
+
+                $shipment = Shipment::query()->create([
+                    'company_id' => CompanyContext::id(),
+                    'online_order_id' => $order->id,
+                    'courier_id' => $account->id,
+                    'zone_id' => $order->zone_id,
+                    'courier' => $account->courier,
+                    'consignment_id' => $consignment,
+                    'tracking_code' => $tracking,
+                    'status' => ShipmentStatus::BOOKED,
+                    'cod_amount' => $order->pay_mode === OnlineOrder::COD ? $this->payments->due($order) : '0',
+                    'created_by' => auth()->id(),
+                ]);
+
+                $this->event($shipment, ShipmentStatus::BOOKED, null, 'csv', []);
+                $this->orders->handOver($order);
+
+                return $shipment;
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
     /** ⓘ কুরিয়ারের সার্ভারে ধাপ জিজ্ঞেস — webhook আর কর্মীর "দেখো" দুটোই এখানে */
     public function refresh(Shipment $shipment, string $via = 'check'): Shipment
     {
-        $account = CourierAccount::query()->findOrFail($shipment->courier_id);
+        $account = CourierAccount::query()->findOrFail($shipment->courier_id)
+            ->forShop(($sid = $shipment->order()->value('storefront_id')) !== null ? (int) $sid : null);
 
         try {
             $tracked = $this->driver($shipment->courier)->track($account, $shipment);

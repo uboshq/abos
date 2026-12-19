@@ -6,6 +6,8 @@ return [
     // Gap 24 — own bill as PDF
     'bill_pdf' => 'Bill :no (PDF)',
     'reorder' => 'Order again',
+    // Gap 81
+    'return' => 'Return',
     'login_title' => 'Log in with your mobile number',
     'send_code' => 'Send code',
     'code' => 'Code',

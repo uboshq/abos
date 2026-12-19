@@ -57,6 +57,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -83,6 +84,9 @@ final class StorefrontController extends Controller
 
     /** ⭐ গ্যাপ ৮ — ক্রেতার বাছা ক্রম (picks = সুপারিশ আগে, আগের মতো) */
     public const SORTS = ['picks', 'price_low', 'price_high', 'name', 'newest'];
+
+    /** Gap 79: products per page on the browse page */
+    public const BROWSE_PER_PAGE = 24;
 
     /** ⭐ গ্যাপ ৪৬ — ক্রেতার ঠিকানা বদলের নিয়ম, চেকআউটের মতোই ([[BuyerAddressFix]]) */
     public const ADDRESS_RULES = [
@@ -228,6 +232,59 @@ final class StorefrontController extends Controller
         return $out;
     }
 
+    /**
+     * Gap 79: the shop's browse page — search (with the shop's synonyms), brand, category, colour/size, price band, in stock,
+     * sort, 24 a page. The shelf is read in batches (one price query, one stock query per warehouse, eager brand/category);
+     * only the page's own rows then get ratings, pictures and page links — one query each, whatever the page size.
+     * Ordering stays on the shop page (one order form); each row links to its product page or its row there.
+     */
+    public function browse(Request $request): View
+    {
+        $shop = $this->shop($request);
+        $buyer = $this->logins->current($request, $shop);
+        $trade = $this->tradeBuyers->isTrade($shop, $buyer);
+        $all = $this->onSale($shop, $trade, $buyer?->id);
+        $find = $this->finding($request);
+        $lines = $this->sorted($this->filtered($all, $find, app(SearchWords::class)->terms($shop, $find['q'])), $find['sort'] ?? 'name');
+
+        $page = max(1, LengthAwarePaginator::resolveCurrentPage());
+        $items = array_slice($lines, ($page - 1) * self::BROWSE_PER_PAGE, self::BROWSE_PER_PAGE);
+        $ids = array_map(fn (array $l) => (int) $l['product']->id, $items);
+
+        return view('commerce::storefront.browse', [
+            'shop' => $shop,
+            'find' => $find,
+            'lines' => (new LengthAwarePaginator($items, count($lines), self::BROWSE_PER_PAGE, $page, ['path' => $request->url()]))->withQueryString(),
+            'shelfCount' => count($all),
+            'brands' => collect($all)->map(fn (array $l) => $this->brandOf($l['product']))->filter()->unique()->sort()->values()->all(),
+            'categories' => collect($all)->map(fn (array $l) => $l['product']->categoryRow)->filter()->unique('id')
+                ->sortBy('name_en')->mapWithKeys(fn ($c) => [(string) $c->code => app()->getLocale() === 'bn' && filled($c->name_bn) ? $c->name_bn : $c->name_en])->all(),
+            'optionNames' => collect($all)->map(fn (array $l) => filled($l['product']->variant_label) ? trim((string) $l['product']->variant_label) : null)
+                ->filter()->unique()->sort()->values()->all(),
+            'ratings' => app(Reviews::class)->summary($shop, $ids),
+            'pages' => app(ProductPages::class)->slugsFor($shop),
+            'pics' => app(ListingPhotos::class)->firstOf($ids),
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function sorted(array $lines, string $sort): array
+    {
+        $by = collect($lines);
+
+        $by = match ($sort) {
+            'price_low' => $by->sort(fn (array $a, array $b) => bccomp(Money::of($a['price']), Money::of($b['price']), 4) ?: (int) $a['product']->id <=> (int) $b['product']->id),
+            'price_high' => $by->sort(fn (array $a, array $b) => bccomp(Money::of($b['price']), Money::of($a['price']), 4) ?: (int) $a['product']->id <=> (int) $b['product']->id),
+            'newest' => $by->sortByDesc(fn (array $l) => (int) $l['product']->id),
+            default => $by->sortBy(fn (array $l) => mb_strtolower((string) $l['product']->name_en)),
+        };
+
+        return $by->values()->all();
+    }
+
     /** ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ (এই দোকানে প্রকাশিত পণ্য, নইলে 404) */
     public function reviews(Request $request, string $shop, int $product): View
     {
@@ -294,6 +351,8 @@ final class StorefrontController extends Controller
             'options' => $options,
             // ⭐ গ্যাপ ১১ — বাড়তি ছবি (নথি-ইঞ্জিনে), তোলার ক্রমে
             'photos' => app(ListingPhotos::class)->of((int) $page->product_id)->pluck('id')->all(),
+            // Gap 78: each option's own picture (its main image, else its first web photo)
+            'optionPhotos' => app(ListingPhotos::class)->firstOf(array_map(fn (array $l) => (int) $l['product']->id, $options)),
             'compared' => array_map('intval', (array) $request->session()->get(self::COMPARE.$store->id, [])),
             'optionSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
                 ->pluck('slug', 'product_id')->all(),
@@ -307,7 +366,7 @@ final class StorefrontController extends Controller
             'viewed' => $viewed,
             // ⭐ গ্যাপ ৪৮ — "আপনার এলাকায় ডেলিভারি" (কেবল দেখানো; ?area= থেকে)
             'deliveryCheck' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->for($store, is_string($request->query('area')) ? $request->query('area') : null),
-            'deliveryAreas' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->areas(),
+            'deliveryAreas' => app(\App\Modules\Commerce\Services\DeliveryCheck::class)->areas($store),
             'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed, ...$picked]))
                 ->pluck('slug', 'product_id')->all(),
         ]);
@@ -539,7 +598,32 @@ final class StorefrontController extends Controller
             'kit.*' => ['nullable', 'integer', 'min:0', 'max:'.Bundles::MAX_KITS],
             // ⭐ E4 — "তারিখ|ঘর"; চালু দোকানে বাধ্যতামূলক, যাচাই লেনদেনের ভেতরে ([[TimeSlots::take()]])
             'slot' => [Rule::requiredIf((bool) $shop->slots_on), 'nullable', 'string', 'max:30'],
+            // ⭐ গ্যাপ ৬১ — বড় COD-র ফোনের কোড
+            'phone_code' => ['nullable', 'string', 'max:10'],
+            // ⭐ গ্যাপ ৭০ — চেকআউটে কুপন
+            'coupon' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9\-_]+$/'],
+            // ⭐ গ্যাপ ৭১ — পয়েন্ট খরচ (কেবল লগইন করা ক্রেতা; যাচাই [[OrderPoints]])
+            'points' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ]);
+
+        // ⭐ গ্যাপ ৬১ — লগইন করা ক্রেতা (ফোন কোডে ঢোকা) পার; নইলে দেওয়া কোড এখনই খাটানো, ভুল হলে ফেরত
+        $data['_cod_ok'] = $buyer !== null;
+
+        if (! $data['_cod_ok'] && filled($data['phone_code'] ?? null)) {
+            if (! $this->logins->confirm($shop, (string) $data['phone'], (string) $data['phone_code'])) {
+                throw ValidationException::withMessages(['phone_code' => __('commerce::account.refuse.code_wrong')]);
+            }
+
+            $data['_cod_ok'] = true;
+        }
+
+        // ⭐ CO 18 Dec — দোকানে "অর্ডারে ফোনের কোড লাগবে" চালু: প্রতিটা অতিথি চেকআউটে কোড (লগইন করা ক্রেতা পার, COD-র নিয়মের মতো);
+        //    কোড না দিলে এখনই পাঠানো আর ফেরত
+        if ((bool) $shop->phone_code_required && ! $data['_cod_ok']) {
+            $this->logins->sendCode($shop, (string) $data['phone'], $request->ip(), anyPhone: true);
+
+            throw ValidationException::withMessages(['phone_code' => __('commerce::cod_check.needed_all')]);
+        }
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
             throw ValidationException::withMessages(['repeat_every' => __('commerce::subscription.refuse.login')]);
@@ -586,7 +670,7 @@ final class StorefrontController extends Controller
 
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);
-        $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false), $buyer?->id);
+        $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false) && $shop->cart_reminders, $buyer?->id);
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
         try {
@@ -601,6 +685,11 @@ final class StorefrontController extends Controller
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
             if (array_key_exists('customer_id', $e->errors())) {
                 throw ValidationException::withMessages(['pay_mode' => $trade ? __('commerce::checkout.refuse.account_over_limit') : $this->codRefusal($shop, $data, $lines, $buyer)]);
+            }
+
+            // ⭐ গ্যাপ ৬১ — কোড লাগবে: এখন পাঠানো (লেনদেন ফিরে যাওয়ার পরে, তাই কোডের সারি থাকে); বেশি চাইলে সেই কথা
+            if (array_key_exists('phone_code', $e->errors()) && ! $data['_cod_ok']) {
+                $this->logins->sendCode($shop, (string) $data['phone'], $request->ip(), anyPhone: true);
             }
 
             throw $e;
@@ -619,7 +708,7 @@ final class StorefrontController extends Controller
         // ⭐ E6 — শেষ ধাপে পাঠানো কুপন অর্ডারে লেখা; খাটানো বিলে, Sales-এর নিজের কুপন-পথে (এখানে কোনো ছাড় নয়)
         $coupon = $carts->converted($shop, (string) $data['phone']);
 
-        if ($coupon !== null) {
+        if ($coupon !== null && blank($order->coupon_code)) {
             $order->forceFill(['coupon_code' => $coupon])->save();
         }
         // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
@@ -693,7 +782,9 @@ final class StorefrontController extends Controller
             $slot = app(TimeSlots::class)->take($shop, $data['slot'] ?? null);
 
             // ⓘ গ্যাপ ৩৪/৩৭ — সর্বনিম্ন অর্ডার আর "কেবল জোনে" কেবল এই পথে (ফর্ম থেকে এই চাবি আসে না)
-            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true], $lines);
+            $placed = $this->orders->place($shop, ['customer_id' => (int) $buyer->id, ...$this->orderAttrs($shop, $data, $trade), ...$slot, 'checkout' => true,
+                'cod_code_ok' => ($data['_cod_ok'] ?? false) === true, 'coupon' => $data['coupon'] ?? null,
+                'points' => $data['points'] ?? null, 'points_ok' => $loggedIn !== null], $lines);
 
             // ⭐ গ্যাপ ৪০ — কোন শর্তে, কখন, কোন লেখায় সম্মতি — অর্ডার বসার একই লেনদেনে (রিভিউ: সম্মতি ছাড়া অর্ডার থাকে না);
             //    লেখার sha256 — পরে পাতা বদলালেও কোন লেখায় সম্মতি ছিল প্রমাণ থাকে
@@ -816,9 +907,10 @@ final class StorefrontController extends Controller
     {
         /** @var OnlineOrder $order */
         $order = $request->attributes->get('commerce_order');
-        $data = $request->validate(self::ADDRESS_RULES);
+        // ⛔ রিভিউ (abos-64) — লিংক হাতে থাকলেই ফোন বদল নয়; কেবল ঠিকানা (ফোন বদল লগইন করা ক্রেতার অ্যাকাউন্টে)
+        $data = $request->validate(['ship_address' => self::ADDRESS_RULES['ship_address']]);
 
-        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($order, $data['ship_address'], $data['ship_phone']);
+        app(\App\Modules\Commerce\Services\BuyerAddressFix::class)->change($order, $data['ship_address'], null);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('saved', __('commerce::address_fix.done'));
     }
@@ -934,7 +1026,7 @@ final class StorefrontController extends Controller
     /**
      * ⭐ গ্যাপ ৮ — ঠিকানা থেকে খোঁজার কথা, নরমভাবে (ভুল মান চুপচাপ বাদ — অতিথির পাতা ফেরানো হয় না)
      *
-     * @return array{q: ?string, brand: ?string, category: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
+     * @return array{q: ?string, brand: ?string, category: ?string, option: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
      */
     private function finding(Request $request): array
     {
@@ -947,6 +1039,8 @@ final class StorefrontController extends Controller
             'brand' => $text('brand'),
             // ⭐ গ্যাপ ১৬ — বিভাগ (মাস্টারের পণ্যের বিভাগের কোড)
             'category' => $text('category'),
+            // Gap 79: colour / size (the variant's own label)
+            'option' => $text('option'),
             'min' => $money('min'),
             'max' => $money('max'),
             'in_stock' => $request->boolean('in_stock'),
@@ -956,7 +1050,7 @@ final class StorefrontController extends Controller
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @param  array{q: ?string, brand: ?string, category: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
+     * @param  array{q: ?string, brand: ?string, category: ?string, option: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
      * @param  list<string>  $terms
      * @return list<array<string, mixed>>
      */
@@ -978,6 +1072,10 @@ final class StorefrontController extends Controller
             }
 
             if ($find['category'] !== null && $p->categoryRow?->code !== $find['category']) {
+                return false;
+            }
+
+            if ($find['option'] !== null && mb_strtolower(trim((string) $p->variant_label)) !== mb_strtolower($find['option'])) {
                 return false;
             }
 
@@ -1018,11 +1116,12 @@ final class StorefrontController extends Controller
                 continue;
             }
 
-            $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
+            // ⓘ গ্যাপ ৬৫ — প্রি/ব্যাক-অর্ডারও কেনা যায়
+            $buyable = $line->state->canBeBought();
 
             if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
                 // ⓘ 'price' — ক্রেতাকে দেখানো দাম (ভ্যাটসহ দোকানে ভ্যাটসহ); 'rate' — বিক্রয়ের দর (উদ্ধৃতির শুরুর দর এটাই)
-                $out[] = ['product' => $product, 'price' => $line->shownPrice(), 'rate' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable];
+                $out[] = ['product' => $product, 'price' => $line->shownPrice(), 'rate' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable, 'available_on' => $line->availableOn];
             }
         }
 

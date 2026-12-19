@@ -6,6 +6,8 @@ return [
     // Gap 24 — own bill as PDF
     'bill_pdf' => 'বিল :no (PDF)',
     'reorder' => 'আবার অর্ডার',
+    // Gap 81
+    'return' => 'ফেরত',
     'login_title' => 'মোবাইল নম্বর দিয়ে লগইন',
     'send_code' => 'কোড পাঠাও',
     'code' => 'কোড',

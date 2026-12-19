@@ -8,6 +8,7 @@ use App\Core\Contracts\CustomerConsent;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Models\SmsOutbox;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\WishlistItem;
@@ -61,8 +62,11 @@ final class Wishlists
                 throw ValidationException::withMessages(['wish' => __('commerce::wishlist.refuse.full', ['n' => self::MAX_ITEMS])]);
             }
 
+            // ⓘ রিভিউ — নতুন পণ্যে ক্রেতার আগের "দাম কমলে জানান" সম্মতিই; দাম ক্রেতার নিজের (প্রতিষ্ঠান হলে পাইকারি)
+            $ok = WishlistItem::query()->where('storefront_id', $shop->id)->where('customer_id', $buyer->id)->whereNotNull('price_alert_ok')
+                ->latest('id')->value('price_alert_ok');
             WishlistItem::query()->create(['company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'customer_id' => $buyer->id,
-                'product_id' => $productId, 'low_price' => $this->priceNow($shop, $productId)]);
+                'product_id' => $productId, 'low_price' => $this->priceNow($shop, $productId, $buyer), 'price_alert_ok' => $ok === null ? null : (bool) $ok]);
 
             return true;
         });
@@ -142,22 +146,42 @@ final class Wishlists
      *
      * @return int পাঠানো SMS
      */
+    /** ⭐ রিভিউ — ক্রেতার আলাদা সম্মতি "দাম কমলে SMS" (নিজের অ্যাকাউন্ট থেকে; এই দোকানের সব পছন্দে) */
+    public function setPriceAlerts(Storefront $shop, Customer $buyer, bool $ok): int
+    {
+        return WishlistItem::query()->where('storefront_id', $shop->id)->where('customer_id', $buyer->id)->update(['price_alert_ok' => $ok]);
+    }
+
     public function runPriceDrops(): int
     {
         $sent = 0;
 
-        foreach (Storefront::query()->get() as $shop) {
-            $rows = WishlistItem::query()->where('storefront_id', $shop->id)->where('notify', true)->get();
+        // ⛔ রিভিউ (abos-64) — বিপণন: দোকানের সুইচ চালু, ক্রেতার আলাদা সম্মতি true (খালি = নয়), CRM-এর "না" মানা, দিনে একবার
+        foreach (Storefront::query()->where('price_drop_sms', true)->get() as $shop) {
+            $texted = array_flip(array_map('intval', SmsOutbox::query()->where('source', 'commerce_price_drop')
+                ->where('created_at', '>=', now()->startOfDay())->pluck('source_id')->all()));
+            $rows = WishlistItem::query()->where('storefront_id', $shop->id)->where('price_alert_ok', true)->get()
+                ->reject(fn (WishlistItem $r) => isset($texted[(int) $r->customer_id]));
 
             if ($rows->isEmpty()) {
                 continue;
             }
 
             $products = Product::query()->whereIn('id', $rows->pluck('product_id')->unique())->get();
-            $shelf = $this->shelf->linesFor($shop, $products->all());
+            $guest = $this->shelf->linesFor($shop, $products->all());
+            $buyers = Customer::query()->whereIn('id', $rows->pluck('customer_id')->unique())->get()->keyBy('id');
+            $tradeShelf = [];
             $fell = [];
 
             foreach ($rows as $row) {
+                // ⓘ রিভিউ — প্রতিষ্ঠানের ক্রেতার নিজের (পাইকারি) দাম
+                $buyer = $buyers[$row->customer_id] ?? null;
+                $shelf = $guest;
+
+                if ($buyer !== null && app(TradeBuyers::class)->isTrade($shop, $buyer)) {
+                    $shelf = $tradeShelf[$buyer->id] ??= $this->shelf->linesFor($shop, $products->all(), null, true, (int) $buyer->id);
+                }
+
                 $line = $shelf[$row->product_id] ?? null;
                 $now = $line === null ? null : self::basePrice($line);
 
@@ -183,12 +207,15 @@ final class Wishlists
                 $won = WishlistItem::query()->whereKey($row->id)->where('low_price', $low)->update(['low_price' => $now, 'price_alerted_at' => now()]);
 
                 if ($won === 1) {
-                    $fell[$row->customer_id][] = (string) ($products->firstWhere('id', $row->product_id)?->name_en ?? '').' '.$shop->currency.' '.Money::format($now, 2);
+                    $product = $products->firstWhere('id', $row->product_id);
+                    // ⓘ রিভিউ — দোকানের ভাষায় নাম
+                    $name = $shop->default_locale === 'bn' && filled($product?->name_bn) ? $product->name_bn : ($product?->name_en ?? '');
+                    $fell[$row->customer_id][] = (string) $name.' '.$shop->currency.' '.Money::format($now, 2);
                 }
             }
 
             foreach ($fell as $customerId => $items) {
-                $customer = Customer::query()->find($customerId);
+                $customer = $buyers[$customerId] ?? null;
 
                 if ($customer === null || ! (bool) $customer->is_active || blank($customer->phone) || $this->consent->allows((int) $customerId, 'sms') === false) {
                     continue;
@@ -197,7 +224,7 @@ final class Wishlists
                 $this->sms->queue((string) $customer->phone, __('commerce::wishlist.price_sms', [
                     'shop' => $shop->name(), 'items' => mb_substr(implode(', ', $items), 0, 90),
                     'link' => route('commerce.storefront.show', $shop->public_id),
-                ]), 'commerce_price_drop', (int) $customerId);
+                ], $shop->default_locale === 'bn' ? 'bn' : 'en'), 'commerce_price_drop', (int) $customerId);
                 $sent++;
             }
         }
@@ -206,10 +233,11 @@ final class Wishlists
     }
 
     /** ⓘ দোকানের তাকে এখনকার দেখানো দাম (ফ্ল্যাশ সেল বাদে); না থাকলে null */
-    private function priceNow(Storefront $shop, int $productId): ?string
+    private function priceNow(Storefront $shop, int $productId, ?Customer $buyer = null): ?string
     {
         $product = Product::query()->find($productId);
-        $line = $product === null ? null : ($this->shelf->linesFor($shop, [$product])[$productId] ?? null);
+        $trade = $buyer !== null && app(TradeBuyers::class)->isTrade($shop, $buyer);
+        $line = $product === null ? null : ($this->shelf->linesFor($shop, [$product], null, $trade, $buyer?->id)[$productId] ?? null);
 
         return $line === null ? null : self::basePrice($line);
     }
