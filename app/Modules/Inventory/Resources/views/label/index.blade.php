@@ -22,8 +22,11 @@
 
     <form method="POST" action="{{ route('inventory.label.print.post') }}" target="_blank"
           x-data="labelPicker" data-mode="{{ $pieceTab ? 'piece' : ($tab === 'stock' ? 'stock' : 'fixed') }}" data-price="{{ $defaultPrice ? '1' : '0' }}"
-          data-summary="{{ __('inventory::label.summary') }}" class="space-y-2" data-label-picker>
+          data-summary="{{ __('inventory::label.summary') }}" class="space-y-2" data-label-picker @submit="pack">
         @csrf
+        {{-- ⛔ বাছাই এক ঘরে যায় ([[LabelController::unpack()]]): সার্ভার এক অনুরোধে ১,০০০ ঘর নেয় (max_input_vars), প্রতি সারিতে দুই ঘর —
+             ~৫০০ পণ্যের পরের লেবেল চুপচাপ বাদ পড়ত (CO, ২০ ডিসেম্বর ২০২৬) --}}
+        <input type="hidden" name="pack" value="" data-label-pack>
         <input type="hidden" name="fields" value="1">
         @if ($pieceTab)
             <input type="hidden" name="piece_tab" value="{{ $tab }}">

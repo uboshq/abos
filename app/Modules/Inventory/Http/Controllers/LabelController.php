@@ -205,7 +205,11 @@ class LabelController extends Controller implements HasMiddleware
             return $own === '' ? null : $own;
         }
         $want = $tab === 'imei' ? \App\Modules\Inventory\Models\SerialIdentifier::IMEI1 : \App\Modules\Inventory\Models\SerialIdentifier::SERIAL;
-        $other = $piece->identifiers->firstWhere('kind', $want)?->value;
+        // ⛔ প্রতিটা পিসের মূল নম্বরও একটা SERIAL সারি হয়ে বসে ([[SerialNumber::booted()]]) — সেটা বাদ, নইলে ফোনের "সিরিয়াল" স্টিকারে
+        //   বাক্সের সিরিয়ালের বদলে আবার IMEI ছাপত (Mac imp2, ২০ ডিসেম্বর ২০২৬)
+        $own = \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $piece->serial_no);
+        $other = $piece->identifiers->first(fn ($i): bool => $i->kind === $want
+            && \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $i->value) !== $own)?->value;
 
         return filled($other) ? trim((string) $other) : null;
     }
@@ -243,6 +247,32 @@ class LabelController extends Controller implements HasMiddleware
     }
 
     /** ⓘ লেবেলের কাগজ — A4 শীট, যে কোনো রসিদ রোল বা যে কোনো স্টিকার মাপ (১৩ ডিসেম্বর ২০২৬)। */
+    /**
+     * ⛔ পাতার বাছাই এক ঘরে আসে (`pack` = "id" বা "id:qty", কমা দিয়ে — label-picker.js-এর packRows): সার্ভার এক অনুরোধে
+     *   ১,০০০ ঘর নেয় (max_input_vars), প্রতি সারিতে দুই ঘর গেলে ~৫০০ পণ্যের পরের লেবেল চুপচাপ বাদ পড়ত (CO, ২০ ডিসেম্বর ২০২৬)।
+     *   ⓘ এখান থেকে আগের মতো `products`/`pieces`/`qty` — সীমা আর নিয়ম নিচের validate-ই দেখে।
+     */
+    private function unpack(Request $request): void
+    {
+        $pack = trim((string) $request->input('pack', ''));
+        if ($pack === '') {
+            return;
+        }
+        $ids = [];
+        $qty = [];
+        foreach (explode(',', $pack) as $part) {
+            [$id, $n] = array_pad(explode(':', trim($part), 2), 2, null);
+            if ($id === '' || ! ctype_digit($id)) {
+                continue;
+            }
+            $ids[] = (int) $id;
+            if ($n !== null && ctype_digit($n)) {
+                $qty[(int) $id] = (int) $n;
+            }
+        }
+        $request->merge($request->filled('piece_tab') ? ['pieces' => $ids] : ['products' => $ids] + ($qty === [] ? [] : ['qty' => $qty]));
+    }
+
     private static function isLabelPaper(string $paper): bool
     {
         return in_array($paper, [PaperSize::A4, ...PaperSize::receiptRolls(), ...PaperSize::labelSizes()], true);
@@ -250,6 +280,7 @@ class LabelController extends Controller implements HasMiddleware
 
     public function print(Request $request): Response
     {
+        $this->unpack($request);
         $data = $request->validate([
             /*
              * ⛔ পণ্যের সংখ্যারও সীমা — পুরো-ERP অডিট, মজুদ ছ৫ (মালিকের "সব খোলা ভুল", ১০ অক্টোবর ২০২৬;

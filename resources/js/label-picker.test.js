@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupTarget, labelPicker, matches, summaryText, tally, visible } from './label-picker.js'
+import { groupTarget, labelPicker, matches, packRows, summaryText, tally, visible } from './label-picker.js'
 
 describe('label picker', () => {
     it('finds by every word, in any order, ignoring case', () => {
@@ -75,5 +75,22 @@ describe('label picker', () => {
         expect(picker.$el.open).toBe(false)
         picker.closeMenu()
         expect(picker.$el.open).toBe(false)
+    })
+})
+
+describe('packRows - the chosen rows travel in one field (the server takes 1,000 fields)', () => {
+    const rows = [{ id: '7', checked: true, qty: '3' }, { id: '8', checked: false, qty: '5' }, { id: '9', checked: true, qty: '' }]
+
+    it('sends only the chosen rows, each with its own count in stock mode', () => {
+        expect(packRows(rows, true)).toBe('7:3,9:0')
+    })
+
+    it('sends ids alone when every product takes the same copies', () => {
+        expect(packRows(rows, false)).toBe('7,9')
+    })
+
+    it('carries 3,000 rows in one string', () => {
+        const many = Array.from({ length: 3000 }, (_, i) => ({ id: String(i + 1), checked: true, qty: '1' }))
+        expect(packRows(many, true).split(',')).toHaveLength(3000)
     })
 })
