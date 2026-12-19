@@ -39,11 +39,16 @@
                     <li data-guest-holding="{{ $p['kind'] }}">
                         <b>{{ __('beauty::guest.kind.'.$p['kind']) }}</b> {{ $p['label'] }}
                         @if (! $p['own']) <x-ui.badge>{{ __('beauty::guest.family_shared') }}</x-ui.badge> @endif
+                        @if ($p['paused_until'] ?? null) <x-ui.badge tone="draft" data-guest-holding-paused>{{ __('beauty::guest.paused_until', ['date' => \Illuminate\Support\Carbon::parse($p['paused_until'])->format('d/m')]) }}</x-ui.badge> @endif
                         <span class="block text-xs text-(--color-ink-muted)">
                             @if ($p['kind'] === 'package') {{ __('beauty::guest.sessions_left', ['left' => $p['units_left'], 'total' => $p['units_total']]) }} · @endif
                             {{ __('beauty::guest.left') }} {{ \App\Core\Support\Money::format($p['left']) }}
                             @if ($p['expires_on']) · {{ __('beauty::guest.until', ['date' => \Illuminate\Support\Carbon::parse($p['expires_on'])->format('d/m/Y')]) }} @endif
                         </span>
+                        {{-- ⓘ এই মেয়াদের ফ্রি সেশন, সেবা ধরে — মেয়াদ শেষের তারিখ উপরে --}}
+                        @foreach ($p['free'] ?? [] as $f)
+                            <span class="block text-xs" data-guest-free="{{ $f['service_id'] }}">{{ __('beauty::guest.free_left', ['service' => $f['name'], 'left' => $f['left'], 'total' => $f['total']]) }}</span>
+                        @endforeach
                     </li>
                 @empty
                     <li class="text-(--color-ink-muted)">{{ __('beauty::guest.no_prepaid') }}</li>

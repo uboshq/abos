@@ -152,12 +152,36 @@ final class BeautyProfileCard
             default => true,
         }));
 
-        return [
-            'items' => array_map(fn (Holding $h) => [
+        $benefits = app(\App\Modules\Beauty\Services\MembershipBenefits::class);
+        $items = array_map(function (Holding $h) use ($customerId, $benefits): array {
+            $membership = $h->kind === Holding::MEMBERSHIP ? \App\Modules\Beauty\Models\Membership::query()->find($h->id) : null;
+
+            return [
                 'kind' => $h->kind, 'label' => $h->label, 'own' => $h->customerId === $customerId,
                 'left' => $h->left(), 'units_left' => $h->unitsLeft, 'units_total' => $h->unitsTotal,
                 'expires_on' => $h->expiresOn?->toDateString(),
-            ], $shown),
+                // ⭐ সদস্যপদের এই মেয়াদের ফ্রি সেশন, সেবা ধরে (abos-64-এর ডেমো, CO ২০ ডিসেম্বর)
+                'free' => $membership !== null ? $benefits->freeLeft($membership) : [],
+                'paused_until' => null,
+            ];
+        }, $shown);
+        // ⭐ স্থগিত সদস্যপদও ঘরে — "স্থগিত, … পর্যন্ত" (ইঞ্জিনের তালিকায় কেবল চালু; ডেমোতে ঘর বলত "কিছু নেই", নিচে "স্থগিত")
+        if ($viewer->can('beauty.membership.view')) {
+            $owners = FamilyMember::query()->where('member_customer_id', $customerId)->where('may_use', true)
+                ->pluck('head_customer_id')->map(fn ($id) => (int) $id)->push($customerId)->unique()->values()->all();
+            foreach (\App\Modules\Beauty\Models\Membership::query()->whereIn('customer_id', $owners)
+                ->where('state', \App\Modules\Beauty\Services\MembershipBenefits::FROZEN)->orderBy('id')->limit(20)->get() as $m) {
+                $items[] = [
+                    'kind' => Holding::MEMBERSHIP, 'label' => 'MEM-'.$m->id, 'own' => (int) $m->customer_id === $customerId,
+                    'left' => bcsub((string) $m->price, (string) $m->released, 4), 'units_left' => 0, 'units_total' => 0,
+                    'expires_on' => $m->ends_on?->toDateString(), 'free' => $benefits->freeLeft($m),
+                    'paused_until' => $m->frozen_until?->toDateString(),
+                ];
+            }
+        }
+
+        return [
+            'items' => $items,
             'gift_cards' => $all['gift_cards'], 'points' => $all['points'], 'points_worth' => $all['points_worth'],
         ];
     }
