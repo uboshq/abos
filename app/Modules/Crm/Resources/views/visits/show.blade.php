@@ -21,24 +21,13 @@
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <p class="mb-2 text-sm">{{ __('crm::visits.page_count', ['count' => $pages->total()]) }}</p>
-        <table class="ui-list w-full text-sm">
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::visits.when') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::visits.page') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::visits.from_site') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($pages as $p)
-                    <tr>
-                        <td class="tabular-nums">{{ $p->at?->format('d M Y H:i') }}</td>
-                        <td>{{ $p->title ?: $p->path }} <span class="text-xs text-(--color-ink-muted)">{{ $p->path }}</span></td>
-                        <td>{{ $p->referrer ?: '-' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        {{-- ⓘ এই দর্শকের দেখা পাতা — রেকর্ডের ভেতরের সারি --}}
+        <x-ui.table :rows="$pages" :columns="[
+            ['key' => 'when', 'label' => __('crm::visits.when'), 'width' => '10rem', 'render' => fn ($p) => $p->at?->format('d M Y H:i')],
+            ['key' => 'page', 'label' => __('crm::visits.page'), 'wrap' => true,
+             'render' => fn ($p) => new \Illuminate\Support\HtmlString(e((string) ($p->title ?: $p->path)).' <span class=\'text-xs text-(--color-ink-muted)\'>'.e((string) $p->path).'</span>')],
+            ['key' => 'from', 'label' => __('crm::visits.from_site'), 'wrap' => true, 'render' => fn ($p) => $p->referrer ?: '-'],
+        ]" />
         <x-ui.pager :rows="$pages" />
     </section>
 </x-layouts.app>
