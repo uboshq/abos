@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 class Survey extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
     use IsAudited;
     use ScopedToUserBranch;
     use ScopedToUserDealers;

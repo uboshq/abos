@@ -45,4 +45,7 @@ return [
     'unknown_driver' => 'Unknown device connection.',
     'none' => 'Nothing here yet.',
     'receipt_label' => 'EFD/SDC No.',
+    'noun' => 'sends',
+    'search' => 'Search bill no., EFD no. or device',
+    'open_bill' => 'Open the bill',
 ];
