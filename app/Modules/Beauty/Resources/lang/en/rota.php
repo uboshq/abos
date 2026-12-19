@@ -38,4 +38,14 @@ return [
         'bookings_outside' => ':n booking(s) of this person fall outside — move them first.',
         'nothing_to_copy' => 'Last week has no shifts at this branch.',
     ],
+    // ⭐ Rota against attendance (§13-58)
+    'att' => [
+        'title' => 'Rota vs attendance',
+        'branch' => 'Branch', 'from' => 'From', 'to' => 'To', 'outcome' => 'Outcome', 'show' => 'Show', 'all' => 'All',
+        'date' => 'Day', 'person' => 'Staff', 'shift' => 'Shift', 'in' => 'In', 'out' => 'Out', 'late' => 'Late (min)',
+        'empty' => 'No shift at this branch in this period.',
+        'hint' => 'Attendance is kept by HR; arriving more than :grace minutes after the shift start counts as late.',
+        'late_total' => 'Total late (min)',
+        'outcomes' => ['ok' => 'On time', 'late' => 'Late', 'absent' => 'Absent', 'leave' => 'On leave', 'holiday' => 'Holiday', 'missing' => 'Not marked', 'no_hr' => 'Not linked to HR'],
+    ],
 ];

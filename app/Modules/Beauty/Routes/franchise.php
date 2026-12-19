@@ -61,6 +61,8 @@ Route::middleware('auth')->prefix('beauty/rota')->name('rota.')->group(function 
     Route::post('/shift', [$c, 'save'])->name('save');
     Route::post('/shift/remove', [$c, 'remove'])->name('remove');
     Route::post('/copy', [$c, 'copy'])->name('copy');
+    // ⭐ রোস্টার বনাম HR-এর হাজিরা (§13-58)
+    Route::get('/attendance', \App\Modules\Beauty\Http\Controllers\Rota\RotaAttendanceController::class)->name('attendance');
 });
 
 /*
