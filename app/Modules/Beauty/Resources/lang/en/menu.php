@@ -19,6 +19,7 @@ return [
     'incidents' => 'Incidents',
     'shop_checklists' => 'Checklist templates',
     'rota_attendance' => 'Rota vs attendance',
+    'backbar' => 'Backbar stock',
     'day_end' => 'Day end',
     'rc_bookings' => 'Bookings by branch',
     'rc_prepaid_sold' => 'Prepaid sold',

@@ -23,6 +23,7 @@
                 <x-ui.field name="booking_lead_min" type="number" :label="__('beauty::master.branch.lead')" :value="old('booking_lead_min', $p->booking_lead_min ?? 60)" required :hint="__('beauty::master.branch.lead_hint')" />
                 <x-ui.field name="booking_horizon_days" type="number" :label="__('beauty::master.branch.horizon')" :value="old('booking_horizon_days', $p->booking_horizon_days ?? 60)" required :hint="__('beauty::master.branch.horizon_hint')" />
                 <x-ui.field name="cancel_window_min" type="number" :label="__('beauty::master.branch.cancel_window')" :value="old('cancel_window_min', $p->cancel_window_min ?? 240)" required />
+                <x-ui.select name="backbar_warehouse_id" :label="__('beauty::master.branch.backbar_warehouse')" :options="$warehouses" :selected="old('backbar_warehouse_id', $p->backbar_warehouse_id)" :placeholder="__('beauty::master.branch.backbar_main')" />
                 <x-ui.field name="google_review_url" type="url" :label="__('beauty::master.branch.google_review_url')" :value="old('google_review_url', $p->google_review_url)" :hint="__('beauty::master.branch.google_review_hint')" />
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
                     <input type="checkbox" name="female_only" value="1" class="size-4" @checked(old('female_only', $p->female_only))> {{ __('beauty::master.branch.female_only') }}

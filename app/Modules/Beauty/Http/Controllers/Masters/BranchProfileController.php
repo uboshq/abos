@@ -58,6 +58,7 @@ final class BranchProfileController extends Controller
             'specials' => array_values((array) ($opens['special'] ?? [])),
             'closures' => BranchClosure::query()->where('branch_id', $branch->id)->where('date', '>=', now()->subDays(30)->toDateString())->orderBy('date')->get(),
             'brands' => Brand::query()->orderBy('name_en')->get(['id', 'name_en']),
+            'warehouses' => self::branchWarehouses((int) $branch->id),
         ]);
     }
 
@@ -70,6 +71,8 @@ final class BranchProfileController extends Controller
             'booking_horizon_days' => ['required', 'integer', 'between:1,365'],
             'cancel_window_min' => ['required', 'integer', 'between:0,10080'],
             'female_only' => ['nullable', 'boolean'],
+            // ⭐ ব্যাকবারের গুদাম (§13-66) — কেবল এই শাখার, মোছা নয়; না দিলে প্রধান গুদাম থেকে কাটে
+            'backbar_warehouse_id' => ['nullable', 'integer', Rule::in(array_keys(self::branchWarehouses((int) $branch->id)))],
             // ⭐ গুগল রিভিউর লিংক (পরিকল্পনা ৭৫) — কেবল https আর গুগলের ঠিকানা; অন্য কোথাও পাঠানোর দরজা নয়
             'google_review_url' => ['nullable', 'string', 'max:300', 'url:https', 'regex:#^https://(([a-z0-9-]+\.)*google\.[a-z.]+|g\.page|maps\.app\.goo\.gl|goo\.gl)(/|$)#i'],
             'open' => ['nullable', 'array'],
@@ -109,6 +112,7 @@ final class BranchProfileController extends Controller
                 'brand_id' => $data['brand_id'] ?? null, 'timezone' => $data['timezone'],
                 'booking_lead_min' => $data['booking_lead_min'], 'booking_horizon_days' => $data['booking_horizon_days'],
                 'cancel_window_min' => $data['cancel_window_min'], 'female_only' => $request->boolean('female_only'),
+                'backbar_warehouse_id' => filled($data['backbar_warehouse_id'] ?? null) ? (int) $data['backbar_warehouse_id'] : null,
                 'google_review_url' => filled($data['google_review_url'] ?? null) ? trim((string) $data['google_review_url']) : null,
                 'opens' => json_encode($opens),
             ])->save();
@@ -142,6 +146,14 @@ final class BranchProfileController extends Controller
      * @param  array<int|string, mixed>  $close
      * @return list<array{0: string, 1: string}>
      */
+    /** @return array<int, string> শাখার গুদাম (মোছা নয়) — ব্যাকবারের গুদাম বাছতে */
+    public static function branchWarehouses(int $branchId): array
+    {
+        return \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes()->where('company_id', \App\Core\Support\CompanyContext::id())
+            ->where('branch_id', $branchId)->whereNull('deleted_at')->orderBy('name_en')->get(['id', 'name_en'])
+            ->mapWithKeys(fn ($w) => [(int) $w->id => (string) $w->name_en])->all();
+    }
+
     public static function slots(array $open, array $close, string $field): array
     {
         $out = [];

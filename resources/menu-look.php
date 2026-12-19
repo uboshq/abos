@@ -735,6 +735,7 @@ return [
             'beauty::menu.rota' => ['staff', 'calendar-range'],
             'beauty::menu.rota_attendance' => ['staff', 'alarm-clock'],
             'beauty::menu.shop_checklists' => ['staff', 'list-todo'],
+            'beauty::menu.backbar' => ['master', 'package'],
             'beauty::menu.academy' => ['staff', 'book-open'],
             'beauty::menu.commission' => ['staff', 'wallet'],
             'beauty::menu.commission_plans' => ['staff', 'sliders-horizontal'],

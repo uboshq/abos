@@ -124,6 +124,8 @@ return [
         'horizon' => 'Online: up to days ahead',
         'horizon_hint' => 'Later days do not open online.',
         'cancel_window' => 'Free cancellation (minutes before)',
+        'backbar_warehouse' => 'Backbar warehouse',
+        'backbar_main' => '— branch main warehouse —',
         'female_only' => 'Women-only branch',
         'google_review_url' => 'Google review link',
         'google_review_hint' => 'Shown to every guest after they answer the review (not only happy ones — Google does not allow that).',

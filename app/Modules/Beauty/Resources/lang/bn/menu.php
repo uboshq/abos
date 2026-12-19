@@ -19,6 +19,7 @@ return [
     'incidents' => 'ঘটনার খাতা',
     'shop_checklists' => 'চেকলিস্টের ছাঁচ',
     'rota_attendance' => 'রোস্টার বনাম হাজিরা',
+    'backbar' => 'ব্যাকবারে মাল',
     'day_end' => 'দিন-শেষ',
     'rc_bookings' => 'বুকিং, শাখা ধরে',
     'rc_prepaid_sold' => 'আগাম বিক্রি',

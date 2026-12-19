@@ -26,3 +26,11 @@ Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty')->group(function
     });
     Route::post('/incidents/{incident:public_id}/close', [IncidentController::class, 'close'])->middleware('can:beauty.incident.close')->name('incident.close');
 });
+
+/*
+ * ⭐ বিউটি — ব্যাকবারে মাল তোলা (§13-66): প্রধান গুদাম থেকে ব্যাকবারে Inventory-র স্থানান্তর।
+ */
+Route::middleware(['auth', 'can:beauty.view', 'can:beauty.backbar.restock'])->prefix('beauty')->group(function () {
+    Route::get('/backbar', [\App\Modules\Beauty\Http\Controllers\Backbar\BackbarRestockController::class, 'index'])->name('backbar.restock');
+    Route::post('/backbar', [\App\Modules\Beauty\Http\Controllers\Backbar\BackbarRestockController::class, 'store'])->middleware('can:inventory.transfer.create')->name('backbar.restock.store');
+});

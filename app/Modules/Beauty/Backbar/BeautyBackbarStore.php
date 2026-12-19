@@ -236,13 +236,28 @@ final class BeautyBackbarStore implements BackbarStore
         return $n;
     }
 
-    /** শাখার গুদাম — ডিফল্টটা আগে; ব্যবহারকারীর গুদাম-ছাঁকনি এখানে খাটে না (সেবা শেষের পরে চলে) */
+    /**
+     * শাখার গুদাম — শাখার "ব্যাকবারের গুদাম" দেওয়া থাকলে সেটা (§13-66: খুচরা তাক ছোঁয় না), নইলে ডিফল্টটা আগে;
+     * ব্যবহারকারীর গুদাম-ছাঁকনি এখানে খাটে না (সেবা শেষের পরে চলে)।
+     */
     private function warehouse(int $branchId): ?Warehouse
     {
         $base = fn () => Warehouse::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereNull('deleted_at');
+        $backbar = self::backbarWarehouseId($branchId);
+        if ($backbar !== null && ($own = $base()->whereKey($backbar)->first()) !== null) {
+            return $own;
+        }
 
         return $base()->where('branch_id', $branchId)->orderByDesc('is_default')->orderBy('id')->first()
             ?? $base()->orderByDesc('is_default')->orderBy('id')->first();
+    }
+
+    /** শাখার ব্যাকবারের গুদাম (§13-66) — না দেওয়া থাকলে null */
+    public static function backbarWarehouseId(int $branchId): ?int
+    {
+        $id = \App\Modules\Beauty\Models\BranchProfile::query()->where('branch_id', $branchId)->value('backbar_warehouse_id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /** "সেবায় মাল খরচ" কারণ — না থাকলে বসে, খাত ৫১০০ */
