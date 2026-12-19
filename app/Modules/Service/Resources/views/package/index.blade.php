@@ -14,7 +14,7 @@
          'raw' => fn ($s) => $s->status === 'cancelled' ? '0' : (string) $s->price, 'render' => fn ($s) => Money::format($s->price)],
         ['key' => 'until', 'label' => __('service::field.package_until'), 'width' => '8rem', 'render' => fn ($s) => $s->expires_on?->format('d M Y') ?? '—'],
         ['key' => 'state', 'label' => __('service::field.package_state'), 'width' => '8rem',
-         'render' => fn ($s) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $stateTone($s->status), 'text' => __('service::field.package_state_is.'.$s->status)])],
+         'render' => fn ($s) => view('components.ui.badge', ['tone' => $stateTone($s->status), 'slot' => __('service::field.package_state_is.'.$s->status)])],
     ];
     $packageColumns = [
         ['key' => 'code', 'label' => __('service::field.package_code'), 'width' => '7rem'],

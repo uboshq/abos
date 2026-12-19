@@ -11,7 +11,7 @@
         ['key' => 'short', 'label' => __('service::field.shrink_short'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => Money::format($r['short'])],
         ['key' => 'over', 'label' => __('service::field.shrink_over'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => Money::format($r['over'])],
         ['key' => 'net', 'label' => __('service::field.shrink_net'), 'width' => '9rem', 'align' => 'end',
-         'render' => fn ($r) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => bccomp($r['net'], '0', 4) < 0 ? 'danger' : 'success', 'text' => Money::format($r['net'])])],
+         'render' => fn ($r) => view('components.ui.badge', ['tone' => bccomp($r['net'], '0', 4) < 0 ? 'danger' : 'success', 'slot' => Money::format($r['net'])])],
     ];
     $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('service::field.shrink_title'))]);
     $rowMenu = fn ($r) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build($r['tech']->name(), Money::format($r['net']), route('service.technician.van', ['technician' => $r['tech']->id]), $r['tech']->name()));

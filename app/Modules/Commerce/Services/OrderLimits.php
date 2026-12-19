@@ -98,7 +98,7 @@ final class OrderLimits
 
         $had = DB::table('commerce_orders as o')->join('sal_orders as so', 'so.id', '=', 'o.sales_order_id')
             ->join('sal_order_lines as l', 'l.sales_order_id', '=', 'so.id')->whereNull('so.deleted_at')
-            ->where('o.storefront_id', $shop->id)->where('o.customer_id', $customerId)
+            ->where('o.company_id', $shop->company_id)->where('o.storefront_id', $shop->id)->where('o.customer_id', $customerId)
             ->where('o.status', '!=', OnlineOrderStatus::CANCELLED->value)->whereIn('l.product_id', $caps->keys()->all())
             ->groupBy('l.product_id')->sharedLock()->selectRaw('l.product_id, COALESCE(SUM(l.ordered_qty - COALESCE(l.rejected_qty, 0)), 0) as q')->pluck('q', 'product_id')->all();
 

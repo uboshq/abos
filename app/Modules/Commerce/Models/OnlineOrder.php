@@ -129,6 +129,9 @@ class OnlineOrder extends Model
             'cancelled_at' => 'datetime',
             // ⭐ ফ্রি ডেলিভারি ([[FreeDelivery]])
             'delivery_waived' => 'decimal:4',
+            'delivery_charge' => 'decimal:4',
+            // ⓘ বিদেশি মুদ্রার হার — কলামের মতোই ছয় ঘর
+            'shown_rate' => 'decimal:6',
             // ⭐ গ্যাপ ৪৬ — ক্রেতার ঠিকানা বদল ([[BuyerAddressFix]])
             'address_changed_at' => 'datetime',
             'address_changes' => 'integer',

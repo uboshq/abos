@@ -11,7 +11,7 @@
         ['key' => 'paper', 'label' => __('service::field.part_return_paper'), 'width' => '10rem',
          'render' => fn ($r) => $r->purchaseReturn ? new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('purchase.return.show', $r->purchaseReturn)).'">'.e($r->purchaseReturn->document_no).'</a>') : null],
         ['key' => 'where', 'label' => __('service::field.part_return_where'), 'width' => '11rem',
-         'render' => fn ($r) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $toneOf($r->settlement()), 'text' => __('service::field.part_return_is.'.$r->settlement())])],
+         'render' => fn ($r) => view('components.ui.badge', ['tone' => $toneOf($r->settlement()), 'slot' => __('service::field.part_return_is.'.$r->settlement())])],
         ['key' => 'credit', 'label' => __('service::field.part_return_credit'), 'width' => '9rem', 'align' => 'end',
          'render' => fn ($r) => $r->settlement() === 'credited' ? \App\Core\Support\Money::format((string) $r->purchaseReturn?->total) : ''],
     ];

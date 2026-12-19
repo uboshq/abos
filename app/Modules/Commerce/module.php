@@ -189,6 +189,8 @@ return [
     // ⭐ নকল-পাহারা — একই নামের দুটো দোকান নয় (sv23 লাল; DuplicationEngine)
     'duplicates' => [
         ['model' => \App\Modules\Commerce\Models\Storefront::class, 'name' => ['name_en', 'name_bn']],
+        // ⓘ কিট (ba1, 20 Dec 2026) — একই নামের দুই কিট দোকানে গোলমাল করে
+        ['model' => \App\Modules\Commerce\Models\Bundle::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'bindings' => [

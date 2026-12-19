@@ -32,6 +32,8 @@ final class EveryChallanConfirmAsksHowTheGoodsTravelTest extends TestCase
         'app/Modules/Sales/Services/SignedChallanConfirmer.php' => 1,
         // ⓘ তালিকার একসাথে নিশ্চিত — একটা একটা নিশ্চিতের একই সেবা, পরিবহন ছাপার দরজায় (২৩ নভেম্বর ২০২৬)
         'app/Modules/Sales/Http/Controllers/SalesBulkController.php' => 1,
+        // ⓘ কমার্সের নমুনা দোকান (commerce:demo) — নমুনা অর্ডারের চালান নিজের কোম্পানির পরিবহনে, পর্দা নেই; ছাপার দরজা তবু জিজ্ঞেস করে (ba1, 20 Dec 2026)
+        'app/Modules/Commerce/Demo/CommerceDemoSeeder.php' => 1,
     ];
 
     /** যে দরজাগুলো আগে নিয়ম জিজ্ঞেস করত — এখন আর নয় */
