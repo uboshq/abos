@@ -393,6 +393,7 @@ class CompanyController extends Controller implements HasMiddleware
             'barName' => CompanyContext::forCompany($company->id, fn (): array => [
                 'font' => (string) app(SettingsService::class)->get(BarName::FONT, ''),
                 'colour' => (string) app(SettingsService::class)->get(BarName::COLOUR, ''),
+                'branch' => (string) app(SettingsService::class)->get(BarName::BRANCH_COLOUR, ''),
             ]),
         ]);
     }
@@ -649,12 +650,15 @@ class CompanyController extends Controller implements HasMiddleware
                     $fail(__('system_admin::bar_name.bad_colour'));
                 }
             }],
-        ]);
+            // ⭐ শাখার পিলের রং — কেবল #rrggbb, খালি = সাদা (মালিক, ২০ ডিসেম্বর ২০২৬)
+            'bar_branch_colour' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ], ['bar_branch_colour.regex' => __('system_admin::bar_name.bad_colour')]);
 
         CompanyContext::forCompany((int) $company->id, function () use ($data): void {
             $settings = app(SettingsService::class);
             $settings->set(BarName::FONT, (string) ($data['bar_name_font'] ?? ''));
             $settings->set(BarName::COLOUR, BarName::cleanColour((string) ($data['bar_name_colour'] ?? '')));
+            $settings->set(BarName::BRANCH_COLOUR, BarName::branchColour((string) ($data['bar_branch_colour'] ?? '')));
         });
 
         return redirect()->route('system_admin.company.edit', ['company' => $company->id])

@@ -1,5 +1,6 @@
 // ⛔ প্রথমে, Alpine-এর আগে — নইলে Alpine `window.fence` পড়ে Chrome-এর সতর্কতা তোলে (quiet-fence.js)
 import './quiet-fence.js'
+import { watchGoSelects } from './components/go-select.js'
 import Alpine from '@alpinejs/csp'
 import morph from '@alpinejs/morph'
 import { wireActions } from './components/actions.js'
@@ -337,6 +338,8 @@ wireCustomerDisplayPush(window, document)
 // ⭐ ইউনিভার রূপে বারের কোম্পানির নাম — বারের উচ্চতায় যতটা বড় ধরে, লম্বা হলে নিজে ছোট ([[fitBarName()]])
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => watchBarName())
 else watchBarName()
+// ⭐ `select[data-go]` বদলালেই নিজের ফর্ম জমা ([[go-select.js]]) — পাতাজুড়ে একটাই শ্রোতা
+watchGoSelects(document)
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initPenDrive())
 else initPenDrive()

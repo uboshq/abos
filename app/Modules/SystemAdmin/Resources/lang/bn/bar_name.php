@@ -44,4 +44,7 @@ return [
     'photo_canvas' => 'ছবি — রং নিতে চাপুন বা টানুন',
     'photo_clear' => 'ছবি সরান',
     'eyedropper' => 'পর্দা থেকে রং তুলুন',
+    'branch_colour' => 'শাখার রং',
+    'branch_colour_note' => 'বারে শাখার পিলের লেখা আর দাগ — না বাছলে সাদা।',
+    'branch_white' => 'সাদা (আগের মতো)',
 ];

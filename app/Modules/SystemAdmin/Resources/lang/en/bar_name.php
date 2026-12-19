@@ -43,4 +43,7 @@ return [
     'photo_canvas' => 'Picture - press or drag to take a colour',
     'photo_clear' => 'Remove picture',
     'eyedropper' => 'Pick from the screen',
+    'branch_colour' => 'Branch colour',
+    'branch_colour_note' => 'The text and outline of the branch pill in the bar — white unless chosen.',
+    'branch_white' => 'White (as before)',
 ];

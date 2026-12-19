@@ -3752,14 +3752,17 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
     /* ⓘ ধাতব রং — ঢালটা লেখায় কাটা ([[BarName::METALS]]); ঢাল না থাকলে কিছুই বদলায় না */
     background-image: var(--bar-name-fill, none); -webkit-background-clip: text; background-clip: text;
 }
-[data-bar-preview] [data-preview-branch] { flex: none; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink); }
+[data-bar-preview] [data-preview-branch] { flex: none; align-self: center; font-size: 15px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: transparent;
+    /* ⓘ নমুনার বাক্স সাদা — না বাছলে বারের সাদা এখানে পড়া যেত না, তাই এখানে কালি রং; বাছা রং হুবহু */
+    color: var(--bar-branch-colour, var(--color-ink)); border: 1.5px solid color-mix(in srgb, var(--bar-branch-colour, var(--color-ink)) 60%, transparent); }
 [data-bar-fonts] { max-height: 22rem; overflow-y: auto; }
 [data-font-row] { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px; cursor: pointer; min-height: 44px; }
 [data-font-row]:hover { background: rgb(0 0 0 / 0.04); }
 [data-font-row]:focus-within { outline: 2px solid var(--color-ink); outline-offset: 1px; }
 [data-font-row][data-on='true'] { background: rgb(37 99 235 / 0.10); box-shadow: inset 0 0 0 1px rgb(37 99 235 / 0.45); }
 [data-font-row] [data-font-sample] { font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; }
-[data-swatch] { width: 36px; height: 36px; border-radius: 999px; border: 2px solid rgb(0 0 0 / 0.16); cursor: pointer; }
+[data-swatch], [data-branch-swatch] { width: 36px; height: 36px; border-radius: 999px; border: 2px solid rgb(0 0 0 / 0.16); cursor: pointer; }
+[data-branch-swatch][aria-checked='true'], [data-branch-swatch-none][aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface, #ffffff), 0 0 0 4px var(--color-ink); }
 [data-swatch-none][aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface, #ffffff), 0 0 0 4px var(--color-ink); }
 /* ⭐ নমুনা চোখের সামনে (মালিক, ২০ ডিসেম্বর ২০২৬: "নিচে নেমে বাছলে কিছু দেখা যায় না") — অংশটা জুড়ে মাথার বারের ঠিক নিচে আটকে থাকে */
 [data-bar-sticky] { position: sticky; top: calc(var(--spacing-header) + 4px); z-index: 6; margin-inline: -8px; padding: 8px; border-radius: 14px; background: var(--color-surface-card, #ffffff); box-shadow: 0 6px 14px -10px rgb(0 0 0 / 0.35); }
@@ -3790,3 +3793,13 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
 }
 [data-photo-lens][data-on] { display: block; }
 [data-swatch][aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface, #ffffff), 0 0 0 4px var(--color-ink); }
+
+/* ⭐ ছাপার নিয়ন্ত্রণের মাথা — শিরোনামের একই লাইনে কাগজের ট্যাব; জায়গা না পেলে তবেই নিচে ভাঙে (মালিক, ২০ ডিসেম্বর ২০২৬) */
+[data-print-head] { align-items: center; }
+[data-print-head] [data-page-actions] { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
+[data-print-head] [data-print-papers] a { min-height: 36px; }
+@media (max-width: 767.98px) {
+    [data-print-head] [data-print-papers] { flex-wrap: nowrap; overflow-x: auto; }
+    [data-print-toolbar] > * { width: 100%; }
+    [data-print-toolbar] select { flex: 1 1 auto; min-width: 0; }
+}

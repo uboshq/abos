@@ -223,6 +223,8 @@ export function barNameSettings () {
         val: 0.85,
         hexField: '',
         hexBad: false,
+        // ⓘ শাখার পিলের রং — খালি = সাদা
+        branchColour: '',
         // ⓘ বারের পটে পড়া কঠিন কি না — সতর্ক, থামানো নয়
         lowContrast: false,
         // ⓘ ছবি থেকে রং
@@ -231,12 +233,14 @@ export function barNameSettings () {
         canDrop: false,
 
         init () {
+            this.branchColour = cleanColour(this.$root.dataset.branchColour).startsWith('#') ? cleanColour(this.$root.dataset.branchColour) : ''
             this.font = this.$root.dataset.font ?? ''
             this.colour = cleanColour(this.$root.dataset.colour)
             this.custom = this.colour.startsWith('#') ? this.colour : '#1d4ed8'
             this.syncPicker(this.custom)
             this.canDrop = typeof window !== 'undefined' && 'EyeDropper' in window
             this.paint()
+            this.paintBranch()
             // ⓘ পর্দার মাপ বদলালে (ফোন ঘোরানো, জানালা ছোট) নমুনার নামও আবার আঁটানো — বারের মতোই
             if (typeof window !== 'undefined') {
                 let timer = null
@@ -344,6 +348,26 @@ export function barNameSettings () {
             const el = event.currentTarget
             this.font = String(el.dataset?.value ?? el.value ?? '')
             this.paint()
+        },
+
+        /** ⭐ শাখার রং — কেবল #rrggbb; খালি = সাদা (মালিক, ২০ ডিসেম্বর ২০২৬) */
+        pickBranchColour (event) {
+            const v = cleanColour(event.currentTarget.dataset.value)
+            this.branchColour = v.startsWith('#') ? v : ''
+            this.paintBranch()
+        },
+
+        /** শাখার রং নমুনায় আর উপরের আসল বারে — সাথে সাথে, সেভ না করলে পাতা বদলালেই আগেরটা */
+        paintBranch () {
+            const targets = [this.$refs.preview, document.querySelector('header[data-topbar] [data-shell-branch]')]
+            for (const el of targets) {
+                if (! el) continue
+                if (this.branchColour !== '') el.style.setProperty('--bar-branch-colour', this.branchColour)
+                else el.style.removeProperty('--bar-branch-colour')
+            }
+            for (const s of this.$root.querySelectorAll('[data-branch-swatch], [data-branch-swatch-none]')) {
+                s.setAttribute('aria-checked', s.dataset.value === this.branchColour ? 'true' : 'false')
+            }
         },
 
         pickColour (event) {

@@ -16,12 +16,13 @@
 @php
     $barFont = (string) ($barName['font'] ?? '');
     $barColour = (string) ($barName['colour'] ?? '');
+    $branchColour = \App\Core\Support\BarName::branchColour((string) ($barName['branch'] ?? ''));
     $fontGroups = \App\Core\Support\BarName::groups();
     // ⓘ নমুনা বারের মতোই — এক কোম্পানি + এক শাখায় বারে শাখা নেই, নমুনাতেও নেই ([[\App\Core\Support\Tenancy]])
     $defaultBranch = \App\Core\Support\Tenancy::singleBranch() ? null : ($branches->firstWhere('is_default', true) ?? $branches->first());
 @endphp
 
-<section id="bar-name" data-boxed x-data="barNameSettings" data-font="{{ $barFont }}" data-colour="{{ $barColour }}" @paste="paste"
+<section id="bar-name" data-boxed x-data="barNameSettings" data-font="{{ $barFont }}" data-colour="{{ $barColour }}" data-branch-colour="{{ $branchColour }}" @paste="paste"
          class="mt-4 scroll-mt-24 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="font-semibold">{{ __('system_admin::bar_name.title') }}</h2>
     <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('system_admin::bar_name.note') }}</p>
@@ -120,6 +121,24 @@
                             </div>
                         </div>
                     @endforeach
+                </div>
+
+                {{-- ⭐ শাখার রং — বারে শাখার পিলের লেখা আর দাগ; নামের রঙের একই ঘরগুলো (ধাতব বাদে), খালি = সাদা (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                <div data-branch-colours class="space-y-2">
+                    <p class="text-xs font-semibold text-(--color-ink-muted)">{{ __('system_admin::bar_name.branch_colour') }}
+                        <span class="font-normal">— {{ __('system_admin::bar_name.branch_colour_note') }}</span></p>
+                    <input type="hidden" name="bar_branch_colour" x-model="branchColour" value="{{ $branchColour }}">
+                    <div role="radiogroup" aria-label="{{ __('system_admin::bar_name.branch_colour') }}" class="flex flex-wrap gap-2">
+                        <button type="button" data-branch-swatch-none data-value="" @click="pickBranchColour" role="radio"
+                                aria-checked="{{ $branchColour === '' ? 'true' : 'false' }}"
+                                class="min-h-11 rounded-full border border-(--color-border) px-3 text-sm">{{ __('system_admin::bar_name.branch_white') }}</button>
+                        @foreach (['strong', 'light', 'neutral'] as $group)
+                            @foreach (\App\Core\Support\BarName::COLOURS[$group] as $swatch)
+                                <button type="button" data-branch-swatch data-value="{{ $swatch }}" @click="pickBranchColour" role="radio"
+                                        aria-checked="{{ $branchColour === $swatch ? 'true' : 'false' }}" aria-label="{{ $swatch }}" title="{{ $swatch }}"></button>
+                            @endforeach
+                        @endforeach
+                    </div>
                 </div>
 
                 {{-- ⓘ নিজের রং — এখানেই খোলা, নমুনা ঢাকে না: উজ্জ্বলতার বাক্স (চাপুন বা টানুন, তীর-চাবি), রঙের ফিতে, hex --}}

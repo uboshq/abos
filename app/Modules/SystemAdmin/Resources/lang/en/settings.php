@@ -14,6 +14,8 @@ return [
     'print_language_options' => ['design' => 'As the design (as before)', 'bn' => 'বাংলা', 'en' => 'English'],
     'print_language_note' => 'Every paper — invoice, challan, order, receipt, voucher — in every design and size (A4, A5, thermal) prints all its words in this language. Names and addresses print as written; in Bangla, the Bangla product name when there is one.',
     'print_language_save' => 'Save language',
+    'print_go' => 'Go',
+    'print_for_company' => 'Company',
     'print_title' => 'Print control',
     'print_note' => 'Each paper has its own switches - a bill and a counter receipt are not the same thing.',
     'print_target' => [
@@ -101,6 +103,7 @@ return [
     'date_format' => 'How dates are written',
     'time_format' => 'How the clock is written',
     'bar_name_font' => 'Company name font in the top bar',
+    'bar_branch_colour' => 'Branch colour in the top bar',
     'bar_name_colour' => 'Company name colour in the top bar',
 
     'title' => 'Company settings',

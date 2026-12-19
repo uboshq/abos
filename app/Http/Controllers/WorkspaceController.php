@@ -282,6 +282,8 @@ class WorkspaceController extends Controller
         $validated = $request->validate([
             'company_id' => ['required', 'integer'],
             'branch_id' => ['nullable', 'integer'],
+            // ⓘ কোন পাতায় ফিরবে — কেবল তালিকার নাম, বাইরের ঠিকানা নয়; ছাপার নিয়ন্ত্রণের "কার জন্য" (২০ ডিসেম্বর ২০২৬)
+            'then' => ['nullable', 'string', 'in:print_control'],
         ]);
 
         $request->user()->switchCompany(
@@ -291,6 +293,11 @@ class WorkspaceController extends Controller
 
         // রিডাইরেক্ট, রেন্ডার নয় — কোম্পানি বদলের পর আগের পাতার ডাটা
         // অন্য কোম্পানির, আর সেটা দেখানো মানে দুই কোম্পানি মিশে যাওয়া।
+        // ⓘ ছাপার নিয়ন্ত্রণে কোনো কোম্পানির কাগজ নেই — কেবল সেটিং, যা নতুন কোম্পানির থেকেই পড়ে; তাই সেখানে ফেরা নিরাপদ
+        if (($validated['then'] ?? null) === 'print_control') {
+            return redirect()->route('system_admin.print_control');
+        }
+
         return redirect()->route('dashboard');
     }
 

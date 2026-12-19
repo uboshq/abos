@@ -9,9 +9,13 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('system_admin::settings.print_title') }}</x-slot:title>
 
+    {{-- ⭐ মাথা ছোট (মালিক, ২০ ডিসেম্বর ২০২৬): লাইন ১ — শিরোনাম, একই লাইনে কাগজের ট্যাব; লাইন ২ — "কার জন্য" (কোম্পানি · শাখা), মাপ,
+         ছাপার ভাষা ([[print-control.partials.toolbar]])। নকশার ঘর তার ঠিক নিচে। ⓘ সব ঘর আর কাজ আগের মতো, কেবল সাজানো বদল --}}
     <x-slot:header>
         <x-ui.page-header :title="__('system_admin::settings.print_title')"
-                          :subtitle="__('system_admin::settings.print_note')" />
+                          :subtitle="__('system_admin::settings.print_note')" data-print-head>
+            <x-slot:actions>@include('system_admin::print-control.partials.papers', ['current' => $paper, 'inHead' => true])</x-slot:actions>
+        </x-ui.page-header>
     </x-slot:header>
 
     @if (session('saved'))
@@ -24,61 +28,7 @@
 
     {{-- ⭐ বাঁয়ে দলবদ্ধ তালিকা আর খোঁজা, ডানে পর্দা — ট্যাবের সারির বদলে (সিস্টেম পর্দার নকশা §১, ১০ অক্টোবর ২০২৬) --}}
     @component('system_admin::control-panel.partials.side', ['tab' => $tab])
-    @include('system_admin::print-control.partials.papers', ['current' => $paper])
-
-    {{-- ⭐ ছাপার ভাষা — কোম্পানির এক সেটিং, প্রতিটা কাগজ, নকশা আর মাপ (মালিক, ২০ ডিসেম্বর ২০২৬; [[PaperLanguage]]).
-         ⓘ "নকশা যেমন" = আগের মতো (বাংলা নকশা বাংলায়, ইংরেজি নকশা ইংরেজিতে); নাম-ঠিকানা যেমন লেখা তেমনই ছাপে। --}}
-    <form method="POST" action="{{ route('system_admin.print_control.update') }}" data-print-language
-          class="mb-4 flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3">
-        @csrf
-        @method('PUT')
-        <input type="hidden" name="paper" value="{{ $paper }}">
-        <input type="hidden" name="size" value="{{ $size }}">
-        <label class="text-sm">
-            <span class="mb-1 block font-semibold">{{ __('system_admin::settings.print_language') }}</span>
-            <select name="print_language" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3">
-                @foreach (['', \App\Core\Support\PaperLanguage::BN, \App\Core\Support\PaperLanguage::EN] as $one)
-                    <option value="{{ $one }}" @selected($printLanguage === $one)>{{ __('system_admin::settings.print_language_options.'.($one === '' ? 'design' : $one)) }}</option>
-                @endforeach
-            </select>
-        </label>
-        <p class="min-w-60 flex-1 text-xs text-(--color-ink-muted)">{{ __('system_admin::settings.print_language_note') }}</p>
-        <x-ui.button type="submit" tone="secondary">{{ __('system_admin::settings.print_language_save') }}</x-ui.button>
-    </form>
-
-    {{-- ── কোন শাখার — মালিক, ৩০ সেপ্টেম্বর ২০২৬: শাখা ধরে আলাদা নকশা ─────────── --}}
-    <nav aria-label="{{ __('system_admin::settings.invoice_info_for') }}" data-branch-picker
-         class="mb-3 flex flex-wrap items-center gap-1">
-        <span class="me-2 text-xs text-(--color-ink-muted)">{{ __('system_admin::settings.invoice_info_for') }}</span>
-        @foreach ([null, ...$branches] as $one)
-            @php $id = $one?->id; @endphp
-            <a href="{{ route('system_admin.print_control', array_filter(['paper' => $paper, 'size' => $size, 'branch' => $id])) }}"
-               @class([
-                   'rounded-(--radius-field) px-3 py-1 text-sm transition-colors',
-                   'bg-(--color-surface-sunken) font-semibold' => $branch === $id,
-                   'text-(--color-ink-muted) hover:bg-(--color-surface-hover)' => $branch !== $id,
-               ])
-               @if ($branch === $id) aria-current="page" @endif>
-                {{ $one === null ? __('system_admin::settings.invoice_info_company') : $one->name() }}
-            </a>
-        @endforeach
-    </nav>
-
-    {{-- ── মাপ — প্রতিটার নিজের ঠিকানা ─────────────────────────────── --}}
-    <nav aria-label="{{ __('system_admin::settings.print_sizes') }}"
-         class="mb-4 flex gap-1 border-b border-(--color-border)">
-        @foreach ($sizes as $one)
-            <a href="{{ route('system_admin.print_control', array_filter(['paper' => $paper, 'size' => $one, 'branch' => $branch])) }}"
-               @class([
-                   'min-h-(--spacing-touch) px-3 py-2 text-sm transition-colors',
-                   'border-b-2 border-(--color-brand-600) font-semibold' => $size === $one,
-                   'text-(--color-ink-muted) hover:bg-(--color-surface-hover)' => $size !== $one,
-               ])
-               @if ($size === $one) aria-current="page" @endif>
-                {{ __('system_admin::settings.print_size.'.$one) }}
-            </a>
-        @endforeach
-    </nav>
+    @include('system_admin::print-control.partials.toolbar')
 
     @if ($target === null)
         {{-- ⓘ কোটেশনের এখনো কোনো ছাপা নেই — নমুনা নিশ্চিত হলে আসবে --}}

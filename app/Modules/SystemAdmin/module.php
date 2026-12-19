@@ -735,6 +735,15 @@ return [
             'group' => 'general',
             'owned_by' => 'system_admin.company.profile',
         ],
+        // ⭐ শাখার পিলের রং (মালিক, ২০ ডিসেম্বর ২০২৬) — নামের রঙের পাশেই রাখা
+        [
+            'key' => \App\Core\Support\BarName::BRANCH_COLOUR,
+            'label' => 'system_admin::settings.bar_branch_colour',
+            'type' => 'string',
+            'default' => '',
+            'group' => 'general',
+            'owned_by' => 'system_admin.company.profile',
+        ],
         /*
          * ⭐ গ্রুপের মালিকের পদবি — সব কোম্পানিতে একটাই, বদলানো যায় (মালিক, ২ অক্টোবর ২০২৬:
          * *"eta update er bebosta rakbe"*)।

@@ -20,6 +20,17 @@ final class BarName
 
     public const COLOUR = 'system_admin.bar_name.colour';
 
+    /** ⭐ শাখার পিলের লেখার রং (মালিক, ২০ ডিসেম্বর ২০২৬) — কেবল #rrggbb; খালি = সাদা */
+    public const BRANCH_COLOUR = 'system_admin.bar_name.branch_colour';
+
+    /** শাখার রং — কেবল #rrggbb (ধাতব ঢাল ছোট পিলের লেখায় নয়); অচেনা হলে খালি */
+    public static function branchColour(string $colour): string
+    {
+        $colour = trim($colour);
+
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $colour) === 1 ? strtolower($colour) : '';
+    }
+
     /**
      * ⭐ রঙের ঘর চার দলে (মালিক, ২০ ডিসেম্বর ২০২৬: "৪০–৫০টা রং, গাঢ় আর হালকা; সাদা, ছাই, হলুদ, সোনালি, মেটালিক গোল্ড") —
      *   গাঢ়, হালকা, ধাতব, ধূসর-সাদা-কালো। "রং নেই" (খালি মান) = রূপের নিজের রং, ঘরের তালিকার বাইরে নিজের বোতাম।
@@ -161,7 +172,8 @@ final class BarName
             // ⛔ মাথার একটা নকশার জন্য গোটা পাতা ৫০০ নয় — কোম্পানি না থাকলে (বা সেটিং পড়া না গেলে) রূপ যেমন ছিল
             try {
                 $settings = app(SettingsService::class);
-                $chosen = ['font' => (string) $settings->get(self::FONT, ''), 'colour' => (string) $settings->get(self::COLOUR, '')];
+                $chosen = ['font' => (string) $settings->get(self::FONT, ''), 'colour' => (string) $settings->get(self::COLOUR, ''),
+                    'branch' => (string) $settings->get(self::BRANCH_COLOUR, '')];
             } catch (\Throwable) {
                 return '';
             }
@@ -178,6 +190,10 @@ final class BarName
         }
         if ($colour !== '' && self::validColour($colour)) {
             $vars[] = self::colourVars($colour);
+        }
+        $branch = self::branchColour((string) ($chosen['branch'] ?? ''));
+        if ($branch !== '') {
+            $vars[] = '--bar-branch-colour:'.$branch;
         }
 
         return $vars === [] ? $out : $out.':root{'.implode(';', $vars).'}';
@@ -200,7 +216,7 @@ final class BarName
             $out .= '[data-font-row][data-value="'.$id.'"] [data-font-sample]{font-family:'.self::stack($id).'}';
         }
         foreach (self::presets() as $colour) {
-            $out .= '[data-swatch][data-value="'.$colour.'"]{background:'.$colour.'}';
+            $out .= ':is([data-swatch],[data-branch-swatch])[data-value="'.$colour.'"]{background:'.$colour.'}';
         }
         // ⓘ ধাতব: ঘরে ঢাল — নমুনা আর আসল বার ঢালটা এই ঘর থেকেই পড়ে ([[bar-name.js]] metalFill())
         foreach (self::METALS as $key => $gradient) {
