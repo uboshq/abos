@@ -19,6 +19,8 @@ return [
     'web_sell_plans' => 'Sell active packages and memberships online',
     'web_wallet_amounts' => 'Wallet loads sold online (comma list; empty = none)',
     'web_gift_days' => 'Online gift card life in days (0 = no end)',
+    'last_minute_percent' => 'Last-minute online price: % off a free time soon (0 = off)',
+    'last_minute_hours' => 'Last-minute: times within this many hours from now',
     'remind_hours' => 'Reminder SMS this many hours before a booking (0 = off)',
     'queue_token' => 'Queue TV / QR key',
     'queue_avg_min' => 'Average service minutes (walk-in wait estimate)',

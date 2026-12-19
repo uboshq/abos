@@ -72,6 +72,8 @@ final class BookingPageController extends Controller
                 : $this->bookings->freeStarts($row['profile'], $services, $pro?->id, $day),
             'prices' => $this->catalog->prices($b, (int) $row['branch']->id, array_map(fn ($s) => (int) $s->id, $services)),
             'policy' => $this->policy($row['profile']),
+            // plan row 74 - starts up to this moment are offered at the last-minute percent off
+            'offer' => ['percent' => app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class)->percent(), 'until' => app(\App\Modules\Beauty\Services\Digital\LastMinuteOffers::class)->until()],
         ]);
     }
 

@@ -83,4 +83,10 @@ return [
         'how_phone' => 'iPhone or Outlook: add a subscribed calendar and paste the link.',
         'private' => 'The calendar shows the time, the service and the branch - never the client\'s name or phone.',
     ],
+    // plan row 74 - last-minute offers
+    'last_minute' => [
+        'note' => 'Last-minute times are :p% off.',
+        'tag' => ':p% off',
+        'given' => 'Last-minute price: :p% off, already in the prices above.',
+    ],
 ];

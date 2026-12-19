@@ -152,6 +152,8 @@ final class WebBookings
         }
 
         $appointment = Appointment::query()->findOrFail($id);
+        // plan row 74 - a start within the last-minute hours: the lines carry the lower price (once)
+        app(LastMinuteOffers::class)->apply($appointment);
         $this->sendCode($appointment, $phone, $name);
 
         return $appointment;
