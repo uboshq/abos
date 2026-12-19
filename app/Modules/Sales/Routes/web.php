@@ -58,6 +58,13 @@ Route::get('/q/{token}', [\App\Modules\Sales\Http\Controllers\QrScanController::
 
 Route::middleware('auth')->prefix('sales')->group(function () {
 
+    // ⭐ মজুদ ধরে রাখা — মজুদের তালিকার সারির মেনু থেকে পপআপে (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[CustomerHoldController]])
+    Route::prefix('customer-holds')->name('customer_hold.')->group(function () {
+        Route::get('/product/{product}', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'create'])->whereNumber('product')->name('create');
+        Route::post('/product/{product}', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'store'])->whereNumber('product')->name('store');
+        Route::post('/{hold}/release', [\App\Modules\Sales\Http\Controllers\CustomerHoldController::class, 'release'])->whereNumber('hold')->name('release');
+    });
+
     /*
      * কাউন্টার — সবচেয়ে উপরে, কারণ দিনের সবচেয়ে বেশি ব্যবহৃত পর্দা এটাই।
      */

@@ -2105,6 +2105,8 @@ class PosController extends Controller implements HasMiddleware
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
             ->selectSub($sum(StockService::availableSql()), 'available_total')
+            // ⭐ কারও জন্য ধরা — "স্টক ১০ · ধরা ২" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬; [[CustomerHolds]]); বিক্রয়যোগ্যের বাইরেই
+            ->selectSub($sum("CASE WHEN source_type = '".StockService::CUSTOMER_HOLD."' THEN hold_change ELSE 0 END"), 'kept_total')
             ->orderBy('name_en')
             ->limit(self::INLINE_CATALOGUE_LIMIT)
             ->get()
@@ -2138,6 +2140,7 @@ class PosController extends Controller implements HasMiddleware
                 // ⭐ পুরনো মালের মজুদে থাকা পিসের গ্রেড — পপআপের ট্যাগ "পুরনো · গ্রেড B" (নমুনা v2 s1b/s7)
                 'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',
                 'available' => $this->sellable($p, $warehouse),
+                'kept' => $p->isService() || bccomp((string) ($p->kept_total ?? '0'), '0', 4) <= 0 ? null : self::plainQty((string) $p->kept_total),
                 'service' => $p->isService(),
                 'wsale' => self::wholesaleOf($p),
                 'fav' => isset($favourites[(int) $p->id]),

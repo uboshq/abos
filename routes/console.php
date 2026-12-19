@@ -214,6 +214,13 @@ Schedule::command('service:parts-idle')
     ->withoutOverlapping();
 
 /*
+ * ⭐ দিন পেরোনো "মজুদ ধরে রাখা" মুক্ত — কোম্পানি ধরে ধরে ([[CustomerHoldsExpire]]; মালিক, MRG, ২০ ডিসেম্বর ২০২৬)।
+ */
+Schedule::command('sales:customer-holds-expire')
+    ->dailyAt('00:20')
+    ->withoutOverlapping();
+
+/*
  * ⭐ সার্ভিসের ফাঁক ১৩০ — মালিকের দৈনিক সার্ভিস সারাংশ SMS-এ ([[ServiceDigestCommand]])।
  */
 Schedule::command('service:digest')

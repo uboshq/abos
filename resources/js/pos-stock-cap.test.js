@@ -8,12 +8,14 @@ const catalogue = [
     { id: 1, name: 'সাবান', rate: '50', available: '3.0000', service: false },
     { id: 2, name: 'ফিটিং', rate: '200', available: '0', service: true },
     { id: 3, name: 'শেষ', rate: '10', available: '0', service: false },
+    // ⭐ কারও জন্য ধরা ২ — বিক্রয়যোগ্য ৫-এর বাইরে (মালিক, MRG ২০ ডিসেম্বর ২০২৬)
+    { id: 4, name: 'ফোন', rate: '9000', available: '5', kept: '2', service: false },
 ]
 
 const counter = (features = {}) => {
     document.body.innerHTML = '<form id="pos-billform"></form>'
     const c = pos(catalogue, 0, [], true, [], false, {
-        texts: { stockOnly: 'স্টকে আছে মাত্র :n টা', stockLine: 'স্টক :n' },
+        texts: { stockOnly: 'স্টকে আছে মাত্র :n টা', stockLine: 'স্টক :n', keptLine: 'ধরা :n' },
         features,
     })
     c.$nextTick = (fn) => fn()
@@ -90,5 +92,12 @@ describe('the bill never goes above the stock', () => {
         expect(c.stockClass(c.lines[0])).toBe('')
         c.add(catalogue[0])
         expect(c.stockClass(c.lines[0])).toBe('is-full')
+    })
+
+    it('names the stock kept for a customer beside the stock — "স্টক 5 · ধরা 2"', () => {
+        const c = counter()
+        c.add(catalogue[3])
+
+        expect(c.stockNote(c.lines[0])).toBe('স্টক 5 · ধরা 2')
     })
 })

@@ -68,6 +68,9 @@ final class StockService
     /** মাল আটকানো ও ছাড়ার উৎস। */
     public const HOLD = 'stock_hold';
 
+    /** ⭐ কারও জন্য ধরে রাখা মাল — উৎসের নাম (মালিক, MRG, ২০ ডিসেম্বর ২০২৬); লেখে বিক্রয়ের "মজুদ ধরে রাখা", তালিকা কেবল গোনে */
+    public const CUSTOMER_HOLD = 'customer_hold';
+
     /**
      * একটা চলাচল লেখা।
      *

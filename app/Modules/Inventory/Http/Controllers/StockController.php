@@ -156,6 +156,8 @@ class StockController extends Controller implements HasMiddleware
             ->selectSub($this->sumOf('hold_change', $warehouse), 'hold_total')
             // ⓘ বিক্রয়যোগ্য একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
             ->selectSub($this->sumOf(StockService::availableSql(), $warehouse), 'available_total')
+            // ⭐ কারও জন্য ধরা — "মজুদ ১০ · ধরা ২" (মালিক, MRG, ২০ ডিসেম্বর ২০২৬); আটকানোর ভেতরেরই একটা অংশ, আলাদা করে দেখানো
+            ->selectSub($this->sumOf("CASE WHEN source_type = '".StockService::CUSTOMER_HOLD."' THEN hold_change ELSE 0 END", $warehouse), 'kept_total')
 
             /*
              * ⭐ ফ্রি মাল আলাদা — ১৮ সেপ্টেম্বর ২০২৬, মালিকের নির্দেশে।
