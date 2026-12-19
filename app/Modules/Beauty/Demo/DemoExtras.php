@@ -122,6 +122,9 @@ trait DemoExtras
      *   জায়গায় বদল; নইলে পরের চালানো বাংলা নামে নতুন সারি বসাত, ইংরেজিগুলো পাশে থেকে যেত।
      * ⛔ সই করা সম্মতির প্রশ্ন বদলায় না — ওটা সই-করা কাগজের ছবি; কেবল ফর্মের নাম।
      */
+    /** ⓘ লিনেনের নমুনা চলাচলের নোট — পর্দায় দেখায়, তাই বাংলায় (আগে "demo:back") */
+    private const LINEN_NOTE = ['add' => 'নমুনা — নতুন যোগ', 'use' => 'নমুনা — ব্যবহার', 'send' => 'নমুনা — লন্ড্রিতে পাঠানো', 'back' => 'নমুনা — লন্ড্রি থেকে ফেরত'];
+
     private function bengali(): void
     {
         $rename = function (string $model, string $column, array $map): void {
@@ -159,6 +162,7 @@ trait DemoExtras
             'Cold compress, aloe gel; customer fine, waived the facial fee' => 'ঠান্ডা সেঁক, অ্যালোভেরা জেল; গ্রাহক ভালো আছেন, ফেসিয়ালের দাম নেওয়া হয়নি',
             'Apologised, gave a free blow-dry voucher' => 'দুঃখপ্রকাশ, বিনা মূল্যে ব্লো-ড্রাইয়ের ভাউচার',
         ]);
+        $rename(LinenMove::class, 'note', array_combine(array_map(fn (string $k): string => 'demo:'.$k, array_keys(self::LINEN_NOTE)), array_values(self::LINEN_NOTE)));
         $rename(LinenItem::class, 'name', ['Hand towel' => 'হাতের তোয়ালে', 'Client gown' => 'গ্রাহকের গাউন', 'Headband' => 'হেডব্যান্ড']);
         $rename(Course::class, 'name', ['Professional nail technician (8 weeks)' => 'পেশাদার নেইল টেকনিশিয়ান (8 সপ্তাহ)', 'Bridal make-up basics (4 weeks)' => 'ব্রাইডাল মেকআপের প্রাথমিক (4 সপ্তাহ)']);
         $rename(Batch::class, 'name', ['Nails — December evening' => 'নেইল — ডিসেম্বরের সন্ধ্যা']);
@@ -282,14 +286,14 @@ trait DemoExtras
         $made = 0;
         foreach ($this->branches as $branch) {
             $made += (int) $this->asBranch($branch, function () use ($branch, $items, $book, $by): int {
-                if (LinenMove::query()->where('branch_id', $branch)->where('note', 'like', 'demo:%')->exists()) {
+                if (LinenMove::query()->where('branch_id', $branch)->where(fn ($q) => $q->where('note', 'like', 'demo:%')->orWhere('note', 'like', 'নমুনা — %'))->exists()) {
                     return 0;
                 }
                 $made = 0;
                 // ⓘ "যোগ" আগে — পরিষ্কারের ঘরে মাল না থাকলে ব্যবহার/লন্ড্রি থামে ([[LinenBook::EFFECT]])
                 foreach ($items as $i => $item) {
                     foreach ([['add', 60 - $i * 20], ['use', 30 - $i * 8], ['send', 25 - $i * 8], ['back', 12 - $i * 4]] as [$kind, $qty]) {
-                        $book->move($branch, $item, $kind, max(1, $qty), $by, 'demo:'.$kind);
+                        $book->move($branch, $item, $kind, max(1, $qty), $by, self::LINEN_NOTE[$kind]);
                         $made++;
                     }
                 }
