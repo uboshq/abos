@@ -322,7 +322,7 @@ export function noteTally ({ matches = '', differs = '' } = {}) {
  * [[App\Modules\Inventory\Support\Margin]]-এর যমজ; যে ঘরটা শেষ লেখা
  * হলো সেটাই ধ্রুব, বাকিগুলো কেবল আঁকা।
  */
-export function productPricing ({ cost = '', sale = '' } = {}) {
+export function productPricing ({ cost = '', sale = '', wsale = '' } = {}) {
     const n = (v) => {
         v = (v ?? '').toString().trim()
 
@@ -334,6 +334,10 @@ export function productPricing ({ cost = '', sale = '' } = {}) {
         sale,
         markup: '',
         margin: '',
+        // ⭐ পাইকারি দর — বিক্রয়মূল্যের হুবহু যমজ, একই ক্রয়মূল্যের উপরে (মালিক, ১৯ ডিসেম্বর ২০২৬)
+        wsale,
+        wmarkup: '',
+        wmargin: '',
 
         init () {
             this.fromPrices()
@@ -344,6 +348,36 @@ export function productPricing ({ cost = '', sale = '' } = {}) {
             const s = n(this.sale)
             this.markup = (c !== null && c > 0 && s !== null) ? ((s - c) / c * 100).toFixed(2) : ''
             this.margin = (s !== null && s > 0 && c !== null) ? ((s - c) / s * 100).toFixed(2) : ''
+            this.fromWPrices()
+        },
+
+        fromWPrices () {
+            const c = n(this.cost)
+            const w = n(this.wsale)
+            this.wmarkup = (c !== null && c > 0 && w !== null) ? ((w - c) / c * 100).toFixed(2) : ''
+            this.wmargin = (w !== null && w > 0 && c !== null) ? ((w - c) / w * 100).toFixed(2) : ''
+        },
+
+        fromWMarkup () {
+            const c = n(this.cost)
+            const m = n(this.wmarkup)
+
+            if (c === null || c <= 0 || m === null || m <= -100) return
+
+            this.wsale = (c * (100 + m) / 100).toFixed(4)
+            const w = n(this.wsale)
+            this.wmargin = (w !== null && w > 0) ? ((w - c) / w * 100).toFixed(2) : ''
+        },
+
+        fromWMargin () {
+            const c = n(this.cost)
+            const m = n(this.wmargin)
+
+            if (c === null || c <= 0 || m === null || m >= 100) return
+
+            this.wsale = (c * 100 / (100 - m)).toFixed(4)
+            const w = n(this.wsale)
+            this.wmarkup = (w !== null && w > 0) ? ((w - c) / c * 100).toFixed(2) : ''
         },
 
         fromMarkup () {
@@ -366,6 +400,40 @@ export function productPricing ({ cost = '', sale = '' } = {}) {
             this.sale = (c * 100 / (100 - m)).toFixed(4)
             const s = n(this.sale)
             this.markup = (s !== null && s > 0) ? ((s - c) / c * 100).toFixed(2) : ''
+        },
+    }
+}
+
+/*
+ * ⭐ পণ্য কীভাবে ধরা হবে — পিসের নম্বর, লট, পরিদর্শন, সেবা (মালিক, ১৯ ডিসেম্বর ২০২৬)।
+ * ⓘ নম্বরের ধরন নিজে থেকে "সিরিয়াল"; শ্রেণি মোবাইল হলে IMEI। হাতে বাছলে আর নিজে বদলায় না।
+ */
+export function productTracking ({ serial = false, kind = '', mobile = [], fixed = false } = {}) {
+    const ids = (mobile || []).map(String)
+
+    return {
+        serial,
+        kind,
+        touched: fixed,
+
+        init () {
+            const pick = document.querySelector('select[name="category_id"]')
+
+            if (pick) {
+                if (! this.kind) this.fromCategory(pick.value)
+                pick.addEventListener('change', () => this.fromCategory(pick.value))
+            }
+
+            if (! this.kind) this.kind = 'serial'
+        },
+
+        fromCategory (id) {
+            if (this.touched) return
+            this.kind = ids.includes(String(id)) ? 'imei' : 'serial'
+        },
+
+        chose () {
+            this.touched = true
         },
     }
 }

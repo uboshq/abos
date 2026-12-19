@@ -112,6 +112,7 @@ return [
     // Pricing — markup and margin are two different numbers
     'markup_hint' => 'How much is added on top of cost',
     'margin_hint' => 'What share of the sale price is profit',
+    'wholesale_hint' => 'Price for wholesale buyers — leave empty when there is none',
 
     // Product image
     'image_label' => 'Choose an image',

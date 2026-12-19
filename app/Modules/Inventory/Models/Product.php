@@ -107,7 +107,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
         'is_service',
         // ⭐ নতুন মালের ওয়ারেন্টি, দিনে — কাউন্টারে মাস না লিখলে বিক্রির দিন থেকে এটাই (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)
         'warranty_days',
-        'purchase_price', 'sale_price', 'pricing_anchor', 'pricing_pct', 'reorder_level',
+        'purchase_price', 'sale_price', 'wholesale_price', 'pricing_anchor', 'pricing_pct', 'reorder_level',
         // ⭐ কার্টনপ্রতি আনলোড দর — বড় কার্টনের নিজের দর (মালিক, ১৮ নভেম্বর ২০২৬; [[UnloadingSplit]])
         'unload_rate',
 
@@ -153,6 +153,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
         return [
             'purchase_price' => 'decimal:4',
             'sale_price' => 'decimal:4',
+            'wholesale_price' => 'decimal:4',
             'mrp' => 'decimal:4',
             'old_mrp' => 'decimal:4',
             'mrp_changed_on' => 'date',
