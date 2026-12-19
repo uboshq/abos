@@ -16,7 +16,8 @@
         'url' => route('sales_intel.products.index', array_filter(['tab' => $t === 'active' ? null : $t, 'q' => $q])), 'active' => $tab === $t,
     ], \App\Modules\SalesIntel\Http\Controllers\ProductController::TABS);
     $columns = [
-        ['key' => 'code', 'label' => __('sales_intel::field.code'), 'width' => '8rem', 'render' => fn ($p) => $p->code],
+        // ⓘ সর্বমোট = কয়টা সারি (পুরো ছাঁকা তালিকা) — দাম/সীমার যোগ অর্থহীন, তাই টাকার ঘরে কিছু নয়
+        ['key' => 'code', 'label' => __('sales_intel::field.code'), 'total' => 'shown', 'width' => '8rem', 'render' => fn ($p) => $p->code],
         ['key' => 'name', 'label' => __('sales_intel::field.product'), 'render' => fn ($p) => $link(route('sales_intel.products.edit', $p), $p->name_bn ?: $p->name_en)],
         ['key' => 'unit', 'label' => __('sales_intel::product.col_unit'), 'width' => '6rem', 'render' => fn ($p) => $p->unit?->name_bn ?: ($p->unit?->name_en ?: '—')],
         ['key' => 'carton', 'label' => __('sales_intel::product.col_carton'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($p) => $cartons[$p->id] ?? '—'],
@@ -78,9 +79,10 @@
         @endif
 
         <x-ui.table
+            :grand="['code' => __('core.list.rows', ['count' => $rows->total()])]"
             :rows="$rows"
             :columns="$columns"
-            :view-url="fn ($p) => route('sales_intel.products.edit', $p)"
+            :view-url=""fn ($p) => route('sales_intel.products.edit', $p)"
             :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('sales_intel::product.none.'.$tab)" />
 

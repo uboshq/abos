@@ -27,16 +27,9 @@ final class AMoneyListEndsInATotalTest extends TestCase
         // ⓘ প্ল্যাটফর্ম (১৬ ডিসেম্বর ২০২৬): প্যাকেজের দামের তালিকা আর ক্যাটালগের বাজারদর — দামের তালিকা, যোগ অর্থহীন
         //   (যেমন Inventory/product/index আর Sales/price_book/history)
         'resources/views/platform/plans.blade.php',
-        // ⓘ fc20 (abos-64, 19 Dec 2026) — দামের তালিকা, যোগ অর্থহীন: সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার
-        //   (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়); দোকানের পণ্যের তালিকা এখন বিক্রয়যোগ্য মজুদের সর্বমোট দেখায় (ba3, তালিকা থেকে কাটা)
         // ⓘ sv24a (Service Mgt): মজুরির দামের বদলের ইতিহাস — আগের আর পরের দাম পাশাপাশি; যোগ অর্থহীন (Sales/price_book/history-র মতো)
         'app/Modules/Service/Resources/views/price/history.blade.php',
-        // ⓘ ba1 (abos-64, 20 Dec 2026) — নিয়ম আর সীমার তালিকা, যোগ অর্থহীন: ফ্ল্যাশ সেলের সারির দাম (দামের তালিকা), ফ্রি ডেলিভারির
-        //   ন্যূনতম পণ্যমূল্য (প্রতিটা একটা দেয়াল), প্রতিষ্ঠানের লোকের অর্ডার-সীমা (অনুমোদনের সীমার মতো); আর সার্ভিস প্যাকেজের
-        //   পাতা — বিক্রির তালিকায় সর্বমোট আছে, নিচের প্যাকেজের দামের তালিকায় দামের যোগ অর্থহীন
-        'app/Modules/Commerce/Resources/views/flash/index.blade.php',
-        'app/Modules/Commerce/Resources/views/free_delivery/index.blade.php',
-        'app/Modules/Commerce/Resources/views/trade/index.blade.php',
+        // ⓘ ba1 (abos-64, 20 Dec 2026) — সার্ভিস প্যাকেজের পাতা: বিক্রির তালিকায় সর্বমোট আছে, নিচের প্যাকেজের দামের তালিকায় দামের যোগ অর্থহীন
         'app/Modules/Service/Resources/views/package/index.blade.php',
         'resources/views/platform/catalog.blade.php',
         // Beauty and Restaurant price lists (Architecture reds ba1, Tab2, 19 Dec 2026) - each row's price, adding prices up means
@@ -54,7 +47,6 @@ final class AMoneyListEndsInATotalTest extends TestCase
         // ⓘ SI পণ্যের দাম (নমুনা v4 পর্দা ১৮, ৫ ডিসেম্বর ২০২৬) — দামের তালিকা আর দামের বদলের ইতিহাস; দামের যোগ অর্থহীন,
         //   যেমন Inventory/product/index আর Sales/price_book/history
         'app/Modules/SalesIntel/Resources/views/product/form.blade.php',
-        'app/Modules/SalesIntel/Resources/views/product/index.blade.php',
         'app/Modules/Accounts/Resources/views/asset/run/preview.blade.php',
         'app/Modules/Accounts/Resources/views/asset/run/show.blade.php',
         'app/Modules/Accounts/Resources/views/asset/show.blade.php',
