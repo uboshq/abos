@@ -337,7 +337,6 @@ final class BeautyDemoSeeder
      */
     private function billedDays(?int $by): int
     {
-        $till = app(CashTillService::class)->ensurePrimaryTill();
         $billed = 0;
         foreach ([3, 2, 1] as $back) {
             foreach ([0, 1] as $k) {
@@ -346,38 +345,48 @@ final class BeautyDemoSeeder
                 if ($id === null) {
                     continue;
                 }
-                $state = (string) Appointment::query()->whereKey($id)->value('state');
-                // ⓘ বুকিংয়ের শাখার গুদাম — বিল সেই শাখায় বসে
-                $warehouse = (int) ($this->warehouses[(int) Appointment::query()->whereKey($id)->value('branch_id')] ?? reset($this->warehouses))->id;
-                if (in_array($state, [BookingFlow::REQUESTED, BookingFlow::CONFIRMED], true)) {
-                    if ($state === BookingFlow::REQUESTED) {
-                        $this->flow->move($id, BookingFlow::CONFIRMED, $by);
-                    }
-                    $this->flow->move($id, BookingFlow::ARRIVED, $by);
-                    $state = BookingFlow::ARRIVED;
-                }
-                if ($state === BookingFlow::ARRIVED) {
-                    $this->flow->move($id, BookingFlow::IN_SERVICE, $by);
-                    $state = BookingFlow::IN_SERVICE;
-                }
-                if ($state === BookingFlow::IN_SERVICE) {
-                    $pro = (int) \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $id)->value('professional_id');
-                    $products = $k === 0 ? [['product_id' => $this->products['SHAMPOO'], 'qty' => '1', 'rate' => null, 'by' => null, 'professional_id' => $pro]] : [];
-                    app(BeautyCheckout::class)->billBooking($id, $warehouse, $products);
-                }
-                $invoiceId = Appointment::query()->whereKey($id)->value('sales_invoice_id');
-                $invoice = $invoiceId === null ? null : SalesInvoice::query()->find((int) $invoiceId);
-                if ($invoice === null) {
-                    continue; // ⓘ বাতিল বা অন্য পথে শেষ — নমুনা সেটা ছোঁয় না
-                }
-                if ($invoice->status === DocumentStatus::DRAFT) {
-                    $this->takePayment($invoice, $warehouse, (int) $till->account_id, 'bwdemo:pay:'.$n);
-                }
-                $billed++;
+                // ⛔ বুকিংয়ের শাখার প্রসঙ্গে — শাখার দেয়ালে অন্য শাখার বিল "নেই" দেখাত, টাকা না নিয়েই খসড়া পড়ে থাকত (abos ডেমো 19 ডিসেম্বর:
+                //   গুলশানের দুটো বিল DRF হয়েই ছিল); বিল সেই শাখার গুদাম থেকে, টাকা সেই শাখার ক্যাশে
+                $branch = (int) Appointment::query()->whereKey($id)->value('branch_id');
+                $billed += (int) CompanyContext::inBranch($branch, fn (): bool => $this->billOne($id, $branch, $k, $n, $by));
             }
         }
 
         return $billed;
+    }
+
+    /** একটা আগের দিনের বুকিং — যে অবস্থায় আছে সেখান থেকে বিল আর টাকা পর্যন্ত; বিল থাকলে true */
+    private function billOne(int $id, int $branch, int $k, int $n, ?int $by): bool
+    {
+        $warehouse = (int) ($this->warehouses[$branch] ?? reset($this->warehouses))->id;
+        $state = (string) Appointment::query()->whereKey($id)->value('state');
+        if (in_array($state, [BookingFlow::REQUESTED, BookingFlow::CONFIRMED], true)) {
+            if ($state === BookingFlow::REQUESTED) {
+                $this->flow->move($id, BookingFlow::CONFIRMED, $by);
+            }
+            $this->flow->move($id, BookingFlow::ARRIVED, $by);
+            $state = BookingFlow::ARRIVED;
+        }
+        if ($state === BookingFlow::ARRIVED) {
+            $this->flow->move($id, BookingFlow::IN_SERVICE, $by);
+            $state = BookingFlow::IN_SERVICE;
+        }
+        if ($state === BookingFlow::IN_SERVICE) {
+            $pro = (int) \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $id)->value('professional_id');
+            $products = $k === 0 ? [['product_id' => $this->products['SHAMPOO'], 'qty' => '1', 'rate' => null, 'by' => null, 'professional_id' => $pro]] : [];
+            app(BeautyCheckout::class)->billBooking($id, $warehouse, $products);
+        }
+        $invoiceId = Appointment::query()->whereKey($id)->value('sales_invoice_id');
+        $invoice = $invoiceId === null ? null : SalesInvoice::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereNull('deleted_at')->find((int) $invoiceId);
+        if ($invoice === null) {
+            return false; // ⓘ বাতিল বা অন্য পথে শেষ — নমুনা সেটা ছোঁয় না
+        }
+        if ($invoice->status === DocumentStatus::DRAFT) {
+            $till = app(CashTillService::class)->ensurePrimaryTill();
+            $this->takePayment($invoice, $warehouse, (int) $till->account_id, 'bwdemo:pay:'.$n);
+        }
+
+        return true;
     }
 
     /** ক্যাশিয়ার ধরে রাখা বিলটা তোলেন আর পুরো টাকা নেন — কাউন্টারের আসল পথ ([[PosService::resume()]], [[PosService::checkout()]]) */
