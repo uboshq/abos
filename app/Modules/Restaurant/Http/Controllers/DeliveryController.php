@@ -43,7 +43,7 @@ final class DeliveryController implements HasMiddleware
                 fn ($w, string $v) => $v === '1' ? $w->whereIn('delivery_state', $finished)->whereDate('delivered_at', today())
                     : $w->where(fn ($x) => $x->whereNull('delivery_state')->orWhereNotIn('delivery_state', $finished)), '0'),
             \App\Modules\Restaurant\Support\RestaurantLists::choice('kind', __('restaurant::orders.kind'), [RestOrder::DELIVERY => __('restaurant::orders.kind_delivery'), RestOrder::TAKEAWAY => __('restaurant::orders.kind_takeaway')], 'kind', 'blue', '🛵'),
-            \App\Modules\Restaurant\Support\RestaurantLists::choice('step', __('restaurant::delivery.step'), collect(DeliveryDesk::STEPS)->mapWithKeys(fn ($s) => [$s => __('restaurant::delivery.step_'.$s)])->all(), 'delivery_state', 'amber', '→'),
+            \App\Modules\Restaurant\Support\RestaurantLists::choice('step', __('restaurant::delivery.step'), collect(DeliveryDesk::STEPS)->flatten()->unique()->values()->mapWithKeys(fn ($s) => [$s => __('restaurant::delivery.step_'.$s)])->all(), 'delivery_state', 'amber', '→'),
         ]);
         $base = fn () => RestOrder::query()->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereIn('kind', [RestOrder::DELIVERY, RestOrder::TAKEAWAY])->where('status', '!=', RestOrder::CANCELLED)

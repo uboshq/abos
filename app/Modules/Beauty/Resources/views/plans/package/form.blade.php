@@ -40,55 +40,52 @@
                 <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('beauty::plan.line.value_hint') }}</p>
                 @error('items') <p class="mb-2 text-sm text-(--color-danger)" role="alert">{{ $message }}</p> @enderror
 
-                <table class="ui-lines table-cards w-full text-sm">
-                    <thead>
-                        <tr class="text-2xs uppercase text-(--color-ink-muted)">
-                            <th class="text-end">{{ __('beauty::plan.line.serial') }}</th>
-                            <th class="text-start">{{ __('beauty::plan.line.type') }}</th>
-                            <th class="text-start">{{ __('beauty::plan.line.item') }}</th>
-                            <th class="text-end">{{ __('beauty::plan.line.qty') }}</th>
-                            <th class="text-end">{{ __('beauty::plan.line.unit') }}</th>
-                            <th class="text-end">{{ __('beauty::plan.line.value') }}</th>
-                            <th><span class="sr-only">{{ __('beauty::plan.line.remove') }}</span></th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                {{-- ⭐ সারির ছক — লাইন-এডিটর, তালিকা নয়: ঘরের CSS ছক (role=table); ঘরগুলো x-ui.field/select `cell` --}}
+                <div role="table" aria-label="{{ __('beauty::plan.section.lines') }}" class="grid min-w-[36rem] grid-cols-[3rem_8rem_minmax(14rem,2fr)_6rem_8rem_8rem_3rem] items-center gap-x-3 gap-y-2 text-sm">
+                        <div role="row" class="contents text-2xs uppercase text-(--color-ink-muted)">
+                            <div role="columnheader" class="text-end">{{ __('beauty::plan.line.serial') }}</div>
+                            <div role="columnheader" class="text-start">{{ __('beauty::plan.line.type') }}</div>
+                            <div role="columnheader" class="text-start">{{ __('beauty::plan.line.item') }}</div>
+                            <div role="columnheader" class="text-end">{{ __('beauty::plan.line.qty') }}</div>
+                            <div role="columnheader" class="text-end">{{ __('beauty::plan.line.unit') }}</div>
+                            <div role="columnheader" class="text-end">{{ __('beauty::plan.line.value') }}</div>
+                            <div role="columnheader"><span class="sr-only">{{ __('beauty::plan.line.remove') }}</span></div>
+                        </div>
                         <template x-for="(line, i) in rows" :key="line.key">
-                            <tr data-plan-row>
-                                <td class="num text-end text-(--color-ink-muted)" data-label="{{ __('beauty::plan.line.serial') }}" x-text="serial(i)"></td>
+                            <div role="row" class="contents" data-plan-row>
+                                <div role="cell" class="num text-end text-(--color-ink-muted)" data-label="{{ __('beauty::plan.line.serial') }}" x-text="serial(i)"></div>
                                 {{-- ⓘ সারির ঘরগুলো x-ui.select / x-ui.field `cell` — লেবেল sr-only আর Alpine-এ বাঁধা id ধরে; নাম, id, মান সব সারির (House-Rules, CO ২০ ডিসেম্বর) --}}
-                                <td data-label="{{ __('beauty::plan.line.type') }}">
+                                <div role="cell" data-label="{{ __('beauty::plan.line.type') }}">
                                     <x-ui.select cell name="plan_row_type" error-key="plan_row_cell" :label="__('beauty::plan.line.type')"
                                                  :options="['service' => __('beauty::plan.types.service'), 'product' => __('beauty::plan.types.product')]"
                                                  x-bind:id="rowId(i, 'type')" x-bind:name="field(i, 'type')" x-model="line.type" x-on:change="retype(line)" class="min-w-[6rem]" />
-                                </td>
-                                <td data-label="{{ __('beauty::plan.line.item') }}">
+                                </div>
+                                <div role="cell" data-label="{{ __('beauty::plan.line.item') }}">
                                     <x-ui.select cell name="plan_row_item" error-key="plan_row_cell" :label="__('beauty::plan.line.item')" :placeholder="__('beauty::plan.line.pick')"
                                                  x-bind:id="rowId(i, 'id')" x-bind:name="field(i, 'id')" x-model="line.id" x-on:change="suggest(line)" class="min-w-[14rem]">
                                         <template x-for="o in options(line)" :key="o.id">
                                             <option :value="o.id" x-text="o.name" :selected="picked(line, o)"></option>
                                         </template>
                                     </x-ui.select>
-                                </td>
-                                <td data-label="{{ __('beauty::plan.line.qty') }}">
+                                </div>
+                                <div role="cell" data-label="{{ __('beauty::plan.line.qty') }}">
                                     <x-ui.field cell numeric type="number" name="plan_row_qty" error-key="plan_row_cell" :label="__('beauty::plan.line.qty')"
                                                 x-bind:id="rowId(i, 'qty')" x-bind:name="field(i, 'qty')" x-model="line.qty" min="1" max="999" step="1" class="w-24" />
-                                </td>
-                                <td data-label="{{ __('beauty::plan.line.unit') }}">
+                                </div>
+                                <div role="cell" data-label="{{ __('beauty::plan.line.unit') }}">
                                     <x-ui.field cell numeric type="number" name="plan_row_unit" error-key="plan_row_cell" :label="__('beauty::plan.line.unit')"
                                                 x-bind:id="rowId(i, 'unit')" x-bind:name="field(i, 'unit')" x-model="line.unit" min="0" step="0.01" class="w-32" />
-                                </td>
-                                <td class="num text-end font-medium" data-label="{{ __('beauty::plan.line.value') }}" data-line-value x-text="lineValue(line)"></td>
-                                <td class="text-end">
+                                </div>
+                                <div role="cell" class="num text-end font-medium" data-label="{{ __('beauty::plan.line.value') }}" data-line-value x-text="lineValue(line)"></div>
+                                <div role="cell" class="text-end">
                                     <button type="button" x-on:click="remove(line)" aria-label="{{ __('beauty::plan.line.remove') }}" data-remove-row
                                             class="grid size-8 place-items-center rounded-(--radius-field) text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-danger)">
                                         <x-ui.icon name="trash" class="size-4" />
                                     </button>
-                                </td>
-                            </tr>
+                                </div>
+                            </div>
                         </template>
-                    </tbody>
-                </table>
+                </div>
 
                 <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
                     <x-ui.button type="button" icon="plus" x-on:click="add()" x-bind:disabled="full()" data-add-row>{{ __('beauty::plan.line.add') }}</x-ui.button>

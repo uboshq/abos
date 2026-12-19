@@ -7,6 +7,9 @@ namespace Tests\Feature\Modules\Commerce;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Models\Approval;
+use App\Models\ApprovalFlow;
+use App\Models\ApprovalFlowStep;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Services\StandardChart;
@@ -20,6 +23,7 @@ use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesReturn;
 use Database\Seeders\DemoSeeder;
@@ -59,9 +63,34 @@ final class TheDemoShopFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame(0, Storefront::query()->where('code', 'DEMOSHOP')->count());
     }
 
+    /**
+     * Demo Company signs every challan: the demo run stopped at the first shop hand-over with "sent for approval" (CO, 19 Dec 2026).
+     * The run now ends; the held orders wait for that signature (nothing is signed for anyone), the rest of the shop is in.
+     */
+    public function test_where_the_company_signs_challans_the_run_ends_and_those_orders_wait_for_the_signature(): void
+    {
+        $signer = User::query()->whereKeyNot($this->owner->id)->orderBy('id')->value('id') ?? $this->owner->id;
+        $flow = ApprovalFlow::query()->create(['company_id' => CompanyContext::id(), 'module' => 'sales', 'action' => 'challan',
+            'document_type' => '', 'threshold_amount' => null, 'is_active' => true]);
+        ApprovalFlowStep::query()->create(['approval_flow_id' => $flow->id, 'level' => 1, 'approver_type' => ApprovalFlowStep::BY_USER, 'approver_id' => $signer]);
+
+        $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
+
+        $this->assertSame(10, OnlineOrder::query()->where('note', 'like', 'demo:%')->count(), 'every order is placed');
+        $this->assertSame(20, StorefrontProduct::query()->count());
+        $this->assertNotNull(app(SettingsService::class)->get(CommerceDemoSeeder::MARK), 'the run finished');
+        $waiting = Approval::query()->where('module', 'sales')->where('action', 'challan')->where('status', Approval::PENDING)->count();
+        $this->assertGreaterThan(0, $waiting, 'the held challans are in the signer\'s inbox');
+        $this->assertSame(0, Approval::query()->where('module', 'sales')->where('action', 'challan')->where('status', '!=', Approval::PENDING)->count(),
+            'nothing was signed for anyone');
+    }
+
     public function test_one_run_fills_the_shop_through_the_real_paths_and_a_second_run_adds_nothing(): void
     {
+        // a demo company with no cash customer gets one (the Star Line restaurant run stopped on it - CO, 19 Dec 2026)
+        app(SettingsService::class)->set('sales.walkin_customer_id', 0);
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
+        $this->assertNotNull(Customer::query()->find((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0)), 'the cash customer is set');
 
         $shop = Storefront::query()->where('code', 'DEMOSHOP')->firstOrFail();
         $this->assertSame(StorefrontStatus::LIVE, $shop->status);

@@ -58,10 +58,15 @@
         @endif
     </section>
 
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::lists.noun')">
     <div data-boxed class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <h2 class="px-4 pt-3 text-sm font-semibold">{{ __('beauty::plan.section.free') }}</h2>
-        <x-ui.table :rows="$free" :columns="$freeColumns" :empty="'—'" :totals="['qty' => (string) array_sum(array_column($free, 'qty'))]" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::plan.section.free')" :count="(string) count($free)" :columns="$freeColumns" :search="false" :facets="$filters" :density="false" />
+        </form>
+        <x-ui.table :rows="$free" :columns="$freeColumns" :empty="'—'" :totals="['qty' => (string) array_sum(array_column($free, 'qty'))]"
+            :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::planRow($r, 'service', (string) ($serviceNames[$r['id']] ?? '—'))])" />
     </div>
+    </x-ui.filter-layout>
     <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('beauty::plan.snapshot_note') }}</p>
 
     <x-audit.last-change :subject="$plan" />

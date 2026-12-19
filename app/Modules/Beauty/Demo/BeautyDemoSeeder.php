@@ -63,6 +63,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class BeautyDemoSeeder
 {
+    use DemoExtras;
+
     public const MARK = 'beauty.demo_seeded_at';
 
     private const OPENS = ['10:00', '20:00'];
@@ -81,6 +83,8 @@ final class BeautyDemoSeeder
         ['GEL', 'nails', 'Gel nails', 'জেল নেইল', 75, '2500', 'nails', 'chair', [30, 15, 30], ['GEL' => '1']],
         ['MASSAGE', 'spa', 'Swedish massage', 'সুইডিশ ম্যাসাজ', 60, '3500', 'spa', 'room', null, []],
         ['SCRUB', 'spa', 'Body scrub', 'বডি স্ক্রাব', 45, '3000', 'spa', 'room', null, []],
+        // ⓘ ক্লাসের সেবা ("ক্লাস" পাতা — অনেকজন এক সময়ে) — নমুনার বাকি তালিকা ([[DemoExtras::classes()]])
+        ['YOGA', 'spa', 'Yoga class', 'যোগব্যায়াম ক্লাস', 60, '800', 'spa', 'room', null, []],
     ];
 
     private const CATEGORIES = ['hair' => ['Hair', 'চুল'], 'colour' => ['Colour', 'রং'], 'skin' => ['Skin', 'ত্বক'], 'nails' => ['Nails', 'নখ'], 'spa' => ['Spa', 'স্পা']];
@@ -129,16 +133,17 @@ final class BeautyDemoSeeder
     ) {}
 
     /**
-     * @return array{done: bool, bookings: int, billed: int, note: string}
+     * ⓘ কাঠামো (শাখা, সেবা, কর্মী, গ্রাহক…) প্রতিবার — সবই খুঁজে-নাও-নইলে-বানাও; বুকিং আর বিল একবারই (চিহ্ন); বাকি তালিকা
+     *   ([[DemoExtras]]) প্রতিবার, প্রতিটা ভাগ নিজের চিহ্ন দেখে — তাই আগে চালানো ডেমোতেও নতুন তালিকাগুলো ভরে।
+     *
+     * @return array{done: bool, bookings: int, billed: int, note: string, extras: array<string, int|string>}
      */
     public function run(Company $company, ?int $userId): array
     {
-        if (filled($this->settings->get(self::MARK))) {
-            return ['done' => false, 'bookings' => 0, 'billed' => 0, 'note' => 'already'];
-        }
+        $already = filled($this->settings->get(self::MARK));
 
         // ⓘ বিল, টিপ আর কমিশনের afterCommit শ্রোতারা এই ট্রানজ্যাকশন জমা হওয়ার পরে চলে — সেটাই চাওয়া
-        return DB::transaction(function () use ($company, $userId): array {
+        return DB::transaction(function () use ($company, $userId, $already): array {
             $prefix = 'BWD-';
             $this->branches = $this->branches($company);
             $this->warehouses = $this->warehouses($company);
@@ -147,11 +152,14 @@ final class BeautyDemoSeeder
             $this->staff($userId);
             $this->plans();
             $this->customers();
-            $billed = $this->billedDays($userId);
-            $booked = $this->bookings($userId);
-            $this->settings->set(self::MARK, now()->toIso8601String());
+            $billed = $booked = 0;
+            if (! $already) {
+                $billed = $this->billedDays($userId);
+                $booked = $this->bookings($userId);
+                $this->settings->set(self::MARK, now()->toIso8601String());
+            }
 
-            return ['done' => true, 'bookings' => $booked, 'billed' => $billed, 'note' => 'ok'];
+            return ['done' => ! $already, 'bookings' => $booked, 'billed' => $billed, 'note' => $already ? 'already' : 'ok', 'extras' => $this->extras($company, $userId)];
         });
     }
 
