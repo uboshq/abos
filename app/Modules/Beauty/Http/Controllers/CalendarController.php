@@ -88,11 +88,11 @@ class CalendarController extends Controller implements HasMiddleware
 
         if ($byRoom) {
             // ⓘ লাইন → রুম: বুকিংয়ের ধরা ঘর (holder = resource) থেকে; কাপল রুমে দুটো লাইন একই কলামে
-            $roomOf = DB::table('bw_slot_holds')->where('holder', 'resource')->whereIn('appointment_line_id', $lines->pluck('id'))
+            $roomOf = DB::table('bw_slot_holds')->where('company_id', CompanyContext::id())->where('holder', 'resource')->whereIn('appointment_line_id', $lines->pluck('id'))
                 ->distinct()->get(['appointment_line_id', 'holder_id'])->groupBy('appointment_line_id')->map(fn ($g) => $g->pluck('holder_id')->map(fn ($v) => (int) $v)->all());
             $rooms = \App\Modules\Beauty\Models\Resource::query()->where('branch_id', $branchId)->where('active', true)->orderBy('type_id')->orderBy('name')
                 ->get(['id', 'name', 'type_id', 'capacity', 'out_of_service_until']);
-            $types = DB::table('bw_resource_types')->whereIn('id', $rooms->pluck('type_id'))->pluck('name', 'id');
+            $types = DB::table('bw_resource_types')->where('company_id', CompanyContext::id())->whereIn('id', $rooms->pluck('type_id'))->pluck('name', 'id');
             $columns = $rooms->map(fn ($r) => [
                 'id' => $r->id,
                 'name' => $r->name,

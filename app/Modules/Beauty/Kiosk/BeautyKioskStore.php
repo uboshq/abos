@@ -123,7 +123,7 @@ final class BeautyKioskStore implements KioskStore
     /** শাখার ডেস্ক — লাইন চালানোর চাবি আর এই শাখা দেখার অধিকার যাঁদের */
     private function toDesk(int $branchId, string $title, string $url, string $key): void
     {
-        foreach (User::query()->where('company_id', CompanyContext::id())->where('is_active', true)->get() as $user) {
+        foreach (User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->where('is_active', true)->get() as $user) {
             if ($user->can(self::DESK_KEY) && app(DataScope::class)->allows($user, \App\Models\UserDataScope::BRANCH, $branchId)) {
                 $this->notices->send($user, self::NOTICE, $title, null, $url, key: $key);
             }

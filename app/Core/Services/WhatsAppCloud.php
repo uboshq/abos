@@ -456,7 +456,7 @@ class WhatsAppCloud
             'paper_no' => 'INV-0001',
             'amount', 'due' => '1,000',
             'date' => now()->format('d-m-Y'),
-            'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->whereKey(CompanyContext::id())->value('name') : 'ABOS'),
+            'company' => (string) (CompanyContext::id() !== null ? (\App\Models\Company::query()->find(CompanyContext::id())?->name() ?? 'ABOS') : 'ABOS'),
             'link' => url('/s/example'),
             default => 'example',
         };

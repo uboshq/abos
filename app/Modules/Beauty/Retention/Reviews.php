@@ -49,7 +49,7 @@ final class Reviews
     {
         $title = __('beauty::retention.bad_title', ['stars' => $review->rating]);
         $url = route('beauty.review.index', ['bad' => 1]);
-        foreach (User::query()->where('company_id', $review->company_id)->where('is_active', true)->get() as $user) {
+        foreach (User::query()->whereHas('companies', fn ($q) => $q->whereKey($review->company_id))->where('is_active', true)->get() as $user) {
             if (! $user->can(self::VIEW_KEY) || ! $this->seesBranch($user, (int) $review->branch_id)) {
                 continue;
             }
