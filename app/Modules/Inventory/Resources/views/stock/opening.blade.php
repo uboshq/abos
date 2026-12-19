@@ -63,7 +63,11 @@
     {{-- ⭐ দুই লিংক ব্রেডক্রাম্বের একদম ডানে (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
     @push('crumb-end')
         <a href="{{ route('inventory.stock.opening.principal') }}" class="whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-principal-link>{{ __('inventory::message.opening_principal_link') }}</a>
-                <a href="{{ route('system_admin.import.index') }}" class="whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-import>{{ __('inventory::message.opening_cart_import') }}</a>
+        {{-- ⭐ ধরনটা আগে থেকে বাছা, পাশে নমুনা ফাইল (MRG, ২১ ডিসেম্বর ২০২৬) --}}
+        @can('system_admin.import.manage')
+            <a href="{{ route('system_admin.import.index', ['kind' => 'opening_stock']) }}" class="whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-import>{{ __('core.import.from_excel') }}</a>
+            <a href="{{ route('system_admin.import.template', ['kind' => 'opening_stock']) }}" class="whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-template>↓ {{ __('core.import.template') }}</a>
+        @endcan
     @endpush
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-opening-bar class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">

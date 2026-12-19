@@ -9,6 +9,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
+use App\Modules\Inventory\Services\OpeningPieces;
 use App\Modules\Inventory\Services\OpeningStockService;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -33,8 +34,24 @@ use Illuminate\Validation\ValidationException;
  * মূল্য শূন্য হত, আর প্রথম বিক্রিতেই মুনাফা পুরো বিক্রয়মূল্যের সমান
  * দেখাত।
  */
-final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys, Importer
+final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys, \App\Core\Contracts\RefusesAPartialImport, Importer
 {
+    /** ⭐ খোলা মজুদ দলিল — সব সারি ঠিক না হলে একটাও বসে না (MRG, ২১ ডিসেম্বর ২০২৬; [[RefusesAPartialImport]]) */
+    public function refusalNotice(): string
+    {
+        return (string) __('inventory::import_file.refused_opening');
+    }
+
+    /**
+     * ⓘ এই ফাইলে আগে দেখা পণ্য-গুদাম আর পিসের নম্বর — এক পিস এক সারি চলে, কিন্তু নম্বর দুবার নয়, আর নম্বর-ছাড়া পণ্য দুবার নয়।
+     *
+     * @var array<string, true>
+     */
+    private array $seenOpenings = [];
+
+    /** @var array<string, true> */
+    private array $seenNumbers = [];
+
     /** ⛔ এই ইমপোর্টের চাবি — পর্দার একই কাজের (পুরো ERP অডিট, ৬ অক্টোবর ২০২৬, SystemAdmin ⛔৫; [[ImportNeedsKeys]]) */
     public static function requiredPermissions(): array
     {
@@ -79,6 +96,13 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
              */
             'batch_no' => ['label' => 'inventory::field.batch_no', 'required' => false],
             'expiry_date' => ['label' => 'inventory::field.expiry_date', 'required' => false],
+            /*
+             * ⭐ প্রতি পিসের নম্বর একই ফাইলে (MRG, ২১ ডিসেম্বর ২০২৬) — কয়েকটা পিস কমা দিয়ে, দুই IMEI-র ফোন "IMEI1/IMEI2";
+             *   বা প্রতি সারিতে একটা পিস। সিরিয়াল-ধরনের পণ্যে `serial`; IMEI ফোনে `serial` দিলে প্রতিটা পিসের বাড়তি সিরিয়াল।
+             *   ⛔ পিসের সংখ্যা = পরিমাণ; নিয়ম আর খাতা কার্টেরই ([[OpeningPieces]])।
+             */
+            'imei' => ['label' => 'inventory::import_file.imei', 'required' => false],
+            'serial' => ['label' => 'inventory::field.serial_no', 'required' => false],
         ];
     }
 
@@ -146,14 +170,112 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
             $errors[] = __('inventory::validation.batch_no_required', ['product' => $product->name()]);
         }
 
-        if ($product !== null && $warehouse !== null && $this->alreadyOpened($product, $warehouse)) {
+        // ⭐ পিসের নম্বর — কার্টের একই নিয়ম ([[OpeningPieces::problem()]])
+        $pieces = [];
+        $piecesError = $this->piecesOf($row, $product, $pieces);
+        if ($piecesError !== null) {
+            $errors[] = $piecesError;
+        } elseif ($product !== null) {
+            if ($product->track_serial && $pieces === []) {
+                $errors[] = __('inventory::import_file.pieces_needed', ['product' => $product->name()]);
+            } elseif ($pieces !== []) {
+                $problem = app(OpeningPieces::class)->problem($product, $pieces, is_numeric($row['qty']) ? (string) $row['qty'] : '0');
+                if ($problem !== null) {
+                    $errors[] = $problem;
+                }
+            }
+        }
+
+        if ($pieces !== [] && $errors === []) {
+            foreach ($pieces as $p) {
+                foreach (array_filter([$p['imei1'], $p['imei2'], $p['serial']]) as $n) {
+                    if (isset($this->seenNumbers[$n])) {
+                        $errors[] = __('inventory::message.opening_scan_twice', ['no' => $n]);
+                    }
+                }
+            }
+            foreach (app(OpeningPieces::class)->twice([0 => $pieces]) as $message) {
+                $errors[] = $message;
+            }
+        }
+
+        // ⓘ একই পণ্য-গুদাম ফাইলে আবার — কেবল নম্বর-ধরা পণ্যে চলে (এক পিস এক সারি); নইলে মজুদ দ্বিগুণ
+        $key = $product !== null && $warehouse !== null ? $product->id.'|'.$warehouse->id : null;
+        if ($key !== null && isset($this->seenOpenings[$key])) {
+            if (! $product->track_serial) {
+                $errors[] = __('inventory::import_file.twice_in_file', ['product' => $product->name(), 'warehouse' => $warehouse->name()]);
+            }
+        } elseif ($product !== null && $warehouse !== null && $this->alreadyOpened($product, $warehouse)) {
             $errors[] = __('inventory::validation.opening_already_set', [
                 'product' => $product->name(),
                 'warehouse' => $warehouse->name(),
             ]);
         }
 
-        return $errors;
+        if ($errors === []) {
+            if ($key !== null) {
+                $this->seenOpenings[$key] = true;
+            }
+            foreach ($pieces as $p) {
+                foreach (array_filter([$p['imei1'], $p['imei2'], $p['serial']]) as $n) {
+                    $this->seenNumbers[$n] = true;
+                }
+            }
+        }
+
+        return array_values(array_unique($errors));
+    }
+
+    /**
+     * সারির পিস — `imei` (কমা/সেমিকোলন/নতুন লাইনে ভাগ, "IMEI1/IMEI2") আর `serial`। ভুল হলে কারণ, নইলে null।
+     *
+     * @param  array<string, string>  $row
+     * @param  list<array{imei1: string, imei2: string, serial: string, color: string}>  $pieces
+     */
+    private function piecesOf(array $row, ?Product $product, array &$pieces): ?string
+    {
+        $imeiText = trim((string) ($row['imei'] ?? ''));
+        $serialText = trim((string) ($row['serial'] ?? ''));
+        $pieces = [];
+
+        if ($imeiText === '' && $serialText === '') {
+            return null;
+        }
+
+        $split = fn (string $text): array => array_values(array_filter(array_map('trim', preg_split('/[,;\n|]+/u', $text) ?: []), fn ($v) => $v !== ''));
+        $imeis = $split($imeiText);
+        $serials = $split($serialText);
+
+        // ⛔ Excel লম্বা নম্বরকে সংখ্যা বানালে "3.57E+14" — শেষের অঙ্কগুলো হারিয়ে গেছে, তাই আন্দাজ নয়, থামা
+        foreach ([...$imeis, ...$serials] as $item) {
+            foreach (explode('/', $item) as $one) {
+                if (preg_match('/^\d+(?:[.,]\d+)?E\+\d+$/i', trim($one)) === 1) {
+                    return (string) __('inventory::import_file.imei_as_number');
+                }
+            }
+        }
+
+        $raw = [];
+        if ($imeis === [] || ($product !== null && $product->serial_kind === 'serial')) {
+            if ($imeis !== []) {
+                return (string) __('inventory::import_file.serial_product_no_imei', ['product' => $product?->name() ?? '']);
+            }
+            foreach ($serials as $s) {
+                $raw[] = ['serial' => $s];
+            }
+        } else {
+            if ($serials !== [] && count($serials) !== count($imeis)) {
+                return (string) __('inventory::import_file.serial_count', ['imei' => count($imeis), 'serial' => count($serials)]);
+            }
+            foreach ($imeis as $i => $item) {
+                $two = array_values(array_filter(array_map('trim', explode('/', $item)), fn ($v) => $v !== ''));
+                $raw[] = ['imei1' => $two[0] ?? '', 'imei2' => $two[1] ?? '', 'serial' => $serials[$i] ?? ''];
+            }
+        }
+
+        $pieces = app(OpeningPieces::class)->clean($raw);
+
+        return null;
     }
 
     /**
@@ -168,7 +290,11 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
             return;
         }
 
-        $this->opening->bringIn(
+        $pieces = [];
+        $this->piecesOf($row, $product, $pieces);
+        $date = filled($row['trx_date']) ? Carbon::parse($row['trx_date'])->toDateString() : null;
+
+        $movement = $this->opening->bringIn(
             product: $product,
             warehouse: $warehouse,
             qty: (string) $row['qty'],
@@ -185,6 +311,11 @@ final class OpeningStockImporter implements \App\Core\Contracts\ImportNeedsKeys,
                 )
                 : null,
         );
+
+        // ⭐ পিসগুলো খাতায় — কার্টের একই পথ, এই চলাচলের লট আর উৎসে ([[OpeningPieces::receive()]])
+        if ($pieces !== []) {
+            app(OpeningPieces::class)->receive($product, $pieces, $warehouse, $date ?? now()->toDateString(), $movement);
+        }
     }
 
     /** কোড, নাহলে বারকোড — দুইটাই কাগজে ছাপা থাকে। */

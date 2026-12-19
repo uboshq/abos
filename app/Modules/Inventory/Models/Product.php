@@ -41,6 +41,16 @@ class Product extends Model implements Drillable, IsAMasterRecord
     /** ⭐ পিসের নম্বরের ধরন — কেনা, কাউন্টার, রসিদ এটাই মানে; IMEI-তে ১৫ অঙ্ক আর শেষ অঙ্ক যাচাই, সিরিয়ালে একটাই ঘর */
     public const SERIAL_KINDS = ['imei', 'serial'];
 
+    /** ⭐ শ্রেণির নামে মোবাইল/ফোন থাকলে পিসের নম্বর IMEI — পণ্যের ফর্ম আর ফাইল থেকে তোলা একই নিয়মে ([[isPhoneCategory()]]) */
+    public const PHONE_CATEGORY = '/mobile|phone|মোবাইল|ফোন/iu';
+
+    /** শ্রেণিটা কি মোবাইল/ফোনের — নামের যেকোনো ভাষায় */
+    public static function isPhoneCategory(?object $category): bool
+    {
+        return $category !== null
+            && preg_match(self::PHONE_CATEGORY, (string) ($category->name_en ?? '').' '.(string) ($category->name_bn ?? '')) === 1;
+    }
+
     /** ⓘ নম্বর রাখা পণ্যে কেবল সিরিয়াল চাইবে কি না */
     public function usesSerialOnly(): bool
     {
