@@ -73,10 +73,23 @@ class ForecastController extends Controller implements HasMiddleware
             ->values();
         $names = User::query()->whereKey($people->all())->pluck('name', 'id');
 
-        $rows = $people->map(function (int $id) use ($figures, $calls, $finals, $names) {
+        /* ⭐ ৪৫ — লক্ষ্য আর অর্জন বিক্রির খাতা থেকে, শাখার দেয়ালে ([[SalesQuotas]]); বিক্রি বন্ধ = null, ঘর দেখায় না */
+        $quotas = app(\App\Core\Contracts\SalesQuotas::class)->month($month->toDateString(),
+            app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user()));
+        if ($quotas !== null) {
+            $people = $people->merge($all ? array_keys($quotas) : [])->map(fn ($id) => (int) $id)->unique()->values();
+            $names = User::query()->whereKey($people->all())->pluck('name', 'id');
+        }
+
+        $rows = $people->map(function (int $id) use ($figures, $calls, $finals, $names, $quotas) {
             $mine = $calls->where('subject_user_id', $id);
+            $quota = $quotas[$id]['quota'] ?? null;
+            $achieved = $quotas[$id]['achieved'] ?? '0';
 
             return [
+                'quota' => $quota,
+                'achieved' => $achieved,
+                'reach_pct' => $quota !== null && bccomp($quota, '0', 4) > 0 ? bcdiv(bcmul($achieved, '100', 4), $quota, 0) : null,
                 'user_id' => $id,
                 'name' => $names[$id] ?? '-',
                 'figures' => $figures[$id] ?? ['won' => 0.0, 'commit' => 0.0, 'best_case' => 0.0, 'pipeline' => 0.0, 'weighted' => 0.0],
@@ -93,6 +106,7 @@ class ForecastController extends Controller implements HasMiddleware
             'locked' => $finals->isNotEmpty() || $this->forecasts->isLocked($companyId, $month),
             'canManage' => $all,
             'team' => $all ? $this->team() : collect(),
+            'hasQuotas' => $quotas !== null,
         ]);
     }
 

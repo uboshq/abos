@@ -58,7 +58,7 @@ final class TheOwnersDayEndShowsOneBranchOnOneScreenTest extends TestCase
         $voucher = $vouchers->post($vouchers->create(['type' => Voucher::RECEIPT, 'trx_date' => $today->toDateString(), 'branch_id' => $this->branch, 'narration' => 'Tip'],
             $vouchers->twoLineEntry(type: Voucher::RECEIPT, fromAccountId: (int) StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id,
                 toAccountId: (int) $vouchers->moneyAccounts()->first()->id, amount: '200')));
-        Tip::query()->create(['branch_id' => $this->branch, 'professional_id' => null, 'professional_name' => 'Pool', 'amount' => '200', 'voucher_id' => $voucher->id]);
+        Tip::query()->create(['branch_id' => $this->branch, 'professional_id' => null, 'professional_name' => 'Pool', 'amount' => '200', 'voucher_id' => $voucher->id, 'posted_on' => $today->toDateString()]);
         Tip::query()->create(['branch_id' => $this->branch, 'professional_id' => $pro->id, 'professional_name' => 'Rumi', 'amount' => '999']);
 
         $line = fn (string $ref, string $amount, string $state, string $source = 'service') => CommissionLine::query()->create(['professional_id' => $pro->id,

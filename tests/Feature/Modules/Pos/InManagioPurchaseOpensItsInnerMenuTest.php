@@ -74,7 +74,9 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
         foreach (['selling', 'loyalty', 'pricing', 'control'] as $section) {
             $this->assertSame('false', $heads[$section] ?? null, "রিটেইলের ভাগ {$section} ভাঁজ হয় না");
         }
-        foreach (['buying', 'suppliers', 'customers', 'products'] as $gone) {
+        // ⓘ 'buying' আবার রিটেইলে — দোকানের কেনার কাউন্টার (IMEI/সিরিয়াল), মালিক ১৮ ডিসেম্বর ২০২৬ (2e3d0b868); ক্রয়ের বাকি পর্দা নিজের মেনুতে
+        $this->assertArrayHasKey('buying', $heads, 'দোকানের কেনার কাউন্টার রিটেইলের মেনুতে নেই');
+        foreach (['suppliers', 'customers', 'products'] as $gone) {
             $this->assertArrayNotHasKey($gone, $heads, "{$gone} ১৬ ডিসেম্বর থেকে নিজের মেনুতে — রিটেইলে ফিরে এসেছে");
         }
 

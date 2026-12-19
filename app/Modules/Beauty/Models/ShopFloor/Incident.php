@@ -11,6 +11,8 @@ use App\Core\Concerns\ScopedToUserBranch;
 use App\Models\User;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Customer\Models\Customer;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -33,7 +35,19 @@ class Incident extends Model
 
     protected function casts(): array
     {
-        return ['occurred_at' => 'datetime', 'closed_at' => 'datetime'];
+        return ['closed_at' => 'datetime'];
+    }
+
+    /**
+     * ⛔ ঘটনার সময় ঘরে UTC (মাইগ্রেশন) — Eloquent-এর 'datetime' cast পড়ত অ্যাপের ঘড়িতে (ঢাকা), তাই 10:30-এর ঘটনা পাতায় 04:30
+     *   দেখাত (Mac রান ba1)। পড়া UTC ধরে, লেখা সবসময় UTC-তে — পাতা নিজে শাখার ঘড়িতে বদলায়।
+     */
+    protected function occurredAt(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $v): ?CarbonImmutable => $v === null ? null : CarbonImmutable::parse($v, 'UTC'),
+            set: fn ($v): ?string => $v === null ? null : ($v instanceof \DateTimeInterface ? CarbonImmutable::instance($v) : CarbonImmutable::parse((string) $v, 'UTC'))->utc()->format('Y-m-d H:i:s'),
+        );
     }
 
     /** @return BelongsTo<Customer, $this> */

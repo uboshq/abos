@@ -85,6 +85,8 @@ final class CrmClock extends Command
                 'customer health' => fn () => app(\App\Modules\Crm\Services\CustomerHealth::class)->run($companyId, $now),
                 /* ⭐ পঞ্চম ফাঁক ৩২ — আবার কেনার সময় হলে কর্মীর ফোনের কাজ, গ্রাহককে নিজে থেকে কিছু নয় ([[Repurchase::run()]]) */
                 'repurchase' => fn () => app(\App\Modules\Crm\Services\Repurchase::class)->run($companyId, $now),
+                /* ⭐ পঞ্চম ফাঁক ৩৯ — হারানো ডিলে আবার চেষ্টার কাজ বিক্রয়কর্মীকে ([[WinBack::run()]]) */
+                'win back' => fn () => app(\App\Modules\Crm\Services\WinBack::class)->run($companyId, $now),
                 /* ⭐ ১৮০ দিনের পুরনো পাতা-দেখা মোছা ([[SiteTracker::expire()]]) */
                 'site visits' => fn () => app(\App\Modules\Crm\Services\SiteTracker::class)->expire($companyId, $now),
             ];

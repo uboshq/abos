@@ -415,7 +415,11 @@ final class BeautyDemoSeeder
         $made = 0;
         for ($n = 0; $n < 30; $n++) {
             $day = CarbonImmutable::today()->addDays(intdiv($n, 4) % 8);
-            $id = $this->book($n % 2, $codes[($n * 5) % count($codes)], $day, $n, 'bwdemo:'.$n, $by);
+            // ⓘ দিনটা ভরা বা আজকের সময় পেরিয়ে গেছে (সন্ধ্যায় চালালে) — পরের দিনে; ৩০টাই বসে, যখনই চালানো হোক (Mac রান ba1: 27)
+            $id = null;
+            for ($try = 0; $id === null && $try < 8; $try++) {
+                $id = $this->book($n % 2, $codes[($n * 5) % count($codes)], $day->addDays($try), $n, 'bwdemo:'.$n, $by);
+            }
             $made += $id === null ? 0 : 1;
         }
 
@@ -432,7 +436,11 @@ final class BeautyDemoSeeder
         foreach ([3, 2, 1] as $back) {
             foreach ([0, 1] as $k) {
                 $n = 100 + $back * 2 + $k;
-                $id = $this->book($k, ['CUT', 'ROOT', 'MANI', 'FACIAL', 'BLOW', 'GEL'][($back * 2 + $k) % 6], CarbonImmutable::today()->subDays($back), $n, 'bwdemo:past:'.$n, $by);
+                // ⓘ সেদিন সেই সেবার দক্ষ কর্মী ছুটিতে থাকলে পরের সেবাটা — সপ্তাহের যে দিনেই চালানো হোক ৬টা বিল (Mac রান ba1: 5)
+                $id = null;
+                for ($c = 0; $id === null && $c < 6; $c++) {
+                    $id = $this->book($k, ['CUT', 'ROOT', 'MANI', 'FACIAL', 'BLOW', 'GEL'][($back * 2 + $k + $c) % 6], CarbonImmutable::today()->subDays($back), $n, 'bwdemo:past:'.$n, $by);
+                }
                 if ($id === null) {
                     continue;
                 }

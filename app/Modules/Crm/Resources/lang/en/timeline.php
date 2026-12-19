@@ -13,6 +13,10 @@ return [
         'consent' => 'Message consent',
         'mail' => 'Email',
         'ticket' => 'Complaint',
+        'call' => 'Call',
+        'task' => 'Task',
+        'meeting' => 'Meeting or visit',
+        'deal' => 'Deal',
     ],
     'consent' => [
         'opt_in' => 'Wants promotions',
@@ -38,4 +42,10 @@ return [
     'amount' => 'Amount',
     'about' => 'About',
     'cancelled' => 'Cancelled',
+    'see_all' => 'Whole timeline',
+    'filter_kinds' => 'Show',
+    'from' => 'From',
+    'to' => 'To',
+    'apply' => 'Show',
+    'total_rows' => ':n in all',
 ];

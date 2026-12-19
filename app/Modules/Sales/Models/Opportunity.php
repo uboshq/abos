@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $expected_close_date
  * @property \Illuminate\Support\Carbon|null $closed_at
  */
-class Opportunity extends Model
+class Opportunity extends Model implements \App\Core\Contracts\Drillable
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -108,6 +108,24 @@ class Opportunity extends Model
     /**
      * ⭐ দেখার দেয়াল — [[Lead::scopeVisibleTo()]]-এর যমজ, একই কারণে।
      */
+    /**
+     * ⭐ খোলা আর তারিখ পেরোনো — প্রত্যাশিত বন্ধের দিন আজকের আগে, ধাপ জেতা বা হারা নয়
+     * (CRM সপ্তম তালিকা ১; হোমের সংখ্যা আর তালিকার ছাঁকনি একই scope)।
+     */
+    public function scopeOverdue(Builder $query, string $today): Builder
+    {
+        return $query->whereHas('stage', fn ($q) => $q->where('is_won', false)->where('is_lost', false))
+            ->whereNotNull('expected_close_date')
+            ->where('expected_close_date', '<', $today);
+    }
+
+    /** ⭐ জেতা, আর বন্ধ হয়েছে এই সময়ের মধ্যে (CRM সপ্তম তালিকা ১)। */
+    public function scopeWonBetween(Builder $query, \DateTimeInterface $from, \DateTimeInterface $to): Builder
+    {
+        return $query->whereHas('stage', fn ($q) => $q->where('is_won', true))
+            ->whereBetween('closed_at', [$from, $to]);
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         if ($user->can('sales.opportunity.manage')) {
@@ -119,5 +137,27 @@ class Opportunity extends Model
             $q->where('salesperson_user_id', $user->id);
             app(\App\Core\Contracts\DealTeams::class)->widen($q, $user);
         });
+    }
+
+    // ── Drillable — CRM ষষ্ঠ তালিকা ৪৯: নিজস্ব ঘর ([[CustomFieldService]]) আর যেকোনো তালিকা থেকে খোলা ─────────
+
+    public static function drillSourceType(): string
+    {
+        return 'sales_opportunity';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function drillRoute(): array
+    {
+        return ['sales.opportunity.show', ['opportunity' => $this->id]];
     }
 }

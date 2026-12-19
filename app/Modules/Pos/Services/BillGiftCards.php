@@ -143,7 +143,7 @@ final class BillGiftCards
 
         return DB::transaction(function () use ($invoice, $lines): int {
             // ⓘ বিলে তালা — একই বিল দুই শোনায় একসাথে এলে দ্বিতীয়টা প্রথমটার লেখা দেখে
-            SalesInvoice::query()->whereKey($invoice->id)->lockForUpdate()->first();
+            SalesInvoice::acrossBranches()->whereKey($invoice->id)->lockForUpdate()->first();
             $made = 0;
             $pins = [];
             foreach ($lines as $line) {

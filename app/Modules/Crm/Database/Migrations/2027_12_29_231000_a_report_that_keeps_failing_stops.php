@@ -15,7 +15,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('crm_report_subscriptions') && ! Schema::hasColumn('crm_report_subscriptions', 'failures')) {
             Schema::table('crm_report_subscriptions', function (Blueprint $table): void {
-                $table->unsignedTinyInteger('failures')->default(0)->after('stopped_because');
+                $table->unsignedTinyInteger('failures')->default(0);
             });
         }
     }
