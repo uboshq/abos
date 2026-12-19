@@ -99,13 +99,20 @@ final class BeautyDemoSeeder
 
     /** নাম, ধরন, বাড়ির শাখা (০/১), দক্ষতা => মাত্রা, ছুটির দিন (০ = রবি), আরেক শাখা */
     private const PEOPLE = [
-        ['Rumana', 'staff', 0, ['hair' => 3, 'colour' => 3], 5, null],
-        ['Mitu', 'staff', 0, ['skin' => 2, 'spa' => 2], 2, 1],
-        ['Shila', 'freelance', 0, ['nails' => 2, 'hair' => 1], 3, null],
-        ['Dipa', 'chair_rental', 0, ['hair' => 2, 'skin' => 1], 1, null],
-        ['Tania', 'staff', 1, ['nails' => 2, 'skin' => 2], 4, null],
-        ['Nusrat', 'freelance', 1, ['spa' => 2, 'colour' => 2, 'hair' => 1], 6, null],
+        ['রুমানা', 'staff', 0, ['hair' => 3, 'colour' => 3], 5, null],
+        ['মিতু', 'staff', 0, ['skin' => 2, 'spa' => 2], 2, 1],
+        ['শিলা', 'freelance', 0, ['nails' => 2, 'hair' => 1], 3, null],
+        ['দীপা', 'chair_rental', 0, ['hair' => 2, 'skin' => 1], 1, null],
+        ['তানিয়া', 'staff', 1, ['nails' => 2, 'skin' => 2], 4, null],
+        ['নুসরাত', 'freelance', 1, ['spa' => 2, 'colour' => 2, 'hair' => 1], 6, null],
     ];
+
+    /** ⓘ নমুনার নাম বাংলায় (CO, ২০ ডিসেম্বর ২০২৬: "বাংলা সারি") — আগের চালানোর ইংরেজি সারি [[renameOld()]] জায়গায় বদলায় */
+    private const PEOPLE_EN = ['রুমানা' => 'Rumana', 'মিতু' => 'Mitu', 'শিলা' => 'Shila', 'দীপা' => 'Dipa', 'তানিয়া' => 'Tania', 'নুসরাত' => 'Nusrat'];
+
+    private const CUSTOMERS_BN = ['আয়েশা রহমান', 'ফারহানা আক্তার', 'নাদিয়া ইসলাম', 'সাদিয়া হোসেন', 'তাহমিনা বেগম', 'রুবিনা খাতুন', 'শিরিন সুলতানা', 'লামিয়া চৌধুরী',
+        'মেহজাবিন করিম', 'সুমাইয়া আহমেদ', 'জান্নাতুল ফেরদৌস', 'নুসরাত জাহান', 'শারমিন নাহার', 'আফসানা মিম', 'রোকেয়া পারভীন', 'তাসনিম হক', 'মালিহা সরকার',
+        'ইসরাত জাহান', 'পূজা দাস', 'আনিকা তাবাসসুম'];
 
     private const CUSTOMERS = ['Ayesha Rahman', 'Farhana Akter', 'Nadia Islam', 'Sadia Hossain', 'Tahmina Begum', 'Rubina Khatun', 'Shirin Sultana', 'Lamia Chowdhury',
         'Mehjabin Karim', 'Sumaiya Ahmed', 'Jannatul Ferdous', 'Nusrat Jahan', 'Sharmin Nahar', 'Afsana Mim', 'Rokeya Parvin', 'Tasnim Haque', 'Maliha Sarker',
@@ -152,6 +159,7 @@ final class BeautyDemoSeeder
             $this->branches = $this->branches($company);
             $this->warehouses = $this->warehouses($company);
             $this->catalogue($prefix);
+            $this->renameOld();
             $this->resources();
             $this->staff($userId);
             $this->plans();
@@ -163,8 +171,38 @@ final class BeautyDemoSeeder
                 $this->settings->set(self::MARK, now()->toIso8601String());
             }
 
-            return ['done' => ! $already, 'bookings' => $booked, 'billed' => $billed, 'note' => $already ? 'already' : 'ok', 'extras' => $this->extras($company, $userId)];
+            return ['done' => ! $already, 'bookings' => $booked, 'billed' => $billed, 'note' => $already ? 'already' : 'ok',
+                'extras' => ['role_keys' => $this->roleKeys()] + $this->extras($company, $userId)];
         });
+    }
+
+    /**
+     * ⭐ নমুনা কোম্পানির বিউটি-ভূমিকায় ছাঁচের নতুন চাবি (কেবল যোগ, কিছু কাড়ে না) — ডেমোর সালন ম্যানেজার আগে বানানো ভূমিকায় ছিলেন,
+     *   তাই লিনেন/ব্যাকবার/ঘটনা/চেকলিস্ট/কর্পোরেট/নবায়ন/প্যাকেজ-বানানো পাতায় 403 পেতেন (Tab4 পর্দা-হাঁটা, ২০ ডিসেম্বর)।
+     * ⛔ এই কোম্পানিটা নমুনার — পাহারা [[\App\Console\Commands\BeautyDemo]]-এ; আসল কোম্পানির ভূমিকা কেবল মালিক বাড়ান
+     *   (`abos:apply-role-templates`), এখানে নয়। ⓘ কেবল Beauty-র নিজের ছাঁচ, কেবল ঘোষিত চাবি।
+     */
+    private function roleKeys(): int
+    {
+        $templates = app(\App\Core\Module\ModuleRegistry::class)->get('beauty')?->roleTemplates ?? [];
+        $added = 0;
+        foreach ($templates as $name => $keys) {
+            $role = \Spatie\Permission\Models\Role::query()->where('name', $name)->where('company_id', CompanyContext::id())->first();
+            if ($role === null) {
+                continue;
+            }
+            $missing = array_values(array_diff($keys, $role->permissions()->pluck('name')->all()));
+            $real = $missing === [] ? [] : \Spatie\Permission\Models\Permission::query()->whereIn('name', $missing)->pluck('name')->all();
+            if ($real !== []) {
+                $role->givePermissionTo($real);
+                $added += count($real);
+            }
+        }
+        if ($added > 0) {
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        }
+
+        return $added;
     }
 
     /** @return list<int> দুটো শাখা — না থাকলে বানানো, প্রতিটার খোলার সময় (প্রোফাইল আগে থাকলে বদলায় না) */
@@ -266,14 +304,14 @@ final class BeautyDemoSeeder
 
     private function resources(): void
     {
-        $chair = ResourceType::query()->firstOrCreate(['name' => 'Styling chair'], ['kind' => 'chair']);
-        $room = ResourceType::query()->firstOrCreate(['name' => 'Treatment room'], ['kind' => 'room']);
+        $chair = ResourceType::query()->firstOrCreate(['name' => 'স্টাইলিং চেয়ার'], ['kind' => 'chair']);
+        $room = ResourceType::query()->firstOrCreate(['name' => 'ট্রিটমেন্ট রুম'], ['kind' => 'room']);
         foreach ($this->branches as $i => $branch) {
             foreach (range(1, 4) as $n) {
-                Resource::query()->firstOrCreate(['branch_id' => $branch, 'type_id' => $chair->id, 'name' => 'Chair '.$n], ['capacity' => 1, 'active' => true]);
+                Resource::query()->firstOrCreate(['branch_id' => $branch, 'type_id' => $chair->id, 'name' => 'চেয়ার '.$n], ['capacity' => 1, 'active' => true]);
             }
             foreach (range(1, $i === 0 ? 2 : 1) as $n) {
-                Resource::query()->firstOrCreate(['branch_id' => $branch, 'type_id' => $room->id, 'name' => 'Room '.$n], ['capacity' => 1, 'active' => true]);
+                Resource::query()->firstOrCreate(['branch_id' => $branch, 'type_id' => $room->id, 'name' => 'রুম '.$n], ['capacity' => 1, 'active' => true]);
             }
         }
         foreach (self::SERVICES as [$code, , , , , , , $place]) {
@@ -284,7 +322,7 @@ final class BeautyDemoSeeder
     /** ৬ কর্মী, দক্ষতা, কমিশনের পরিকল্পনা/ভাড়া, আর আজের ৩ দিন আগে থেকে ১৪ দিনের রোস্টার ([[RotaEngine::put()]]) */
     private function staff(?int $by): void
     {
-        $plan = CommissionPlan::query()->firstOrCreate(['name' => 'Demo — standard'], ['active' => true,
+        $plan = CommissionPlan::query()->firstOrCreate(['name' => 'নমুনা — সাধারণ'], ['active' => true,
             'rules' => ['service' => ['type' => 'percent', 'value' => '10'], 'product' => ['type' => 'percent', 'value' => '5']]]);
         $skills = Skill::query()->pluck('id', 'name')->all();
         $from = CarbonImmutable::today()->subDays(3);
@@ -320,7 +358,7 @@ final class BeautyDemoSeeder
     private function plans(): void
     {
         $s = $this->services;
-        foreach ([['Haircut x5', 'চুল কাটা ×৫', '3500', [$s['CUT'] => 5]], ['Facial x4', 'ফেসিয়াল ×৪', '8500', [$s['FACIAL'] => 4]],
+        foreach ([['Haircut x5', 'চুল কাটা ×5', '3500', [$s['CUT'] => 5]], ['Facial x4', 'ফেসিয়াল ×4', '8500', [$s['FACIAL'] => 4]],
             ['Bridal glow', 'ব্রাইডাল গ্লো', '12000', [$s['FACIAL'] => 2, $s['MANI'] => 2, $s['PEDI'] => 2, $s['BLOW'] => 2]]] as [$en, $bn, $price, $lines]) {
             PackagePlan::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'price' => $price, 'validity_days' => 180,
                 'lines' => array_map('intval', array_combine(array_map('strval', array_keys($lines)), $lines)), 'is_active' => true]);
@@ -332,8 +370,33 @@ final class BeautyDemoSeeder
     private function customers(): void
     {
         foreach (self::CUSTOMERS as $i => $name) {
-            $this->customers[] = app(CustomerByPhone::class)->forPhone((int) CompanyContext::id(), sprintf('0171%07d', 5550100 + $i), $name, $this->branches[$i % 2]);
+            $id = app(CustomerByPhone::class)->forPhone((int) CompanyContext::id(), sprintf('0171%07d', 5550100 + $i), $name, $this->branches[$i % 2]);
+            // ⓘ বাংলা নাম কেবল যেখানে এখনো ইংরেজিটাই বসানো — কেউ হাতে বদলে থাকলে ছোঁয় না
+            \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->whereKey($id)->where('name_bn', $name)->update(['name_bn' => self::CUSTOMERS_BN[$i]]);
+            $this->customers[] = $id;
         }
+    }
+
+    /**
+     * ⓘ আগের চালানোর ইংরেজি নামের সারি জায়গায় বাংলা — firstOrCreate-এর আগে, নাহলে বাংলা নামে নতুন সারি দ্বিতীয়বার বসত।
+     *   ⛔ কেবল নমুনার নিজের নাম ধরে; অন্য কিছু ছোঁয় না।
+     */
+    private function renameOld(): void
+    {
+        ResourceType::query()->where('name', 'Styling chair')->update(['name' => 'স্টাইলিং চেয়ার']);
+        ResourceType::query()->where('name', 'Treatment room')->update(['name' => 'ট্রিটমেন্ট রুম']);
+        foreach ($this->branches as $branch) {
+            foreach (range(1, 4) as $n) {
+                Resource::query()->withoutGlobalScope('user-branch')->where('branch_id', $branch)->where('name', 'Chair '.$n)->update(['name' => 'চেয়ার '.$n]);
+                Resource::query()->withoutGlobalScope('user-branch')->where('branch_id', $branch)->where('name', 'Room '.$n)->update(['name' => 'রুম '.$n]);
+            }
+        }
+        CommissionPlan::query()->where('name', 'Demo — standard')->update(['name' => 'নমুনা — সাধারণ']);
+        foreach (self::PEOPLE_EN as $bn => $en) {
+            Professional::query()->withoutGlobalScope('user-branch')->where('display_name', $en)->update(['display_name' => $bn]);
+        }
+        PackagePlan::query()->where('name_bn', 'চুল কাটা ×৫')->update(['name_bn' => 'চুল কাটা ×5']);
+        PackagePlan::query()->where('name_bn', 'ফেসিয়াল ×৪')->update(['name_bn' => 'ফেসিয়াল ×4']);
     }
 
     /** আজ থেকে ৮ দিনে ৩০টা বুকিং — শাখা পালা করে, দিনের খালি সময় ছড়িয়ে; কেবল [[BookingEngine::book()]] */

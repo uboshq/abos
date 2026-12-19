@@ -31,6 +31,7 @@
         @else
             {{-- ⓘ সপ্তাহের ছক (কর্মী × দিন), তালিকা নয় — প্রতিটা ঘর নিজেই কাজ: চাপলে নিচের ফর্মে সেই কর্মী আর দিন বসে --}}
             {{-- ⓘ সপ্তাহ সোম থেকে রবি, সবসময় ৭ দিন — কলামের মাপ থিমের ক্লাসে, inline style নয় --}}
+            <div class="overflow-x-auto" data-rota-scroll>
             <div role="table" aria-label="{{ __('beauty::rota.title') }}" class="grid min-w-[56rem] grid-cols-[minmax(10rem,1.4fr)_repeat(7,minmax(6rem,1fr))_5rem] text-sm">
                 <div role="row" class="contents">
                     <div role="columnheader" class="border-b border-(--color-border) px-3 py-2 text-start font-medium">{{ __('beauty::rota.f.professional') }}</div>
@@ -64,6 +65,7 @@
                         <div role="cell" class="border-b border-(--color-border) px-3 py-2 text-end tabular-nums">{{ $hours($p['minutes']) }}</div>
                     </div>
                 @endforeach
+            </div>
             </div>
         @endif
     </div>
