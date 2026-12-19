@@ -368,4 +368,27 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertSame($next, (int) $sent[0]->source_id);
         $this->assertStringContainsString('20', (string) $sent[0]->body);
     }
+
+    public function test_a_blocked_hour_is_never_offered_and_a_block_over_a_booking_is_refused(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        // ⓘ ১২:০০–১৩:০০ ঢাকা = ০৬:০০–০৭:০০ UTC
+        $this->post(route('beauty.blocks.store'), ['professional_id' => $pro->id, 'date' => '2028-03-06', 'from' => '12:00', 'to' => '13:00', 'reason' => 'Doctor'])
+            ->assertSessionHasNoErrors();
+
+        $starts = array_map(fn ($s) => $s['starts_at']->utc()->format('H:i'),
+            $this->engine()->freeStarts($this->branchId, [['service_id' => $cut->id, 'professional_id' => $pro->id]], CarbonImmutable::parse('2028-03-06', 'Asia/Dhaka')));
+        $this->assertNotContains('06:00', $starts);
+        $this->assertNotContains('06:30', $starts);
+        $this->assertNotContains('05:45', $starts);
+        $this->assertContains('07:00', $starts);
+
+        // ⛔ বুকিংয়ের ওপর ব্লক — ফেরে
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 08:00:00'), 'booked');
+        $this->post(route('beauty.blocks.store'), ['professional_id' => $pro->id, 'date' => '2028-03-06', 'from' => '14:00', 'to' => '14:30', 'reason' => 'Lunch'])
+            ->assertSessionHasErrors('from');
+        $this->assertSame(1, DB::table('bw_professional_blocks')->count());
+    }
 }
