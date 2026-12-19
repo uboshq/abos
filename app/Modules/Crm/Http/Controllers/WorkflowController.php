@@ -54,7 +54,7 @@ final class WorkflowController extends Controller implements HasMiddleware
         $list = fn () => Workflow::query()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
         $filters = \App\Core\ListFilter\Columns::set([
             \App\Core\ListFilter\Columns::is('trigger', __('crm::workflow.when'), 'trigger',
-                collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => __('crm::workflow.triggers.'.$t)])->all()),
+                collect(array_keys(Workflows::TRIGGERS))->mapWithKeys(fn ($t) => [$t => (__('crm::workflow.triggers')[$t] ?? $t)])->all()),
             \App\Core\ListFilter\Columns::is('active', __('crm::workflow.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
         ]);
         $query = $list();
