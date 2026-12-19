@@ -169,7 +169,7 @@ class SalesPrintController extends Controller implements HasMiddleware
          * **চালান-সহ** বিলে জাগে — আর সেটাই কাউন্টারের একমাত্র পথ।
          */
         /* ⓘ `brandRow`-ও সাথে — নাহলে প্রতিটা সারিতে একটা করে কোয়েরি যেত */
-        $invoice->load(['lines.product.unit', 'lines.product.brandRow', 'lines.challanLine.batch', 'customer', 'customer.location.parent', 'customer.branch', 'branch']);
+        $invoice->load(['lines.product.unit', 'lines.product.brandRow', 'lines.challanLine.batch', 'customer', 'customer.location.parent', 'customer.branch', 'branch', 'extra']);
 
         $doc = new PrintableDocument(
             title: __('sales::doc.invoice'),
@@ -263,7 +263,8 @@ class SalesPrintController extends Controller implements HasMiddleware
             type: PrintJob::INVOICE, id: $invoice->id, document: $invoice,
             paperSetting: 'sales.print.paper.invoice',
             template: $classic ? $designTemplate : 'print.document',
-            extra: $classic ? ['facts' => $this->classicFacts($invoice)] : [],
+            // ⭐ জমা ও ফেরত — সব নকশায়, ছাপার মুহূর্তে কাগজের ভাষায় লেখা ([[invoice-tender]], MRG ২১ ডিসেম্বর ২০২৬)
+            extra: ($classic ? ['facts' => $this->classicFacts($invoice)] : []) + ['tenderInvoice' => $invoice],
         );
     }
 

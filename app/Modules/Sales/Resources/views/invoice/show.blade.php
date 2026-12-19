@@ -175,6 +175,15 @@
                     </div>
                 @endif
 
+                {{-- ⭐ কাউন্টারে জমা ও ফেরত — রসিদের সেই একই লাইন ([[InvoiceExtra::tenderLine()]], MRG ২১ ডিসেম্বর ২০২৬) --}}
+                @php($tenderText = $invoice->loadMissing('extra')->extra?->tenderLine((string) $invoice->total, fn (string $a): string => \App\Core\Support\Money::format($a)))
+                @if ($tenderText !== null)
+                    <div class="sm:col-span-2" data-tender>
+                        <dt class="text-(--color-ink-muted)">{{ __('sales::tender.title') }}</dt>
+                        <dd class="mt-0.5">{{ $tenderText }}</dd>
+                    </div>
+                @endif
+
                 <div>
                     <dt class="text-(--color-ink-muted)">{{ __('sales::field.state') }}</dt>
                     <dd class="mt-0.5"><x-sales::status-badge :document="$invoice" /></dd>

@@ -243,6 +243,7 @@
             @if ($show('amount_words'))
                 <table class="pane" data-words><tr><td class="pane-cell"><strong>{{ $en('in_words') }}</strong> {{ $facts['words'] }}</td></tr></table>
             @endif
+            @include('sales::print.partials.invoice-tender')
 
             @if ($show('deposits'))
                 <table class="pane" data-deposits><tr><td class="pane-cell">
