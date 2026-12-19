@@ -206,6 +206,9 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
         };
         $share = fn (Professional $p): string => bcadd((string) CommissionLine::query()->where('professional_id', $p->id)->where('source', 'tip')->sum('amount'), '0', 4);
 
+        // ⓘ কাজের মিনিট = রোস্টার ∩ শাখা খোলার সময় ([[ScheduleEngine::workable()]]) — প্রোফাইল ছাড়া শাখা "কখনো খোলা নয়", পুল ভাগই হত না (Mac রান bq3)
+        \App\Modules\Beauty\Models\BranchProfile::query()->updateOrCreate(['branch_id' => $branch],
+            ['timezone' => 'Asia/Dhaka', 'currency' => 'BDT', 'opens' => json_encode(array_fill_keys(['0', '1', '2', '3', '4', '5', '6'], [['09:00', '21:00']]))]);
         $rota->put((int) $a->id, $branch, $day, '10:00', '14:00', [], null); // ২৪০ মিনিট
         $tip('300');
         $engine->takeTips(self::PERIOD);

@@ -89,8 +89,12 @@ final class LostWalkInsAreCountedByReasonOverAnyDatesTest extends TestCase
         app(QueueEngine::class)->leave($id, 'Wait too long');
         $this->assertSame(QueueTicket::LEFT, QueueTicket::query()->findOrFail($id)->state);
 
-        $this->get(route('beauty.queue.index'))->assertOk()
-            ->assertSee('list="queue-leave-reasons"', false)
+        // ⓘ চলে যাওয়া এখন অপেক্ষার সারির ⋮ মেনুতে — প্রতিটা চেনা কারণ একটা করে কাজ (ঘরের ছাঁচ; আগে datalist-ওয়ালা ঘর ছিল)
+        app(QueueEngine::class)->issue($this->home, ['name' => 'Still waiting']);
+        $page = $this->get(route('beauty.queue.index'))->assertOk()
             ->assertSee(route('beauty.report.show', ['slug' => 'walk-ins-lost']), false);
+        foreach ((array) __('beauty::foh.queue.leave_reasons') as $why) {
+            $page->assertSee(__('beauty::list.action.left_because', ['why' => $why]));
+        }
     }
 }

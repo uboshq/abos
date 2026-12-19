@@ -23,6 +23,7 @@ use App\Modules\Beauty\Models\Professional;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use Tests\TestCase;
  */
 final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
 {
+    use PutsMoneyInTheTill;
     use RefreshDatabase;
 
     private const PERIOD = '2026-07';
@@ -53,14 +55,15 @@ final class AFreelancerIsPaidPerJobNotByPayrollTest extends TestCase
     }
 
     /**
-     * ⓘ ব্যাংকের খাত থেকে দেওয়া — খালি টিল থেকে নগদ বের হয় না ([[CashOnHand::guards()]]: কেবল নগদ আর বিকাশ পাহারায়);
-     *   এখানে দেখা হচ্ছে কমিশনের অঙ্ক, টিলের জের নয়।
+     * ⓘ দোকানের টাকার খাত, আগে খাতার নিয়মে টাকা রাখা ([[PutsMoneyInTheTill]]) — খালি টিল থেকে নগদ বের হয় না ([[CashOnHand]]);
+     *   ডেমোর কোম্পানিতে টিল ছাড়া টাকার খাত নেই (Mac রান bq3)। এখানে দেখা কমিশনের অঙ্ক, টিলের জের নয়।
      */
     private function payFrom(): int
     {
-        $accounts = app(VoucherService::class)->moneyAccounts();
+        $account = app(VoucherService::class)->moneyAccounts()->first();
+        $this->putMoneyIn($account, '5000');
 
-        return (int) ($accounts->first(fn ($a) => ! in_array($a->money_kind, [\App\Modules\Accounts\Models\Account::CASH, \App\Modules\Accounts\Models\Account::MFS], true)) ?? $accounts->first())->id;
+        return (int) $account->id;
     }
 
     private function earned(Professional $p): string

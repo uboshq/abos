@@ -565,6 +565,11 @@ trait DemoExtras
     private function reviews(): int
     {
         $made = 0;
+        // ⓘ একবারই — "সবচেয়ে আগের ৫টা" পরের চালানোয় বদলায় (হারানো গ্রাহকের পুরনো বিল এর পরে বসে, তাই পরের বার আগে আসে; Mac রান bq3: 5 → 8)
+        $demo = Appointment::query()->where('notes', 'demo')->select('id');
+        if (Review::query()->withoutGlobalScope('user-branch')->whereIn('appointment_id', $demo)->exists()) {
+            return 0;
+        }
         $done = Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('customer_id')->orderBy('starts_at')->limit(5)->get();
         foreach ($done as $i => $a) {
             $made += (int) $this->asBranch((int) $a->branch_id, function () use ($a, $i): int {
