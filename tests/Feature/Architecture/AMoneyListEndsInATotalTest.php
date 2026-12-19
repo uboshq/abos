@@ -29,8 +29,6 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'resources/views/platform/plans.blade.php',
         // ⓘ fc20 (abos-64, 19 Dec 2026) — দামের তালিকা, যোগ অর্থহীন: সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার
         //   (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়); দোকানের পণ্যের তালিকা এখন বিক্রয়যোগ্য মজুদের সর্বমোট দেখায় (ba3, তালিকা থেকে কাটা)
-        'app/Modules/Service/Resources/views/price/index.blade.php',
-        'app/Modules/Service/Resources/views/loaner/index.blade.php',
         // ⓘ sv24a (Service Mgt): মজুরির দামের বদলের ইতিহাস — আগের আর পরের দাম পাশাপাশি; যোগ অর্থহীন (Sales/price_book/history-র মতো)
         'app/Modules/Service/Resources/views/price/history.blade.php',
         // ⓘ ba1 (abos-64, 20 Dec 2026) — নিয়ম আর সীমার তালিকা, যোগ অর্থহীন: ফ্ল্যাশ সেলের সারির দাম (দামের তালিকা), ফ্রি ডেলিভারির
@@ -44,7 +42,6 @@ final class AMoneyListEndsInATotalTest extends TestCase
         // Beauty and Restaurant price lists (Architecture reds ba1, Tab2, 19 Dec 2026) - each row's price, adding prices up means
         // nothing (like Service/price/index): a course's fee, a service's price at this branch, a menu card's dish prices
         'app/Modules/Beauty/Resources/views/academy/courses.blade.php',
-        'app/Modules/Beauty/Resources/views/masters/service/index.blade.php',
         'app/Modules/Restaurant/Resources/views/cards/show.blade.php',
         // ⓘ ba5 (Retail, ২০ ডিসেম্বর ২০২৬) — EMI প্ল্যান: প্রতিটা প্ল্যানের ন্যূনতম বিল একটা দেয়াল আর চার্জ একটা হার, যোগ অর্থহীন
         //   (Approval/limit/index-এর মতো)। EFD আর সদস্যপদ: টাকার তালিকায় (পাঠানোর লগ, সদস্য) :grand আছে; একই পাতার অন্য

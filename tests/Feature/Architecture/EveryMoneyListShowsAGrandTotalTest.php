@@ -42,8 +42,6 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Sales/Resources/views/overview/index.blade.php' => 'ড্যাশবোর্ড — প্রতিটা ঘর নিজেই একটা মোট',
         'Sales/Resources/views/price_list/index.blade.php' => 'দামের তালিকা — দামের যোগ অর্থহীন',
         'SalesIntel/Resources/views/product/index.blade.php' => 'SI পণ্যের দামের তালিকা (DP/TP/MRP) — দামের যোগ অর্থহীন',
-        'Service/Resources/views/loaner/index.blade.php' => 'ধারের যন্ত্রের তালিকা — জামানতের হার (প্রতিটা দিলে কত রাখা হয়), জমা টাকা নয়; হারের যোগ অর্থহীন',
-        'Service/Resources/views/price/index.blade.php' => 'সার্ভিসের মজুরির দামের তালিকা — দামের যোগ অর্থহীন',
     ];
 
     /** সারির নিজের পাতা নেই — "দেখুন" দেওয়ার জায়গা নেই, সর্বমোট তবু লাগে */

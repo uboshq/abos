@@ -5,7 +5,8 @@
 
     $canEdit = auth()->user()?->can('create', Loaner::class);
     $columns = [
-        ['key' => 'name', 'label' => __('service::field.loaner'), 'width' => '14rem', 'render' => fn ($l) => $canEdit
+        // ⓘ সর্বমোট = কয়টা ধারের যন্ত্র — জামানতের ঘর প্রতিটা দিলে কত রাখা হয় (হার), হারের যোগ অর্থহীন
+        ['key' => 'name', 'label' => __('service::field.loaner'), 'width' => '14rem', 'total' => 'shown', 'render' => fn ($l) => $canEdit
             ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.loaner.edit', ['loaner' => $l->id])).'">'.e($l->name).'</a>')
             : $l->name],
         ['key' => 'imei', 'label' => 'IMEI', 'width' => '10rem'],
@@ -39,7 +40,7 @@
             </x-slot:actions>
         </x-ui.toolbar>
         </form>
-        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_loaners')" :rows="$loaners" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :row-menu="$rowMenu" :grand="['name' => __('service::field.loaner_count', ['n' => $loaners instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $loaners->total() : count($loaners)])]" :empty="__('service::message.no_loaners')" :rows="$loaners" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$loaners->count()" :columns="$columns" />
     </div>
     </x-ui.filter-layout>

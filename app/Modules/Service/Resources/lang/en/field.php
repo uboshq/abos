@@ -216,6 +216,9 @@ return [
     'price_name' => 'Job',
     'fault' => 'Fault',
     'labour_price' => 'Labour',
+    // ⓘ তালিকার সর্বমোট — কয়টা সারি (দাম বা জামানতের হারের যোগ অর্থহীন)
+    'price_count' => ':n prices',
+    'loaner_count' => ':n loan devices',
     'part_code' => 'Part code',
     'part_code_hint' => 'Stock product code or barcode — priced at its sale price',
     'std_minutes' => 'Time (minutes)',
