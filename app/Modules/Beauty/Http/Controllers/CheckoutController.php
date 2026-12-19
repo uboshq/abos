@@ -58,6 +58,8 @@ final class CheckoutController extends Controller
             'balances' => $appointment->customer_id === null ? null : app(\App\Core\Engines\Prepaid\PrepaidEngine::class)->balances((int) $appointment->customer_id),
             // ⚠️ এই বুকিংয়ের নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা বা টিপ — "আবার চালাও"
             'stuck' => app(BeautyCheckout::class)->stuck(null, (int) $appointment->id),
+            // ⭐ অতিথি কোনো প্রতিষ্ঠানের কর্মী — বিলটা প্রতিষ্ঠানের নামে যেতে পারে (পরিকল্পনা ৫৭)
+            'corporate' => app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->memberOf($appointment->customer_id === null ? null : (int) $appointment->customer_id),
             ...$this->lists(),
         ]);
     }
@@ -71,8 +73,9 @@ final class CheckoutController extends Controller
         }
         $prepaid = $request->validate(['prepaid' => ['array', 'max:12'], 'prepaid.*' => ['nullable', 'string', 'regex:/^(package|wallet):\d+$/']])['prepaid'] ?? [];
         $guest = $request->validate(['guest' => ['nullable', 'string', 'max:80']])['guest'] ?? null;
+        $toCompany = (bool) ($request->validate(['to_company' => ['nullable', 'boolean']])['to_company'] ?? false);
         $made = $checkout->billBooking((int) $appointment->id, (int) $data['warehouse_id'], $products, array_values($data['tips'] ?? []),
-            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)), filled($guest) ? (string) $guest : null);
+            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)), filled($guest) ? (string) $guest : null, $toCompany);
 
         // ⓘ দলের বাকি অতিথিরা এখনো বিলের বাইরে — একই পাতায় ফেরা, পরের জনের বিল
         if (! ($made['done'] ?? true)) {

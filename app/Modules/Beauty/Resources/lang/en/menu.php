@@ -33,6 +33,7 @@ return [
     'group_report' => 'Group — all companies',
     'reports' => 'Reports',
     'offers' => 'Offers and results',
+    'corporate' => 'Corporate accounts',
     'renewals' => 'Membership renewals',
     'liability_report' => 'Prepaid liability',
     'expiry_report' => 'Prepaid expiry',

@@ -123,9 +123,10 @@ final class BeautyCheckout
      * @param  list<array{product_id: int|string, qty?: string|null, rate?: string|null, by?: string|null}>  $products
      * @param  list<array{name: string, amount: string, professional_id?: int|null}>  $tips
      * @param  array<int, string>  $prepaid  বুকিং-লাইনের id => "package:<id>" বা "wallet:<id>" — সেই সেবা আগাম থেকে ([[checkPrepaid()]], কাটা [[settle()]]-এ)
+     * @param  bool  $toCompany  ⭐ কর্মীর বিল তাঁর প্রতিষ্ঠানের নামে — Sales-এর বাকি-বিক্রি (পরিকল্পনা ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts]])
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
-    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = [], ?string $guest = null): array
+    public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = [], ?string $guest = null, bool $toCompany = false): array
     {
         $tips = $this->cleanTips($tips);
         $tipTotal = array_reduce($tips, fn (string $sum, array $t) => bcadd($sum, $t['amount'], 4), '0');
@@ -133,7 +134,7 @@ final class BeautyCheckout
             throw ValidationException::withMessages(['money_account_id' => __('beauty::foh.checkout.tip_account')]);
         }
 
-        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid, $guest): array {
+        return DB::transaction(function () use ($appointmentId, $warehouseId, $products, $tips, $tipTotal, $moneyAccountId, $prepaid, $guest, $toCompany): array {
             /** @var Appointment $booking */
             $booking = Appointment::query()->lockForUpdate()->findOrFail($appointmentId);
             $this->freeDeadDrafts($booking);
@@ -179,13 +180,29 @@ final class BeautyCheckout
                 throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.nothing')]);
             }
 
+            // ⭐ প্রতিষ্ঠানের নামে — বিলের গ্রাহক প্রতিষ্ঠান, বর্ণনায় কর্মীর নাম; সদস্যের সুবিধা কর্মীর নিজের ঘর থেকেই (উপরে)
+            $corporate = null;
+            if ($toCompany) {
+                $corporate = app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->memberOf($booking->customer_id === null ? null : (int) $booking->customer_id);
+                if ($corporate === null) {
+                    throw ValidationException::withMessages(['to_company' => __('beauty::corporate.not_member')]);
+                }
+            }
+
             $last = $mine->count() === $open->count();
             if ($last && $booking->state === BookingFlow::IN_SERVICE) {
                 app(BookingFlow::class)->move((int) $booking->id, BookingFlow::COMPLETED, auth()->id());
             }
-            [$invoice, $made] = $this->park($lines, $booking->customer_id === null ? null : (int) $booking->customer_id, $warehouseId,
-                __('beauty::foh.checkout.booking_narration', ['at' => \Illuminate\Support\Carbon::parse((string) $booking->starts_at)->format('d/m H:i')]),
-                (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
+            $narration = __('beauty::foh.checkout.booking_narration', ['at' => \Illuminate\Support\Carbon::parse((string) $booking->starts_at)->format('d/m H:i')]);
+            if ($corporate !== null) {
+                $narration .= ' · '.__('beauty::corporate.narration', ['name' => (string) \App\Modules\Customer\Models\Customer::query()->whereKey($booking->customer_id)->value('name_en')]);
+            }
+            [$invoice, $made] = $this->park($lines, $corporate !== null ? (int) $corporate['account']->customer_id : ($booking->customer_id === null ? null : (int) $booking->customer_id), $warehouseId,
+                $narration, (int) $booking->branch_id, $tips, $tipTotal, $moneyAccountId, 'B-'.$booking->id, ['appointment_id' => $booking->id]);
+            if ($corporate !== null) {
+                app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->charge($corporate['account'], (int) $booking->customer_id, $invoice->fresh() ?? $invoice,
+                    (int) $booking->id, BranchClock::today((int) $booking->branch_id));
+            }
             AppointmentLine::query()->whereIn('id', $mine->pluck('id'))->update(['sales_invoice_id' => $invoice->id, 'prepaid_pick' => null]);
             foreach ($benefits as $lineId => [$member, $serviceId]) {
                 app(MembershipBenefits::class)->record($lineId, $member, (int) $invoice->id, $serviceId);
