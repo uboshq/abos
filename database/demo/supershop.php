@@ -926,4 +926,8 @@ return [
         ['day' => 0, 'do' => 'sale', 'branch' => 'LMT', 'lines' => [['SS-ARMLK', 2]], 'price' => 'retail', 'paid' => 'all'],
         ['day' => 0, 'do' => 'sale', 'branch' => 'LMT', 'lines' => [['SS-KFEGG', 1], ['SS-ARMLK', 1]], 'price' => 'retail', 'paid' => 'all'],
     ],
+    // ⓘ the counter's own pages (offers, tiers, shift, held bill, layaway, pre-order, tax-free, store credit, gift cards) - retail:demo's path
+    'extras' => [
+        App\Modules\Pos\Demo\RetailDemoStep::class,
+    ],
 ];
