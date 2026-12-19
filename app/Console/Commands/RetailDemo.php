@@ -49,6 +49,9 @@ final class RetailDemo extends Command
         }
 
         $this->table(['List', 'Rows added'], array_map(fn (string $list, int $n) => [$list, $n], array_keys($result), $result));
+        foreach ($seeder->notes() as $note) {
+            $this->warn($note);
+        }
         if (array_sum($result) === 0) {
             $this->info('Nothing added: the sample rows are already there.');
         }

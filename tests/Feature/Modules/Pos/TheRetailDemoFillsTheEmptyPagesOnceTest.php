@@ -74,10 +74,16 @@ final class TheRetailDemoFillsTheEmptyPagesOnceTest extends TestCase
         $this->assertSame(0, CounterShift::query()->open()->count(), '⛔ ডেমোর খোলা শিফট বন্ধ হয়নি।');
         $this->assertGreaterThanOrEqual(1, CounterShift::query()->where('cash_till_id', $till->id)->whereNotNull('closed_at')->count(), '⛔ ডেমোর শিফট খোলা-বন্ধ হয়নি।');
         $this->assertSame($sms, SmsOutbox::query()->count(), '⛔ ডেমো থেকে SMS গেল।');
+        // ⓘ প্রথম ডেমো চালানোয় তিনটা বিলই নীরবে ফিরেছিল (মজুদহীন পণ্য) — এখন বিল সত্যিই বসে, আর মতামত সেই বিলে
+        $this->assertGreaterThanOrEqual(1, \App\Modules\Sales\Models\SalesInvoice::query()->where('narration', 'like', RetailDemoSeeder::MARK.' bill%')->count(),
+            "⛔ কাউন্টারের একটা বিলও বসেনি:\n".$first);
+        $this->assertGreaterThanOrEqual(1, \App\Modules\Pos\Models\Feedback::query()->whereNotNull('invoice_id')->count(), '⛔ ডেমোর বিলে মতামত বসেনি।');
+        $this->assertSame(1, \App\Modules\Sales\Models\SalesInvoice::query()->where('narration', RetailDemoSeeder::MARK.' held bill')->count());
 
         $this->assertSame(0, Artisan::call('retail:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id, '--till' => $till->id]));
         $second = Artisan::output();
         $this->assertStringContainsString('Nothing added', $second, "⛔ দ্বিতীয়বারও সারি বসল:\n".$second);
+        $this->assertSame(1, \App\Modules\Sales\Models\SalesInvoice::query()->where('narration', RetailDemoSeeder::MARK.' held bill')->count(), '⛔ রাখা বিল দুবার বসল।');
 
         foreach (['pos.stamp_cards', 'pos.happy_hours', 'pos.markdowns', 'pos.cashback', 'pos.feedback', 'pos.memberships', 'pos.cash_variance'] as $route) {
             $this->get(route($route))->assertOk();
