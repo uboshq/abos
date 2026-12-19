@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounts\Services;
 
 use App\Core\Contracts\OnlineMoneyBooks;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,15 @@ final class AccountsOnlineMoneyBooks implements OnlineMoneyBooks
     public function assertMoneyAccount(int $accountId): void
     {
         app(MoneyAccountRule::class)->assert($accountId, false, 'payment_method_id');
+    }
+
+    public function cashAccountId(): ?int
+    {
+        $id = Account::query()->postable()->where('is_group', false)->where('is_active', true)
+            ->whereIn('parent_id', Account::query()->where('code', StandardChart::CASH_IN_HAND)->select('id'))
+            ->orderBy('code')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     public function receipt(array $head, int $moneyAccountId, string $amount, string $narration): Model
