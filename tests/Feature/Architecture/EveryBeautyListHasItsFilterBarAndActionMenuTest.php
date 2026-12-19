@@ -45,6 +45,7 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
 
         $red = [];
         $seen = [];
+        $framed = $this->framedByTheirPages($root);
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
 
         foreach ($files as $file) {
@@ -77,7 +78,8 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
                 }
             }
 
-            if ($tags !== []) {
+            // ⓘ বড় পাতার ভেতরের টুকরো (@include) — ফ্রেম সেই পাতার; প্রতিটা পাতাই ফ্রেমে থাকলে তবেই, ⋮ তবু টুকরোর নিজের
+            if ($tags !== [] && ! in_array($name, $framed, true)) {
                 if (! str_contains($text, '<x-ui.filter-layout')) {
                     $red[] = $name.': x-ui.table without x-ui.filter-layout (the filter panel, Panel::of)';
                 }
@@ -95,6 +97,39 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
         }
 
         $this->assertSame([], $red, "Beauty lists without the house list frame or the row menu:\n".implode("\n", $red));
+    }
+
+    /**
+     * ⭐ যে টুকরোগুলো কেবল ফ্রেমওয়ালা পাতায় বসে — প্রতিটা `@include('beauty::…')`-কারী পাতায় x-ui.filter-layout আর x-ui.toolbar দুটোই;
+     *   একটাও না থাকলে (বা কেউ না বসালে) টুকরোটা নিজেই একটা পাতা, তখন নিজের ফ্রেম লাগে। ⓘ ছাড়ের তালিকা নয়: ফ্রেম সত্যিই আছে, পাতায়।
+     *
+     * @return list<string>
+     */
+    private function framedByTheirPages(string $root): array
+    {
+        $texts = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $path = str_replace('\\', '/', (string) $file);
+            if (str_ends_with($path, '.blade.php')) {
+                $texts[substr($path, strlen($root) + 1, -strlen('.blade.php'))] = (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents($path));
+            }
+        }
+        $includers = [];
+        foreach ($texts as $page => $text) {
+            preg_match_all("/@include(?:If|When)?\(\s*'beauty::([a-z0-9_.\-]+)'/i", $text, $m);
+            foreach ($m[1] as $piece) {
+                $includers[str_replace('.', '/', $piece)][] = $page;
+            }
+        }
+        $out = [];
+        foreach ($includers as $piece => $pages) {
+            $ok = array_filter($pages, fn (string $p): bool => str_contains($texts[$p] ?? '', '<x-ui.filter-layout') && str_contains($texts[$p] ?? '', '<x-ui.toolbar'));
+            if (count($ok) === count($pages)) {
+                $out[] = $piece;
+            }
+        }
+
+        return $out;
     }
 
     /**
