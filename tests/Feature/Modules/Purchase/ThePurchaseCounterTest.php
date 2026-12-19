@@ -87,20 +87,20 @@ final class ThePurchaseCounterTest extends TestCase
     public function test_a_scanned_number_is_checked_by_the_same_rules_before_the_paper(): void
     {
         $good = $this->imei();
-        $this->postJson(route('pos.purchase.piece'), ['product_id' => $this->phone->id, 'no' => $good, 'kind' => 'imei'])
+        $this->getJson(route('pos.purchase.piece', ['product_id' => $this->phone->id, 'no' => $good, 'kind' => 'imei']))
             ->assertOk()->assertJson(['ok' => true]);
 
         $bad = substr($good, 0, 14).(((int) $good[14] + 1) % 10);
-        $this->postJson(route('pos.purchase.piece'), ['product_id' => $this->phone->id, 'no' => $bad, 'kind' => 'imei'])
+        $this->getJson(route('pos.purchase.piece', ['product_id' => $this->phone->id, 'no' => $bad, 'kind' => 'imei']))
             ->assertStatus(422)->assertJson(['ok' => false]);
 
         // ⛔ খাতায় চালু নম্বর আবার নয়
         $this->buy([['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'sales_price' => '150', 'serials' => [$good], 'serial_kind' => 'imei']]);
-        $this->postJson(route('pos.purchase.piece'), ['product_id' => $this->phone->id, 'no' => $good, 'kind' => 'imei'])
+        $this->getJson(route('pos.purchase.piece', ['product_id' => $this->phone->id, 'no' => $good, 'kind' => 'imei']))
             ->assertStatus(422)->assertJson(['ok' => false]);
 
         // ⛔ নম্বর না-ধরা পণ্যে নম্বর নয়
-        $this->postJson(route('pos.purchase.piece'), ['product_id' => $this->cover->id, 'no' => $this->imei(), 'kind' => 'imei'])
+        $this->getJson(route('pos.purchase.piece', ['product_id' => $this->cover->id, 'no' => $this->imei(), 'kind' => 'imei']))
             ->assertStatus(422);
     }
 

@@ -16,11 +16,12 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware(['auth', 'can:pos.purchase'])->prefix('pos-counter')->group(function () {
     Route::get('/purchase', [DirectPurchaseController::class, 'counter'])->name('purchase');
-    Route::post('/purchase/piece', [DirectPurchaseController::class, 'checkPiece'])
-        ->middleware('throttle:240,1')->name('purchase.piece');
+    // ⓘ কেবল পড়া (একটা IMEI/সিরিয়াল খালি কি না) — তাই GET; POST-এ ছিল আর শাখার-ছাপের ছাড় লাগত (ছাড় কমানো, CO ২০ ডিসেম্বর ২০২৬)
+    Route::get('/purchase/piece', [DirectPurchaseController::class, 'checkPiece'])
+        ->middleware('throttle:240,1,pos-purchase-piece')->name('purchase.piece');
     // ⓘ সাপ্লায়ারের IMEI-তালিকা সরাসরি Excel (.xlsx) — কেবল পড়া, কিছু রাখা হয় না ([[SupplierPieceFile]])
     Route::post('/purchase/pieces-file', [DirectPurchaseController::class, 'piecesFromFile'])
-        ->middleware('throttle:30,1')->name('purchase.pieces_file');
+        ->middleware('throttle:30,1,pos-purchase-pieces-file')->name('purchase.pieces_file');
 });
 
 // ⭐ বিলে বেচা গিফট কার্ডের স্লিপ — কাউন্টারের ক্যাশিয়ারের (sales.pos), রিটেইল ম্যানেজমেন্টের চাবি ছাড়াই ([[GiftCardController::billSlip()]])
@@ -40,12 +41,12 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/display', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'show'])->name('display');
     Route::get('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'state'])->name('display.state');
     Route::post('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'push'])
-        ->middleware('throttle:240,1')->name('display.push');
+        ->middleware('throttle:240,1,pos-display-push')->name('display.push');
     // ⭐ রিটেইলের খাতা-দেখার পাতা — "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬); ⚠️ `{page}`-এর আগে
     Route::get('/receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'receipts'])->name('receipts');
     // ⭐ গিফট কার্ড ও স্টোর ক্রেডিট (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
     Route::get('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'index'])->name('gift_cards');
-    Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1'])->name('gift_cards.sell');
+    Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1,pos-gift-sell'])->name('gift_cards.sell');
     // ⭐ গিফট কার্ডের পুরো জীবন (CO/মালিক, ২০ ডিসেম্বর ২০২৬) — নতুন কার্ডের পাতা, দায়ের হিসাব, আর প্রতিটা কার্ডের পাতা ও কাজ;
     //   ⚠️ `/new` আর `/liability` `{card}`-এর আগে। ⓘ গতির সীমায় নিজের নাম — খালি throttle সব পথে এক গোনা ভাগ করে
     Route::get('/gift-cards/new', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'create'])->name('gift_cards.create');
@@ -70,9 +71,9 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
         ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.transfer');
     Route::get('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credits'])->name('store_credit');
     Route::get('/store-credit/new', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'createCredit'])->middleware('can:pos.settings.manage')->name('store_credit.create');
-    Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
+    Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1,pos-store-credit')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
-    Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
+    Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1,pos-feedback')->name('feedback.store');
     Route::get('/tax-free', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'taxFree'])->name('tax_free');
     Route::get('/installments', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'installments'])->name('installments');
     Route::get('/layaway', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'layaway'])->name('layaway');
