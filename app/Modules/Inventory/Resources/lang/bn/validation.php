@@ -128,6 +128,7 @@ return [
     'production_recipe_empty' => ':product-এর রেসিপিতে কোনো উপকরণ নেই — রান্না করলে শূন্য থেকে মাল তৈরি হত।',
     'production_recipe_no_yield' => 'রেসিপির ফলন শূন্য — এক রান্নায় কয়টা হয় সেটা না জানলে হিসাব হয় না।',
     'production_not_enough' => ':product রাঁধার মতো :ingredient নেই — আছে :available।',
+    'production_too_small' => ':product-এর এই রান্নাটা খুব ছোট: এতে :ingredient লাগে 0.0001-এরও কম। বেশি পরিমাণ রাঁধুন।',
 
     /* মাল গোনা — খাতার সাথে তাক মেলানো। */
     'count_warehouse_required' => 'কোন গুদাম গোনা হচ্ছে সেটা বলুন — গুদাম ছাড়া গণনা কোনো খাতার সাথেই মেলানো যায় না।',
