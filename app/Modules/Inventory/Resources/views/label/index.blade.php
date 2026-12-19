@@ -125,14 +125,16 @@
                          aria-label="{{ __('inventory::label.what_to_print') }}: {{ $kinds[$tab] }}" title="{{ __('inventory::label.what_to_print') }}">
                     {{ $kinds[$tab] }} <span aria-hidden="true">▾</span>
                 </summary>
-                <nav class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) py-1 shadow-lg"
-                     aria-label="{{ __('inventory::label.what_to_print') }}">
+                {{-- ⛔ <nav> নয় — শেলের [[abos-list-head.js]] মাথার নিচের প্রথম `nav`-কে (≥২ লিংক, একটা aria-current) পাতার ট্যাব ধরে শিরোনামের
+                     পাশে আরেকবার বসাত (mgo, ২০ ডিসেম্বর ২০২৬: "কী ছাপবেন" দুই জায়গায়) --}}
+                <div role="group" class="absolute start-0 top-full z-30 mt-1 flex w-56 flex-col rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) py-1 shadow-lg"
+                     aria-label="{{ __('inventory::label.what_to_print') }}" data-label-kinds>
                     @foreach ($kinds as $key => $name)
                         <a href="{{ route('inventory.label.index', array_filter(['tab' => $key === 'stock' ? null : $key, 'code' => request()->query('code')])) }}" data-label-kind="{{ $key }}"
                            @if ($tab === $key) aria-current="page" @endif
                            class="px-3 py-1.5 hover:bg-(--color-surface-hover) aria-[current=page]:font-semibold aria-[current=page]:text-(--color-brand-600)">{{ $name }}</a>
                     @endforeach
-                </nav>
+                </div>
             </details>
             <label class="min-w-48 flex-1 xl:max-w-md" for="label-search">
                 <span class="sr-only">{{ __('inventory::label.search') }}</span>
