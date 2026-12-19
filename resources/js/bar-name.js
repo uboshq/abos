@@ -115,6 +115,15 @@ export function barNameSettings () {
             else box.style.removeProperty('--bar-name-font')
             if (this.colour !== '') box.style.setProperty('--bar-name-colour', this.colour)
             else box.style.removeProperty('--bar-name-colour')
+            // ⭐ উপরের আসল বারেও সাথে সাথে — নিচে নেমে বাছলেও বারে দেখা যায় (মালিক, ২০ ডিসেম্বর ২০২৬); সেভ না করলে পাতা বদলালেই আগেরটা ফেরে
+            const bar = document.querySelector('header[data-topbar] [data-company-name]')
+            if (bar) {
+                if (row?.dataset.stack) bar.style.setProperty('font-family', row.dataset.stack, 'important')
+                else bar.style.removeProperty('font-family')
+                if (this.colour !== '') bar.style.setProperty('color', this.colour, 'important')
+                else bar.style.removeProperty('color')
+                if (typeof fitBarName === 'function') fitBarName(document)
+            }
             for (const r of this.$root.querySelectorAll('[data-font-row]')) {
                 r.dataset.on = r.dataset.value === this.font ? 'true' : 'false'
             }

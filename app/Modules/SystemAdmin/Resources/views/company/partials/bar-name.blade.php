@@ -53,8 +53,8 @@
             </label>
 
             <div data-bar-fonts role="radiogroup" aria-label="{{ __('system_admin::bar_name.font') }}"
-                 class="rounded-(--radius-field) border border-(--color-border) p-1">
-                <label data-font-row data-value="" data-name="" data-on="{{ $barFont === '' ? 'true' : 'false' }}">
+                 class="relative rounded-(--radius-field) border border-(--color-border) p-1">
+                <label class="relative" data-font-row data-value="" data-name="" data-on="{{ $barFont === '' ? 'true' : 'false' }}">
                     <span class="flex items-center gap-2">
                         <input type="radio" name="bar_name_font" value="" @change="pickFont" class="sr-only" @checked($barFont === '')>
                         <span data-font-sample>{{ $company->name() }}</span>
@@ -66,7 +66,7 @@
                     @if ($fontGroups[$script] !== [])
                         <p class="px-3 pt-3 pb-1 text-xs font-semibold text-(--color-ink-muted)">{{ __('system_admin::bar_name.'.$script) }}</p>
                         @foreach ($fontGroups[$script] as $font)
-                            <label data-font-row data-value="{{ $font['id'] }}" data-name="{{ $font['family'] }}"
+                            <label class="relative" data-font-row data-value="{{ $font['id'] }}" data-name="{{ $font['family'] }}"
                                    data-family="{{ $font['alias'] }}" data-stack="{{ $font['stack'] }}"
                                    data-on="{{ $barFont === $font['id'] ? 'true' : 'false' }}">
                                 <span class="flex min-w-0 items-center gap-2">

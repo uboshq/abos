@@ -32,6 +32,8 @@ final class PlatformOwnsThisPage
         'system_admin.company.profile',
         'system_admin.company.edit',
         'system_admin.company.update',
+        // ⓘ টপ বারে নামের ফন্ট আর রং — নিজের প্রোফাইলেরই ঘর; তালিকায় না থাকায় Managio-তে সেভ 403 দিত (MRG, ২০ ডিসেম্বর ২০২৬)
+        'system_admin.company.bar_name',
     ];
 
     public function handle(Request $request, Closure $next): Response
