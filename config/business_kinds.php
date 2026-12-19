@@ -64,7 +64,9 @@ return [
 
         'wholesale' => ['family' => 'shop', 'modules' => ['credit_control', ...$shop], 'pos' => ['wholesale'], 'seats' => 8,
             'roles' => ['Manager', 'Counter', 'Warehouse', 'Accountant', 'Delivery'],
-            'settings' => ['inventory.lots_always' => true, 'customer.credit_limit_enabled' => true]],
+            // ⓘ a wholesaler delivers to shops on credit: it keeps the routes, schemes and shipments a depot has (CO, 20 Dec 2026)
+            'settings' => ['inventory.lots_always' => true, 'customer.credit_limit_enabled' => true,
+                'sales.distribution_screens' => true, 'sales.screen_shipments' => true]],
 
         'distributor' => ['family' => 'depot',
             'modules' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'finance', 'approval', 'hr',

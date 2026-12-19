@@ -19,6 +19,8 @@ return [
     'scale_baud' => 'Scale speed (baud)',
     'port_is' => ['none' => 'None', 'serial' => 'Serial/USB (Web Serial)'],
     'receipt_paper' => 'Counter receipt paper',
+    'device_screens' => 'Device-shop screens (IMEI / serial lookup, warranty, EMI, instalments)',
+    'advance_screens' => 'Advance-sale screens (layaway, pre-orders)',
     'label_paper' => 'Label paper',
     'label_price' => 'Print the price on labels',
     'label_code' => 'Label code type',

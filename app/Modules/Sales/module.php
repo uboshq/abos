@@ -193,7 +193,7 @@ return [
 
             // ⭐ টাকা জমার খবর — শর্টকাট, ফোনেও এই সারিটাই (মালিক, ১৬ নভেম্বর ২০২৬: "ওয়েবে এবং অ্যাপস দুই জায়গায় শর্টকাট")
             ['label' => 'sales::menu.deposit_report', 'icon' => 'wallet', 'route' => 'sales.claim.request.create',
-                'permission' => 'sales.claim.submit'],
+                'permission' => 'sales.claim.submit', 'setting' => 'sales.distribution_screens'],
 
             /*
              * ⭐ অপেক্ষমাণ, আংশিক, ব্যাক অর্ডার, ইতিহাস — এখন "অর্ডার তালিকা"-র ওপরের ট্যাব, মেনুর আলাদা সারি নয়
@@ -263,7 +263,7 @@ return [
                 'permission' => 'sales.shipment.view', 'setting' => 'sales.screen_shipments'],
             // ⭐ গেট পাস — রওনার মুহূর্তে নিজে তৈরি, এখানে তালিকা ([[GatePassService]])
             ['label' => 'sales::gate_pass.title', 'cluster' => 'delivery_processing', 'icon' => 'challan', 'route' => 'sales.gate_pass.index',
-                'permission' => 'sales.gate_pass.view'],
+                'permission' => 'sales.gate_pass.view', 'setting' => 'sales.distribution_screens'],
             // ⓘ ডিসপ্যাচ রেজিস্টার = ট্রিপের খাতা (শিপমেন্ট) — নিজের সুইচে, আগের মতো
             ['label' => 'sales::menu.dispatch_register', 'cluster' => 'delivery_processing', 'icon' => 'share', 'route' => 'sales.shipment.index',
                 'permission' => 'sales.shipment.view', 'setting' => 'sales.screen_shipments'],
@@ -404,7 +404,7 @@ return [
                 'route_params' => ['slug' => 'margin'], 'permission' => 'sales.margin.report'],
             /* ⭐ ডেলিভারি খরচ — চালান অনুযায়ী, খরচ % আর সীমা (মালিক, ২১ নভেম্বর ২০২৬; [[DeliveryCostReport]]) */
             ['label' => 'sales::delivery_cost.menu', 'icon' => 'reports', 'route' => 'sales.delivery_cost.index',
-                'permission' => 'sales.delivery_cost.report'],
+                'permission' => 'sales.delivery_cost.report', 'setting' => 'sales.distribution_screens'],
             ['label' => 'sales::return_reason.report_title', 'icon' => 'refresh', 'route' => 'sales.return.report.show',
                 'route_params' => ['slug' => 'by-reason'], 'permission' => 'sales.return.report'],
             ['label' => 'sales::channel.report_title', 'icon' => 'share', 'route' => 'sales.report.show',
@@ -486,14 +486,14 @@ return [
                 'permission' => 'sales.target.view'],
             // ⭐ ডিলারের মাসিক আদায়ের লক্ষ্য — বিলের "টার্গেট রিমাইন্ডার" (মালিক, ৩ অক্টোবর ২০২৬)
             ['label' => 'sales::customer_target.title', 'icon' => 'scale', 'route' => 'sales.customer_target.index',
-                'permission' => 'sales.customer_target.view'],
+                'permission' => 'sales.customer_target.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ পণ্যের মাসিক বিক্রির লক্ষ্য — পণ্য ধরে লক্ষ্য বনাম বিক্রয়ের জন্য (মালিক, ২৩ নভেম্বর ২০২৬); চাবি লক্ষ্যমাত্রার
             ['label' => 'sales::product_target.title', 'icon' => 'scale', 'route' => 'sales.product_target.index',
                 'permission' => 'sales.target.view'],
 
             /* রুটের খাতা — লক্ষ্যমাত্রার পাশে: দুইটাই মাস ধরে দেখা হয় (NEXUS §২৭) */
             ['label' => 'sales::route.title', 'icon' => 'globe', 'route' => 'sales.route.index',
-                'permission' => 'sales.route.view'],
+                'permission' => 'sales.route.view', 'setting' => 'sales.distribution_screens'],
 
             /*
              * ডিলারের কমিশন — লক্ষ্যমাত্রার পাশে।
@@ -508,14 +508,15 @@ return [
              * করল" প্রশ্নের উত্তর ছিল একজন মানুষের স্মৃতি।
              */
             ['label' => 'sales::menu.schemes', 'icon' => 'megaphone', 'route' => 'sales.scheme.index',
-                'permission' => 'sales.scheme.view'],
+                'permission' => 'sales.scheme.view', 'setting' => 'sales.distribution_screens'],
+            // ⓘ menu only, no 'setting': the counter's staff commission row opens this same address ([[DistributionScreens]])
             ['label' => 'sales::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index',
-                'permission' => 'sales.commission.view'],
+                'permission' => 'sales.commission.view', 'shown_when' => [\App\Modules\Sales\Support\DistributionScreens::class, 'on', []]],
             ['label' => 'sales::menu.deposit_claims', 'icon' => 'attachment', 'route' => 'sales.claim.index',
-                'permission' => 'sales.claim.view'],
+                'permission' => 'sales.claim.view', 'setting' => 'sales.distribution_screens'],
             // ⭐ ব্যাংক স্টেটমেন্টে মেলানো (ধাপ গ, ১৮ নভেম্বর ২০২৬)
             ['label' => 'sales::menu.deposit_match', 'icon' => 'attachment', 'route' => 'sales.claim.match.index',
-                'permission' => 'sales.claim.match'],
+                'permission' => 'sales.claim.match', 'setting' => 'sales.distribution_screens'],
         ],
     ],
 
@@ -2048,6 +2049,20 @@ return [
             'default' => true,
             'group' => 'screens',
             'holds' => DeliveryChallan::class,
+        ],
+
+        [
+            /*
+             * ⭐ the distribution screens - routes, dealer targets, schemes, dealer commission, deposit notices and their bank
+             *   matching, gate passes, delivery cost - belong to a depot; on by default (no kind, old companies, live: as before),
+             *   a shop's business kind switches them off ([[\App\Modules\SystemAdmin\Support\BusinessKindSetup]], CO 20 Dec 2026).
+             *   ⛔ the rows name it, so their doors answer 404 exactly when the menu hides them ([[RefuseSwitchedOffScreens]]).
+             */
+            'key' => 'sales.distribution_screens',
+            'label' => 'sales::settings.distribution_screens',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'screens',
         ],
 
         [
