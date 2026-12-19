@@ -733,6 +733,7 @@ return [
             'beauty::menu.renewals' => ['counter', 'refresh-cw'],
             'beauty::menu.my_day' => ['staff', 'user-check'],
             'beauty::menu.rota' => ['staff', 'calendar-range'],
+            'beauty::menu.rota_attendance' => ['staff', 'alarm-clock'],
             'beauty::menu.shop_checklists' => ['staff', 'list-todo'],
             'beauty::menu.academy' => ['staff', 'book-open'],
             'beauty::menu.commission' => ['staff', 'wallet'],
