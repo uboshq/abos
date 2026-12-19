@@ -1,4 +1,13 @@
 {{-- ⭐ সার্ভিসের ফাঁক ২০৫, ২০৬ — সার্ভিসের দায় খাতার সাথে ([[BooksMatchController]]) --}}
+@php
+    $heldColumns = [
+        ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '10rem',
+         'render' => fn ($i) => $i->job ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $i->job->id])).'">'.e($i->job->document_no).'</a>') : null],
+        ['key' => 'issued_at', 'label' => __('service::field.books_match_since'), 'width' => '8rem', 'render' => fn ($i) => $i->issued_at?->format('d/m/Y')],
+        ['key' => 'deposit', 'label' => __('service::field.books_match_deposit'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($i) => \App\Core\Support\Money::format((string) $i->deposit_amount)],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.books_match_title') }}</x-slot:title>
 
@@ -26,32 +35,17 @@
         @endforeach
     </div>
 
-    <section data-boxed data-books-deposit-rows class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.books_match_held') }}</h2>
-        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('service::field.books_match_rows_branch') }}</p>
-        @if ($deposits['rows']->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.books_match_since') }}</th>
-                    <th class="text-end">{{ __('service::field.books_match_deposit') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($deposits['rows'] as $i)
-                        <tr class="border-t border-(--color-border)" data-held-deposit="{{ $i->id }}">
-                            <td>@if ($i->job)<a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $i->job->id]) }}">{{ $i->job->document_no }}</a>@endif</td>
-                            <td>{{ $i->issued_at?->format('d/m/Y') }}</td>
-                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $i->deposit_amount) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="2">{{ __('service::field.books_match_rows', ['n' => $deposits['rows']->count()]) }}</td>
-                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $deposits['rows']->reduce(fn (string $s, $i) => bcadd($s, (string) $i->deposit_amount, 4), '0')) }}</td>
-                </tr></tfoot>
-            </table>
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-books-deposit-rows class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.books_match_held')" :count="(string) $deposits['rows']->count()" :columns="$heldColumns" />
+        </form>
+        <p class="px-4 pt-2 text-xs text-(--color-ink-muted)">{{ __('service::field.books_match_rows_branch') }}</p>
+        <x-ui.table :row-menu="fn ($i) => $i->job ? \App\Modules\Service\Support\ServiceRowMenu::job($i->job) : null" :empty="__('service::message.no_rows')" :rows="$deposits['rows']"
+                    :compact="\App\Core\Support\Ui::compact()" :columns="$heldColumns" :row-attributes="fn ($i) => ['data-held-deposit' => $i->id]"
+                    :totals="$deposits['rows']->isEmpty() ? [] : ['deposit' => \App\Core\Support\Money::format((string) $deposits['rows']->reduce(fn (string $s, $i) => bcadd($s, (string) $i->deposit_amount, 4), '0'))]"
+                    :totals-label="__('service::field.books_match_rows', ['n' => $deposits['rows']->count()])" />
+        <x-ui.list-totals :rows="$deposits['rows']" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
