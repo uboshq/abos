@@ -9,7 +9,16 @@ use App\Core\Contracts\RefusesAPartialImport;
 use App\Core\Module\ModuleRegistry;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\DateTimeCell;
+use OpenSpout\Common\Entity\Cell\FormulaCell;
+use OpenSpout\Common\Entity\Cell\NumericCell;
+use OpenSpout\Common\Exception\OpenSpoutException;
+use OpenSpout\Reader\XLSX\Options;
+use OpenSpout\Reader\XLSX\Reader;
 use RuntimeException;
+use ZipArchive;
 
 /**
  * CSV পড়া, যাচাই করা, তারপর বসানো।
@@ -296,16 +305,97 @@ final class ImportRunner
 
     /**
      * নমুনা ফাইল — যে ক্রমে কলাম, সেই ক্রমেই।
+     *
+     * ⭐ শিরোনাম দুই ভাষায় আর শেষে বন্ধনীতে চাবি — "পণ্যের কোড / Code (product_code)" (MRG, ২১ ডিসেম্বর ২০২৬): দোকানের মানুষ
+     *   ইংরেজি চাবি দেখে বুঝতেন না কোন ঘরে কী। পড়ার সময় চাবি, বন্ধনীর চাবি, বা যেকোনো ভাষার নাম — তিনটাই চেনা ([[read()]])।
+     * ⓘ দ্বিতীয় সারি "# " দিয়ে শুরু নোট — পড়ার সময় বাদ যায়; সেখানে লেখা IMEI-র মতো লম্বা নম্বরের কলাম Text রাখতে,
+     *   নইলে Excel 3.57E+14 বানিয়ে শেষ অঙ্কগুলো হারায় (আর আমদানি সেটা ধরে থামে)।
+     * ⓘ BOM — নাহলে Excel বাংলা লেখা ভেঙে দেখায়, আর ব্যবহারকারী ভাবেন ফাইলটাই নষ্ট।
      */
     public function template(string $key): string
     {
         $columns = $this->importerFor($key)::columns();
 
-        $header = array_map(fn (string $name) => $name, array_keys($columns));
+        $header = [];
+        foreach ($columns as $name => $spec) {
+            $header[] = self::headerOf($name, $spec);
+        }
 
-        // BOM — নাহলে Excel বাংলা লেখা ভেঙে দেখায়, আর ব্যবহারকারী ভাবেন
-        // ফাইলটাই নষ্ট
-        return "\u{FEFF}".implode(',', $header)."\n";
+        $note = array_fill(0, count($header), '');
+        $note[0] = '# '.__('core.import.note_row', [], 'bn').' / '.__('core.import.note_row', [], 'en');
+
+        $out = fopen('php://temp', 'r+');
+        if ($out === false) {
+            throw new RuntimeException('The template could not be written.');
+        }
+        fputcsv($out, $header, ',', '"', '');
+        fputcsv($out, $note, ',', '"', '');
+        rewind($out);
+        $csv = (string) stream_get_contents($out);
+        fclose($out);
+
+        return "\u{FEFF}".$csv;
+    }
+
+    /**
+     * নমুনার শিরোনাম: "বাংলা / English (key)" — দুই ভাষা এক হলে একবার।
+     *
+     * @param  array{label: string, required: bool}  $spec
+     */
+    public static function headerOf(string $name, array $spec): string
+    {
+        $bn = trim((string) __($spec['label'], [], 'bn'));
+        $en = trim((string) __($spec['label'], [], 'en'));
+        $words = $bn === $en ? $bn : $bn.' / '.$en;
+
+        return $words === '' || $words === $spec['label'] ? $name : $words.' ('.$name.')';
+    }
+
+    /**
+     * ফাইলের শিরোনামের ঘর কোন কলামের — চাবি নিজে, শেষে "(চাবি)", পুরো নমুনা-শিরোনাম, বা বাংলা/ইংরেজি নাম।
+     *
+     * @param  array<string, array{label: string, required: bool}>  $columns
+     * @param  list<string>  $header
+     * @return array<string, int|false>
+     */
+    private function headerMap(array $columns, array $header): array
+    {
+        $plain = static fn (string $v): string => mb_strtolower(trim(preg_replace('/\s+/u', ' ', $v) ?? ''));
+        $cells = array_map($plain, $header);
+        $map = [];
+
+        foreach ($columns as $name => $spec) {
+            $index = array_search($name, $header, true);
+
+            if ($index === false) {
+                $wanted = array_values(array_filter(array_unique([
+                    $plain($name),
+                    $plain(self::headerOf($name, $spec)),
+                    $plain((string) __($spec['label'], [], 'bn')),
+                    $plain((string) __($spec['label'], [], 'en')),
+                ]), fn (string $w): bool => $w !== '' && $w !== $plain($spec['label'])));
+
+                foreach ($cells as $i => $cell) {
+                    if (preg_match('/\(([^()]+)\)\s*$/u', $cell, $m) === 1 && trim($m[1]) === $plain($name)) {
+                        $index = $i;
+                        break;
+                    }
+                }
+
+                if ($index === false) {
+                    foreach ($cells as $i => $cell) {
+                        if (in_array($cell, $wanted, true)) {
+                            $index = $i;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            $map[$name] = $index;
+        }
+
+        return $map;
     }
 
     /**
@@ -314,58 +404,164 @@ final class ImportRunner
      */
     private function read(UploadedFile $file, array $columns): array
     {
-        $handle = fopen($file->getRealPath(), 'r');
+        $header = null;
+        $map = [];
+        $rows = [];
+        $line = 0;
+        $truncated = false;
+
+        foreach ($this->lines($file) as $values) {
+            $line++;
+
+            if ($header === null) {
+                // Excel-এর BOM প্রথম কলামের নামে লেগে থাকে, আর তখন কলামটা "নেই" বলে ধরা পড়ত
+                $header = array_map(fn ($h) => trim(str_replace("\u{FEFF}", '', (string) $h)), $values);
+                $map = $this->headerMap($columns, $header);
+
+                continue;
+            }
+
+            // পুরো খালি সারি বাদ — Excel প্রায়ই ফাইলের শেষে কয়েকটা খালি সারি রেখে দেয়
+            if (count(array_filter($values, fn ($v) => trim((string) $v) !== '')) === 0) {
+                continue;
+            }
+
+            // ⓘ নমুনার নোট সারি ("# ...") — পড়ার জিনিস নয়
+            if (str_starts_with(ltrim((string) ($values[0] ?? '')), '# ')) {
+                continue;
+            }
+
+            if (count($rows) >= self::MAX_ROWS) {
+                $truncated = true;
+                break;
+            }
+
+            $data = [];
+
+            foreach ($map as $name => $index) {
+                $data[$name] = $index === false ? '' : trim((string) ($values[$index] ?? ''));
+            }
+
+            $rows[$line] = $data;
+        }
+
+        if ($header === null) {
+            throw new RuntimeException(__('core.import.empty_file'));
+        }
+
+        return ['rows' => $rows, 'truncated' => $truncated];
+    }
+
+    /**
+     * ফাইলের সারিগুলো — CSV, বা Excel (.xlsx)-এর প্রথম শিট।
+     *
+     * @return \Generator<int, list<string>>
+     */
+    private function lines(UploadedFile $file): \Generator
+    {
+        if (self::isXlsx($file)) {
+            yield from $this->xlsxLines((string) $file->getRealPath());
+
+            return;
+        }
+
+        $handle = fopen((string) $file->getRealPath(), 'r');
 
         if ($handle === false) {
             throw new RuntimeException('The uploaded file could not be opened.');
         }
 
         try {
-            $header = fgetcsv($handle);
-
-            if ($header === false) {
-                throw new RuntimeException(__('core.import.empty_file'));
+            while (($values = fgetcsv($handle, null, ',', '"', '')) !== false) {
+                yield array_map(fn ($v): string => (string) $v, $values);
             }
-
-            // Excel-এর BOM প্রথম কলামের নামে লেগে থাকে, আর তখন কলামটা
-            // "নেই" বলে ধরা পড়ত
-            $header = array_map(
-                fn ($h) => trim(str_replace("\u{FEFF}", '', (string) $h)),
-                $header,
-            );
-
-            $rows = [];
-            $line = 1;
-            $truncated = false;
-
-            while (($values = fgetcsv($handle)) !== false) {
-                $line++;
-
-                // পুরো খালি সারি বাদ — Excel প্রায়ই ফাইলের শেষে
-                // কয়েকটা খালি সারি রেখে দেয়
-                if (count(array_filter($values, fn ($v) => trim((string) $v) !== '')) === 0) {
-                    continue;
-                }
-
-                if (count($rows) >= self::MAX_ROWS) {
-                    $truncated = true;
-                    break;
-                }
-
-                $data = [];
-
-                foreach ($columns as $name => $spec) {
-                    $index = array_search($name, $header, true);
-                    $data[$name] = $index === false ? '' : trim((string) ($values[$index] ?? ''));
-                }
-
-                $rows[$line] = $data;
-            }
-
-            return ['rows' => $rows, 'truncated' => $truncated];
         } finally {
             fclose($handle);
         }
+    }
+
+    private static function isXlsx(UploadedFile $file): bool
+    {
+        if (strtolower($file->getClientOriginalExtension()) === 'xlsx') {
+            return true;
+        }
+
+        $handle = fopen((string) $file->getRealPath(), 'r');
+        if ($handle === false) {
+            return false;
+        }
+        $head = (string) fread($handle, 4);
+        fclose($handle);
+
+        // ⓘ zip-এর শুরু — নাম যা-ই হোক, ভেতরটা Excel
+        return $head === "PK\x03\x04";
+    }
+
+    /**
+     * Excel-এর প্রথম শিট, প্রতিটা ঘর লেখা হিসেবে।
+     *
+     * ⓘ পূর্ণসংখ্যার ঘর পুরো অঙ্কে ("%.0f") — নইলে ১৫ অঙ্কের IMEI 3.57E+14 হয়ে যেত; তারিখ Y-m-d।
+     * ⛔ ম্যাক্রো বা সূত্রের ঘর থাকলে ফাইলটাই ফেরে — সূত্রের ফল আমদানির সময় কেউ দেখেননি।
+     *
+     * @return \Generator<int, list<string>>
+     */
+    private function xlsxLines(string $path): \Generator
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            throw $this->fileRefused('xlsx_unreadable');
+        }
+        $macro = $zip->locateName('xl/vbaProject.bin', ZipArchive::FL_NOCASE) !== false;
+        $zip->close();
+        if ($macro) {
+            throw $this->fileRefused('xlsx_macro');
+        }
+
+        $options = new Options();
+        // ⓘ খালি সারিও গোনা — নইলে ভুলের "সারি" নম্বর Excel-এর সারির সঙ্গে মিলত না
+        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
+        $reader = new Reader($options);
+
+        try {
+            $reader->open($path);
+
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $row) {
+                    yield array_values(array_map(fn (Cell $cell): string => $this->cellText($cell), $row->getCells()));
+                }
+
+                // ⓘ কেবল প্রথম শিট
+                return;
+            }
+        } catch (OpenSpoutException) {
+            throw $this->fileRefused('xlsx_unreadable');
+        } finally {
+            $reader->close();
+        }
+    }
+
+    private function cellText(Cell $cell): string
+    {
+        if ($cell instanceof FormulaCell) {
+            throw $this->fileRefused('xlsx_formula');
+        }
+
+        $value = $cell->getValue();
+
+        if ($cell instanceof NumericCell && is_float($value) && floor($value) === $value && abs($value) < 1e16) {
+            return sprintf('%.0f', $value);
+        }
+
+        if ($cell instanceof DateTimeCell && $value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    private function fileRefused(string $key): ValidationException
+    {
+        return ValidationException::withMessages(['file' => __('core.import.'.$key)]);
     }
 
     /**

@@ -80,14 +80,14 @@
                         bg-(--color-surface-card) p-4">
             <form method="POST" enctype="multipart/form-data"
                   action="{{ route('system_admin.import.check') }}"
-                  x-data="{ kind: '{{ $checked['kind'] ?? array_key_first($kinds) }}' }"
+                  x-data="{ kind: '{{ $checked['kind'] ?? $preselect ?? array_key_first($kinds) }}' }"
                   class="space-y-3">
                 @csrf
 
                 <x-ui.select name="kind" :label="__('core.import.what')"
                              :options="$kinds"
                              x-model="kind"
-                             :selected="$checked['kind'] ?? null" required />
+                             :selected="$checked['kind'] ?? $preselect ?? null" required />
 
                 {{-- নমুনা ফাইলের লিংক বাছাইয়ের সাথে বদলায়, নাহলে
                      ব্যবহারকারী গ্রাহক বেছে সরবরাহকারীর নমুনা নামাতেন --}}
@@ -101,7 +101,7 @@
                 {{-- ⓘ বাংলা ফাইল-বোতাম নিজের <label> আনে — তাই বাইরেরটা div (লেবেলের ভেতরে লেবেল চলে না) --}}
                 <div class="block">
                     <span class="mb-1 block text-sm font-medium">{{ __('core.import.file') }}</span>
-                    <x-ui.file-input id="import-file" name="file" accept=".csv,text/csv,text/plain" required />
+                    <x-ui.file-input id="import-file" name="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
                 </div>
 
                 <div class="flex flex-wrap gap-2">

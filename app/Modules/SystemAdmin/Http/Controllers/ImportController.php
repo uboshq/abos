@@ -45,9 +45,15 @@ class ImportController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $kinds = $this->kinds();
+        // ⓘ পণ্য বা শুরুর মজুদের পাতা থেকে এলে সেই ধরনটাই আগে বাছা (MRG, ২১ ডিসেম্বর ২০২৬) — কেবল তালিকার কোনো চাবি হলে
+        $asked = $request->query('kind');
+        $preselect = is_string($asked) && isset($kinds[$asked]) ? $asked : null;
+
         return view('system_admin::import.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'kinds' => $this->kinds(),
+            'kinds' => $kinds,
+            'preselect' => $preselect,
             'result' => session('import_result'),
             'checked' => session('import_checked'),
             'maxRows' => ImportRunner::MAX_ROWS,
@@ -161,7 +167,9 @@ class ImportController extends Controller implements HasMiddleware
              * text/plain হয়ে আসে, আর শুধু csv লিখলে ব্যবহারকারীর নিজের
              * তৈরি ফাইলটাই প্রত্যাখ্যাত হত।
              */
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            // ⭐ xlsx-ও (MRG, ২১ ডিসেম্বর ২০২৬) — প্রথম শিট পড়া হয় ([[ImportRunner::read()]]); ⓘ কিছু xlsx-কে সার্ভার কেবল zip
+            //   চেনে, তাই zip-ও — ভেতরটা Excel না হলে পাঠকই ফেরায় (core.import.xlsx_unreadable)
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,zip', 'max:5120'],
         ]);
     }
 

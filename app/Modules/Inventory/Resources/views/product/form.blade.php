@@ -188,7 +188,7 @@
         {{-- ⭐ পণ্য কীভাবে ধরা হবে — ক্রম মালিকের (১৯ ডিসেম্বর ২০২৬): পিসের নম্বর → লট → পরিদর্শন → সেবা।
              ⓘ নম্বরের ধরন নিজে থেকে "সিরিয়াল"; শ্রেণি মোবাইল হলে IMEI ([[productTracking]])। --}}
         @php
-            $mobileIds = $categories->filter(fn ($c) => preg_match('/mobile|phone|মোবাইল|ফোন/iu', (string) $c->name_en.' '.(string) ($c->name_bn ?? '')) === 1)->pluck('id')->values()->all();
+            $mobileIds = $categories->filter(fn ($c) => \App\Modules\Inventory\Models\Product::isPhoneCategory($c))->pluck('id')->values()->all();
             // ⛔ নম্বর-ধরা পুরনো পণ্যের ধরন নিজে বদলায় না (খালি = IMEI, [[ProductService]]-এর তালার মতোই)
             $kindFixed = old('serial_kind') !== null || ($product->exists && (bool) $product->track_serial);
             $serialKind = (string) old('serial_kind', $kindFixed ? ($product->serial_kind ?? 'imei') : ($product->serial_kind ?? ''));

@@ -263,6 +263,15 @@
                             {{ __('inventory::catalog.title') }}
                         </x-ui.button>
                     @endif
+                    {{-- ⭐ Excel থেকে পণ্য, পাশে নমুনা (MRG, ২১ ডিসেম্বর ২০২৬) — ধরনটা আগে থেকে বাছা --}}
+                    @can('system_admin.import.manage')
+                        <x-ui.button tone="secondary" :href="route('system_admin.import.template', ['kind' => 'product'])" data-product-template>
+                            ↓ {{ __('core.import.template') }}
+                        </x-ui.button>
+                        <x-ui.button tone="secondary" :href="route('system_admin.import.index', ['kind' => 'product'])" data-product-import>
+                            {{ __('core.import.from_excel') }}
+                        </x-ui.button>
+                    @endcan
                     <x-ui.button tone="primary" icon="plus" :href="route('inventory.product.create')">
                         {{ __('inventory::action.new_product') }}
                     </x-ui.button>

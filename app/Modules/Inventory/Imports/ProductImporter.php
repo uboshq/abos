@@ -26,8 +26,14 @@ use Illuminate\Validation\ValidationException;
  * মজুদ বসে গণনার পর্দা থেকে (StockAdjustmentService::adjust), আর তখন প্রতিটা
  * সংখ্যার পেছনে একটা কারণ ও একটা তারিখ থাকে — যা একটা CSV কলামে থাকত না।
  */
-final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, Importer
+final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, \App\Core\Contracts\RefusesAPartialImport, Importer
 {
+    /** ⭐ সব সারি ঠিক না হলে একটাও বসে না — দোকানের পুরো তালিকা এক ফাইলে (MRG, ২১ ডিসেম্বর ২০২৬) */
+    public function refusalNotice(): string
+    {
+        return (string) __('inventory::import_file.refused_products');
+    }
+
     /** ⛔ এই ইমপোর্টের চাবি — পর্দার একই কাজের (পুরো ERP অডিট, ৬ অক্টোবর ২০২৬, SystemAdmin ⛔৫; [[ImportNeedsKeys]]) */
     public static function requiredPermissions(): array
     {
@@ -72,6 +78,11 @@ final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, Impo
             'purchase_price' => ['label' => 'inventory::field.purchase_price', 'required' => false],
             'sale_price' => ['label' => 'inventory::field.sale_price', 'required' => false],
             'reorder_level' => ['label' => 'inventory::field.reorder_level', 'required' => false],
+            // ⭐ পুরনো সফটওয়্যারের তালিকা থেকে (MRG, ২১ ডিসেম্বর ২০২৬) — পাইকারি দর, পিসের নম্বর রাখা কি না, নম্বরের ধরন
+            //   (খালি = শ্রেণি মোবাইল/ফোন হলে IMEI, নইলে সিরিয়াল — পণ্যের ফর্মের নিয়ম, [[Product::isPhoneCategory()]])
+            'wholesale_price' => ['label' => 'inventory::field.wholesale_price', 'required' => false],
+            'track_serial' => ['label' => 'inventory::field.track_serial', 'required' => false],
+            'serial_kind' => ['label' => 'inventory::field.serial_kind', 'required' => false],
         ];
     }
 
@@ -116,10 +127,23 @@ final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, Impo
             $errors[] = __('inventory::validation.name_taken', ['name' => $row['name_en']]);
         }
 
-        foreach (['purchase_price', 'sale_price', 'reorder_level'] as $numeric) {
-            if (filled($row[$numeric]) && ! is_numeric($row[$numeric])) {
+        foreach (['purchase_price', 'sale_price', 'reorder_level', 'wholesale_price'] as $numeric) {
+            if (filled($row[$numeric] ?? '') && ! is_numeric($row[$numeric])) {
                 $errors[] = __('core.import.not_a_number', ['column' => $numeric]);
             }
+        }
+
+        if (filled($row['wholesale_price'] ?? '') && is_numeric($row['wholesale_price']) && bccomp((string) $row['wholesale_price'], '0', 4) < 0) {
+            $errors[] = __('inventory::validation.not_negative', ['field' => __('inventory::field.wholesale_price')]);
+        }
+
+        if (self::yesNo((string) ($row['track_serial'] ?? '')) === null) {
+            $errors[] = __('inventory::import_file.yes_no', ['column' => 'track_serial', 'value' => $row['track_serial']]);
+        }
+
+        $kind = mb_strtolower(trim((string) ($row['serial_kind'] ?? '')));
+        if ($kind !== '' && ! in_array($kind, Product::SERIAL_KINDS, true)) {
+            $errors[] = __('inventory::import_file.serial_kind_bad', ['value' => $row['serial_kind']]);
         }
 
         if (filled($row['unit']) && $this->unit($row['unit']) === null) {
@@ -214,7 +238,57 @@ final class ProductImporter implements \App\Core\Contracts\ImportNeedsKeys, Impo
             'purchase_price' => $row['purchase_price'] !== '' ? $row['purchase_price'] : 0,
             'sale_price' => $row['sale_price'] !== '' ? $row['sale_price'] : 0,
             'reorder_level' => $row['reorder_level'] !== '' ? $row['reorder_level'] : 0,
+            ...$this->tracking($row),
         ];
+    }
+
+    /**
+     * ⭐ পাইকারি দর আর পিসের নম্বর — খালি পাইকারি দর = নেই; নম্বর রাখলে ধরন লেখা না থাকলে শ্রেণি দেখে (মোবাইল/ফোন → IMEI)।
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function tracking(array $row): array
+    {
+        $out = [];
+        $wholesale = trim((string) ($row['wholesale_price'] ?? ''));
+        if ($wholesale !== '' && is_numeric($wholesale)) {
+            $out['wholesale_price'] = $wholesale;
+        }
+
+        if (self::yesNo((string) ($row['track_serial'] ?? '')) === true) {
+            $kind = mb_strtolower(trim((string) ($row['serial_kind'] ?? '')));
+            $out['track_serial'] = true;
+            $out['serial_kind'] = in_array($kind, Product::SERIAL_KINDS, true)
+                ? $kind
+                : (Product::isPhoneCategory($this->knownCategory((string) ($row['category'] ?? ''))) ? 'imei' : 'serial');
+        }
+
+        return $out;
+    }
+
+    /** শ্রেণি — খাতায় থাকলে সেটা, নইলে লেখা নামটাই (নতুন শ্রেণি বসার আগে যাচাইয়েও নিয়ম একই) */
+    private function knownCategory(string $value): ?object
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+
+        return ProductCategory::query()->where(fn ($q) => $q->where('code', $value)->orWhere('name_en', $value)->orWhere('name_bn', $value))->first()
+            ?? (object) ['name_en' => $value, 'name_bn' => $value];
+    }
+
+    /** হ্যাঁ/না — খালি = না; অচেনা = null */
+    public static function yesNo(string $value): ?bool
+    {
+        $value = mb_strtolower(trim($value));
+
+        return match (true) {
+            in_array($value, ['', '0', 'no', 'n', 'false', 'না', 'নাই'], true) => false,
+            in_array($value, ['1', 'yes', 'y', 'true', 'হ্যাঁ', 'হা', 'জি'], true) => true,
+            default => null,
+        };
     }
 
     private function brand(string $value): ?Brand
