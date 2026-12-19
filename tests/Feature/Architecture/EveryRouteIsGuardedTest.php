@@ -84,34 +84,15 @@ class EveryRouteIsGuardedTest extends TestCase
         'api.crm.track.beat' => 'ওয়েবসাইটের পাতা-দেখা — উইজেটের টোকেন, Origin উইজেটের সাইট, দর্শকের সম্মতি ছাড়া কিছু রাখে না; কেবল path; দর্শক আর উইজেটের ঘণ্টার সীমা উইজেটের সারি তালা দিয়ে গোনা; উত্তর সবসময় ২০৪; throttle:120,1',
         'api.crm.track.forget' => 'দর্শক "ভুলে যাও" — একই টোকেন, Origin আর নিজের চাবি; কেবল নিজের সারি মোছে; উত্তর সবসময় ২০৪; throttle:20,1',
         'api.crm.forms.submit' => 'ওয়েবসাইটের ফর্ম — চাবি ফর্মের ৪০ অক্ষরের টোকেন; সবাইকে একই ধন্যবাদ, কেবল লিড/অভিযোগ বসে, কিছু পড়া যায় না; throttle:20,1',
+        // ⓘ 20 Dec 2026: the shop's own pages (20 rows) left this list for one door row - DOORS_THAT_CHECK_THEIR_OWN_KEY → OpensTheShopDoor
         // ⭐ ডিজিটাল কমার্স D2-২ (১৮ ডিসেম্বর ২০২৬) — খোলা দোকান (Shopify-র storefront/checkout); দরজা [[OpensTheShopDoor]]:
         //   দোকান খোলা না থাকলে, কোম্পানি বা কমার্স বন্ধ থাকলে ৪০৪; throttle:120,1 (ABuyerOrdersOnTheWebAndGetsALinkToPayTest)
-        'commerce.storefront.show' => 'চাবি দোকানের public_id (UUID, আকার মেলানো) — দেখায় কেবল প্রকাশিত পণ্যের নাম আর দাম; কিছু বদলায় না',
-        'commerce.storefront.checkout' => 'ক্রেতার অর্ডার — বিক্রয় আদেশ (source online) আর ফোনে চেনা গ্রাহক, দোকানের শাখায়; throttle:commerce-checkout (ফোনে ৩/মিনিট, IP-তে ১০/মিনিট, ৬০/ঘণ্টা), ফাঁদ-ঘর; দাম-মজুদ সার্ভারে আবার যাচাই',
         // ⭐ D3 (১৯ ডিসেম্বর ২০২৬) — গেটওয়ে; প্রমাণ গেটওয়ের সার্ভার আর সই/হ্যাশে, একবারই বসে (AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest)
         'api.commerce.pay.return' => 'গেটওয়ে থেকে ক্রেতার ফেরা — চাবি আমাদের tran_id (আকার মেলানো); ব্রাউজারের কথা বিশ্বাস নয়: SSLCommerz-এ verify_sign হ্যাশ + validator API, bKash-এ আমাদের চাবিতে execute/query; একবারই বসে; throttle:60,1',
         'api.commerce.pay.ipn' => 'গেটওয়ের সার্ভারের খবর (IPN) — একই যাচাই আর একবারই-বসা; অচেনা tran_id-এ ৪০৪; throttle:600,1',
         'api.commerce.marketplace.hook' => 'D6ঘ — Shopify/WooCommerce-এর নতুন অর্ডার; চাবি ঠিকানার ৪০ অক্ষর আর দেহের HMAC-SHA256 সই, না মিললে 404/401; বসে কেবল জোড়ার দোকানের প্রকাশিত পণ্যে, জোড়ার গ্রাহকে, একই নম্বর একবারই; throttle:600,1',
         'api.commerce.courier.hook' => 'কুরিয়ারের খবর (D4) — চাবি ঠিকানার ৪০ অক্ষরের গোপন hook_token (অচেনায় ৪০৪) + চালকের সই/Bearer; খবরের ধাপ বিশ্বাস নয়, কুরিয়ারের সার্ভারে আবার জিজ্ঞেস; throttle:600,1',
-        'commerce.account.login' => 'D5খ — ক্রেতার লগইনের পাতা (ফোন আর কোডের ঘর); কিছু বদলায় না; লগইন থাকলে নিজের অ্যাকাউন্টে',
-        'commerce.account.code' => 'D5খ — ফোনে এককালীন কোড; উত্তর চেনা-অচেনা ফোনে একই, SMS কেবল চেনা ফোনে; ফোনে ১৫ মিনিটে ৩টা; throttle:5,1',
-        'commerce.account.enter' => 'D5খ — কোড মেলানো (HMAC, ১০ মিনিট, ৫ ভুলে শেষ, একবারই), সেশনে কেবল এই দোকানের গ্রাহক, নতুন সেশন-আইডি; throttle:10,1',
-        'commerce.storefront.feed' => 'D6খ — দোকানের পণ্যের ফিড (Google/Facebook/TikTok নিজে আনে); ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; দোকান যা দেখায় তাই (নাম, দাম, মজুদ আছে কি না); পড়া কেবল; throttle:30,1',
-        'commerce.storefront.image' => 'D6খ — কেবল এই দোকানে প্রকাশিত পণ্যের প্রধান ছবি, কেবল ছবির ফাইল (অন্য সংযুক্তি কখনো নয়); পড়া কেবল; throttle:300,1',
-        'commerce.storefront.photo' => 'গ্যাপ ১১ — কেবল এই দোকানে প্রকাশিত পণ্যের বাড়তি ছবি (web_photo), কেবল ছবির ধরন; পড়া কেবল; throttle:300,1',
-        'commerce.storefront.feed_csv' => 'গ্যাপ ৬৭ — একই পণ্যের ফিড CSV-তে; ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; ঘরের শুরুর = + - @ নিষ্ক্রিয়; পড়া কেবল; throttle:30,1',
-        'commerce.storefront.brand' => 'গ্যাপ ৭৪ — কেবল এই দোকানের চলতি লোগো/ব্যানার (shop_logo / shop_banner), কেবল ছবির ধরন, অন্য দোকানের নয়; পড়া কেবল; throttle:300,1',
-        'commerce.storefront.product' => 'E1 — পণ্যের নিজের পাতা (এই দোকানে প্রকাশিত, চালু পণ্য, নইলে 404; পুরনো ঠিকানা হলে 301); পড়া কেবল',
-        'commerce.storefront.sitemap' => 'E1 — sitemap.xml: দোকান আর প্রকাশিত পণ্যের পাতার ঠিকানা কেবল (noindex দোকানে 404); পড়া কেবল; throttle:30,1',
         'commerce.storefront.robots' => 'গ্যাপ ২৫ — দোকানের robots.txt: খোলা নয় হলে কেবল Disallow: /, নইলে দোকানের চেনা নির্দেশ বা নিরাপদ ডিফল্ট; কোনো ক্রেতার তথ্য নয়; পড়া কেবল; throttle:60,1',
-        'commerce.storefront.pickups' => 'E10 — পিকআপের পাতা: দোকানের শাখার ঠিকানা/ফোন, খোলার সময়, ম্যাপের লিংক আর কোম্পানির অন্য চালু দোকানের নাম-ঠিকানা কেবল; কোনো ক্রেতার তথ্য নয়; পড়া কেবল',
-        'commerce.storefront.page' => 'দোকানের নিজের পাতা: প্রকাশিত হলে তবেই (নইলে 404); লেখা Markdown থেকে, HTML কাটা; সাজানো পণ্য তাকের দামে; পড়া কেবল',
-        'commerce.storefront.quote' => 'E2 — লগইন করা প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া কেবল (নইলে ফেরানো): বিক্রয়ের উদ্ধৃতি খসড়া, মাল বা টাকা নড়ে না; throttle:10,1',
-        'commerce.storefront.compare' => 'গ্যাপ ৯ — পণ্য তুলনার পাতা; কেবল ক্রেতার নিজের সেশনের তালিকা, কেবল তাকে দেখানো পণ্য, দেখানো দামে; কিছু বদলায় না',
-        'commerce.storefront.compare.toggle' => 'গ্যাপ ৯ — তুলনায় যোগ/বাদ, কেবল ক্রেতার নিজের সেশনে (খাতায় কিছু নয়); তাকে না থাকা পণ্যে 404; সর্বোচ্চ ৪টা; throttle:30,1',
-        'commerce.storefront.browse' => 'Gap 79 - the shop browse/search page: published, on-sale products of this shop only, filters from the query string (bad values dropped), 24 a page; read only; throttle:120,1',
-        'commerce.storefront.reviews' => 'D6ক — একটা পণ্যের প্রকাশিত রিভিউ কেবল (এই দোকানের প্রকাশিত পণ্য, নইলে 404); নাম প্রথম নাম + আদ্যক্ষর, ফোন নয়; পড়া কেবল',
-        'commerce.storefront.ads_consent' => 'D6 কনসেন্ট — এই সেশনে বিজ্ঞাপনের মাপে হ্যাঁ/না রাখা কেবল (না বললে ক্লিকের চিহ্নও মোছে); টাকা, মাল বা গ্রাহক নড়ে না; throttle:20,1',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])
         'service.book.form' => 'অনুরোধের ফর্ম কেবল — কোম্পানির নাম ছাড়া কোনো ডেটা দেখায় না',
         'service.book.store' => 'নতুন একটা অনুরোধের সারি বসায় (ফাঁদ-ঘর ভরা হলে কিছুই না), আর SMS চালু থাকলে সেই ফোনে "অনুরোধ পেয়েছি" — অন্য কিছু দেখায় বা বদলায় না; throttle আর ফোনে দিনে ৩টা খোলা',
@@ -395,6 +376,18 @@ class EveryRouteIsGuardedTest extends TestCase
             .'sha256, hash_equals); দোকানে চাবি না থাকলে API-ই নেই (৪০৪), না মিললে ৪০১; দেখায় কেবল অতিথি যা দেখেন; throttle:60,1',
             \Tests\Feature\Modules\Commerce\AShopKeyDoorShutsTheHeadlessShopWithoutItsKeyTest::class,
             401,
+        ],
+        // ⭐ 20 Dec 2026 (CO, shop PWA): the open shop's pages - the shop door instead of one excuse row per page (−19 excuses)
+        \App\Modules\Commerce\Http\Middleware\OpensTheShopDoor::class => [
+            'The open shop (Shopify storefront): front page, browse, product, reviews, own pages, pickup points, compare, sitemap, feed '
+            .'(XML/CSV, its own 40-character secret), pictures (only this shop\'s published goods, its logo/banner), the buyer\'s sign-in '
+            .'(the code goes only to a known phone, the same answer either way), checkout (honeypot, prices and stock checked again on the '
+            .'server, throttle commerce-checkout), the trade quote, the ads consent, and the shop app (manifest, icon, worker, offline page: '
+            .'the shop name and colour only) - the key is the shop public_id (UUID, pattern checked); a shop not live, a closed or '
+            .'suspended company, Commerce off or not licensed = 404; the company and branch come from the shop; every page has its own '
+            .'named throttle under the group\'s 120 a minute',
+            \Tests\Feature\Modules\Commerce\AShopDoorShutsEveryShopPageUnlessTheShopIsLiveTest::class,
+            404,
         ],
         \App\Modules\Commerce\Http\Middleware\RequiresTheShopsBuyer::class => [
             'দোকানের লগইন করা ক্রেতার নিজের পাতা — অর্ডার, ঠিকানা, বিল, কার্ট, পছন্দ, রিভিউ, প্রশ্ন, দর, সাবস্ক্রিপশন, অফারের হ্যাঁ/না; '
@@ -1179,8 +1172,8 @@ class EveryRouteIsGuardedTest extends TestCase
         $used = [];
 
         foreach ($this->ourRoutes() as $route) {
-            $door = $this->doorOf($route);
-            if ($door !== null) {
+            // ⓘ every door on the route, not only the first: a buyer's page is behind the shop door AND the buyer door (20 Dec 2026)
+            foreach ($this->doorsOf($route) as $door) {
                 $used[$door] = true;
             }
         }
@@ -1245,6 +1238,24 @@ class EveryRouteIsGuardedTest extends TestCase
     }
 
     /** রুটটা কোন নিজের-চাবির দরজার পেছনে — `Class` বা `Class:scope` */
+    /** @return list<string> every key door on the route, outermost first */
+    private function doorsOf(Route $route): array
+    {
+        $doors = [];
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+            foreach (array_keys(self::DOORS_THAT_CHECK_THEIR_OWN_KEY) as $door) {
+                if ($middleware === $door || str_starts_with($middleware, $door.':')) {
+                    $doors[] = $door;
+                }
+            }
+        }
+
+        return array_values(array_unique($doors));
+    }
+
     private function doorOf(Route $route): ?string
     {
         foreach ($route->gatherMiddleware() as $middleware) {

@@ -39,6 +39,7 @@ use App\Modules\Commerce\Http\Controllers\ReviewController;
 use App\Modules\Commerce\Http\Controllers\SavedCartController;
 use App\Modules\Commerce\Http\Controllers\SearchWordController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
+use App\Modules\Commerce\Http\Controllers\ShopAppController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\ShopNoticeController;
 use App\Modules\Commerce\Http\Controllers\ShopPauseController;
@@ -274,6 +275,11 @@ Route::group(['middleware' => ['throttle:60,1,commerce.robots'], RefuseSwitchedO
 //    দলের ১২০-এর প্রতিটা পাতা লগইন-কোডের ৫-এর গোনাও খেত, পাঁচ পাতা ঘুরলেই ক্রেতা কোড পেতেন না (rel-19 লাল; CommerceThrottlesCountAloneTest)
 Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1,commerce.shop'], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
+    // ⭐ D1 — দোকান ক্রেতার ফোনে অ্যাপের মতো (PWA): manifest, আইকন, worker (scope /store/{shop}), অফলাইন পাতা — দোকানের দরজার পেছনেই
+    Route::get('/store/{shop}/manifest.webmanifest', [ShopAppController::class, 'manifest'])->middleware('throttle:60,1,commerce.storefront.app.manifest')->name('storefront.app.manifest');
+    Route::get('/store/{shop}/icon.svg', [ShopAppController::class, 'icon'])->middleware('throttle:120,1,commerce.storefront.app.icon')->name('storefront.app.icon');
+    Route::get('/store/{shop}/sw.js', [ShopAppController::class, 'worker'])->middleware('throttle:60,1,commerce.storefront.app.worker')->name('storefront.app.worker');
+    Route::get('/store/{shop}/offline', [ShopAppController::class, 'offline'])->middleware('throttle:60,1,commerce.storefront.app.offline')->name('storefront.app.offline');
     // Gap 79: browse / search page (read only, paginated)
     Route::get('/store/{shop}/browse', [StorefrontController::class, 'browse'])->middleware('throttle:120,1,commerce.storefront.browse')->name('storefront.browse');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');

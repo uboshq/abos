@@ -39,6 +39,14 @@
     @if (($themeCss = \App\Modules\Commerce\Services\ShopTheme::css($shop)) !== '')
         <style data-shop-theme @nonce>{{ $themeCss }}</style>
     @endif
+    {{-- ⭐ D1 — দোকানের অ্যাপ (PWA): manifest, রং, আইকন আর worker (ফাইল থেকে নিবন্ধন, inline script নয়); অর্ডারের নিজের পাতায় নয় (/pay/… দোকানের scope-এর বাইরে) --}}
+    @unless (isset($order))
+        <link rel="manifest" href="{{ route('commerce.storefront.app.manifest', $shop->public_id) }}">
+        <link rel="icon" type="image/svg+xml" href="{{ route('commerce.storefront.app.icon', $shop->public_id) }}">
+        <link rel="apple-touch-icon" href="{{ route('commerce.storefront.app.icon', $shop->public_id) }}">
+        <meta name="theme-color" content="{{ \App\Modules\Commerce\Http\Controllers\ShopAppController::shopColour($shop) ?? 'white' }}">
+        <script src="{{ asset('commerce-pwa.js') }}" data-sw="/store/{{ $shop->public_id }}/sw.js" data-scope="/store/{{ $shop->public_id }}" defer @nonce></script>
+    @endunless
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">
