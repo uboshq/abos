@@ -285,5 +285,8 @@
                 </div>
             </form>
         </section>
+
+        {{-- ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+        @include('system_admin::company.partials.bar-name')
     @endunless
 </x-layouts.app>

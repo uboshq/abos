@@ -23,6 +23,7 @@ import { guardConfirmOverview } from './confirm-overview.js'
 import { guardFinalConfirm } from './final-confirm.js'
 import { stockPlacement } from './placement.js'
 import { labelPicker } from './label-picker.js'
+import { barNameSettings, watchBarName } from './bar-name.js'
 import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
@@ -126,6 +127,8 @@ document.addEventListener('alpine:init', () => {
      * অঙ্কটা `label-picker.js`-এ, যাতে খুঁজলে বাছাই না হারানো আর লুকানো সারি গোনায় থাকার পরীক্ষা থাকে।
      */
     Alpine.data('labelPicker', labelPicker)
+    // ⭐ টপ বারে কোম্পানির নাম — কোম্পানির প্রোফাইলের ফন্ট আর রং (মালিক, ২০ ডিসেম্বর ২০২৬)
+    Alpine.data('barNameSettings', barNameSettings)
 
     /*
      * রসিদ ও পরিশোধের পর্দা — পক্ষ, বকেয়া, আর বিলের ভাগ।
@@ -331,6 +334,10 @@ posOpen(document)
 wireCustomerDisplayPush(window, document)
 
 // ⭐ আমার ব্যাকআপ › পেনড্রাইভ (১৬ ডিসেম্বর ২০২৬)
+// ⭐ ইউনিভার রূপে বারের কোম্পানির নাম — বারের উচ্চতায় যতটা বড় ধরে, লম্বা হলে নিজে ছোট ([[fitBarName()]])
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => watchBarName())
+else watchBarName()
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initPenDrive())
 else initPenDrive()
 initSubmitOnChange()

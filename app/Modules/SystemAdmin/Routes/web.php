@@ -368,6 +368,9 @@ Route::middleware('auth')->prefix('system')->group(function () {
             ->whereNumber('company')->name('branch.store');
         Route::post('/{company}/toggle', [CompanyController::class, 'toggle'])
             ->whereNumber('company')->name('toggle');
+        // ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং (মালিক, ২০ ডিসেম্বর ২০২৬; [[BarName]])
+        Route::put('/{company}/bar-name', [CompanyController::class, 'barName'])
+            ->whereNumber('company')->middleware('throttle:30,1,system_admin.company.bar_name')->name('bar_name');
     });
 
     /*
