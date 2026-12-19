@@ -278,6 +278,36 @@ class ModuleServiceProvider extends ServiceProvider
         }
 
         $this->loadTranslationsFrom($path, $code);
+
+        // ⭐ ভুলের বার্তায় ঘরের নাম — মডিউলের `attributes.php` (CO, ২০ ডিসেম্বর ২০২৬: বাংলা পর্দায় "starts on" ধরনের ইংরেজি ঘরের নাম)
+        if (is_file($path.DIRECTORY_SEPARATOR.'bn'.DIRECTORY_SEPARATOR.'attributes.php')) {
+            $this->app->booted(fn () => $this->mergeAttributeNames($code));
+        }
+    }
+
+    /**
+     * মডিউলের ঘরের নাম Laravel-এর `validation.attributes`-এ — অ্যাপের নিজের নাম থাকলে সেটাই থাকে, কেবল নতুনগুলো যোগ হয়।
+     * ⛔ আগে মূল `validation` ফাইল পড়ে নেওয়া — `addLines` দলটাকে "পড়া হয়েছে" দাগায়, নইলে মূল ফাইল আর কখনো পড়া হত না
+     *   আর সব ভুলের বার্তা চাবি হয়ে দেখাত।
+     */
+    private function mergeAttributeNames(string $code): void
+    {
+        $translator = $this->app->make('translator');
+        foreach (['bn', 'en'] as $locale) {
+            $translator->load('*', 'validation', $locale);
+            $have = (array) $translator->get('validation.attributes', [], $locale, false);
+            $mine = $translator->get($code.'::attributes', [], $locale, false);
+            if (! is_array($mine)) {
+                continue;
+            }
+            $lines = [];
+            foreach ($mine as $field => $name) {
+                if (! array_key_exists($field, $have) && is_string($name)) {
+                    $lines['validation.attributes.'.$field] = $name;
+                }
+            }
+            $translator->addLines($lines, $locale);
+        }
     }
 
     private function registerViews(string $path, string $code): void

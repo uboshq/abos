@@ -90,6 +90,10 @@ final class BeautyDemoSeeder
     private const CATEGORIES = ['hair' => ['Hair', 'চুল'], 'colour' => ['Colour', 'রং'], 'skin' => ['Skin', 'ত্বক'], 'nails' => ['Nails', 'নখ'], 'spa' => ['Spa', 'স্পা']];
 
     /** পেছনের তাকের মাল (রেসিপি) আর চেয়ারে বেচার শ্যাম্পু: কোড => [নাম, কেনা, বেচা] */
+    /** মালের বাংলা নাম — অঙ্ক ইংরেজিতে (ঘরের নিয়ম) */
+    private const GOODS_BN = ['TUBE' => 'রঙের টিউব 60 মিলি', 'DEV' => 'ডেভেলপার 90 মিলি', 'KER' => 'কেরাটিন কিট', 'MASK' => 'ফেসিয়াল মাস্ক',
+        'GEL' => 'জেল পলিশ সেট', 'SHAMPOO' => 'সালন শ্যাম্পু 250 মিলি'];
+
     private const GOODS = ['TUBE' => ['Colour tube 60 ml', '350', '0'], 'DEV' => ['Developer 90 ml', '120', '0'], 'KER' => ['Keratin kit', '1500', '0'],
         'MASK' => ['Facial mask', '200', '0'], 'GEL' => ['Gel polish set', '300', '0'], 'SHAMPOO' => ['Salon shampoo 250 ml', '450', '900']];
 
@@ -167,10 +171,12 @@ final class BeautyDemoSeeder
     private function branches(Company $company): array
     {
         $ids = Branch::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->limit(2)->pluck('id')->map(fn ($id): int => (int) $id)->all();
-        foreach ([['BW-DHN', 'Dhanmondi salon'], ['BW-GUL', 'Gulshan salon']] as $i => [$code, $name]) {
+        foreach ([['BW-DHN', 'Dhanmondi salon', 'ধানমন্ডি সালন'], ['BW-GUL', 'Gulshan salon', 'গুলশান সালন']] as $i => [$code, $name, $bn]) {
             if (! isset($ids[$i])) {
-                $ids[$i] = (int) Branch::query()->firstOrCreate(['company_id' => $company->id, 'code' => $code], ['name_en' => $name, 'is_active' => true])->id;
+                $ids[$i] = (int) Branch::query()->firstOrCreate(['company_id' => $company->id, 'code' => $code], ['name_en' => $name, 'name_bn' => $bn, 'is_active' => true])->id;
             }
+            // ⓘ নমুনার নিজের শাখা আগে বাংলা নাম ছাড়া বসত — কোম্পানির আগের শাখা ছোঁয় না
+            Branch::query()->where('company_id', $company->id)->where('code', $code)->whereNull('name_bn')->update(['name_bn' => $bn]);
         }
         $opens = array_fill_keys(['0', '1', '2', '3', '4', '5', '6'], [self::OPENS]);
         foreach ($ids as $id) {
@@ -183,8 +189,13 @@ final class BeautyDemoSeeder
     private function catalogue(string $prefix): void
     {
         foreach (self::GOODS as $code => [$name, $cost, $sale]) {
-            $this->products[$code] = (int) Product::query()->firstOrCreate(['code' => $prefix.$code],
-                ['name_en' => $name, 'is_service' => false, 'sale_price' => $sale, 'status' => DocumentStatus::CONFIRMED, 'is_active' => true])->id;
+            $product = Product::query()->firstOrCreate(['code' => $prefix.$code],
+                ['name_en' => $name, 'name_bn' => self::GOODS_BN[$code], 'is_service' => false, 'sale_price' => $sale, 'status' => DocumentStatus::CONFIRMED, 'is_active' => true]);
+            // ⓘ আগের চালানোয় বাংলা নাম ছাড়া বসা মাল — বাংলা পর্দায় ইংরেজি দেখাত (CO, ২০ ডিসেম্বর ২০২৬)
+            if (blank($product->name_bn)) {
+                $product->forceFill(['name_bn' => self::GOODS_BN[$code]])->save();
+            }
+            $this->products[$code] = (int) $product->id;
         }
         $this->stockIn($prefix);
 
