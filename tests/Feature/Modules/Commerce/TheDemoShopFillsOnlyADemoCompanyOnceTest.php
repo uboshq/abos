@@ -13,13 +13,22 @@ use App\Models\ApprovalFlowStep;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Commerce\Demo\CommerceDemoExtras;
 use App\Modules\Commerce\Demo\CommerceDemoSeeder;
+use App\Modules\Commerce\Models\Bundle;
+use App\Modules\Commerce\Models\ContentPage;
+use App\Modules\Commerce\Models\Experiment;
 use App\Modules\Commerce\Models\FlashSale;
+use App\Modules\Commerce\Models\FreeDeliveryRule;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlineReturn;
+use App\Modules\Commerce\Models\SearchWord;
 use App\Modules\Commerce\Models\Shipment;
+use App\Modules\Commerce\Models\ShopNotice;
+use App\Modules\Commerce\Models\ShopPause;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\ShopPauses;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Commerce\Support\ShipmentStatus;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -120,14 +129,30 @@ final class TheDemoShopFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertContains($flash->status, [FlashSale::APPROVED, FlashSale::PENDING], 'sent - live, or waiting for its signature');
         $this->assertSame(4, $flash->lines()->count());
 
+        // second batch (demo walk, 20 Dec 2026) - the shop's set-up and marketing screens are not empty
+        $this->assertNotNull(app(SettingsService::class)->get(CommerceDemoExtras::MARK), 'the second batch finished');
+        $this->assertSame(1, FreeDeliveryRule::query()->where('storefront_id', $shop->id)->count());
+        $this->assertSame(1, Experiment::query()->where('storefront_id', $shop->id)->where('status', Experiment::RUNNING)->count(), 'one test runs');
+        $this->assertSame(1, Experiment::query()->where('storefront_id', $shop->id)->where('status', Experiment::DRAFT)->count(), 'the other waits');
+        $this->assertSame(2, Bundle::query()->where('storefront_id', $shop->id)->count());
+        $this->assertSame(6, Bundle::query()->where('storefront_id', $shop->id)->withCount('items')->get()->sum('items_count'));
+        $this->assertSame(3, ContentPage::query()->where('storefront_id', $shop->id)->where('is_published', true)->count());
+        $this->assertSame(4, SearchWord::query()->where('storefront_id', $shop->id)->count());
+        $this->assertSame(1, ShopNotice::query()->where('storefront_id', $shop->id)->count());
+        $this->assertSame(1, ShopPause::query()->where('storefront_id', $shop->id)->count(), 'a closing day is planned');
+        $this->assertNull(app(ShopPauses::class)->current($shop), 'the demo shop stays open today');
+
         $counts = fn (): array => [OnlineOrder::query()->count(), Shipment::query()->count(), OnlineReturn::query()->count(), SalesInvoice::query()->count(),
-            SalesReturn::query()->count(), FlashSale::query()->count(), StorefrontProduct::query()->count()];
+            SalesReturn::query()->count(), FlashSale::query()->count(), StorefrontProduct::query()->count(), FreeDeliveryRule::query()->count(),
+            Experiment::query()->count(), Bundle::query()->count(), ContentPage::query()->count(), SearchWord::query()->count(),
+            ShopNotice::query()->count(), ShopPause::query()->count()];
         $before = $counts();
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertSame($before, $counts(), 'a second run adds nothing');
 
         // without the mark (a run stopped half way) every step finds what is there and goes on from it
         app(SettingsService::class)->set(CommerceDemoSeeder::MARK, '');
+        app(SettingsService::class)->set(CommerceDemoExtras::MARK, '');
         $this->artisan('commerce:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
         $this->assertSame($before, $counts(), 'step by step, nothing twice');
     }
