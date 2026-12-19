@@ -56,7 +56,7 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
 
-        $this->assertSame(12, Service::query()->where('code', 'like', 'BWD-%')->count());
+        $this->assertSame(13, Service::query()->where('code', 'like', 'BWD-%')->count(), '১২টা সেবা আর ক্লাসের যোগব্যায়াম');
         $this->assertSame(6, Professional::query()->whereIn('display_name', ['Rumana', 'Mitu', 'Shila', 'Dipa', 'Tania', 'Nusrat'])->count());
         $this->assertEqualsCanonicalizing(['staff', 'freelance', 'chair_rental'], Professional::query()->distinct()->pluck('engagement')->all());
         $this->assertGreaterThanOrEqual(11, Resource::query()->count());
@@ -64,11 +64,13 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame(1, MembershipPlan::query()->where('name_en', 'Glow club')->count());
         $this->assertGreaterThanOrEqual(6 * 11, Shift::query()->count(), 'রোস্টার: ৬ জন × ১৪ দিন − সাপ্তাহিক ছুটি');
 
-        $ahead = Appointment::query()->where('notes', 'demo')->where('starts_at', '>=', CarbonImmutable::today())->get();
+        // ⓘ আগের ৩০টা সামনের বুকিং আর ২০ জন গ্রাহক — বাকি তালিকার স্পা-দিন আর হারানো গ্রাহক নিজেদের চাবিতে ([[DemoExtras]])
+        $core = fn () => Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'not like', 'bwdemo:journey:%')->where('idempotency_key', 'not like', 'bwdemo:lapsed:%');
+        $ahead = $core()->where('starts_at', '>=', CarbonImmutable::today())->get();
         $this->assertCount(30, $ahead);
-        $this->assertSame(20, Appointment::query()->where('notes', 'demo')->whereNotNull('customer_id')->distinct()->count('customer_id'));
+        $this->assertSame(20, $core()->whereNotNull('customer_id')->distinct()->count('customer_id'));
 
-        $paid = Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get();
+        $paid = $core()->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get();
         $this->assertCount(6, $paid);
         foreach ($paid as $booking) {
             $invoice = SalesInvoice::query()->findOrFail($booking->sales_invoice_id);
@@ -84,9 +86,23 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame(3, $sold, 'তিন দিনের প্রথম বিলে শ্যাম্পু — বিক্রেতা বাঁধা');
         $this->assertGreaterThan(0, $shampoo);
 
-        $before = Appointment::query()->count();
+        // ⭐ ডেমোর খালি তালিকাগুলো (CO, ২০ ডিসেম্বর ২০২৬) — প্রতিটায় নমুনা, পর্দার নিজের পথে
+        $this->assertSame(3, \App\Modules\Beauty\Models\ShopFloor\ShopChecklist::query()->where('name', 'like', 'Demo —%')->count());
+        $this->assertGreaterThanOrEqual(4, \App\Modules\Beauty\Models\ShopFloor\ShopCheck::query()->count());
+        $this->assertSame(4, \App\Modules\Beauty\Models\ShopFloor\Incident::query()->count());
+        $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Linen\LinenMove::query()->count());
+        $this->assertSame(4, \App\Modules\Beauty\Models\Academy\Enrolment::query()->count());
+        $this->assertSame(2, \App\Modules\Beauty\Models\Franchise\Inspection::query()->count());
+        $this->assertSame(4, \App\Modules\Beauty\Models\QueueTicket::query()->where('state', 'left')->count(), 'দুই শাখায় দুজন করে চলে গেলেন — হারানো ওয়াক-ইন');
+        $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Consent::query()->whereNotNull('signed_at')->count());
+        $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Review::query()->whereNotNull('answered_at')->count());
+
+        $counts = fn (): array => [Appointment::query()->count(), \App\Modules\Beauty\Models\ShopFloor\ShopCheck::query()->count(),
+            \App\Modules\Beauty\Models\Linen\LinenMove::query()->count(), \App\Modules\Beauty\Models\QueueTicket::query()->count(),
+            \App\Modules\Beauty\Models\Academy\Enrolment::query()->count(), \App\Modules\Beauty\Models\Consent::query()->count(), \App\Modules\Beauty\Models\Review::query()->count()];
+        $before = $counts();
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
-        $this->assertSame($before, Appointment::query()->count(), 'আবার চালালে কিছুই বাড়ে না');
+        $this->assertSame($before, $counts(), 'আবার চালালে কিছুই বাড়ে না — বাকি তালিকাতেও');
         $this->assertNotNull(app(\App\Core\Services\SettingsService::class)->get(BeautyDemoSeeder::MARK));
     }
 
@@ -130,9 +146,10 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
 
         $this->in($company, function (): void {
             $store = \App\Modules\Inventory\Models\Warehouse::query()->withoutGlobalScopes(['user-warehouse', \App\Modules\Inventory\Models\Warehouse::VIEWED_BRANCH])->get();
-            $this->assertEqualsCanonicalizing(['WH-SALON', 'WH-SALON-2'], $store->pluck('code')->all(), 'a store in each salon branch, made through the Inventory service');
+            $this->assertEqualsCanonicalizing(['WH-SALON', 'WH-SALON-2', 'WH-BACKBAR-1', 'WH-BACKBAR-2'], $store->pluck('code')->all(),
+                'a store and a backbar shelf in each salon branch, made through the Inventory service');
             $this->assertSame(2, $store->where('is_default', true)->count(), 'each the main store of its branch');
-            $paid = Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get();
+            $paid = Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'like', 'bwdemo:past:%')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get();
             $this->assertCount(6, $paid);
             foreach ($paid as $booking) {
                 // ⓘ গুলশানের গ্রাহকের বিল গুলশানে — প্রধান শাখায় খাতা নিত না (abos ডেমো 19 ডিসেম্বর)
@@ -178,7 +195,7 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
 
         $break = false;
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
-        $this->assertSame(12, Service::query()->where('code', 'like', 'BWD-%')->count());
-        $this->assertCount(6, Appointment::query()->where('notes', 'demo')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get());
+        $this->assertSame(13, Service::query()->where('code', 'like', 'BWD-%')->count(), '১২টা সেবা আর ক্লাসের যোগব্যায়াম');
+        $this->assertCount(6, Appointment::query()->where('notes', 'demo')->where('idempotency_key', 'like', 'bwdemo:past:%')->where('state', BookingFlow::COMPLETED)->whereNotNull('sales_invoice_id')->get());
     }
 }
