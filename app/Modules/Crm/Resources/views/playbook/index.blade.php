@@ -1,4 +1,14 @@
 {{-- প্লেবুক — তালিকা, পাতা ভাগ, মোট; কোন ধাপের, কয়টা প্রশ্ন, কয়টা ডিলে উত্তর ([[PlaybookController]]) --}}
+@php
+    $columns = [
+        ['key' => 'name', 'label' => __('crm::playbook.name'), 'render' => fn ($b) => $b->name],
+        ['key' => 'stage', 'label' => __('crm::playbook.stage'), 'width' => '11rem', 'render' => fn ($b) => $b->stage_id ? ($stages[$b->stage_id] ?? '—') : __('crm::playbook.every_stage')],
+        ['key' => 'questions', 'label' => __('crm::playbook.questions'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($b) => (string) $b->questions_count],
+        ['key' => 'deals', 'label' => __('crm::playbook.deals'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($b) => (string) (int) ($answeredDeals[$b->id] ?? 0)],
+        ['key' => 'state', 'label' => __('crm::playbook.state'), 'width' => '7rem',
+         'render' => fn ($b) => view('crm::partials.badge', ['tone' => $b->is_active ? 'success' : 'draft', 'text' => $b->is_active ? __('crm::playbook.on') : __('crm::playbook.off')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::playbook.title') }}</x-slot:title>
 
@@ -29,46 +39,22 @@
         </div>
     </section>
 
-    <div class="mb-3">
-        <x-ui.button tone="primary" icon="plus" :href="route('crm.playbook.create')">{{ __('crm::playbook.new') }}</x-ui.button>
-    </div>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($books->isEmpty())
-            <x-ui.empty-state :message="__('crm::playbook.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::playbook.name') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::playbook.stage') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::playbook.questions') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::playbook.deals') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::playbook.state') }}</th>
-                        <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::playbook.close') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($books as $book)
-                        <tr>
-                            <td>{{ $book->name }}</td>
-                            <td>{{ $book->stage_id ? ($stages[$book->stage_id] ?? '—') : __('crm::playbook.every_stage') }}</td>
-                            <td class="text-right tabular-nums">{{ $book->questions_count }}</td>
-                            <td class="text-right tabular-nums">{{ (int) ($answeredDeals[$book->id] ?? 0) }}</td>
-                            <td><x-ui.badge :tone="$book->is_active ? 'success' : 'draft'">{{ $book->is_active ? __('crm::playbook.on') : __('crm::playbook.off') }}</x-ui.badge></td>
-                            <td class="text-right">
-                                @if ($book->is_active)
-                                    <form method="POST" action="{{ route('crm.playbook.close', $book->id) }}">
-                                        @csrf
-                                        <x-ui.button type="submit" tone="secondary">{{ __('crm::playbook.close') }}</x-ui.button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$books" />
-        @endif
-    </section>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'name_az'])" :title="__('crm::playbook.title')"
+                          :columns="$columns" :search-placeholder="__('crm::playbook.name')" :share="false" :print="false">
+                <x-slot:actions>
+                    <x-ui.button tone="primary" icon="plus" :href="route('crm.playbook.create')">{{ __('crm::playbook.new') }}</x-ui.button>
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :rows="$books" :columns="$columns" :row-menu="fn ($b) => view('crm::playbook.row-menu', ['b' => $b])" :empty="__('crm::playbook.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$books" /></div>
+    <x-ui.list-totals :rows="$books" :columns="$columns" />
 </x-layouts.app>

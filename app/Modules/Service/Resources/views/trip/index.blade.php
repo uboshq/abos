@@ -25,16 +25,18 @@
             return new HtmlString($form.'</form>');
         }],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::day('date', __('service::field.trip_on'), $day->toDateString())]);
+    $rowMenu = fn ($t) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build($t->scheduled_on->format('d/m').' · '.__('service::field.trip_kind_is.'.$t->kind), __('service::field.trip_state_is.'.$t->state), $t->job === null ? null : route('service.job.show', ['job' => $t->job->id]), $t->job?->document_no));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.trips') }}</x-slot:title>
-    <form method="GET" class="mb-3 flex items-end gap-2">
-        <div class="w-44"><x-ui.field name="date" type="date" :label="__('service::field.trip_on')" :value="$day->toDateString()" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.trips')" :count="(string) $trips->count()" :columns="$columns" />
-        <x-ui.table :empty="__('service::message.no_trips')" :rows="$trips" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="['fee' => \App\Core\Support\Money::sumOf($trips, fn ($t) => (string) $t->fee)]" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.trips')" :count="(string) $trips->count()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_trips')" :rows="$trips" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="['fee' => \App\Core\Support\Money::sumOf($trips, fn ($t) => (string) $t->fee)]" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

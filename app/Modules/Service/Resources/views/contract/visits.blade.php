@@ -10,14 +10,21 @@
         ['key' => 'title', 'label' => __('service::field.contract_title'), 'width' => '14rem', 'render' => fn ($v) => $v->contract?->title],
         ['key' => 'customer', 'label' => __('service::field.customer'), 'width' => '14rem', 'render' => fn ($v) => trim(($v->contract?->customer?->nameWithPoint() ?? '').' · '.($v->contract?->customer?->phone ?? ''), ' ·')],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($v) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $v->contract?->document_no, $v->due_on->format('d/m/Y'),
+        route('service.contract.show', ['contract' => $v->contract_id]), (string) $v->contract?->document_no));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.visits_due') }}</x-slot:title>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::field.visits_due')" :count="(string) $visits->total()" :columns="$columns" />
-        <x-ui.table :empty="__('service::message.no_visits')" :rows="$visits" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.visits_due')" :count="(string) $visits->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_visits')" :rows="$visits" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$visits" />
         <x-ui.pager :rows="$visits" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

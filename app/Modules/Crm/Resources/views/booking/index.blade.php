@@ -1,5 +1,24 @@
 {{-- বুকিং লিংক — কর্মীর দিক: লিংক, সামনের সাক্ষাৎ, নতুন লিংক ([[BookingPageController]]) --}}
 @inject('fieldGuard', 'App\Modules\Crm\Services\FieldGuard')
+@php
+    $columns = [
+        ['key' => 'title', 'label' => __('crm::booking.link_title'), 'render' => fn ($p) => $p->title],
+        ['key' => 'owner', 'label' => __('crm::booking.owner'), 'width' => '10rem', 'render' => fn ($p) => $owners[$p->owner_user_id] ?? '-'],
+        ['key' => 'when_open', 'label' => __('crm::booking.when_open'), 'wrap' => true,
+         'render' => fn ($p) => collect($p->weekdays)->map(fn ($d) => __('crm::booking.day.'.$d))->implode(', ').' · '.$p->day_start.'–'.$p->day_end.' · '.__('crm::booking.minutes', ['n' => $p->duration_minutes])],
+        ['key' => 'address', 'label' => __('crm::booking.address'), 'width' => '17rem',
+         'render' => fn ($p) => $p->is_active ? new \Illuminate\Support\HtmlString('<span class="break-all text-xs">'.e(route('crm.book.public', $p->token)).'</span>') : '-'],
+        ['key' => 'state', 'label' => __('crm::booking.state'), 'width' => '7rem',
+         'render' => fn ($p) => view('crm::partials.badge', ['tone' => $p->is_active ? 'success' : 'draft', 'text' => $p->is_active ? __('crm::page.state.on') : __('crm::booking.closed')])],
+    ];
+    $upcomingColumns = [
+        ['key' => 'when', 'label' => __('crm::booking.when'), 'width' => '10rem', 'render' => fn ($b) => $b->starts_at->format('d M Y, H:i')],
+        ['key' => 'who', 'label' => __('crm::booking.who'),
+         'render' => fn ($b) => new \Illuminate\Support\HtmlString(e($b->name).' <span class="text-(--color-ink-muted)">'.e((string) ($b->phone !== null ? $fieldGuard->phone($b->phone) : $fieldGuard->email($b->email))).'</span>')],
+        ['key' => 'link', 'label' => __('crm::booking.link_title'), 'width' => '12rem', 'render' => fn ($b) => $titles[$b->page_id] ?? '-'],
+        ['key' => 'cancel', 'label' => __('crm::booking.cancel'), 'width' => '18rem', 'render' => fn ($b) => view('crm::booking.cancel-cell', ['b' => $b])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::booking.title') }}</x-slot:title>
 
@@ -13,82 +32,26 @@
 
     <x-ui.errors />
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 text-sm font-semibold">{{ __('crm::booking.links') }}</h2>
-        <table class="ui-list w-full text-sm" data-pages>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::booking.link_title') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.owner') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.when_open') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.address') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.state') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($pages as $p)
-                    <tr>
-                        <td>{{ $p->title }}</td>
-                        <td>{{ $owners[$p->owner_user_id] ?? '-' }}</td>
-                        <td>
-                            {{ collect($p->weekdays)->map(fn ($d) => __('crm::booking.day.' . $d))->implode(', ') }}
-                            · {{ $p->day_start }}–{{ $p->day_end }} · {{ __('crm::booking.minutes', ['n' => $p->duration_minutes]) }}
-                        </td>
-                        <td>
-                            @if ($p->is_active)
-                                <x-ui.field cell readonly name="link" id="crm-booking-index-link-1" label="{{ __('crm::booking.address') }}" type="text" value="{{ route('crm.book.public', $p->token) }}" class="w-72 text-xs" />
-                            @else
-                                -
-                            @endif
-                        </td>
-                        <td>
-                            @if ($p->is_active)
-                                <form method="POST" action="{{ route('crm.booking.close', $p->id) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="secondary">{{ __('crm::booking.close') }}</x-ui.button>
-                                </form>
-                            @else
-                                <x-ui.badge tone="draft">{{ __('crm::booking.closed') }}</x-ui.badge>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('crm::booking.no_links') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+<div class="mb-4" data-pages>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'newest', 'oldest'])" :title="__('crm::booking.links')"
+                          :columns="$columns" :search-placeholder="__('crm::booking.link_title')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$pages" :columns="$columns" :row-menu="fn ($p) => view('crm::booking.row-menu', ['p' => $p])" :empty="__('crm::booking.no_links')" />
+    </div>
+    </x-ui.filter-layout>
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 text-sm font-semibold">{{ __('crm::booking.upcoming') }}</h2>
-        <table class="ui-list w-full text-sm" data-upcoming>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::booking.when') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.who') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.link_title') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::booking.cancel') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($upcoming as $b)
-                    <tr>
-                        <td class="tabular-nums">{{ $b->starts_at->format('d M Y, H:i') }}</td>
-                        <td>{{ $b->name }} <span class="text-(--color-ink-muted)">{{ $b->phone !== null ? $fieldGuard->phone($b->phone) : $fieldGuard->email($b->email) }}</span></td>
-                        <td>{{ $titles[$b->page_id] ?? '-' }}</td>
-                        <td>
-                            <form method="POST" action="{{ route('crm.booking.cancel', $b->id) }}" class="flex items-center gap-2">
-                                @csrf
-                                <x-ui.field cell required name="reason" id="crm-booking-index-reason-2" label="{{ __('crm::booking.reason') }}" type="text" maxlength="200" placeholder="{{ __('crm::booking.reason') }}" class="w-40 text-xs" />
-                                <x-ui.button type="submit" tone="secondary">{{ __('crm::booking.cancel') }}</x-ui.button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('crm::booking.no_upcoming') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="mt-3"><x-ui.pager :rows="$pages" /></div>
+    <x-ui.list-totals :rows="$pages" :columns="$columns" />
+    </div>
+
+    {{-- ⓘ সামনের সাক্ষাৎ — একই পাতার দ্বিতীয় তালিকা; বাতিলের কারণ সারিতেই লেখা হয়, ⋮ থেকে লিড খোলা --}}
+    <section data-boxed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" data-upcoming>
+        <h2 class="px-4 pt-3 pb-2 text-sm font-semibold">{{ __('crm::booking.upcoming') }}</h2>
+        <x-ui.table :rows="$upcoming" :columns="$upcomingColumns" :view-url="fn ($b) => $b->lead_id !== null ? route('sales.lead.show', $b->lead_id) : null" :empty="__('crm::booking.no_upcoming')" />
     </section>
 
     <form method="POST" action="{{ route('crm.booking.store') }}" data-boxed

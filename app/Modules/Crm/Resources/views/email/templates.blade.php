@@ -1,4 +1,12 @@
 {{-- ১:১ মেইলের তৈরি লেখা — নিজের বা (manage চাবিতে) সবার; {name} {agent} {company} {deal} বসে ([[SalesEmails]]) --}}
+@php
+    $columns = [
+        ['key' => 'name', 'label' => __('crm::email.template_name'), 'render' => fn ($t) => $t->name],
+        ['key' => 'subject', 'label' => __('crm::email.subject'), 'wrap' => true, 'render' => fn ($t) => $t->subject],
+        ['key' => 'whose', 'label' => __('crm::email.whose'), 'width' => '8rem', 'render' => fn ($t) => $t->owner_user_id === null ? __('crm::email.shared') : __('crm::email.mine')],
+        ['key' => 'uses', 'label' => __('crm::email.uses'), 'numeric' => true, 'width' => '6rem', 'total' => 'quantity', 'raw' => fn ($t) => (string) $t->uses, 'render' => fn ($t) => (string) $t->uses],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::email.templates') }}</x-slot:title>
 
@@ -16,42 +24,21 @@
 
     <x-ui.errors />
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($templates->isEmpty())
-            <x-ui.empty-state :message="__('crm::email.templates_none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::email.template_name') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.subject') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::email.whose') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::email.uses') }}</th>
-                        <th scope="col" class="text-right"><span class="sr-only">{{ __('crm::email.close_template') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($templates as $t)
-                        <tr>
-                            <td>{{ $t->name }}</td>
-                            <td>{{ $t->subject }}</td>
-                            <td>{{ $t->owner_user_id === null ? __('crm::email.shared') : __('crm::email.mine') }}</td>
-                            <td class="text-right tabular-nums">{{ $t->uses }}</td>
-                            <td class="text-right">
-                                @if ($mayShare)
-                                    <form method="POST" action="{{ route('crm.email.templates.close', $t->id) }}">
-                                        @csrf
-                                        <x-ui.button type="submit" tone="secondary">{{ __('crm::email.close_template') }}</x-ui.button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$templates" />
-        @endif
-    </section>
+<div class="mb-4">
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :title="__('crm::email.templates')"
+                          :columns="$columns" :search-placeholder="__('crm::email.template_name')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$templates" :columns="$columns" :row-menu="fn ($t) => view('crm::email.template-menu', ['t' => $t, 'mayShare' => $mayShare])" :empty="__('crm::email.templates_none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$templates" /></div>
+    <x-ui.list-totals :rows="$templates" :columns="$columns" />
+    </div>
 
     <form method="POST" action="{{ route('crm.email.templates.store') }}" class="space-y-4">
         @csrf

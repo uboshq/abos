@@ -9,6 +9,8 @@
         ['key' => 'have', 'label' => __('service::field.have'), 'width' => '7rem', 'align' => 'end',
          'render' => fn ($r) => $r['short'] ? new HtmlString('<span class="font-semibold text-(--color-danger)">'.e($qty($r['have'])).'</span>') : $qty($r['have'])],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($r) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build(trim(($r['product']?->code ?? '').' · '.($r['product']?->name() ?? '—')), $r['short'] ? __('service::field.need') : __('service::field.have'), null, $r['product']?->code));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -22,8 +24,12 @@
             @endcan
         @endif
     </x-ui.page-header>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.table :empty="__('service::message.no_parts')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.parts_requests')" :count="(string) count($rows)" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_parts')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
 
     {{-- ⭐ ফাঁক ১৮ — টেকনিশিয়ানের চাওয়া (ফোনের পর্দা থেকে), "দেওয়া হলো" পর্যন্ত --}}
@@ -49,4 +55,5 @@
             </ul>
         @endif
     </section>
+    </x-ui.filter-layout>
 </x-layouts.app>

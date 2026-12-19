@@ -42,14 +42,23 @@ final class LandingPageController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $pages = LandingPage::query()
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => LandingPage::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
-            ->orderByDesc('is_active')->orderByDesc('id')->limit(200)->get();
+            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::landing.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+        $pages = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => [['is_active', 'desc'], ['id', 'desc']], 'oldest' => ['id', 'asc'], 'name_az' => ['title', 'asc']])
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('crm::landing.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'pages' => $pages,
-            'stats' => $pages->mapWithKeys(fn (LandingPage $p) => [$p->id => $this->pages->stats($p)])->all(),
+            'stats' => $pages->getCollection()->mapWithKeys(fn (LandingPage $p) => [$p->id => $this->pages->stats($p)])->all(),
             'forms' => WebForm::query()->where('is_active', true)
                 ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
                 ->orderBy('name')->pluck('name', 'id')->all(),

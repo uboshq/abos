@@ -1,4 +1,19 @@
 {{-- ফেসবুক পেজের পোস্ট — তালিকা, নতুন পোস্ট, পেজের সংযোগ ([[SocialPostController]]) --}}
+@php
+    $columns = [
+        ['key' => 'no', 'label' => __('crm::social.no'), 'width' => '8rem', 'render' => fn ($p) => $p->drillDocumentNo()],
+        ['key' => 'network', 'label' => __('crm::social.network'), 'width' => '8rem',
+         'render' => fn ($p) => new \Illuminate\Support\HtmlString('<span data-post-network="'.e($p->network).'">'.e(__('crm::social.networks.'.$p->network)).'</span>')],
+        ['key' => 'message', 'label' => __('crm::social.message'),
+         'render' => fn ($p) => new \Illuminate\Support\HtmlString('<span class="block max-w-md truncate" title="'.e($p->message).'">'.e($p->message).'</span>'
+            .($p->link ? '<span class="block max-w-md truncate text-xs text-(--color-ink-muted)">'.e($p->link).'</span>' : '')
+            .($p->error ? '<span class="block text-xs text-(--color-badge-danger-ink)">'.e($p->error).'</span>' : ''))],
+        ['key' => 'when', 'label' => __('crm::social.when'), 'width' => '10rem',
+         'render' => fn ($p) => $p->published_at?->format('d M Y, H:i') ?? $p->publish_at?->format('d M Y, H:i') ?? __('crm::social.asap')],
+        ['key' => 'state', 'label' => __('crm::social.state'), 'width' => '9rem',
+         'render' => fn ($p) => view('crm::partials.badge', ['tone' => match ($p->status) { 'published' => 'success', 'failed', 'cancelled' => 'danger', default => 'info' }, 'text' => __('crm::social.states.'.$p->status)])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::social.title') }}</x-slot:title>
 
@@ -19,70 +34,22 @@
         <p data-social-off class="mb-4 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-sm text-(--color-badge-pending-ink)">{{ __('crm::social.off') }}</p>
     @endif
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-social-posts>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::social.no') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::social.network') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::social.message') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::social.when') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::social.state') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::social.action') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($posts as $p)
-                    <tr>
-                        <td class="tabular-nums">{{ $p->drillDocumentNo() }}</td>
-                        <td data-post-network="{{ $p->network }}">{{ __('crm::social.networks.' . $p->network) }}</td>
-                        <td>
-                            <span class="block max-w-md truncate" title="{{ $p->message }}">{{ $p->message }}</span>
-                            @if ($p->link)
-                                <span class="block max-w-md truncate text-xs text-(--color-ink-muted)">{{ $p->link }}</span>
-                            @endif
-                            @if ($p->error)
-                                <span class="block text-xs text-(--color-badge-danger-ink)">{{ $p->error }}</span>
-                            @endif
-                        </td>
-                        <td class="tabular-nums">{{ $p->published_at?->format('d M Y, H:i') ?? $p->publish_at?->format('d M Y, H:i') ?? __('crm::social.asap') }}</td>
-                        <td>
-                            <x-ui.badge :tone="match ($p->status) { 'published' => 'success', 'failed', 'cancelled' => 'danger', default => 'info' }">{{ __('crm::social.states.' . $p->status) }}</x-ui.badge>
-                            @if ($p->status === 'published' && \App\Modules\Crm\Services\SocialPosts::url($p))
-                                <a href="{{ \App\Modules\Crm\Services\SocialPosts::url($p) }}" target="_blank" rel="noopener noreferrer" class="text-xs underline">{{ __('crm::social.open_on', ['network' => __('crm::social.networks.' . $p->network)]) }}</a>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($canManage)
-                                <div class="flex gap-2">
-                                    @if ($p->status === 'draft')
-                                        <form method="POST" action="{{ route('crm.social.submit', $p->id) }}">
-                                            @csrf
-                                            <x-ui.button type="submit" tone="primary">{{ __('crm::social.submit') }}</x-ui.button>
-                                        </form>
-                                    @endif
-                                    @if ($p->status === 'failed')
-                                        <form method="POST" action="{{ route('crm.social.retry', $p->id) }}">
-                                            @csrf
-                                            <x-ui.button type="submit" tone="secondary">{{ __('crm::social.retry') }}</x-ui.button>
-                                        </form>
-                                    @endif
-                                    @if (in_array($p->status, ['draft', 'approved', 'failed'], true))
-                                        <form method="POST" action="{{ route('crm.social.cancel', $p->id) }}">
-                                            @csrf
-                                            <x-ui.button type="submit" tone="secondary">{{ __('crm::social.cancel') }}</x-ui.button>
-                                        </form>
-                                    @endif
-                                </div>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="text-(--color-ink-muted)">{{ __('crm::social.none') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+<div class="mb-4" data-social-posts>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <input type="hidden" name="network" value="{{ $network }}">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::social.title')"
+                          :columns="$columns" :search-placeholder="__('crm::social.message')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$posts" :columns="$columns" :row-menu="fn ($p) => view('crm::social.row-menu', ['p' => $p, 'canManage' => $canManage])" :empty="__('crm::social.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$posts" /></div>
+    <x-ui.list-totals :rows="$posts" :columns="$columns" />
+    </div>
 
     @if ($canManage)
         <form method="POST" action="{{ route('crm.social.store') }}" data-boxed

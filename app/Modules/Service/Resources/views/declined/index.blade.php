@@ -14,20 +14,29 @@
              ? new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.estimate.show', ['estimate' => $j->declined_estimate_id])).'">'.e(__('service::field.declined_open_estimate')).'</a>')
              : new HtmlString('<form method="POST" action="'.e(route('service.declined.estimate', ['job' => $j->id])).'">'.\Illuminate\Support\Facades\Blade::render('@csrf').'<button type="submit" class="text-(--color-link) hover:underline">'.e(__('service::field.declined_make_estimate')).'</button></form>')],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $j->document_no, __('service::field.declined_title'),
+        route('service.job.show', ['job' => $j->id]), (string) $j->document_no, [
+            $j->declined_estimate_id
+                ? ['label' => __('service::field.declined_open_estimate'), 'icon' => 'paper', 'url' => route('service.estimate.show', ['estimate' => $j->declined_estimate_id])]
+                : ['label' => __('service::field.declined_make_estimate'), 'icon' => 'plus', 'url' => route('service.declined.estimate', ['job' => $j->id]), 'method' => 'post'],
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.declined_title') }}</x-slot:title>
 
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-declined class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <x-ui.toolbar :title="__('service::field.declined_title')" :count="(string) $jobs->total()" :columns="$columns" :search-placeholder="__('service::field.search')" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.declined_title')" :count="(string) $jobs->total()" :columns="$columns" :search-placeholder="__('service::field.search')" />
         </form>
 
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_rows')"
+        <x-ui.table :row-menu="$rowMenu" :empty="$q ? __('core.empty.no_results') : __('service::message.no_rows')"
                     :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
 
         <x-ui.list-totals :rows="$jobs" :columns="$columns" />
         <x-ui.pager :rows="$jobs" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -11,6 +11,10 @@
         ['key' => 'action', 'label' => '', 'width' => '7rem',
          'render' => fn ($f) => $manage ? view('service::partfit.partials.remove', ['fit' => $f]) : ''],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($f) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build(trim(($f->product?->code ?? '').' · '.($f->product?->name() ?? ''), ' ·'), (string) $f->brand, null, null, [
+            $manage ? ['label' => __('core.row_menu.delete'), 'icon' => 'trash', 'tone' => 'danger', 'url' => route('service.fit.destroy', ['fit' => $f->id]), 'method' => 'delete', 'confirm' => __('core.row_menu.delete').'?'] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -29,12 +33,14 @@
         </form>
     @endif
 
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-fit-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <x-ui.toolbar :title="__('service::field.fit_title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('service::field.search')" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.fit_title')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('service::field.search')" />
         </form>
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :row-menu="$rowMenu" :empty="$q ? __('core.empty.no_results') : __('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

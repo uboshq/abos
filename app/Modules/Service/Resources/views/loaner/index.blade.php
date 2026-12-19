@@ -20,18 +20,27 @@
         ['key' => 'deposit_amount', 'label' => __('service::field.deposit'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($l) => \App\Core\Support\Money::format((string) $l->deposit_amount)],
         ['key' => 'condition_note', 'label' => __('service::field.condition_note'), 'width' => '12rem'],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($l) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $l->name, __('service::field.loaner_is.'.$l->status), null, (string) $l->name, [
+            $canEdit ? ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('service.loaner.edit', ['loaner' => $l->id])] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.loaners') }}</x-slot:title>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.loaners')" :count="(string) $loaners->count()" :columns="$columns">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.loaners')" :count="(string) $loaners->count()" :columns="$columns">
             <x-slot:actions>
                 @if ($canEdit)
                     <x-ui.button tone="primary" icon="plus" :href="route('service.loaner.create')">{{ __('service::field.new_loaner') }}</x-ui.button>
                 @endif
             </x-slot:actions>
         </x-ui.toolbar>
-        <x-ui.table :empty="__('service::message.no_loaners')" :rows="$loaners" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_loaners')" :rows="$loaners" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$loaners->count()" :columns="$columns" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

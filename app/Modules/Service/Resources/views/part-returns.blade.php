@@ -1,57 +1,50 @@
 {{-- ⭐ সার্ভিসের ফাঁক ২০৪ — যন্ত্রাংশ ফেরতের মিল ([[PartReturnListController]]) --}}
+@php
+    use Illuminate\Support\HtmlString;
+
+    $toneOf = fn (string $where) => match ($where) { 'credited', 'replaced' => 'success', 'cancelled' => 'danger', 'not_sent' => 'draft', default => 'pending' };
+    $columns = [
+        ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '9rem',
+         'render' => fn ($r) => $r->job ? new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $r->job->id])).'">'.e($r->job->document_no).'</a>') : null],
+        ['key' => 'product', 'label' => __('service::field.picklist_part'), 'width' => '16rem', 'render' => fn ($r) => trim(($r->product?->code ?? '').' · '.($r->product?->name() ?? ''))],
+        ['key' => 'qty', 'label' => __('service::field.qty'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => rtrim(rtrim((string) $r->qty, '0'), '.')],
+        ['key' => 'paper', 'label' => __('service::field.part_return_paper'), 'width' => '10rem',
+         'render' => fn ($r) => $r->purchaseReturn ? new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('purchase.return.show', $r->purchaseReturn)).'">'.e($r->purchaseReturn->document_no).'</a>') : null],
+        ['key' => 'where', 'label' => __('service::field.part_return_where'), 'width' => '11rem',
+         'render' => fn ($r) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $toneOf($r->settlement()), 'text' => __('service::field.part_return_is.'.$r->settlement())])],
+        ['key' => 'credit', 'label' => __('service::field.part_return_credit'), 'width' => '9rem', 'align' => 'end',
+         'render' => fn ($r) => $r->settlement() === 'credited' ? \App\Core\Support\Money::format((string) $r->purchaseReturn?->total) : ''],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([
+        \App\Core\ListFilter\Facets::one('show', __('service::field.show'), ['open' => __('service::field.part_returns_open'), 'all' => __('service::field.part_returns_all')], $show),
+    ]);
+    $rowMenu = fn ($r) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build(
+        trim(($r->job?->document_no ?? '').' · '.($r->product?->code ?? '')), __('service::field.part_return_is.'.$r->settlement()),
+        $r->job ? route('service.job.show', ['job' => $r->job->id]) : null, $r->job?->document_no, [
+            $r->purchaseReturn ? ['label' => __('service::field.part_return_paper'), 'icon' => 'eye', 'url' => route('purchase.return.show', $r->purchaseReturn)] : null,
+            $r->settlement() === 'awaiting_replacement'
+                ? ['label' => __('service::field.part_replacement_in'), 'icon' => 'check', 'url' => route('service.part_returns.replaced', $r), 'method' => 'post']
+                : null,
+        ]));
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.part_returns_title') }}</x-slot:title>
 
     <x-ui.page-header :title="__('service::field.part_returns_title')" :subtitle="__('service::field.part_returns_credited', ['amount' => \App\Core\Support\Money::format($credited)])" />
 
-    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
-        <div class="w-56"><x-ui.select name="show" :label="__('service::field.show')" :options="['open' => __('service::field.part_returns_open'), 'all' => __('service::field.part_returns_all')]" :selected="$show" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
+    @error('replaced')<p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
 
-    <section data-boxed data-part-returns class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rows->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.part_returns_empty') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.picklist_part') }}</th>
-                    <th class="text-end">{{ __('service::field.qty') }}</th>
-                    <th class="text-start">{{ __('service::field.part_return_paper') }}</th>
-                    <th class="text-start">{{ __('service::field.part_return_where') }}</th>
-                    <th class="text-end">{{ __('service::field.part_return_credit') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($rows as $r)
-                        @php($where = $r->settlement())
-                        @php($tone = match ($where) { 'credited', 'replaced' => 'success', 'cancelled' => 'danger', 'not_sent' => 'draft', default => 'pending' })
-                        <tr class="border-t border-(--color-border)" data-part-return-row="{{ $r->id }}" data-settlement="{{ $where }}">
-                            <td>@if ($r->job)<a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r->job->id]) }}">{{ $r->job->document_no }}</a>@endif</td>
-                            <td>{{ $r->product?->code }} · {{ $r->product?->name() }}</td>
-                            <td class="text-end tabular-nums">{{ rtrim(rtrim((string) $r->qty, '0'), '.') }}</td>
-                            <td>@if ($r->purchaseReturn)<a class="text-(--color-link) hover:underline" href="{{ route('purchase.return.show', $r->purchaseReturn) }}">{{ $r->purchaseReturn->document_no }}</a>@endif</td>
-                            <td>
-                                <x-ui.badge :tone="$tone">{{ __('service::field.part_return_is.'.$where) }}</x-ui.badge>
-                                @if ($where === 'awaiting_replacement')
-                                    <form method="POST" action="{{ route('service.part_returns.replaced', $r) }}" class="inline" data-part-replaced>
-                                        @csrf
-                                        <button type="submit" class="ms-2 text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.part_replacement_in') }}</button>
-                                    </form>
-                                @endif
-                            </td>
-                            <td class="text-end tabular-nums">{{ $where === 'credited' ? \App\Core\Support\Money::format((string) $r->purchaseReturn?->total) : '' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="5">{{ __('service::field.part_returns_lines', ['n' => $rows->count(), 'all' => $rows->total()]) }}</td>
-                    <td class="text-end tabular-nums" data-part-returns-total>{{ \App\Core\Support\Money::format((string) $rows->getCollection()->filter(fn ($r) => $r->settlement() === 'credited')->reduce(fn (string $s, $r) => bcadd($s, (string) ($r->purchaseReturn?->total ?? '0'), 4), '0')) }}</td>
-                </tr></tfoot>
-            </table>
-            @error('replaced')<p class="mt-2 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
-            <x-ui.list-totals :rows="$rows" />
-            <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-part-returns class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.part_returns_title')" :count="(string) $rows->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::field.part_returns_empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-attributes="fn ($r) => ['data-part-return-row' => $r->id, 'data-settlement' => $r->settlement()]"
+                    :totals="$rows->isEmpty() ? [] : ['credit' => new HtmlString('<span data-part-returns-total>'.e(\App\Core\Support\Money::format((string) $rows->getCollection()->filter(fn ($r) => $r->settlement() === 'credited')->reduce(fn (string $s, $r) => bcadd($s, (string) ($r->purchaseReturn?->total ?? '0'), 4), '0'))).'</span>')]"
+                    :totals-label="__('service::field.part_returns_lines', ['n' => $rows->count(), 'all' => $rows->total()])" />
+        <x-ui.list-totals :rows="$rows" />
+        <x-ui.pager :rows="$rows" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

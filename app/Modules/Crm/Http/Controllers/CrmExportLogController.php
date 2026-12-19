@@ -33,9 +33,16 @@ class CrmExportLogController extends Controller implements HasMiddleware
             ->when(\App\Core\Support\CompanyContext::branchId() !== null,
                 fn ($q) => $q->where('branch_id', \App\Core\Support\CompanyContext::branchId()));
 
+        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('route', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([]);
+        $query = $list()->with('user');
+        $filters->apply($query, $request);
+
         return view('crm::exports.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => (clone $base)->with('user')->latest('id')->paginate(PerPage::of())->withQueryString(),
+            // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (পাতা), প্যানেল (গোনাসহ), সাজানো
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])->paginate(PerPage::of())->withQueryString(),
             'totals' => ['files' => (clone $base)->count(), 'rows' => (int) (clone $base)->sum('row_count'),
                 'capped' => (clone $base)->where('filters', 'like', '%_capped_at%')->count()],
             'max' => CrmExportRules::MAX_ROWS,

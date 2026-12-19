@@ -45,13 +45,21 @@ class SalesEmailController extends Controller implements HasMiddleware
         $base = TrackedEmail::query()->where('company_id', CompanyContext::id())
             ->when(! $user->can('crm.email_template.manage'), fn ($q) => $q->where('user_id', $user->id));
 
+        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('subject', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([]);
+        $query = $list()->with('sender');
+        $filters->apply($query, $request);
+
         $sent = (clone $base)->count();
         $opened = (clone $base)->whereNotNull('opened_at')->count();
         $clicked = (clone $base)->whereNotNull('clicked_at')->count();
 
         return view('crm::email.index', [
             'menu' => $this->menu->forUser($user),
-            'emails' => (clone $base)->with('sender')->latest('sent_at')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (বিষয়), প্যানেল (গোনাসহ), সাজানো
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'emails' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['sent_at', 'desc'], 'oldest' => ['sent_at', 'asc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'totals' => [
                 'sent' => $sent,
                 'opened' => $opened,
@@ -119,10 +127,18 @@ class SalesEmailController extends Controller implements HasMiddleware
     public function templates(Request $request): View
     {
         $user = $request->user();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম, বিষয়), সাজানো, পাতা
+        $list = fn () => $this->emails->templatesFor($user)->when(trim((string) $request->query('q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('subject', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $filters = \App\Core\ListFilter\Columns::set([]);
+        $query = $list();
+        $filters->apply($query, $request);
 
         return view('crm::email.templates', [
             'menu' => $this->menu->forUser($user),
-            'templates' => $this->emails->templatesFor($user)->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'templates' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'mayShare' => $user->can('crm.email_template.manage'),
         ]);
     }
