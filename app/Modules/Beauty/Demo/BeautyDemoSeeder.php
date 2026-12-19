@@ -135,6 +135,25 @@ final class BeautyDemoSeeder
     /** @var list<int> */
     private array $customers = [];
 
+    /**
+     * ⓘ নমুনার ফোনের শুরু — ডেমো সালন (beauty:demo) আগের মতো 0171; Managio-র ধরন-ধরন ডেমো বিজনেসে 010 (CO, ২০ ডিসেম্বর ২০২৬:
+     *   "ফোন নম্বর সব 010 দিয়ে শুরু") — [[usePhonePrefix()]]। নম্বর সবসময় ১১ অঙ্ক।
+     */
+    private string $phonePrefix = '0171';
+
+    public function usePhonePrefix(string $prefix): static
+    {
+        $this->phonePrefix = $prefix;
+
+        return $this;
+    }
+
+    /** শুরু + পেছনের অঙ্ক, মাঝে শূন্য দিয়ে ১১ অঙ্কে ("5550100" → 01715550100 বা 01005550100) */
+    private function phone(string $tail): string
+    {
+        return $this->phonePrefix.str_pad($tail, 11 - strlen($this->phonePrefix), '0', STR_PAD_LEFT);
+    }
+
     /** @var array<int, Warehouse> শাখা => সেই শাখার গুদাম (বিল নেয় গুদামের শাখা — গ্রাহকও সেই শাখার) */
     private array $warehouses = [];
 
@@ -379,7 +398,7 @@ final class BeautyDemoSeeder
     private function customers(): void
     {
         foreach (self::CUSTOMERS as $i => $name) {
-            $id = app(CustomerByPhone::class)->forPhone((int) CompanyContext::id(), sprintf('0171%07d', 5550100 + $i), $name, $this->branches[$i % 2]);
+            $id = app(CustomerByPhone::class)->forPhone((int) CompanyContext::id(), $this->phone((string) (5550100 + $i)), $name, $this->branches[$i % 2]);
             // ⓘ বাংলা নাম কেবল যেখানে এখনো ইংরেজিটাই বসানো — কেউ হাতে বদলে থাকলে ছোঁয় না
             \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->whereKey($id)->where('name_bn', $name)->update(['name_bn' => self::CUSTOMERS_BN[$i]]);
             $this->customers[] = $id;
