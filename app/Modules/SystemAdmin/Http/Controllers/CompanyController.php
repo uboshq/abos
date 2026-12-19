@@ -507,8 +507,10 @@ class CompanyController extends Controller implements HasMiddleware
 
         $company->update([...$data, ...$logo]);
 
+        // ⛔ সেভের পরে একই প্রোফাইলে ফেরা — সব কোম্পানির তালিকা দোকানের মালিকের নয় (প্ল্যাটফর্মের), সেখানে পাঠালে সেভ হয়েও 403 দেখাত
+        //   (MRG, ২০ ডিসেম্বর ২০২৬: "কোম্পানির প্রোফাইল আপডেট করতে গিয়ে চাপ দেওয়ার পরে 403")
         return redirect()
-            ->route('system_admin.company.index')
+            ->route('system_admin.company.edit', ['company' => $company->id])
             ->with('saved', __('system_admin::message.company_updated'));
     }
 
