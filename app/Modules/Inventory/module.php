@@ -498,7 +498,6 @@ return [
         'inventory.serial.manage',
 
         'inventory.report',
-        'inventory.manage',
     ],
 
     /*
