@@ -2,6 +2,8 @@
 
 namespace Tests;
 
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -159,7 +161,25 @@ abstract class TestCase extends BaseTestCase
     {
         $this->refuseToTouchRealData();
 
-        return parent::setUpTraits();
+        $uses = parent::setUpTraits();
+
+        /*
+         * ⛔ আধা-ফেরা DB পরের টেস্টে গড়াত (Mac r19A2, fe/rel-19 b0826790d, ১৯ ডিসেম্বর: এক টানা ৮টা E —
+         * "Unknown column 'held_at'")। `DatabaseMigrations` শেষে `migrate:rollback` চালায়, তারপর
+         * `RefreshDatabaseState::$migrated = false`। ⚠️ কোনো down() মাঝপথে ভাঙলে rollback ছোঁড়ে, ফ্ল্যাগের লাইনে
+         * পৌঁছায় না। নতুন মাইগ্রেশন (যেমন 2028_01_22 held) নামা থাকে, পুরনোগুলো (commerce_orders) থেকে যায়, আর পরের
+         * `RefreshDatabase` টেস্টগুলো migrate:fresh ছাড়াই ওই আধা-DB-তে চলে।
+         * ⭐ ফ্ল্যাগটা আলাদা callback-এ নামানো হয়। Laravel প্রতিটা callback আলাদা try-তে চালায়, তাই rollback ভাঙলেও
+         * এটা চলে, আর পরের টেস্ট নিজেই migrate:fresh করে। ⓘ কোনো ঢিল নেই: rollback-এর ভুল ওই টেস্টকে লালই রাখে
+         * (callbackException)। এটা শুধু লালটাকে পরের টেস্টে ছড়াতে দেয় না।
+         */
+        if (isset($uses[DatabaseMigrations::class])) {
+            $this->beforeApplicationDestroyed(static function (): void {
+                RefreshDatabaseState::$migrated = false;
+            });
+        }
+
+        return $uses;
     }
 
     /**
