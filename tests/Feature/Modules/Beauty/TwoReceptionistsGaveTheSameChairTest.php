@@ -153,6 +153,9 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertCount(1, $sms, '⛔ মনে-করানো দুবার গেল');
         $this->assertSame('01711000000', $sms[0]->phone);
         $this->assertStringContainsString('11:00 AM', (string) $sms[0]->body, '⛔ সময় শাখার টাইমজোনে নয়');
+        // ⓘ শাখার নাম name_en/name_bn থেকে — `branches`-এ `name` কলাম নেই (ডেমোতে booking:remind এতেই থেমেছিল, 19 ডিসেম্বর)
+        $branch = DB::table('branches')->where('id', $this->branchId)->first(['name_en', 'name_bn']);
+        $this->assertStringContainsString((string) (app()->getLocale() === 'bn' && filled($branch->name_bn) ? $branch->name_bn : $branch->name_en), (string) $sms[0]->body);
 
         // ⓘ ০ = বন্ধ
         app(\App\Core\Services\SettingsService::class)->set('beauty.remind_hours', 0);
