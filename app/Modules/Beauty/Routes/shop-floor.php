@@ -34,3 +34,14 @@ Route::middleware(['auth', 'can:beauty.view', 'can:beauty.backbar.restock'])->pr
     Route::get('/backbar', [\App\Modules\Beauty\Http\Controllers\Backbar\BackbarRestockController::class, 'index'])->name('backbar.restock');
     Route::post('/backbar', [\App\Modules\Beauty\Http\Controllers\Backbar\BackbarRestockController::class, 'store'])->middleware('can:inventory.transfer.create')->name('backbar.restock.store');
 });
+
+/*
+ * ⭐ বিউটি — তোয়ালে আর লন্ড্রি (§13-70)।
+ */
+Route::middleware(['auth', 'can:beauty.view', 'can:beauty.linen.move'])->prefix('beauty')->group(function () {
+    $c = \App\Modules\Beauty\Http\Controllers\ShopFloor\LinenController::class;
+    Route::get('/linen', [$c, 'index'])->name('linen.index');
+    Route::post('/linen/moves', [$c, 'move'])->name('linen.move');
+    Route::post('/linen/items', [$c, 'storeItem'])->middleware('can:beauty.linen.manage')->name('linen.items.store');
+    Route::post('/linen/items/{item:public_id}', [$c, 'updateItem'])->middleware('can:beauty.linen.manage')->name('linen.items.update');
+});
