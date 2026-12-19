@@ -15,8 +15,13 @@
     <x-slot:title>{{ $ticket->ticket_no }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$ticket->ticket_no . ' · ' . $ticket->subject" :subtitle="__('crm::desk.tickets_note')" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.ticket.index'), 'icon' => 'list'],
+        ]" :title="$ticket->ticket_no . ' · ' . $ticket->subject" :subtitle="__('crm::desk.tickets_note')" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status"
@@ -58,12 +63,12 @@
                 @if ($open && $canManage)
                     <form method="POST" action="{{ route('crm.ticket.reply', $ticket->id) }}" class="mt-4 space-y-2">
                         @csrf
-                        <label class="block">
-                            <span class="mb-1 block text-sm font-medium">{{ __('crm::desk.reply') }}</span>
-                            <textarea name="body" rows="3" maxlength="5000" required
+                        <div class="block">
+                            <label for="crm-ticket-show-body" class="mb-1 block text-sm font-medium">{{ __('crm::desk.reply') }}</label>
+                            <textarea id="crm-ticket-show-body" name="body" rows="3" maxlength="5000" required
                                       class="w-full rounded-(--radius-field) border border-(--color-border)
                                              bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body') }}</textarea>
-                        </label>
+                        </div>
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="internal" value="0">
                             <input type="checkbox" name="internal" value="1" @checked(old('internal'))>

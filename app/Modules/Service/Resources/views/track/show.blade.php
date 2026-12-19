@@ -60,7 +60,7 @@
                                 @foreach ($u->photo_ids as $pid)
                                     <a href="{{ route('service.track.photo', ['code' => $job->public_id, 'photo' => $pid]) }}" target="_blank" rel="noopener">
                                         <img src="{{ route('service.track.photo', ['code' => $job->public_id, 'photo' => $pid]) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy"
-                                             class="h-20 w-20 rounded-(--radius-field) border border-(--color-border) object-cover">
+                                             class="size-20 rounded-(--radius-field) border border-(--color-border) object-cover">
                                     </a>
                                 @endforeach
                             </span>

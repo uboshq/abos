@@ -10,10 +10,8 @@
         </div>
     @endif
 
-    <form method="GET" class="mb-3 flex items-end gap-2">
-        <div class="w-60"><x-ui.field name="q" :label="__('service::field.customer_phone')" :value="request('q')" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
+    {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
+    <div class="mb-3"><form method="GET" action="{{ route('service.flags.index') }}"><x-ui.toolbar :search-placeholder="__('service::field.customer_phone')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></form></div>
 
     <section data-boxed data-flag-list class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <ul class="divide-y divide-(--color-border) text-sm">

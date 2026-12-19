@@ -96,6 +96,6 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
     {
         $middleware = Route::getRoutes()->getByName('sales.pos.gift_card')?->gatherMiddleware() ?? [];
 
-        $this->assertContains('throttle:60,1', $middleware, '⛔ কার্ডের নম্বর খোঁজায় throttle নেই — নম্বর অনুমান করে করে খোঁজা যেত।');
+        $this->assertContains('throttle:60,1,sales.gift_card', $middleware, '⛔ কার্ডের নম্বর খোঁজায় throttle নেই — নম্বর অনুমান করে করে খোঁজা যেত।');
     }
 }

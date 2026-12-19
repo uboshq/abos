@@ -1,4 +1,15 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১৮ — সম্মতি দেওয়া দর্শকেরা ([[VisitController]]) --}}
+@php
+    $columns = [
+        ['key' => 'visitor', 'label' => __('crm::visits.visitor'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('crm.visits.show', $r->id)).'">'.e(__('crm::visits.visitor_no', ['no' => $r->id])).'</a>')],
+        ['key' => 'site', 'label' => __('crm::visits.site'), 'width' => '12rem', 'render' => fn ($r) => $r->widget?->name],
+        ['key' => 'views', 'label' => __('crm::visits.views'), 'numeric' => true, 'width' => '6rem', 'total' => 'quantity', 'raw' => fn ($r) => (string) $r->views, 'render' => fn ($r) => (string) $r->views],
+        ['key' => 'last_seen', 'label' => __('crm::visits.last_seen'), 'width' => '10rem', 'render' => fn ($r) => $r->last_seen_at?->format('d M Y H:i')],
+        ['key' => 'chat', 'label' => __('crm::visits.chat'), 'width' => '9rem',
+         'render' => fn ($r) => $r->conversation_id ? new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('crm.inbox.show', $r->conversation_id)).'">'.e(__('crm::visits.open_chat')).'</a>') : '-'],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::visits.title') }}</x-slot:title>
 
@@ -12,39 +23,17 @@
         <div><p class="text-xs text-(--color-ink-muted)">{{ __('crm::visits.views_30') }}</p><p class="font-semibold tabular-nums">{{ $totals['views_30'] }}</p></div>
     </section>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::visits.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::visits.visitor') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::visits.site') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::visits.views') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::visits.last_seen') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::visits.chat') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr data-visitor="{{ $row->public_id }}">
-                            <td><a class="text-(--color-link) underline" href="{{ route('crm.visits.show', $row->id) }}">{{ __('crm::visits.visitor_no', ['no' => $row->id]) }}</a></td>
-                            <td>{{ $row->widget?->name }}</td>
-                            <td class="text-right tabular-nums">{{ $row->views }}</td>
-                            <td class="tabular-nums">{{ $row->last_seen_at?->format('d M Y H:i') }}</td>
-                            <td>
-                                @if ($row->conversation_id)
-                                    <a class="text-(--color-link) underline" href="{{ route('crm.inbox.show', $row->conversation_id) }}">{{ __('crm::visits.open_chat') }}</a>
-                                @else
-                                    -
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
-    </section>
+{{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :title="__('crm::visits.title')"
+                          :columns="$columns" :search-placeholder="__('crm::visits.visitor')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-visitor' => $r->public_id]" :view-url="fn ($r) => route('crm.visits.show', $r->id)" :empty="__('crm::visits.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" :columns="$columns" />
 </x-layouts.app>

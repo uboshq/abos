@@ -34,6 +34,8 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
 
     /** @var array<string, string> দেখায় — দেখার শাখা মানবে (ধাপ খ) */
     private const SHOWS = [
+        'app/Modules/Pos/Http/Controllers/GiftCardController.php' => 'গিফট কার্ডের দায়ের পাতা (CO/মালিক, ২০ ডিসেম্বর ২০২৬) — খাতায় 2151-এর জের '
+            .'কার্ডগুলোর বাকির পাশে, কেবল দেখানো: balanceInView() দিয়ে দেখার শাখা ধরে, কার্ডগুলোও inViewedBranch()',
         'app/Modules/Accounts/Http/Controllers/VoucherController.php' => 'জার্নালের "পোস্টের আগে ও পরে জের" (মালিকের ok, ২ ডিসেম্বর ২০২৬) — '
             .'কেবল দেখানো, balanceInView() দিয়ে দেখার শাখা ধরে; পোস্টিং নিজে PostingEngine-এ, এখানে নয়',
         'app/Modules/Accounts/Support/PartyStatement.php' => 'লেজার (হিসাব বিবরণী, মালিক ১৫ নভেম্বর ২০২৬) — দলের পাতার খাতার হুবহু: দেখার শাখা ধরে '
@@ -102,6 +104,8 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
 
     /** @var array<string, string> যাচাই করে — গোটা কোম্পানি, দেখার শাখা কখনো নয় */
     private const CHECKS = [
+        'app/Modules/Sales/Services/SalesInvoiceService.php' => 'unpost(): আগেই পুরো দাম মেটানো (প্যাকেজ/ওয়ালেট) শূন্য বিলের ভাউচার আদৌ বসেছিল কি না দেখা — নিজের বিলের সারি, উল্টানোর আগে; দেখায় না (CO, ba4, ১৯ ডিসেম্বর ২০২৬)',
+        'app/Modules/Promotion/Services/PointsLiability.php' => 'পয়েন্টের দায় (IFRS 15) — ২১৬৩-এর গোটা কোম্পানির জের মেলানোর জাবেদার আগে; দায় কোম্পানির, শাখার নয় (রিওয়ার্ড পয়েন্ট P2, ২০ ডিসেম্বর ২০২৬)',
         'app/Modules/Mail/Http/Controllers/MailController.php' => 'মেইলের প্রেরকের কার্ড আর তালিকার চিহ্নে গ্রাহকের বকেয়া — গোটা কোম্পানির পাওনা (টাকা জমা নিন বোতামের আগে আসল অঙ্ক); কেবল customer.view চাবিতে',
         'app/Modules/Mail/Services/MailFields.php' => 'টেমপ্লেটের {বাকি টাকা} — গ্রাহককে পাঠানো চিঠিতে তার গোটা পাওনা; শাখা ধরে কাটলে চিঠিতে ভুল অঙ্ক যেত',
         'app/Modules/Sales/Services/AutoDues.php' => 'বিলের অটো বাকি — গ্রাহকের গোটা কোম্পানির জের, সব শাখার বিলে ভাগ (মালিক, ২৫ নভেম্বর ২০২৬); দেখার শাখা পরে বিলের তালিকা নিজেই মানে',

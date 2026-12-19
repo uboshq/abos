@@ -18,12 +18,18 @@
         ['key' => 'warranty_days', 'label' => __('service::field.repair_warranty_days'), 'width' => '7rem', 'align' => 'end'],
         ['key' => 'is_active', 'label' => __('service::field.active'), 'width' => '6rem', 'render' => fn ($i) => $i->is_active ? '✓' : '—'],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($i) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $i->name, $i->is_active ? __('service::field.active') : '—', null, (string) $i->name, [
+            $canEdit ? ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('service.price.edit', ['item' => $i->id])] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.price_list') }}</x-slot:title>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.price_list')" :count="(string) $items->total()" :columns="$columns">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.price_list')" :count="(string) $items->total()" :columns="$columns">
             <x-slot:actions>
                 @if ($canEdit)
                     <x-ui.button tone="secondary" :href="route('service.price.history')">{{ __('service::field.price_history_open') }}</x-ui.button>
@@ -32,8 +38,10 @@
                 @endif
             </x-slot:actions>
         </x-ui.toolbar>
-        <x-ui.table :empty="__('service::message.no_prices')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_prices')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
         <x-ui.list-totals :rows="$items" />
         <x-ui.pager :rows="$items" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -66,7 +66,7 @@ final class StageGates implements DealStageGate
             // ⓘ আগের ধাপে ঢোকার সময় — খাতার শেষ সারি; খাতার আগের সুযোগ হলে সুযোগ লেখার দিন
             $since = StageMove::query()->where('company_id', $companyId)->where('opportunity_id', $opportunityId)
                 ->latest('moved_at')->latest('id')->value('moved_at')
-                ?? DB::table('sal_opportunities')->where('id', $opportunityId)->value('created_at');
+                ?? DB::table('sal_opportunities')->where('company_id', $companyId)->where('id', $opportunityId)->value('created_at');
 
             $days = $since !== null ? max(0, (int) CarbonImmutable::parse($since)->diffInDays($now)) : null;
         }

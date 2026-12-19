@@ -1,4 +1,16 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১৯ — লিড আর গ্রাহকের রেকর্ডের নিয়ম ([[RecordRuleController]]) --}}
+@php
+    $columns = [
+        ['key' => 'object', 'label' => __('crm::rules.object'), 'width' => '12rem', 'render' => fn ($r) => __('crm::rules.objects.'.$r->object).' · '.__('crm::rules.fields.'.$r->field)],
+        ['key' => 'rule', 'label' => __('crm::rules.rule'), 'wrap' => true,
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString(e(__('crm::rules.rules.'.$r->rule).($r->value !== null ? ' '.$r->value : ''))
+            .($r->when_field ? ' <span class="text-xs text-(--color-ink-muted)">'.e(__('crm::rules.when', ['field' => __('crm::rules.fields.'.$r->when_field), 'value' => $r->when_value])).'</span>' : ''))],
+        ['key' => 'message', 'label' => __('crm::rules.message'), 'wrap' => true, 'render' => fn ($r) => $r->message],
+        ['key' => 'branch', 'label' => __('crm::rules.branch'), 'width' => '10rem', 'render' => fn ($r) => $r->branch?->name() ?? __('crm::rules.every_branch')],
+        ['key' => 'state', 'label' => __('crm::rules.state'), 'width' => '7rem',
+         'render' => fn ($r) => view('crm::partials.badge', ['tone' => $r->is_active ? 'success' : 'draft', 'text' => $r->is_active ? __('crm::rules.on') : __('crm::rules.off')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::rules.title') }}</x-slot:title>
 
@@ -27,44 +39,18 @@
         </form>
     </section>
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <p data-rules-totals class="mb-2 text-sm">{{ __('crm::rules.totals', $totals) }}</p>
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::rules.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::rules.object') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::rules.rule') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::rules.message') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::rules.branch') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::rules.state') }}</th>
-                        <th scope="col" class="text-left"><span class="sr-only">{{ __('crm::rules.actions') }}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $r)
-                        <tr data-rule="{{ $r->public_id }}">
-                            <td>{{ __('crm::rules.objects.' . $r->object) }} · {{ __('crm::rules.fields.' . $r->field) }}</td>
-                            <td>
-                                {{ __('crm::rules.rules.' . $r->rule) }}{{ $r->value !== null ? ' ' . $r->value : '' }}
-                                @if ($r->when_field)
-                                    <span class="text-xs text-(--color-ink-muted)">{{ __('crm::rules.when', ['field' => __('crm::rules.fields.' . $r->when_field), 'value' => $r->when_value]) }}</span>
-                                @endif
-                            </td>
-                            <td>{{ $r->message }}</td>
-                            <td>{{ $r->branch?->name() ?? __('crm::rules.every_branch') }}</td>
-                            <td><x-ui.badge :tone="$r->is_active ? 'success' : 'draft'">{{ $r->is_active ? __('crm::rules.on') : __('crm::rules.off') }}</x-ui.badge></td>
-                            <td class="flex gap-2">
-                                <form method="POST" action="{{ route('crm.rules.toggle', $r->id) }}">@csrf<x-ui.button type="submit">{{ $r->is_active ? __('crm::rules.turn_off') : __('crm::rules.turn_on') }}</x-ui.button></form>
-                                <form method="POST" action="{{ route('crm.rules.destroy', $r->id) }}">@csrf<x-ui.button type="submit">{{ __('crm::rules.remove') }}</x-ui.button></form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
-    </section>
+    <p data-rules-totals class="mb-2 text-sm">{{ __('crm::rules.totals', $totals) }}</p>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['code', 'newest', 'oldest'])" :title="__('crm::rules.title')"
+                          :columns="$columns" :search-placeholder="__('crm::rules.message')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-rule' => $r->public_id]" :row-menu="fn ($r) => view('crm::rules.row-menu', ['r' => $r])" :empty="__('crm::rules.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" :columns="$columns" />
 </x-layouts.app>

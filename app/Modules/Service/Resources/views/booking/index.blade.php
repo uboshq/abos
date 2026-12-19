@@ -14,6 +14,10 @@
             ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $b->job->id])).'">'.e((string) $b->job->document_no).'</a>')
             : __('service::field.booking_state_is.'.$b->state).($b->decline_reason ? ' — '.$b->decline_reason : '')],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::one('state', __('service::field.status'), collect(Booking::STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.booking_state_is.'.$s)])->all(), $state)]);
+    $rowMenu = fn ($b) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build((string) $b->name, __('service::field.booking_state_is.'.$b->state), $b->job !== null ? route('service.job.show', ['job' => $b->job->id]) : null, (string) $b->phone, [
+            auth()->user()?->can('handle', $b) ? ['label' => __('service::field.booking_accept'), 'icon' => 'check-circle', 'url' => route('service.booking.accept', ['booking' => $b->id]), 'method' => 'post'] : null,
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -33,17 +37,16 @@
             </div>
         </section>
     @endif
-    <form method="GET" class="mb-3 flex flex-wrap items-end gap-2">
-        <div class="w-44"><x-ui.select name="state" :label="__('service::field.status')" :value="$state"
-            :options="collect(Booking::STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.booking_state_is.'.$s)])->all()" /></div>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-    </form>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.bookings')" :count="(string) $bookings->total()" :columns="$columns" />
-        <x-ui.table :empty="__('service::message.no_bookings')" :rows="$bookings" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.bookings')" :count="(string) $bookings->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_bookings')" :rows="$bookings" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
     <x-ui.list-totals :rows="$bookings" />
     <x-ui.pager :rows="$bookings" />
+    </x-ui.filter-layout>
     @foreach ($bookings as $b)
         @can('handle', $b)
             <section data-boxed class="mt-3 grid gap-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3 sm:grid-cols-2">

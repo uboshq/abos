@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\Support;
 
 use App\Core\Contracts\ShapesANewCompany;
+use App\Core\Platform\BusinessKinds;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
@@ -23,20 +24,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class PlatformModules implements ShapesANewCompany
 {
-    /**
-     * ⭐ ব্যবসার ধরন → শুরুতে যে মডিউলগুলো চালু (তালাবন্ধগুলো সবসময় চালু)। `other` = সব চালু।
-     * ⓘ কেবল শুরুর সাজ: খোলার পরে প্ল্যাটফর্ম বা কোম্পানির অ্যাডমিন যেকোনোটা চালু/বন্ধ করতে পারেন।
-     */
-    public const PRESETS = [
-        'gadget_shop' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'approval', 'documents', 'notification', 'messaging', 'mail'],
-        'grocery' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'approval', 'documents', 'notification', 'messaging', 'mail'],
-        'pharmacy' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
-        'service_centre' => ['service', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
-        'restaurant' => ['restaurant', 'pos', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
-        'distributor' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'finance', 'approval', 'hr',
-            'sales_intel', 'documents', 'notification', 'messaging', 'mail', 'executive'],
-    ];
-
     public function __construct(
         private readonly MenuSwitches $switches,
         private readonly SettingsService $settings,
@@ -100,23 +87,60 @@ final class PlatformModules implements ShapesANewCompany
         return $this->write($company, $changes, $by, 'module');
     }
 
-    /** ⭐ খোলার সময় ব্যবসার ধরনের সাজ — তালিকার বাইরের (তালাবন্ধ নয় এমন) মডিউল বন্ধ। `other` বা অচেনা ধরন হলে কিছুই বদলায় না। */
+    /**
+     * ⭐ খোলার সময় ব্যবসার ধরনের সাজ — ধরনের তালিকার বাইরের (তালাবন্ধ নয় এমন) মডিউল বন্ধ, তালিকারগুলো চালু।
+     * ⓘ তালিকা এক জায়গায়: [[config/business_kinds.php]] ([[BusinessKinds]], ২০ ডিসেম্বর ২০২৬)। অচেনা ধরন হলে কিছুই বদলায় না।
+     */
     public function preset(Company $company, string $type, ?User $by): int
     {
-        $keep = self::PRESETS[$type] ?? null;
-        if ($keep === null) {
+        if (! BusinessKinds::exists($type)) {
             return 0;
         }
 
-        $changes = [];
-        foreach ($this->switches->tree() as $module) {
-            if ($module['essential'] || $this->board->locked($module['code'])) {
-                continue;
+        return $this->write($company, $this->presetChanges($company, $type), $by, 'preset', $type);
+    }
+
+    /**
+     * ⭐ ধরনটা বসালে কোন মডিউলের সুইচ বদলাবে — কেবল যেগুলো সত্যিই বদলায় (আগে দেখানোর জন্যও)।
+     * ⓘ ফুল অ্যাক্সেস (তালিকা null) = সব চালু। প্ল্যানের নিজের মডিউল-তালিকা থাকলে তার বাইরেরটা এখান থেকে চালু হয় না।
+     *
+     * @return array<string, bool> মডিউলের চাবি => চালু কি না
+     */
+    public function presetChanges(Company $company, string $type): array
+    {
+        $keep = BusinessKinds::get($type)['modules'];
+        $plan = $company->platformPlan?->modules;
+        $plan = is_array($plan) && $plan !== [] ? $plan : null;
+
+        return CompanyContext::forCompany((int) $company->id, function () use ($keep, $plan): array {
+            $changes = [];
+            foreach ($this->switches->tree() as $module) {
+                if ($module['essential'] || $this->board->locked($module['code'])) {
+                    continue;
+                }
+                $on = $keep === null || in_array($module['code'], $keep, true);
+                // ⓘ the plan's own list is the plan's business ([[applyPlan()]]): the kind never switches on what the plan leaves out
+                if ($on && $plan !== null && ! in_array($module['code'], $plan, true)) {
+                    continue;
+                }
+                if ((bool) $this->settings->get($module['key'], true) !== $on) {
+                    $changes[$module['key']] = $on;
+                }
             }
-            $changes[$module['key']] = in_array($module['code'], $keep, true);
+
+            return $changes;
+        });
+    }
+
+    /** @return array<string, string> মডিউলের চাবি => কোড (আগে দেখানোর পাতায় নাম বসাতে) */
+    public function codesByKey(): array
+    {
+        $out = [];
+        foreach ($this->switches->tree() as $module) {
+            $out[(string) $module['key']] = (string) $module['code'];
         }
 
-        return $this->write($company, $changes, $by, 'preset', $type);
+        return $out;
     }
 
     /** ⭐ প্ল্যানের সুবিধা — প্ল্যানে না থাকা (তালাবন্ধ নয় এমন) মডিউল বন্ধ; খালি তালিকা = সব খোলা, কিছু বদলায় না (১৫ ডিসেম্বর ২০২৬) */

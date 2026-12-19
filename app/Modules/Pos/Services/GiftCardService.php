@@ -59,6 +59,31 @@ final class GiftCardService
         });
     }
 
+    /**
+     * ⭐ পুরনো ব্যবস্থার কার্ড — নম্বর আর বাকি টাকা যেমন ছিল (আমদানি, বিউটি পরিকল্পনা §৭-১৮; ১৯ ডিসেম্বর ২০২৬; [[GiftCardOpeningImporter]])।
+     * ⓘ খাতায় খোলা জের: ক্রেডিট ২১৫১ / ডেবিট খোলা মূলধন ([[OpeningBalanceService::forLiability()]]) — কেউ আজ টাকা দেননি।
+     * ⛔ নম্বর কোম্পানিতে একটাই (টেবিলের অনন্য চাবি) — একই কার্ড দুবার বসে না।
+     */
+    public function opening(string $code, string $amount, ?Customer $customer, ?string $expiresOn, ?int $branchId): GiftCard
+    {
+        $amount = $this->amount($amount);
+
+        return DB::transaction(function () use ($code, $amount, $customer, $expiresOn, $branchId): GiftCard {
+            $card = GiftCard::query()->create([
+                'company_id' => CompanyContext::id(), 'branch_id' => $branchId, 'kind' => GiftCard::GIFT, 'code' => trim($code),
+                'customer_id' => $customer?->id, 'amount' => $amount, 'balance' => $amount, 'status' => GiftCard::ACTIVE,
+                'expires_on' => $expiresOn, 'note' => __('pos::gift.opening_note'), 'created_by' => auth()->id(),
+            ]);
+            app(\App\Modules\Accounts\Services\OpeningBalanceService::class)->forLiability(
+                'pos_gift_card', (int) $card->id, $card->code, $amount, StandardChart::GIFT_CARD_LIABILITY, null, $branchId);
+
+            $this->move($card, GiftCardMove::ISSUE, $amount, null, null, __('pos::gift.opening_note'));
+            $card->auditAction('gift_card_opening', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+            return $card;
+        });
+    }
+
     /** স্টোর ক্রেডিট — নামের ক্রেতার নিজের জমা (অগ্রিম/ফেরতের পাওনা) কার্ডে তুলে দেওয়া */
     public function credit(Customer $customer, string $amount, ?string $expiresOn, string $note): GiftCard
     {
@@ -432,6 +457,398 @@ final class GiftCardService
 
             return $move;
         });
+    }
+
+    // ═══════════════════ ⭐ গিফট কার্ডের পুরো জীবন (CO/মালিক, ২০ ডিসেম্বর ২০২৬; Shopify POS / Square / Lightspeed) ═══════════════════
+
+    /** ⓘ সইয়ের ছকে কাজের নাম — Pos মডিউলের `approvals`-এ ঘোষিত */
+    public const MODULE = 'pos';
+
+    public const FREE_ACTION = 'gift_card_free';
+
+    /** ⓘ একসাথে কতগুলো কার্ড বানানো যায় (কর্পোরেট অর্ডার) */
+    public const BULK_MAX = 500;
+
+    /**
+     * ⭐ কার্ডের মানুষজন আর ধরন — কে কিনলেন, কে পাবেন, বার্তা, ছাপা না ই-গিফট। ⓘ কেবল লেখা; খাতা বা ব্যালান্সে হাত দেয় না।
+     *
+     * @param  array<string, mixed>  $who
+     */
+    public function describe(GiftCard $card, array $who, string $origin): GiftCard
+    {
+        $keep = ['buyer_name', 'buyer_mobile', 'buyer_email', 'recipient_name', 'recipient_mobile', 'recipient_email', 'message', 'delivery'];
+        $data = ['origin' => $origin];
+        foreach ($keep as $key) {
+            $value = trim((string) ($who[$key] ?? ''));
+            $data[$key] = $value === '' ? null : $value;
+        }
+        if ($data['delivery'] !== null && ! in_array($data['delivery'], GiftCard::DELIVERIES, true)) {
+            $data['delivery'] = null;
+        }
+        $card->forceFill($data)->save();
+
+        return $card;
+    }
+
+    /**
+     * ⭐ একসাথে অনেক কার্ড (কর্পোরেট) — একই মূল্য, একই মেয়াদ, একটাই রসিদ ভাউচার; প্রতিটা কার্ডে নিজের নম্বর, গোপন কোড আর নড়াচড়া।
+     *   খাতা: ডেবিট টাকার খাত (মোট) / ক্রেডিট ২১৫১ দায় (মোট)। ⓘ গোপন কোডগুলো একবারই ফেরে — পর্দায় দেখিয়ে ছাপার জন্য।
+     *
+     * @param  array<string, mixed>  $who
+     * @return array{batch: string, cards: list<array{code: string, pin: string}>}
+     */
+    public function bulk(int $count, string $amount, int $moneyAccountId, ?string $expiresOn, array $who): array
+    {
+        if ($count < 2 || $count > self::BULK_MAX) {
+            throw ValidationException::withMessages(['count' => __('pos::gift.bulk_count', ['max' => self::BULK_MAX])]);
+        }
+        $amount = $this->amount($amount);
+        $total = bcmul($amount, (string) $count, 4);
+        $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
+
+        return DB::transaction(function () use ($count, $amount, $total, $moneyAccountId, $expiresOn, $who, $liability): array {
+            $batch = 'GB-'.now()->format('ymd').'-'.strtoupper(\Illuminate\Support\Str::random(5));
+            $voucher = $this->vouchers->post($this->vouchers->create([
+                'type' => Voucher::RECEIPT,
+                'trx_date' => now()->toDateString(),
+                'branch_id' => CompanyContext::branchId(),
+                'instrument' => 'cash',
+                'narration' => __('pos::gift.narration_bulk', ['batch' => $batch, 'count' => $count]),
+                'origin' => Voucher::ORIGIN_COUNTER,
+            ], $this->vouchers->twoLineEntry(
+                type: Voucher::RECEIPT,
+                fromAccountId: (int) $liability->id,
+                toAccountId: $moneyAccountId,
+                amount: $total,
+            )));
+
+            $out = [];
+            for ($i = 0; $i < $count; $i++) {
+                $card = $this->open(GiftCard::GIFT, $amount, null, $expiresOn, $batch);
+                $this->describe($card, $who, GiftCard::BULK);
+                $card->forceFill(['batch_no' => $batch])->save();
+                $this->move($card, GiftCardMove::ISSUE, $amount, (int) $voucher->id, null, $batch);
+                $out[] = ['code' => (string) $card->code, 'pin' => $this->issuePin($card)];
+                $card->auditAction('gift_card_sold', __('pos::gift.bulk_audit', ['code' => $card->code, 'amount' => $amount, 'batch' => $batch]));
+            }
+
+            return ['batch' => $batch, 'cards' => $out];
+        });
+    }
+
+    /**
+     * ⭐ বিনামূল্যের কার্ড — প্রচার বা ক্ষতিপূরণ: কারণ লাগবে, সই লাগবে।
+     *   সইয়ের ছক চালু থাকলে কার্ড "সইয়ের অপেক্ষা"-য় (ব্যালান্স ০, খাতায় কিছু নয়); শেষ সইয়ে চালু: ডেবিট ৫৩০০ ছাড়ের খরচ / ক্রেডিট ২১৫১।
+     *   ছক বন্ধ থাকলে কেবল মালিক (সুপার অ্যাডমিন) সরাসরি দিতে পারেন ([[MemberTiers::requestChange()]]-এর একই নিয়ম)।
+     *
+     * @param  array<string, mixed>  $who
+     */
+    public function giveFree(string $amount, string $reason, ?string $expiresOn, array $who, \App\Models\User $by): GiftCard
+    {
+        $amount = $this->amount($amount);
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => __('pos::gift.reason_needed')]);
+        }
+        $approvals = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $flowOn = $approvals->requires(self::MODULE, self::FREE_ACTION, $amount, class_basename(GiftCard::class));
+        if (! $flowOn && ! \App\Modules\Customer\Services\CustomerService::isSuperAdmin($by)) {
+            throw ValidationException::withMessages(['reason' => __('pos::gift.free_needs_flow')]);
+        }
+
+        return DB::transaction(function () use ($amount, $reason, $expiresOn, $who, $by, $flowOn, $approvals): GiftCard {
+            $card = $this->open(GiftCard::GIFT, $amount, null, $expiresOn, null);
+            $card->forceFill(['status' => GiftCard::PENDING, 'balance' => 0, 'reason' => mb_substr($reason, 0, 300)])->save();
+            $this->describe($card, $who, GiftCard::FREE);
+
+            if (! $flowOn) {
+                return $this->activateFree($card);
+            }
+
+            $approval = $approvals->request(
+                document: $card,
+                module: self::MODULE,
+                action: self::FREE_ACTION,
+                amount: $amount,
+                reason: __('pos::gift.free_word', ['code' => $card->code, 'amount' => \App\Core\Support\Money::format($amount, 2), 'reason' => $reason]),
+                userId: $by->id,
+            );
+            if ($approval === null) {
+                throw ValidationException::withMessages(['reason' => __('pos::gift.free_needs_flow')]);
+            }
+            $card->forceFill(['approval_id' => $approval->id])->save();
+
+            return $card->fresh() ?? $card;
+        });
+    }
+
+    /** ⭐ শেষ সই পড়লে কার্ড চালু, "না" হলে বাতিল ([[\App\Modules\Pos\Listeners\ApplyTheSignedFreeGiftCard]]) */
+    public function applySignedFree(\App\Models\Approval $approval): void
+    {
+        DB::transaction(function () use ($approval): void {
+            $card = GiftCard::query()->withoutGlobalScopes()->where('company_id', $approval->company_id)
+                ->whereKey($approval->approvable_id)->lockForUpdate()->first();
+            if ($card === null || $card->status !== GiftCard::PENDING) {
+                return;
+            }
+            if ($approval->status === \App\Models\Approval::REJECTED) {
+                $card->forceFill(['status' => GiftCard::VOID, 'closed_at' => now()])->save();
+                $card->auditAction('gift_card_free_refused', __('pos::gift.audit', ['code' => $card->code, 'amount' => (string) $card->amount]));
+
+                return;
+            }
+            if ($approval->status === \App\Models\Approval::APPROVED) {
+                CompanyContext::forCompany((int) $card->company_id, fn () => $this->activateFree($card));
+            }
+        });
+    }
+
+    private function activateFree(GiftCard $card): GiftCard
+    {
+        $amount = (string) $card->amount;
+        $voucher = $this->journal($card, __('pos::gift.narration_free', ['code' => $card->code, 'reason' => (string) $card->reason]),
+            (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id,
+            (int) StandardChart::accountFor(StandardChart::DISCOUNT_GIVEN)->id, $amount, null);
+        $card->forceFill(['status' => GiftCard::ACTIVE, 'balance' => $amount])->save();
+        $this->move($card, GiftCardMove::ISSUE, $amount, (int) $voucher->id, null, (string) $card->reason);
+        $card->auditAction('gift_card_free_given', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+        return $card;
+    }
+
+    /**
+     * ⭐ কার্ডে আবার টাকা ভরা — কেবল গিফট কার্ড, চালু বা শূন্য, মেয়াদের ভেতরে।
+     *   খাতা: ডেবিট টাকার খাত / ক্রেডিট ২১৫১ ([[sell()]]-এর একই পথ)।
+     */
+    public function reload(GiftCard $card, string $amount, int $moneyAccountId): GiftCard
+    {
+        $amount = $this->amount($amount);
+
+        return DB::transaction(function () use ($card, $amount, $moneyAccountId): GiftCard {
+            $card = GiftCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
+            if ($card->kind !== GiftCard::GIFT || ! in_array($card->status, [GiftCard::ACTIVE, GiftCard::USED], true) || $card->isExpired()) {
+                throw ValidationException::withMessages(['amount' => __('pos::gift.cant_reload')]);
+            }
+            $voucher = $this->vouchers->post($this->vouchers->create([
+                'type' => Voucher::RECEIPT,
+                'trx_date' => now()->toDateString(),
+                'branch_id' => $card->branch_id,
+                'instrument' => 'cash',
+                'narration' => __('pos::gift.narration_reload', ['code' => $card->code]),
+                'origin' => Voucher::ORIGIN_COUNTER,
+            ], $this->vouchers->twoLineEntry(
+                type: Voucher::RECEIPT,
+                fromAccountId: (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id,
+                toAccountId: $moneyAccountId,
+                amount: $amount,
+            )));
+            $card->balance = bcadd((string) $card->balance, $amount, 4);
+            $card->status = GiftCard::ACTIVE;
+            $card->save();
+            $this->move($card, GiftCardMove::RELOAD, $amount, (int) $voucher->id, null, null);
+            $card->auditAction('gift_card_reloaded', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+            return $card;
+        });
+    }
+
+    /** ⭐ আটকানো (হারানো/চুরি) — কারণসহ; ব্যালান্স থাকে, খরচ চলে না */
+    public function block(GiftCard $card, string $reason): GiftCard
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => __('pos::gift.reason_needed')]);
+        }
+
+        return DB::transaction(function () use ($card, $reason): GiftCard {
+            $card = GiftCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($card->status, [GiftCard::ACTIVE, GiftCard::USED], true)) {
+                throw ValidationException::withMessages(['reason' => __('pos::gift.cant_block')]);
+            }
+            $card->forceFill(['status' => GiftCard::BLOCKED, 'blocked_at' => now()])->save();
+            $card->auditAction('gift_card_blocked', __('pos::gift.blocked_audit', ['code' => $card->code, 'reason' => $reason]));
+
+            return $card;
+        });
+    }
+
+    public function unblock(GiftCard $card): GiftCard
+    {
+        return DB::transaction(function () use ($card): GiftCard {
+            $card = GiftCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
+            if ($card->status !== GiftCard::BLOCKED) {
+                throw ValidationException::withMessages(['reason' => __('pos::gift.not_blocked')]);
+            }
+            $card->forceFill(['status' => bccomp((string) $card->balance, '0', 4) > 0 ? GiftCard::ACTIVE : GiftCard::USED, 'blocked_at' => null])->save();
+            $card->auditAction('gift_card_unblocked', __('pos::gift.audit', ['code' => $card->code, 'amount' => (string) $card->balance]));
+
+            return $card;
+        });
+    }
+
+    /**
+     * ⭐ কার্ড বন্ধ — বাকি টাকা ফেরত: গিফট কার্ডে টাকার খাত থেকে (ডেবিট ২১৫১ / ক্রেডিট নগদ/ব্যাংক), স্টোর ক্রেডিটে ক্রেতার
+     *   অগ্রিমে (ডেবিট ২১৫১ / ক্রেডিট ক্রেতার পাওনা)। ⛔ বন্ধ কার্ড আর খোলে না।
+     */
+    public function close(GiftCard $card, ?int $moneyAccountId, string $reason): GiftCard
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => __('pos::gift.reason_needed')]);
+        }
+
+        return DB::transaction(function () use ($card, $moneyAccountId, $reason): GiftCard {
+            $card = GiftCard::query()->whereKey($card->id)->lockForUpdate()->firstOrFail();
+            if (in_array($card->status, [GiftCard::CLOSED, GiftCard::VOID, GiftCard::PENDING], true)) {
+                throw ValidationException::withMessages(['reason' => __('pos::gift.cant_close')]);
+            }
+            $left = (string) $card->balance;
+            if (bccomp($left, '0', 4) > 0) {
+                $liability = (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id;
+                if ($card->kind === GiftCard::CREDIT) {
+                    $voucher = $this->journal($card, __('pos::gift.narration_close', ['code' => $card->code]), (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id, $liability, $left, $card->customer_id);
+                } else {
+                    if ($moneyAccountId === null) {
+                        throw ValidationException::withMessages(['money_account_id' => __('pos::gift.refund_from')]);
+                    }
+                    $voucher = $this->vouchers->post($this->vouchers->create([
+                        'type' => Voucher::PAYMENT,
+                        'trx_date' => now()->toDateString(),
+                        'branch_id' => $card->branch_id,
+                        'instrument' => 'cash',
+                        'narration' => __('pos::gift.narration_close', ['code' => $card->code]),
+                        'origin' => Voucher::ORIGIN_COUNTER,
+                    ], $this->vouchers->twoLineEntry(
+                        type: Voucher::PAYMENT,
+                        fromAccountId: $moneyAccountId,
+                        toAccountId: $liability,
+                        amount: $left,
+                    )));
+                }
+                $card->balance = '0';
+                $card->save();
+                $this->move($card, GiftCardMove::REFUND, $left, (int) $voucher->id, null, mb_substr($reason, 0, 300));
+            }
+            $card->forceFill(['status' => GiftCard::CLOSED, 'closed_at' => now()])->save();
+            $card->auditAction('gift_card_closed', __('pos::gift.closed_audit', ['code' => $card->code, 'amount' => $left, 'reason' => $reason]));
+
+            return $card;
+        });
+    }
+
+    /**
+     * ⭐ এক কার্ডের টাকা আরেক কার্ডে (হারানো কার্ডের বদলে নতুন, বা কয়েকটা এক করা) — একই ধরন; স্টোর ক্রেডিট কেবল একই ক্রেতার।
+     * ⓘ দায় একই খাতে থাকে, তাই ভাউচার নেই — দুই কার্ডে দুই নড়াচড়া, একই `ref`-এ বাঁধা।
+     */
+    public function transfer(GiftCard $from, string $toCode, ?string $amount): GiftCard
+    {
+        return DB::transaction(function () use ($from, $toCode, $amount): GiftCard {
+            $target = $this->find($toCode);
+            if ((int) $target->id === (int) $from->id) {
+                throw ValidationException::withMessages(['to_code' => __('pos::gift.same_card')]);
+            }
+            $ids = [(int) $from->id, (int) $target->id];
+            sort($ids);
+            $locked = GiftCard::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $src = $locked[(int) $from->id];
+            $dst = $locked[(int) $target->id];
+
+            $move = $amount === null || trim($amount) === '' ? (string) $src->balance : $this->amountFor('amount', $amount);
+            if ($src->status !== GiftCard::ACTIVE || bccomp($move, '0', 4) <= 0 || bccomp($move, (string) $src->balance, 4) > 0) {
+                throw ValidationException::withMessages(['amount' => __('pos::gift.cant_move')]);
+            }
+            if (! in_array($dst->status, [GiftCard::ACTIVE, GiftCard::USED], true) || $dst->isExpired() || $dst->kind !== $src->kind
+                || ($src->kind === GiftCard::CREDIT && (int) $src->customer_id !== (int) $dst->customer_id)) {
+                throw ValidationException::withMessages(['to_code' => __('pos::gift.cant_move_to')]);
+            }
+
+            $ref = 'mv:'.$src->id.':'.$dst->id.':'.now()->format('YmdHisv');
+            $src->balance = bcsub((string) $src->balance, $move, 4);
+            $src->status = bccomp((string) $src->balance, '0', 4) === 0 ? GiftCard::USED : GiftCard::ACTIVE;
+            $src->save();
+            $dst->balance = bcadd((string) $dst->balance, $move, 4);
+            $dst->status = GiftCard::ACTIVE;
+            $dst->save();
+            $this->refMove($src, GiftCardMove::MOVE_OUT, $move, $dst->code, $ref);
+            $this->refMove($dst, GiftCardMove::MOVE_IN, $move, $src->code, $ref);
+            $src->auditAction('gift_card_moved', __('pos::gift.moved_audit', ['from' => $src->code, 'to' => $dst->code, 'amount' => $move]));
+
+            return $dst;
+        });
+    }
+
+    /**
+     * ⭐ মেয়াদ শেষের না-খরচ টাকা আয়ে (breakage, IFRS 15 B44–B47) — মেয়াদ পেরোনো গিফট কার্ডের বাকি: ডেবিট ২১৫১ / ক্রেডিট ৪৩০০ অন্যান্য আয়।
+     * ⓘ কেবল গিফট কার্ড; স্টোর ক্রেডিট ক্রেতার নিজের জমা থেকে, ওটা আয়ে যায় না। প্রতি কার্ডে এক ভাউচার, কার্ড বন্ধ।
+     * ⛔ একবারই — বন্ধ কার্ড আর ধরা হয় না।
+     *
+     * @return array{count: int, amount: string}
+     */
+    public function breakage(): array
+    {
+        $out = ['count' => 0, 'amount' => '0'];
+        $ids = GiftCard::query()->where('kind', GiftCard::GIFT)->whereIn('status', [GiftCard::ACTIVE, GiftCard::BLOCKED])
+            ->where('balance', '>', 0)->whereNotNull('expires_on')->where('expires_on', '<', today()->toDateString())->pluck('id');
+
+        foreach ($ids as $id) {
+            DB::transaction(function () use ($id, &$out): void {
+                $card = GiftCard::query()->whereKey($id)->lockForUpdate()->first();
+                if ($card === null || ! in_array($card->status, [GiftCard::ACTIVE, GiftCard::BLOCKED], true) || ! $card->isExpired()) {
+                    return;
+                }
+                $left = (string) $card->balance;
+                if (bccomp($left, '0', 4) <= 0) {
+                    return;
+                }
+                $voucher = $this->journal($card, __('pos::gift.narration_breakage', ['code' => $card->code]),
+                    (int) StandardChart::accountFor(StandardChart::OTHER_INCOME)->id,
+                    (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id, $left, null);
+                $card->forceFill(['balance' => 0, 'status' => GiftCard::CLOSED, 'closed_at' => now()])->save();
+                $this->move($card, GiftCardMove::BREAKAGE, $left, (int) $voucher->id, null, null);
+                $card->auditAction('gift_card_breakage', __('pos::gift.audit', ['code' => $card->code, 'amount' => $left]));
+                $out['count']++;
+                $out['amount'] = bcadd($out['amount'], $left, 4);
+            });
+        }
+
+        return $out;
+    }
+
+    /**
+     * ⭐ কার্ডের খবর আবার পাঠানো — SMS (কাউন্টারের ফোনের সারিতে) বা মেইল। ⓘ মানুষ বোতাম চাপলেই; নিজে নিজে কিছু যায় না।
+     * ⛔ গোপন কোড পাঠানো হয় না (কেবল হ্যাশ রাখা) — হারালে "কোড বদলান"।
+     */
+    public function resend(GiftCard $card, string $channel): void
+    {
+        $text = __('pos::gift.resend_text', [
+            'code' => $card->code,
+            'balance' => \App\Core\Support\Money::format((string) $card->balance, 2),
+            'expiry' => $card->expires_on?->format('d-m-Y') ?? __('pos::gift.no_expiry'),
+        ]).((string) $card->message !== '' ? ' — '.$card->message : '');
+
+        if ($channel === 'sms') {
+            $phone = trim((string) ($card->recipient_mobile ?: ($card->buyer_mobile ?: $card->customer?->phone)));
+            if ($phone === '') {
+                throw ValidationException::withMessages(['channel' => __('pos::gift.no_mobile')]);
+            }
+            app(\App\Core\Services\SmsOutboxService::class)->queue($phone, $text, 'pos_gift_card', (int) $card->id);
+        } else {
+            $mail = trim((string) ($card->recipient_email ?: ($card->buyer_email ?: $card->customer?->email)));
+            if ($mail === '' || filter_var($mail, FILTER_VALIDATE_EMAIL) === false) {
+                throw ValidationException::withMessages(['channel' => __('pos::gift.no_email')]);
+            }
+            \Illuminate\Support\Facades\Notification::route('mail', $mail)->notify(new \App\Modules\Pos\Notifications\GiftCardMail((string) $card->code, $text));
+        }
+        $card->auditAction('gift_card_resent', __('pos::gift.resent_audit', ['code' => $card->code, 'channel' => $channel]));
+    }
+
+    private function refMove(GiftCard $card, string $kind, string $amount, string $note, string $ref): void
+    {
+        GiftCardMove::query()->create([
+            'company_id' => $card->company_id, 'gift_card_id' => $card->id, 'kind' => $kind,
+            'amount' => $amount, 'balance_after' => $card->balance, 'voucher_id' => null, 'invoice_id' => null,
+            'note' => $note, 'ref' => $ref, 'created_by' => auth()->id(),
+        ]);
     }
 
     private function find(string $code): GiftCard

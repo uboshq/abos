@@ -37,10 +37,19 @@ class ChatWidgetController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $base = ChatWidget::query()->where('company_id', CompanyContext::id());
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা, চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
+        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::chat.state'), 'is_active', ['1' => __('crm::chat.on'), '0' => __('crm::chat.off')]),
+        ]);
+        $query = $list()->with('branch');
+        $filters->apply($query, $request);
 
         return view('crm::chat.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'widgets' => (clone $base)->with('branch')->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'widgets' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'name_az' => ['name', 'asc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'totals' => [
                 'all' => (clone $base)->count(),
                 'active' => (clone $base)->where('is_active', true)->count(),

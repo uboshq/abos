@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
@@ -16,6 +17,7 @@ class CampaignClick extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'crm_campaign_clicks';
 

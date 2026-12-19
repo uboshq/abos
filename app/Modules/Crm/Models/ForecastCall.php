@@ -27,7 +27,7 @@ class ForecastCall extends Model
 
     protected function casts(): array
     {
-        return ['month' => 'date', 'made_at' => 'datetime'];
+        return ['month' => 'date', 'made_at' => 'datetime', 'amount' => 'decimal:2'];
     }
 
     protected static function booted(): void

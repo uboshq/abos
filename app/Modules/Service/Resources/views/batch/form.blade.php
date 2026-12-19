@@ -9,6 +9,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.batch_title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('service::field.batch_title')" />
+
     <form method="POST" action="{{ route('service.batch.store') }}" class="grid gap-4" data-batch-form>
         @csrf
         @if ($errors->any())
@@ -73,7 +75,7 @@
             <div x-data="signaturePad" class="mt-3" data-intake-signature>
                 <x-ui.field name="intake_signer" :label="__('service::field.signer_name')" :value="old('intake_signer')" />
                 <p class="mt-2 text-sm font-medium">{{ __('service::field.intake_signature') }}@if ($signRequired) <span class="text-(--color-danger)">*</span>@endif</p>
-                <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                <canvas x-ref="pad" class="mt-1 h-[10rem] w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                     aria-label="{{ __('service::field.intake_signature') }}"
                     x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                 <input type="hidden" name="intake_signature" x-ref="out">

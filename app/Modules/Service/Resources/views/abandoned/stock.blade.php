@@ -1,6 +1,8 @@
 {{-- ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র পুরনো মাল হিসেবে মজুদে ([[AbandonedController::stockForm()]], [[AbandonedToStock]]) --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.abandoned_to_stock') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('service::field.abandoned_to_stock')" />
     <div data-boxed class="max-w-2xl rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <p class="mb-1 font-medium">{{ $job->document_no }} · {{ $job->deviceName() }}</p>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ trim(($job->imei1 ?: $job->serial_no).' · '.$job->customer_name, ' ·') }}</p>

@@ -75,7 +75,7 @@ final class FollowUps
 
         foreach ($runs as $run) {
             $made += DB::transaction(function () use ($run, $today) {
-                $run = FollowupRun::query()->lockForUpdate()->find($run->getKey());
+                $run = FollowupRun::acrossBranches()->lockForUpdate()->find($run->getKey());
                 if ($run === null || $run->status !== 'running') {
                     return 0;
                 }

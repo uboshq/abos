@@ -3,7 +3,6 @@
     use Illuminate\Support\HtmlString;
 
     $canEdit = auth()->user()?->can('restaurant.guest.manage');
-    $diets = collect(\App\Modules\Restaurant\Models\GuestProfile::DIETS)->mapWithKeys(fn ($d) => [$d => __('restaurant::screen.gu_diet_is.'.$d)])->all();
     $columns = [
         ['key' => 'customer', 'label' => __('restaurant::screen.gu_customer'), 'width' => '14rem', 'render' => fn ($g) => $canEdit
             ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('restaurant.guest.edit', ['guest' => $g->id])).'">'.e($g->customer?->name() ?? '—').'</a>')
@@ -22,29 +21,24 @@
     <x-slot:title>{{ __('restaurant::menu.guests') }}</x-slot:title>
     @include('restaurant::partials.saved')
 
+    <x-ui.page-header :title="__('restaurant::menu.guests')" />
+
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <x-ui.toolbar :title="__('restaurant::menu.guests')" :count="(string) $guests->total()" :columns="$columns" :search-placeholder="__('restaurant::screen.gu_search')">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('restaurant::menu.guests')" :count="(string) $guests->total()" :columns="$columns" :search-placeholder="__('restaurant::screen.gu_search')"
+                :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['recent', 'oldest'])" :facets="$filters">
                 <x-slot:actions>
-                    <select name="diet" aria-label="{{ __('restaurant::screen.gu_diet') }}" data-submit-on-change
-                            class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
-                        <option value="">{{ __('restaurant::screen.gu_diet') }}: {{ __('restaurant::screen.any') }}</option>
-                        @foreach ($diets as $k => $label)
-                            <option value="{{ $k }}" @selected(request('diet') === $k)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
-                        <input type="checkbox" name="allergy" value="1" @checked(request()->boolean('allergy')) class="size-4" data-submit-on-change>
-                        {{ __('restaurant::screen.gu_with_allergy') }}
-                    </label>
                     @if ($canEdit)
                         <x-ui.button tone="primary" icon="plus" :href="route('restaurant.guest.create')">{{ __('restaurant::screen.gu_new') }}</x-ui.button>
                     @endif
                 </x-slot:actions>
             </x-ui.toolbar>
         </form>
-        <x-ui.table :empty="__('restaurant::screen.gu_none')" :rows="$guests" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('restaurant::screen.gu_none')" :rows="$guests" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($g) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::guest($g)])" />
         <x-ui.list-totals :rows="$guests" />
         <x-ui.pager :rows="$guests" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

@@ -24,17 +24,26 @@
     <x-slot:title>{{ __('restaurant::menu.online_orders') }}</x-slot:title>
     @include('restaurant::partials.saved')
 
+    <x-ui.page-header :title="__('restaurant::menu.online_orders')" />
+
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('restaurant::menu.online_orders')" :count="(string) $channels->count()" :columns="$columns">
+        <form id="list-form" method="GET" class="contents">
+        <x-ui.toolbar :title="__('restaurant::menu.online_orders')" :count="(string) $channels->count()" :columns="$columns" search :search-placeholder="__('restaurant::screen.name')"
+            :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['name', 'recent'])" :facets="$filters">
             <x-slot:actions>
                 @if ($canEdit)
                     <x-ui.button tone="primary" icon="plus" :href="route('restaurant.online.create')">{{ __('restaurant::screen.on_new') }}</x-ui.button>
                 @endif
             </x-slot:actions>
         </x-ui.toolbar>
+        </form>
         <p class="px-4 pb-2 text-xs text-(--color-ink-muted)">{{ __('restaurant::screen.on_hint') }}</p>
         <x-ui.table :empty="__('restaurant::screen.on_none')" :rows="$channels" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
             :grand="['amount' => Money::sumOf($channels, fn ($c) => (string) ($sales[$c->customer_id]->amount ?? '0')),
-                'fee' => Money::sumOf($channels, fn ($c) => bcdiv(bcmul((string) ($sales[$c->customer_id]->amount ?? '0'), (string) $c->commission_pct, 4), '100', 2))]" />
+                'fee' => Money::sumOf($channels, fn ($c) => bcdiv(bcmul((string) ($sales[$c->customer_id]->amount ?? '0'), (string) $c->commission_pct, 4), '100', 2))]"
+            :row-menu="fn ($c) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::channel($c)])" />
+        <x-ui.list-totals :rows="$channels" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

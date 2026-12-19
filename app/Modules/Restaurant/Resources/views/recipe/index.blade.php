@@ -37,18 +37,8 @@
          'align' => 'end',
          'render' => fn ($r) => view('restaurant::partials.recipe-lines', ['recipe' => $r])],
 
-        ['key' => 'actions', 'label' => __('core.table.action_menu'), 'width' => '8rem',
-         'render' => fn ($r) => view('restaurant::partials.recipe-actions', ['recipe' => $r])],
     ];
 
-    // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের দুই ঘর, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
-    $facetPanel = \App\Core\ListFilter\Facets::panel([
-        \App\Core\ListFilter\Facets::pick('kind', __('inventory::field.recipe_kind'), [
-            'to_order' => __('inventory::field.recipe_to_order'),
-            'batch' => __('inventory::field.recipe_batch'),
-        ], __('inventory::field.any_kind')),
-        \App\Core\ListFilter\Facets::flag('inactive', __('inventory::action.show_inactive')),
-    ]);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -62,7 +52,7 @@
         </div>
     @endif
 
-    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed
          class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
@@ -70,7 +60,7 @@
                           :count="trans_choice('inventory::message.recipe_count', $recipes->total(), ['count' => $recipes->total()])"
                           :columns="$columns"
                           :search-placeholder="__('inventory::field.recipe_search')"
-                          :sort="$sortOptions" :facets="$facetPanel">
+                          :sort="$sortOptions" :facets="$filters">
                 <x-slot:actions>
                     @can('create', \App\Modules\Restaurant\Models\Recipe::class)
                         <x-ui.button tone="primary" icon="plus" :href="route('restaurant.recipe.create')">
@@ -85,7 +75,8 @@
             :empty="$q ? __('core.empty.no_results') : __('inventory::message.no_recipes')"
             :rows="$recipes"
             :compact="\App\Core\Support\Ui::compact()"
-            :columns="$columns" />
+            :columns="$columns"
+            :row-menu="fn ($r) => view('restaurant::partials.recipe-actions', ['recipe' => $r])" />
 
         <x-ui.pager :rows="$recipes" />
         <x-ui.list-totals :rows="$recipes" />

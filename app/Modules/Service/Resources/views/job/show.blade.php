@@ -35,7 +35,11 @@
         </div>
     @endif
 
-    <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
+    <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more((string) $job->document_no, [
+                          ['label' => __('service::field.print_slip'), 'icon' => 'printer', 'url' => route('service.job.slip', ['job' => $job->id]), 'blank' => true],
+                          ['label' => __('service::field.print_tag'), 'icon' => 'printer', 'url' => route('service.job.tag', ['job' => $job->id]), 'blank' => true],
+                      ])"
+                      :title="__('service::doc.job').' '.$job->document_no"
                       :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
         <x-slot:actions>
             {{-- ⭐ ফাঁক ১৯০ — এই যন্ত্রের নতুন কাজ: গ্রাহক আর যন্ত্র আগে থেকে ভরা জমার ফর্ম (নম্বর থাকলে ওয়ারেন্টি যাচাইও) --}}
@@ -232,7 +236,7 @@
         <section data-intake-signed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('service::field.intake_signed') }}</h2>
             <p class="text-sm">{{ $job->intake_signer }} · {{ $job->received_at?->format('d/m/Y H:i') }}</p>
-            <img src="{{ $job->intake_signature }}" alt="{{ __('service::field.intake_signed') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
+            <img src="{{ $job->intake_signature }}" alt="{{ __('service::field.intake_signed') }}" class="mt-2 h-[7rem] rounded-(--radius-field) border border-(--color-border) bg-white">
         </section>
     @endif
 
@@ -241,7 +245,7 @@
         <section data-handover-signed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('service::field.handover_signed') }}</h2>
             <p class="text-sm">{{ $job->handover_signer }} · {{ $job->delivered_at?->format('d/m/Y H:i') }}</p>
-            <img src="{{ $job->handover_signature }}" alt="{{ __('service::field.handover_signed') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
+            <img src="{{ $job->handover_signature }}" alt="{{ __('service::field.handover_signed') }}" class="mt-2 h-[7rem] rounded-(--radius-field) border border-(--color-border) bg-white">
         </section>
     @endif
 
@@ -253,7 +257,7 @@
                 @foreach (\App\Models\Attachment::query()->whereKey($job->handover_photo_ids)->get() as $photo)
                     <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener">
                         <img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.handover_photos') }}" loading="lazy"
-                             class="h-24 w-24 rounded-(--radius-field) border border-(--color-border) object-cover">
+                             class="size-24 rounded-(--radius-field) border border-(--color-border) object-cover">
                     </a>
                 @endforeach
             </div>

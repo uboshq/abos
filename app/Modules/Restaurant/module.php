@@ -334,6 +334,11 @@ return [
         RecipeBook::class => RecipeBookAdapter::class,
     ],
 
+    // a restaurant bill is priced by its menu card - the counter does not price it again ([[RestaurantPricedBills]], [[\App\Core\Services\PricedBillsBook]])
+    'priced_bills' => [
+        \App\Modules\Restaurant\Services\RestaurantPricedBills::class,
+    ],
+
     /*
      * ⭐ রান্না নিশ্চিত করা — মালিকের সিদ্ধান্ত, ১৮ সেপ্টেম্বর ২০২৬।
      *
@@ -374,6 +379,9 @@ return [
         ['key' => 'restaurant.equipment.warn_days', 'label' => 'restaurant::settings.equipment_warn_days', 'type' => 'integer', 'default' => 7, 'group' => 'restaurant'],
         ['key' => 'restaurant.hygiene.checks_per_day', 'label' => 'restaurant::settings.hygiene_checks_per_day', 'type' => 'integer', 'default' => 2, 'group' => 'restaurant'],
         ['key' => 'restaurant.analytics.days', 'label' => 'restaurant::settings.analytics_days', 'type' => 'integer', 'default' => 30, 'group' => 'restaurant'],
+        // whether the sample restaurant is in ([[RestaurantDemoSeeder::MARK]]) - only `restaurant:demo` writes it, never a box on the settings page
+        ['key' => 'restaurant.demo_seeded_at', 'label' => 'restaurant::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'restaurant',
+            'owned_by' => 'restaurant.demo', 'owned_where' => 'restaurant::settings.demo_seeded_where'],
     ],
 
     'approvals' => [

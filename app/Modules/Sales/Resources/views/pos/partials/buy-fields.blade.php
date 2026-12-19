@@ -109,7 +109,7 @@
         <div class="pos-grade tabular-nums" role="group" aria-label="{{ __('sales::counter.trade_grade') }}">
             <template x-for="g in tradeGrades" :key="g.id">
                 <button type="button" @click="chooseGrade(g.id)" :aria-pressed="isGrade(g.id)">
-                    <span x-text="g.name"></span><b x-text="gradeGuideText(g.id)"></b>
+                    <span x-text="g.full"></span><b x-text="gradeGuideText(g.id)"></b>
                 </button>
             </template>
         </div>

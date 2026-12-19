@@ -1,6 +1,8 @@
 {{-- ⭐ সার্ভিসের ফাঁক ১৫ — দলে জমা যন্ত্রগুলো একসাথে ([[BatchIntakeController::show()]]) --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.batch_show', ['ref' => $ref]) }}</x-slot:title>
+
+    <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more((string) $ref)" :title="__('service::field.batch_show', ['ref' => $ref])" />
     <x-ui.errors />
 
     @if (session('saved'))
@@ -33,8 +35,8 @@
                             <label class="flex items-center gap-1" data-batch-returned="{{ $job->id }}"><input type="checkbox" name="returned[{{ $job->id }}][]" value="{{ $acc }}" class="size-4" checked> {{ __('service::field.accessory_is.'.$acc) }}</label>
                         @endforeach
                         @if ((array) ($job->accessories ?? []) !== [])
-                            <input type="text" name="notes[{{ $job->id }}]" maxlength="300" placeholder="{{ __('service::field.batch_card_note') }}" aria-label="{{ $job->document_no }} {{ __('service::field.batch_card_note') }}"
-                                class="min-w-40 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" data-batch-note="{{ $job->id }}">
+                            <x-ui.field cell name="notes[{{ $job->id }}]" :id="'batch-note-'.$job->id" maxlength="300" :placeholder="__('service::field.batch_card_note')"
+                                        :label="$job->document_no.' '.__('service::field.batch_card_note')" class="min-w-40" data-batch-note="{{ $job->id }}" />
                         @endif
                     @endif
                 </li>
@@ -63,7 +65,7 @@
             {{-- ⭐ ফাঁক ১০১ (abos-64) — দলের জন্য একটাই সই, সব কার্ডে বসে --}}
             <div x-data="signaturePad" class="w-full" data-handover-signature>
                 <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>
-                <canvas x-ref="pad" class="mt-1 h-32 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                <canvas x-ref="pad" class="mt-1 h-[8rem] w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
                     aria-label="{{ __('service::field.handover_signature') }}"
                     x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
                 <input type="hidden" name="handover_signature" x-ref="out">

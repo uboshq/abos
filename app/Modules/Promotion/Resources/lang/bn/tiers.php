@@ -59,4 +59,7 @@ return [
     'asked_by' => 'চেয়েছেন',
     'approval_action' => 'সদস্যপদের স্তর হাতে বদল',
     'col_status' => 'অবস্থা',
+    'noun' => 'সদস্য',
+    'open_customer' => 'গ্রাহকের পাতা',
+    'open_points' => 'পয়েন্টের খাতা',
 ];

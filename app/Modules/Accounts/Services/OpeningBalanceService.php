@@ -359,6 +359,43 @@ final class OpeningBalanceService
     }
 
     /**
+     * ⭐ আগাম-দায়ের খোলা জের — পুরনো ব্যবস্থার প্যাকেজ বা গিফট কার্ডের বাকি টাকা (বিউটির আমদানি, পরিকল্পনা §৭-১৮; ১৯ ডিসেম্বর ২০২৬)।
+     *   ক্রেডিট দায়ের খাত ($accountCode — ২১৫৭ প্যাকেজ, ২১৫১ গিফট কার্ড) / ডেবিট খোলা মূলধন ([[openingEquity()]]), OB নম্বরে।
+     * ⓘ পক্ষ নেই — দায়ের খাত পক্ষ রাখে না ([[PostingEngine]]-এর নিয়ম); কার দায়, সেটা দায়ের নিজের সারিতে ($sourceType#$sourceId)।
+     * ⛔ একই উৎসে দ্বিতীয়বার নয় — আগে বসে থাকলে কিছু না লিখে খালি ফেরে ([[exists()]])।
+     *
+     * @return list<LedgerEntry>
+     */
+    public function forLiability(
+        string $sourceType,
+        int $sourceId,
+        string $documentNo,
+        string $amount,
+        string $accountCode,
+        Carbon|string|null $date = null,
+        ?int $branchId = null,
+    ): array {
+        if (bccomp($amount, '0', 4) <= 0 || $this->exists($sourceType, $sourceId)) {
+            return [];
+        }
+
+        $liability = StandardChart::accountFor($accountCode);
+        $equity = $this->openingEquity();
+        $narration = $this->narration().' · '.$documentNo;
+
+        return $this->announce($equity, $this->numbered(
+            sourceType: $sourceType.self::SOURCE_SUFFIX,
+            sourceId: $sourceId,
+            trxDate: $this->dateFor($date),
+            lines: [
+                ['account_id' => $equity->id, 'narration' => $narration, 'debit' => $amount],
+                ['account_id' => $liability->id, 'narration' => $narration, 'credit' => $amount],
+            ],
+            branchId: $branchId,
+        ));
+    }
+
+    /**
      * খোলা ব্যালেন্সের দাখিলা আছে কি না।
      *
      * সম্পাদনায় খোলা ব্যালেন্স বদলানো যায় না, তবু এটা দরকার: পুরনো

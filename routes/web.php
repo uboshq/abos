@@ -94,13 +94,13 @@ Route::middleware('auth')->group(function () {
      */
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])
-        ->middleware('throttle:30,1')->name('notifications.unread-count');
+        ->middleware('throttle:30,1,web.notifications.unread-count')->name('notifications.unread-count');
     Route::post('/notifications/bulk', [NotificationController::class, 'bulk'])->name('notifications.bulk');
     // ⭐ এই ব্রাউজারে Web Push — নিজের সাবস্ক্রিপশন (ধাপ ২)
     Route::post('/notifications/push/subscribe', [NotificationPushController::class, 'subscribe'])
-        ->middleware('throttle:10,1')->name('notifications.push.subscribe');
+        ->middleware('throttle:10,1,web.notifications.push.subscribe')->name('notifications.push.subscribe');
     Route::post('/notifications/push/unsubscribe', [NotificationPushController::class, 'unsubscribe'])
-        ->middleware('throttle:10,1')->name('notifications.push.unsubscribe');
+        ->middleware('throttle:10,1,web.notifications.push.unsubscribe')->name('notifications.push.unsubscribe');
     Route::get('/notifications/{notification}', [NotificationController::class, 'open'])
         ->whereNumber('notification')->name('notifications.open');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
@@ -167,7 +167,7 @@ Route::middleware('auth')->group(function () {
         ->name('profile.password');
     // ⭐ নিজের কাউন্টার-পিন (মালিক, ১৫ ডিসেম্বর ২০২৬)
     Route::put('/profile/counter-pin', [ProfileController::class, 'updateCounterPin'])
-        ->middleware(['can:sales.pos', 'throttle:6,1'])->name('profile.counter_pin');
+        ->middleware(['can:sales.pos', 'throttle:6,1,web.profile.counter_pin'])->name('profile.counter_pin');
 
     /*
      * ইমেইল বদলানোর অনুরোধ — এখানে কিছুই বদলায় না, কেবল চিঠি যায়।
@@ -294,17 +294,17 @@ Route::middleware('auth')->group(function () {
      * ⓘ অনুমতি লিংক বাতিলের মতোই, কাগজের নিজের ছাপার রুট থেকে ([[App\Http\Controllers\PaperShareController::whatsapp()]])।
      */
     Route::post('/papers/shares/{share}/whatsapp', [PaperShareController::class, 'whatsapp'])
-        ->whereNumber('share')->middleware('throttle:30,1')->name('paper.whatsapp');
+        ->whereNumber('share')->middleware('throttle:30,1,web.paper.whatsapp')->name('paper.whatsapp');
     // ⭐ একই লেখা SMS-এ — অফিসের ফোনের সারিতে (নমুনা ধাপ ২; [[PaperShareController::sms()]])
     Route::post('/papers/shares/{share}/sms', [PaperShareController::class, 'sms'])
-        ->whereNumber('share')->middleware('throttle:30,1')->name('paper.sms');
+        ->whereNumber('share')->middleware('throttle:30,1,web.paper.sms')->name('paper.sms');
 
     Route::post('/locale/switch', [WorkspaceController::class, 'switchLocale'])->name('locale.switch');
     Route::post('/theme/switch', [WorkspaceController::class, 'switchTheme'])->name('theme.switch');
     // ⭐ লিকুইড গ্লাসের নিজের বাছাই — ছবি আর কাচের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬; [[GlassPrefsController]])
-    Route::post('/look/glass', [\App\Http\Controllers\GlassPrefsController::class, 'update'])->middleware('throttle:120,1')->name('look.glass');
+    Route::post('/look/glass', [\App\Http\Controllers\GlassPrefsController::class, 'update'])->middleware('throttle:120,1,web.look.glass')->name('look.glass');
     // ⭐ Material রূপের রঙের ধাঁচ — বেগুনি ডিফল্ট, Google নীল, সবুজ … (মালিক, ৩ ডিসেম্বর ২০২৬; [[MaterialColorsController]])
-    Route::post('/look/material', [\App\Http\Controllers\MaterialColorsController::class, 'update'])->middleware('throttle:120,1')->name('look.material');
+    Route::post('/look/material', [\App\Http\Controllers\MaterialColorsController::class, 'update'])->middleware('throttle:120,1,web.look.material')->name('look.material');
 });
 
 /*

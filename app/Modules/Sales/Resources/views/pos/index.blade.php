@@ -218,7 +218,7 @@
 
                 <x-ui.select name="customer_id" :label="__('sales::field.customer')"
                              :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
-                             :selected="$walkinId ?: null" />
+                             :selected="($resumedCustomerId ?? 0) ?: ($walkinId ?: null)" />
 
                 {{-- ঝুড়ি --}}
                 <div class="max-h-[45vh] overflow-y-auto">

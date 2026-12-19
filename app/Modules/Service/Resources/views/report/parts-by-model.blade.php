@@ -1,28 +1,38 @@
-{{-- ⭐ সার্ভিসের ফাঁক ২৪৮ — মডেল ধরে যন্ত্রাংশের ব্যবহার ([[OpsReports::partsByModel()]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 248 — মডেল ধরে যন্ত্রাংশের ব্যবহার ([[OpsReports::partsByModel()]]) --}}
+@php
+    use App\Core\Support\Money;
+    use Illuminate\Support\HtmlString;
+
+    $num = fn ($q) => rtrim(rtrim((string) $q, '0'), '.');
+    $columns = [
+        ['key' => 'brand', 'label' => __('service::field.brand'), 'width' => '9rem'],
+        ['key' => 'model', 'label' => __('service::field.model'), 'width' => '11rem'],
+        ['key' => 'part', 'label' => __('service::field.parts_by_model_part'), 'width' => '15rem'],
+        ['key' => 'jobs', 'label' => __('service::field.kpi_t_jobs'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => (string) $r['jobs']],
+        ['key' => 'qty', 'label' => __('service::field.parts_by_model_qty'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => $num($r['qty'])],
+        ['key' => 'amount', 'label' => __('service::field.parts_by_model_amount'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => Money::format($r['amount'])],
+    ];
+    $rows = collect($usage['rows']);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([\App\Core\ListFilter\Facets::dates(__('service::menu.parts_by_model'))]);
+    $rowMenu = fn ($r) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build(
+        trim($r['brand'].' '.$r['model']).' · '.$r['part'], $num($r['qty']), null, (string) $r['part']));
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.parts_by_model') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('service::menu.parts_by_model')" :subtitle="__('service::field.parts_by_model_hint')" />
+    <x-ui.page-header :title="__('service::menu.parts_by_model')" :subtitle="__('service::field.parts_by_model_hint').' · '.$from->format('d/m/Y').' – '.$to->format('d/m/Y')" />
+    @error('from')<p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
 
-    <form method="GET" class="print-hide mb-4 flex flex-wrap items-end gap-2">
-        <label class="flex flex-col gap-1"><span class="text-sm font-medium">{{ __('service::field.from') }}</span><x-ui.date name="from" :value="$from->toDateString()" /></label>
-        <label class="flex flex-col gap-1"><span class="text-sm font-medium">{{ __('service::field.to') }}</span><x-ui.date name="to" :value="$to->toDateString()" /></label>
-        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
-        @error('from')<p class="w-full text-sm text-(--color-danger)">{{ $message }}</p>@enderror
-    </form>
-
-    <section data-boxed data-parts-by-model class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.brand') }}</th><th class="text-start">{{ __('service::field.model') }}</th><th class="text-start">{{ __('service::field.parts_by_model_part') }}</th><th class="text-end">{{ __('service::field.kpi_t_jobs') }}</th><th class="text-end">{{ __('service::field.parts_by_model_qty') }}</th><th class="text-end">{{ __('service::field.parts_by_model_amount') }}</th></tr></thead>
-            <tbody>
-                @forelse ($usage['rows'] as $r)
-                    <tr class="border-t border-(--color-border)" data-part-usage><td>{{ $r['brand'] }}</td><td>{{ $r['model'] }}</td><td>{{ $r['part'] }}</td><td class="text-end tabular-nums">{{ $r['jobs'] }}</td><td class="text-end tabular-nums">{{ rtrim(rtrim($r['qty'], '0'), '.') }}</td><td class="text-end tabular-nums">{{ \App\Core\Support\Money::format($r['amount']) }}</td></tr>
-                @empty
-                    <tr><td colspan="6" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
-                @endforelse
-            </tbody>
-            <tfoot><tr class="border-t border-(--color-border) font-semibold"><td colspan="4">{{ __('service::field.kpi_travel_total') }}</td><td class="text-end tabular-nums">{{ rtrim(rtrim($usage['qty'], '0'), '.') }}</td><td class="text-end tabular-nums" data-parts-amount>{{ \App\Core\Support\Money::format($usage['amount']) }}</td></tr></tfoot>
-        </table>
-        <x-ui.list-totals :rows="$usage['rows']" />
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-parts-by-model class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::menu.parts_by_model')" :count="(string) $rows->count()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-attributes="fn ($r) => ['data-part-usage' => true]"
+                    :totals="['qty' => $num($usage['qty']), 'amount' => new HtmlString('<span data-parts-amount>'.e(Money::format($usage['amount'])).'</span>')]"
+                    :totals-label="__('service::field.kpi_travel_total')" />
+        <x-ui.list-totals :rows="$rows" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

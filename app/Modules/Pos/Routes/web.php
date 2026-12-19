@@ -16,11 +16,18 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware(['auth', 'can:pos.purchase'])->prefix('pos-counter')->group(function () {
     Route::get('/purchase', [DirectPurchaseController::class, 'counter'])->name('purchase');
-    Route::post('/purchase/piece', [DirectPurchaseController::class, 'checkPiece'])
-        ->middleware('throttle:240,1')->name('purchase.piece');
+    // ⓘ কেবল পড়া (একটা IMEI/সিরিয়াল খালি কি না) — তাই GET; POST-এ ছিল আর শাখার-ছাপের ছাড় লাগত (ছাড় কমানো, CO ২০ ডিসেম্বর ২০২৬)
+    Route::get('/purchase/piece', [DirectPurchaseController::class, 'checkPiece'])
+        ->middleware('throttle:240,1,pos-purchase-piece')->name('purchase.piece');
     // ⓘ সাপ্লায়ারের IMEI-তালিকা সরাসরি Excel (.xlsx) — কেবল পড়া, কিছু রাখা হয় না ([[SupplierPieceFile]])
     Route::post('/purchase/pieces-file', [DirectPurchaseController::class, 'piecesFromFile'])
-        ->middleware('throttle:30,1')->name('purchase.pieces_file');
+        ->middleware('throttle:30,1,pos-purchase-pieces-file')->name('purchase.pieces_file');
+});
+
+// ⭐ বিলে বেচা গিফট কার্ডের স্লিপ — কাউন্টারের ক্যাশিয়ারের (sales.pos), রিটেইল ম্যানেজমেন্টের চাবি ছাড়াই ([[GiftCardController::billSlip()]])
+Route::middleware(['auth', 'can:sales.pos', 'throttle:30,1,pos-gift-slip'])->prefix('pos-counter')->group(function () {
+    Route::get('/gift-cards/bill/{invoice}', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'billSlip'])
+        ->where('invoice', '[0-9a-fA-F-]{36}')->name('gift_cards.bill_slip');
 });
 
 Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(function () {
@@ -34,16 +41,39 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/display', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'show'])->name('display');
     Route::get('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'state'])->name('display.state');
     Route::post('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'push'])
-        ->middleware('throttle:240,1')->name('display.push');
+        ->middleware('throttle:240,1,pos-display-push')->name('display.push');
     // ⭐ রিটেইলের খাতা-দেখার পাতা — "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬); ⚠️ `{page}`-এর আগে
     Route::get('/receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'receipts'])->name('receipts');
     // ⭐ গিফট কার্ড ও স্টোর ক্রেডিট (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
     Route::get('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'index'])->name('gift_cards');
-    Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1'])->name('gift_cards.sell');
+    Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1,pos-gift-sell'])->name('gift_cards.sell');
+    // ⭐ গিফট কার্ডের পুরো জীবন (CO/মালিক, ২০ ডিসেম্বর ২০২৬) — নতুন কার্ডের পাতা, দায়ের হিসাব, আর প্রতিটা কার্ডের পাতা ও কাজ;
+    //   ⚠️ `/new` আর `/liability` `{card}`-এর আগে। ⓘ গতির সীমায় নিজের নাম — খালি throttle সব পথে এক গোনা ভাগ করে
+    Route::get('/gift-cards/new', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'create'])->name('gift_cards.create');
+    Route::get('/gift-cards/liability', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'liability'])->name('gift_cards.liability');
+    Route::post('/gift-cards/breakage', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'breakage'])
+        ->middleware(['can:pos.settings.manage', 'throttle:6,1,pos-gift-breakage'])->name('gift_cards.breakage');
+    Route::get('/gift-cards/{card}', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'show'])->name('gift_cards.show');
+    Route::get('/gift-cards/{card}/print', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'print'])->name('gift_cards.print');
+    Route::post('/gift-cards/{card}/reload', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'reload'])
+        ->middleware(['can:sales.pos', 'throttle:30,1,pos-gift-reload'])->name('gift_cards.reload');
+    Route::post('/gift-cards/{card}/resend', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'resend'])
+        ->middleware(['can:sales.pos', 'throttle:10,1,pos-gift-resend'])->name('gift_cards.resend');
+    Route::post('/gift-cards/{card}/block', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'block'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.block');
+    Route::post('/gift-cards/{card}/unblock', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'unblock'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.unblock');
+    Route::post('/gift-cards/{card}/close', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'close'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.close');
+    Route::post('/gift-cards/{card}/pin', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'pin'])
+        ->middleware(['can:pos.settings.manage', 'throttle:10,1,pos-gift-pin'])->name('gift_cards.pin');
+    Route::post('/gift-cards/{card}/transfer', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'transfer'])
+        ->middleware(['can:pos.settings.manage', 'throttle:30,1,pos-gift-manage'])->name('gift_cards.transfer');
     Route::get('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credits'])->name('store_credit');
-    Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
+    Route::get('/store-credit/new', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'createCredit'])->middleware('can:pos.settings.manage')->name('store_credit.create');
+    Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1,pos-store-credit')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
-    Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
+    Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1,pos-feedback')->name('feedback.store');
     Route::get('/tax-free', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'taxFree'])->name('tax_free');
     Route::get('/installments', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'installments'])->name('installments');
     Route::get('/layaway', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'layaway'])->name('layaway');
@@ -81,6 +111,9 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'index'])->name('emi_plans');
     Route::post('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'store'])->name('emi_plans.store');
     Route::put('/emi-plans/{plan}', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'update'])->whereNumber('plan')->name('emi_plans.update');
+    Route::get('/emi-plans/{plan}/edit', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'edit'])->whereNumber('plan')->name('emi_plans.edit');
+    Route::post('/emi-plans/{plan}/toggle', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'toggle'])->whereNumber('plan')
+        ->middleware('throttle:30,1,pos-emi-toggle')->name('emi_plans.toggle');
     // ⭐ সদস্যপদ ও স্তর, EFD/SDC সংযোগ — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
     Route::get('/memberships', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'index'])->name('memberships');
     Route::post('/memberships/tiers', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'saveTier'])->name('memberships.tiers');

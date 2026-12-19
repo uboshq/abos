@@ -60,6 +60,8 @@ class CrossSellController extends Controller implements HasMiddleware
             'categories' => $map['categories'],
             'category' => $category,
             'rows' => $rows,
+            // ⓘ কেনার সর্বমোট — সব পাতার গ্রাহকের (পাতা ভাগের আগের গোটা তালিকা থেকে)
+            'grand' => ['bought' => $list->reduce(fn (string $c, array $r): string => bcadd($c, (string) $r['total'], 2), '0')],
             'names' => $names,
             'totals' => ['customers' => count($map['customers']), 'with_ideas' => $list->count(), 'ideas' => $list->sum(fn ($c) => count($c['ideas']))],
             'canTask' => $request->user()->can('crm.activity.manage'),

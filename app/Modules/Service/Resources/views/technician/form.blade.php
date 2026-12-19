@@ -37,8 +37,7 @@
                             </label>
                             {{-- ⭐ ফাঁক ৯৮ — সনদের শেষ দিন (খালি = মেয়াদ নেই) --}}
                             <label class="flex items-center gap-1 text-xs text-(--color-ink-muted)" data-skill-until="{{ $skill }}">{{ __('service::field.skill_valid_until') }}
-                                <input type="date" name="skill_valid_until[{{ $skill }}]" value="{{ old('skill_valid_until.'.$skill, $technician->skillUntil($skill)?->format('Y-m-d')) }}"
-                                       class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                                <x-ui.date name="skill_valid_until[{{ $skill }}]" :value="old('skill_valid_until.'.$skill, $technician->skillUntil($skill)?->format('Y-m-d'))" />
                             </label>
                         </div>
                     @endforeach

@@ -54,6 +54,8 @@ final class PosGiftCards implements CounterGiftCards
     {
         assert($invoice instanceof SalesInvoice);
         $this->cards->clawback($invoice, $ref, $fraction);
+        // ⭐ এই বিলে বেচা গিফট কার্ড — বাতিল/ফেরতে কার্ড বন্ধ আর জাবেদা উল্টো ([[BillGiftCards::takeBack()]])
+        app(BillGiftCards::class)->takeBack($invoice, $ref);
     }
 
     public function cashback(Model $customer, string $amount, Model $invoice, string $why = 'cashback'): void
@@ -65,5 +67,25 @@ final class PosGiftCards implements CounterGiftCards
     public function shortfall(string $ref): string
     {
         return GiftCardService::shortfallOf($ref);
+    }
+
+    public function cardProductId(): ?int
+    {
+        return app(BillGiftCards::class)->productId();
+    }
+
+    public function isCardProduct(int $productId): bool
+    {
+        return app(BillGiftCards::class)->isCardProduct($productId);
+    }
+
+    public function assertCardLines(array $lines): void
+    {
+        app(BillGiftCards::class)->assertLines($lines);
+    }
+
+    public function receiptCards(int $invoiceId): array
+    {
+        return app(BillGiftCards::class)->receiptCards($invoiceId);
     }
 }

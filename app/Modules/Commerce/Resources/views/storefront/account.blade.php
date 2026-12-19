@@ -8,7 +8,7 @@
         @endif
 
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h1 class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
+            <h1 data-page-title class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
             <div class="flex flex-wrap items-center gap-2">
                 {{-- ⭐ গ্যাপ ৩৬ — নিজের তথ্য নামানো --}}
                 <a href="{{ route('commerce.account.data', $shop->public_id) }}" class="underline" data-my-data>{{ __('commerce::account.my_data') }}</a>
@@ -180,10 +180,7 @@
             <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="font-semibold">{{ __('commerce::referral.invite_title') }}</h2>
                 <p class="text-(--color-ink-muted)">{{ __('commerce::referral.invite_note', ['reward' => trim((bccomp(\App\Core\Support\Money::of($shop->referral_reward), '0', 4) === 1 ? $shop->currency.' '.\App\Core\Support\Money::format($shop->referral_reward, 2) : '').(bccomp(\App\Core\Support\Money::of($shop->referral_percent), '0', 4) === 1 ? (bccomp(\App\Core\Support\Money::of($shop->referral_reward), '0', 4) === 1 ? ' + ' : '').\App\Core\Support\Money::quantity($shop->referral_percent, 4).'%' : ''))]) }}</p>
-                <label class="block space-y-1">
-                    <span class="font-medium">{{ __('commerce::referral.your_link') }}</span>
-                    <input type="text" readonly value="{{ $invite }}" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-xs">
-                </label>
+                <x-ui.field readonly name="invite_link" :label="__('commerce::referral.your_link')" :value="$invite" class="font-mono text-xs" />
                 <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::referral.so_far', ['joined' => $referrals->count(), 'rewarded' => $referrals->where('status', 'rewarded')->count(), 'amount' => \App\Core\Support\Money::format($referrals->where('status', 'rewarded')->sum('amount'), 2)]) }}</p>
             </section>
         @endif
@@ -199,9 +196,9 @@
                         <p class="w-full font-medium">{{ $p->name_en }}</p>
                         <x-ui.select name="rating" :label="__('commerce::review.rating')" placeholder="—" required
                                      :options="collect([5, 4, 3, 2, 1])->mapWithKeys(fn ($r) => [$r => str_repeat('★', $r)])->all()" />
-                        <label class="flex grow flex-col text-sm">
+                        <label for="review-body-{{ $p->id }}" class="flex grow flex-col text-sm">
                             <span>{{ __('commerce::review.body') }}</span>
-                            <textarea name="body" rows="2" maxlength="1000" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"></textarea>
+                            <textarea id="review-body-{{ $p->id }}" name="body" rows="2" maxlength="1000" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"></textarea>
                         </label>
                         <x-ui.button type="submit" tone="primary">{{ __('commerce::review.send') }}</x-ui.button>
                     </form>

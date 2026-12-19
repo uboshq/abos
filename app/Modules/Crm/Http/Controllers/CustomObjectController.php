@@ -59,9 +59,21 @@ final class CustomObjectController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), কীসের সাথে জোড়া প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => CustomObject::query()->when(trim((string) $request->query('q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name_en', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('name_bn', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('links_to', __('crm::object.links_to'), 'links_to',
+                collect(CustomObject::LINKS)->mapWithKeys(fn ($l) => [$l => __('crm::object.links.'.$l)])->all()),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+
         return view('crm::object.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'objects' => CustomObject::query()->orderBy('name_en')->get(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'objects' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'counts' => $this->records($request->user())->selectRaw('object_id, COUNT(*) as n')->groupBy('object_id')->pluck('n', 'object_id')->all(),
             'canDesign' => $request->user()->can('crm.object.design'),
         ]);
@@ -101,7 +113,7 @@ final class CustomObjectController extends Controller implements HasMiddleware
             'values' => $values,
             'customers' => $kind->links_to === 'customer' ? $this->customers($rows->pluck('customer_id')->filter()->all()) : [],
             'leads' => $kind->links_to === 'lead' ? $this->leadOptions($user, $rows->pluck('lead_id')->filter()->all()) : [],
-            'owners' => User::query()->whereIn('id', $rows->pluck('owner_user_id')->filter()->unique())->pluck('name', 'id')->all(),
+            'owners' => User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $rows->pluck('owner_user_id')->filter()->unique())->pluck('name', 'id')->all(),
             'branches' => CompanyContext::branchId() === null
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],
             'canWrite' => $user->can('crm.object.write'),
@@ -236,8 +248,10 @@ final class CustomObjectController extends Controller implements HasMiddleware
     {
         $branchId ??= CompanyContext::branchId();
 
-        return Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
-            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+        /* ⓘ কোম্পানি আর ডিলারের দেয়াল মডেলের নিজের স্কোপে (আগে withoutGlobalScopes ডিলারের দেয়াল খুলে দিত);
+           বদলের পাতায় রেকর্ডের শাখা, নইলে হেডারে বাছা শাখা */
+        return Customer::query()
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $q->inViewedBranch())
             ->orderBy('name_en')->limit(500)->get(['id', 'code', 'name_en'])
             ->mapWithKeys(fn ($c) => [(int) $c->id => $c->code.' · '.$c->name_en])->all();
     }

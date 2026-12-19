@@ -89,6 +89,20 @@ interface SalesOffers
      */
     public function referralRewards(string $sourceType, int $sourceId): array;
 
+    /**
+     * ⭐ আজ চালু রেফারেল-অফারে "যিনি নিয়ে এলেন" কত স্টোর-ক্রেডিট পান — কাউন্টারের বাইরের বিলের জন্য (বিউটি, পরিকল্পনার সারি ৪৫,
+     *   [[\App\Modules\Beauty\Customers\GuestReferrals]]); কোনো চালু অফার না থাকলে বা প্রচার বন্ধ হলে '0'।
+     */
+    public function liveReferralReward(): string;
+
+    /**
+     * ⭐ রেফার হয়ে আসা নতুন অতিথির নিজের ছাড় — আজ চালু রেফারেল-কুপনের অফার থেকে তাঁর নামে একবারের কুপন (বিউটি, পরিকল্পনা ৪৫;
+     *   [[\App\Modules\Beauty\Customers\GuestReferrals::welcome()]]); প্রচার বন্ধ বা এমন অফার না থাকলে null।
+     *
+     * @return array{code: string, promotion_id: int}|null
+     */
+    public function issueReferralCoupon(int $customerId): ?array;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 
@@ -185,6 +199,18 @@ interface SalesOffers
 
     /** ⭐ ঐ পয়েন্ট খাতায় — বিলে একবারই; বিল বাতিলে [[reverseAll()]] ফেরায়। @return string জমা পয়েন্ট */
     public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string;
+
+    /**
+     * ⭐ পয়েন্ট নেই এমন ক্যাটাগরি — এই ক্যাটাগরির সারির টাকায় বিলের পয়েন্ট নয় (রিওয়ার্ড পয়েন্ট, CO/মালিক ২০ ডিসেম্বর ২০২৬;
+     * Smile.io/Square-এর "excluded collections")। @return list<int>
+     */
+    public function pointsExcludedCategories(): array;
+
+    /**
+     * ⭐ বিল ফেরত হলে ফেরতের ভাগে বিলের পয়েন্ট কাটা — `$fraction` = ফেরতের টাকা ÷ বিলের টাকা; একটা ফেরতে একবারই।
+     * @return string কাটা পয়েন্ট
+     */
+    public function takeBackBillPoints(int $customerId, string $fraction, string $billSourceType, int $billId, int $returnId): string;
 
     /** ⛔ পয়েন্ট খরচের সীমা — কমপক্ষে কত পয়েন্ট, বিলের সর্বোচ্চ কত % */
     public function checkPointsSpend(string $points, string $worth, string $bill): void;

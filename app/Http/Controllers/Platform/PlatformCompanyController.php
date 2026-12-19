@@ -40,7 +40,7 @@ final class PlatformCompanyController extends PlatformController
                 \App\Core\ListFilter\Columns::is('plan', __('platform.col_plan'), 'platform_plan_id',
                     \App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all()),
                 \App\Core\ListFilter\Columns::is('type', __('platform.col_type'), 'business_type',
-                    collect(PlatformDesk::BUSINESS_TYPES)->mapWithKeys(fn ($t) => [$t => __('platform.types.'.$t)])->all()),
+                    collect(\App\Core\Platform\BusinessKinds::keys())->mapWithKeys(fn ($t) => [$t => __('platform.types.'.$t)])->all()),
             ],
             ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']],
         );
@@ -104,7 +104,7 @@ final class PlatformCompanyController extends PlatformController
     {
         $this->authorizePlatform('open');
 
-        return $this->page('create', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => PlatformDesk::BUSINESS_TYPES]);
+        return $this->page('create', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => \App\Core\Platform\BusinessKinds::offered()]);
     }
 
     public function store(Request $request, PlatformDesk $desk): RedirectResponse
@@ -114,7 +114,7 @@ final class PlatformCompanyController extends PlatformController
 
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:160', 'regex:/[A-Za-z]/'],
-            'business_type' => ['required', Rule::in(PlatformDesk::BUSINESS_TYPES)],
+            'business_type' => ['required', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
             'plan_id' => ['required', 'integer', Rule::exists('platform_plans', 'id')->where('is_active', true)],
             'start' => ['required', Rule::in(['trial', 'active'])],
             'admin_name' => ['required', 'string', 'max:120'],
@@ -189,6 +189,9 @@ final class PlatformCompanyController extends PlatformController
             // ⭐ সাপোর্টের দেখার সম্মতি আর ছবির মাপ (১৬ ডিসেম্বর ২০২৬)
             'grants' => \App\Core\Platform\Models\PlatformViewGrant::query()->with(['asker', 'decider'])->where('company_id', $company->id)->latest('id')->limit(5)->get(),
             'imageLimits' => \App\Http\Controllers\Platform\PlatformCompanySettingsController::valuesFor($company->id),
+            // ⭐ ব্যবসার ধরন আর চালু মডিউল (২০ ডিসেম্বর ২০২৬) — বদল আলাদা পাতায়, আগে দেখে ([[PlatformBusinessKindController]])
+            'modulesOn' => collect(app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->tree($company))
+                ->filter(fn (array $m) => (bool) $m['on'])->pluck('label')->values()->all(),
         ]);
     }
 

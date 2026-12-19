@@ -100,6 +100,9 @@ return [
     'bindings' => [
         CreditHolds::class => CreditExposure::class,
 
+        // ⭐ CRM ৪৫ — বিক্রয়কর্মীর লক্ষ্য আর অর্জন, পূর্বাভাসের পাশে ([[SalesQuotas]])
+        \App\Core\Contracts\SalesQuotas::class => \App\Modules\Sales\Services\SalesTargetQuotas::class,
+
         // ⭐ স্টক ছাড়া বিক্রয় ভাউচারের (SV) বাকির দেয়াল — বিলের একই দেয়াল (নকশা v5, ২৩ নভেম্বর ২০২৬)
         \App\Core\Contracts\CreditWall::class => \App\Modules\Sales\Services\SalesCreditWall::class,
 
@@ -933,7 +936,13 @@ return [
         'sales_invoice' => SalesInvoice::class,
         'collection' => Collection::class,
         'sales_return' => SalesReturn::class,
+        // ⭐ CRM ষষ্ঠ তালিকা ৪৯ — লিড আর ডিলের নিজস্ব ঘর (কোম্পানি নিজে যোগ করে)
+        'sales_lead' => \App\Modules\Sales\Models\Lead::class,
+        'sales_opportunity' => \App\Modules\Sales\Models\Opportunity::class,
     ],
+
+    /* ⭐ ৪৯ — লিড আর ডিলে কোম্পানির নিজস্ব ঘর: লেখা, সংখ্যা, তারিখ, বাছাই ([[CustomFieldService]]); ফর্মে, পাতায়, তালিকার ছাঁকনিতে */
+    'custom_fields' => ['sales_lead', 'sales_opportunity'],
 
     // ডিলারের মাসিক লক্ষ্য একসাথে অনেকের (৩ অক্টোবর ২০২৬; [[CustomerTargetImporter]])
     'imports' => [
@@ -1002,6 +1011,8 @@ return [
      */
     'events' => [
         InvoiceConfirmed::class,
+        // ⭐ ফেরত পাকা — বিউটির কমিশন উল্টো সারিতে (Service Mgt, ১৯ ডিসেম্বর ২০২৬)
+        \App\Modules\Sales\Events\SalesReturnConfirmed::class,
         // ⭐ লিড লেখা হলো — CRM স্কোর গোনে আর বণ্টনের নিয়মে মালিক বাছে (CRM ধাপ C2, ১৬ ডিসেম্বর ২০২৬)
         \App\Modules\Sales\Events\LeadWritten::class,
         // ⭐ আদায় পাকা — টাকার জন্য আটকে থাকা DO আবার যাচাই (বিক্রয়ের কাজের ধারা, ২ অক্টোবর ২০২৬)

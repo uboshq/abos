@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\QuoteRequest;
 use App\Modules\Commerce\Services\QuoteRequests;
+use App\Modules\Sales\Models\SalesQuotation;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -18,6 +20,8 @@ use Illuminate\View\View;
  */
 final class QuoteController extends Controller implements HasMiddleware
 {
+    use GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -27,10 +31,22 @@ final class QuoteController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $list = QuoteRequest::query()->inViewedBranch();
+
+        /*
+         * ⭐ সর্বমোট — প্রতিটা চাওয়ার সর্বশেষ সংস্করণের উদ্ধৃতির মোট, সারির মতোই ([[QuoteRequests::latest()]]; ba1 লাল, CO 20 Dec 2026)।
+         * ⓘ উদ্ধৃতি বিক্রয়ের কাগজ, শাখার দেয়াল ছাড়া পড়া — চাওয়ার তালিকা নিজেই দেখা শাখার, সারিও তাই পড়ে।
+         */
+        $grand = $this->grandTotals((clone $list)->select('commerce_quote_requests.id')->addSelect(['q_total' => SalesQuotation::acrossBranches()->select('total')
+            ->where(fn ($q) => $q->whereColumn('sal_quotations.id', 'commerce_quote_requests.sales_quotation_id')
+                ->orWhereColumn('sal_quotations.root_quotation_id', 'commerce_quote_requests.sales_quotation_id'))
+            ->orderByDesc('revision_no')->limit(1)]), ['total' => 'COALESCE(t.q_total, 0)']);
+
         return view('commerce::quote.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'grand' => $grand,
             // ⓘ উদ্ধৃতির সর্বশেষ সংস্করণ (revise হলে নতুনটা)
-            'rows' => QuoteRequest::query()->with(['storefront', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->inViewedBranch()->latest('id')->paginate(50)
+            'rows' => $list->with(['storefront', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->latest('id')->paginate(50)
                 ->through(fn (QuoteRequest $r) => $r->setRelation('quotation', app(QuoteRequests::class)->latest($r))),
             'canOpen' => $request->user()?->can('sales.quotation.view') ?? false,
         ]);

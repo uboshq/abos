@@ -471,7 +471,8 @@ final class ApprovalFacts
     private function firstFilled(Model $document, array $fields): ?string
     {
         foreach ($fields as $field) {
-            $value = $document->getAttribute($field);
+            // ⓘ a plain title() method is the paper's own answer, not a relation (CO, 20 Dec 2026)
+            $value = \App\Core\Support\RowField::get($document, $field);
 
             if (is_string($value) && trim($value) !== '') {
                 return $value;

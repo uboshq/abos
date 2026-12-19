@@ -20,6 +20,8 @@ import { tradeLines } from './trade-lines.js'
 import { daySheet } from './day-sheet.js'
 // ⭐ সার্ভিস S6 — সাইটে গ্রাহকের সই আর ফোনের অবস্থান
 import { signaturePad, sharePlace } from './signature-pad.js'
+// ⭐ বিউটি — প্যাকেজ আর সদস্যপদের সারি (যত খুশি সারি)
+import { planLines } from './plan-lines.js'
 
 /*
  * প্রতিটা নামওয়ালা কম্পোনেন্ট এক জায়গায় নিবন্ধিত — ব্লেড কেবল নামটা ডাকে।
@@ -30,7 +32,7 @@ import { signaturePad, sharePlace } from './signature-pad.js'
  * ওটাকে সরাসরি পায়।
  */
 // ⓘ rail-fit.js-এর সাহায্যকারীগুলো (hideOrder, fitRail…) x-data নয় — তাই কেবল কম্পোনেন্টটা
-const modules = [shell, money, forms, screens, pos, documents, collection, { railFit }, { copilotQuick }, { copilotPage }, { modulePicker }, { tradeLines }, { daySheet }, { signaturePad, sharePlace }]
+const modules = [shell, money, forms, screens, pos, documents, collection, { railFit }, { copilotQuick }, { copilotPage }, { modulePicker }, { tradeLines }, { daySheet }, { signaturePad, sharePlace }, { planLines }]
 
 /*
  * ব্রাউজারের কয়েকটা ফাংশন, পর্দা থেকে ডাকার মতো করে।

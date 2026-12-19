@@ -408,6 +408,18 @@ class EveryRouteIsGuardedTest extends TestCase
             \Tests\Feature\Crm\ASupportDeskDoorShutsThePortalWhenCrmIsClosedTest::class,
             404,
         ],
+        // Beauty digital (19 Dec 2026): a brand's public booking pages - the brand door instead of one excuse row per page
+        \App\Modules\Beauty\Http\Middleware\OpensTheBrandDoor::class => [
+            'Beauty brand booking pages (brand, branch, free times, hold, the booking in this browser, the phone code) - the key is the '
+            .'brand slug (pattern checked); an unknown or inactive brand, a closed or suspended company, Beauty off or not licensed = 404; '
+            .'the company comes from the brand; shows only what the brand sells online; holds need the phone code; named throttles; '
+            .'the customer\'s own page (/me) also needs a phone-code session of this company (RequiresTheProvedPhone) and finds every row by '
+            .'that customer\'s id (another\'s booking = 404); the sign-in code goes only to a known phone, with the same answer either way; '
+            .'the shop (/me/shop) only places an order for that customer, priced by us, paid at the company gateway through a pay link; '
+            .'the brand app (manifest, icon, worker, offline page) shows only the brand name and colour',
+            \Tests\Feature\Modules\Beauty\ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest::class,
+            404,
+        ],
         \App\Http\Middleware\TokenDoor::class => [
             'লগইন ছাড়া লিংকের পাতা — চাবি লিংকের এলোমেলো টোকেন (আকার মেলানো), ধরন নিজে খোঁজে আর মেয়াদ-বাতিল-বন্ধ দেখে; '
             .'কোম্পানি বন্ধ/স্থগিত, শাখা বন্ধ, মডিউল বন্ধ বা লাইসেন্সে নেই হলে ৪০৪; সব না-উত্তর ৪০৪, কোন টোকেন আছে তা জানা যায় না',

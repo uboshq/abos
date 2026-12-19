@@ -13,6 +13,8 @@
         ['key' => 'bill', 'label' => __('service::field.cust_bill'), 'width' => '8rem', 'align' => 'end',
          'render' => fn ($j) => $j->invoice ? '৳'.\App\Core\Support\Money::format((string) $j->invoice->total) : '—'],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -20,9 +22,14 @@
 
     <x-ui.page-header :title="__('service::field.cust_title')" :subtitle="trim(($name ?? '').' · '.$phone, ' ·')" />
 
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed data-customer-jobs class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.list-totals :rows="$rows" :totals="$totals" />
-        <x-ui.table :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.cust_title')" :count="(string) $rows->total()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_rows')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand ?? []" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

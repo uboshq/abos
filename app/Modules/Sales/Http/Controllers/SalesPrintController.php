@@ -2336,6 +2336,8 @@ class SalesPrintController extends Controller implements HasMiddleware
                 ...$extra,
                 'doc' => $doc->withWordsFor($amount, $locale),
                 'title' => $doc->title.' '.$documentNo,
+                // ⓘ আসল কাগজ (বিল ইত্যাদি) — `$doc` ছাপার রূপ, মডেল নয়; বিলের গিফট কার্ড আর EFD-র অংশ এটা দেখে (CO/মালিক, ২০ ডিসেম্বর ২০২৬)
+                'sourceDocument' => $document,
             ],
             paper: $paper,
             profile: $this->profileFor($request, $paperSetting, $target)->target,

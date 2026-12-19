@@ -11,6 +11,7 @@ use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * অভিযোগ বা সেবার অনুরোধ ([[TicketDesk]])। status: open, in_progress, resolved, closed। ⛔ শাখার গ্রাহক।
@@ -28,6 +29,19 @@ class Ticket extends Model implements Drillable
     protected $table = 'crm_tickets';
 
     protected $fillable = ['company_id', 'branch_id', 'ticket_no', 'customer_id', 'contact_name', 'contact_mobile', 'invoice_id', 'subject', 'description', 'category', 'channel', 'priority', 'status', 'assignee_user_id', 'first_response_due', 'resolve_due', 'first_responded_at', 'resolved_at', 'closed_at', 'escalated_at', 'csat_score', 'created_by'];
+
+    /**
+     * ⭐ সময় পেরোনো — খোলা বা চলমান, আর সমাধানের সময়সীমা পার (CRM সপ্তম তালিকা ১; হোমের সংখ্যা আর তালিকা একই scope)।
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<self>
+     */
+    public function scopeLate(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->whereIn('status', ['open', 'in_progress'])
+            ->whereNotNull('resolve_due')
+            ->where('resolve_due', '<', now());
+    }
 
     protected function casts(): array
     {
@@ -60,5 +74,15 @@ class Ticket extends Model implements Drillable
     public function drillRoute(): array
     {
         return ['crm.ticket.show', ['ticket' => $this->id]];
+    }
+
+    /**
+     * টিকিটের বার্তা — গ্রাহকের পোর্টাল এই পথেই পড়ে (নিজের টিকিট থেকে, আইডি ধরে আলাদা কোয়েরি নয়)।
+     *
+     * @return HasMany<TicketMessage, $this>
+     */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(TicketMessage::class, 'ticket_id');
     }
 }

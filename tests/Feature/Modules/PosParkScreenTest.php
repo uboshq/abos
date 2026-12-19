@@ -154,6 +154,34 @@ class PosParkScreenTest extends TestCase
         $this->assertSame(0, bccomp('7', $seen['resumed'][0]['qty'], 4));
     }
 
+    /**
+     * A held bill comes back on its own customer, not the cash customer and not the first name in the list - finishing the
+     * sale posts whoever the screen shows (demo walk, 19 Dec 2026: a guest's held salon bill opened on "Afsana Mim").
+     */
+    public function test_a_resumed_bill_opens_on_its_own_customer(): void
+    {
+        app(SettingsService::class)->set('sales.walkin_customer_id', 0);
+        $this->customer = Customer::query()->orderByDesc('name_en')->firstOrFail();
+        $this->assertNotSame($this->customer->id, Customer::query()->orderBy('name_en')->value('id'), 'the test needs a customer who is not first in the list');
+        $this->park();
+        $bill = SalesInvoice::query()->latest('id')->firstOrFail();
+        $this->post(route('sales.pos.resume', ['invoice' => $bill->id]));
+
+        $seen = [];
+        View::composer('sales::pos.index', function ($view) use (&$seen) {
+            $seen = $view->getData();
+        });
+        $html = $this->get(route('sales.pos.index', ['resume' => $bill->id]))->assertOk()->getContent();
+
+        $this->assertSame($this->customer->id, $seen['resumedCustomerId']);
+        $id = preg_quote((string) $this->customer->id, '/');
+        $this->assertMatchesRegularExpression('/<option value="'.$id.'" selected|name="customer_id" id="pos-customer"[^>]*value="'.$id.'"/', $html);
+
+        // a new sale still opens on the cash customer
+        $this->get(route('sales.pos.index'))->assertOk();
+        $this->assertSame(0, $seen['resumedCustomerId']);
+    }
+
     /** তোলার পর ওটা আর অপেক্ষমাণ তালিকায় থাকে না। */
     public function test_a_resumed_bill_leaves_the_waiting_list(): void
     {

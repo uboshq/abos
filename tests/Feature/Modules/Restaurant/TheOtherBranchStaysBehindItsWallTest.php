@@ -90,9 +90,13 @@ final class TheOtherBranchStaysBehindItsWallTest extends TestCase
         $this->post(route('restaurant.order.cancel', $order->id), ['reason' => 'x'])->assertNotFound();
         $this->put(route('restaurant.table.update', $table->id), ['code' => 'X', 'seats' => 2, 'shape' => 'square'])->assertNotFound();
         $this->post(route('restaurant.table.cleaned', $table->id))->assertNotFound();
+        $this->get(route('restaurant.table.edit', $table->id))->assertNotFound();
+        $this->post(route('restaurant.table.toggle', $table->id))->assertNotFound();
         $this->post(route('restaurant.reservation.assign', $booking->id), ['table_id' => $myTable->id])->assertNotFound();
         $this->post(route('restaurant.reservation.close', $booking->id), ['status' => 'cancelled'])->assertNotFound();
         $this->get(route('restaurant.card.show', $card->id))->assertNotFound();
+        $this->get(route('restaurant.card.edit', $card->id))->assertNotFound();
+        $this->post(route('restaurant.card.toggle', $card->id))->assertNotFound();
 
         $this->get(route('restaurant.order.index', ['status' => 'all']))->assertOk()->assertDontSee($order->order_no);
         $this->get(route('restaurant.table.index', ['branch' => $this->theirs->id]))->assertOk()->assertDontSee('NT9')->assertSee('MM1');

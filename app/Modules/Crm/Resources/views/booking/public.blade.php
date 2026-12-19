@@ -27,11 +27,11 @@
             <x-ui.field name="name" :label="__('crm::booking.your_name')" :value="old('name')" required />
             <x-ui.field name="phone" type="tel" :label="__('crm::booking.phone')" :value="old('phone')" />
             <x-ui.field name="email" type="email" :label="__('crm::booking.email')" :value="old('email')" />
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::booking.your_note') }}</span>
-                <textarea name="note" rows="3" maxlength="1000"
+            <div class="block">
+                <label for="crm-booking-public-note" class="mb-1 block text-sm font-medium">{{ __('crm::booking.your_note') }}</label>
+                <textarea id="crm-booking-public-note" name="note" rows="3" maxlength="1000"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('note') }}</textarea>
-            </label>
+            </div>
             <div class="hidden" aria-hidden="true">
                 <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
             </div>

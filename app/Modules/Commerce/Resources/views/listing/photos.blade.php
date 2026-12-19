@@ -29,7 +29,7 @@
                     @foreach ($photos as $photo)
                         <li class="space-y-1">
                             <img src="{{ route('commerce.listing.photos.show', [$product, $photo->id]) }}" alt="{{ $productName }} · {{ $loop->iteration }}"
-                                 loading="lazy" class="h-28 w-28 rounded-(--radius-field) border border-(--color-border) object-cover">
+                                 loading="lazy" class="size-28 rounded-(--radius-field) border border-(--color-border) object-cover">
                             @if ($canManage)
                                 <form method="POST" action="{{ route('commerce.listing.photos.destroy', [$product, $photo->id]) }}">
                                     @csrf
@@ -47,7 +47,7 @@
                     @csrf
                     <label class="block space-y-1 text-sm">
                         <span class="font-medium">{{ __('commerce::listing_photos.file') }}</span>
-                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required class="block text-sm">
+                        <x-ui.file-input name="photo" accept="image/jpeg,image/png,image/webp" required />
                     </label>
                     <x-ui.button type="submit" tone="primary">{{ __('commerce::listing_photos.add') }}</x-ui.button>
                 </form>

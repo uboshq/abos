@@ -143,7 +143,8 @@ final class PaperCards
         }
 
         foreach (['document_no', 'number', 'voucher_no', 'code'] as $field) {
-            $v = $paper->getAttribute($field);
+            // ⓘ FreeDeliveryRule::code() is a plain method - read it, do not take it for a relation (CO, 20 Dec 2026)
+            $v = \App\Core\Support\RowField::get($paper, $field);
             if (is_string($v) && $v !== '') {
                 return $v;
             }
@@ -199,7 +200,7 @@ final class PaperCards
     private function amountOf(Model $paper): string
     {
         foreach (['grand_total', 'total_amount', 'net_total', 'total', 'amount'] as $field) {
-            $v = $paper->getAttribute($field);
+            $v = \App\Core\Support\RowField::get($paper, $field);
             if ($v !== null && is_numeric((string) $v)) {
                 return '৳'.Money::format((string) $v, 0);
             }

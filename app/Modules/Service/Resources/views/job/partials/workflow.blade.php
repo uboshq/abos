@@ -61,7 +61,7 @@
                 <form method="POST" action="{{ route('service.job.progress', ['job' => $job->id]) }}" enctype="multipart/form-data" class="mt-1 grid gap-2">
                     @csrf
                     <x-ui.field name="progress_note" :label="__('service::field.progress_note')" required maxlength="500" list="svc-canned-note" />
-                    <input type="file" name="progress_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple class="text-sm">
+                    <x-ui.file-input name="progress_photos" accept="image/jpeg,image/png,image/webp" capture="environment" multiple />
                     @error('progress_photos')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @error('progress_photos.*')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     <label class="flex items-center gap-2"><input type="checkbox" name="for_customer" value="1" class="size-4"> {{ __('service::field.note_for_customer') }}</label>
@@ -77,7 +77,7 @@
                         @if (! empty($u->photo_ids))
                             <span class="mt-1 flex flex-wrap gap-2">
                                 @foreach (\App\Models\Attachment::query()->whereKey($u->photo_ids)->get() as $photo)
-                                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener"><img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy" class="h-16 w-16 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
+                                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener"><img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy" class="size-16 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
                                 @endforeach
                             </span>
                         @endif
@@ -495,12 +495,8 @@
                 @csrf
                 <x-ui.field name="note" id="job_note" :label="__('service::field.job_note')" required list="svc-canned-note" />
                 <div>
-                    <label for="job_mentions" class="text-sm">{{ __('service::field.job_mentions') }}</label>
-                    <select name="mentions[]" id="job_mentions" multiple size="3" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) text-sm">
-                        @foreach (\App\Modules\Service\Services\JobWorkflow::mentionable($job) as $u)
-                            <option value="{{ $u->id }}">{{ $u->name }}</option>
-                        @endforeach
-                    </select>
+                    <x-ui.select name="mentions[]" id="job_mentions" multiple size="3" :label="__('service::field.job_mentions')" class="h-auto text-sm"
+                                 :options="\App\Modules\Service\Services\JobWorkflow::mentionable($job)->mapWithKeys(fn ($u) => [$u->id => $u->name])->all()" />
                 </div>
                 <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.job_note_save') }}</x-ui.button></div>
             </form>
@@ -574,14 +570,8 @@
                 {{-- ⭐ ফাঁক ৮০ — ত্রুটির কোড (সেটিংয়ে তালিকা থাকলে) --}}
                 @if (\App\Modules\Service\Models\JobCard::faultCodes() !== [])
                     <div data-fault-code class="mt-2 max-w-80">
-                        <label for="fault_code" class="block text-sm font-medium">{{ __('service::field.fault_code') }}</label>
-                        <select id="fault_code" name="fault_code" required class="{{ $input }}">
-                            <option value="">—</option>
-                            @foreach (\App\Modules\Service\Models\JobCard::faultCodes() as $code => $label)
-                                <option value="{{ $code }}" @selected(old('fault_code', $job->fault_code) === $code)>{{ $code }} · {{ $label }}</option>
-                            @endforeach
-                        </select>
-                        @error('fault_code')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+                        <x-ui.select id="fault_code" name="fault_code" required :label="__('service::field.fault_code')" placeholder="—" :selected="old('fault_code', $job->fault_code)"
+                                     :options="collect(\App\Modules\Service\Models\JobCard::faultCodes())->mapWithKeys(fn ($label, $code) => [$code => $code.' · '.$label])->all()" />
                     </div>
                 @endif
                 {{-- ⭐ ফাঁক ১২০ — ঝুঁকির মেরামত: টিক দিলে গ্রাহকের "হ্যাঁ"-তে সই লাগবে --}}
@@ -603,15 +593,10 @@
                         <legend class="text-sm font-medium">{{ __('service::field.diag_checks') }}</legend>
                         <div class="mt-1 grid gap-1 sm:grid-cols-2">
                             @foreach ($job->diagChecklist() as $i => $item)
-                                <label class="flex items-center justify-between gap-2 text-sm">
-                                    <span>{{ $item }}</span>
-                                    <select name="diag[{{ md5($item) }}]" @required((bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false)) class="{{ $input }} w-36">
-                                        <option value="">—</option>
-                                        @foreach (\App\Modules\Service\Models\JobCard::CHECK_RESULTS as $res)
-                                            <option value="{{ $res }}" @selected(old('diag.'.md5($item), ($job->diag_checks ?? [])[$item] ?? '') === $res)>{{ __('service::field.result_is.'.$res) }}</option>
-                                        @endforeach
-                                    </select>
-                                </label>
+                                <x-ui.select name="diag[{{ md5($item) }}]" :id="'diag-'.md5($item)" :label="$item" placeholder="—"
+                                             :required="(bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false)"
+                                             :selected="old('diag.'.md5($item), ($job->diag_checks ?? [])[$item] ?? '')" :error-key="'diag.'.md5($item)"
+                                             :options="collect(\App\Modules\Service\Models\JobCard::CHECK_RESULTS)->mapWithKeys(fn ($res) => [$res => __('service::field.result_is.'.$res)])->all()" />
                             @endforeach
                         </div>
                         @error('diag')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
@@ -655,23 +640,17 @@
                     @endif
                     @foreach ($lines as $i => $line)
                         <div class="mt-1 grid min-w-[50rem] grid-cols-[8rem_10rem_1fr_5rem_7rem_6rem] gap-2">
-                            <select name="lines[{{ $i }}][kind]" aria-label="{{ __('service::field.line_kind') }}" class="{{ $input }}">
-                                @foreach ([...QuoteLine::KINDS, QuoteLine::OWN_PART] as $kind)
-                                    <option value="{{ $kind }}" @selected(($line['kind'] ?? 'part') === $kind)>{{ __('service::field.line_kind_is.'.$kind) }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select cell name="lines[{{ $i }}][kind]" :id="'qline-'.$i.'-kind'" :label="__('service::field.line_kind')" :selected="$line['kind'] ?? 'part'"
+                                         :options="collect([...QuoteLine::KINDS, QuoteLine::OWN_PART])->mapWithKeys(fn ($kind) => [$kind => __('service::field.line_kind_is.'.$kind)])->all()" />
                             @if (! empty($line['price_item_id']))<input type="hidden" name="lines[{{ $i }}][price_item_id]" value="{{ $line['price_item_id'] }}">@endif
-                            <input name="lines[{{ $i }}][product_code]" value="{{ $line['product_code'] ?? '' }}" @if ($fits->isNotEmpty()) list="svc-fits" @endif aria-label="{{ __('service::field.product_code') }}" class="{{ $input }}">
-                            <input name="lines[{{ $i }}][description]" value="{{ $line['description'] ?? '' }}" aria-label="{{ __('service::field.description') }}" class="{{ $input }}">
-                            <input name="lines[{{ $i }}][qty]" value="{{ $line['qty'] ?? '1' }}" inputmode="decimal" aria-label="{{ __('service::field.qty') }}" class="{{ $input }} text-end">
-                            <input name="lines[{{ $i }}][unit_price]" value="{{ $line['unit_price'] ?? '' }}" inputmode="decimal" aria-label="{{ __('service::field.unit_price') }}" class="{{ $input }} text-end">
+                            <x-ui.field cell name="lines[{{ $i }}][product_code]" :id="'qline-'.$i.'-code'" :value="$line['product_code'] ?? ''" :list="$fits->isNotEmpty() ? 'svc-fits' : null" :label="__('service::field.product_code')" />
+                            <x-ui.field cell name="lines[{{ $i }}][description]" :id="'qline-'.$i.'-desc'" :value="$line['description'] ?? ''" :label="__('service::field.description')" />
+                            <x-ui.field cell name="lines[{{ $i }}][qty]" :id="'qline-'.$i.'-qty'" :value="$line['qty'] ?? '1'" inputmode="decimal" :label="__('service::field.qty')" class="text-end" />
+                            <x-ui.field cell name="lines[{{ $i }}][unit_price]" :id="'qline-'.$i.'-price'" :value="$line['unit_price'] ?? ''" inputmode="decimal" :label="__('service::field.unit_price')" class="text-end" />
                             {{-- ⭐ ফাঁক ৬২ — খালি = সবসময়; নম্বর = সেই বিকল্পের সারি --}}
-                            <select name="lines[{{ $i }}][option_no]" aria-label="{{ __('service::field.option') }}" class="{{ $input }}">
-                                <option value="">{{ __('service::field.option_always') }}</option>
-                                @foreach (QuoteLine::OPTIONS as $n)
-                                    <option value="{{ $n }}" @selected((int) ($line['option_no'] ?? 0) === $n)>{{ __('service::field.option_n', ['n' => $n]) }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select cell name="lines[{{ $i }}][option_no]" :id="'qline-'.$i.'-option'" :label="__('service::field.option')" :placeholder="__('service::field.option_always')"
+                                         :selected="filled($line['option_no'] ?? null) ? (int) $line['option_no'] : null"
+                                         :options="collect(QuoteLine::OPTIONS)->mapWithKeys(fn ($n) => [$n => __('service::field.option_n', ['n' => $n])])->all()" />
                         </div>
                     @endforeach
                 </div>

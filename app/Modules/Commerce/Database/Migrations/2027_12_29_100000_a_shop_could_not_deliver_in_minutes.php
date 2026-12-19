@@ -87,9 +87,10 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('commerce_orders', function (Blueprint $table) {
-            $table->dropIndex('cmor_hubq_ix');
+            // ⛔ আগে FK, তারপর সূচি — cmor_hubq_ix-এর প্রথম কলাম hub_id-এর FK ওই সূচিতেই ভর দেয় (MySQL 1553)
             $table->dropForeign('cmor_pickby_fk');
             $table->dropForeign('cmor_hub_fk');
+            $table->dropIndex('cmor_hubq_ix');
             $table->dropColumn(['hub_id', 'promised_at', 'pick_started_at', 'picked_at', 'picked_by']);
         });
         Schema::dropIfExists('commerce_rider_runs');

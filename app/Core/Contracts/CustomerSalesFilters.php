@@ -35,7 +35,9 @@ interface CustomerSalesFilters
      * দুই তারিখের মধ্যে পাকা বিলের সংখ্যা আর মোট টাকা (`total`, বিলের মোট), আর নিট বিক্রি (`net` — বিল − ফেরত, VAT আর
      * গাড়িভাড়া বাদে, ফেরত নিজের তারিখে; fe, ২১ অক্টোবর ২০২৬)
      *
-     * @return array{count: int, total: string, net: string}|null
+     * ⓘ `returned` — একই সময়ের পাকা ফেরতের নিট (CRM পঞ্চম ফাঁক ৩৫); পুরনো জোগানদার না দিলে `0` ধরা।
+     *
+     * @return array{count: int, total: string, net: string, returned?: string}|null
      */
     public function billsBetween(string $from, string $to): ?array;
 
@@ -72,4 +74,21 @@ interface CustomerSalesFilters
      * @return list<array{customer_id: int, last_on: string}>|null
      */
     public function lastBoughtInCategory(int $categoryId, string $from, string $to): ?array;
+
+    /**
+     * ⭐ CRM পঞ্চম ফাঁক ৩৩ — প্রতিটা গ্রাহকের শেষ পাকা বিলের দিন (দুই তারিখের মধ্যে, হেডারে বাছা শাখায়) — দোকানের CRM-এর "চুপ" তালিকা।
+     * ⓘ `$customerIds` খালি হলে সবার; `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @param  list<int>  $customerIds
+     * @return list<array{customer_id: int, last_on: string}>|null
+     */
+    public function lastBought(string $from, string $to, array $customerIds = []): ?array;
+
+    /**
+     * ⭐ CRM পঞ্চম ফাঁক ৩৪ — কোহর্ট: দুই তারিখের মধ্যে কোন গ্রাহক কোন কোন মাসে কিনেছেন (`Y-m`), আর তাঁদের প্রথম পাকা বিলের দিন
+     *   (সব সময়ের, শুধু এই সময়কালের নয় — পুরনো ক্রেতা নতুন দলে ঢোকেন না)। হেডারে বাছা শাখায়। `null` মানে বিক্রয় মডিউলই নেই।
+     *
+     * @return array{months: list<array{customer_id: int, month: string}>, first: array<int, string>}|null
+     */
+    public function monthsBought(string $from, string $to): ?array;
 }

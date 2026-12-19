@@ -29,45 +29,17 @@
     </section>
 
     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::alert.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::alert.deal') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::stage.stage') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::alert.salesperson') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::alert.days') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::alert.why') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::alert.value') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr data-stuck-deal="{{ $row['deal']->document_no }}">
-                            <td>
-                                <a class="text-(--color-link) hover:underline" href="{{ route('sales.opportunity.show', $row['deal']->id) }}">
-                                    {{ $row['deal']->document_no }} · {{ $row['deal']->title }}
-                                </a>
-                            </td>
-                            <td>{{ $row['deal']->stage ? ($row['deal']->stage->name_bn ?: $row['deal']->stage->name_en) : '—' }}</td>
-                            <td>{{ $row['deal']->salesperson?->name ?? '—' }}</td>
-                            <td class="text-right tabular-nums">{{ $row['days'] }}</td>
-                            <td>
-                                @if ($row['stale'])
-                                    <x-ui.badge tone="danger">{{ __('crm::alert.stale') }}</x-ui.badge>
-                                @endif
-                                @if ($row['no_next_step'])
-                                    <x-ui.badge tone="pending">{{ __('crm::alert.no_next_step') }}</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="text-right tabular-nums">{{ $fieldGuard->money($row['deal']->estimated_value) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <div class="mt-3">{{ $rows->links() }}</div>
-        @endif
+        {{-- ⓘ আটকে থাকা ডিল — মুহূর্তে গোনা রিপোর্ট (StuckDeals), ⋮ থেকে সুযোগ খোলা --}}
+        <x-ui.table :rows="$rows" :empty="__('crm::alert.none')" :row-attributes="fn ($r) => ['data-stuck-deal' => $r['deal']->document_no]"
+                    :view-url="fn ($r) => route('sales.opportunity.show', $r['deal']->id)" :columns="[
+            ['key' => 'deal', 'label' => __('crm::alert.deal'), 'render' => fn ($r) => $r['deal']->document_no.' · '.$r['deal']->title],
+            ['key' => 'stage', 'label' => __('crm::stage.stage'), 'width' => '10rem', 'render' => fn ($r) => $r['deal']->stage ? ($r['deal']->stage->name_bn ?: $r['deal']->stage->name_en) : '—'],
+            ['key' => 'salesperson', 'label' => __('crm::alert.salesperson'), 'width' => '10rem', 'render' => fn ($r) => $r['deal']->salesperson?->name ?? '—'],
+            ['key' => 'days', 'label' => __('crm::alert.days'), 'numeric' => true, 'width' => '5rem', 'render' => fn ($r) => (string) $r['days']],
+            ['key' => 'why', 'label' => __('crm::alert.why'), 'width' => '12rem', 'render' => fn ($r) => view('crm::deal_stage.stuck-why', ['row' => $r])],
+            ['key' => 'value', 'label' => __('crm::alert.value'), 'numeric' => true, 'width' => '9rem', 'render' => fn ($r) => $fieldGuard->money($r['deal']->estimated_value)],
+        ]" />
+        <div class="mt-3">{{ $rows->links() }}</div>
+        <x-ui.list-totals :rows="$rows" />
     </section>
 </x-layouts.app>

@@ -33,19 +33,20 @@
         </div>
     @endif
 
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border)
                 bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('crm::segment.segments')"
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :title="__('crm::segment.segments')"
                           :info="\App\Core\Support\AbosHead::on() ? __('crm::segment.segments_note') : null"
-                          :columns="$columns" :search="false"
+                          :columns="$columns"
                           :share="false" :print="false">
                 <x-slot:actions>
                     <label class="flex items-center gap-2 text-sm">
                         <input type="checkbox" name="retired" value="1" @checked(request()->boolean('retired'))>
                         {{ __('crm::segment.show_retired') }}
                     </label>
-                    <x-ui.button type="submit" tone="secondary">{{ __('core.action.filter') }}</x-ui.button>
+                    <x-ui.button type="submit" tone="secondary">{{ __('core.action.apply') }}</x-ui.button>
                     @can('crm.campaign.manage')
                         <x-ui.button tone="primary" icon="plus" :href="route('crm.segment.create')">
                             {{ __('crm::segment.new') }}
@@ -57,7 +58,9 @@
 
         <x-ui.table :view-url="fn ($r) => route('crm.segment.edit', $r->id)" :rows="$segments" :columns="$columns"
                     :empty="__('crm::segment.none')" />
-
-        <x-ui.pager :rows="$segments" />
     </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$segments" /></div>
+    <x-ui.list-totals :rows="$segments" :columns="$columns" />
 </x-layouts.app>

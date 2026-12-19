@@ -48,6 +48,10 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Purchase/Resources/views/print/' => 'ক্রয় বিলের ছাপার নকশা — একই কারণ',
         'app/Modules/Finance/Resources/views/hand-loan/print/' => 'হাওলাতের চিঠি, ছাপার কাগজ — একই কারণ',
         'app/Modules/Service/Resources/views/print/' => 'সার্ভিসের জমা-স্লিপ, কাজের রিপোর্ট, ডিভাইসের ট্যাগ — ছাপার কাগজ, শেলের বাইরে; একই কারণ',
+        // ⓘ কমার্সের ছাপার কাগজ — উপহারের রসিদ, প্যাকিং স্লিপ, তোলার তালিকা; নিজের <style>-এ ছাপার ছাঁচ, থিম নয় (look19, ১৯ ডিসেম্বর ২০২৬)
+        'app/Modules/Commerce/Resources/views/order/gift-receipt.blade.php' => 'উপহারের রসিদ — ছাপার কাগজ, Service print/-এর একই কারণ',
+        'app/Modules/Commerce/Resources/views/order/packing-slips.blade.php' => 'প্যাকিং স্লিপ — ছাপার কাগজ, একই কারণ',
+        'app/Modules/Commerce/Resources/views/order/pick-list-print.blade.php' => 'তোলার তালিকা — ছাপার কাগজ, একই কারণ',
         'app/Modules/Pos/Resources/views/mushak-63.blade.php' => 'মূসক-৬.৩ কর চালানপত্র — NBR-এর A4 ছক, আলাদা ছাপার পাতা, শেলের বাইরে; একই কারণ',
         'resources/views/platform/_print-head.blade.php' => 'প্ল্যাটফর্মের বিল-রসিদের ছাপার মাথা — A4 সাদা-কালো কাগজ; একই কারণ',
         'resources/views/mail/' => 'ইমেইল — মেইল-প্রোগ্রাম CSS ভেরিয়েবল পড়ে না, রং ইনলাইন হেক্সেই যেতে হয়',
@@ -72,6 +76,10 @@ class EveryScreenObeysTheThemeTest extends TestCase
         'app/Modules/Purchase/Resources/views/print/' => 'ক্রয় বিলের ছাপার নকশা — একই কারণ',
         'app/Modules/Finance/Resources/views/hand-loan/print/' => 'হাওলাতের চিঠি, ছাপার কাগজ — একই কারণ',
         'app/Modules/Service/Resources/views/print/' => 'সার্ভিসের জমা-স্লিপ আর কাজের রিপোর্ট — ছাপার কাগজ নিজের ছাঁচে; একই কারণ',
+        // ⓘ কমার্সের ছাপার কাগজ — উপহারের রসিদ, প্যাকিং স্লিপ, তোলার তালিকা; নিজের <style>-এ ছাপার ছাঁচ, থিম নয় (look19, ১৯ ডিসেম্বর ২০২৬)
+        'app/Modules/Commerce/Resources/views/order/gift-receipt.blade.php' => 'উপহারের রসিদ — ছাপার কাগজ, Service print/-এর একই কারণ',
+        'app/Modules/Commerce/Resources/views/order/packing-slips.blade.php' => 'প্যাকিং স্লিপ — ছাপার কাগজ, একই কারণ',
+        'app/Modules/Commerce/Resources/views/order/pick-list-print.blade.php' => 'তোলার তালিকা — ছাপার কাগজ, একই কারণ',
         'app/Modules/Pos/Resources/views/mushak-63.blade.php' => 'মূসক-৬.৩ — NBR-এর ছক, ছাপার কাগজ; একই কারণ',
         'resources/views/components/dashboard/hero-listing.blade.php' => 'ড্যাশবোর্ডের গাঢ় হিরো কার্ডে সাদা লেখার ছোট তালিকা — ui-grid-এর হালকা ডোরা-সারি আর মাথার পটি ওখানে লেখা ঢেকে দিত',
     ];

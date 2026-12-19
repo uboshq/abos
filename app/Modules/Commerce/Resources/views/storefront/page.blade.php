@@ -12,7 +12,7 @@
 
 @section('page')
     <article data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h1 class="text-xl font-semibold">{{ $page->title() }}</h1>
+        <h1 data-page-title class="text-xl font-semibold">{{ $page->title() }}</h1>
         <div class="space-y-2 text-sm">{!! $page->html() !!}</div>
     </article>
 

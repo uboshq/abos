@@ -45,6 +45,8 @@ final class AuthenticatesCompanyKey
 
         CompanyContext::set($key->company_id);
         $request->attributes->set('company_api_key', $key);
+        // Beauty digital D7 (19 Dec 2026): the writer is the key - two keys of one company never share an Idempotency-Key ([[RemembersAPhoneWrite]])
+        $request->attributes->set('write_owner', 'company-key:'.$key->id);
 
         if ($key->last_used_at === null || $key->last_used_at->lt(now()->subMinute())) {
             $key->forceFill(['last_used_at' => now()])->saveQuietly();

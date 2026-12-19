@@ -30,6 +30,12 @@
      */
     'model' => null,
     'emptyShows' => null,
+    /*
+     * ⭐ `cell` — সারির ছকের এক ঘর (x-for-এর ভেতরে; বিউটির প্যাকেজ-সারি, CO ২০ ডিসেম্বর ২০২৬): লেবেলটা থাকে কিন্তু
+     *   চোখে নয় (sr-only — কলামের মাথাই চোখের লেবেল), আর ঘরের id Alpine-এ বাঁধা থাকলে (`x-bind:id`) লেবেলের `for`-ও
+     *   একই প্রকাশে বাঁধা — প্রতিটা সারির লেবেল নিজের ঘর ধরে। না দিলে আগের মতোই।
+     */
+    'cell' => false,
 ])
 
 {{--
@@ -60,7 +66,7 @@
 @endphp
 
 <div>
-    <label for="{{ $fid }}" class="mb-1 block text-sm font-medium">
+    <label for="{{ $fid }}" @if ($cell && $attributes->has('x-bind:id')) x-bind:for="{{ $attributes->get('x-bind:id') }}" @endif @class(['sr-only' => $cell, 'mb-1 block text-sm font-medium' => ! $cell])>
         {{ $label }}
         @if ($required)
             {{-- তারকাটা সাজসজ্জা নয়, তাই স্ক্রিন রিডারেও বোঝা যায় এমন

@@ -19,6 +19,9 @@
                           :subtitle="__('inventory::message.tickets_note')" />
     </x-slot:header>
 
+    {{-- A refused step comes back as a reason; show it, or the cook sees nothing happen. --}}
+    <x-ui.errors />
+
     {{--
         ⚠️ ব্যাখ্যাগুলো `x-data`-র **বাইরে**, আর কারণটা একটা লাইভ বাগ।
 
@@ -129,6 +132,8 @@
 
                             {{-- বড় বোতাম: রাঁধুনির হাত ভেজা, আর পর্দাটা
                                  হাতের নাগালেই থাকে। --}}
+                            {{-- Moving a ticket is the kitchen's own key; a viewer sees the board without the button. --}}
+                            @can('restaurant.kitchen.manage')
                             <form method="POST"
                                   action="{{ route('restaurant.kitchen.advance', $ticket) }}">
                                 @csrf
@@ -141,6 +146,7 @@
                                     {{ __('inventory::action.'.$next[1]) }}
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </section>
                 @endforeach

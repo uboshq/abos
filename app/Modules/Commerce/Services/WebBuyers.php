@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Services;
 
 use App\Core\Services\DuplicateGuard;
+use App\Core\Services\SettingsService;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerService;
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class WebBuyers
 {
-    public function __construct(private readonly CustomerService $customers) {}
+    public function __construct(private readonly CustomerService $customers, private readonly SettingsService $settings) {}
 
     /** ⓘ দোকানের শাখায় এই ফোনের গ্রাহক (প্রথমটা) — চেকআউট আর লগইন ([[BuyerLogins]]) একই খোঁজে */
     public function known(Storefront $shop, string $phone): ?Customer
@@ -32,9 +33,11 @@ final class WebBuyers
 
         return Customer::query()
             ->where('branch_id', $shop->branch_id)
-            ->where('phone', 'like', '%'.$needle)
+            // ⛔ SQL-এ শেষ 4 অঙ্ক, পুরো মিল PHP-তে — "01719-000111" ধরনে রাখা ফোনে শেষ 9 অঙ্কের LIKE মেলে না
+            ->where('phone', 'like', '%'.substr($needle, -4))
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->first(fn (Customer $c) => DuplicateGuard::normalisePhone($c->phone) === $needle);
     }
 
     public function forPhone(Storefront $shop, string $name, string $phone): Customer
@@ -57,7 +60,7 @@ final class WebBuyers
 
         $name = trim($name);
 
-        return $this->customers->create([
+        $buyer = $this->customers->create([
             'name_en' => $name,
             // ⓘ কোম্পানিতে বাংলা নাম বাধ্যতামূলক হলে — ক্রেতা যে নাম লিখেছেন সেটাই
             'name_bn' => $name,
@@ -67,5 +70,26 @@ final class WebBuyers
             // ⓘ নামের মিল নরম সংকেত — ওয়েবের ক্রেতাকে "আগে থেকে আছে?" জিজ্ঞেস করার কেউ নেই; ফোনের পাহারা তবু থাকে
             'allow_duplicate' => true,
         ]);
+
+        // ⭐ শুরুর বাকি-সীমা (CO, 20 Dec 2026) — গ্রাহক সীমা নিয়ে জন্মায় না ([[CustomerService::create()]]-এর পাহারা), তাই বানানোর পরে,
+        //    একই লেনদেনে; IsAudited সারিটা লিখে রাখে। ⓘ নিয়ম ক বহাল — COD এখনো এই সীমায় মাপা হয়; অফিস পরে বদলাতে পারে।
+        $start = $this->startingLimit();
+        if ($start !== null) {
+            $buyer->forceFill(['credit_limit' => $start])->save();
+        }
+
+        return $buyer;
+    }
+
+    /** ⓘ সেটিং `commerce.new_buyer_credit_limit` — শূন্য, ফাঁকা বা অঙ্ক না হলে null (সীমা যেমন ছিল) */
+    public function startingLimit(): ?string
+    {
+        $raw = trim((string) $this->settings->get('commerce.new_buyer_credit_limit', '0'));
+
+        if (preg_match('/^\d{1,14}(\.\d{1,4})?$/', $raw) !== 1 || bccomp($raw, '0', 4) <= 0) {
+            return null;
+        }
+
+        return bcadd($raw, '0', 4);
     }
 }

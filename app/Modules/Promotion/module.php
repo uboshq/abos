@@ -101,6 +101,12 @@ return [
                 'permission' => 'promotion.coupon'],
             ['label' => 'promotion::loyalty_screen.title', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
                 'permission' => 'promotion.loyalty'],
+            // ⭐ পয়েন্ট প্রোগ্রাম — হার, খরচ, মেয়াদ, বোনাস, ক্যাম্পেইন (CO/মালিক, ২০ ডিসেম্বর ২০২৬)
+            ['label' => 'promotion::points.title', 'icon' => 'settings', 'route' => 'promotion.points.edit',
+                'permission' => 'promotion.loyalty'],
+            // ⭐ পয়েন্টের দায় — IFRS 15 (P2; [[PromotionPointsLiabilityController]])
+            ['label' => 'promotion::points.liability.title', 'icon' => 'wallet', 'route' => 'promotion.points.liability',
+                'permission' => 'promotion.loyalty'],
 
             /* ⓘ স্পেক §১৬ Promotion Calendar */
             ['label' => 'promotion::calendar.title', 'icon' => 'calendar', 'route' => 'promotion.calendar',
@@ -231,6 +237,9 @@ return [
      * Cost)। ⓘ সেদিন এখানে সারিটা যোগ হবে — আর
      * [[EveryModuleSaysWhereMoneyMovesTest]] সেটা মনে করিয়ে দেবে।
      */
+    // ⓘ হাতে দেওয়া পয়েন্ট টাকার মূল্য বহন করে (কাউন্টারে খরচ হয়) — একসাথে অনুমোদনে নয়, একটা একটা দেখে
+    // ⓘ হাতে পয়েন্ট বদল (points_adjust) টাকার কাজ নয় — ভাউচার লেখে না; এখানে বসালে deploy-এর abos:sync-money-flows সক্রিয় ছকের
+    //   প্রতিটা কোম্পানিতে নিজে থেকে হিসাবরক্ষকের ছক বসাত (সেটিং শুরুতে বন্ধ — মালিকের নিয়ম)। ছক চাইলে কোম্পানি নিজে বসায়।
     'moves_money' => [],
 
     /*
@@ -270,11 +279,13 @@ return [
         'approve' => 'promotion::approval.action',
         // ⭐ সদস্যপদের স্তর হাতে বদল — মালিক: "হাতে বদলালে স্বাক্ষর লাগবে" ([[MemberTiers::requestChange()]])
         'tier_change' => 'promotion::tiers.approval_action',
+        // ⭐ হাতে পয়েন্ট যোগ/বিয়োগ — ছক বসালে অনুমোদনের পরে খাতায় (রিওয়ার্ড পয়েন্ট P2; [[PointAdjustments]])
+        'points_adjust' => 'promotion::points.adjust.approval_action',
     ],
 
     /* ⭐ স্তর বদলের শেষ সই পড়লে নতুন স্তর বসে ([[ApplyTheSignedTierChange]]) */
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Promotion\Listeners\ApplyTheSignedTierChange::class],
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Promotion\Listeners\ApplyTheSignedTierChange::class, \App\Modules\Promotion\Listeners\ApplyTheSignedPointAdjustment::class],
     ],
 
     /* ⓘ প্রতিবেদনের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে */
@@ -330,6 +341,8 @@ return [
             'type' => 'boolean',
             'default' => false,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         [
             'key' => 'promotion.points_per_amount',
@@ -338,6 +351,8 @@ return [
             'type' => 'number',
             'default' => 100,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         [
             'key' => 'promotion.loyalty_point_value',
@@ -346,6 +361,8 @@ return [
             'type' => 'number',
             'default' => 1,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         // ⭐ ক্যাশব্যাকের স্টোর ক্রেডিট কত দিন চলে (০ = মেয়াদ নেই; Retail, ১৮ ডিসেম্বর ২০২৬; [[GiftCardService::cashback()]])
         [
@@ -355,6 +372,8 @@ return [
             'type' => 'integer',
             'default' => 90,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         [
             'key' => 'promotion.loyalty_valid_days',
@@ -363,6 +382,8 @@ return [
             'type' => 'integer',
             'default' => 0,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         [
             'key' => 'promotion.points_min_redeem',
@@ -371,6 +392,8 @@ return [
             'type' => 'number',
             'default' => 0,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         [
             'key' => 'promotion.points_max_bill_percent',
@@ -379,6 +402,8 @@ return [
             'type' => 'number',
             'default' => 100,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
         [
             'key' => 'promotion.points_no_earn_above_discount',
@@ -387,7 +412,24 @@ return [
             'type' => 'number',
             'default' => 10,
             'group' => 'points',
+            'owned_by' => 'promotion.points.edit',
+            'owned_where' => 'promotion::points.owned_where',
         ],
+        /*
+         * ⭐ রিওয়ার্ড পয়েন্টের প্রোগ্রাম (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[PointsProgram]]) — ⛔ সব শুরুতে বন্ধ/শূন্য।
+         * ⓘ সব পয়েন্টের ঘর এক পাতায় ("পয়েন্ট প্রোগ্রাম", [[PromotionPointsController]]) — সেটিংসের পাতা আঁকে না।
+         */
+        ['key' => 'promotion.points_excluded_categories', 'super_admin_only' => true, 'label' => 'promotion::settings.points_excluded_categories', 'type' => 'json', 'default' => null, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_campaign_multiplier', 'super_admin_only' => true, 'label' => 'promotion::settings.points_campaign_multiplier', 'type' => 'number', 'default' => 1, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_campaign_from', 'super_admin_only' => true, 'label' => 'promotion::settings.points_campaign_from', 'type' => 'string', 'default' => '', 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_campaign_to', 'super_admin_only' => true, 'label' => 'promotion::settings.points_campaign_to', 'type' => 'string', 'default' => '', 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_join_bonus', 'super_admin_only' => true, 'label' => 'promotion::settings.points_join_bonus', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_birthday_bonus', 'super_admin_only' => true, 'label' => 'promotion::settings.points_birthday_bonus', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_referral_bonus', 'super_admin_only' => true, 'label' => 'promotion::settings.points_referral_bonus', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        // ⭐ IFRS 15 — পয়েন্টের দায় (P2): শুরুতে বন্ধ; হার = কতটা পয়েন্ট খরচ হবে বলে আশা (%) ([[PointsLiability]])
+        ['key' => 'promotion.points_defer', 'super_admin_only' => true, 'label' => 'promotion::settings.points_defer', 'type' => 'boolean', 'default' => false, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_redemption_rate', 'super_admin_only' => true, 'label' => 'promotion::settings.points_redemption_rate', 'type' => 'number', 'default' => 100, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
+        ['key' => 'promotion.points_expiry_warn_days', 'super_admin_only' => true, 'label' => 'promotion::settings.points_expiry_warn_days', 'type' => 'integer', 'default' => 0, 'group' => 'points', 'owned_by' => 'promotion.points.edit', 'owned_where' => 'promotion::points.owned_where'],
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিনে চলতি, সই হওয়া অফার (উইজেটের চুক্তি §১৮; মালিকের আদেশ, ২০ অক্টোবর ২০২৬)

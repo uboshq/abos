@@ -24,10 +24,9 @@
                 {!! $text('name_en', 'text', true) !!}
                 {!! $text('name_bn') !!}
                 {!! $text('legal_name') !!}
-                <label class="block text-sm">{{ __('platform.col_type') }}
-                    <select name="business_type" class="{{ $field }}"><option value="">—</option>
-                        @foreach ($types as $t)<option value="{{ $t }}" @selected($v('business_type') === $t)>{{ __('platform.types.'.$t) }}</option>@endforeach
-                    </select></label>
+                {{-- ⓘ ধরন এখানে বদলায় না — বদলালে মডিউল, ভূমিকা, সেটিংও বদলায়, তাই আগে দেখে আলাদা পাতায় (২০ ডিসেম্বর ২০২৬) --}}
+                <p class="text-sm" data-platform-edit-kind>{{ __('platform.col_type') }}: {{ $company->business_type ? __('platform.types.'.$company->business_type) : '—' }}
+                    · <a href="{{ route('platform.company.kind', $company) }}" class="text-(--color-link) hover:underline">{{ __('platform.kind.change') }}</a></p>
             </section>
             <section class="{{ $card }} space-y-3">
                 <h2 class="font-semibold">{{ __('platform.edit.legal') }}</h2>

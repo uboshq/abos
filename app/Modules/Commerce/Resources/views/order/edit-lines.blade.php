@@ -53,14 +53,8 @@
                                 @if ($whyNot === null && bccomp($open, '0', 4) > 0)
                                     <form method="POST" action="{{ route('commerce.order.lines.cut', [$order, $line->id]) }}" class="flex flex-wrap items-end gap-2">
                                         @csrf
-                                        <label class="block text-xs">
-                                            <span class="block">{{ __('commerce::order_edit.field.qty') }}</span>
-                                            <input type="number" name="reject_qty" step="any" min="0" max="{{ $open }}" required class="w-24 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
-                                        </label>
-                                        <label class="block text-xs">
-                                            <span class="block">{{ __('commerce::order_edit.field.reason') }}</span>
-                                            <input type="text" name="reject_reason" maxlength="200" required class="w-48 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">
-                                        </label>
+                                        <x-ui.field type="number" name="reject_qty" :label="__('commerce::order_edit.field.qty')" step="any" min="0" :max="$open" required />
+                                        <x-ui.field name="reject_reason" :label="__('commerce::order_edit.field.reason')" maxlength="200" required />
                                         <x-ui.button type="submit" tone="secondary">{{ __('commerce::order_edit.cut') }}</x-ui.button>
                                     </form>
                                 @endif

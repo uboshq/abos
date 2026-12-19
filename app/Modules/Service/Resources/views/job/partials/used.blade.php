@@ -12,30 +12,28 @@
                     @if ($line->used_qty !== null && bccomp((string) $line->used_qty, (string) $line->qty, 4) !== 0)
                         <x-ui.badge tone="pending">{{ __('service::field.used_differs') }}</x-ui.badge>
                     @endif
-                    <label class="flex items-center gap-1">{{ __('service::field.used_qty') }}
-                        <input type="number" step="any" min="0" max="{{ (string) $line->qty }}" name="used[{{ $line->id }}]" value="{{ $line->used_qty === null ? '' : rtrim(rtrim((string) $line->used_qty, '0'), '.') }}"
-                            placeholder="{{ rtrim(rtrim((string) $line->qty, '0'), '.') }}" class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"
-                            @disabled($job->sales_invoice_id !== null || $job->parts_issued_at !== null || $job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
-                    </label>
+                    <x-ui.field type="number" name="used[{{ $line->id }}]" :id="'used-'.$line->id" :label="__('service::field.used_qty')" step="any" min="0" :max="(string) $line->qty"
+                                :value="$line->used_qty === null ? '' : rtrim(rtrim((string) $line->used_qty, '0'), '.')" :placeholder="rtrim(rtrim((string) $line->qty, '0'), '.')" class="w-20"
+                                :disabled="$job->sales_invoice_id !== null || $job->parts_issued_at !== null || $job->status === \App\Modules\Service\Models\JobCard::DELIVERED" />
                     {{-- ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশ --}}
-                    <label class="flex items-center gap-1" data-old-part="{{ $line->id }}">{{ __('service::field.old_part') }}
-                        <select name="old_part[{{ $line->id }}]" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"
-                            @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
-                            <option value="">—</option>
-                            @foreach (\App\Modules\Service\Models\QuoteLine::OLD_PART as $choice)
-                                <option value="{{ $choice }}" @selected($line->old_part === $choice)>{{ __('service::field.old_part_is.'.$choice) }}</option>
-                            @endforeach
-                        </select>
-                    </label>
+                    <div data-old-part="{{ $line->id }}">
+                        <x-ui.select name="old_part[{{ $line->id }}]" :id="'old-part-'.$line->id" :label="__('service::field.old_part')" placeholder="—" :selected="$line->old_part"
+                                     :options="collect(\App\Modules\Service\Models\QuoteLine::OLD_PART)->mapWithKeys(fn ($choice) => [$choice => __('service::field.old_part_is.'.$choice)])->all()"
+                                     :disabled="$job->status === \App\Modules\Service\Models\JobCard::DELIVERED" />
+                    </div>
                     {{-- ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল আর সরবরাহকারীর ওয়ারেন্টির শেষ দিন --}}
                     @unless ($line->customer_supplied)
-                        <label class="flex items-center gap-1" data-part-serial="{{ $line->id }}">{{ __('service::field.part_serial') }}
-                            <input type="text" maxlength="60" name="part_serial[{{ $line->id }}]" value="{{ old('part_serial.'.$line->id, $line->part_serial) }}"
-                                class="w-40 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
-                        </label>
+                        <div data-part-serial="{{ $line->id }}">
+                            <x-ui.field name="part_serial[{{ $line->id }}]" :id="'part-serial-'.$line->id" :label="__('service::field.part_serial')" maxlength="60" class="w-40"
+                                        :value="old('part_serial.'.$line->id, $line->part_serial)" :disabled="$job->status === \App\Modules\Service\Models\JobCard::DELIVERED" />
+                        </div>
                         <label class="flex items-center gap-1">{{ __('service::field.part_warranty_to') }}
-                            <input type="date" name="part_warranty_to[{{ $line->id }}]" value="{{ old('part_warranty_to.'.$line->id, $line->part_warranty_to?->format('Y-m-d')) }}"
-                                class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
+                            {{-- ⓘ দিন-মাস-বছরের নিজের ঘর ([[x-ui.date]]) — ব্রাউজারের তারিখ-ঘর লোকেল ধরে উল্টো পড়ে; ডেলিভারির পরে কেবল দেখা --}}
+                            @if ($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)
+                                <span class="tabular-nums">{{ $line->part_warranty_to?->format('d-m-Y') ?? '—' }}</span>
+                            @else
+                                <x-ui.date name="part_warranty_to[{{ $line->id }}]" :value="old('part_warranty_to.'.$line->id, $line->part_warranty_to?->format('Y-m-d'))" />
+                            @endif
                         </label>
                     @endunless
                 </li>

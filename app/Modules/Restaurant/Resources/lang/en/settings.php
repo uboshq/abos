@@ -13,4 +13,6 @@ return [
     'equipment_warn_days' => 'Warn about equipment service this many days ahead',
     'hygiene_checks_per_day' => 'Hygiene checks expected per day',
     'analytics_days' => 'Days shown first on the analytics page (7 / 30 / 90)',
+    'demo_seeded_at' => 'Sample restaurant filled on',
+    'demo_seeded_where' => 'Only the sample-restaurant fill (restaurant:demo) sets this; it cannot be changed by hand.',
 ];

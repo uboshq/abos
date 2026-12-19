@@ -28,7 +28,8 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:header>
-        <x-ui.page-header :title="$production->document_no"
+        <x-ui.page-header :more="\App\Modules\Restaurant\Support\RestaurantRowMenu::productionMore($production)"
+                          :title="$production->document_no"
                           :subtitle="$production->product?->name()">
             @can('confirm', $production)
                 <form method="POST" action="{{ route('restaurant.production.confirm', $production) }}">
@@ -95,14 +96,20 @@
     </section>
 
     @if ($confirmed)
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
         <section data-boxed
                  class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border)
                         bg-(--color-surface-card)">
-            <h2 class="p-4 pb-0 font-semibold">{{ __('inventory::section.production_used') }}</h2>
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :title="__('inventory::section.production_used')" :count="(string) $production->lines->count()" :columns="$columns" :search="false" :facets="$filters" />
+            </form>
 
             <x-ui.table :empty="__('inventory::message.no_productions')"
                         :rows="$production->lines"
-                        :columns="$columns" />
+                        :columns="$columns"
+                        :row-menu="fn ($l) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::productionLine($l)])" />
+            <x-ui.list-totals :rows="$production->lines" :totals="[['label' => __('inventory::field.cost_total'), 'value' => Money::format($production->cost_total)]]" />
         </section>
+        </x-ui.filter-layout>
     @endif
 </x-layouts.app>

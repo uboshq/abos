@@ -70,7 +70,7 @@ return [
     'on_customer' => 'Sold to (customer account)',
     'on_prep' => 'Preparation time (min)',
     'on_active' => 'Active',
-    'on_sales_30' => 'Sales, 30 days',
+    'on_sales_30' => 'Net sales, 30 days (VAT and returns out)',
     'on_bills' => 'Bills',
     'on_commission_est' => 'Estimated commission',
     'on_none' => 'No channels yet',

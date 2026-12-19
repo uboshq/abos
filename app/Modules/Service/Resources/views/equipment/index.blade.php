@@ -49,8 +49,9 @@
         </form>
     @endcan
 
+    {{-- ⓘ খোঁজা শেয়ার্ড টুলবারের ঘরে (ToolbarTest; look19, ১৯ ডিসেম্বর ২০২৬) — `q` একই, টুলবার পাতার GET ফর্মের ভেতরে (টাইপ করলে ফর্মটাই জমা) --}}
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2" data-equipment-filter>
-        <x-ui.field name="q" :label="__('service::field.search')" :value="$q" />
+        <div class="w-full"><x-ui.toolbar :search-placeholder="__('service::field.search')" :filter="false" :export="false" :share="false" :print="false" :refresh="false" :density="false" /></div>
         <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="due" value="1" class="size-4" @checked($due)> {{ __('service::field.equipment_due_only', ['d' => $days]) }}</label>
         <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
         <x-ui.button tone="secondary" icon="download" :href="route('service.equipment.export', array_filter(['q' => $q, 'due' => $due ? 1 : null]))" data-equipment-export>{{ __('service::field.export_csv') }}</x-ui.button>

@@ -8,7 +8,7 @@
         <meta name="description" content="{{ $page->seo_description }}">
     @endif
     <link rel="canonical" href="{{ route('commerce.storefront.product', [$shop->public_id, $page->slug]) }}">
-    <script type="application/ld+json">{!! json_encode(array_filter([
+    <script type="application/ld+json" @nonce>{!! json_encode(array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'Product',
         'name' => $page->title_en,
@@ -39,13 +39,13 @@
                     <li>
                         <a href="{{ route('commerce.storefront.photo', [$shop->public_id, $product->id, $photoId]) }}" target="_blank" rel="noopener">
                             <img src="{{ route('commerce.storefront.photo', [$shop->public_id, $product->id, $photoId]) }}" alt="{{ $page->title_en }} · {{ $loop->iteration }}"
-                                 loading="lazy" class="h-20 w-20 rounded-(--radius-field) border border-(--color-border) object-cover">
+                                 loading="lazy" class="size-20 rounded-(--radius-field) border border-(--color-border) object-cover">
                         </a>
                     </li>
                 @endforeach
             </ul>
         @endif
-        <h1 class="text-xl font-semibold">{{ app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en }}</h1>
+        <h1 data-page-title class="text-xl font-semibold">{{ app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en }}</h1>
         @if ($summary)
             <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-sm underline">{{ __('commerce::review.line', ['avg' => number_format($summary['avg'], 1), 'n' => $summary['count']]) }}</a>
         @endif

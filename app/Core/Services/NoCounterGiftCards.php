@@ -34,4 +34,21 @@ final class NoCounterGiftCards implements CounterGiftCards
     {
         return '0';
     }
+
+    public function cardProductId(): ?int
+    {
+        return null;
+    }
+
+    public function isCardProduct(int $productId): bool
+    {
+        return false;
+    }
+
+    public function assertCardLines(array $lines): void {}
+
+    public function receiptCards(int $invoiceId): array
+    {
+        return [];
+    }
 }

@@ -32,4 +32,5 @@ return [
     'points_over_bill' => 'The points come to more than the bill — spend fewer points.',
     'points_need_customer' => 'Spending points needs a named customer — a walk-in bill has no points.',
     'bundle_not_here' => 'This bundle no longer fits the bill (a part is missing or the offer ended) — check the cart.',
+    'priced_elsewhere' => ':no was priced on another screen (e.g. Beauty) — no offer, coupon, points, bundle or line change at the counter; take the money as it stands.',
 ];

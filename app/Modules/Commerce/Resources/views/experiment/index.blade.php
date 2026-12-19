@@ -4,6 +4,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::experiment.title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::experiment.title')" />
+
     <div class="max-w-screen-2xl space-y-4">
         @if (session('saved'))
             <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
@@ -62,6 +64,8 @@
         @empty
             <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::experiment.none') }}</p>
         @endforelse
+        <x-ui.pager :rows="$rows" />
+        <x-ui.list-totals :rows="$rows" />
 
         @if ($canManage && $shops !== [])
             <form method="POST" action="{{ route('commerce.experiment.store') }}" data-boxed aria-labelledby="new-h"

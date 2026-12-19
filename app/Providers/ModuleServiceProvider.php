@@ -96,6 +96,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\LeadIntake::class, \App\Core\Services\NoLeadIntake::class);
         // ⭐ পাইপলাইন পরিদর্শন — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineFacts]], CRM চতুর্থ ফাঁক ২১)
         $this->app->bind(\App\Core\Contracts\PipelineFacts::class, \App\Core\Services\NoPipelineFacts::class);
+        // ⭐ বেতনের বাড়তি সারি (বিউটির কমিশন আর টিপ) — কেউ না দিলে খালি, কারো বেতন বদলায় না
+        $this->app->bind(\App\Core\Contracts\PayrollExtras::class, \App\Core\Services\NoPayrollExtras::class);
         // ⭐ নতুন লিড — বিক্রয় বন্ধ থাকলে কিছু নেই ([[LeadFacts]], CRM চতুর্থ ফাঁক ২২)
         $this->app->bind(\App\Core\Contracts\LeadFacts::class, \App\Core\Services\NoLeadFacts::class);
         // ⭐ একসাথে বদল — বিক্রয় বন্ধ থাকলে কিছু নেই ([[PipelineBulk]], CRM চতুর্থ ফাঁক ২৪)
@@ -122,12 +124,20 @@ class ModuleServiceProvider extends ServiceProvider
         // ⭐ কমার্সের টাকার খাতা আর গিফট কার্ড — হিসাব বা খুচরা বিক্রি না থাকলে নেই (রিভিউ, ১৯ ডিসেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\OnlineMoneyBooks::class, \App\Core\Services\NoOnlineMoneyBooks::class);
         $this->app->bind(\App\Core\Contracts\OnlineGiftCards::class, \App\Core\Services\NoOnlineGiftCards::class);
+        // Online payment gateways for other modules (Beauty deposits / pay links) - none without Commerce
+        $this->app->bind(\App\Core\Contracts\OnlinePaymentGateways::class, \App\Core\Services\NoOnlinePaymentGateways::class);
+        // Gift cards issued from a customer's advance (Beauty online sale) - none without the gift card module
+        $this->app->bind(\App\Core\Contracts\GiftCardIssuer::class, \App\Core\Services\NoGiftCardIssuer::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে বিল বা আদায় নেই — গ্রাহকের সারাংশ কেবল খাতা আর সীমা দেখায়
         $this->app->bind(CustomerTrade::class, NoCustomerTrade::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে গ্রাহকের তালিকায় টপ/বটম বিক্রি আর "ভালো কাস্টমার" কাউকে পায় না ([[CustomerSalesFilters]])
         $this->app->bind(CustomerSalesFilters::class, NoCustomerSalesFilters::class);
+        // ⓘ বিক্রয় বন্ধ — পূর্বাভাসে লক্ষ্য-অর্জনের ঘর নেই ([[SalesQuotas]])
+        $this->app->bind(\App\Core\Contracts\SalesQuotas::class, \App\Core\Services\NoSalesQuotas::class);
+        // ⓘ HR বন্ধ থাকলে কেউ ছুটিতে নেই — লিড বণ্টন আগের মতো চলে ([[PeopleOnLeave]], CRM পঞ্চম ফাঁক ৩৭)
+        $this->app->bind(\App\Core\Contracts\PeopleOnLeave::class, \App\Core\Services\NoPeopleOnLeave::class);
         // ⓘ বিক্রয় বন্ধ থাকলে CRM বিল, আদায়, ফেরত বা ক্রেতা পায় না ([[CustomerSalesPapers]], CRM রিভিউ ৫)
         $this->app->bind(\App\Core\Contracts\CustomerSalesPapers::class, \App\Core\Services\NoCustomerSalesPapers::class);
         // ⓘ বিক্রয় বন্ধ থাকলে কোটেশন নেই — উত্তর বা আদেশ চাইলে না ([[CustomerQuotations]])
@@ -138,6 +148,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ কমার্স না থাকলে বিক্রয় আদেশের বিলে ডেলিভারি চার্জ নেই ([[SalesOrderFreight]], D4)
         $this->app->bind(SalesOrderFreight::class, NoSalesOrderFreight::class);
+        // ⓘ কমার্স না থাকলে আদেশের সারির দর দোকানের নয় — বিলের দাম-নিয়ম আগের মতো ([[\App\Core\Contracts\OrderLinePricedElsewhere]])
+        $this->app->bind(\App\Core\Contracts\OrderLinePricedElsewhere::class, \App\Core\Services\NoOrderLinePricedElsewhere::class);
         // ⓘ কমার্স না থাকলে কোনো বিক্রয় আদেশ আটকানো নয় ([[SalesOrderHolds]], কমার্স গ্যাপ ২৯)
         $this->app->bind(SalesOrderHolds::class, NoSalesOrderHolds::class);
         // ⓘ সম্মতির খাতা (CRM) না থাকলে "জানা নেই" ([[CustomerConsent]], কমার্স D5জ)
@@ -156,6 +168,9 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(\App\Core\Contracts\CustomerMailHistory::class, \App\Core\Services\NoCustomerMailHistory::class);
         // ⓘ প্রশাসন মডিউল না থাকলে নতুন কোম্পানির শুরুর সাজ নেই ([[\App\Core\Contracts\ShapesANewCompany]], প্ল্যাটফর্ম ১৩ ডিসেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\ShapesANewCompany::class, \App\Core\Services\NoShapingOfANewCompany::class);
+        // ⓘ no admin module: the business kind is only written on the company; no counter module: no shop kinds (20 Dec 2026)
+        $this->app->bind(\App\Core\Contracts\SetsUpABusinessKind::class, \App\Core\Services\NoBusinessKindSetup::class);
+        $this->app->bind(\App\Core\Contracts\ChoosesShopKinds::class, \App\Core\Services\NoShopKinds::class);
         // ⓘ ক্রয় বন্ধ থাকলে পরিশোধ ভাউচারে সরবরাহকারীর খোলা বিল নেই ([[\App\Core\Contracts\PayableOpenBills]], cb-ma-5)
         $this->app->bind(\App\Core\Contracts\PayableOpenBills::class, \App\Core\Services\NoPayableOpenBills::class);
         // ⓘ ক্রয় বন্ধ থাকলে সরাসরি বিক্রয়ের "ক্রয়মূল্য"-তে কোনো ক্রয় নেই, কেবল খাতার খরচ ([[\App\Core\Contracts\LastPurchaseCost]])
@@ -171,11 +186,15 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ অফারের মডিউল বন্ধ থাকলে বিক্রয়ের কাগজে অফারের প্যানেল আঁকা হয় না ([[SalesOffers]])
         $this->app->bind(SalesOffers::class, NoSalesOffers::class);
+        // ⓘ কোনো মডিউল খসড়া বিলের দাম ধরে না রাখলে কাউন্টার আগের মতো ([[\App\Core\Contracts\BillPricedElsewhere]], বিউটি ২০ ডিসেম্বর ২০২৬)
+        // ⭐ কয়েকটা মডিউল একসাথে (বিউটি, রেস্টুরেন্ট) — প্রত্যেকে module.php-র `priced_bills`-এ, বই সবাইকে জিজ্ঞেস করে ([[\App\Core\Services\PricedBillsBook]])
+        $this->app->bind(\App\Core\Contracts\BillPricedElsewhere::class, \App\Core\Services\PricedBillsBook::class);
         // ⓘ Pos বন্ধ থাকলে রসিদে NBR যন্ত্রের নম্বর/QR নেই ([[\App\Core\Contracts\ReceiptFiscalMark]])
         $this->app->bind(\App\Core\Contracts\ReceiptFiscalMark::class, \App\Core\Services\NoReceiptFiscalMark::class);
         // ⓘ Pos বন্ধ থাকলে কাউন্টারের কোনো ধরন চালু নয়, আর উপহার কার্ড/স্টোর ক্রেডিট নেই ([[CounterKinds]], [[CounterGiftCards]], fc20)
         $this->app->bind(\App\Core\Contracts\CounterKinds::class, \App\Core\Services\NoCounterKinds::class);
         $this->app->bind(\App\Core\Contracts\CounterGiftCards::class, \App\Core\Services\NoCounterGiftCards::class);
+        $this->app->bind(\App\Core\Contracts\CustomerGiftCards::class, \App\Core\Services\NoCustomerGiftCards::class);
         // ⓘ ক্রয় বন্ধ থাকলে পিসের কেনার উৎস জানা নেই ([[PieceSources]], fc20)
         $this->app->bind(\App\Core\Contracts\PieceSources::class, \App\Core\Services\NoPieceSources::class);
 
@@ -268,6 +287,36 @@ class ModuleServiceProvider extends ServiceProvider
         }
 
         $this->loadTranslationsFrom($path, $code);
+
+        // ⭐ ভুলের বার্তায় ঘরের নাম — মডিউলের `attributes.php` (CO, ২০ ডিসেম্বর ২০২৬: বাংলা পর্দায় "starts on" ধরনের ইংরেজি ঘরের নাম)
+        if (is_file($path.DIRECTORY_SEPARATOR.'bn'.DIRECTORY_SEPARATOR.'attributes.php')) {
+            $this->app->booted(fn () => $this->mergeAttributeNames($code));
+        }
+    }
+
+    /**
+     * মডিউলের ঘরের নাম Laravel-এর `validation.attributes`-এ — অ্যাপের নিজের নাম থাকলে সেটাই থাকে, কেবল নতুনগুলো যোগ হয়।
+     * ⛔ আগে মূল `validation` ফাইল পড়ে নেওয়া — `addLines` দলটাকে "পড়া হয়েছে" দাগায়, নইলে মূল ফাইল আর কখনো পড়া হত না
+     *   আর সব ভুলের বার্তা চাবি হয়ে দেখাত।
+     */
+    private function mergeAttributeNames(string $code): void
+    {
+        $translator = $this->app->make('translator');
+        foreach (['bn', 'en'] as $locale) {
+            $translator->load('*', 'validation', $locale);
+            $have = (array) $translator->get('validation.attributes', [], $locale, false);
+            $mine = $translator->get($code.'::attributes', [], $locale, false);
+            if (! is_array($mine)) {
+                continue;
+            }
+            $lines = [];
+            foreach ($mine as $field => $name) {
+                if (! array_key_exists($field, $have) && is_string($name)) {
+                    $lines['validation.attributes.'.$field] = $name;
+                }
+            }
+            $translator->addLines($lines, $locale);
+        }
     }
 
     private function registerViews(string $path, string $code): void

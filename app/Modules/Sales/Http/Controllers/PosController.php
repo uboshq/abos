@@ -170,7 +170,14 @@ class PosController extends Controller implements HasMiddleware
                     ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
                     ->map(fn (Product $p) => ['id' => (string) $p->id, 'name' => $p->name().' · '.$p->code])->values(),
                 'grades' => \App\Modules\Inventory\Models\UsedGrade::query()->active()->orderBy('sort')->get()
-                    ->map(fn ($g) => ['id' => (string) $g->id, 'name' => $g->name()])->values(),
+                    // ⓘ নমুনা-v2: বদলের কার্ডে "গ্রেড A" (যন্ত্রাংশের গ্রেড D-তে "যন্ত্রাংশ"), পুরনো কেনায় "গ্রেড A — নাম"
+                    ->map(fn ($g) => [
+                        'id' => (string) $g->id,
+                        'code' => (string) $g->code,
+                        'name' => $g->name(),
+                        'short' => $g->code === 'D' ? __('sales::counter.grade_parts') : __('sales::counter.grade_short', ['code' => $g->code]),
+                        'full' => $g->code === 'D' ? $g->name() : __('sales::counter.grade_full', ['code' => $g->code, 'name' => $g->name()]),
+                    ])->values(),
                 'guides' => \App\Modules\Sales\Models\TradeInGuide::query()->get(['model_product_id', 'grade_id', 'price'])
                     ->mapWithKeys(fn ($g) => [$g->model_product_id.':'.$g->grade_id => (string) $g->price]),
                 'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
@@ -296,6 +303,10 @@ class PosController extends Controller implements HasMiddleware
              */
             'resumedId' => $this->resumedInvoice($request)?->id,
 
+            // a held bill comes back with its own customer - the screen used to open on the cash customer (or, with none
+            // set, the first name in the list), and finishing the sale moved the bill to that person (demo walk, 19 Dec 2026)
+            'resumedCustomerId' => (int) ($this->resumedInvoice($request)?->customer_id ?? 0),
+
             /*
              * ছাড়ের অনুমোদনের ঘরটা কেবল তখনই, যখন সত্যিই অপেক্ষা করছে।
              *
@@ -353,12 +364,21 @@ class PosController extends Controller implements HasMiddleware
     {
         $companyId = CompanyContext::id();
 
+        // a held bill priced on another screen (Beauty): a session paid from a package or a member's free session is a line
+        // at rate 0 and the bill may total 0 - the money came in when the package was sold. The cashier cannot change
+        // those lines ([[PosService::pricedElsewhere()]] refuses any cart that is not the kept one), so the owner's
+        // "no sale without a price" rule still holds for every line the counter itself writes (demo walk, 19 Dec 2026).
+        $resumedId = $request->integer('resumed_invoice_id');
+        $pricedElsewhere = $resumedId > 0
+            && SalesInvoice::query()->where('status', DocumentStatus::DRAFT)->whereKey($resumedId)->exists()
+            && app(\App\Core\Contracts\BillPricedElsewhere::class)->owner($resumedId) !== null;
+
         $data = $request->validate([
             'customer_id' => ['nullable', 'integer',
                 Rule::exists('customers', 'id')->where('company_id', $companyId)],
             'warehouse_id' => ['nullable', 'integer',
                 Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
-            'paid' => ['required', 'numeric', 'min:0'],
+            'paid' => [$pricedElsewhere ? 'nullable' : 'required', 'numeric', 'min:0'],
 
             /*
              * টিলের চাবি — এক কার্টে একটা, ব্রাউজারে তৈরি।
@@ -456,7 +476,7 @@ class PosController extends Controller implements HasMiddleware
              * নিজের টেবিল আছে (`free_qty`, উপহারের সারি), আর সেখানে দর
              * চাওয়াই হয় না।
              */
-            'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+            'lines.*.rate' => ['required', 'numeric', $pricedElsewhere ? 'min:0' : 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
             // ⭐ সারির অফার ("অফারে" চিপ) — খাটে কি না ইঞ্জিন দেখে ([[CounterOffers::quote()]]); এখানে কেবল আকার
             'lines.*.offers' => ['nullable', 'array', 'max:3'],
@@ -644,7 +664,23 @@ class PosController extends Controller implements HasMiddleware
                 'change' => Money::format($result['change']),
             ]))
             ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]))
-            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']));
+            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']))
+            ->with('gift_slip_url', $this->giftSlipUrl($result['invoice']));
+    }
+
+    /**
+     * ⭐ বিলে গিফট কার্ড বেচা হলে তার স্লিপের ঠিকানা — কাউন্টারে "গিফট কার্ড ছাপুন" (CO/মালিক, ২০ ডিসেম্বর ২০২৬); রসিদের যে নকশায়
+     * কার্ডের অংশ নেই সেখানেও কোডটা একবার ছাপা যায়। ⓘ POS মডিউল বন্ধ থাকলে রুটই নেই — তখন null।
+     */
+    private function giftSlipUrl(SalesInvoice $invoice): ?string
+    {
+        $cards = app(\App\Core\Contracts\CounterGiftCards::class);
+        if (! \Illuminate\Support\Facades\Route::has('pos.gift_cards.bill_slip')
+            || ! $invoice->lines()->pluck('product_id')->contains(fn ($id) => $cards->isCardProduct((int) $id))) {
+            return null;
+        }
+
+        return route('pos.gift_cards.bill_slip', $invoice->public_id);
     }
 
     /**
@@ -1052,9 +1088,12 @@ class PosController extends Controller implements HasMiddleware
             return [];
         }
 
+        // ⭐ দাম অন্য পর্দার (বিউটি) — পর্দা অফারের চিপ দেখায় না ([[PosService::pricedElsewhere()]])
+        $locked = app(\App\Core\Contracts\BillPricedElsewhere::class)->owner((int) $invoice->id) !== null;
         $wholesale = self::isWholesale($invoice);
 
         return $invoice->lines->map(fn ($line) => [
+            'locked' => $locked,
             // ⭐ রাখা বিল পাইকারি ছিল — কাউন্টার পাইকারিতে খোলে
             'wholesale' => $wholesale,
             'product_id' => $line->product_id,
@@ -1890,7 +1929,12 @@ class PosController extends Controller implements HasMiddleware
             'days' => $piece->received_on === null ? null : (int) $piece->received_on->diffInDays(now()->startOfDay()),
             'status' => (string) $piece->status,
             'sellable' => $piece->status === SerialNumber::IN_STOCK && $heldOn === null,
-            'label' => $heldOn !== null ? __('sales::counter.piece_held_on', ['no' => $heldOn]) : __('inventory::status.serial_'.$piece->status),
+            // ⓘ নমুনা-v2 s2: বিক্রি করা যায় এমন পিস "বিক্রিযোগ্য" — মজুদের তালিকার "গুদামে" কাউন্টারে বলা হয় না
+            'label' => match (true) {
+                $heldOn !== null => __('sales::counter.piece_held_on', ['no' => $heldOn]),
+                $piece->status === SerialNumber::IN_STOCK => __('sales::counter.piece_sellable'),
+                default => __('inventory::status.serial_'.$piece->status),
+            },
             'held_on' => $heldOn,
             // ⭐ পুরনো যন্ত্র — গ্রেড, নিজের দাম, দোকানের ওয়ারেন্টি (দিন); কাউন্টার ঐ দামেই আলাদা সারিতে বসায় (POS তালিকার ৬)
             'used' => $piece->item_condition === SerialNumber::USED,

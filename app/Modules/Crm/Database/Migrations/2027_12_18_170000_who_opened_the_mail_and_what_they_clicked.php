@@ -20,17 +20,17 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('crm_campaigns', 'track')) {
             Schema::table('crm_campaigns', function (Blueprint $table) {
-                $table->boolean('track')->default(true)->after('ab_winner');
+                $table->boolean('track')->default(true);
             });
         }
 
         if (! Schema::hasColumn('crm_campaign_sends', 'track_token')) {
             Schema::table('crm_campaign_sends', function (Blueprint $table) {
-                $table->string('track_token', 40)->nullable()->unique('crmcs2_trk_uq')->after('sms_outbox_id');
-                $table->timestamp('opened_at')->nullable()->after('track_token');
-                $table->unsignedInteger('open_count')->default(0)->after('opened_at');
-                $table->timestamp('clicked_at')->nullable()->after('open_count');
-                $table->unsignedInteger('click_count')->default(0)->after('clicked_at');
+                $table->string('track_token', 40)->nullable()->unique('crmcs2_trk_uq');
+                $table->timestamp('opened_at')->nullable();
+                $table->unsignedInteger('open_count')->default(0);
+                $table->timestamp('clicked_at')->nullable();
+                $table->unsignedInteger('click_count')->default(0);
             });
         }
 

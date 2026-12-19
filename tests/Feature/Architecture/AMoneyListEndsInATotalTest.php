@@ -27,17 +27,31 @@ final class AMoneyListEndsInATotalTest extends TestCase
         // ⓘ প্ল্যাটফর্ম (১৬ ডিসেম্বর ২০২৬): প্যাকেজের দামের তালিকা আর ক্যাটালগের বাজারদর — দামের তালিকা, যোগ অর্থহীন
         //   (যেমন Inventory/product/index আর Sales/price_book/history)
         'resources/views/platform/plans.blade.php',
-        // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — দামের তালিকা, যোগ অর্থহীন: দোকানের পণ্যের দাম আর বিক্রিযোগ্য পরিমাণ,
-        //   সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়)
-        'app/Modules/Commerce/Resources/views/listing/index.blade.php',
+        // ⓘ fc20 (abos-64, 19 Dec 2026) — দামের তালিকা, যোগ অর্থহীন: সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার
+        //   (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়); দোকানের পণ্যের তালিকা এখন বিক্রয়যোগ্য মজুদের সর্বমোট দেখায় (ba3, তালিকা থেকে কাটা)
         'app/Modules/Service/Resources/views/price/index.blade.php',
         'app/Modules/Service/Resources/views/loaner/index.blade.php',
         // ⓘ sv24a (Service Mgt): মজুরির দামের বদলের ইতিহাস — আগের আর পরের দাম পাশাপাশি; যোগ অর্থহীন (Sales/price_book/history-র মতো)
         'app/Modules/Service/Resources/views/price/history.blade.php',
+        // ⓘ ba1 (abos-64, 20 Dec 2026) — নিয়ম আর সীমার তালিকা, যোগ অর্থহীন: ফ্ল্যাশ সেলের সারির দাম (দামের তালিকা), ফ্রি ডেলিভারির
+        //   ন্যূনতম পণ্যমূল্য (প্রতিটা একটা দেয়াল), প্রতিষ্ঠানের লোকের অর্ডার-সীমা (অনুমোদনের সীমার মতো); আর সার্ভিস প্যাকেজের
+        //   পাতা — বিক্রির তালিকায় সর্বমোট আছে, নিচের প্যাকেজের দামের তালিকায় দামের যোগ অর্থহীন
+        'app/Modules/Commerce/Resources/views/flash/index.blade.php',
+        'app/Modules/Commerce/Resources/views/free_delivery/index.blade.php',
+        'app/Modules/Commerce/Resources/views/trade/index.blade.php',
+        'app/Modules/Service/Resources/views/package/index.blade.php',
         'resources/views/platform/catalog.blade.php',
-        // ⓘ কমার্স (sv23, ১৯ ডিসেম্বর ২০২৬): দোকানে তোলা পণ্যের তালিকা — প্রতি পণ্যের বিক্রির দাম, দামের তালিকা; যোগ অর্থহীন
-        //   (যেমন Inventory/product/index); সারির সংখ্যা নিচের পট্টিতে আছে
-        'app/Modules/Commerce/Resources/views/listing/index.blade.php',
+        // Beauty and Restaurant price lists (Architecture reds ba1, Tab2, 19 Dec 2026) - each row's price, adding prices up means
+        // nothing (like Service/price/index): a course's fee, a service's price at this branch, a menu card's dish prices
+        'app/Modules/Beauty/Resources/views/academy/courses.blade.php',
+        'app/Modules/Beauty/Resources/views/masters/service/index.blade.php',
+        'app/Modules/Restaurant/Resources/views/cards/show.blade.php',
+        // ⓘ ba5 (Retail, ২০ ডিসেম্বর ২০২৬) — EMI প্ল্যান: প্রতিটা প্ল্যানের ন্যূনতম বিল একটা দেয়াল আর চার্জ একটা হার, যোগ অর্থহীন
+        //   (Approval/limit/index-এর মতো)। EFD আর সদস্যপদ: টাকার তালিকায় (পাঠানোর লগ, সদস্য) :grand আছে; একই পাতার অন্য
+        //   তালিকায় (যন্ত্র; স্তর বদলের আবেদন) টাকার ঘরই নেই — খোঁজা পাতা ধরে দেখে, তাই এখানে
+        'app/Modules/Pos/Resources/views/emi-plans.blade.php',
+        'app/Modules/Pos/Resources/views/efd.blade.php',
+        'app/Modules/Pos/Resources/views/memberships.blade.php',
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',
         // ⓘ SI পণ্যের দাম (নমুনা v4 পর্দা ১৮, ৫ ডিসেম্বর ২০২৬) — দামের তালিকা আর দামের বদলের ইতিহাস; দামের যোগ অর্থহীন,

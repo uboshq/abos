@@ -36,6 +36,10 @@ final class ACustomerNameAlwaysCarriesItsPlaceTest extends TestCase
         "app/Modules/Customer/Resources/views/form.blade.php::old('name_bn', \$customer->name_bn)" => 'ফর্মের ঘরের মান — নাম লেখার ঘর, দেখানো নয়',
         'app/Modules/Customer/Resources/views/show.blade.php::<x-ui.page-header :title="$customer->name()"' => 'গ্রাহকের নিজের পাতা — পরিচয়ের বাক্সে পয়েন্ট আর শাখা আলাদা ঘরে',
         'app/Modules/Customer/Resources/views/partials/state-badge.blade.php::$customer->name()" />' => 'স্ক্রিন-রিডারের সুইচের নাম — সারির পয়েন্ট/এরিয়া/শাখার কলাম পাশেই',
+        // Beauty guest's own page (/me, behind the phone code) - the reader is the customer, like the shop account below
+        "app/Modules/Beauty/Resources/views/digital/me.blade.php::['name' => \$customer->name_en]" => 'the guest\'s own page greets the guest - the reader is the customer',
+        // ⓘ CRM-এর কোটেশন, গ্রাহক লিংক থেকে খুলে রাজি বা না বলেন (ba3, 20 Dec 2026) — পাঠক নিজেই গ্রাহক; আমাদের ভেতরের পয়েন্ট আর শাখা তাঁকে দেখানো নয়
+        "app/Modules/Crm/Resources/views/quote/public.blade.php::{{ \$quotation->customer?->name() ?? '-' }}" => 'the customer opens the quotation from the link to accept or decline - the reader is the customer',
         // ⓘ দোকানের ক্রেতার নিজের অ্যাকাউন্ট — পোর্টালের মতোই পাঠক নিজেই গ্রাহক
         "app/Modules/Commerce/Resources/views/storefront/account.blade.php::['name' => \$customer->name()]" => 'দোকানের ক্রেতার নিজের অ্যাকাউন্টে স্বাগত — পাঠক নিজেই গ্রাহক',
         'app/Modules/Commerce/Resources/views/storefront/account.blade.php:::value="$customer->name()"' => 'ফর্মের ঘরের মান — ক্রেতার নিজের নাম লেখার ঘর, দেখানো নয়',

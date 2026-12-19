@@ -26,11 +26,11 @@
                 </div>
                 <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('crm::survey.scale_' . $survey->kind) }}</p>
             </fieldset>
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::survey.comment') }}</span>
-                <textarea name="comment" rows="3" maxlength="1000"
+            <div class="block">
+                <label for="crm-survey-public-comment" class="mb-1 block text-sm font-medium">{{ __('crm::survey.comment') }}</label>
+                <textarea id="crm-survey-public-comment" name="comment" rows="3" maxlength="1000"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('comment') }}</textarea>
-            </label>
+            </div>
             <x-ui.button type="submit" tone="primary">{{ __('crm::survey.send') }}</x-ui.button>
         </form>
     @else

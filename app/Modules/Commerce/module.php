@@ -121,6 +121,15 @@ return [
      *    ঘোষিত ডিফল্টই উত্তর দেয়)।
      */
     'settings' => [
+        // whether the sample shop is in ([[CommerceDemoSeeder::MARK]]) - only `commerce:demo` writes it, never a box on the settings page
+        ['key' => 'commerce.demo_seeded_at', 'label' => 'commerce::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
+            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+        // whether the sample shop's second batch is in ([[CommerceDemoExtras::MARK]]) - the same: only `commerce:demo` writes it
+        ['key' => 'commerce.demo_extras_at', 'label' => 'commerce::settings.demo_extras_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
+            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
+        // and its third batch ([[CommerceDemoBuyers::MARK]]) - the buyer-side screens; only `commerce:demo` writes it
+        ['key' => 'commerce.demo_buyers_at', 'label' => 'commerce::settings.demo_buyers_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
+            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
         [
             'key' => 'commerce.enabled',
             'label' => 'commerce::settings.enabled',
@@ -140,6 +149,19 @@ return [
             'options' => ['prepaid_free', 'always', 'never'],
             'option_label' => 'commerce::settings.credit_rule.',
             'default' => 'prepaid_free',
+            'group' => 'limits',
+        ],
+        /*
+         * ⭐ নতুন অনলাইন ক্রেতার শুরুর বাকি-সীমা (COD) — CO, 20 Dec 2026: নিয়ম ক বহাল, COD এখনো সীমায় মাপা হয়; কেবল ওয়েবে নতুন
+         *    ক্রেতা বানানোর সময় তাঁর সীমা এই অঙ্কে বসে (পরে অফিস বদলাতে পারে, অডিটসহ) ([[WebBuyers::forPhone()]])।
+         *    ⓘ ডিফল্ট 0 = আগের মতোই; ⛔ বাকি দেয়, তাই কেবল সুপার অ্যাডমিন।
+         */
+        [
+            'key' => 'commerce.new_buyer_credit_limit',
+            'super_admin_only' => true,
+            'label' => 'commerce::settings.new_buyer_credit_limit',
+            'type' => 'number',
+            'default' => 0,
             'group' => 'limits',
         ],
         // ⭐ D5ক — হাতে পৌঁছানোর কত দিনের মধ্যে অনলাইন ফেরত চাওয়া যায়; 0 = অনলাইনে ফেরত চাওয়া বন্ধ ([[OnlineReturns::returnable()]])
@@ -173,12 +195,18 @@ return [
     // ⭐ নকল-পাহারা — একই নামের দুটো দোকান নয় (sv23 লাল; DuplicationEngine)
     'duplicates' => [
         ['model' => \App\Modules\Commerce\Models\Storefront::class, 'name' => ['name_en', 'name_bn']],
+        // ⓘ কিট (ba1, 20 Dec 2026) — একই নামের দুই কিট দোকানে গোলমাল করে
+        ['model' => \App\Modules\Commerce\Models\Bundle::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'bindings' => [
         \App\Core\Contracts\SalesOrderFreight::class => \App\Modules\Commerce\Services\OnlineOrderFreight::class,
+        // ⭐ দোকানের রাখা দর বিলের মান দাম (CO, 20 Dec 2026) — আদেশে হাতে বদলালে নয় ([[ShopAgreedRates]])
+        \App\Core\Contracts\OrderLinePricedElsewhere::class => \App\Modules\Commerce\Services\ShopAgreedRates::class,
         // ⭐ গ্যাপ ২৯-এর রিভিউ — আটকানো অনলাইন অর্ডারের চালান/বিল নয়
         \App\Core\Contracts\SalesOrderHolds::class => \App\Modules\Commerce\Services\OnlineOrderSalesHolds::class,
+        // the gateway engine lent to other modules (Beauty deposits and pay links, 19 Dec 2026)
+        \App\Core\Contracts\OnlinePaymentGateways::class => \App\Modules\Commerce\Services\CommerceGatewaysForOthers::class,
     ],
 
     'listeners' => [
@@ -230,8 +258,4 @@ return [
     // ⓘ এই দুই ভূমিকা কমার্সের নিজের — কেবল যে কোম্পানিতে কমার্স লাইসেন্সে আর চালু, সেখানেই বসে ([[PermissionSyncer]])
     'own_roles' => ['Commerce Manager', 'Commerce Staff'],
 
-    // ⓘ একই নামের দুই দোকান — তালিকায় আর অর্ডারে কোনটা কোনটা বোঝা যেত না (DuplicationEngine)
-    'duplicates' => [
-        ['model' => \App\Modules\Commerce\Models\Storefront::class, 'name' => ['name_en', 'name_bn']],
-    ],
 ];

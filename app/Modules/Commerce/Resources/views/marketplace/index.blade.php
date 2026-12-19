@@ -1,5 +1,40 @@
 {{-- ⭐ D6ঘ (28 Dec 2026) — Daraz/Shopify/WooCommerce জোড়া আর শেষ অর্ডারগুলো ([[MarketplaceController::index()]]); ⛔ চাবি কখনো ফেরত দেখানো নয় --}}
-@php($canManage = auth()->user()?->can('commerce.shop.manage') ?? false)
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    $canManage = auth()->user()?->can('commerce.shop.manage') ?? false;
+
+    $state = fn ($l) => ($l->is_active ? __('commerce::marketplace.on') : __('commerce::marketplace.off'));
+    $columns = [
+        ['key' => 'name', 'label' => __('commerce::marketplace.name'), 'width' => '13rem',
+         'render' => fn ($l) => new HtmlString(($canManage ? '<a href="'.e(route('commerce.marketplace.index', ['link' => $l->id])).'" class="underline">'.e($l->name).'</a>' : e($l->name))
+             .'<br><span class="text-xs text-(--color-ink-muted)">'.e(__('commerce::marketplace.kind.'.$l->kind)).'</span>')],
+        ['key' => 'shop', 'label' => __('commerce::marketplace.shop'), 'width' => '7rem', 'render' => fn ($l) => $l->storefront?->code],
+        ['key' => 'customer', 'label' => __('commerce::marketplace.customer'), 'width' => '13rem', 'render' => fn ($l) => trim(($l->customer?->code ?? '').' · '.($l->customer?->nameWithPoint() ?? ''), ' ·')],
+        ['key' => 'hook', 'label' => __('commerce::marketplace.hook'), 'width' => '16rem', 'wrap' => true,
+         'render' => fn ($l) => $l->kind === 'daraz' ? __('commerce::marketplace.pulled')
+             : ($canManage ? new HtmlString('<span class="break-all font-mono text-xs">'.e(route('api.commerce.marketplace.hook', $l->hook_token)).'</span>') : '—')],
+        ['key' => 'state', 'label' => __('commerce::marketplace.state'), 'width' => '14rem', 'wrap' => true,
+         'render' => fn ($l) => new HtmlString(e($state($l).' · '.__('commerce::marketplace.last_push').': '.($l->last_push_at?->format('d M H:i') ?? '—'))
+             .($l->last_error ? '<span class="block text-(--color-badge-danger-ink)">'.e($l->last_error).'</span>' : ''))],
+    ];
+    $orderUrl = fn ($r) => $r->onlineOrder ? route('commerce.order.show', $r->onlineOrder) : null;
+    $recentColumns = [
+        ['key' => 'link', 'label' => __('commerce::marketplace.name'), 'width' => '12rem', 'render' => fn ($r) => $r->link?->name],
+        ['key' => 'external_id', 'label' => __('commerce::marketplace.external'), 'width' => '12rem'],
+        ['key' => 'state', 'label' => __('commerce::marketplace.state'), 'width' => '16rem', 'wrap' => true, 'render' => fn ($r) => $r->onlineOrder
+            ? new HtmlString('<a href="'.e($orderUrl($r)).'" class="underline">'.e($r->onlineOrder->salesOrder?->document_no ?? '#'.$r->onlineOrder->id).'</a>')
+            : new HtmlString('<span class="text-(--color-badge-danger-ink)">'.e(__('commerce::marketplace.refused').': '.$r->reason).'</span>')],
+        ['key' => 'created_at', 'label' => __('commerce::marketplace.when'), 'width' => '8rem', 'render' => fn ($r) => $r->created_at?->format('d M H:i')],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($l) => CommerceRowMenu::menu((string) $l->name, $state($l), null, (string) $l->name, [
+        $canManage ? ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('commerce.marketplace.index', ['link' => $l->id])] : null,
+    ]);
+    $recentMenu = fn ($r) => CommerceRowMenu::menu((string) $r->external_id, $r->onlineOrder ? (string) ($r->onlineOrder->salesOrder?->document_no ?? '') : __('commerce::marketplace.refused'),
+        $orderUrl($r), $r->onlineOrder?->salesOrder?->document_no);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::marketplace.title') }}</x-slot:title>
 
@@ -10,50 +45,16 @@
 
         <x-ui.errors />
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('commerce::marketplace.note') }}</p>
-            @if ($links->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::marketplace.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::marketplace.name') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.shop') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.customer') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.hook') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.state') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($links as $l)
-                            <tr>
-                                <td>
-                                    @if ($canManage)<a href="{{ route('commerce.marketplace.index', ['link' => $l->id]) }}" class="underline">{{ $l->name }}</a>@else{{ $l->name }}@endif
-                                    <br><span class="text-xs text-(--color-ink-muted)">{{ __('commerce::marketplace.kind.'.$l->kind) }}</span>
-                                </td>
-                                <td>{{ $l->storefront?->code }}</td>
-                                <td>{{ $l->customer?->code }} · {{ $l->customer?->nameWithPoint() }}</td>
-                                <td class="text-xs">
-                                    @if ($l->kind === 'daraz')
-                                        {{ __('commerce::marketplace.pulled') }}
-                                    @elseif ($canManage)
-                                        <span class="break-all font-mono">{{ route('api.commerce.marketplace.hook', $l->hook_token) }}</span>
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td class="text-xs">
-                                    {{ $l->is_active ? __('commerce::marketplace.on') : __('commerce::marketplace.off') }}
-                                    · {{ __('commerce::marketplace.last_push') }}: {{ $l->last_push_at?->format('d M H:i') ?? '—' }}
-                                    @if ($l->last_error)<span class="block text-(--color-badge-danger-ink)">{{ $l->last_error }}</span>@endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </section>
+        <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::marketplace.note') }}</p>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::marketplace.title')" :count="(string) $links->count()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::marketplace.none')" :rows="$links" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$links" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -96,38 +97,10 @@
             </section>
         @endif
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::marketplace.recent') }}</h2>
-            @if ($recent->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::marketplace.none_orders') }}</p>
-            @else
-                <table class="ui-list">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::marketplace.name') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.external') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.state') }}</th>
-                            <th scope="col">{{ __('commerce::marketplace.when') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($recent as $r)
-                            <tr>
-                                <td>{{ $r->link?->name }}</td>
-                                <td class="font-mono text-xs">{{ $r->external_id }}</td>
-                                <td>
-                                    @if ($r->onlineOrder)
-                                        <a href="{{ route('commerce.order.show', $r->onlineOrder) }}" class="underline">{{ $r->onlineOrder->salesOrder?->document_no ?? '#'.$r->onlineOrder->id }}</a>
-                                    @else
-                                        <span class="text-(--color-badge-danger-ink)">{{ __('commerce::marketplace.refused') }}: {{ $r->reason }}</span>
-                                    @endif
-                                </td>
-                                <td class="whitespace-nowrap text-xs">{{ $r->created_at?->format('d M H:i') }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </section>
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::marketplace.recent')" :count="(string) $recent->count()" :columns="$recentColumns" />
+            <x-ui.table :row-menu="$recentMenu" :empty="__('commerce::marketplace.none_orders')" :rows="$recent" :compact="\App\Core\Support\Ui::compact()" :columns="$recentColumns" />
+            <x-ui.list-totals :rows="$recent" />
+        </div>
     </div>
 </x-layouts.app>

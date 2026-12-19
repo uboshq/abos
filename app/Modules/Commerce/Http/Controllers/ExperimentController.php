@@ -38,12 +38,12 @@ final class ExperimentController extends Controller implements HasMiddleware
     {
         $shops = Storefront::query()->inViewedBranch()->orderBy('code')->get();
         $rows = Experiment::query()->with('storefront')->whereIn('storefront_id', $shops->pluck('id'))
-            ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->limit(100)->get();
+            ->orderByRaw("CASE status WHEN 'running' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END")->latest('id')->paginate(50)->withQueryString();
 
         return view('commerce::experiment.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
-            'results' => $rows->mapWithKeys(fn (Experiment $e) => [$e->id => $this->experiments->results($e)])->all(),
+            'results' => $rows->getCollection()->mapWithKeys(fn (Experiment $e) => [$e->id => $this->experiments->results($e)])->all(),
             'shops' => $shops->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name_en])->all(),
         ]);
     }

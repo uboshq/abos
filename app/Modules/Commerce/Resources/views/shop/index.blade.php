@@ -30,6 +30,10 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::menu.shops') }}</x-slot:title>
 
+    {{-- ⭐ নতুন ক্রেতা অর্ডার দিতে পারবেন না — gateway নেই আর শুরুর সীমা 0 ([[NewBuyerReadiness]], CO 20 Dec 2026) --}}
+    @if (app(\App\Modules\Commerce\Services\NewBuyerReadiness::class)->newBuyersCannotOrder())
+        <p role="status" data-shop-new-buyers-blocked class="mb-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-sm text-(--color-badge-warning-ink)">{{ __('commerce::shop.new_buyers_blocked') }}</p>
+    @endif
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
             {{ session('saved') }}
@@ -49,7 +53,7 @@
                 <x-slot:actions>
                     @can('commerce.shop.manage')
                         {{-- ⭐ D3 — অনলাইন পেমেন্ট গেটওয়ে (SSLCommerz, bKash) --}}
-                        <x-ui.button tone="secondary" icon="credit-card" :href="route('commerce.gateway.index')">
+                        <x-ui.button tone="secondary" icon="card" :href="route('commerce.gateway.index')">
                             {{ __('commerce::payment.gateways') }}
                         </x-ui.button>
                         {{-- ⭐ D4 — কুরিয়ার (Pathao, Steadfast, RedX) আর ডেলিভারির জোন --}}

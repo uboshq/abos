@@ -28,9 +28,6 @@
             <x-ui.field name="thank_you" :label="__('crm::webform.thank_you')" :value="old('thank_you')" />
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.webform.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.webform.index')" />
     </form>
 </x-layouts.app>

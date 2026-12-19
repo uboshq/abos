@@ -181,6 +181,12 @@ return [
         // ⭐ সদস্যপদের স্তর সাজানো আর হাতে বদল চাওয়া; EFD যন্ত্র সাজানো আর লগে হাতে নম্বর বসানো (১৭ ডিসেম্বর ২০২৬)
         'pos.membership.manage',
         'pos.efd.manage',
+        // ⭐ পুরনো ব্যবস্থার গিফট কার্ড আমদানি — খাতায় খোলা জের (১৯ ডিসেম্বর ২০২৬; [[GiftCardOpeningImporter]])
+        'pos.gift_card.import',
+    ],
+
+    'imports' => [
+        'pos_gift_cards' => \App\Modules\Pos\Imports\GiftCardOpeningImporter::class,
     ],
 
     // ⓘ আপাতত "শীঘ্রই আসছে" — পরিকল্পনার ধাপ অনুযায়ী; আসল পর্দা এলে সারিটা সেখানে যায়
@@ -281,6 +287,14 @@ return [
         ['key' => 'pos.scale.port', 'label' => 'pos::settings.scale_port', 'type' => 'select', 'options' => ['none', 'serial'],
             'option_label' => 'pos::settings.port_is.', 'default' => 'none', 'group' => 'devices', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.scale.baud', 'label' => 'pos::settings.scale_baud', 'type' => 'integer', 'default' => 9600, 'group' => 'devices', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        /*
+         * ⭐ কাউন্টারের বিলে গিফট কার্ড (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[BillGiftCards]]) — পণ্যের কোড নিজে বসে (প্রথম দরকারে খোলা
+         *   সেবা-পণ্য), কোনো পর্দায় দেখানো হয় না; মেয়াদ দিনে (০ = মেয়াদ নেই), রিটেইল সেটিংয়ে।
+         */
+        ['key' => 'pos.gift_card.product', 'label' => 'pos::settings.gift_product', 'type' => 'string', 'default' => '',
+            'group' => 'gift', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        ['key' => 'pos.gift_card.valid_days', 'label' => 'pos::settings.gift_valid_days', 'type' => 'integer', 'default' => 0,
+            'group' => 'gift', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.scale.decimals', 'label' => 'pos::settings.scale_decimals', 'type' => 'integer', 'default' => 3, 'group' => 'scale', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
     ],
 
@@ -295,12 +309,30 @@ return [
     'bindings' => [
         \App\Core\Contracts\ReceiptFiscalMark::class => \App\Modules\Pos\Services\EfdLink::class,
         \App\Core\Contracts\CounterKinds::class => \App\Modules\Pos\Services\PosCounterKinds::class,
+        // ⭐ the platform's business kind turns the company's shop kinds on ([[CompanyShopKinds]], 20 Dec 2026)
+        \App\Core\Contracts\ChoosesShopKinds::class => \App\Modules\Pos\Services\CompanyShopKinds::class,
         \App\Core\Contracts\CounterGiftCards::class => \App\Modules\Pos\Services\PosGiftCards::class,
+        // ⭐ আগাম-ইঞ্জিনের এক-জায়গার হিসাবে গ্রাহকের কার্ডের জের ([[PosCustomerGiftCards]])
+        \App\Core\Contracts\CustomerGiftCards::class => \App\Modules\Pos\Services\PosCustomerGiftCards::class,
         // ⭐ অনলাইন অর্ডারের গিফট কার্ড — কমার্স Pos চেনে না ([[PosOnlineGiftCards]])
         \App\Core\Contracts\OnlineGiftCards::class => \App\Modules\Pos\Services\PosOnlineGiftCards::class,
+        // gift cards sold online by other modules from the buyer's advance (Beauty D5, 19 Dec 2026)
+        \App\Core\Contracts\GiftCardIssuer::class => \App\Modules\Pos\Services\PosGiftCardIssuer::class,
     ],
 
     'listeners' => [
-        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Pos\Listeners\SendTheBillToTheEfd::class],
+        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Pos\Listeners\SendTheBillToTheEfd::class,
+            // ⭐ বিলে বেচা গিফট কার্ড (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[BillGiftCards]])
+            \App\Modules\Pos\Listeners\IssueGiftCardsSoldOnTheBill::class],
+        // ⭐ বিনামূল্যের গিফট কার্ডের শেষ সই ([[ApplyTheSignedFreeGiftCard]])
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Pos\Listeners\ApplyTheSignedFreeGiftCard::class],
     ],
+
+    // ⭐ বিনামূল্যের গিফট কার্ড (প্রচার/ক্ষতিপূরণ) — সই লাগবে (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[GiftCardService::giveFree()]])
+    'approvals' => [
+        'gift_card_free' => 'pos::gift.free_approval_action',
+    ],
+
+    // ⛔ বিনামূল্যের গিফট কার্ড খাতায় দায় বসায় (ডেবিট 5300 / ক্রেডিট 2151) — একসাথে অনুমোদনে নয়, একটা একটা দেখে ([[BulkApproval::movesMoney()]])
+    'moves_money' => ['gift_card_free'],
 ];

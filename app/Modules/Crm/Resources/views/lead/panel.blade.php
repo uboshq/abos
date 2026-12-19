@@ -83,7 +83,7 @@
             @foreach ($sameCustomers as $customer)
                 <li class="flex flex-wrap items-center gap-2">
                     <span>{{ __('crm::lead.already_customer') }}</span>
-                    <a class="text-(--color-link) hover:underline" href="{{ route('customer.show', $customer) }}">{{ $customer->name() }} · {{ $customer->code }}</a>
+                    <a class="text-(--color-link) hover:underline" href="{{ route('customer.show', $customer) }}">{{ $customer->nameWithPoint() }} · {{ $customer->code }}</a>
                 </li>
             @endforeach
         </ul>

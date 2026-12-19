@@ -90,31 +90,17 @@
               class="flex flex-wrap items-end gap-2 border-b border-(--color-border) px-3 py-2 text-sm">
             @csrf
             <span class="text-(--color-ink-muted)">{{ __('service::field.bulk_picked') }}</span>
-            <label class="grid gap-1">
-                <span class="sr-only">{{ __('service::field.technician') }}</span>
-                <select name="technician_id" class="h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2">
-                    <option value="">{{ __('service::field.technician') }} —</option>
-                    @foreach ($technicians as $t)<option value="{{ $t->id }}">{{ $t->name() }}</option>@endforeach
-                </select>
-            </label>
+            <x-ui.select cell name="technician_id" id="bulk-technician" :label="__('service::field.technician')" :placeholder="__('service::field.technician').' —'"
+                         :options="$technicians->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all()" />
             <x-ui.button type="submit" tone="secondary" name="do" value="assign">{{ __('service::field.bulk_assign') }}</x-ui.button>
-            <label class="grid gap-1">
-                <span class="sr-only">{{ __('service::field.status') }}</span>
-                <select name="to" class="h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2">
-                    <option value="">{{ __('service::field.status') }} —</option>
-                    @foreach (JobCard::STATES as $s)<option value="{{ $s }}">{{ __('service::field.state_is.'.$s) }}</option>@endforeach
-                </select>
-            </label>
-            <label class="grid gap-1">
-                <span class="sr-only">{{ __('service::field.bulk_note') }}</span>
-                <input type="text" name="note" maxlength="300" placeholder="{{ __('service::field.bulk_note') }}"
-                       class="h-(--spacing-field-compact) min-w-48 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2">
-            </label>
+            <x-ui.select cell name="to" id="bulk-to" :label="__('service::field.status')" :placeholder="__('service::field.status').' —'"
+                         :options="collect(JobCard::STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all()" />
+            <x-ui.field cell name="note" id="bulk-note" maxlength="300" :label="__('service::field.bulk_note')" :placeholder="__('service::field.bulk_note')" class="min-w-48" />
             <x-ui.button type="submit" tone="secondary" name="do" value="move">{{ __('service::field.bulk_move') }}</x-ui.button>
             <x-ui.button type="submit" tone="secondary" icon="printer" name="do" value="tags" formtarget="_blank">{{ __('service::field.bulk_tags') }}</x-ui.button>
         </form>
 
-        <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_jobs')"
+        <x-ui.table :row-menu="fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j)" :empty="$q ? __('core.empty.no_results') : __('service::message.no_jobs')"
                     :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
 
         <x-ui.list-totals :rows="$jobs" />
