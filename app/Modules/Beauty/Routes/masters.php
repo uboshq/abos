@@ -23,6 +23,7 @@ Route::middleware(['auth'])->prefix('beauty')->group(function (): void {
         Route::get('/services/create', [ServiceController::class, 'create'])->name('service.create');
         Route::post('/services', [ServiceController::class, 'store'])->name('service.store');
         Route::put('/services/{service:public_id}', [ServiceController::class, 'update'])->name('service.update');
+        Route::post('/services/{service:public_id}/active', [ServiceController::class, 'toggle'])->name('service.active');
         Route::post('/services/{service:public_id}/parts/{kind}', [ServiceController::class, 'addPart'])
             ->whereIn('kind', ServiceController::PARTS)->name('service.part.store');
         Route::delete('/services/{service:public_id}/parts/{kind}/{part}', [ServiceController::class, 'dropPart'])
@@ -37,6 +38,7 @@ Route::middleware(['auth'])->prefix('beauty')->group(function (): void {
         Route::get('/professionals/create', [ProfessionalController::class, 'create'])->name('professional.create');
         Route::post('/professionals', [ProfessionalController::class, 'store'])->name('professional.store');
         Route::put('/professionals/{professional:public_id}', [ProfessionalController::class, 'update'])->name('professional.update');
+        Route::post('/professionals/{professional:public_id}/active', [ProfessionalController::class, 'toggle'])->name('professional.active');
         Route::post('/professionals/{professional:public_id}/parts/{kind}', [ProfessionalController::class, 'addPart'])
             ->whereIn('kind', ProfessionalController::PARTS)->name('professional.part.store');
         Route::delete('/professionals/{professional:public_id}/parts/{kind}/{part}', [ProfessionalController::class, 'dropPart'])
@@ -49,6 +51,7 @@ Route::middleware(['auth'])->prefix('beauty')->group(function (): void {
         Route::post('/resources', [ResourceController::class, 'store'])->name('resource.store');
         Route::get('/resources/{resource:public_id}/edit', [ResourceController::class, 'edit'])->name('resource.edit');
         Route::put('/resources/{resource:public_id}', [ResourceController::class, 'update'])->name('resource.update');
+        Route::post('/resources/{resource:public_id}/active', [ResourceController::class, 'toggle'])->name('resource.active');
         Route::post('/resource-types', [ResourceController::class, 'storeType'])->name('resource.type.store');
     });
 

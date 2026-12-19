@@ -2,7 +2,19 @@
 @php
     use Illuminate\Support\Carbon;
     use Illuminate\Support\HtmlString;
+    use App\Modules\Beauty\Support\Lists\BeautyRowMenus;
+    use App\Modules\Beauty\Support\Lists\ProfessionalListFilters;
 
+    // ⭐ সারির ⋮ — দেখুন/প্রিভিউ/ইতিহাস · সম্পাদনা, দক্ষতা, চালু/বন্ধ, মুছুন (ধূসর, কারণসহ)
+    $rowMenu = fn ($p) => view('beauty::partials.row-menu', ['items' => BeautyRowMenus::build(
+        (string) $p->display_name, BeautyRowMenus::state((bool) $p->active),
+        route('beauty.professional.edit', $p->public_id), (string) $p->display_name, [
+            BeautyRowMenus::edit(route('beauty.professional.edit', $p->public_id), $canEdit),
+            ['label' => __('beauty::master.professional.skills'), 'icon' => 'star', 'url' => route('beauty.professional.edit', ['professional' => $p->public_id, 'tab' => 'skill']),
+             'off' => $canEdit ? null : __('core.row_menu.why_no_key')],
+            BeautyRowMenus::toggle(route('beauty.professional.active', $p->public_id), (bool) $p->active, $canEdit),
+            BeautyRowMenus::deleteKept(),
+        ])]);
     $columns = [
         ['key' => 'display_name', 'label' => __('beauty::master.professional.name'), 'width' => '14rem', 'render' => fn ($p) => new HtmlString(
             '<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('beauty.professional.edit', $p->public_id)).'">'.e($p->display_name).'</a>')],
@@ -23,16 +35,24 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::menu.professionals') }}</x-slot:title>
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" role="status">{{ session('status') }}</p> @endif
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('beauty::menu.professionals')">
     <div data-boxed data-professional-list class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('beauty::menu.professionals')" :count="(string) $rows->total()" :columns="$columns">
-            <x-slot:actions>
-                @if ($canEdit)
-                    <x-ui.button tone="primary" icon="plus" :href="route('beauty.professional.create')">{{ __('beauty::master.professional.new') }}</x-ui.button>
-                @endif
-            </x-slot:actions>
-        </x-ui.toolbar>
-        <x-ui.table :empty="__('beauty::master.professional.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
-        <x-ui.list-totals :rows="$rows" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('beauty::menu.professionals')" :count="(string) $rows->total()" :columns="$columns"
+                :search-placeholder="__('beauty::list.search.professional')"
+                :sort="\App\Core\ListFilter\ListSort::labels(array_keys(ProfessionalListFilters::SORTS))"
+                :facets="$filters" view>
+                <x-slot:actions>
+                    @can('beauty.professional.manage')
+                        <x-ui.button tone="primary" icon="plus" :href="route('beauty.professional.create')">{{ __('beauty::master.professional.new') }}</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :empty="$q !== '' ? __('core.empty.no_results') : __('beauty::master.professional.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+            :row-menu="$rowMenu" />
+        <x-ui.list-totals :rows="$rows" :columns="$columns" />
         <x-ui.pager :rows="$rows" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

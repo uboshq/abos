@@ -1,33 +1,41 @@
-{{-- ⭐ বিউটি — অতিথির "আজকের পথ" ([[JourneyController::show()]], [[SpaJourney]]): কখন, কোন রুমে, কে করবেন — ছাপা বা পর্দায় (§13-94) --}}
+{{--
+    ⭐ বিউটি — অতিথির "আজকের পথ" ([[JourneyController::show()]], [[SpaJourney]]): কখন, কোন রুমে, কে করবেন — ছাপা বা পর্দায় (§13-94)।
+    ⭐ মালিকের আদেশ (19 ডিসেম্বর 2026) — খালি <table> থেকে মানের তালিকা ([[x-ui.table]]), কলাম বাছা যায়, প্রতি ধাপে ⋮ মেনু।
+--}}
 @php
+    use App\Modules\Beauty\Support\Lists\BeautyRowMenus;
+    use Illuminate\Support\Facades\Route;
+    use Illuminate\Support\HtmlString;
+
     $tones = ['done' => 'draft', 'now' => 'success', 'next' => 'info'];
+    $rows = array_map(fn (array $s, int $i) => (object) ($s + ['n' => $i + 1]), $steps, array_keys($steps));
+    $columns = [
+        ['key' => 'time', 'label' => __('beauty::journey.f.time'), 'width' => '8rem', 'render' => fn ($s) => $s->starts->format('H:i').'–'.$s->ends->format('H:i')],
+        ['key' => 'service', 'label' => __('beauty::journey.f.service'), 'width' => '14rem', 'render' => fn ($s) => new HtmlString('<span class="font-medium">'.e($s->n.'. '.$s->service).'</span>')],
+        ['key' => 'room', 'label' => __('beauty::journey.f.room'), 'width' => '10rem', 'render' => fn ($s) => $s->rooms === [] ? '—' : implode(', ', $s->rooms)],
+        ['key' => 'who', 'label' => __('beauty::journey.f.who'), 'width' => '10rem', 'render' => fn ($s) => $s->people === [] ? __('beauty::journey.anyone') : implode(', ', $s->people)],
+        ['key' => 'state', 'label' => __('beauty::journey.f.state'), 'width' => '7rem', 'render' => fn ($s) => new HtmlString('<span data-journey-step="'.e($s->state).'">'
+            .view('beauty::shop-floor._badge', ['tone' => $tones[$s->state], 'text' => __('beauty::journey.states.'.$s->state)])->render().'</span>')],
+    ];
+    // ⭐ প্রতি ধাপের ⋮ — সেই দিনের ক্যালেন্ডার রুম ধরে, ডেস্কের "এখন কোথায়"
+    $rowMenu = fn ($s) => view('beauty::partials.row-menu', ['items' => BeautyRowMenus::build(
+        $s->n.'. '.$s->service, __('beauty::journey.states.'.$s->state), null, null, [
+            Route::has('beauty.calendar') ? ['label' => __('beauty::list.action.room_calendar'), 'icon' => 'calendar',
+                'url' => route('beauty.calendar', ['date' => $s->starts->toDateString(), 'by' => 'room'])] : null,
+            ['label' => __('beauty::journey.desk_title'), 'icon' => 'list', 'url' => route('beauty.journey.desk', ['branch' => $appointment->branch_id])],
+        ])]);
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::journey.title') }}</x-slot:title>
     <x-ui.page-header :title="__('beauty::journey.title')" :subtitle="trim(($guest ?? '').' · '.($branch ?? '').' · '.($steps[0]['starts']->format('d/m/Y')), ' ·')" />
 
-    <div class="print-hide mb-3 flex flex-wrap gap-2">
-        <x-ui.button tone="secondary" :href="route('beauty.journey.desk', ['branch' => $appointment->branch_id])">{{ __('beauty::journey.desk_title') }}</x-ui.button>
-    </div>
-
     <section data-boxed data-journey="{{ $appointment->public_id }}" class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) text-sm">
-        <table class="ui-list w-full">
-            <thead><tr>
-                <th>{{ __('beauty::journey.f.time') }}</th><th>{{ __('beauty::journey.f.service') }}</th><th>{{ __('beauty::journey.f.room') }}</th>
-                <th>{{ __('beauty::journey.f.who') }}</th><th class="print-hide">{{ __('beauty::journey.f.state') }}</th>
-            </tr></thead>
-            <tbody>
-                @foreach ($steps as $i => $s)
-                    <tr data-journey-step="{{ $s['state'] }}">
-                        <td class="tabular-nums">{{ $s['starts']->format('H:i') }}–{{ $s['ends']->format('H:i') }}</td>
-                        <td class="font-medium">{{ $i + 1 }}. {{ $s['service'] }}</td>
-                        <td>{{ $s['rooms'] === [] ? '—' : implode(', ', $s['rooms']) }}</td>
-                        <td>{{ $s['people'] === [] ? __('beauty::journey.anyone') : implode(', ', $s['people']) }}</td>
-                        <td class="print-hide"><x-ui.badge :tone="$tones[$s['state']]">{{ __('beauty::journey.states.'.$s['state']) }}</x-ui.badge></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        <x-ui.list-totals :rows="count($steps)" :totals="[['label' => __('beauty::journey.f.time'), 'value' => $steps[0]['starts']->format('H:i').'–'.end($steps)['ends']->format('H:i')]]" />
+        <x-ui.toolbar :title="__('beauty::journey.title')" :count="(string) count($rows)" :columns="$columns" :search="false" :filter="false">
+            <x-slot:actions>
+                <x-ui.button tone="secondary" icon="list" :href="route('beauty.journey.desk', ['branch' => $appointment->branch_id])">{{ __('beauty::journey.desk_title') }}</x-ui.button>
+            </x-slot:actions>
+        </x-ui.toolbar>
+        <x-ui.table :empty="__('beauty::journey.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :row-menu="$rowMenu" />
+        <x-ui.list-totals :rows="count($steps)" :columns="$columns" :totals="[['label' => __('beauty::journey.f.time'), 'value' => $steps[0]['starts']->format('H:i').'–'.end($steps)['ends']->format('H:i')]]" />
     </section>
 </x-layouts.app>

@@ -7,14 +7,18 @@ namespace App\Modules\Beauty\Http\Controllers;
 use App\Core\Contracts\CustomerByPhone;
 use App\Core\Engines\Waitlist\WaitlistEngine;
 use App\Core\Engines\Waitlist\WaitlistRefused;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\WaitlistEntry;
 use App\Modules\Beauty\Models\WaitlistOffer;
 use App\Modules\Beauty\Support\BranchWall;
+use App\Modules\Beauty\Support\Lists\WaitlistListFilters;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,17 +40,26 @@ final class WaitlistController extends Controller
     public function index(Request $request): View
     {
         $branch = (int) CompanyContext::branchId();
-        $all = $request->query('show') === 'all';
-        $rows = WaitlistEntry::query()->where('branch_id', $branch)
-            ->when(! $all, fn ($q) => $q->whereIn('state', [WaitlistEngine::WAITING, WaitlistEngine::NOTIFIED]))
-            ->orderBy('created_at')->orderBy('id')->paginate(50)->withQueryString();
+        $tz = $this->tz($branch);
+        $q = trim((string) $request->query('q', ''));
+        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $q).'%';
+        $list = WaitlistEntry::query()->where('branch_id', $branch)
+            ->when($q !== '', fn ($w) => $w->whereIn('customer_id', \App\Modules\Customer\Models\Customer::query()
+                ->where(fn ($x) => $x->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)->orWhere('phone', 'like', $like))->select('id')))
+            ->tap(fn ($w) => ListSort::apply($w, $request, WaitlistListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — অবস্থার ছাঁকনি আগে থেকে "অপেক্ষায়" ([[WaitlistListFilters]])
+        $filters = WaitlistListFilters::set($tz);
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
         $offers = WaitlistOffer::query()->whereIn('waitlist_id', $rows->pluck('id'))->orderByDesc('id')->get()->unique('waitlist_id')->keyBy('waitlist_id');
 
         return view('beauty::foh.waitlist.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
-            'all' => $all,
-            'tz' => $this->tz($branch),
+            'tz' => $tz,
+            'q' => $q,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
             'offers' => $offers,
             'customers' => \App\Modules\Customer\Models\Customer::query()->whereIn('id', $rows->pluck('customer_id')->filter())->get()->keyBy('id'),
             'services' => Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),

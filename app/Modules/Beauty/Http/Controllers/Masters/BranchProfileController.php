@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers\Masters;
 
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\BranchClosure;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
+use App\Modules\Beauty\Support\Lists\BranchListFilters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,11 +39,21 @@ final class BranchProfileController extends Controller
 
     public function index(Request $request): View
     {
-        $branches = Branch::query()->orderBy('id')->paginate(50);
+        $q = trim((string) $request->query('q', ''));
+        $list = Branch::query()
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('code', 'like', '%'.$q.'%')->orWhere('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')))
+            ->tap(fn ($w) => ListSort::apply($w, $request, BranchListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[BranchListFilters]])
+        $filters = BranchListFilters::set();
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $branches = $list->paginate(PerPage::of())->withQueryString();
 
         return view('beauty::masters.branch.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $branches,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'q' => $q,
             'profiles' => BranchProfile::query()->whereIn('branch_id', $branches->pluck('id'))->get()->keyBy('branch_id'),
             'brands' => Brand::query()->get()->keyBy('id'),
         ]);

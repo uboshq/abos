@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+/* Beauty list bar - filters and row actions (owner's order, 19 Dec 2026) */
+return [
+    'filter' => [
+        'visits' => 'Visits',
+        'joined' => 'Joined',
+        'day' => 'Day',
+        'wanted' => 'Wanted day',
+        'service' => 'Service',
+        'pro' => 'Professional',
+        'room' => 'Room',
+        'kind' => 'Kind',
+        'state' => 'State',
+        'branch' => 'Branch',
+        'category' => 'Category',
+        'flag' => 'Flag',
+        'tier' => 'Tier',
+        'engagement' => 'Engagement',
+        'type' => 'Type',
+        'profile' => 'Profile',
+    ],
+    'state' => ['on' => 'Active', 'off' => 'Inactive'],
+    'visits' => ['never' => 'Never came', 'came' => 'Has come', 'regular' => 'Regular (5 or more)'],
+    'profile' => ['set' => 'Profile set'],
+    'action' => [
+        'activate' => 'Activate',
+        'deactivate' => 'Deactivate',
+        'deactivate_confirm' => 'Once inactive it no longer comes up for new bookings; past bookings and bills stay as they are. Deactivate?',
+        'delete' => 'Delete',
+        'new_booking' => 'New booking',
+        'customer_page' => 'Full customer page',
+        'guest_page' => 'Guest page',
+        'room_calendar' => 'Calendar - by room',
+        'pay_link_deposit' => 'Send deposit pay link',
+        'pay_link_balance' => 'Send balance pay link',
+        'book_at' => 'Book - :at',
+        'book_other' => 'Book at another time',
+        'remove_confirm' => 'Remove from the waitlist?',
+        'activated' => ':name is active.',
+        'deactivated' => ':name is inactive.',
+    ],
+    'why' => [
+        'kept' => 'Cannot be deleted - past bookings and bills keep the name; deactivate it instead',
+        'billed' => 'Already billed',
+        'not_in_service' => 'Billing opens once the service starts',
+        'quote_before' => 'A quotation comes before the booking',
+        'no_customer' => 'The booking has no customer',
+        'closed' => 'The booking is over or cancelled',
+        'waitlist_done' => 'No longer waiting - booked or removed',
+        'no_time' => 'No time - book at another time',
+    ],
+    'search' => [
+        'service' => 'Search by code or name',
+        'professional' => 'Search by name',
+        'resource' => 'Search by name',
+        'branch' => 'Search by code or name',
+        'group' => 'Search by group name',
+    ],
+];

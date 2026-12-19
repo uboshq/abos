@@ -198,6 +198,7 @@ final class TheBridePaysInPartsAgainstOneQuotationTest extends TestCase
     {
         $this->get(route('beauty.quote.create', $this->booking->public_id))->assertOk()
             ->assertSee('data-quote-form', false)->assertSee('data-quote-row="3"', false);
-        $this->get(route('beauty.group.index'))->assertOk()->assertSee('data-group-quote', false);
+        // ⓘ কোটেশন এখন সারির ⋮ মেনুতে (মালিকের আদেশ, 19 ডিসেম্বর 2026)
+        $this->get(route('beauty.group.index'))->assertOk()->assertSee(route('beauty.quote.create', $this->booking->public_id), false);
     }
 }

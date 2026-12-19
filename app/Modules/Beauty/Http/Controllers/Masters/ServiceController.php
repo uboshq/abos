@@ -6,8 +6,11 @@ namespace App\Modules\Beauty\Http\Controllers\Masters;
 
 use App\Core\Engines\Duplication\DuplicationEngine;
 use App\Core\Engines\Pricing\PricingEngine;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Modules\Beauty\Models\BranchProfile;
@@ -22,6 +25,7 @@ use App\Modules\Beauty\Models\ServiceRecipe;
 use App\Modules\Beauty\Models\ServiceSkill;
 use App\Modules\Beauty\Models\ServiceVariant;
 use App\Modules\Beauty\Models\Skill;
+use App\Modules\Beauty\Support\Lists\ServiceListFilters;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\MasterData\Models\Tax;
 use Illuminate\Database\Eloquent\Model;
@@ -59,11 +63,14 @@ final class ServiceController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $category = $request->integer('category') ?: null;
-        $rows = Service::query()
+        $list = Service::query()
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')->orWhere('code', 'like', '%'.$q.'%')))
-            ->when($category !== null, fn ($w) => $w->where('category_id', $category))
-            ->orderByDesc('active')->orderBy('code')->paginate(50)->withQueryString();
+            ->tap(fn ($w) => ListSort::apply($w, $request, ServiceListFilters::SORTS));
+        // ⭐ পুরো মান-বার (মালিকের আদেশ, 19 ডিসেম্বর 2026) — ছাঁকনি নিজের শ্রেণিতে ([[ServiceListFilters]])
+        $filters = ServiceListFilters::set();
+        $whole = clone $list;
+        $filters->apply($list, $request);
+        $rows = $list->paginate(PerPage::of())->withQueryString();
         [$brand, $branch] = $this->where();
         $prices = [];
         foreach ($rows as $s) {
@@ -74,9 +81,20 @@ final class ServiceController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
             'prices' => $prices,
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'q' => $q,
             'categories' => ServiceCategory::query()->orderBy('sort')->orderBy('name_en')->get(),
             'canEdit' => (bool) $request->user()?->can('beauty.service.manage'),
         ]);
+    }
+
+
+    /** ⭐ চালু/বন্ধ — তালিকার সারির ⋮ মেনু থেকে (মালিকের আদেশ, 19 ডিসেম্বর 2026); বদল ইতিহাসে থাকে (IsAudited) */
+    public function toggle(Service $service): RedirectResponse
+    {
+        $service->forceFill(['active' => ! $service->active])->save();
+
+        return back()->with('status', __($service->active ? 'beauty::list.action.activated' : 'beauty::list.action.deactivated', ['name' => $service->name_en]));
     }
 
     public function create(Request $request): View
