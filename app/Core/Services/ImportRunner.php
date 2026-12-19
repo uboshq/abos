@@ -440,6 +440,15 @@ final class ImportRunner
         }
 
         try {
+            /*
+             * ⛔ BOM ফাইলের বাইট থেকেই বাদ — ঘর থেকে নয় (mgo-তে হাঁটা, ২১ ডিসেম্বর ২০২৬): নমুনার প্রথম শিরোনাম উদ্ধৃতিতে
+             *   ("কোড / Code (code)"), আর BOM তার আগে বসলে fgetcsv উদ্ধৃতিটা চেনে না — ঘরে উদ্ধৃতি-চিহ্নসহ লেখা থাকে, শেষের
+             *   "(code)" আর মেলে না, আর কোডের কলামটা চুপচাপ বাদ: তোলা পণ্য সিরিজের কোড পেল।
+             */
+            if (fread($handle, 3) !== "\u{FEFF}") {
+                rewind($handle);
+            }
+
             while (($values = fgetcsv($handle, null, ',', '"', '')) !== false) {
                 yield array_map(fn ($v): string => (string) $v, $values);
             }

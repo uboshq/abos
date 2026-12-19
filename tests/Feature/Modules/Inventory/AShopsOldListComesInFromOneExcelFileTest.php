@@ -132,6 +132,23 @@ final class AShopsOldListComesInFromOneExcelFileTest extends TestCase
 
     // ── পণ্য ──────────────────────────────────────────────────────────
 
+    /**
+     * ⛔ নমুনাটাই ভরে ফেরত দিলে প্রথম কলাম (কোড) হারায় না (mgo-তে হাঁটা, ২১ ডিসেম্বর ২০২৬) — BOM-এর পরে উদ্ধৃতিতে মোড়া
+     *   শিরোনাম "(code)" চেনা যেত না, আর পণ্য সিরিজের কোড পেত।
+     */
+    public function test_the_filled_template_keeps_the_first_column(): void
+    {
+        $template = $this->runner()->template('product');
+        $columns = ProductImporter::columns();
+        $values = ['code' => 'XL-BOM-1', 'name_en' => 'Bom Probe', 'unit' => 'PCS'];
+        $row = array_map(fn (string $k): string => $values[$k] ?? '', array_keys($columns));
+
+        $result = $this->runner()->run('product', $this->file($template.implode(',', $row)."\n"));
+
+        $this->assertSame(1, $result['imported'], json_encode($result['failed'], JSON_UNESCAPED_UNICODE));
+        $this->assertTrue(Product::query()->where('code', 'XL-BOM-1')->exists(), '⛔ নমুনার প্রথম কলাম (কোড) পড়া হয়নি।');
+    }
+
     public function test_products_come_in_with_wholesale_price_and_a_phone_category_keeps_imeis(): void
     {
         $result = $this->runner()->run('product', $this->csv([
