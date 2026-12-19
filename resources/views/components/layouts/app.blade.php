@@ -184,6 +184,8 @@
     {{-- ⓘ স্টাইলশিটের পরে — `:root:root` (০,৩,০) এমনিতেই জেতে, ক্রমটা কেবল বাড়তি নিশ্চয়তা --}}
     @if (\App\Core\Support\LookPreview::style(auth()->user()?->theme ?? 'light') === null)
         <style data-look @nonce>{!! \App\Core\Support\LookRegistry::sheetForUser(auth()->user()?->ui) !!}</style>
+        {{-- ⭐ টপ বারে কোম্পানির নামের ফন্ট আর রং — কোম্পানির সেটিং, কেবল বাছা ফন্টের @font-face ([[BarName::css()]]; মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+        <style data-bar-name @nonce>{!! \App\Core\Support\BarName::css() !!}</style>
     @endif
 
     {{--

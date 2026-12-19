@@ -696,6 +696,27 @@ return [
             'group' => 'general',
         ],
         /*
+         * ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং, কোম্পানি ধরে (মালিক, ২০ ডিসেম্বর ২০২৬; [[BarName]])। খালি = রূপের নিজের।
+         * ⓘ বদলায় নিজের পাতায় (`owned_by`) — সিস্টেম › প্রতিষ্ঠান সেটআপ › কোম্পানির প্রোফাইল, সামনে বারের হুবহু নমুনা।
+         */
+        [
+            'key' => \App\Core\Support\BarName::FONT,
+            'label' => 'system_admin::settings.bar_name_font',
+            'type' => 'string',
+            'options' => [\App\Core\Support\BarName::class, 'fontOptions'],
+            'default' => '',
+            'group' => 'general',
+            'owned_by' => 'system_admin.company.profile',
+        ],
+        [
+            'key' => \App\Core\Support\BarName::COLOUR,
+            'label' => 'system_admin::settings.bar_name_colour',
+            'type' => 'string',
+            'default' => '',
+            'group' => 'general',
+            'owned_by' => 'system_admin.company.profile',
+        ],
+        /*
          * ⭐ গ্রুপের মালিকের পদবি — সব কোম্পানিতে একটাই, বদলানো যায় (মালিক, ২ অক্টোবর ২০২৬:
          * *"eta update er bebosta rakbe"*)।
          *

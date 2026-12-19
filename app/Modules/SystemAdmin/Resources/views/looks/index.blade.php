@@ -95,6 +95,17 @@
         </div>
     @endif
 
+    {{-- ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং কোম্পানির প্রোফাইলে (মালিক, ২০ ডিসেম্বর ২০২৬); রূপ খুঁজতে এসে এখান থেকেই যাওয়া যায় --}}
+    @can('system_admin.company.manage')
+        <div data-boxed data-bar-name-link class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-(--radius-card) border
+                    border-(--color-border) bg-(--color-surface-card) px-4 py-3 text-sm">
+            <span>{{ __('system_admin::bar_name.note') }}</span>
+            <a href="{{ route('system_admin.company.profile') }}#bar-name" class="inline-flex min-h-11 items-center font-semibold text-(--color-link) hover:underline">
+                {{ __('system_admin::bar_name.link') }}
+            </a>
+        </div>
+    @endcan
+
     <x-ui.filter-layout :filters="$facetPanel ?? \App\Core\ListFilter\Facets::panel([])" form="list-form">
     @if ($abosHead)
         {{-- ⓘ আমদানির ফর্ম তালিকার ফর্মের বাইরে (ফর্মের ভিতরে ফর্ম হয় না) — বারের বোতাম `form=` দিয়ে এটাকেই পাঠায় --}}
