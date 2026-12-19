@@ -45,6 +45,35 @@
             </ul>
         </section>
 
+        @if (($memberships ?? collect())->isNotEmpty())
+            <section data-boxed data-guest-memberships class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+                <h2 class="mb-2 font-semibold">{{ __('beauty::prepaid.memberships') }}</h2>
+                <ul class="space-y-2">
+                    @foreach ($memberships as $m)
+                        <li data-guest-membership="{{ $m->public_id }}">
+                            <span class="block">{{ __('beauty::guest.until', ['date' => $m->ends_on->format('d/m/Y')]) }}
+                                @if ($m->state === 'frozen') <x-ui.badge tone="draft">{{ __('beauty::prepaid.frozen_until', ['date' => $m->frozen_until?->format('d/m/Y')]) }}</x-ui.badge> @endif
+                            </span>
+                            @can('beauty.membership.sell')
+                                @if ($m->state === 'frozen')
+                                    <form method="POST" action="{{ route('beauty.customer.membership.unfreeze', [$customer, $m->public_id]) }}">
+                                        @csrf
+                                        <x-ui.button type="submit" tone="ghost">{{ __('beauty::prepaid.unfreeze') }}</x-ui.button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('beauty.customer.membership.freeze', [$customer, $m->public_id]) }}" class="flex items-end gap-2">
+                                        @csrf
+                                        <x-ui.field name="days" :id="'freeze-days-'.$m->public_id" type="number" :label="__('beauty::prepaid.freeze_days')" />
+                                        <x-ui.button type="submit">{{ __('beauty::prepaid.freeze') }}</x-ui.button>
+                                    </form>
+                                @endif
+                            @endcan
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section data-boxed data-guest-sensitive class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <h2 class="mb-2 font-semibold">🔒 {{ __('beauty::guest.sensitive') }}</h2>
             @if ($card['sensitive']['locked'])

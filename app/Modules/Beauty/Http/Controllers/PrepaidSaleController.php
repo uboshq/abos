@@ -129,17 +129,20 @@ final class PrepaidSaleController extends Controller
             'service_id.*' => ['nullable', 'integer', Rule::exists('bw_services', 'id')->where('company_id', CompanyContext::id())],
             'sessions' => ['array', 'max:6'],
             'sessions.*' => ['nullable', 'integer', 'between:1,100'],
+            // ⭐ সদস্যের সুবিধা আর স্থগিত (পরিকল্পনা §৭-১০; [[MembershipBenefits]])
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'freeze_max_days' => ['nullable', 'integer', 'between:0,365'],
         ]);
         $common = ['name_en' => trim($data['name_en']), 'name_bn' => $data['name_bn'] ?? null, 'price' => $data['price'],
             'vat_rate_id' => $data['vat_rate_id'] ?? null, 'is_active' => true];
 
-        if ($data['kind'] === Holding::PACKAGE) {
-            $lines = [];
-            foreach ((array) ($data['service_id'] ?? []) as $i => $sid) {
-                if ($sid !== null && ($data['sessions'][$i] ?? null) !== null) {
-                    $lines[(string) $sid] = ($lines[(string) $sid] ?? 0) + (int) $data['sessions'][$i];
-                }
+        $lines = [];
+        foreach ((array) ($data['service_id'] ?? []) as $i => $sid) {
+            if ($sid !== null && ($data['sessions'][$i] ?? null) !== null) {
+                $lines[(string) $sid] = ($lines[(string) $sid] ?? 0) + (int) $data['sessions'][$i];
             }
+        }
+        if ($data['kind'] === Holding::PACKAGE) {
             if ($lines === []) {
                 throw ValidationException::withMessages(['service_id' => __('beauty::prepaid.plan_needs_lines')]);
             }
@@ -148,7 +151,13 @@ final class PrepaidSaleController extends Controller
             if (($data['period'] ?? null) === null) {
                 throw ValidationException::withMessages(['period' => __('beauty::prepaid.plan_needs_period')]);
             }
-            MembershipPlan::query()->create([...$common, 'period' => $data['period']]);
+            // ⓘ সদস্যপদে সেবার সারি = এই মেয়াদের ফ্রি সেশন
+            $benefits = array_filter([
+                'discount_percent' => isset($data['discount_percent']) && bccomp((string) $data['discount_percent'], '0', 2) > 0 ? bcadd((string) $data['discount_percent'], '0', 2) : null,
+                'free' => $lines === [] ? null : $lines,
+            ], fn ($v) => $v !== null);
+            MembershipPlan::query()->create([...$common, 'period' => $data['period'], 'benefits' => $benefits === [] ? null : $benefits,
+                'freeze_max_days' => (int) ($data['freeze_max_days'] ?? 0)]);
         }
 
         return back()->with('status', __('beauty::guest.saved'));

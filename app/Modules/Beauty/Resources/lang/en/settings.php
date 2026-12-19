@@ -15,6 +15,7 @@ return [
     'slot_minutes' => 'Booking grid (minutes)',
     'hold_minutes' => 'Online slot hold (minutes)',
     'web_deposit_percent' => 'Online booking deposit (% of the price; 0 = none)',
+    'web_deposit_new_only' => 'Deposit from new guests only (a guest served here before pays none; one who once did not come still does)',
     'web_gift_amounts' => 'Gift card amounts sold online (comma list; empty = none)',
     'web_sell_plans' => 'Sell active packages and memberships online',
     'web_wallet_amounts' => 'Wallet loads sold online (comma list; empty = none)',
