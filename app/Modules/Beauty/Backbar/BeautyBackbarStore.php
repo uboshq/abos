@@ -11,11 +11,13 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BackbarUse;
+use App\Modules\Beauty\Models\BackbarUseBatch;
 use App\Modules\Beauty\Models\ColourFormula;
 use App\Modules\Beauty\Models\QueueTicket;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\ServiceRecipe;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\StockAdjustmentService;
@@ -130,6 +132,7 @@ final class BeautyBackbarStore implements BackbarStore
                 $movement = $this->adjust->settle($product, $warehouse, bcmul($qty, '-1', 4), $this->reason(), now()->toDateString(),
                     $ticket ? __('beauty::foh.backbar.ticket_narration', ['ticket' => $line['ticket_id']]) : __('beauty::foh.backbar.narration', ['booking' => $line['appointment_id']]));
                 $use->forceFill(['stock_movement_id' => $movement?->id])->save();
+                $this->recordBatches($use, $movement);
 
                 return BackbarUse::USED;
             });
@@ -139,6 +142,27 @@ final class BeautyBackbarStore implements BackbarStore
                 return 'already';
             }
             throw $e;
+        }
+    }
+
+    /**
+     * ⭐ সারি 97 — কোন ব্যাচ থেকে কতটা গেল। মজুদ-বাহির আগে-মেয়াদ-আগে নিয়মে কয়েক ব্যাচে ভাগ হতে পারে, আর settle() দেয় কেবল প্রথম
+     *   চলাচল; বাকিগুলো একই লেনদেনে তার পরেই লেখা (একই পণ্য, গুদাম, উৎস) — মজুদের তালা ধরা, তাই অন্যের সারি মাঝে আসে না।
+     * ⓘ ব্যাচ-না-ধরা পণ্যে কোনো সারি নয়।
+     */
+    private function recordBatches(BackbarUse $use, ?StockMovement $anchor): void
+    {
+        if ($anchor === null) {
+            return;
+        }
+        $moves = StockMovement::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
+            ->where('product_id', $anchor->product_id)->where('warehouse_id', $anchor->warehouse_id)
+            ->where('source_type', $anchor->source_type)->where('source_id', $anchor->source_id)
+            ->where('id', '>=', $anchor->id)->where('floor_change', '<', 0)->whereNotNull('batch_id')
+            ->orderBy('id')->get(['id', 'batch_id', 'floor_change']);
+        foreach ($moves as $m) {
+            BackbarUseBatch::query()->create(['backbar_use_id' => $use->id, 'batch_id' => $m->batch_id, 'stock_movement_id' => $m->id,
+                'qty' => bcmul((string) $m->floor_change, '-1', 4)]);
         }
     }
 

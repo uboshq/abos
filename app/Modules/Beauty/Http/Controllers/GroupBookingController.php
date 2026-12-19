@@ -34,7 +34,7 @@ use Illuminate\View\View;
  */
 final class GroupBookingController extends Controller
 {
-    public const MODES = ['together', 'sequential'];
+    public const MODES = ['together', 'sequential', 'same_room'];
 
     public const MAX_GUESTS = 8;
 
@@ -93,7 +93,8 @@ final class GroupBookingController extends Controller
         if (count(array_unique(array_column($guests, 'guest_name'))) < 2) {
             throw ValidationException::withMessages(['guests' => __('beauty::foh.group.two_guests')]);
         }
-        $together = $data['mode'] === 'together';
+        // ⭐ same_room (পরিকল্পনা §13 সারি ৯, কাপল/স্পা): একসাথে, আর সবাই একটাই রুমে — ইঞ্জিন রুমের capacity দেখে
+        $together = in_array($data['mode'], ['together', 'same_room'], true);
         if ($together && count(array_unique(array_column($guests, 'guest_name'))) !== count($guests)) {
             throw ValidationException::withMessages(['guests' => __('beauty::foh.group.one_each_together')]);
         }
@@ -116,6 +117,7 @@ final class GroupBookingController extends Controller
                     startsAt: $starts->utc(),
                     lines: array_map(fn (array $g): array => ['service_id' => $g['service_id'], 'professional_id' => $g['professional_id']], $guests),
                     parallel: $together,
+                    sameRoom: $data['mode'] === 'same_room',
                     createdBy: $request->user()?->id,
                     notes: $data['notes'] ?? null,
                 ), 'desk-group:'.$data['form_key']);
