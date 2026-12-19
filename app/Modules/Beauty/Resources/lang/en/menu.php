@@ -36,6 +36,7 @@ return [
     'reports' => 'Reports',
     'offers' => 'Offers and results',
     'corporate' => 'Corporate accounts',
+    'room_charges' => 'Room charges to match',
     'renewals' => 'Membership renewals',
     'liability_report' => 'Prepaid liability',
     'expiry_report' => 'Prepaid expiry',

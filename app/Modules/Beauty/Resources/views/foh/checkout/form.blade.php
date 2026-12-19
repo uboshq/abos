@@ -110,6 +110,16 @@
             </section>
         @endif
 
+        {{-- ⭐ হোটেলের স্পা — বিল রুমে: টাকা হোটেলের পাওনায়, নগদ নয়; রুম আর অতিথির নাম PMS-এ মেলে (পরিকল্পনার সারি 95) --}}
+        @if (($roomLink ?? null) !== null)
+            <section data-boxed data-checkout-room class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm sm:grid-cols-3 sm:items-end">
+                <label class="flex items-center gap-2 sm:col-span-3"><input type="checkbox" name="room_charge" value="1" @checked(old('room_charge'))> <span>{{ __('beauty::pms.charge_to_room') }}</span></label>
+                <x-ui.field name="room_no" :label="__('beauty::pms.room')" maxlength="20" :value="old('room_no')" />
+                <x-ui.field name="guest_name" :label="__('beauty::pms.guest')" maxlength="120" :value="old('guest_name')" />
+                <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('beauty::pms.charge_hint') }}</p>
+            </section>
+        @endif
+
         <div class="w-60"><x-ui.select name="warehouse_id" :label="__('beauty::foh.checkout.warehouse')" :options="$warehouses" :selected="old('warehouse_id', array_key_first($warehouses))" /></div>
         @error('state') <p role="alert" class="text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
         {{-- ⭐ ঘরের সেভ-বার — বাতিল আজকের পাতায়, প্রধান কাজ "বিল কাউন্টারে পাঠাও" (Tab2-এর ফর্ম-পাহারা, 19 Dec 2026) --}}

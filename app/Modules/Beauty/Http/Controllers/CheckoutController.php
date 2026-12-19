@@ -32,6 +32,8 @@ final class CheckoutController extends Controller
             'booking' => null,
             // ⭐ ওয়াক-ইন অতিথি কোনো প্রতিষ্ঠানের কর্মী — বিলটা প্রতিষ্ঠানের নামে যেতে পারে (পরিকল্পনা ৫৭)
             'corporate' => app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->memberOf($ticket->customer_id === null ? null : (int) $ticket->customer_id),
+            // ⭐ হোটেলের স্পা — শাখায় PMS চালু থাকলে "রুমে চার্জ" (পরিকল্পনার সারি 95)
+            'roomLink' => app(\App\Modules\Beauty\Pms\RoomCharges::class)->forBranch((int) $ticket->branch_id),
             ...$this->lists(),
         ]);
     }
@@ -64,6 +66,7 @@ final class CheckoutController extends Controller
             'stuck' => app(BeautyCheckout::class)->stuck(null, (int) $appointment->id),
             // ⭐ অতিথি কোনো প্রতিষ্ঠানের কর্মী — বিলটা প্রতিষ্ঠানের নামে যেতে পারে (পরিকল্পনা ৫৭)
             'corporate' => app(\App\Modules\Beauty\Customers\CorporateAccounts::class)->memberOf($appointment->customer_id === null ? null : (int) $appointment->customer_id),
+            'roomLink' => app(\App\Modules\Beauty\Pms\RoomCharges::class)->forBranch((int) $appointment->branch_id),
             ...$this->lists(),
         ]);
     }
@@ -79,7 +82,7 @@ final class CheckoutController extends Controller
         $guest = $request->validate(['guest' => ['nullable', 'string', 'max:80']])['guest'] ?? null;
         $toCompany = (bool) ($request->validate(['to_company' => ['nullable', 'boolean']])['to_company'] ?? false);
         $made = $checkout->billBooking((int) $appointment->id, (int) $data['warehouse_id'], $products, array_values($data['tips'] ?? []),
-            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)), filled($guest) ? (string) $guest : null, $toCompany);
+            isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, array_filter($prepaid, fn ($v) => filled($v)), filled($guest) ? (string) $guest : null, $toCompany, $this->room($request));
 
         // ⓘ দলের বাকি অতিথিরা এখনো বিলের বাইরে — একই পাতায় ফেরা, পরের জনের বিল
         if (! ($made['done'] ?? true)) {
@@ -219,10 +222,26 @@ final class CheckoutController extends Controller
         }
         $toCompany = (bool) ($request->validate(['to_company' => ['nullable', 'boolean']])['to_company'] ?? false);
         $made = $checkout->bill($ticket, (int) $data['warehouse_id'], array_values($data['services'] ?? []), $products,
-            array_values($data['tips'] ?? []), isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, toCompany: $toCompany);
+            array_values($data['tips'] ?? []), isset($data['money_account_id']) ? (int) $data['money_account_id'] : null, toCompany: $toCompany, room: $this->room($request));
 
         return redirect()->route('beauty.queue.index')->with('status', __('beauty::foh.checkout.billed', ['no' => $made['invoice']->document_no]))
             ->with('beauty_receipt', route('beauty.checkout.receipt', $made['invoice']->id));
+    }
+
+    /**
+     * ⭐ "রুমে চার্জ" টিক দেওয়া থাকলে রুম আর অতিথির নাম ([[\App\Modules\Beauty\Pms\RoomCharges::prepare()]]; সারি 95)
+     *
+     * @return array{room_no: string, guest_name: string}|null
+     */
+    private function room(Request $request): ?array
+    {
+        $data = $request->validate([
+            'room_charge' => ['nullable', 'boolean'],
+            'room_no' => ['nullable', 'required_if_accepted:room_charge', 'string', 'max:20'],
+            'guest_name' => ['nullable', 'required_if_accepted:room_charge', 'string', 'max:120'],
+        ]);
+
+        return (bool) ($data['room_charge'] ?? false) ? ['room_no' => (string) $data['room_no'], 'guest_name' => (string) $data['guest_name']] : null;
     }
 
     /**
