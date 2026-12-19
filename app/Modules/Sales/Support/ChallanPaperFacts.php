@@ -62,10 +62,10 @@ final class ChallanPaperFacts
             'warehouse' => (string) ($challan->warehouse?->name() ?? ''),
             'created_by' => (string) ($challan->creator?->name ?? ''),
             'to' => [
-                'name' => (string) ($customer?->name('en') ?? ''),
+                'name' => (string) ($customer?->name(\App\Core\Support\PaperLanguage::pin('en')) ?? ''),
                 // ⭐ "পয়েন্ট · শাখা" — এক লাইনে, কাগজের মাপ অক্ষত ([[PaperPlace::of()]]; মালিক, ১৯ অক্টোবর ২০২৬)
                 'point' => PaperPlace::of($customer, $point),
-                'address' => (string) ($challan->ship_to ?: ($customer?->address('en') ?? '')),
+                'address' => (string) ($challan->ship_to ?: ($customer?->address(\App\Core\Support\PaperLanguage::pin('en')) ?? '')),
                 'phone' => (string) ($customer?->phone ?? ''),
             ],
             'transport' => [
@@ -81,8 +81,8 @@ final class ChallanPaperFacts
             'total_qty' => $totalQty,
             'total_qty_with_free' => $join($withFree),
             'total' => Money::format($challan->total),
-            'words' => AmountInWords::of((string) $challan->total, 'en'),
-            'words_bn' => AmountInWords::of((string) $challan->total, 'bn'),
+            'words' => AmountInWords::of((string) $challan->total, \App\Core\Support\PaperLanguage::pin('en')),
+            'words_bn' => AmountInWords::of((string) $challan->total, \App\Core\Support\PaperLanguage::pin('bn')),
             // ⭐ সই-করা টোকেন (১ অক্টোবর ২০২৬) — QR-এ কেবল অস্বচ্ছ টোকেন, বাতিলে মরে ([[PaperToken]])
             'scan_url' => $challan->public_id !== null && Route::has('sales.qr')
                 ? route('sales.qr', app(\App\Modules\Sales\Services\PaperToken::class)->for($challan))

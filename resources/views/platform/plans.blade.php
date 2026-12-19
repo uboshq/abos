@@ -9,7 +9,7 @@
     $cols = [
         'monthly_price' => [__('platform.col_price'), 'decimal'], 'yearly_price' => [__('platform.plan_yearly'), 'decimal'],
         'setup_fee' => [__('platform.plan_setup'), 'decimal'], 'extra_user_price' => [__('platform.plan_extra_user'), 'decimal'],
-        'extra_branch_price' => [__('platform.plan_extra_branch'), 'decimal'], 'extra_storage_gb_price' => [__('platform.storage.extra_gb_price'), 'decimal'],
+        'extra_branch_price' => [__('platform.plan_extra_branch'), 'decimal'], 'extra_company_price' => [__('platform.plan_extra_company'), 'decimal'], 'extra_storage_gb_price' => [__('platform.storage.extra_gb_price'), 'decimal'],
         'vat_percent' => [__('platform.plan_vat'), 'decimal'],
         'max_users' => [__('platform.col_people'), 'numeric'], 'max_branches' => [__('platform.col_branches'), 'numeric'],
         'max_companies' => [__('platform.col_companies'), 'numeric'],

@@ -77,7 +77,7 @@
     <tr>
         <td>@include('sales::print.partials.invoice-bill-to', ['v' => $v, 'facts' => $facts])</td>
         <td>@include('sales::print.partials.invoice-transport', ['v' => $v, 'facts' => $facts])</td>
-        <td><div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], 'en')) }}</div>{{ $v->en('created_by') }} {{ $facts['bill']['created_by'] }}<br>{{ $v->en('total_items') }} {{ $facts['total_items'] }} · {{ $v->en('total_delivery') }} {{ $facts['total_delivery'] }}</td>
+        <td><div class="cap">{{ mb_strtoupper(__('sales::invoice_design.details', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>{{ $v->en('created_by') }} {{ $facts['bill']['created_by'] }}<br>{{ $v->en('total_items') }} {{ $facts['total_items'] }} · {{ $v->en('total_delivery') }} {{ $facts['total_delivery'] }}</td>
     </tr>
 </table>
 

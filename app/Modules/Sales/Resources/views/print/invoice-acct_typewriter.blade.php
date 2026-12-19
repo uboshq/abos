@@ -11,7 +11,7 @@
 --}}
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -79,7 +79,7 @@
         <td class="center" style="vertical-align: middle">
             <div class="co-name">{{ mb_strtoupper($v->head['name']) }}</div>
             @include('sales::print.partials.invoice-company', ['v' => $v])
-            <div class="banner">*** INVOICE &amp; ACCOUNT STATEMENT ***</div>
+            <div class="banner">*** {{ mb_strtoupper($v->acct('invoice_statement')) }} ***</div>
             @if ($v->duplicate)<div class="dup" data-duplicate>-- {{ $v->en('duplicate') }} --</div>@endif
         </td>
         <td style="width: 24mm"></td>
@@ -105,19 +105,19 @@
             <td class="frame" style="width: 64mm">
                 @if ($v->shows('previous_due'))
                 <table class="kv">
-                        <tr class="head"><td colspan="2">ACCOUNT</td></tr>
-                        <tr data-previous-due><td>PREVIOUS</td><td class="num">{{ $v->previousBeforeBill() }}</td></tr>
-                        <tr><td>+ INVOICE</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
-                        <tr><td>- RECEIVED</td><td class="num">{{ $paper->money($s['paid']) }}</td></tr>
+                        <tr class="head"><td colspan="2">{{ mb_strtoupper($v->acct('account')) }}</td></tr>
+                        <tr data-previous-due><td>{{ mb_strtoupper($v->acct('previous')) }}</td><td class="num">{{ $v->previousBeforeBill() }}</td></tr>
+                        <tr><td>+ {{ mb_strtoupper($v->acct('invoice')) }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
+                        <tr><td>- {{ mb_strtoupper($v->acct('received')) }}</td><td class="num">{{ $paper->money($s['paid']) }}</td></tr>
                         <tr class="strong dash"><td>= <span data-balance-word>{{ $v->balanceWord() }}</span></td><td class="num">{{ $v->balanceAmount() }}</td></tr>
                 </table>
                 @endif
                 @if ($target !== null)
                     <table class="kv" data-target>
                         <tr class="head"><td colspan="2">TARGET {{ mb_strtoupper($target['month']) }}</td></tr>
-                        <tr><td>TARGET</td><td class="num">{{ $target['target'] }}</td></tr>
-                        <tr><td>DONE</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                        <tr class="strong"><td>REMAINING</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                        <tr><td>{{ mb_strtoupper($v->acct('target')) }}</td><td class="num">{{ $target['target'] }}</td></tr>
+                        <tr><td>{{ mb_strtoupper($v->acct('done')) }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                        <tr class="strong"><td>{{ mb_strtoupper($v->acct('remaining')) }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
                         <tr><td colspan="2">BY {{ $target['closes_on'] }} ({{ $target['bank_days'] }} BANK DAYS)</td></tr>
                     </table>
                 @endif
@@ -159,7 +159,7 @@
                 <tr><td>{{ mb_strtoupper($v->label('discount')) }}</td><td class="num">-{{ $paper->money($s['discount']) }}</td></tr>
                 @if ($v->showVat)<tr><td>{{ mb_strtoupper($v->label('vat')) }}</td><td class="num">{{ $paper->money($s['vat']) }}</td></tr>@endif
                 <tr><td>{{ mb_strtoupper($v->label('rounding')) }}</td><td class="num">{{ $paper->money($s['rounding']) }}</td></tr>
-                <tr class="net"><td>NET PAYABLE</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
+                <tr class="net"><td>{{ mb_strtoupper($v->acct('net_payable')) }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
                 <tr><td>{{ mb_strtoupper($v->label('paid')) }}</td><td class="num">{{ $paper->money($s['paid']) }}</td></tr>
                 <tr class="strong"><td data-bill-left>{{ $v->billLeftWord() }}</td><td class="num">{{ $v->billLeftAmount() }}</td></tr>
             </table>
@@ -167,7 +167,7 @@
     </tr>
 </table>
 
-@if ($v->shows('amount_words'))<div class="words" data-words>IN WORDS: <span class="bn">{{ $facts['words'] }}</span></div>@endif
+@if ($v->shows('amount_words'))<div class="words" data-words>{{ mb_strtoupper($v->acct('in_words')) }}: <span class="bn">{{ $facts['words'] }}</span></div>@endif
 
 @include('sales::print.partials.invoice-payments', ['v' => $v, 'doc' => $doc])
 

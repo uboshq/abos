@@ -297,7 +297,7 @@
             <td style="width: 18.7mm; text-align: center; vertical-align: top" data-scan-qr>
                 <img src="data:image/svg+xml;base64,{{ base64_encode(\App\Core\Support\QrCode::svg($qr, scale: 4, quiet: 2)) }}" style="width: 15.8mm; height: 9.5mm;" alt="">
                 @if (\Illuminate\Support\Facades\Lang::has('sales::print.classic.scan_hint', 'bn'))
-                    <div style="font-family: hindsiliguri, sans-serif; font-size: 6.5pt">{{ __('sales::print.classic.scan_hint', [], 'bn') }}</div>
+                    <div style="font-family: hindsiliguri, sans-serif; font-size: 6.5pt">{{ __('sales::print.classic.scan_hint', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div>
                 @endif
             </td>
         </tr>

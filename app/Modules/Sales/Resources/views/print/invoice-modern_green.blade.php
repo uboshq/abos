@@ -15,13 +15,13 @@
 
     $meta = [[$v->label('bill_date'), $facts['bill']['bill_date'] ?? '', null]];
     if (filled($facts['bill']['due_date'] ?? '')) {
-        $meta[] = [__('sales::invoice_design.due_date', [], 'en'), $facts['bill']['due_date'], null];
+        $meta[] = [__('sales::invoice_design.due_date', [], \App\Core\Support\PaperLanguage::pin('en')), $facts['bill']['due_date'], null];
     }
     if ($v->shows('order_no')) {
         $meta[] = [$v->label('order_no'), $facts['bill']['order_no'] ?? '', 'data-order-no'];
     }
     if (filled($facts['bill']['sales_officer'] ?? '')) {
-        $meta[] = [__('sales::invoice_design.sales_officer', [], 'en'), $facts['bill']['sales_officer'], null];
+        $meta[] = [__('sales::invoice_design.sales_officer', [], \App\Core\Support\PaperLanguage::pin('en')), $facts['bill']['sales_officer'], null];
     }
     $meta[] = [$v->label('created_by'), $facts['bill']['created_by'] ?? '', null];
     $metaWidth = round(100 / count($meta), 2);
@@ -238,4 +238,4 @@
     </tr>
 </table>
 
-<table class="foot"><tr><td>{{ $v->printedAt() }}</td><td style="text-align: right">{{ __('sales::invoice_design.thanks', [], 'en') }}</td></tr></table>
+<table class="foot"><tr><td>{{ $v->printedAt() }}</td><td style="text-align: right">{{ __('sales::invoice_design.thanks', [], \App\Core\Support\PaperLanguage::pin('en')) }}</td></tr></table>

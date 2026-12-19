@@ -10,6 +10,10 @@ return [
     'print_format' => 'Paper format',
     'print_parts' => 'What appears on the paper',
     'print_columns' => 'Table columns and their order',
+    'print_language' => 'Print language',
+    'print_language_options' => ['design' => 'As the design (as before)', 'bn' => 'বাংলা', 'en' => 'English'],
+    'print_language_note' => 'Every paper — invoice, challan, order, receipt, voucher — in every design and size (A4, A5, thermal) prints all its words in this language. Names and addresses print as written; in Bangla, the Bangla product name when there is one.',
+    'print_language_save' => 'Save language',
     'print_title' => 'Print control',
     'print_note' => 'Each paper has its own switches - a bill and a counter receipt are not the same thing.',
     'print_target' => [

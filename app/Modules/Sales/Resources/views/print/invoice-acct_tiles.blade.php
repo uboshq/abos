@@ -15,7 +15,7 @@
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#5b3a8c';
     $soft = '#f1edf7';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -90,7 +90,7 @@
             @include('sales::print.partials.invoice-company', ['v' => $v])
         </td>
         <td style="width: 66mm; padding-right: 3mm">
-            <div class="title">INVOICE &amp; ACCOUNT STATEMENT</div>
+            <div class="title">{{ mb_strtoupper($v->acct('invoice_statement')) }}</div>
             <div class="no">{{ $facts['bill']['bill_no'] }} · {{ $facts['bill']['bill_date'] }}</div>
             @if ($v->shows('order_no'))<div class="right muted" data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif
             @if ($v->shows('invoice_type'))<div class="right muted" data-invoice-type>{{ $v->en('type') }} {{ $facts['bill']['type'] }}</div>@endif
@@ -106,27 +106,27 @@
     <tr>
         @if ($v->shows('previous_due'))
             <td class="tile" data-previous-due>
-                <div class="tile-cap">{{ __('sales::print.previous_balance', [], 'en') }}</div>
+                <div class="tile-cap">{{ __('sales::print.previous_balance', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
                 <div class="fig">{{ $v->previousBeforeBill() }}</div>
             </td>
             <td class="gap"></td>
         @endif
         <td class="tile">
-            <div class="tile-cap">{{ __('sales::print.this_invoice', [], 'en') }}</div>
+            <div class="tile-cap">{{ __('sales::print.this_invoice', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
             <div class="fig">{{ $paper->money($s['net_payable']) }}</div>
         </td>
         <td class="gap"></td>
         <td class="tile">
-            <div class="tile-cap">{{ __('sales::print.received_today', [], 'en') }}</div>
+            <div class="tile-cap">{{ __('sales::print.received_today', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
             <div class="fig">{{ $paper->money($s['paid']) }}</div>
         </td>
         <td class="gap"></td>
         <td class="tile-dark">
             @if ($v->shows('previous_due'))
-                <div class="tile-cap-dark">{{ __('sales::print.closing_balance', [], 'en') }}</div>
+                <div class="tile-cap-dark">{{ __('sales::print.closing_balance', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
                 <div class="fig">{{ $v->balanceAmount() }} <span data-balance-word>{{ $v->balanceWord() }}</span></div>
             @else
-                <div class="tile-cap-dark">{{ __('sales::print.this_invoice', [], 'en') }}</div>
+                <div class="tile-cap-dark">{{ __('sales::print.this_invoice', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
                 <div class="fig">{{ $v->billLeftAmount() }} {{ $v->billLeftWord() }}</div>
             @endif
         </td>
@@ -148,7 +148,7 @@
         <td>
             @if ($v->shows('transport'))
                 <div data-transport>
-                    <div class="cap">Driver</div>
+                    <div class="cap">{{ $v->acct('driver') }}</div>
                     <div class="party">{{ ($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? '') }}@if (($transport['driver_phone'] ?? '') !== '') · {{ $transport['driver_phone'] }}@endif</div>
                     @if (($transport['vehicle'] ?? '') !== '')<div>{{ $v->en('vehicle') }} {{ $transport['vehicle'] }}</div>@endif
                     @if (($transport['delivery_date'] ?? '') !== '')<div class="muted">{{ $v->en('delivery_date') }} {{ $transport['delivery_date'] }}</div>@endif

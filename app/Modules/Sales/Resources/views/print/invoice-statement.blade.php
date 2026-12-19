@@ -64,7 +64,7 @@
         {{-- ⭐ QR উপরে মাঝখানে — মালিক, ৩০ সেপ্টেম্বর ২০২৬; QR না থাকলে ঘরটা ফাঁকা --}}
         <td style="width: 28mm; text-align: center; vertical-align: middle">@include('sales::print.partials.invoice-qr', ['v' => $v, 'width' => '20mm'])</td>
         <td style="width: 70mm">
-            <div class="title">{{ mb_strtoupper($v->en('heading')) }} · {{ mb_strtoupper(__('sales::invoice_design.statement', [], 'en')) }}</div>
+            <div class="title">{{ mb_strtoupper($v->en('heading')) }} · {{ mb_strtoupper(__('sales::invoice_design.statement', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>
             <div class="no">{{ $facts['bill']['bill_no'] }} · {{ $facts['bill']['bill_date'] }}</div>
             @if ($v->duplicate)<div class="dup" data-duplicate>{{ $v->en('duplicate') }}</div>@endif
         </td>
@@ -83,7 +83,7 @@
         </td>
         <td>
             @if ($v->shows('previous_due'))
-                <div class="cap" style="color: {{ $accent }}">{{ mb_strtoupper(__('sales::invoice_design.account_summary', [], 'en')) }}</div>
+                <div class="cap" style="color: {{ $accent }}">{{ mb_strtoupper(__('sales::invoice_design.account_summary', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>
                 <table class="summary">
                     <tr><td>{{ $v->label('previous_due') }}</td><td class="num">{{ $paper->money($v->sums['previous_due']) }}</td></tr>
                     <tr><td>+ {{ $v->label('net_payable') }}</td><td class="num">{{ $paper->money($v->sums['net_payable']) }}</td></tr>
@@ -95,7 +95,7 @@
     </tr>
 </table>
 
-<div class="section">{{ mb_strtoupper(__('sales::invoice_design.goods', [], 'en')) }}</div>
+<div class="section">{{ mb_strtoupper(__('sales::invoice_design.goods', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>
 @include('sales::print.partials.invoice-items', ['v' => $v, 'facts' => $facts, 'paper' => $paper])
 
 <table class="bottom">

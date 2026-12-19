@@ -13,7 +13,7 @@
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#a61b1b';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -141,7 +141,7 @@
             @include('sales::print.partials.invoice-company', ['v' => $v])
         </td>
         <td style="text-align: right">
-            <div class="doc-title">INVOICE &amp; ACCOUNT STATEMENT</div>
+            <div class="doc-title">{{ mb_strtoupper($v->acct('invoice_statement')) }}</div>
             <div class="doc-no">{{ $facts['bill']['bill_no'] }} · {{ $facts['bill']['bill_date'] }}</div>
             @if ($v->shows('order_no'))<div class="muted" data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif
             @if ($v->shows('invoice_type'))<div class="muted" data-invoice-type>{{ $v->en('type') }} {{ $facts['bill']['type'] }}</div>@endif
@@ -161,7 +161,7 @@
         <td style="padding-left: 4mm">
             @if ($v->shows('transport'))
                 <div data-transport>
-                    <div class="cap">DELIVERY</div>
+                    <div class="cap">{{ mb_strtoupper($v->acct('delivery')) }}</div>
                     <div>Driver {{ ($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? '') }}@if (($transport['driver_phone'] ?? '') !== '') · {{ $transport['driver_phone'] }}@endif</div>
                     @if (($transport['vehicle'] ?? '') !== '')<div>{{ $v->en('vehicle') }} {{ $transport['vehicle'] }}</div>@endif
                     @if (($transport['delivery_date'] ?? '') !== '')<div class="muted">{{ $v->en('delivery_date') }} {{ $transport['delivery_date'] }}</div>@endif
@@ -204,11 +204,11 @@
     <table class="taccount" data-movement>
         <tr class="side">
             <td style="width: 15mm">Dr</td>
-            <td>{{ __('sales::print.owed_by_customer', [], 'en') }}</td>
-            <td class="num mid" style="width: 26mm">Taka</td>
+            <td>{{ __('sales::print.owed_by_customer', [], \App\Core\Support\PaperLanguage::pin('en')) }}</td>
+            <td class="num mid" style="width: 26mm">{{ $v->acct('taka') }}</td>
             <td style="width: 15mm; padding-left: 2.5mm">Cr</td>
-            <td>{{ __('sales::print.paid_by_customer', [], 'en') }}</td>
-            <td class="num" style="width: 26mm">Taka</td>
+            <td>{{ __('sales::print.paid_by_customer', [], \App\Core\Support\PaperLanguage::pin('en')) }}</td>
+            <td class="num" style="width: 26mm">{{ $v->acct('taka') }}</td>
         </tr>
         @for ($i = 0; $i < $lines; $i++)
             @php($l = $dr[$i] ?? null)
@@ -235,8 +235,8 @@
     </table>
     <table class="strip-wrap">
         <tr>
-            <td data-previous-due>{{ __('sales::print.previous_short', [], 'en') }} {{ $v->previousBeforeBill() }} + {{ __('sales::print.this_invoice', [], 'en') }} {{ $paper->money($s['net_payable']) }} − {{ __('sales::print.received_short', [], 'en') }} {{ $paper->money($s['paid']) }}</td>
-            <td class="closing">{{ __('sales::print.closing_short', [], 'en') }} <span data-balance-word>{{ $v->balanceWord() }}</span> <span style="font-family: dejavusans">{{ $v->balanceAmount() }}</span></td>
+            <td data-previous-due>{{ __('sales::print.previous_short', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $v->previousBeforeBill() }} + {{ __('sales::print.this_invoice', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $paper->money($s['net_payable']) }} − {{ __('sales::print.received_short', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $paper->money($s['paid']) }}</td>
+            <td class="closing">{{ __('sales::print.closing_short', [], \App\Core\Support\PaperLanguage::pin('en')) }} <span data-balance-word>{{ $v->balanceWord() }}</span> <span style="font-family: dejavusans">{{ $v->balanceAmount() }}</span></td>
         </tr>
     </table>
 @endif

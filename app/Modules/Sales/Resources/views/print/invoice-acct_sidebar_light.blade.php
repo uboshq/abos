@@ -19,7 +19,7 @@
     $bandCap = '#123b5e';
     $bandMuted = '#4a5560';
     $bandFrame = '#b9cde0';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -103,7 +103,7 @@
             @if ($v->shows('transport'))
                 <table class="boxed" data-transport>
                     <tr><td class="boxcell">
-                        <div class="scap" style="margin-top: 0">DRIVER</div>
+                        <div class="scap" style="margin-top: 0">{{ mb_strtoupper($v->acct('driver')) }}</div>
                         <div>{{ ($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? '') }}</div>
                         @if (($transport['driver_phone'] ?? '') !== '')<div>{{ $transport['driver_phone'] }}</div>@endif
                         @if (($transport['vehicle'] ?? '') !== '')<div>{{ $transport['vehicle'] }}</div>@endif
@@ -117,7 +117,7 @@
                 @if ($v->shows('previous_due'))
                     <tr data-previous-due><td>{{ $v->label('previous_due') }}</td><td class="num">{{ $v->previousBeforeBill() }}</td></tr>
                 @endif
-                <tr><td>+ {{ __('sales::print.this_invoice', [], 'en') }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
+                <tr><td>+ {{ __('sales::print.this_invoice', [], \App\Core\Support\PaperLanguage::pin('en')) }}</td><td class="num">{{ $paper->money($s['net_payable']) }}</td></tr>
                 <tr><td>− {{ $v->label('paid') }}</td><td class="num">{{ $paper->money($s['paid']) }}</td></tr>
                 @if ($v->shows('previous_due'))
                     <tr class="final"><td data-balance-word>{{ $v->balanceWord() }}</td><td class="num">{{ $v->balanceAmount() }}</td></tr>
@@ -127,11 +127,11 @@
             </table>
 
             @if ($target !== null)
-                <div class="scap">TARGET REMINDER</div>
+                <div class="scap">{{ mb_strtoupper($v->acct('target_reminder')) }}</div>
                 <table class="kv" data-target>
                     <tr><td>{{ $target['month'] }} target</td><td class="num">{{ $target['target'] }}</td></tr>
-                    <tr><td>Inflow achieved</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                    <tr class="strong"><td>Remaining</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                    <tr><td>{{ $v->acct('inflow_achieved') }}</td><td class="num">{{ $target['achieved'] }}</td></tr>
+                    <tr class="strong"><td>{{ $v->acct('remaining') }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
                     <tr><td class="dim">Closes {{ $target['closes_on'] }}</td><td class="num dim">{{ $target['bank_days'] }} bank days</td></tr>
                 </table>
             @endif
@@ -151,7 +151,7 @@
             <table class="head">
                 <tr>
                     <td>
-                        <div class="title">INVOICE &amp; ACCOUNT STATEMENT</div>
+                        <div class="title">{{ mb_strtoupper($v->acct('invoice_statement')) }}</div>
                         <div class="muted">{{ $facts['bill']['bill_date'] }}</div>
                         @if ($v->shows('order_no'))<div class="muted" data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</div>@endif
                         @if ($v->shows('invoice_type'))<div class="muted" data-invoice-type>{{ $v->en('type') }} {{ $facts['bill']['type'] }}</div>@endif

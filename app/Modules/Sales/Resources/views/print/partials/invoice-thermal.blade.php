@@ -22,10 +22,12 @@
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $st = array_merge([
-        'font' => 'hindsiliguri', 'lang' => 'en', 'header' => 'center', 'rule' => 'dashed', 'items' => 'lines',
+        'font' => 'hindsiliguri', 'lang' => \App\Core\Support\PaperLanguage::pin('en'), 'header' => 'center', 'rule' => 'dashed', 'items' => 'lines',
         'total' => 'box', 'summary_first' => false, 'account' => false, 'movement' => false, 'stub' => false,
         'seal' => false, 'logo' => 'top', 'size' => 8, 'hero' => false, 'qr_top' => false, 'upper' => false,
     ], $style ?? []);
+    // ⭐ ছাপার মেনুর বাছাই বা কোম্পানির "ছাপার ভাষা" থাকলে সেই এক ভাষা — দুই-ভাষার রোলও ([[PaperLanguage::pin()]]; ২০ ডিসেম্বর ২০২৬)
+    $st['lang'] = \App\Core\Support\PaperLanguage::pin((string) $st['lang']);
 
     $L = function (string $key) use ($v, $st) {
         return match ($st['lang']) {
@@ -372,7 +374,7 @@
 @endif
 @if ($st['movement'] && $v->shows('previous_due'))
     <div class="rule"></div>
-    <div class="pay-head">{{ mb_strtoupper(__('sales::invoice_design.movement', [], 'en')) }}</div>
+    <div class="pay-head">{{ mb_strtoupper(__('sales::invoice_design.movement', [], \App\Core\Support\PaperLanguage::pin('en'))) }}</div>
     <table class="kv" data-movement>
         @foreach ($v->movement($doc->payments) as $row)
             <tr><td class="small">{{ $row['date'] }} {{ $row['text'] }}</td><td class="num small">{{ $row['balance'] }}</td></tr>
@@ -418,7 +420,7 @@
 @endif
 
 @if ($st['stub'])
-    <div class="c small" style="margin-top: 2mm; border-top: 0.4mm dashed #000; padding-top: 1mm">{{ __('sales::invoice_design.cut_here', [], 'bn') }}</div>
+    <div class="c small" style="margin-top: 2mm; border-top: 0.4mm dashed #000; padding-top: 1mm">{{ __('sales::invoice_design.cut_here', [], \App\Core\Support\PaperLanguage::pin('bn')) }}</div>
     <table class="kv">
         <tr><td><strong>{{ $facts['bill']['bill_no'] }}</strong> · {{ $facts['bill_to']['name'] }}</td></tr>
         <tr><td class="small">{{ $L('total_delivery') }} {{ $facts['items']['totals']['total_qty'] ?: $facts['items']['totals']['qty'] }} · {{ $L('net_payable') }} {{ $paper->money($s['net_payable']) }}</td></tr>

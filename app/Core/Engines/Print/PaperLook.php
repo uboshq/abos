@@ -45,7 +45,8 @@ final class PaperLook
      */
     public function lang(): string
     {
-        return (string) ($this->look['lang'] ?? (app()->getLocale() === 'en' ? 'en' : 'bn'));
+        // ⭐ রূপের বাঁধা ভাষা কেবল যতক্ষণ কেউ ভাষা বলে দেননি — ছাপার মেনুর বাছাই বা কোম্পানির "ছাপার ভাষা" আগে ([[PaperLanguage::pin()]])
+        return \App\Core\Support\PaperLanguage::pin((string) ($this->look['lang'] ?? (app()->getLocale() === 'en' ? 'en' : 'bn')));
     }
 
     /**

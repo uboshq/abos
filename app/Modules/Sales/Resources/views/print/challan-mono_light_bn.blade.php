@@ -2,4 +2,4 @@
     ডেলিভারি চালান · মোনো ক্লাসিক হালকা (বাংলা) — সব ঘর বাংলায়; কাঠামো [[challan-mono-light]]-এ; ইংরেজি রূপ `mono_light`।
 --}}
 {{-- ⭐ বাংলা নকশা — লেখা বাংলায়, টাকা আর সংখ্যা ইংরেজি অঙ্কে (মালিক, ২৪ অক্টোবর ২০২৬: "বাংলা কাগজে টাকা ইংরেজি অঙ্কে থাকবে, শুধু কথায় লেখা টাকা বাংলায়" — "ok"; ১০ অক্টোবরের বাংলা-অঙ্ক নিয়ম বদলায়) --}}
-@include('sales::print.partials.challan-mono-light', ['lang' => 'bn'])
+@include('sales::print.partials.challan-mono-light', ['lang' => \App\Core\Support\PaperLanguage::pin('bn')])

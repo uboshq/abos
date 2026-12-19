@@ -100,6 +100,8 @@ class PrintControlController extends Controller implements HasMiddleware
             /* ⓘ শাখায়: শাখার নিজের বাছাই, না থাকলে '' ("কোম্পানির মতো") */
             'chosen' => $branch === null ? $companyChoice : (string) ($branchChoice ?? ''),
             'profile' => $target === null ? null : $this->profileData($target),
+            // ⭐ ছাপার ভাষা — কোম্পানির ([[PaperLanguage::company()]]); খালি = নকশা যেমন
+            'printLanguage' => (string) ($this->settings->get(\App\Core\Support\PaperLanguage::SETTING, '') ?? ''),
         ]);
     }
 
@@ -153,6 +155,15 @@ class PrintControlController extends Controller implements HasMiddleware
         }
 
         $target = self::targetFor($paper, $size);
+
+        // ⭐ ছাপার ভাষা — নিজের ছোট ফর্ম থেকে; কোম্পানির এক সেটিং, শাখা ধরে নয় (মালিক, ২০ ডিসেম্বর ২০২৬)
+        if ($request->has('print_language')) {
+            $language = (string) ($request->input('print_language') ?? '');
+            if (! in_array($language, ['', \App\Core\Support\PaperLanguage::BN, \App\Core\Support\PaperLanguage::EN], true)) {
+                return back()->withErrors(['print_language' => __('system_admin::settings.print_nothing_saved')]);
+            }
+            $this->settings->set(\App\Core\Support\PaperLanguage::SETTING, $language);
+        }
 
         $designs = $this->designsFor($paper, $size);
         $design = $request->input('design');

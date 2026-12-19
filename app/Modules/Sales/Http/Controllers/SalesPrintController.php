@@ -316,8 +316,8 @@ class SalesPrintController extends Controller implements HasMiddleware
             'lines_total' => $this->money($challan->total),
             'money_rows' => $rows,
             'total' => $this->money($invoice->total),
-            'words' => AmountInWords::of((string) $invoice->total, 'en'),
-            'words_bn' => AmountInWords::of((string) $invoice->total, 'bn'),
+            'words' => AmountInWords::of((string) $invoice->total, \App\Core\Support\PaperLanguage::pin('en')),
+            'words_bn' => AmountInWords::of((string) $invoice->total, \App\Core\Support\PaperLanguage::pin('bn')),
         ];
     }
 
@@ -391,7 +391,7 @@ class SalesPrintController extends Controller implements HasMiddleware
             default => $invoice->due_on !== null
                 && $invoice->due_on->greaterThan($invoice->trx_date),
         };
-        $type = __('sales::print.classic.'.($credit ? 'credit' : 'cash'), [], 'en');
+        $type = __('sales::print.classic.'.($credit ? 'credit' : 'cash'), [], \App\Core\Support\PaperLanguage::pin('en'));
 
         /*
          * ⭐ টাকার সারি — মালিকের নমুনার ক্রমে, সবসময় একই সারি (২৯ সেপ্টেম্বর ২০২৬)।
@@ -663,7 +663,7 @@ class SalesPrintController extends Controller implements HasMiddleware
      */
     private function sampleWords(string $amount): string
     {
-        $words = AmountInWords::of($amount, 'en');
+        $words = AmountInWords::of($amount, \App\Core\Support\PaperLanguage::pin('en'));
         $words = (string) preg_replace('/\s+only$/i', '', trim($words));
         /*
          * ⛔ পয়সা থাকলে "Taka" থাকে — পুরো-ERP পুনঃঅডিট, ৯ অক্টোবর ২০২৬ (ছাপা ১৫; [[TheSampleWordsKeepThePaisaApartTest]])। ⓘ আগে সবসময়
@@ -884,7 +884,7 @@ class SalesPrintController extends Controller implements HasMiddleware
 
         $byChallan = $shipment->lines->map(fn ($tripLine) => trim(($tripLine->challan->document_no ?? '').' · '
             .($tripLine->challan?->customer?->nameWithPoint() ?? '')).' — '
-            .($tripLine->challan->lines ?? collect())->map(fn ($l) => $l->product?->name().' '.$this->qty(bcadd((string) $l->delivered_qty, (string) ($l->free_qty ?? '0'), 4)))->implode(', '))
+            .($tripLine->challan->lines ?? collect())->map(fn ($l) => $l->product?->name(\App\Core\Support\PaperLanguage::for()).' '.$this->qty(bcadd((string) $l->delivered_qty, (string) ($l->free_qty ?? '0'), 4)))->implode(', '))
             ->implode(' | ');
 
         $doc = new PrintableDocument(
@@ -1825,7 +1825,7 @@ class SalesPrintController extends Controller implements HasMiddleware
              * মেলানো হয় কোড ধরে, নাম ধরে নয়।
              */
             'code' => (string) ($line->product->code ?? ''),
-            'name' => (string) ($line->product?->name() ?? ''),
+            'name' => (string) ($line->product?->name(\App\Core\Support\PaperLanguage::for()) ?? ''),
             'qty' => $this->qty($line->packedQty($qtyField)),
             'unit' => $line->packedUnitName(),
             'rate' => $this->money($line->packedRate('rate', $qtyField)),
@@ -2206,7 +2206,7 @@ class SalesPrintController extends Controller implements HasMiddleware
 
         return $product === null
             ? ''
-            : $product->code.' - '.$product->name();
+            : $product->code.' - '.$product->name(\App\Core\Support\PaperLanguage::for());
     }
 
     /**

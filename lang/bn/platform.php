@@ -195,7 +195,7 @@ return [
         'kinds' => ['issued' => 'নতুন বিল', 'due_soon' => 'শেষ তারিখ আসছে', 'overdue' => 'শেষ তারিখ পেরিয়েছে', 'warning' => 'শেষ সতর্কতা'],
         'notice_status' => ['sent' => 'গেছে', 'logged' => 'খাতায় (ভয়েস সেবাদাতা বসানো বাকি)', 'failed' => 'যায়নি', 'skipped' => 'ঠিকানা নেই'],
         'company_bills' => 'এই কোম্পানির বিল', 'no_plan' => 'প্ল্যান নেই', 'monthly' => 'মাসিক', 'yearly' => 'বাৎসরিক',
-        'extra_users' => 'বাড়তি ব্যবহারকারী (:n জন)', 'extra_branches' => 'বাড়তি শাখা (:n টা)', 'extra_storage' => 'বাড়তি স্টোরেজ (:n GB)', 'discount_line' => 'বিশেষ ছাড় — :note',
+        'extra_users' => 'বাড়তি ব্যবহারকারী (:n জন)', 'extra_branches' => 'বাড়তি শাখা (:n টা)', 'extra_companies' => 'বাড়তি কোম্পানি (:n টা)', 'extra_storage' => 'বাড়তি স্টোরেজ (:n GB)', 'discount_line' => 'বিশেষ ছাড় — :note',
         'not_open' => 'এই বিলে আর টাকা নেওয়া যায় না।', 'amount_range' => 'টাকা ০-এর বেশি আর বকেয়া (৳:due)-র বেশি নয়।', 'cannot_void' => 'টাকা পাওয়া বা আগে বাতিল বিল বাতিল করা যায় না।',
         'no_email' => 'ইমেইল নেই', 'no_phone' => 'ফোন নেই', 'preview' => 'পরের বিল কেমন হবে (আজ ধরে)',
         'mail_subject_issued' => ':app — নতুন বিল :no', 'mail_subject_due_soon' => ':app — বিল :no-এর শেষ তারিখ আসছে', 'mail_subject_overdue' => ':app — বিল :no-এর শেষ তারিখ পেরিয়েছে',
@@ -213,7 +213,7 @@ return [
         'system' => 'সিস্টেম (নিজে)', 'major' => 'বড় কাজ', 'none' => 'কোনো কাজ নেই।',
     ],
     'plan_new' => 'নতুন প্ল্যান', 'plan_code' => 'কোড', 'plan_name_en' => 'নাম (ইংরেজি)', 'plan_name_bn' => 'নাম (বাংলা)', 'plan_add' => 'প্ল্যান যোগ করুন',
-    'plan_yearly' => 'বাৎসরিক দাম', 'plan_setup' => 'সেটআপ ফি', 'plan_extra_user' => 'বাড়তি ব্যবহারকারী/মাস', 'plan_extra_branch' => 'বাড়তি শাখা/মাস', 'plan_vat' => 'VAT %', 'plan_active' => 'চালু', 'plan_hidden' => 'লুকানো', 'plan_description' => 'বিবরণ',
+    'plan_yearly' => 'বাৎসরিক দাম', 'plan_setup' => 'সেটআপ ফি', 'plan_extra_user' => 'বাড়তি ব্যবহারকারী/মাস', 'plan_extra_branch' => 'বাড়তি শাখা/মাস', 'plan_extra_company' => 'বাড়তি কোম্পানি/মাস', 'plan_vat' => 'VAT %', 'plan_active' => 'চালু', 'plan_hidden' => 'লুকানো', 'plan_description' => 'বিবরণ',
 
     // ⭐ ১৫ ডিসেম্বর রাত, দ্বিতীয় দফা — সুপার অ্যাডমিন, সাবস্ক্রিপশন, সেটিং, আইনি কাগজ, ছাপা, বকেয়ার ধাপ
     'find_company' => 'নাম, কোড, ইমেইল বা ফোন', 'export_excel' => 'Excel-এ নিন', 'col_code' => 'কোড',

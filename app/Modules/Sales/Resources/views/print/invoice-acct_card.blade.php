@@ -13,7 +13,7 @@
 @php
     $v = new \App\Modules\Sales\Support\InvoicePaperView($doc, $facts, $company, $profile);
     $accent = '#0f766e';
-    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], 'en');
+    $t = fn (string $key) => __('sales::invoice_design.'.$key, [], \App\Core\Support\PaperLanguage::pin('en'));
     $s = $v->sums;
     $target = $v->target();
     $transport = $facts['transport'] ?? [];
@@ -99,8 +99,8 @@
         <td style="padding-right: 4mm">
             <div class="co-line">{{ $v->head['name'] }}</div>
             @include('sales::print.partials.invoice-company', ['v' => $v])
-            <div class="title">Invoice</div>
-            <div class="subtitle">&amp; Account Statement</div>
+            <div class="title">{{ $v->acct('invoice') }}</div>
+            <div class="subtitle">{{ $v->acct('and_statement') }}</div>
             <div class="facts">
                 <span class="no">{{ $facts['bill']['bill_no'] }}</span> &nbsp; {{ $facts['bill']['bill_date'] }}
                 @if ($v->shows('order_no')) &nbsp; <span data-order-no>{{ $v->en('order_no') }} {{ $facts['bill']['order_no'] }}</span>@endif
@@ -110,14 +110,14 @@
         </td>
         <td class="hero">
             @if ($v->shows('previous_due'))
-                <div class="hero-cap">{{ __('sales::print.closing_balance', [], 'en') }}</div>
+                <div class="hero-cap">{{ __('sales::print.closing_balance', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
                 <div class="hero-amount">{{ $v->balanceAmount() }} <span class="hero-word" data-balance-word>{{ $v->balanceWord() }}</span></div>
-                <div class="hero-sub" data-previous-due>{{ __('sales::print.previous_short', [], 'en') }} {{ $v->previousBeforeBill() }}</div>
-                <div class="hero-sub">+ {{ __('sales::print.bill_short', [], 'en') }} {{ $paper->money($s['net_payable']) }} - {{ __('sales::print.paid', [], 'en') }} {{ $paper->money($s['paid']) }}</div>
+                <div class="hero-sub" data-previous-due>{{ __('sales::print.previous_short', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $v->previousBeforeBill() }}</div>
+                <div class="hero-sub">+ {{ __('sales::print.bill_short', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $paper->money($s['net_payable']) }} - {{ __('sales::print.paid', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $paper->money($s['paid']) }}</div>
             @else
-                <div class="hero-cap">{{ __('sales::print.this_invoice', [], 'en') }}</div>
+                <div class="hero-cap">{{ __('sales::print.this_invoice', [], \App\Core\Support\PaperLanguage::pin('en')) }}</div>
                 <div class="hero-amount">{{ $v->billLeftAmount() }} <span class="hero-word">{{ $v->billLeftWord() }}</span></div>
-                <div class="hero-sub">{{ __('sales::print.bill_short', [], 'en') }} {{ $paper->money($s['net_payable']) }} - {{ __('sales::print.paid', [], 'en') }} {{ $paper->money($s['paid']) }}</div>
+                <div class="hero-sub">{{ __('sales::print.bill_short', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $paper->money($s['net_payable']) }} - {{ __('sales::print.paid', [], \App\Core\Support\PaperLanguage::pin('en')) }} {{ $paper->money($s['paid']) }}</div>
             @endif
         </td>
         <td style="width: 3mm"></td>
@@ -135,7 +135,7 @@
         @if ($v->shows('transport'))
             <td class="gap"></td>
             <td class="card" data-transport>
-                <div class="cap">Driver</div>
+                <div class="cap">{{ $v->acct('driver') }}</div>
                 <div class="party">{{ ($transport['driver_name'] ?? '') !== '' ? $transport['driver_name'] : ($transport['carrier'] ?? '') }}</div>
                 @if (($transport['driver_phone'] ?? '') !== '')<div>{{ $transport['driver_phone'] }}</div>@endif
                 @if (($transport['vehicle'] ?? '') !== '')<div>{{ $transport['vehicle'] }}</div>@endif
@@ -154,7 +154,7 @@
                         </tr></table>
                     </td></tr>
                     <tr><td>Achieved {{ $pct }}%</td><td class="num">{{ $target['achieved'] }}</td></tr>
-                    <tr class="accent"><td>Remaining</td><td class="num">{{ $target['remaining'] }}</td></tr>
+                    <tr class="accent"><td>{{ $v->acct('remaining') }}</td><td class="num">{{ $target['remaining'] }}</td></tr>
                     <tr><td colspan="2" class="muted">Closes {{ $target['closes_on'] }} · {{ $target['bank_days'] }} bank days</td></tr>
                 </table>
             </td>
