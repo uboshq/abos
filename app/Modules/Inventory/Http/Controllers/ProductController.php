@@ -92,11 +92,18 @@ class ProductController extends Controller implements HasMiddleware
         ]);
     }
 
+    /** ⭐ বারকোড না থাকা পণ্যের জন্য দোকানের নিজের একটা বৈধ EAN-13 — ফর্মের "বারকোড বানান" বোতাম ([[InternalBarcode]]) */
+    public function nextBarcode(\App\Modules\Inventory\Support\InternalBarcode $barcodes): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['barcode' => $barcodes->next()]);
+    }
+
     public function create(Request $request): View
     {
         return view('inventory::product.form', [
             'menu' => $this->menu->forUser($request->user()),
-            'product' => new Product(['purchase_price' => 0, 'sale_price' => 0, 'reorder_level' => 0]),
+            // ⓘ দাম ফাঁকা, শূন্য লেখা নয় (মালিক, ১৯ ডিসেম্বর ২০২৬) — না লিখলে আগের মতোই শূন্য ধরা হয়
+            'product' => new Product,
             ...$this->options(),
             ...$this->packOptions(new Product),
         ]);

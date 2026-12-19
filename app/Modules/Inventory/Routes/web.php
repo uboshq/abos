@@ -52,6 +52,8 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
     Route::prefix('products')->name('product.')->group(function () {
         Route::get('/', [ProductController::class, 'index'])->name('index');
         Route::get('/create', [ProductController::class, 'create'])->name('create');
+        // ⭐ দোকানের নিজের বারকোড (মালিক, ১৯ ডিসেম্বর ২০২৬) — নিজের নামের গণনায়
+        Route::get('/barcode/next', [ProductController::class, 'nextBarcode'])->middleware(['can:create,'.Product::class, 'throttle:60,1,inventory-barcode-next'])->name('barcode.next');
         Route::post('/', [ProductController::class, 'store'])->name('store');
 
         // ⭐ রেডিমেড ক্যাটালগ থেকে আনা (মালিক, 13 Dec 2026; [[CatalogController]]) — চাবি পণ্য তৈরির
