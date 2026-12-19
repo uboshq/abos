@@ -70,8 +70,8 @@ class FreeDeliveryRule extends Model implements ShowsItselfForSigning
                 ['label' => (string) __('commerce::free_delivery.min_goods'), 'value' => Money::format((string) $this->min_goods, 2)],
             ],
             'columns' => [
-                'zone' => (string) __('commerce::free_delivery.zone'),
-                'charge' => (string) __('commerce::free_delivery.waived_each'),
+                ['key' => 'zone', 'label' => (string) __('commerce::free_delivery.zone')],
+                ['key' => 'charge', 'label' => (string) __('commerce::free_delivery.waived_each'), 'numeric' => true],
             ],
             'rows' => $zones->map(fn (DeliveryZone $z) => ['zone' => (string) $z->name, 'charge' => Money::format((string) $z->charge, 2)])->values()->all(),
         ];
