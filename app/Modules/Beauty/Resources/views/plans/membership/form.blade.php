@@ -59,19 +59,19 @@
                         <template x-for="(line, i) in rows" :key="line.key">
                             <tr data-plan-row>
                                 <td class="num text-end text-(--color-ink-muted)" data-label="{{ __('beauty::plan.line.serial') }}" x-text="serial(i)"></td>
+                                {{-- ⓘ সারির ঘরগুলো x-ui.select / x-ui.field `cell` — লেবেল sr-only আর Alpine-এ বাঁধা id ধরে; নাম, id, মান সব সারির (House-Rules, CO ২০ ডিসেম্বর) --}}
                                 <td data-label="{{ __('beauty::plan.line.service') }}">
                                     <input type="hidden" :name="freeField(i, 'type')" value="service">
-                                    <select :id="rowId(i, 'id')" :name="freeField(i, 'id')" x-model="line.id"
-                                            aria-label="{{ __('beauty::plan.line.service') }}" class="{{ $cell }} w-full min-w-[14rem]">
-                                        <option value="">{{ __('beauty::plan.line.pick') }}</option>
+                                    <x-ui.select cell name="plan_row_item" error-key="plan_row_cell" :label="__('beauty::plan.line.service')" :placeholder="__('beauty::plan.line.pick')"
+                                                 x-bind:id="rowId(i, 'id')" x-bind:name="freeField(i, 'id')" x-model="line.id" class="min-w-[14rem]">
                                         <template x-for="o in options(line)" :key="o.id">
                                             <option :value="o.id" x-text="o.name" :selected="picked(line, o)"></option>
                                         </template>
-                                    </select>
+                                    </x-ui.select>
                                 </td>
                                 <td data-label="{{ __('beauty::plan.line.free_qty') }}">
-                                    <input type="number" :id="rowId(i, 'qty')" :name="freeField(i, 'qty')" x-model="line.qty" min="1" max="999" step="1"
-                                           aria-label="{{ __('beauty::plan.line.free_qty') }}" class="{{ $cell }} w-24 text-end">
+                                    <x-ui.field cell numeric type="number" name="plan_row_qty" error-key="plan_row_cell" :label="__('beauty::plan.line.free_qty')"
+                                                x-bind:id="rowId(i, 'qty')" x-bind:name="freeField(i, 'qty')" x-model="line.qty" min="1" max="999" step="1" class="w-24" />
                                 </td>
                                 <td class="text-end">
                                     <button type="button" x-on:click="remove(line)" aria-label="{{ __('beauty::plan.line.remove') }}" data-remove-row

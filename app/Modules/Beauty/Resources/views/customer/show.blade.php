@@ -2,7 +2,13 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $card['customer']['name'] }}</x-slot:title>
 
-    <x-ui.page-header :title="$card['customer']['name']" :subtitle="__('beauty::guest.one_profile')" />
+    {{-- ⓘ "⋯" — গ্রাহকের মূল পাতা (সম্পাদনা আর ইতিহাস সেখানে) · প্যাকেজ বিক্রি · ছাপা (Tab2-এর House-Rules, CO ২০ ডিসেম্বর) --}}
+    <x-ui.page-header :title="$card['customer']['name']" :subtitle="__('beauty::guest.one_profile')" :more="array_values(array_filter([
+        auth()->user()?->can('customer.view') && \Illuminate\Support\Facades\Route::has('customer.show') ? ['label' => __('beauty::list.crm.open_customer'), 'url' => route('customer.show', $customer->id), 'icon' => 'edit', 'peek' => false] : null,
+        auth()->user()?->can('beauty.package.sell') || auth()->user()?->can('beauty.membership.sell') ? ['label' => __('beauty::prepaid.sell_title'), 'url' => route('beauty.prepaid.sell', $customer), 'icon' => 'plus'] : null,
+        ['label' => __('beauty::list.crm.print'), 'url' => route('beauty.customer.show', [$customer, 'print' => 1]), 'icon' => 'printer', 'blank' => true],
+    ]))" />
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('status')) <p class="mb-3 text-sm text-(--color-success)" data-guest-status>{{ session('status') }}</p> @endif
     <x-ui.errors />
