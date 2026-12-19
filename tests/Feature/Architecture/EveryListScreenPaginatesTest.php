@@ -97,6 +97,9 @@ class EveryListScreenPaginatesTest extends TestCase
         'platform.cbk.index' => 'কোম্পানির ব্যাকআপ ফাইলের তালিকা — রাখার মেয়াদে (২৪ ঘণ্টা + ৩০ দিন) নিজেই ছাঁটা, কয়েক ডজনের বেশি হয় না',
         'platform.int.index' => 'কোম্পানির API চাবি আর হুক — হাতে বানানো কয়েকটা সারি',
         'platform.support' => 'কোম্পানির নিজের টিকিট — সাম্প্রতিক ৫০টা (limit(50)), সবচেয়ে নতুন আগে',
+        // Beauty (Architecture reds ba2, Tab2, 20 Dec 2026) - boards bound to a day or a week, and a page of links
+        'beauty.book_now' => 'the booking link and QR code of each active brand - a handful of brands, no rows that grow',
+        'beauty.rota.index' => 'one week\'s shift grid of one branch - stylists x 7 days, bound to the week',
         // ⭐ মেইল (মালিকের "ok", নমুনা v4, ২৬ নভেম্বর ২০২৬)
         'mail.index' => 'মেইলের খোলস — পাতা নিজে কোনো সারি আনে না; মেইল আসে JSON-এ মেইল সার্ভার থেকে, 50টা করে, পরের পাতা ‹ ›',
         /* ── ফর্ম: পাতা বদলালে ভরা ঘর নীরবে হারায় ───────────────────── */
@@ -491,7 +494,9 @@ class EveryListScreenPaginatesTest extends TestCase
             $body,
         );
 
-        return str_contains((string) $code, 'paginate(');
+        // a list paged by hand is paged too: `new LengthAwarePaginator(` over rows already read (Beauty's
+        // ListsRows::rowsPage(), CRM's merged timelines) - a real page of 25-50 with its links, not a whole list
+        return str_contains((string) $code, 'paginate(') || str_contains((string) $code, 'new LengthAwarePaginator(');
     }
 
     /**
