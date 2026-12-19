@@ -121,4 +121,7 @@ return [
     'slot_hint' => 'Pickup time or delivery window.',
     'slot_none' => 'No time is open in the next days. Please check back later.',
     'page_buy' => 'Buy from the shop page',
+    'bin' => 'Business BIN (VAT registration number)',
+    'bin_hint' => 'Optional — 9 or 13 digits; printed on the slip.',
+    'bin_invalid' => 'A BIN has 9 or 13 digits — please check it.',
 ];

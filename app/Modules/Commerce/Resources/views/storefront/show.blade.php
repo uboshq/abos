@@ -324,6 +324,11 @@
                                      :selected="old('slot')" :options="collect($slots)->mapWithKeys(fn ($s) => [$s['value'] => $s['label']])->all()" />
                     @endif
                 @endif
+                {{-- ⭐ ক্রেতার BIN — দোকানে চালু থাকলে, ঐচ্ছিক; আগের BIN আগে থেকে ভরা ([[BuyerBin]]) --}}
+                @if ((bool) $shop->ask_bin)
+                    <x-ui.field name="buyer_bin" :label="__('commerce::checkout.bin')" maxlength="20" inputmode="numeric" autocomplete="off" data-buyer-bin
+                                :value="old('buyer_bin', app(\App\Modules\Commerce\Services\BuyerBin::class)->prefill($shop, $buyer))" :hint="__('commerce::checkout.bin_hint')" />
+                @endif
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
                 @include('commerce::storefront.partials.gift-options')
                 {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}

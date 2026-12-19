@@ -170,6 +170,11 @@
                         <dd class="col-span-2">{{ $order->shown_currency }} · 1 = {{ rtrim(rtrim(\App\Core\Support\Money::round($order->shown_rate, 6), '0'), '.') }} {{ $order->storefront?->currency }}</dd>
                     @endif
                     @include('commerce::order.partials.gift-note')
+                    @if (filled($order->buyer_bin))
+                        {{-- ⭐ ক্রেতার BIN --}}
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.buyer_bin') }}</dt>
+                        <dd class="col-span-2 tabular-nums" data-order-bin>{{ $order->buyer_bin }}</dd>
+                    @endif
                     @if ($order->assignee)
                         {{-- ⭐ গ্যাপ ৫০ — যে কর্মীকে দেওয়া --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order_assign.shown') }}</dt>

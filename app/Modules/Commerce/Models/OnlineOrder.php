@@ -60,6 +60,8 @@ class OnlineOrder extends Model
         'tags', 'kits', 'slot_date', 'slot_window', 'expected_on', 'terms_slug', 'terms_accepted_at', 'terms_hash', 'unpaid_reminded_at', 'coupon_code', 'coupon_discount', 'points_used', 'points_discount', 'is_gift', 'gift_message', 'gift_wrap',
         // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রা/হারে দেখেছিলেন
         'shown_currency', 'shown_rate',
+        // ⭐ ক্রেতার BIN ([[BuyerBin]])
+        'buyer_bin',
         // ⭐ গ্যাপ ৫০ — কোন কর্মী দেখভাল করছেন
         'assigned_to', 'assigned_at',
     ];

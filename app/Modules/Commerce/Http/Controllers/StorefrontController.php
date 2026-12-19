@@ -584,6 +584,8 @@ final class StorefrontController extends Controller
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")
             'buyer_ref' => ['nullable', 'string', 'max:60'],
+            // ⭐ ক্রেতার BIN — দোকানে চালু থাকলে ঐচ্ছিক; নিয়ম নিচে, অঙ্ক বের করার পরে ([[BuyerBin]])
+            'buyer_bin' => ['nullable', 'string', 'max:30'],
             'quick' => ['nullable', 'string', 'max:3000'],
             // ⭐ D5ঙ — লগইন করা ক্রেতা: এই অর্ডার নিয়মিত (দিন)
             'repeat_every' => ['nullable', 'integer', Rule::in(Subscription::EVERY)],
@@ -625,6 +627,12 @@ final class StorefrontController extends Controller
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
             throw ValidationException::withMessages(['repeat_every' => __('commerce::subscription.refuse.login')]);
+        }
+
+        // ⭐ ক্রেতার BIN — সুইচ বন্ধে ঘরটা আসেই না, এলেও নেওয়া হয় না; চালু থাকলে ৯ বা ১৩ অঙ্ক
+        $data['buyer_bin'] = (bool) $shop->ask_bin ? \App\Modules\Commerce\Services\BuyerBin::normalize($data['buyer_bin'] ?? null) : null;
+        if (! \App\Modules\Commerce\Services\BuyerBin::valid($data['buyer_bin'])) {
+            throw ValidationException::withMessages(['buyer_bin' => __('commerce::checkout.bin_invalid')]);
         }
 
         $lines = [];
@@ -790,6 +798,7 @@ final class StorefrontController extends Controller
             'note' => $data['note'] ?? null,
             'pay_mode' => $data['pay_mode'] ?? ($trade ? OnlineOrder::ON_ACCOUNT : OnlineOrder::COD),
             'buyer_ref' => $data['buyer_ref'] ?? null,
+            'buyer_bin' => $data['buyer_bin'] ?? null,
             'kits' => $data['kits'] ?? [],
             'is_gift' => $data['is_gift'] ?? false,
             'gift_message' => $data['gift_message'] ?? null,

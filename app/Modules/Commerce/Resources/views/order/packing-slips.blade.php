@@ -23,6 +23,8 @@
         <div class="to">{{ $order->ship_name ?: ($order->customer ? $order->customer->code.' · '.$order->customer->nameWithPoint() : '') }}
 @if (filled($order->ship_phone)){{ $order->ship_phone }}
 @endif
+@if (filled($order->buyer_bin))BIN {{ $order->buyer_bin }}
+@endif
 @if (filled($order->ship_address)){{ $order->ship_address }}@if (filled($order->ship_area)), {{ $order->ship_area }}@endif
 @endif</div>
         <table>
