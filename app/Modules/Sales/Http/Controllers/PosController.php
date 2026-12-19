@@ -998,7 +998,11 @@ class PosController extends Controller implements HasMiddleware
             return [];
         }
 
+        // ⭐ দাম অন্য পর্দার (বিউটি) — পর্দা অফারের চিপ দেখায় না ([[PosService::pricedElsewhere()]])
+        $locked = app(\App\Core\Contracts\BillPricedElsewhere::class)->owner((int) $invoice->id) !== null;
+
         return $invoice->lines->map(fn ($line) => [
+            'locked' => $locked,
             'product_id' => $line->product_id,
             'name' => $line->product?->name() ?? '',
             'qty' => (string) $line->qty,

@@ -177,6 +177,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ অফারের মডিউল বন্ধ থাকলে বিক্রয়ের কাগজে অফারের প্যানেল আঁকা হয় না ([[SalesOffers]])
         $this->app->bind(SalesOffers::class, NoSalesOffers::class);
+        // ⓘ কোনো মডিউল খসড়া বিলের দাম ধরে না রাখলে কাউন্টার আগের মতো ([[\App\Core\Contracts\BillPricedElsewhere]], বিউটি ২০ ডিসেম্বর ২০২৬)
+        $this->app->bind(\App\Core\Contracts\BillPricedElsewhere::class, \App\Core\Services\NoBillPricedElsewhere::class);
         // ⓘ Pos বন্ধ থাকলে রসিদে NBR যন্ত্রের নম্বর/QR নেই ([[\App\Core\Contracts\ReceiptFiscalMark]])
         $this->app->bind(\App\Core\Contracts\ReceiptFiscalMark::class, \App\Core\Services\NoReceiptFiscalMark::class);
         // ⓘ Pos বন্ধ থাকলে কাউন্টারের কোনো ধরন চালু নয়, আর উপহার কার্ড/স্টোর ক্রেডিট নেই ([[CounterKinds]], [[CounterGiftCards]], fc20)

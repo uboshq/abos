@@ -660,6 +660,38 @@ final class SalesInvoiceService
     }
 
     /**
+     * ⭐ অন্য পর্দায় দাম-ঠিক-হওয়া রাখা বিল (যেমন বিউটি, [[\App\Core\Contracts\BillPricedElsewhere]]) কাউন্টারে শেষ হওয়ার আগে — কেবল
+     *   তারিখ, বছর, বাকির দিন আর হাতের নম্বর; সারি যেমন আছে তেমন।
+     * ⛔ [[update()]] নয়: সেটা সারি মুছে নতুন লেখে আর বিলের সব অফার উল্টায় — বিউটির স্বাগত কুপনের ব্যবহার মুছে যেত অথচ ছাড়টা
+     *   দামেই থাকত (কুপন আবার খাটত)। ⓘ রাউন্ডিং চালু থাকলে ([[wholeTaka()]]) মোট নতুন তারিখেও পূর্ণ টাকায় — শেষ ধাপটা এখানেই।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function keepPricedLines(SalesInvoice $invoice, array $data): SalesInvoice
+    {
+        return DB::transaction(function () use ($invoice, $data) {
+            $this->lockFresh($invoice);
+            $this->assertEditable($invoice);
+
+            $trxDate = Carbon::parse($data['trx_date'] ?? $invoice->trx_date);
+            $head = [
+                'trx_date' => $trxDate->toDateString(),
+                'due_on' => $this->dueOn($data, $trxDate, (int) $invoice->customer_id, $invoice->due_on?->toDateString()),
+                'financial_year_id' => $this->resolveFinancialYear($trxDate)->id,
+                'manual_no' => $data['manual_no'] ?? $invoice->manual_no,
+            ];
+            if ($this->wholeTaka) {
+                $before = bcsub((string) $invoice->total, (string) ($invoice->rounding_amount ?? '0'), 4);
+                $head['rounding_amount'] = self::roundingFor($before);
+                $head['total'] = bcadd($before, $head['rounding_amount'], 4);
+            }
+            $invoice->update($head);
+
+            return $invoice->fresh(['lines']);
+        });
+    }
+
+    /**
      * বিলটা খাতায় বসানো — আয়, প্রাপ্য, আর বিক্রীত পণ্যের ব্যয়।
      */
     /**

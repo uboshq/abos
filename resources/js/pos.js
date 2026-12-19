@@ -289,6 +289,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             serials: [],
             warranty: '',
             vat: Number(l.vat) || 0,
+            // ⓘ দাম অন্য পর্দার (বিউটি) — অফার চাওয়াই হয় না ([[PosService::pricedElsewhere()]])
+            locked: !! l.locked,
         })),
 
         term: '',
@@ -1249,7 +1251,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         async refreshOffers() {
             const asked = this.lines.filter((l) => Number(l.qty) > 0 && Number(l.rate) > 0);
 
-            if (!urls.offers || asked.length === 0) {
+            if (!urls.offers || asked.length === 0 || this.lines.some((l) => l.locked)) {
                 this.offerChoices = {};
                 this.bundleChoices = [];
                 this.bundlesChosen = [];

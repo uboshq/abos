@@ -226,4 +226,76 @@ final class AFriendWhoBringsAGuestGetsCreditOnceOnTheFirstBillTest extends TestC
         $this->assertSame(0, \App\Modules\Beauty\Models\ReferralWelcome::query()->where('customer_id', $tania->id)->count());
         $this->assertSame('800.0000', bcadd((string) $this->paidBill($tania, 16)->lines()->orderBy('id')->value('rate'), '0', 4));
     }
+
+    /**
+     * ⭐ ধরা বিউটি বিল কাউন্টারে খুলে পাকা — দাম বিউটির ইঞ্জিনের, কাউন্টার আবার কষে না ([[\App\Core\Contracts\BillPricedElsewhere]]):
+     *   অফার/কুপন/পয়েন্ট বা সারির দাম বদল ফেরে; পাকা হলে মোট আর ছাড় ঠিক একবার — সারি নতুন লেখা হয় না, স্বাগত কুপনের ব্যবহার উল্টায় না।
+     */
+    public function test_a_held_beauty_bill_opened_at_the_counter_takes_its_discount_once_and_no_counter_offer(): void
+    {
+        $this->guest('01719000691', 'Rima REF4');
+        $lina = $this->guest('01719000692', 'Lina REF4');
+        $this->referralOffer(0, PromotionType::COUPON);
+        app(GuestReferrals::class)->setReferrer($lina, '01719000691');
+        $welcome = \App\Modules\Beauty\Models\ReferralWelcome::query()->where('customer_id', $lina->id)->sole();
+        $coupon = \App\Modules\Promotion\Models\PromotionCoupon::query()->where('code', $welcome->code)->sole();
+
+        $at = CarbonImmutable::today()->setTime(11, 0)->utc();
+        $booking = Appointment::query()->forceCreate(['company_id' => CompanyContext::id(), 'branch_id' => $this->branch, 'channel' => 'desk',
+            'state' => BookingFlow::IN_SERVICE, 'customer_id' => $lina->id, 'starts_at' => $at, 'ends_at' => $at->addMinutes(60)]);
+        AppointmentLine::query()->forceCreate(['company_id' => CompanyContext::id(), 'appointment_id' => $booking->id, 'service_id' => $this->service->id,
+            'starts_at' => $at, 'ends_at' => $at->addMinutes(60), 'price' => '800']);
+        $warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
+        $held = SalesInvoice::query()->findOrFail((int) app(BeautyCheckout::class)->billBooking((int) $booking->id, $warehouse, [])['invoice']->id);
+        $total = bcadd((string) $held->total, '0', 4);
+        $lineIds = $held->lines()->orderBy('id')->pluck('id')->all();
+        $this->assertSame('720.0000', bcadd((string) $held->lines()->orderBy('id')->value('rate'), '0', 4), 'the welcome coupon is in the price already');
+        $this->assertSame(1, (int) $coupon->fresh()->used_count);
+
+        $pos = app(\App\Modules\Sales\Services\PosService::class);
+        $held = $pos->resume($held->fresh());
+
+        // ⓘ কাউন্টারের পর্দা — সারিগুলো "দাম অন্য পর্দার" চিহ্নসহ, তাই অফারের চিপ চাওয়াই হয় না
+        $cart = (new \ReflectionMethod(\App\Modules\Sales\Http\Controllers\PosController::class, 'resumedCart'))
+            ->invoke(app(\App\Modules\Sales\Http\Controllers\PosController::class), \Illuminate\Http\Request::create('/', 'GET', ['resume' => $held->id]));
+        $this->assertNotEmpty($cart);
+        $this->assertTrue($cart[0]['locked']);
+
+        $lines = $held->lines()->orderBy('line_no')->orderBy('id')->get()
+            ->map(fn ($l): array => ['product_id' => (int) $l->product_id, 'qty' => (string) $l->qty, 'rate' => (string) $l->rate, 'discount' => (string) $l->discount])->values()->all();
+        $account = (int) app(\App\Modules\Accounts\Services\CashTillService::class)->ensurePrimaryTill()->account_id;
+        $data = fn (string $key, array $more = []): array => ['customer_id' => $held->customer_id, 'warehouse_id' => $warehouse, 'account_id' => $account,
+            'paid' => $total, 'idempotency_key' => $key, 'resumed_invoice_id' => $held->id, 'resume_invoice_id' => $held->id, ...$more];
+        $refusedAtCounter = function (array $d, array $l, string $what) use ($pos, $held): void {
+            try {
+                $pos->checkout($d, $l);
+                $this->fail('the counter priced a Beauty bill again: '.$what);
+            } catch (ValidationException $e) {
+                $this->assertSame(__('sales::offers.priced_elsewhere', ['no' => $held->document_no]), $e->errors()['lines'][0] ?? null, $what);
+            }
+        };
+
+        $withOffer = $lines;
+        $withOffer[0]['offers'] = [(int) $coupon->promotion_id];
+        $refusedAtCounter($data('bw-held-1'), $withOffer, 'a counter offer on the line');
+        $withCoupon = $lines;
+        $withCoupon[0]['coupon'] = (string) $welcome->code;
+        $refusedAtCounter($data('bw-held-2'), $withCoupon, 'the coupon a second time');
+        $fullPrice = $lines;
+        $fullPrice[0]['rate'] = '800';
+        $refusedAtCounter($data('bw-held-3'), $fullPrice, 'a changed price');
+        $refusedAtCounter($data('bw-held-4', ['points' => '10']), $lines, 'points');
+        $this->assertSame(DocumentStatus::DRAFT, $held->fresh()->status, 'nothing was posted by a refusal');
+
+        $pos->checkout($data('bw-held-5'), $lines);
+
+        $done = $held->fresh();
+        $this->assertContains($done->status, DocumentStatus::POSTED);
+        $this->assertSame($total, bcadd((string) $done->total, '0', 4), 'the total is the one Beauty priced');
+        $this->assertSame($lineIds, $done->lines()->orderBy('id')->pluck('id')->all(), 'the lines were not written again');
+        $this->assertSame('720.0000', bcadd((string) $done->lines()->orderBy('id')->value('rate'), '0', 4), 'the discount is there once');
+        $this->assertSame(1, (int) $coupon->fresh()->used_count, 'the welcome coupon is used once and not given back');
+        $this->assertSame((int) $done->id, (int) $welcome->fresh()->sales_invoice_id);
+        $this->assertSame(1, SalesInvoice::query()->where('customer_id', $lina->id)->count(), 'no second bill');
+    }
 }

@@ -300,6 +300,9 @@ final class PosService
 
         $customer = $this->resolveCustomer($data['customer_id'] ?? null);
 
+        // ⛔ অন্য পর্দায় দাম-ঠিক-হওয়া রাখা বিল (বিউটি) — কাউন্টার আবার কষে না, অফার দুইবার নয় ([[pricedElsewhere()]])
+        $priced = $this->pricedElsewhere($data, $lines);
+
         // ⛔ রঙ-আছে মূল মডেল বিলে নয় — রঙটা বাছতে হয় (১২ ডিসেম্বর ২০২৬); IMEI-র প্রশ্নের আগে, কারণ মডেলের পিসই নেই
         app(ProductVariants::class)->refuseModels($lines);
 
@@ -411,7 +414,7 @@ final class PosService
         }
 
         $fresh = false;
-        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth, $bundleQuote) {
+        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth, $bundleQuote, $priced) {
             $head = [
                 'customer_id' => $customer->id,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
@@ -447,7 +450,7 @@ final class PosService
             $fresh = $resumed === null;
 
             $write = fn () => $resumed !== null
-                ? $this->invoices->update($resumed, $head, $lines)
+                ? ($priced ? $this->invoices->keepPricedLines($resumed, $head) : $this->invoices->update($resumed, $head, $lines))
                 : $this->invoices->create($head, $lines);
             $rounds = app(\App\Core\Services\SettingsService::class)->enabled('sales.pos_rounding');
             $invoice = $rounds ? $this->invoices->wholeTaka($write) : $write();
@@ -1412,6 +1415,49 @@ final class PosService
      * বিলের টাকা দ্বিতীয়বার নিতেন। কোম্পানির স্কোপ মডেলেই বসানো, তাই
      * অন্য কোম্পানির নম্বর দিলে কিছুই পাওয়া যায় না।
      */
+    /**
+     * ⭐ তোলা রাখা বিলটার দাম কি অন্য পর্দার ([[\App\Core\Contracts\BillPricedElsewhere]], যেমন বিউটি) — হলে কাউন্টারের কার্ট হুবহু
+     *   রাখা সারিগুলোই হতে হবে, আর অফার/কুপন/পয়েন্ট/বান্ডল/খরচ কিছুই নয়; তখন সারি নতুন করে লেখা হয় না
+     *   ([[SalesInvoiceService::keepPricedLines()]])।
+     * ⚠️ না হলে সারি মুছে নতুন লেখা আগের অফার (বিউটির স্বাগত কুপন) উল্টে দিত, আর ক্যাশিয়ার "অফারে" চিপ চাপলে রেফারেলের %
+     *   বা সদস্যের ছাড় দ্বিতীয়বার বসত — পরিকল্পনা ৪৫/৭৯, Abos CO ২০ ডিসেম্বর ২০২৬।
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function pricedElsewhere(array $data, array $lines): bool
+    {
+        $draft = $this->draftToFinish($data['resumed_invoice_id'] ?? null);
+        if ($draft === null || app(\App\Core\Contracts\BillPricedElsewhere::class)->owner((int) $draft->id) === null) {
+            return false;
+        }
+
+        $refuse = fn () => throw ValidationException::withMessages(['lines' => __('sales::offers.priced_elsewhere', ['no' => $draft->document_no])]);
+        $positive = fn (mixed $v): bool => is_numeric($v) && bccomp((string) $v, '0', 4) > 0;
+
+        if ($positive($data['points'] ?? null) || ! empty($data['bundles']) || $positive($data['charge_amount'] ?? null)) {
+            $refuse();
+        }
+
+        $kept = $draft->lines()->orderBy('line_no')->orderBy('id')->get(['product_id', 'qty', 'rate', 'discount'])->values();
+        $lines = array_values($lines);
+        if (count($lines) !== $kept->count()) {
+            $refuse();
+        }
+        foreach ($lines as $i => $l) {
+            $row = $kept[$i];
+            if (! empty($l['offers']) || filled($l['coupon'] ?? null)
+                || (int) ($l['product_id'] ?? 0) !== (int) $row->product_id
+                || bccomp(Money::of($l['qty'] ?? '0'), (string) $row->qty, 4) !== 0
+                || bccomp(Money::of($l['rate'] ?? '0'), (string) $row->rate, 4) !== 0
+                || bccomp(Money::of($l['discount'] ?? '0'), (string) ($row->discount ?? '0'), 4) !== 0) {
+                $refuse();
+            }
+        }
+
+        return true;
+    }
+
     private function draftToFinish(mixed $id): ?SalesInvoice
     {
         $id = (int) ($id ?: 0);

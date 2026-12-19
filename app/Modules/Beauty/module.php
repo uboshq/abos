@@ -215,6 +215,8 @@ return [
     ],
 
     'bindings' => [
+        // ⭐ বিউটির রাখা বিলের দাম কাউন্টার আবার কষে না — অফার দুইবার নয় ([[BeautyPricedBills]])
+        \App\Core\Contracts\BillPricedElsewhere::class => \App\Modules\Beauty\Services\BeautyPricedBills::class,
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Booking\Contracts\ReminderSource::class => \App\Modules\Beauty\Booking\BeautyReminders::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,
