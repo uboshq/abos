@@ -470,13 +470,25 @@
 /* ⭐ টপ বারে কোম্পানির নাম (মালিক, ২০ ডিসেম্বর ২০২৬): নাম আর শাখা এক লাইনে, শাখা নামের ঠিক পরে, ছোট। নামের মাপ বারের উচ্চতা যতটা
    ধরে ততটা — লম্বা নাম নিজে ছোট হয় ([[bar-name.js]] fitBarName বসায় --bar-name-size), কখনো কাটা "…" নয়, কখনো দুই লাইন নয়।
    ফন্ট আর রং কোম্পানির প্রোফাইলে বাছা ([[BarName]] — মাথার <style data-bar-name>-এ --bar-name-font / --bar-name-colour) */
-:root[data-ui='blue'] header[data-topbar] [data-company-text] { flex-direction: row !important; align-items: center !important; gap: 10px; }
+:root[data-ui='blue'] header[data-topbar] [data-company-text] { flex-direction: row !important; align-items: baseline !important; gap: 14px; }
 :root[data-ui='blue'] header[data-topbar] [data-company-name] {
     font-size: var(--bar-name-size, 40px) !important; font-weight: 800 !important; line-height: 1 !important;
     font-family: var(--bar-name-font, inherit); color: var(--bar-name-colour, var(--color-ink));
-    display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: none !important; white-space: nowrap; overflow: hidden; text-overflow: clip !important;
+    display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: none !important; white-space: nowrap; text-overflow: clip !important;
+    /* ⓘ বাংলার কার-চিহ্ন (ু ূ ৃ) আর মাত্রা উপরে-নিচে বেরোয় — কেবল পাশে কাটা, উপর-নিচ খোলা; মাপ কমিয়ে নয় (CO, ২০ ডিসেম্বর ২০২৬) */
+    overflow: visible; overflow-x: clip; padding-block: 2px;
 }
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; margin-top: 0 !important; flex: none; }
+/* ⭐ শাখা — নামের পাশে, একই লাইনে, একই ভিত্তিরেখায়; বারের উচ্চতার ~৪২%, আধা-মোটা, ম্লান রঙ — স্পষ্ট বড়, তবু দ্বিতীয়
+   (মালিক, ২০ ডিসেম্বর ২০২৬: "নাম বড় হওয়ার পর শাখার নাম খুব ছোট")। ⓘ পিলের জমিন আর দাগ নেই — বড় লেখায় পিল ভারী দেখায় */
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] {
+    font-size: calc(var(--spacing-header) * .42) !important; font-weight: 600 !important; line-height: 1 !important;
+    margin-top: 0 !important; flex: none; height: auto !important; padding: 0 !important; gap: 6px !important;
+    background: transparent !important; border: 0 !important;
+    /* ⓘ নামের রঙেরই ম্লান রূপ — বার নীল হোক বা সাদা, বাছা রং যা-ই হোক */
+    color: color-mix(in srgb, var(--bar-name-colour, var(--color-ink)) 70%, transparent) !important;
+}
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] [data-branch-dot] { display: none !important; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] :is([data-shell-branch-name], svg) { color: inherit !important; }
 /* ⭐ লম্বা দুই-তীর নয় — নামের পাশে ছোট্ট ⌃⌄ তীর, UBOS-এর মতো (মালিক, ১৬ ডিসেম্বর ২০২৬) */
 :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
 :root[data-ui='blue'] header[data-topbar] [data-company-chev] { display: inline-block; opacity: .85; }
@@ -487,3 +499,7 @@
     :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 18rem; }
 }
 
+/* ⭐ Managio · Univer ফুটার — MANAGIO-র লোগো পিলের একদম বাঁ কিনারায় (মালিক, ২০ ডিসেম্বর ২০২৬); বাকিটা আগের মতো ঠিক পরে */
+@media (min-width: 768px) {
+    :root[data-ui='blue'] footer[data-footer]:has([data-footer-managio]) { padding-inline-start: 12px; }
+}

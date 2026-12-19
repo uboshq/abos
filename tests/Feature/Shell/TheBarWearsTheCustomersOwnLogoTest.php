@@ -95,9 +95,12 @@ final class TheBarWearsTheCustomersOwnLogoTest extends TestCase
             '⛔ লোগো না থাকলে "আক" ঘরে নেই।');
         $this->assertDoesNotMatchRegularExpression('/data-company-initials[^>]*class="[^"]*rounded-\\[10px\\]/u', $mark,
             '⛔ UBOS রূপে লোগোর ঘর গোল-কোণা — মালিক চারকোনা বলেছেন।');
+        // ⭐ Univer (blue) এখন Managio-র শেল — লোগোর ঘর UBOS-এর মতোই চারকোনা (মালিক, ২০ ডিসেম্বর ২০২৬)
         $blueMark = $this->mark($this->page('blue'));
-        $this->assertMatchesRegularExpression('/data-company-initials[^>]*class="[^"]*size-10[^"]*rounded-\\[10px\\][^"]*"[^>]*>আক</u', $blueMark,
-            '⛔ blue রূপে লোগো না থাকলে "আক" গোল-কোণা ঘরে নেই।');
+        $this->assertMatchesRegularExpression('/data-company-initials[^>]*class="[^"]*size-10[^"]*"[^>]*>আক</u', $blueMark,
+            '⛔ blue রূপে লোগো না থাকলে "আক" ঘরে নেই।');
+        $this->assertDoesNotMatchRegularExpression('/data-company-initials[^>]*class="[^"]*rounded-\\[10px\\]/u', $blueMark,
+            '⛔ Univer রূপে লোগোর ঘর গোল-কোণা — এখন Managio-র মতো চারকোনা।');
         $this->assertMatchesRegularExpression('/data-company-initials[^>]*style="background: var\(--color-company-mark-[1-6]\)/', $mark,
             '⛔ ব্যাজ কোম্পানির রঙে নয়।');
         $this->assertStringContainsString('aria-label="আল-আমিন কর্পোরেশন"', $mark, '⛔ ব্যাজের লিংকে কোম্পানির নাম নেই।');
@@ -115,27 +118,17 @@ final class TheBarWearsTheCustomersOwnLogoTest extends TestCase
             '⛔ বারের লোগো হোমে নেয় না — হোমে ফেরার দরজা হারাল।');
     }
 
-    public function test_the_rail_begins_with_the_abos_mark_and_it_is_the_only_home(): void
+    public function test_in_univer_the_rail_has_no_abos_mark_and_the_bar_logo_is_home(): void
     {
-        // ⓘ রেলের হোম-টাইল এখন রেলের অন্য রূপে (blue); UBOS রূপের নিয়ম উপরের পরীক্ষায়
+        // ⭐ মালিক, ২০ ডিসেম্বর ২০২৬ (CO মারফত): Univer (blue) সব সংস্করণে Managio-র হুবহু শেল — ABOS-এর চিহ্ন কেবল ফুটারে;
+        //   রেলে হোম-টাইল নেই, বারের কোম্পানি-লোগোই হোম (UBOS রূপের মতো)। ⓘ আগে এখানে রেলের মাথায় ABOS-এর জীবন্ত চিহ্ন ছিল।
         $html = $this->page('blue');
         $rail = $this->between($this->between($html, '<aside', '</aside>'), '<nav', '</nav>');
 
-        preg_match('/<a\b[^>]*>/', $rail, $first);
-        $this->assertNotEmpty($first, 'প্রস্তুতিটাই ভুল — রেলে কোনো লিংক নেই।');
-        $this->assertStringContainsString('data-rail-home', $first[0], '⛔ রেলের প্রথম বোতাম হোম নয়।');
-        $this->assertStringContainsString('href="'.route('dashboard').'"', $first[0], '⛔ রেলের প্রথম বোতাম হোমে যায় না।');
-        $this->assertStringContainsString('title="'.__('core.a11y.home').'"', $first[0], '⛔ চিহ্নের নাম "হোম" নয়।');
-
-        $home = $this->between($rail, 'data-rail-home', '</a>');
-        // ⭐ জীবন্ত চিহ্ন — উপরের বারের লোগোর একই A আর সোনালি বল (মালিক, ১৩ নভেম্বর ২০২৬: "হোম বাটনে … বলটা গোল্ডেন … জীবন্ত")
-        $this->assertStringContainsString('data-abos-live', $home, '⛔ রেলের মাথায় ABOS-এর জীবন্ত চিহ্ন নেই।');
-        $this->assertStringContainsString('brand/live/dot.png', $home, '⛔ রেলের হোমে সোনালি বল নেই।');
-        $this->assertStringContainsString('abos-live-icon', $home, '⛔ রেলের হোমে পুরো লকআপ — চিহ্নটুকু নয়।');
-
-        // ⛔ ⌂ ঘরটা গেছে — `home` আঁকার পথ রেলে নেই, আর হোমের ঠিকানা রেলে একবারই
-        $this->assertStringNotContainsString('M5.5 9.5V20h5v-5.5h3V20h5V9.5', $rail, '⛔ রেলে এখনো ⌂ আইকন — দুইটা হোম।');
-        $this->assertSame(1, substr_count($rail, 'href="'.route('dashboard').'"'), '⛔ রেলে হোমের ঠিকানা একাধিকবার।');
+        $this->assertStringNotContainsString('data-rail-home', $rail, '⛔ Univer রূপে রেলে হোম-টাইল ফিরে এল।');
+        $this->assertStringNotContainsString('data-abos-live', $rail, '⛔ Univer রূপে রেলে ABOS-এর চিহ্ন।');
+        $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('dashboard'), '/').'" data-shell-logo\\b/', $html,
+            '⛔ বারের লোগো হোমে নেয় না — হোমে ফেরার দরজা হারাল।');
     }
 
     private function giveLogo(Company $company, string $path): string
