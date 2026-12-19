@@ -30,6 +30,10 @@ final class ARowInHandIsLockedAcrossBranchesTest extends TestCase
      * @var array<string, array{int, string}>
      */
     private const EXCUSED = [
+        // ⓘ ba1 (abos-64, 20 Dec 2026) — নামের মিল, দেয়াল নেই: খোঁজা ছোট নাম ধরে, আর Sales-এর Shipment ও CRM-এর Booking শাখার দেয়ালওয়ালা;
+        //   কমার্সের Shipment আর সার্ভিসের Booking-এ ScopedToUserBranch নেই (acrossBranches() ডাকলে ভাঙত), তালা-পড়া এমনিতেই সব শাখার
+        'app/Modules/Commerce/Services/Shipments.php' => [3, 'কমার্সের Shipment শাখার দেয়ালহীন — Sales-এর Shipment-এর সাথে নামের মিল'],
+        'app/Modules/Service/Services/BookingDesk.php' => [3, 'সার্ভিসের Booking শাখার দেয়ালহীন (শুধু ListedInViewedBranch, তালিকার ছাঁকনি) — CRM-এর Booking-এর সাথে নামের মিল'],
         'app/Modules/Restaurant/Services/ProductionService.php' => [1, 'রেস্টুরেন্ট পরে — মালিক, fe মারফত ১৩ অক্টোবর ২০২৬: ২১ অক্টোবরের পরে'],
     ];
 

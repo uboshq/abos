@@ -8,7 +8,7 @@
         <meta name="description" content="{{ $page->seo_description }}">
     @endif
     <link rel="canonical" href="{{ route('commerce.storefront.product', [$shop->public_id, $page->slug]) }}">
-    <script type="application/ld+json">{!! json_encode(array_filter([
+    <script type="application/ld+json" @nonce>{!! json_encode(array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'Product',
         'name' => $page->title_en,

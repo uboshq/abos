@@ -24,6 +24,9 @@ final class SaleFacts
         public readonly array $shares,
         public readonly string $materialCost = '0',
         public readonly string $quantity = '1',
+        // a session paid before (package, wallet) or given free (membership): gross is the session's value; a plan that says
+        // "prepaid_sessions: zero" pays nothing on it (Abos CO, 19 Dec 2026)
+        public readonly bool $prepaid = false,
     ) {}
 
     public function base(): string

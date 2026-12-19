@@ -11,7 +11,6 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\FlashSale;
@@ -66,6 +65,10 @@ final class CommerceDemoSeeder
 {
     public const MARK = 'commerce.demo_seeded_at';
 
+    public const STARTING_LIMIT_KEY = 'commerce.new_buyer_credit_limit';
+
+    public const STARTING_LIMIT = 5000;
+
     private const SHOP = 'DEMOSHOP';
 
     private const PREFIX = 'CDM-';
@@ -113,9 +116,23 @@ final class CommerceDemoSeeder
         private readonly QuickCommerce $quick,
     ) {}
 
+    /**
+     * ⭐ নমুনা দোকানে নতুন ক্রেতা ক্যাশ অন ডেলিভারিতে অর্ডার দিতে পারেন — শুরুর বাকি-সীমা 5000 (CO, 20 Dec 2026)।
+     * ⓘ আগে বসানো দোকানেও আবার চালালে বসে (একবার-চলার চিহ্নের আগে); কেউ নিজে অঙ্ক বসিয়ে থাকলে তা থাকে।
+     */
+    private function startingLimit(): void
+    {
+        $now = trim((string) $this->settings->get(self::STARTING_LIMIT_KEY, '0'));
+        if ($now === '' || (preg_match('/^\d{1,14}(\.\d{1,4})?$/', $now) === 1 && bccomp($now, '0', 4) <= 0)) {
+            $this->settings->set(self::STARTING_LIMIT_KEY, self::STARTING_LIMIT);
+        }
+    }
+
     /** @return array{done: bool, listings: int, orders: int, flash: string, held: int} */
     public function run(Company $company, User $by): array
     {
+        $this->startingLimit();
+
         if (filled($this->settings->get(self::MARK))) {
             return ['done' => false, 'listings' => 0, 'orders' => 0, 'flash' => '', 'held' => 0];
         }
@@ -203,10 +220,12 @@ final class CommerceDemoSeeder
             'warehouse_id' => $this->warehouse->id, 'areas' => $areas, 'promise_minutes' => 60, 'max_open' => 0, 'is_active' => true]);
         $this->rider = Rider::query()->firstOrCreate(['hub_id' => $hub->id, 'name' => 'Rafiq (demo rider)'],
             ['company_id' => $company->id, 'phone' => '01715550799', 'pay_per_drop' => '40', 'is_active' => true]);
-        if (! CourierAccount::query()->where('courier', 'own')->where('is_active', true)->exists()) {
-            $till = app(CashTillService::class)->ensurePrimaryTill();
+        // ⓘ রাইডারের নগদ বসে কোম্পানির চালু নগদ পদ্ধতির খাতে — কমার্স হিসাব মডিউলের ভেতরে হাত দেয় না (depends_on-এ নেই; ba1 লাল, 20 Dec 2026);
+        //   নগদ পদ্ধতি না থাকলে নিজের কুরিয়ার বসে না, ডেমো তবু চলে
+        $cash = PaymentMethod::query()->where('kind', 'cash')->where('is_active', true)->whereNotNull('account_id')->orderBy('id')->first();
+        if ($cash !== null && ! CourierAccount::query()->where('courier', 'own')->where('is_active', true)->exists()) {
             $method = PaymentMethod::query()->firstOrCreate(['code' => 'DEMO-RIDER'],
-                ['name_en' => 'Rider cash (demo)', 'kind' => 'cash', 'account_id' => $till->account_id, 'is_active' => true]);
+                ['name_en' => 'Rider cash (demo)', 'kind' => 'cash', 'account_id' => $cash->account_id, 'is_active' => true]);
             CourierAccount::query()->create(['company_id' => $company->id, 'courier' => 'own', 'payment_method_id' => $method->id,
                 'sandbox' => false, 'is_active' => true, 'hook_token' => bin2hex(random_bytes(20)), 'credentials' => [], 'created_by' => auth()->id()]);
         }

@@ -69,6 +69,20 @@ final class BeautyCommissionStore implements CommissionStore
         return true;
     }
 
+    public function fillZeroLine(string $sourceRef, int $professionalId, string $source, string $base, string $amount): bool
+    {
+        return DB::transaction(function () use ($sourceRef, $professionalId, $source, $base, $amount): bool {
+            $line = CommissionLine::query()->where('source_ref', $sourceRef)->where('professional_id', $professionalId)->where('source', $source)
+                ->where('state', 'open')->whereNull('accrual_ref')->whereNull('payroll_ref')->where('base', 0)->where('amount', 0)->lockForUpdate()->first();
+            if ($line === null) {
+                return false;
+            }
+            $line->fill(['base' => $base, 'amount' => $amount])->save();
+
+            return true;
+        });
+    }
+
     public function linesByRef(string $sourceRef): array
     {
         return CommissionLine::query()->where('source_ref', $sourceRef)->get()

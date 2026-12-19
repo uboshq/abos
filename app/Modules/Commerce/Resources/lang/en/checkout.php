@@ -93,6 +93,8 @@ return [
         'below_min' => 'The order must be at least :min before delivery.',
         'below_trade_min' => 'The order must be at least :min for trade prices.',
         'quick_unknown' => 'These lines were not understood or are not in this shop: :rows',
+        'cod_over_limit' => 'Your credit limit is ৳:limit and this order is ৳:total — pay ahead online or contact the shop.',
+        'cod_over_limit_known' => 'This order (৳:total) is over your credit limit — sign in to see your limit, pay ahead online or contact the shop.',
         'cod_not_allowed' => 'Cash on delivery is not available for this order — please pay online now, or contact the shop.',
         'phone' => 'Enter a valid mobile number.',
         'inactive' => 'Orders cannot be taken on this number — please contact the shop.',

@@ -96,9 +96,15 @@ final class BeautyCommissionFeed
         return 'inv-line:'.$invoiceLineId;
     }
 
-    /** @return int কয়টা সারি বসল */
-    public function invoice(SalesInvoice $invoice): int
+    /**
+     * @param  bool  $recount  correction: rows written at nothing are counted again from the same facts, nothing new is added
+     *                         ([[CommissionEngine::recountSale()]])
+     * @return int কয়টা সারি বসল
+     */
+    public function invoice(SalesInvoice $invoice, bool $recount = false): int
     {
+        $write = fn (SaleFacts $facts): int => $recount ? $this->engine->recountSale($facts) : $this->engine->accrueSale($facts);
+        $freeTaken = [];
         // ⓘ কাউন্টার বিলের লাইন নতুন করে লিখলে "কে করলেন" খোলা পড়ে থাকে — আগে আবার বাঁধা (abos-64, idempotent; listener-এর ক্রম যা-ই হোক)
         BillLine::rebind((int) $invoice->id);
         $who = $this->whoDidWhat((int) $invoice->id);
@@ -128,9 +134,9 @@ final class BeautyCommissionFeed
                     if ($package !== null) {
                         [$gross, $cut, $vat] = [$package, '0', '0'];
                     }
-                    $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null,
+                    $made += $this->quietly(fn (): int => $write(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null,
                         $period, 'product', (int) $line->product_id, $gross, $cut, $vat,
-                        [(int) $owner->professional_id => '100'], '0', bcadd((string) $line->qty, '0', 4))));
+                        [(int) $owner->professional_id => '100'], '0', bcadd((string) $line->qty, '0', 4), $package !== null)));
                     if ($package !== null) {
                         // ⓘ চিহ্ন — একটা একক উল্টালে ([[packageProductReversed()]]) এই সারিগুলো খুঁজে উল্টো সারি
                         CommissionLine::query()->where('source_ref', self::ref((int) $line->id))->whereNull('note')->update(['note' => self::PACKAGE_PRODUCT.$owner->id]);
@@ -158,9 +164,15 @@ final class BeautyCommissionFeed
                 //   কাটা হলে [[\App\Modules\Beauty\Services\BeautyCheckout::retry()]] আবার ডাকে, তখন সেশনের মূল্যে (Tab2-এর review)
                 continue;
             }
-            $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
+            // a member's free session: the bill line is nothing, the commission is on what the membership gave (the service's
+            // price, or the plan's member rate) - the person did the work (Abos CO, 19 Dec 2026)
+            $free = $session === null && bccomp($gross, '0', 4) === 0 ? $this->freeSessionValue((int) $invoice->id, $serviceId, $booked['appointment_line_id'] ?? null, $freeTaken) : null;
+            if ($free !== null) {
+                [$gross, $vat] = [$free, '0'];
+            }
+            $made += $this->quietly(fn (): int => $write(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
                 'service', $serviceId, $gross, $billCut[(int) $line->id] ?? '0', $vat,
-                $shares, $this->materialCost($serviceId, (string) $line->qty), bcadd((string) $line->qty, '0', 4))));
+                $shares, $this->materialCost($serviceId, (string) $line->qty), bcadd((string) $line->qty, '0', 4), $session !== null || $free !== null)));
             if ($session !== null) {
                 // ⓘ সেশনের চিহ্ন — প্যাকেজের ব্যবহার উল্টালে ([[sessionReversed()]]) এই সারিগুলো খুঁজে উল্টো সারি
                 CommissionLine::query()->where('source_ref', self::ref((int) $line->id))->whereNull('note')->update(['note' => self::SESSION.$booked['appointment_line_id']]);
@@ -258,6 +270,25 @@ final class BeautyCommissionFeed
         }
 
         return $out;
+    }
+
+    /**
+     * The value a membership's free session gave on this bill (amount_off of its FREE use): by the booking line, or for a
+     * walk-in the next unused FREE use of that service on the bill; null when none. @param list<int> $taken uses already counted
+     */
+    private function freeSessionValue(int $invoiceId, int $serviceId, ?int $appointmentLineId, array &$taken): ?string
+    {
+        $use = \App\Modules\Beauty\Models\MembershipBenefitUse::query()->where('kind', \App\Modules\Beauty\Models\MembershipBenefitUse::FREE)
+            ->when($appointmentLineId !== null, fn ($q) => $q->where('appointment_line_id', $appointmentLineId),
+                fn ($q) => $q->where('sales_invoice_id', $invoiceId)->where('service_id', $serviceId)->whereNotIn('id', $taken === [] ? [0] : $taken))
+            ->orderBy('id')->first(['id', 'amount_off']);
+        if ($use === null) {
+            return null;
+        }
+        $taken[] = (int) $use->id;
+        $value = bcadd((string) $use->amount_off, '0', 4);
+
+        return bccomp($value, '0', 4) > 0 ? $value : null;
     }
 
     /** বুকিং-লাইনের আগাম ব্যবহারের মূল্য (PrepaidEngine লাইন ধরে একবারই লেখে, চাবি bwline:<id>); উল্টানো হলে বা না থাকলে null */

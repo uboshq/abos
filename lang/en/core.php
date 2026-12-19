@@ -1977,6 +1977,7 @@ return [
         'confirm' => 'Confirm',
         'confirm_hint' => 'after the summary',
         'delete_draft' => 'Cancel the draft — with a reason',
+        'delete' => 'Delete',
         'reverse' => 'Cancel (reverse) — with a reason',
         'collect' => 'Take payment (collect due)',
         'pay' => 'Pay (settle)',

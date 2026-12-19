@@ -88,7 +88,7 @@
                     <td class="text-end tabular-nums">{{ $techs->sum('jobs') }}</td>
                     <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $techs->reduce(fn (string $s, array $t) => bcadd($s, $t['revenue'], 2), '0')) }}</td>
                     <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $techs->reduce(fn (string $s, array $t) => bcadd($s, $t['profit'], 2), '0')) }}</td>
-                    <td class="text-end tabular-nums">{{ round((float) $techs->sum('hours'), 1) }}</td>
+                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::round(collect($techs)->reduce(fn (string $c, $t) => bcadd($c, is_numeric($t['hours'] ?? null) ? (string) $t['hours'] : '0', 4), '0'), 1) }}</td>
                     <td></td><td></td><td></td><td></td>
                 </tr></tfoot>
             </table>

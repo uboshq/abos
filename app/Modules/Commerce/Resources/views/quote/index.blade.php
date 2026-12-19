@@ -10,7 +10,8 @@
         ['key' => 'shop', 'label' => __('commerce::quote.col.shop'), 'width' => '7rem', 'render' => fn ($r) => $r->storefront?->code],
         ['key' => 'buyer', 'label' => __('commerce::quote.col.buyer'), 'width' => '12rem', 'render' => fn ($r) => $r->customer?->nameWithPoint()],
         ['key' => 'note', 'label' => __('commerce::quote.col.note'), 'width' => '14rem', 'wrap' => true],
-        ['key' => 'total', 'label' => __('commerce::quote.col.total'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($r) => \App\Core\Support\Money::format(($r->quotation?->total ?? 0), 2)],
+        ['key' => 'total', 'label' => __('commerce::quote.col.total'), 'width' => '8rem', 'align' => 'end', 'total' => 'money',
+         'raw' => fn ($r) => (string) ($r->quotation?->total ?? '0'), 'render' => fn ($r) => \App\Core\Support\Money::format(($r->quotation?->total ?? 0), 2)],
         ['key' => 'status', 'label' => __('commerce::quote.col.status'), 'width' => '8rem', 'render' => fn ($r) => $r->quotation ? __('sales::quotation.status.'.$r->quotation->effectiveStatus()) : ''],
         ['key' => 'created_at', 'label' => __('commerce::quote.col.asked'), 'width' => '9rem', 'render' => fn ($r) => $r->created_at?->format('d M Y H:i')],
     ];
@@ -29,7 +30,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::quote.list_title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::quote.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::quote.none')" :rows="$rows" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
         </div>

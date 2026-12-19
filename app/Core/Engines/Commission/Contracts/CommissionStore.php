@@ -27,6 +27,9 @@ interface CommissionStore
      */
     public function addLine(array $line): bool;
 
+    /** Fill a sale row written at nothing - only while open, not accrued and not paid; @return bool whether a row changed */
+    public function fillZeroLine(string $sourceRef, int $professionalId, string $source, string $base, string $amount): bool;
+
     /** এক উৎস-সূত্রের সব সারি (উল্টো সারি বানাতে)। @return list<array{professional_id: int, branch_id: ?int, source: string, base: string, amount: string, period: string}> */
     public function linesByRef(string $sourceRef): array;
 

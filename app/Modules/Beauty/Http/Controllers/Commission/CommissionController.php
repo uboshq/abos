@@ -208,6 +208,7 @@ final class CommissionController extends Controller implements HasMiddleware
             'tiers' => ['nullable', 'string', 'max:500'],
             'target_amount' => $money, 'target_bonus' => $money, 'rebook_bonus' => $money,
             'material_on' => ['nullable', 'boolean'], 'material_mode' => ['required', Rule::in(['recipe', 'fixed'])], 'material_value' => $money,
+            'prepaid_sessions' => ['nullable', Rule::in(['price', 'zero'])],
         ]);
         foreach (['service', 'product'] as $k) {
             if ($d[$k.'_type'] === 'percent' && filled($d[$k.'_value'] ?? null) && bccomp((string) $d[$k.'_value'], '100', 4) > 0) {
@@ -228,6 +229,8 @@ final class CommissionController extends Controller implements HasMiddleware
             'target' => filled($d['target_amount'] ?? null) && filled($d['target_bonus'] ?? null) ? ['amount' => (string) $d['target_amount'], 'bonus' => (string) $d['target_bonus']] : null,
             'rebook_bonus' => filled($d['rebook_bonus'] ?? null) ? (string) $d['rebook_bonus'] : null,
             'material' => ! empty($d['material_on']) ? ['on' => true, 'mode' => $d['material_mode'], 'value' => (string) ($d['material_value'] ?? '0')] : null,
+            // a free or prepaid session pays at the service's value unless the plan says zero (Abos CO, 19 Dec 2026)
+            'prepaid_sessions' => ($d['prepaid_sessions'] ?? 'price') === 'zero' ? 'zero' : null,
         ], fn ($v) => $v !== null);
     }
 

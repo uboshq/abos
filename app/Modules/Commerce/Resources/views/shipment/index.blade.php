@@ -5,6 +5,15 @@
     use Illuminate\Support\HtmlString;
 
     $expected = fn ($o) => Money::format(bcsub(Money::of($o->collected), Money::of($o->fees), 4), 2);
+    $sumOf = fn ($items, \Closure $of) => collect($items)->reduce(fn (string $c, $r) => bcadd($c, Money::of($of($r)), 4), '0');
+    // ⭐ কুরিয়ারের সারির যোগ — গোটা পাওনারই (কুরিয়ার ধরে ভাগ করা), তাই এটাই সর্বমোট (ba1 লাল, CO 20 Dec 2026)
+    $owedTotals = [
+        'n' => (string) collect($owed)->sum(fn ($o) => (int) $o->n),
+        'collected' => Money::format($sumOf($owed, fn ($o) => $o->collected), 2),
+        'fees' => Money::format($sumOf($owed, fn ($o) => $o->fees), 2),
+        'expected' => Money::format($sumOf($owed, fn ($o) => bcsub(Money::of($o->collected), Money::of($o->fees), 4)), 2),
+        'not_booked' => (string) collect($owed)->sum(fn ($o) => (int) $o->not_booked),
+    ];
     $owedColumns = [
         ['key' => 'courier', 'label' => __('commerce::shipment.courier_label'), 'width' => '10rem', 'render' => fn ($o) => __('commerce::shipment.courier.'.$o->courier)],
         ['key' => 'n', 'label' => __('commerce::payment.count'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($o) => (string) $o->n],
@@ -24,8 +33,10 @@
         ['key' => 'courier', 'label' => __('commerce::shipment.courier_label'), 'width' => '8rem', 'render' => fn ($s) => __('commerce::shipment.courier.'.$s->courier)],
         ['key' => 'consignment_id', 'label' => __('commerce::shipment.consignment'), 'width' => '10rem'],
         ['key' => 'status', 'label' => __('commerce::shipment.status_label'), 'width' => '9rem', 'render' => fn ($s) => __('commerce::shipment.status.'.$s->status->value)],
-        ['key' => 'cod', 'label' => __('commerce::shipment.cod'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($s) => Money::format($s->cod_amount, 2)],
-        ['key' => 'collected', 'label' => __('commerce::shipment.collected'), 'width' => '8rem', 'align' => 'end',
+        ['key' => 'cod', 'label' => __('commerce::shipment.cod'), 'width' => '8rem', 'align' => 'end', 'total' => 'money',
+         // ⓘ বাতিল পার্সেলের COD যোগে নয় — সর্বমোটও একই নিয়মে ([[ShipmentController::index()]])
+         'raw' => fn ($s) => $s->status === \App\Modules\Commerce\Support\ShipmentStatus::CANCELLED ? '0' : (string) $s->cod_amount, 'render' => fn ($s) => Money::format($s->cod_amount, 2)],
+        ['key' => 'collected', 'label' => __('commerce::shipment.collected'), 'width' => '8rem', 'align' => 'end', 'total' => 'money', 'raw' => fn ($s) => (string) ($s->collected ?? '0'),
          'render' => fn ($s) => bccomp(Money::of($s->collected), '0', 4) > 0 ? Money::format($s->collected, 2) : ''],
         ['key' => 'books', 'label' => __('commerce::payment.books'), 'width' => '10rem', 'render' => fn ($s) => $s->cod_voucher_id ? __('commerce::payment.in_books') : ($s->books_note ?? '')],
     ];
@@ -54,7 +65,7 @@
         @if ($owed->isNotEmpty())
             <div data-boxed data-courier-owed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::shipment.owed_title')" :count="(string) $owed->count()" :columns="$owedColumns" />
-                <x-ui.table :row-menu="$owedMenu" :rows="$owed" :compact="\App\Core\Support\Ui::compact()" :columns="$owedColumns" />
+                <x-ui.table :row-menu="$owedMenu" :rows="$owed" :totals="$owedTotals" :totals-label="__('core.table.grand_total')" :compact="\App\Core\Support\Ui::compact()" :columns="$owedColumns" />
                 <p class="px-4 py-2 text-xs text-(--color-ink-muted)">{{ __('commerce::shipment.owed_hint') }}</p>
             </div>
         @endif
@@ -62,7 +73,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :facets="$facetPanel" :title="__('commerce::shipment.list_title')" :count="(string) $rows->total()" :columns="$columns" />
             </form>
-            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::shipment.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::shipment.none')" :rows="$rows" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
             <x-ui.list-totals :rows="$rows" />
             <x-ui.pager :rows="$rows" />
         </div>

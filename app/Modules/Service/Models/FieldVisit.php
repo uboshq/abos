@@ -50,7 +50,7 @@ class FieldVisit extends Model
     {
         return ['checks' => 'array', 'photo_ids' => 'array', 'scheduled_at' => 'datetime', 'started_at' => 'datetime', 'arrived_at' => 'datetime', 'finished_at' => 'datetime',
             'duration_minutes' => 'integer', 'surcharge' => 'decimal:4', 'penalty' => 'decimal:4',
-            'latitude' => 'decimal:7', 'longitude' => 'decimal:7'];
+            'latitude' => 'decimal:7', 'longitude' => 'decimal:7', 'travel_km' => 'decimal:1'];
     }
 
     public function job(): BelongsTo

@@ -37,29 +37,59 @@ final class CommissionEngine
         }
         $made = 0;
         foreach ($sale->shares as $professionalId => $share) {
-            $terms = $this->store->terms((int) $professionalId);
-            if ($terms === null || $terms['model'] === 'chair_rental') {
-                continue;
-            }
-            // ⓘ মালের খরচ (চালু থাকলে) ভাগের আগে কাটে, তারপর কর্মীর ভাগ
-            $base = $this->pct($this->netOfMaterial($sale, $terms['rules']), (string) $share);
-            $rule = $this->rule($terms['rules'], $sale);
-            if ($terms['model'] === 'freelance') {
-                // ⓘ ফ্রিল্যান্স: পরিকল্পনার/নিজের/সেবার নিয়ম থাকলে সেটা, নইলে নিজের শতাংশ
-                $amount = $rule !== null ? $this->ruleAmount($rule, $sale, $base, (string) $share)
-                    : $this->pct($base, (string) ($terms['freelance_percent'] ?? '0'));
-                $source = 'freelance';
-            } else {
-                $amount = $rule !== null ? $this->ruleAmount($rule, $sale, $base, (string) $share) : '0.0000';
-                $source = $sale->kind;
-            }
-            if ($this->store->addLine(['branch_id' => $sale->branchId, 'professional_id' => (int) $professionalId, 'source' => $source,
-                'source_ref' => $sale->ref, 'base' => $base, 'amount' => $amount, 'period' => $sale->period])) {
+            $line = $this->saleLine($sale, (int) $professionalId, (string) $share);
+            if ($line !== null && $this->store->addLine(['branch_id' => $sale->branchId, 'professional_id' => (int) $professionalId, 'source' => $line['source'],
+                'source_ref' => $sale->ref, 'base' => $line['base'], 'amount' => $line['amount'], 'period' => $sale->period])) {
                 $made++;
             }
         }
 
         return $made;
+    }
+
+    /**
+     * Correction: a sale row written at nothing (still open, not accrued, not paid) is counted again from the same facts -
+     * e.g. a member's free session from before the session's value reached the commission (Abos CO, 19 Dec 2026). Rows with
+     * any value, or already approved, are never touched; nothing new is added. @return int rows corrected
+     */
+    public function recountSale(SaleFacts $sale): int
+    {
+        self::month($sale->period);
+        $made = 0;
+        foreach ($sale->shares as $professionalId => $share) {
+            $line = $this->saleLine($sale, (int) $professionalId, (string) $share);
+            if ($line !== null && bccomp($line['base'], '0', self::SCALE) !== 0
+                && $this->store->fillZeroLine($sale->ref, (int) $professionalId, $line['source'], $line['base'], $line['amount'])) {
+                $made++;
+            }
+        }
+
+        return $made;
+    }
+
+    /** @return array{source: string, base: string, amount: string}|null one person's row of a sale; null = no row (chair rental) */
+    private function saleLine(SaleFacts $sale, int $professionalId, string $share): ?array
+    {
+        $terms = $this->store->terms($professionalId);
+        if ($terms === null || $terms['model'] === 'chair_rental') {
+            return null;
+        }
+        $source = $terms['model'] === 'freelance' ? 'freelance' : $sale->kind;
+        if ($sale->prepaid && ($terms['rules']['prepaid_sessions'] ?? 'price') === 'zero') {
+            return ['source' => $source, 'base' => '0.0000', 'amount' => '0.0000'];
+        }
+        // ⓘ মালের খরচ (চালু থাকলে) ভাগের আগে কাটে, তারপর কর্মীর ভাগ
+        $base = $this->pct($this->netOfMaterial($sale, $terms['rules']), $share);
+        $rule = $this->rule($terms['rules'], $sale);
+        if ($terms['model'] === 'freelance') {
+            // ⓘ ফ্রিল্যান্স: পরিকল্পনার/নিজের/সেবার নিয়ম থাকলে সেটা, নইলে নিজের শতাংশ
+            $amount = $rule !== null ? $this->ruleAmount($rule, $sale, $base, $share)
+                : $this->pct($base, (string) ($terms['freelance_percent'] ?? '0'));
+        } else {
+            $amount = $rule !== null ? $this->ruleAmount($rule, $sale, $base, $share) : '0.0000';
+        }
+
+        return ['source' => $source, 'base' => $base, 'amount' => $amount];
     }
 
     /** ফেরত: সেই সূত্রের প্রতিটা সারির উল্টো (ratio = ফেরতের অংশ, ১ = পুরো)। @return int */

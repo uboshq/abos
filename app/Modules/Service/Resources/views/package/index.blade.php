@@ -9,10 +9,12 @@
         ['key' => 'customer', 'label' => __('service::field.package_customer'), 'width' => '13rem', 'render' => fn ($s) => $s->customer?->nameWithPoint()],
         ['key' => 'package', 'label' => __('service::field.package'), 'width' => '12rem', 'render' => fn ($s) => $s->package?->name()],
         ['key' => 'left', 'label' => __('service::field.package_left'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($s) => $s->uses_left.'/'.$s->uses_total],
-        ['key' => 'price', 'label' => __('service::field.package_price'), 'width' => '8rem', 'align' => 'end', 'render' => fn ($s) => Money::format($s->price)],
+        ['key' => 'price', 'label' => __('service::field.package_price'), 'width' => '8rem', 'align' => 'end', 'total' => 'money',
+         // ⓘ বাতিল বিক্রি যোগে নয় — সর্বমোটও একই নিয়মে ([[PackageController::index()]])
+         'raw' => fn ($s) => $s->status === 'cancelled' ? '0' : (string) $s->price, 'render' => fn ($s) => Money::format($s->price)],
         ['key' => 'until', 'label' => __('service::field.package_until'), 'width' => '8rem', 'render' => fn ($s) => $s->expires_on?->format('d M Y') ?? '—'],
         ['key' => 'state', 'label' => __('service::field.package_state'), 'width' => '8rem',
-         'render' => fn ($s) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $stateTone($s->status), 'text' => __('service::field.package_state_is.'.$s->status)])],
+         'render' => fn ($s) => view('components.ui.badge', ['tone' => $stateTone($s->status), 'slot' => __('service::field.package_state_is.'.$s->status)])],
     ];
     $packageColumns = [
         ['key' => 'code', 'label' => __('service::field.package_code'), 'width' => '7rem'],
@@ -76,7 +78,7 @@
             @if ($customer)<input type="hidden" name="customer" value="{{ $customer->id }}">@endif
             <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.package_sold_list')" :count="(string) $sales->total()" :columns="$saleColumns" />
         </form>
-        <x-ui.table :row-menu="$saleMenu" :empty="__('service::field.package_none_sold')" :rows="$sales" :compact="\App\Core\Support\Ui::compact()" :columns="$saleColumns"
+        <x-ui.table :row-menu="$saleMenu" :empty="__('service::field.package_none_sold')" :rows="$sales" :grand="$grand ?? []" :compact="\App\Core\Support\Ui::compact()" :columns="$saleColumns"
                     :row-attributes="fn ($s) => ['data-package-sale' => $s->id]" />
         <x-ui.list-totals :rows="$sales" />
         <x-ui.pager :rows="$sales" />

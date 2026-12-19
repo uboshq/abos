@@ -58,4 +58,20 @@ class FlashSaleLine extends Model
 
         return bccomp($left, '0', 4) > 0 ? $left : '0';
     }
+
+    /** ⓘ অডিটের সারি কার খাতায় — নিজের company_id নেই, তাই মাথার ফ্ল্যাশ সেলের কোম্পানি আর তার দোকানের শাখা (ba1 লাল, 20 Dec 2026) */
+    public function auditCompanyId(): ?int
+    {
+        $id = FlashSale::query()->whereKey($this->flash_sale_id)->value('company_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function auditBranchId(): ?int
+    {
+        $shop = FlashSale::query()->whereKey($this->flash_sale_id)->value('storefront_id');
+        $id = $shop === null ? null : Storefront::query()->whereKey($shop)->value('branch_id');
+
+        return $id === null ? null : (int) $id;
+    }
 }

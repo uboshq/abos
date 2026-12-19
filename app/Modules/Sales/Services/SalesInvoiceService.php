@@ -1491,6 +1491,8 @@ final class SalesInvoiceService
              */
             // ⭐ মান দাম = এই গ্রাহকের সেদিনের দর তালিকার দাম, নাহলে পণ্যের দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — পণ্যের এককে, কারণ `$rate` উপরে নেমে গেছে
             $standardPrice = app(SalesPrice::class)->for($invoice->customer, $product, $invoice->trx_date)->price;
+            // ⭐ অনলাইন দোকানের অর্ডার: চালান → আদেশের সারি পর্যন্ত বাঁধা হলে মান দাম দোকানের রাখা দর; আদেশে হাতে বদলালে নয় ([[\App\Core\Contracts\OrderLinePricedElsewhere]], CO 20 Dec 2026)
+            $standardPrice = ($challanLine?->sales_order_line_id !== null ? app(\App\Core\Contracts\OrderLinePricedElsewhere::class)->agreedRate((int) $challanLine->sales_order_line_id) : null) ?? $standardPrice;
 
             /*
              * প্রতিটা সারিতে নতুন করে শূন্য — লুপের বাইরে নয়।

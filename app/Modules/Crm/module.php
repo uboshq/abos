@@ -247,6 +247,9 @@ return [
         'social_post' => 'crm::social.approval_action',
     ],
 
+    /* ⓘ CRM-এর তিন অনুমোদনের কোনোটাই খাতায় টাকা নড়ায় না (ক্যাম্পেইন পাঠানো, তথ্য মোছা, সামাজিক পোস্ট) — দেখে বলা, ভুলে নয় ([[BulkApproval::movesMoney()]]) */
+    'moves_money' => [],
+
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
     /* ⓘ অডিট নেই, ইচ্ছাকৃত — দুই জায়গায়: এখানে আর EveryChangeableRowRemembersWhoChangedItTest::EXEMPT-এ */
     /*
@@ -401,6 +404,8 @@ return [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],
         ['model' => \App\Modules\Crm\Models\ScoreRule::class, 'name' => ['name_en', 'name_bn']],
+        // ⓘ কোম্পানির নিজের রেকর্ডের ধরন — একই নামে দুটো হলে মেনু আর রিপোর্টে কোনটা কোনটা বোঝা যেত না
+        ['model' => \App\Modules\Crm\Models\CustomObject::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     /* ⓘ C3: প্রতি ১০ মিনিটে সময় পেরোনো টিকিট এক ধাপ উপরে, দেরির সিঁড়ি, আর অপেক্ষার টিকিট কারো হাতে

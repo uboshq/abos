@@ -53,7 +53,7 @@ final class PartnerPortalController extends Controller
     public function password(Request $request, string $door): RedirectResponse
     {
         $partner = $this->partner($door);
-        $data = $request->validate(['password' => ['required', 'string', 'confirmed', Password::min(10)]]);
+        $data = $request->validate(['password' => ['required', 'string', 'confirmed', Password::min(10)->letters()->numbers()]]);
         try {
             $this->desk->setPassword($partner, $data['password']);
         } catch (LogicException) {

@@ -253,6 +253,7 @@ final class TheSpaBillGoesToTheHotelRoomTest extends TestCase
 
         $other = (string) json_encode(['key' => 'bwroom-unknown', 'status' => 'accepted']);
         $this->call('POST', $url, [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_SIGNATURE' => 'sha256='.hash_hmac('sha256', $other, self::SECRET)], $other)->assertNotFound();
+        // PmsCallbackDoor: an unknown hotel key opens nothing
         $this->call('POST', route('api.beauty.pms.callback', ['pmsToken' => 'P'.str_repeat('X', 31)]), [], [], [], $signed, $body)->assertNotFound();
     }
 

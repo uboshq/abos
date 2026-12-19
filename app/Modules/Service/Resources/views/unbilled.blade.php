@@ -9,9 +9,9 @@
         ['key' => 'device', 'label' => __('service::field.device'), 'width' => '13rem', 'render' => fn ($j) => $j->deviceName()],
         ['key' => 'customer_name', 'label' => __('service::field.customer_name'), 'width' => '13rem'],
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '9rem',
-         'render' => fn ($j) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', [
+         'render' => fn ($j) => view('components.ui.badge', [
              'tone' => $j->status === JobCard::DELIVERED ? 'danger' : ($j->status === JobCard::READY ? 'pending' : 'info'),
-             'text' => __('service::field.state_is.'.$j->status),
+             'slot' => __('service::field.state_is.'.$j->status),
          ])],
         ['key' => 'days', 'label' => __('service::field.unbilled_days'), 'width' => '7rem', 'align' => 'end',
          'render' => fn ($j) => (string) (int) ($j->stage_since ?? $j->received_at)?->diffInDays(now())],

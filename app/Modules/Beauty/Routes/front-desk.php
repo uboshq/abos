@@ -17,7 +17,10 @@ use App\Modules\Beauty\Http\Controllers\VisitRecordController;
 use App\Modules\Beauty\Http\Controllers\QueueScreenController;
 use App\Modules\Beauty\Http\Controllers\WaitlistController;
 use App\Http\Middleware\TokenDoor;
+use App\Modules\Beauty\TokenDoors\BeautyConsentLinkDoor;
 use App\Modules\Beauty\TokenDoors\BeautyKioskDoor;
+use App\Modules\Beauty\TokenDoors\BeautyQueueScreenDoor;
+use App\Modules\Beauty\TokenDoors\BeautyQueueTicketDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -73,16 +76,16 @@ Route::middleware(['auth', 'can:beauty.commission.view_own'])->prefix('beauty/my
 
 // ⭐ গ্রাহকের ফোনে পূরণ — লগইন ছাড়া, চাবির লিংক
 Route::group(['prefix' => 'salon/consent', 'as' => 'consent.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
-    Route::get('/{company}/{token}', [ConsentFillController::class, 'show'])->middleware('throttle:30,1,beauty-public-consent-view')->name('fill');
-    Route::post('/{company}/{token}', [ConsentFillController::class, 'store'])->middleware('throttle:10,1,beauty-public-consent')->name('fill.store');
+    Route::get('/{company}/{token}', [ConsentFillController::class, 'show'])->middleware(['throttle:30,1,beauty-public-consent-view', TokenDoor::for(BeautyConsentLinkDoor::class)])->name('fill');
+    Route::post('/{company}/{token}', [ConsentFillController::class, 'store'])->middleware(['throttle:10,1,beauty-public-consent', TokenDoor::for(BeautyConsentLinkDoor::class)])->name('fill.store');
 });
 
 // ⭐ লগইন ছাড়া — টিভি, দরজার QR, নিজের টোকেন। ⛔ throttle-এ নিজের নাম (খালি throttle:N,M সব রুটে এক গুনতি)
 Route::group(['prefix' => 'salon/queue', 'as' => 'queue.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
-    Route::get('/{company}/{branch}/{token}', [QueueScreenController::class, 'tv'])->whereNumber('branch')->middleware('throttle:20,1,beauty-public-tv')->name('tv');
-    Route::get('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'joinForm'])->whereNumber('branch')->middleware('throttle:30,1,beauty-public-join-view')->name('join');
-    Route::post('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'join'])->whereNumber('branch')->middleware('throttle:5,1,beauty-public-join')->name('join.store');
-    Route::get('/{company}/mine/{ticket}', [QueueScreenController::class, 'mine'])->middleware('throttle:30,1,beauty-public-mine')->name('mine');
+    Route::get('/{company}/{branch}/{token}', [QueueScreenController::class, 'tv'])->whereNumber('branch')->middleware(['throttle:20,1,beauty-public-tv', TokenDoor::for(BeautyQueueScreenDoor::class)])->name('tv');
+    Route::get('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'joinForm'])->whereNumber('branch')->middleware(['throttle:30,1,beauty-public-join-view', TokenDoor::for(BeautyQueueScreenDoor::class)])->name('join');
+    Route::post('/{company}/{branch}/{token}/join', [QueueScreenController::class, 'join'])->whereNumber('branch')->middleware(['throttle:5,1,beauty-public-join', TokenDoor::for(BeautyQueueScreenDoor::class)])->name('join.store');
+    Route::get('/{company}/mine/{ticket}', [QueueScreenController::class, 'mine'])->middleware(['throttle:30,1,beauty-public-mine', TokenDoor::for(BeautyQueueTicketDoor::class)])->name('mine');
 });
 
 // ⭐ B2 — অপেক্ষার তালিকা (abos-64): যোগ, এক ক্লিকে বুকিং, বাদ; ঠিকানায় public_id

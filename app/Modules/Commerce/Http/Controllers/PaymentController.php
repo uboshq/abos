@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -31,6 +32,8 @@ use Illuminate\View\View;
  */
 final class PaymentController extends Controller implements HasMiddleware
 {
+    use GrandTotals;
+
     /** ⓘ এক পেস্টে সর্বোচ্চ লাইন — কাগজের নিজের সীমার সমান */
     private const MAX_PASTE = CardSettlements::MAX_LINES;
 
@@ -64,10 +67,17 @@ final class PaymentController extends Controller implements HasMiddleware
             ->selectRaw('gateway, COUNT(*) as n, SUM(amount) as taken, SUM(refunded_amount) as back, SUM(CASE WHEN receipt_voucher_id IS NULL THEN 1 ELSE 0 END) as not_booked')
             ->groupBy('gateway')->orderBy('gateway')->get();
 
+        // ⭐ সর্বমোট — গোটা ছাঁকা তালিকার নেওয়া টাকা (সফল বা পরে ফেরত হওয়া চেষ্টা) আর ফেরত ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
+        $grand = $this->grandTotals(clone $query, [
+            'amount' => "CASE WHEN t.status IN ('".PaymentStatus::PAID->value."', '".PaymentStatus::REFUNDED->value."') THEN t.amount ELSE 0 END",
+            'refunded' => 'COALESCE(t.refunded_amount, 0)',
+        ]);
+
         return view('commerce::payment.index', [
             'menu' => $this->menu->forUser($request->user()),
             'filters' => $filters,
             'totals' => $totals,
+            'grand' => $grand,
             'payments' => $query->with('order.salesOrder')->latest('id')->paginate(50)->withQueryString(),
             'canReconcile' => $request->user()?->can('commerce.payment.reconcile') ?? false,
         ]);
