@@ -215,14 +215,17 @@ return [
     ],
 
     // plan rows 17/73 - a guest's "1" / "2" reply ([[\App\Core\Services\InboundReplyBook]])
+    // ⭐ বিউটির রাখা বিলের দাম কাউন্টার আবার কষে না, আর ইঞ্জিনের দাম-বসানো সারি দাম-নিয়মের মাফ পায় ([[BeautyPricedBills]]; বাঁধন নয় — রেস্টুরেন্টও পাশে বসে)
+    'priced_bills' => [
+        \App\Modules\Beauty\Services\BeautyPricedBills::class,
+    ],
+
     'inbound_replies' => [
         \App\Modules\Beauty\Services\Digital\StopReplies::class, // "STOP" আগে — বিজ্ঞাপন বন্ধ
         \App\Modules\Beauty\Services\Digital\TwoWayReplies::class,
     ],
 
     'bindings' => [
-        // ⭐ বিউটির রাখা বিলের দাম কাউন্টার আবার কষে না — অফার দুইবার নয় ([[BeautyPricedBills]])
-        \App\Core\Contracts\BillPricedElsewhere::class => \App\Modules\Beauty\Services\BeautyPricedBills::class,
         \App\Core\Engines\Booking\Contracts\BookingStore::class => \App\Modules\Beauty\Booking\BeautyBookingStore::class,
         \App\Core\Engines\Booking\Contracts\ReminderSource::class => \App\Modules\Beauty\Booking\BeautyReminders::class,
         \App\Core\Engines\Schedule\Contracts\WorkingTimeSource::class => \App\Modules\Beauty\Booking\BeautyWorkingTime::class,

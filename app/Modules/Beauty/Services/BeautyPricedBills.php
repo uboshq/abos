@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Beauty\Services;
 
 use App\Core\Contracts\BillPricedElsewhere;
+use App\Core\Services\PricedLines;
 use App\Core\Support\CompanyContext;
 use Illuminate\Support\Facades\DB;
 
@@ -15,41 +16,28 @@ use Illuminate\Support\Facades\DB;
  */
 final class BeautyPricedBills implements BillPricedElsewhere
 {
-    /** @var array<int, array{product_id: int, rate: string, reason: string}> */
-    private static array $vouched = [];
+    private const MODULE = 'beauty';
 
     public function owner(int $salesInvoiceId): ?string
     {
         $company = CompanyContext::id();
         foreach (['bw_appointments', 'bw_appointment_lines', 'bw_queue_tickets', 'bw_bill_lines'] as $table) {
             if (DB::table($table)->where('company_id', $company)->where('sales_invoice_id', $salesInvoiceId)->exists()) {
-                return 'beauty';
+                return self::MODULE;
             }
         }
 
         return null;
     }
 
-    /**
-     * ⭐ বিউটির ইঞ্জিনে দাম-ঠিক-হওয়া সারি — [[vouching()]]-এর ভেতরে, জানানো সারির সাথে পণ্য আর দর হুবহু মিললে; প্রতিটা একবারই।
-     *
-     * ⓘ ডেমোতে (19 Dec 2026) দাম-নিয়ম "নিচে নয়, 0%" থাকায় প্যাকেজ, ফ্রি সেশন আর সদস্য-ছাড়ের সব বিল কাউন্টারে ফেরত আসত।
-     */
+    /** ⭐ বিউটির ইঞ্জিনে দাম-ঠিক-হওয়া সারি — [[vouching()]]-এর ভেতরে, জানানো সারির সাথে পণ্য আর দর হুবহু মিললে; প্রতিটা একবারই ([[PricedLines]]) */
     public function pricedLine(int $productId, string $rate): ?string
     {
-        foreach (self::$vouched as $i => $v) {
-            if ($v['product_id'] === $productId && bccomp($v['rate'], bcadd($rate, '0', 4), 4) === 0) {
-                unset(self::$vouched[$i]);
-
-                return $v['reason'];
-            }
-        }
-
-        return null;
+        return PricedLines::take(self::MODULE, $productId, $rate);
     }
 
     /**
-     * বিল রাখার ডাকটা চালানো, তার মধ্যে কেবল এই সারিগুলোর দাম বিউটির বলে জানানো; শেষে (ভুল হলেও) তালিকা খালি।
+     * বিল রাখার ডাকটা চালানো, তার মধ্যে কেবল এই সারিগুলোর দাম বিউটির বলে জানানো ([[PricedLines::during()]])।
      *
      * @template T
      *
@@ -59,11 +47,6 @@ final class BeautyPricedBills implements BillPricedElsewhere
      */
     public static function vouching(array $lines, \Closure $park): mixed
     {
-        self::$vouched = array_map(fn (array $l): array => ['product_id' => (int) $l['product_id'], 'rate' => bcadd((string) $l['rate'], '0', 4), 'reason' => (string) $l['reason']], $lines);
-        try {
-            return $park();
-        } finally {
-            self::$vouched = [];
-        }
+        return PricedLines::during(self::MODULE, $lines, $park);
     }
 }

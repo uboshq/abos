@@ -614,6 +614,15 @@ final class ModuleDefinition
          * @var list<class-string<\App\Core\Contracts\AnswersAnInboundReply>>
          */
         public readonly array $inboundReplies = [],
+
+        /**
+         * Who priced a held bill or one of its lines (`priced_bills`) - side by side like `inbound_replies`, asked by
+         * [[\App\Core\Services\PricedBillsBook]]; a binding would let the last module to bind silently replace the others
+         * (Beauty and Restaurant both park bills whose prices their own engines set - Abos CO, 19 Dec 2026).
+         *
+         * @var list<class-string<\App\Core\Contracts\BillPricedElsewhere>>
+         */
+        public readonly array $pricedBills = [],
     ) {}
 
     /**
@@ -879,6 +888,7 @@ final class ModuleDefinition
             panels: self::validatePanels($raw['panels'] ?? [], $path),
             exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
             inboundReplies: self::validateImplements($raw['inbound_replies'] ?? [], \App\Core\Contracts\AnswersAnInboundReply::class, 'inbound reply', $path),
+            pricedBills: self::validateImplements($raw['priced_bills'] ?? [], \App\Core\Contracts\BillPricedElsewhere::class, 'priced bills', $path),
         );
     }
 
@@ -1283,6 +1293,9 @@ final class ModuleDefinition
             }
             if ($contract === \App\Core\Contracts\AnswersAnInboundReply::class) {
                 throw new InvalidArgumentException("{$path}: inbound replies go in 'inbound_replies', not 'bindings' - a binding would silently replace every other module's.");
+            }
+            if ($contract === \App\Core\Contracts\BillPricedElsewhere::class) {
+                throw new InvalidArgumentException("{$path}: priced bills go in 'priced_bills', not 'bindings' - a binding would silently replace every other module's.");
             }
             if (! is_string($contract) || ! interface_exists($contract)) {
                 throw new InvalidArgumentException(

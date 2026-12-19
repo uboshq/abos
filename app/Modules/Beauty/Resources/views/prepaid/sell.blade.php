@@ -45,7 +45,8 @@
                         <input type="hidden" name="sale_key" value="{{ $saleKey }}">
                         <x-ui.field name="amount" :label="__('beauty::prepaid.amount')" numeric required />
                         <x-ui.select name="money_account_id" id="acc-wallet" :label="__('beauty::prepaid.paid_into')" :options="$accounts" required />
-                        <x-ui.button type="submit" tone="primary">{{ __('beauty::prepaid.load') }}</x-ui.button>
+                        {{-- ⓘ সেভ-বার (House-Rules, CO ২০ ডিসেম্বর): বাতিল → অতিথির পাতা · ভরুন --}}
+                        <x-ui.form-actions class="sm:col-span-3" :cancel="route('beauty.customer.show', $customer)" :save="__('beauty::prepaid.load')" />
                     </form>
                 </section>
             @endif

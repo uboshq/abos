@@ -26,6 +26,8 @@ return [
     'sessions_left' => ':left of :total sessions left',
     'left' => 'Balance',
     'until' => 'until :date',
+    'paused_until' => 'Paused until :date',
+    'free_left' => ':service — :left of :total free sessions left this term',
     'no_prepaid' => 'No package, membership or wallet.',
     'gift_cards' => 'Gift cards',
     'points' => 'Points',

@@ -12,7 +12,10 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
+use App\Modules\Beauty\Commission\BeautyCommissionFeed;
 use App\Modules\Beauty\Models\BillLine;
+use App\Modules\Beauty\Models\Commission\CommissionLine;
+use App\Modules\Beauty\Models\Commission\PayTerm;
 use App\Modules\Beauty\Models\Package;
 use App\Modules\Beauty\Models\PackagePlan;
 use App\Modules\Beauty\Models\PrepaidUse;
@@ -34,7 +37,8 @@ use Tests\TestCase;
  *   - লাইন শূন্য দামে, প্যাকেজ কাটে বিল নিশ্চিত হলে — এককপ্রতি এক সারি, পণ্যের id আর বিক্রির দিনের প্রতি-একক মূল্যে; একবারই;
  *   - বাকির বেশি, আধা পরিমাণ বা পণ্যহীন প্যাকেজ — বিলই হয় না;
  *   - কাউন্টারে দাম বসালে কাটা হয় না, কারণ সারিতে; ঠিক করে "আবার চালাও" — একবারই কাটে;
- *   - একটা ব্যবহার ফেরালে পণ্যের সারিই ফেরে।
+ *   - একটা ব্যবহার ফেরালে পণ্যের সারিই ফেরে;
+ *   - বিক্রেতার কমিশন সেবার মতোই — বিক্রির দিনের প্রতি-একক মূল্যে (CO ২০ ডিসেম্বর): শ্যাম্পু ×২ = ২ × ৫০০ × ৩০%; একক ফেরালে সেই অংশ উল্টো।
  */
 final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends TestCase
 {
@@ -49,6 +53,8 @@ final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends T
     private Product $shampoo;
 
     private int $warehouse;
+
+    private Professional $seller;
 
     protected function setUp(): void
     {
@@ -74,6 +80,8 @@ final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends T
             'code' => 'SHAMPOO-PKP', 'name_en' => 'Shampoo PKP', 'sale_price' => '600',
             'status' => DocumentStatus::CONFIRMED, 'is_active' => true,
         ]);
+        $this->seller = Professional::query()->create(['display_name' => 'Mita PKP', 'engagement' => 'freelance']);
+        PayTerm::query()->create(['professional_id' => $this->seller->id, 'freelance_percent' => '30']);
     }
 
     private function booking(): Appointment
@@ -110,7 +118,7 @@ final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends T
     {
         return $this->post(route('beauty.checkout.booking.store', $booking->public_id), [
             'warehouse_id' => $this->warehouse,
-            'products' => [['code' => 'SHAMPOO-PKP', 'qty' => $qty, 'prepaid' => 'package:'.$package->id]],
+            'products' => [['code' => 'SHAMPOO-PKP', 'qty' => $qty, 'prepaid' => 'package:'.$package->id, 'professional_id' => $this->seller->id]],
         ]);
     }
 
@@ -170,9 +178,23 @@ final class APackageShampooIsGivenAtTheBillAndCountedOffThePackageTest extends T
         }
         $this->assertNull($row->fresh()->settle_failed_reason);
 
-        $this->confirm($invoice); // ⓘ দুবার নিশ্চিত — কাটা একবারই
+        // ⭐ বিক্রেতার কমিশন — ২ × ৫০০ (বিক্রির দিনের প্রতি-একক মূল্য) × ৩০%, শূন্যের ওপর নয়
+        $commission = CommissionLine::query()->where('source_ref', BeautyCommissionFeed::ref((int) $line->id))->get();
+        $this->assertCount(1, $commission);
+        $this->assertSame($this->seller->id, (int) $commission[0]->professional_id);
+        $this->assertSame('1000.0000', bcadd((string) $commission[0]->base, '0', 4));
+        $this->assertSame(bcmul(bcmul('2', '500', 4), '0.30', 4), bcadd((string) $commission[0]->amount, '0', 4));
+
+        $this->confirm($invoice); // ⓘ দুবার নিশ্চিত — কাটা একবারই, কমিশনও একবারই
         $this->assertSame(2, PrepaidUse::query()->count());
         $this->assertSame(1, (int) $package->fresh()->units_left);
+        $this->assertSame(1, CommissionLine::query()->where('source_ref', BeautyCommissionFeed::ref((int) $line->id))->count());
+
+        // ⓘ একটা একক ফেরালে কমিশনের সেই অর্ধেক উল্টো (−১৫০)
+        app(PrepaidEngine::class)->reverse((int) $uses[0]->id, 'one shampoo came back');
+        $back = CommissionLine::query()->where('source_ref', 'like', 'prepaid-rev:%@'.BeautyCommissionFeed::ref((int) $line->id))->get();
+        $this->assertCount(1, $back);
+        $this->assertSame('-150.0000', bcadd((string) $back[0]->amount, '0', 4));
     }
 
     public function test_more_than_is_left_half_a_unit_or_a_package_without_the_product_is_refused(): void

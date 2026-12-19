@@ -35,10 +35,10 @@
                         </div>
                         @error('rating') <p class="mt-1 text-2xs text-(--color-danger)" role="alert">{{ $message }}</p> @enderror
                     </fieldset>
-                    <label class="block">
-                        <span class="mb-1 block">{{ __('beauty::retention.comment') }}</span>
-                        <textarea name="comment" rows="4" maxlength="1000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old('comment') }}</textarea>
-                    </label>
+                    <div>
+                        <label for="review-comment" class="mb-1 block">{{ __('beauty::retention.comment') }}</label>
+                        <textarea id="review-comment" name="comment" rows="4" maxlength="1000" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2">{{ old('comment') }}</textarea>
+                    </div>
                     <x-ui.button type="submit" tone="primary">{{ __('beauty::retention.send') }}</x-ui.button>
                 </form>
             @endif

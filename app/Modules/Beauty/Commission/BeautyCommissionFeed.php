@@ -44,6 +44,31 @@ final class BeautyCommissionFeed
 
         private const SESSION = 'bwline:';
 
+    private const PACKAGE_PRODUCT = 'bwbill:';
+
+    /**
+     * প্যাকেজ থেকে দেওয়া পণ্যের একটা একক উল্টানো হলো — সেই লাইনের কমিশন সেই অংশে উল্টো (উল্টানো মূল্য ÷ মোট কাটা মূল্য), এই মাসে।
+     *
+     * @return int
+     */
+    public function packageProductReversed(int $billLineId, int $reversalId, string $value): int
+    {
+        $total = $this->productPackageValue($billLineId, true);
+        if ($total === null) {
+            return 0;
+        }
+        $ratio = bcdiv(ltrim($value, '-'), $total, 6);
+        $made = 0;
+        foreach (CommissionLine::query()->where('note', self::PACKAGE_PRODUCT.$billLineId)->where('source_ref', 'like', 'inv-line:%')->distinct()->pluck('source_ref') as $ref) {
+            if ($this->takenBack((string) $ref, 'ret:')) {
+                continue;
+            }
+            $made += $this->quietly(fn (): int => $this->engine->reverseSale((string) $ref, 'prepaid-rev:'.$reversalId, $ratio, now()->format('Y-m')));
+        }
+
+        return $made;
+    }
+
     /** প্যাকেজ/ওয়ালেটের ব্যবহার উল্টানো হলো — সেই সেশনের কমিশন উল্টো সারিতে, এই মাসে। @return int */
     public function sessionReversed(int $appointmentLineId, int $reversalId): int
     {
@@ -93,9 +118,23 @@ final class BeautyCommissionFeed
             $owner = $owners->get($line->id);
             if ($owner !== null && $owner->kind === BillLine::PRODUCT) {
                 if ($owner->professional_id !== null) {
+                    [$gross, $cut, $vat] = [bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4)];
+                    // ⭐ প্যাকেজের পণ্য-সারি থেকে দেওয়া (CO ২০ ডিসেম্বর) — সেবার মতোই: বিলের লাইন শূন্য, কমিশন বিক্রির দিনের প্রতি-একক মূল্যে
+                    //   (প্যাকেজের খাতায় কাটা অঙ্ক, যেদিন দেওয়া হলো); কাটা না হলে শূন্যে বসানো নয় — "আবার চালাও"-এ কাটলে তখন
+                    $package = $owner->prepaid_pick !== null && bccomp($gross, '0', 4) === 0 ? $this->productPackageValue((int) $owner->id) : null;
+                    if ($owner->prepaid_pick !== null && bccomp($gross, '0', 4) === 0 && $package === null) {
+                        continue;
+                    }
+                    if ($package !== null) {
+                        [$gross, $cut, $vat] = [$package, '0', '0'];
+                    }
                     $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null,
-                        $period, 'product', (int) $line->product_id, bcadd((string) $line->amount, '0', 4), $billCut[(int) $line->id] ?? '0', bcadd((string) $line->tax, '0', 4),
+                        $period, 'product', (int) $line->product_id, $gross, $cut, $vat,
                         [(int) $owner->professional_id => '100'], '0', bcadd((string) $line->qty, '0', 4))));
+                    if ($package !== null) {
+                        // ⓘ চিহ্ন — একটা একক উল্টালে ([[packageProductReversed()]]) এই সারিগুলো খুঁজে উল্টো সারি
+                        CommissionLine::query()->where('source_ref', self::ref((int) $line->id))->whereNull('note')->update(['note' => self::PACKAGE_PRODUCT.$owner->id]);
+                    }
                 }
 
                 continue;
@@ -214,6 +253,25 @@ final class BeautyCommissionFeed
         $value = bcadd(ltrim((string) $use->value, '-'), '0', 4);
 
         return bccomp($value, '0', 4) > 0 ? $value : null;
+    }
+
+    /**
+     * প্যাকেজ থেকে দেওয়া পণ্যের লাইনের কাটা মূল্য — এককপ্রতি ব্যবহারের যোগ (চাবি `bwbill:<সারি>:<k>`, [[\App\Modules\Beauty\Services\BeautyCheckout::settle()]]);
+     *   উল্টানো একক বাদ (`$withReversed` দিলে বাদ নয় — উল্টানোর অনুপাতের জন্য); কিছু না থাকলে null.
+     */
+    private function productPackageValue(int $billLineId, bool $withReversed = false): ?string
+    {
+        $uses = PrepaidUse::query()->where('source_type', 'beauty_bill_line')->where('source_id', $billLineId)
+            ->where('reason', \App\Core\Engines\Prepaid\UseLine::USE)->whereNull('reversal_of')->get(['id', 'value']);
+        $sum = '0';
+        foreach ($uses as $use) {
+            if (! $withReversed && PrepaidUse::query()->where('reversal_of', $use->id)->exists()) {
+                continue;
+            }
+            $sum = bcadd($sum, ltrim((string) $use->value, '-'), 4);
+        }
+
+        return bccomp($sum, '0', 4) > 0 ? $sum : null;
     }
 
     /** রেসিপির মাল × ক্রয়মূল্য × কয়টা কাজ */
