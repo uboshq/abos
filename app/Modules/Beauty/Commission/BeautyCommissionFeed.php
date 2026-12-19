@@ -114,6 +114,10 @@ final class BeautyCommissionFeed
             $session = bccomp($gross, '0', 4) === 0 && isset($booked['appointment_line_id']) ? $this->sessionValue($booked['appointment_line_id']) : null;
             if ($session !== null) {
                 [$gross, $vat] = [$session, '0'];
+            } elseif (bccomp($gross, '0', 4) === 0 && ($booked['prepaid'] ?? false)) {
+                // ⓘ প্যাকেজ/ওয়ালেট বাছা কিন্তু কাটা হয়নি (বিলের লাইন মেলেনি বা ইঞ্জিন দেয়নি) — শূন্যে কমিশন বসানো নয়; "আবার চালাও"-এ
+                //   কাটা হলে [[\App\Modules\Beauty\Services\BeautyCheckout::retry()]] আবার ডাকে, তখন সেশনের মূল্যে (Tab2-এর review)
+                continue;
             }
             $made += $this->quietly(fn (): int => $this->engine->accrueSale(new SaleFacts(self::ref((int) $line->id), $invoice->branch_id !== null ? (int) $invoice->branch_id : null, $period,
                 'service', $serviceId, $gross, $billCut[(int) $line->id] ?? '0', $vat,
@@ -178,7 +182,7 @@ final class BeautyCommissionFeed
             foreach ($billed->isNotEmpty() ? $billed : AppointmentLine::query()->where('appointment_id', $booking->id)->orderBy('starts_at')->get() as $l) {
                 $service = Service::query()->find($l->service_id);
                 if ($service?->product_id !== null) {
-                    $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'appointment_line_id' => (int) $l->id, 'shares' => collect($l->shares())->mapWithKeys(fn (array $x): array => [$x['professional_id'] => bcadd($x['share_percent'], '0', 4)])->all()];
+                    $out[(int) $service->product_id][] = ['service_id' => (int) $service->id, 'appointment_line_id' => (int) $l->id, 'prepaid' => $l->prepaid_pick !== null, 'shares' => collect($l->shares())->mapWithKeys(fn (array $x): array => [$x['professional_id'] => bcadd($x['share_percent'], '0', 4)])->all()];
                 }
             }
 

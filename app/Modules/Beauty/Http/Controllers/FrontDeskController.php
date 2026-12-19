@@ -53,6 +53,8 @@ final class FrontDeskController extends Controller
             'shortages' => \App\Modules\Beauty\Models\BackbarUse::query()->where('branch_id', $this->branch())
                 ->where('state', \App\Modules\Beauty\Models\BackbarUse::SHORT)->where('created_at', '>=', now()->subDays(7))
                 ->orderByDesc('id')->limit(20)->get(),
+            // ⚠️ নিশ্চিত বিলে আটকে থাকা প্যাকেজ কাটা বা টিপের ভাউচার — কারণসহ, "আবার চালাও" (abos-64)
+            'stuck' => app(\App\Modules\Beauty\Services\BeautyCheckout::class)->stuck($this->branch()),
         ]);
     }
 

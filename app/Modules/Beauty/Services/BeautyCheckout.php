@@ -12,6 +12,7 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Engines\Prepaid\Contracts\PrepaidStore;
 use App\Core\Engines\Prepaid\Holding;
 use App\Core\Engines\Prepaid\PrepaidEngine;
 use App\Core\Engines\Prepaid\PrepaidRefused;
@@ -24,8 +25,10 @@ use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\Tip;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Services\PosService;
 use App\Core\Support\DocumentStatus;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -123,7 +126,7 @@ final class BeautyCheckout
                     throw ValidationException::withMessages(['services' => __('beauty::foh.checkout.service_without_product', ['service' => (string) $service?->name_en])]);
                 }
                 $rate = isset($prepaid[(int) $l->id]) ? $this->checkPrepaid($prepaid[(int) $l->id], $booking, $l) : (string) $l->price;
-                $lines[] = $this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE);
+                $lines[] = [...$this->line($product, '1', $rate, $l->professional_id, null, BillLine::SERVICE), 'appointment_line_id' => (int) $l->id];
             }
             $lines = [...$lines, ...$this->productLines($products)];
             if ($lines === []) {
@@ -170,8 +173,13 @@ final class BeautyCheckout
         if (preg_match('/^(package|wallet):(\d+)$/', $pick, $m) !== 1 || $booking->customer_id === null) {
             throw ValidationException::withMessages([$field => __('beauty::prepaid.pick_bad')]);
         }
-        $live = SalesInvoice::query()->withoutGlobalScopes()->where('status', DocumentStatus::DRAFT)->whereNull('deleted_at')->select('id');
-        if (AppointmentLine::query()->where('prepaid_pick', $pick)->whereKeyNot($line->id)->whereIn('sales_invoice_id', $live)->exists()) {
+        // ⓘ আগে প্যাকেজ/ওয়ালেটের তালা, তারপর খোঁজা — দুই ক্যাশিয়ার একসাথে একই প্যাকেজ বাছলে দ্বিতীয়জন প্রথমজনের বাছা দেখে (Tab2-এর review)
+        try {
+            app(PrepaidStore::class)->lockHolding($m[1], (int) $m[2]);
+        } catch (ModelNotFoundException) {
+            throw ValidationException::withMessages([$field => __('beauty::prepaid.pick_bad')]);
+        }
+        if ($this->pickedElsewhere($pick, (int) $line->id)) {
             throw ValidationException::withMessages([$field => __('beauty::prepaid.pick_held')]);
         }
 
@@ -194,6 +202,23 @@ final class BeautyCheckout
         return '0';
     }
 
+    /**
+     * ⓘ একই প্যাকেজ/ওয়ালেট আরেকটা বিলে বাছা আর এখনো কাটা হয়নি — নিশ্চিত-না-হওয়া যেকোনো অবস্থার বিল (খসড়া, সইয়ের অপেক্ষা বা পরে আসা
+     *   নতুন কোনো অবস্থা: বাতিল আর নিশ্চিত বাদে সবই), আর নিশ্চিত বিল যার কাটা আটকে আছে (settle_failed_reason, "আবার চালাও"-এর অপেক্ষায়)।
+     *   কেবল নিজের কোম্পানির বিল।
+     */
+    private function pickedElsewhere(string $pick, int $lineId): bool
+    {
+        $bills = fn () => SalesInvoice::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereNull('deleted_at');
+        $held = $bills()->whereNotIn('status', [...DocumentStatus::POSTED, DocumentStatus::CANCELLED])->select('id');
+        $posted = $bills()->whereIn('status', DocumentStatus::POSTED)->select('id');
+
+        return AppointmentLine::query()->where('prepaid_pick', $pick)->whereKeyNot($lineId)
+            ->where(fn ($q) => $q->whereIn('sales_invoice_id', $held)
+                ->orWhere(fn ($q) => $q->whereNotNull('settle_failed_reason')->whereIn('sales_invoice_id', $posted)))
+            ->exists();
+    }
+
     private function usePrepaid(string $kind, int $holdingId, Appointment $booking, AppointmentLine $line): int
     {
         return app(PrepaidEngine::class)->use($kind, $holdingId, (int) $booking->customer_id, (int) $booking->branch_id, (int) $line->service_id,
@@ -204,42 +229,151 @@ final class BeautyCheckout
      * ⭐ বিল নিশ্চিত হলো ([[\App\Modules\Beauty\Listeners\SettleTheSalonBillWhenItIsConfirmed]]) — এখন প্যাকেজ/ওয়ালেট কাটা আর টিপের
      *   আদায়ের ভাউচার। দুটোই একবারই (চাবি `bwline:<id>`; টিপের voucher_id বসলে আর নয়)। ধরে রাখা বিল ফেলে দিলে এখানে কখনো আসে না,
      *   তাই খাতায় কিছুই থাকে না।
-     * ⚠️ নিশ্চিতের পরে (afterCommit) চলে — কাটা আটকালে (ধরো প্যাকেজের মেয়াদ এর মধ্যে ফুরাল) বিল থাকে, ভুলটা report() হয়।
+     * ⛔ কাটার আগে বিলের লাইন মেলানো (Tab2-এর review, CO 19 ডিসেম্বর): বুকিং-লাইনের [[BillLine]] ধরে বিলের লাইনটা থাকতে হবে আর তার
+     *   amount শূন্য হতে হবে — কাউন্টারে লাইনটা মুছে বা দাম বসিয়ে নিশ্চিত করলে গ্রাহক টাকাও দিলেন, প্যাকেজও কাটত।
+     * ⛔ না মিললে বা ইঞ্জিন না দিলে কাটা হয় না, কারণটা লাইনে থাকে (settle_failed_reason); টিপের ভাউচার না বসলে কারণ টিপের সারিতে
+     *   (post_failed_reason)। বিলের পাতা আর আজকের পাতায় দেখায়, "আবার চালাও" ([[retry()]]) — চাবির কারণে দুবার কাটে না।
+     * ⓘ সব প্যাকেজের লাইন এক লেনদেনে, প্রতিটা নিজের savepoint-এ (একটা আটকালে বাকিগুলো কাটে, আটকানোটার কারণ লেখা থাকে)।
      *
-     * @return array{prepaid: int, tips: int}
+     * @return array{prepaid: int, tips: int, failed: int}
      */
     public function settle(int $invoiceId): array
     {
-        $out = ['prepaid' => 0, 'tips' => 0];
-        $invoice = SalesInvoice::query()->withoutGlobalScopes()->find($invoiceId);
+        $out = ['prepaid' => 0, 'tips' => 0, 'failed' => 0];
+        $invoice = SalesInvoice::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->find($invoiceId);
         if ($invoice === null || ! in_array($invoice->status, DocumentStatus::POSTED, true)) {
             return $out;
         }
-        foreach (AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->whereNotNull('prepaid_pick')->get() as $line) {
-            $booking = Appointment::query()->find($line->appointment_id);
-            if ($booking === null || $booking->customer_id === null || preg_match('/^(package|wallet):(\d+)$/', (string) $line->prepaid_pick, $m) !== 1) {
-                continue;
-            }
-            try {
-                $this->usePrepaid($m[1], (int) $m[2], $booking, $line);
-                $out['prepaid']++;
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
+        BillLine::rebind($invoiceId); // ⓘ কাউন্টার লাইন নতুন করে লিখে থাকলে — আগে বাঁধা (idempotent)
 
-        DB::transaction(function () use ($invoiceId, $invoice, &$out): void {
-            $tips = Tip::unposted()->where('sales_invoice_id', $invoiceId)->whereNull('voucher_id')->whereNotNull('money_account_id')->lockForUpdate()->get();
-            foreach ($tips->groupBy(fn (Tip $t) => $t->branch_id.'|'.$t->money_account_id) as $group) {
-                $first = $group->first();
-                $voucher = $this->postTips((int) $first->branch_id, (int) $first->money_account_id,
-                    \App\Core\Support\Money::sumOf($group->all(), fn (Tip $t) => (string) $t->amount), (string) ($first->tip_ref ?? $invoice->document_no));
-                Tip::unposted()->whereKey($group->pluck('id'))->update(['voucher_id' => $voucher->id]);
-                $out['tips'] += $group->count();
+        DB::transaction(function () use ($invoiceId, &$out): void {
+            $store = app(PrepaidStore::class);
+            foreach (AppointmentLine::query()->where('sales_invoice_id', $invoiceId)->whereNotNull('prepaid_pick')->orderBy('id')->lockForUpdate()->get() as $line) {
+                if ($store->findUse('bwline:'.$line->id) !== null) {
+                    if ($line->settle_failed_reason !== null) {
+                        $line->forceFill(['settle_failed_reason' => null])->save();
+                    }
+
+                    continue;
+                }
+                $m = [];
+                $reason = $this->lineMismatch($invoiceId, $line);
+                $booking = $reason === null ? Appointment::query()->find($line->appointment_id) : null;
+                if ($reason === null && ($booking === null || $booking->customer_id === null || preg_match('/^(package|wallet):(\d+)$/', (string) $line->prepaid_pick, $m) !== 1)) {
+                    $reason = __('beauty::prepaid.settle_bad_pick');
+                }
+                if ($reason === null && $booking !== null && count($m) === 3) {
+                    try {
+                        DB::transaction(fn (): int => $this->usePrepaid($m[1], (int) $m[2], $booking, $line));
+                        $out['prepaid']++;
+                    } catch (PrepaidRefused $e) {
+                        $reason = $e->getMessage();
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $reason = __('beauty::prepaid.settle_failed');
+                    }
+                }
+                $line->forceFill(['settle_failed_reason' => $reason === null ? null : mb_substr($reason, 0, 255)])->save();
+                $out['failed'] += $reason === null ? 0 : 1;
             }
         });
 
+        $tips = Tip::unposted()->where('sales_invoice_id', $invoiceId)->whereNull('voucher_id')->whereNotNull('money_account_id')->get();
+        foreach ($tips->groupBy(fn (Tip $t) => $t->branch_id.'|'.$t->money_account_id) as $group) {
+            $ids = $group->pluck('id')->all();
+            try {
+                $out['tips'] += DB::transaction(function () use ($ids, $invoice): int {
+                    $locked = Tip::unposted()->whereKey($ids)->whereNull('voucher_id')->lockForUpdate()->get();
+                    if ($locked->isEmpty()) {
+                        return 0;
+                    }
+                    $first = $locked->first();
+                    $voucher = $this->postTips((int) $first->branch_id, (int) $first->money_account_id,
+                        \App\Core\Support\Money::sumOf($locked->all(), fn (Tip $t) => (string) $t->amount), (string) ($first->tip_ref ?? $invoice->document_no));
+                    Tip::unposted()->whereKey($locked->pluck('id'))->update([
+                        'voucher_id' => $voucher->id, 'posted_on' => Carbon::parse($voucher->trx_date)->toDateString(), 'post_failed_reason' => null,
+                    ]);
+
+                    return $locked->count();
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                $reason = $e instanceof ValidationException ? (string) collect($e->errors())->flatten()->first() : __('beauty::foh.checkout.tip_post_failed');
+                Tip::unposted()->whereKey($ids)->whereNull('voucher_id')->update(['post_failed_reason' => mb_substr($reason, 0, 255)]);
+                $out['failed']++;
+            }
+        }
+
         return $out;
+    }
+
+    /**
+     * ⭐ "আবার চালাও" — বিলের পাতা বা আজকের পাতা থেকে: আটকে থাকা কাটা আর টিপ আবার; চাবির কারণে আগে হওয়াটা আর হয় না।
+     *   নতুন কিছু কাটলে সেই বিলের কমিশন আবার ([[\App\Modules\Beauty\Commission\BeautyCommissionFeed::invoice()]] — কাটা-না-হওয়া
+     *   প্যাকেজের লাইন আগে বাদ ছিল, এখন সেশনের মূল্যে বসে; আগে বসা সারি দুবার নয়)।
+     *
+     * @return array{prepaid: int, tips: int, failed: int}
+     */
+    public function retry(int $invoiceId): array
+    {
+        $out = $this->settle($invoiceId);
+        if ($out['prepaid'] > 0) {
+            $invoice = SalesInvoice::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->find($invoiceId);
+            if ($invoice !== null) {
+                try {
+                    app(\App\Modules\Beauty\Commission\BeautyCommissionFeed::class)->invoice($invoice);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * ⭐ নিশ্চিত বিলে যা আটকে আছে — প্যাকেজ/ওয়ালেট কাটা হয়নি বা টিপের ভাউচার বসেনি; বিল ধরে, কারণসহ (বিলের পাতা আর আজকের পাতার সতর্কবার্তা)।
+     *   শাখা দিলে সেই শাখার, বুকিং দিলে সেই বুকিংয়ের বিলগুলোর।
+     *
+     * @return list<array{invoice_id: int, no: string, items: list<array{what: string, reason: string}>}>
+     */
+    public function stuck(?int $branchId = null, ?int $appointmentId = null): array
+    {
+        $bookings = Appointment::query()->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($appointmentId !== null, fn ($q) => $q->whereKey($appointmentId))->select('id');
+        $lines = AppointmentLine::query()->whereNotNull('settle_failed_reason')->whereNotNull('sales_invoice_id')->whereIn('appointment_id', $bookings)
+            ->orderByDesc('id')->limit(30)->get(['id', 'service_id', 'sales_invoice_id', 'settle_failed_reason']);
+        $tips = Tip::unposted()->whereNotNull('post_failed_reason')->whereNull('voucher_id')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($appointmentId !== null, fn ($q) => $q->whereIn('sales_invoice_id', AppointmentLine::query()->where('appointment_id', $appointmentId)->whereNotNull('sales_invoice_id')->select('sales_invoice_id')))
+            ->orderByDesc('id')->limit(30)->get(['id', 'sales_invoice_id', 'professional_name', 'amount', 'post_failed_reason']);
+
+        $out = [];
+        foreach ($lines as $l) {
+            $out[(int) $l->sales_invoice_id][] = ['what' => (string) Service::query()->find($l->service_id)?->name_en, 'reason' => (string) $l->settle_failed_reason];
+        }
+        foreach ($tips as $t) {
+            $out[(int) $t->sales_invoice_id][] = ['what' => __('beauty::foh.settle.tip', ['name' => (string) $t->professional_name, 'amount' => \App\Core\Support\Money::format((string) $t->amount)]),
+                'reason' => (string) $t->post_failed_reason];
+        }
+        $numbers = SalesInvoice::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereKey(array_keys($out))->pluck('document_no', 'id');
+
+        return collect($out)->map(fn (array $items, int $id): array => ['invoice_id' => $id, 'no' => (string) ($numbers[$id] ?? $id), 'items' => $items])->values()->all();
+    }
+
+    /** কাটা কেন আটকাল — বিলের লাইন নেই বা তার দাম শূন্য নয়; মিললে null */
+    private function lineMismatch(int $invoiceId, AppointmentLine $line): ?string
+    {
+        $lineId = BillLine::query()->where('sales_invoice_id', $invoiceId)->where('appointment_line_id', $line->id)->value('sales_invoice_line_id');
+        $billLine = $lineId === null ? null : SalesInvoiceLine::query()->where('sales_invoice_id', $invoiceId)->find((int) $lineId);
+        if ($billLine === null) {
+            return __('beauty::prepaid.settle_line_gone');
+        }
+        if (bccomp(bcadd((string) $billLine->amount, '0', 4), '0', 4) !== 0) {
+            return __('beauty::prepaid.settle_line_priced', ['amount' => \App\Core\Support\Money::format((string) $billLine->amount)]);
+        }
+
+        return null;
     }
 
     /**
@@ -281,7 +415,7 @@ final class BeautyCheckout
             $lines[] = $charge;
         }
         $invoice = $this->pos->park(['customer_id' => $customerId, 'warehouse_id' => $warehouseId, 'narration' => $narration],
-            array_map(fn (array $l): array => array_diff_key($l, ['professional_id' => 1, 'kind' => 1]), $lines));
+            array_map(fn (array $l): array => array_diff_key($l, ['professional_id' => 1, 'kind' => 1, 'appointment_line_id' => 1]), $lines));
         $this->recordWho($invoice, $lines, $branchId);
 
         $made = [];
@@ -387,12 +521,14 @@ final class BeautyCheckout
         $saved = $invoice->lines()->orderBy('line_no')->orderBy('id')->get(['id', 'product_id', 'line_no'])->values();
         foreach (array_values($lines) as $i => $l) {
             $row = $saved->get($i);
-            if (($l['professional_id'] ?? null) === null || $row === null || (int) $row->product_id !== (int) $l['product_id']) {
+            // ⓘ বুকিংয়ের লাইন কর্মী ছাড়াও সারি পায় — প্যাকেজের লাইন নিশ্চিতের সময় এখান দিয়েই মেলে ([[settle()]])
+            if ((($l['professional_id'] ?? null) === null && ($l['appointment_line_id'] ?? null) === null) || $row === null || (int) $row->product_id !== (int) $l['product_id']) {
                 continue;
             }
             BillLine::query()->create([
                 'branch_id' => $branchId, 'sales_invoice_id' => $invoice->id, 'sales_invoice_line_id' => $row->id, 'line_no' => (int) $row->line_no,
-                'product_id' => (int) $l['product_id'], 'professional_id' => (int) $l['professional_id'], 'kind' => (string) $l['kind'],
+                'product_id' => (int) $l['product_id'], 'professional_id' => ($l['professional_id'] ?? null) === null ? null : (int) $l['professional_id'],
+                'kind' => (string) $l['kind'], 'appointment_line_id' => ($l['appointment_line_id'] ?? null) === null ? null : (int) $l['appointment_line_id'],
             ]);
         }
     }
@@ -482,9 +618,13 @@ final class BeautyCheckout
         }
     }
 
-    /** ⓘ টিপের আদায় — ডেবিট টাকার খাত / ক্রেডিট ২১৫৮; শাখার, বিল নিশ্চিতের দিনের (সার্ভিসের জামানতের একই পথ); খাত যাচাই হয়েছে বিল ধরে রাখার সময় */
+    /**
+     * ⓘ টিপের আদায় — ডেবিট টাকার খাত / ক্রেডিট ২১৫৮; শাখার, বিল নিশ্চিতের দিনের (সার্ভিসের জামানতের একই পথ)।
+     * ⛔ খাত আবার যাচাই — বিল ধরে রাখার পরে খাতটা বন্ধ হতে পারে; তখন ভাউচার নয়, কারণ টিপে ([[settle()]])।
+     */
     private function postTips(int $branchId, int $moneyAccountId, string $amount, string $token): Voucher
     {
+        $this->mustBeMoneyAccount($moneyAccountId);
         $vouchers = app(VoucherService::class);
 
         return $vouchers->post($vouchers->create([
