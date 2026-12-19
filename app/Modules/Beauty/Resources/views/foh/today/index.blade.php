@@ -6,8 +6,8 @@
         :more="[['label' => __('beauty::foh.today.print'), 'url' => route('beauty.today.print', ['day' => $day->toDateString()])]]" />
 
     @include('beauty::foh._settle-stuck')
-    @error('state') <p class="mb-3 text-sm text-(--color-danger)" data-today-error>{{ $message }}</p> @enderror
-    @error('reason') <p class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+    @error('state') <p role="alert" class="mb-3 text-sm text-(--color-danger)" data-today-error>{{ $message }}</p> @enderror
+    @error('reason') <p role="alert" class="mb-3 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
     @if ($shortages->isNotEmpty())
         @php
             $shortNames = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $shortages->pluck('product_id'))->get(['id', 'code', 'name_en'])->keyBy('id');
@@ -21,7 +21,7 @@
             </ul>
         </section>
     @endif
-    @error('amount') <p class="mb-3 text-sm text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
+    @error('amount') <p role="alert" class="mb-3 text-sm text-(--color-danger)" data-pay-link-error>{{ $message }}</p> @enderror
     @include('beauty::foh._receipt-link')
     @if (session('beauty_pay_link'))
         <p class="mb-3 text-sm text-(--color-success)" role="status" data-pay-link-sent>{{ session('status') }} <span class="break-all text-(--color-ink-muted)">{{ session('beauty_pay_link') }}</span></p>

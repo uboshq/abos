@@ -244,7 +244,9 @@ return [
         ['key' => 'beauty.offer.winback.valid_days', 'label' => 'beauty::settings.offer_winback_valid_days', 'type' => 'integer', 'default' => 30, 'group' => 'beauty'],
         ['key' => 'beauty.freelance_wht_percent', 'label' => 'beauty::settings.freelance_wht_percent', 'type' => 'string', 'default' => '0', 'group' => 'beauty'],
         // ⓘ নমুনা সালন একবারই বসেছে কি না ([[BeautyDemoSeeder::MARK]]) — কমান্ড লেখে, কেউ হাতে বদলায় না
-        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty'],
+        // ⓘ বসায় কেবল `beauty:demo` — সেটিংসের পাতায় লেখার ঘর নয় (CO 19 ডিসেম্বর; owned_by: পাতা আঁকে না, পাঠালে স্পষ্ট "না")
+        ['key' => 'beauty.demo_seeded_at', 'label' => 'beauty::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'beauty',
+            'owned_by' => 'beauty.demo', 'owned_where' => 'beauty::settings.demo_seeded_where'],
     ],
     // ⓘ নামওয়ালা মাস্টারের নকল-পাহারা ([[EveryMasterNamesItsDuplicateGuardTest]])
     'duplicates' => [

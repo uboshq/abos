@@ -34,6 +34,7 @@ return [
     'freelance_settle' => 'Freelancer: when to settle',
     'freelance_wht_percent' => 'Freelancer: tax withheld at source %',
     'demo_seeded_at' => 'Sample salon filled on',
+    'demo_seeded_where' => 'Only the sample-salon fill (beauty:demo) sets this; it cannot be changed by hand.',
     'settle' => [
         'per_job' => 'Every job',
         'daily' => 'End of each day',

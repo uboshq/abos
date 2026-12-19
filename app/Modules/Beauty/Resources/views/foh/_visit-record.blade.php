@@ -4,7 +4,7 @@
 --}}
 <div class="mt-2 space-y-2" data-visit-record="{{ $r['public_id'] }}">
     @if (old('_line') === $r['public_id'])
-        @foreach (['note', 'photo', 'side', 'line'] as $f) @error($f) <p class="text-xs text-(--color-danger)">{{ $message }}</p> @enderror @endforeach
+        @foreach (['note', 'photo', 'side', 'line'] as $f) @error($f) <p role="alert" class="text-xs text-(--color-danger)">{{ $message }}</p> @enderror @endforeach
     @endif
     <form method="POST" action="{{ route('beauty.visit.note', $r['public_id']) }}" class="flex flex-wrap items-end gap-2">
         @csrf <input type="hidden" name="_line" value="{{ $r['public_id'] }}">
