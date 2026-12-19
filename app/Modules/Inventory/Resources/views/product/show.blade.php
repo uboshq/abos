@@ -49,7 +49,9 @@
     <x-ui.errors />
 
     {{-- চারটা অবস্থা — সব গুদাম মিলিয়ে --}}
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    {{-- ⓘ `data-figures` — চার কার্ডের নাম (তাকে · ধরা · আটকানো · বিক্রয়যোগ্য); নইলে ABOS রূপের মাথার স্ক্রিপ্ট ([[abos-list-head.js]])
+         ধূসর নামগুলো পাতার ব্যাখ্যা ভেবে লুকাত (mgo-তে ধরা, ২০ ডিসেম্বর ২০২৬; হিসাবের ড্যাশবোর্ডের একই সারাই) --}}
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-figures>
         @foreach ([
             'inventory::field.floor' => $states['floor'],
             'inventory::field.reserved' => $states['reserved'],
