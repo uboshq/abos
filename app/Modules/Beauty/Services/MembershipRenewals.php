@@ -11,6 +11,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Modules\Beauty\Customers\CustomerProfiles;
 use App\Modules\Beauty\Models\Membership;
 use App\Modules\Beauty\Models\MembershipPlan;
 use App\Modules\Beauty\Models\MembershipRenewal;
@@ -105,6 +106,10 @@ final class MembershipRenewals
         $plan = MembershipPlan::query()->whereKey($membership->plan_id)->where('is_active', true)->first();
         $phone = trim((string) Customer::query()->whereKey($membership->customer_id)->value('phone'));
         if ($plan === null || $phone === '' || $membership->state !== Holding::ACTIVE) {
+            return null;
+        }
+        // ⛔ নবায়নের খবর সেবার, বিজ্ঞাপন নয় — তবু গ্রাহক SMS বন্ধ করে থাকলে নয় (CO, ১৯ ডিসেম্বর ২০২৬)
+        if (app(CustomerProfiles::class)->optedOut((int) $membership->customer_id, 'sms')) {
             return null;
         }
 

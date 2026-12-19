@@ -67,15 +67,15 @@ final class BeautyOffers
             ->where('a.company_id', CompanyContext::id())->where('a.state', BookingFlow::COMPLETED);
         $out = [];
 
-        foreach (Customer::query()->where('company_id', CompanyContext::id())->whereNotNull('birth_date')
-            ->whereMonth('birth_date', $day->month)->whereDay('birth_date', $day->day)->whereExists($guests)
+        foreach (YearlyDay::where(Customer::query()->where('company_id', CompanyContext::id())->whereNotNull('birth_date'), 'birth_date', $day)
+            ->whereExists($guests)
             ->orderBy('id')->limit($limit)->get(['id', 'phone']) as $c) {
             $out[] = $this->nudge(RetentionEngine::OFFER, RetentionOffer::BIRTHDAY, (int) $c->id, $c->phone, $day);
         }
 
-        $married = DB::table('bw_customer_profiles as p')->join('customers', 'customers.id', '=', 'p.customer_id')
-            ->where('p.company_id', CompanyContext::id())->where('customers.company_id', CompanyContext::id())->whereNotNull('p.anniversary_on')
-            ->whereMonth('p.anniversary_on', $day->month)->whereDay('p.anniversary_on', $day->day)->whereExists($guests)
+        $married = YearlyDay::where(DB::table('bw_customer_profiles as p')->join('customers', 'customers.id', '=', 'p.customer_id')
+            ->where('p.company_id', CompanyContext::id())->where('customers.company_id', CompanyContext::id())->whereNotNull('p.anniversary_on'), 'p.anniversary_on', $day)
+            ->whereExists($guests)
             ->orderBy('customers.id')->limit($limit)->get(['customers.id', 'customers.phone']);
         foreach ($married as $c) {
             $out[] = $this->nudge(RetentionEngine::OFFER, RetentionOffer::ANNIVERSARY, (int) $c->id, $c->phone, $day);

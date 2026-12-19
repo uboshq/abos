@@ -36,7 +36,7 @@ interface PrepaidStore
     /**
      * ফেরানোর জন্য একটা সারি — তালাসহ।
      *
-     * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, reversed: bool, source_type?: ?string, source_id?: ?int}
+     * @return array{kind: string, holding_id: int, reason: string, customer_id: int, branch_id: int, revenue_branch_id: int, units: int, value: string, service_id: ?int, reversed: bool, source_type?: ?string, source_id?: ?int, net?: ?string, vat?: ?string, vat_account_id?: ?int}
      */
     public function lockUse(int $useId): array;
 
@@ -59,11 +59,19 @@ interface PrepaidStore
     /** ওয়ালেটে টাকা ভরা (বিক্রির বিল দায়টা বসায়; এখানে কেবল জের)। */
     public function addValue(string $kind, int $id, string $amount, ?string $sourceType, ?int $sourceId): void;
 
-    /** মেয়াদ পেরোনো চালু জিনিস। @return list<array{0: string, 1: int}> [ধরন, id] */
-    public function dueToExpire(CarbonImmutable $today, int $limit): array;
+    /**
+     * মেয়াদ পেরোনো চালু জিনিস, id-র ক্রমে, প্রতি ধরনে `$after[ধরন]`-এর পরের id থেকে (ইঞ্জিন সবগুলো না যাওয়া পর্যন্ত ডাকে)।
+     *
+     * @param  array<string, int>  $after
+     * @return list<array{0: string, 1: int}> [ধরন, id]
+     */
+    public function dueToExpire(CarbonImmutable $today, int $limit, array $after = []): array;
 
-    /** সময়ে আয় হয় এমন চালু জিনিস (সদস্যপদ)। @return list<int> */
-    public function accruing(CarbonImmutable $today, int $limit): array;
+    /** সময়ে আয় হয় এমন চালু জিনিস (সদস্যপদ), id-র ক্রমে, `$after`-এর পরের id থেকে। @return list<int> */
+    public function accruing(CarbonImmutable $today, int $limit, int $after = 0): array;
+
+    /** জিনিসটা এখনো খোলা কি (চালু, বা সব সেশন গিয়ে ফেরত এলে আবার চলবে এমন) — বন্ধ/মেশানো/মেয়াদে-বন্ধ হলে false। */
+    public function stillOpen(Holding $holding): bool;
 
     public function close(string $kind, int $id, string $state): void;
 

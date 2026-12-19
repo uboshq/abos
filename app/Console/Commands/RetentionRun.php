@@ -30,14 +30,25 @@ final class RetentionRun extends Command
 
         $tally = [];
         foreach (Company::query()->where('is_active', true)->pluck('id') as $companyId) {
-            CompanyContext::forCompany((int) $companyId, function () use (&$tally): void {
-                $engine = app(RetentionEngine::class);
-                foreach (RetentionEngine::AUTOMATIC as $kind) {
-                    foreach ($engine->run($kind) as $outcome => $n) {
-                        $tally[$kind.'.'.$outcome] = ($tally[$kind.'.'.$outcome] ?? 0) + $n;
+            // ⓘ এক কোম্পানির (বা এক ধরনের) ভুলে বাকিরা থামে না (abos-64-এর review ৬) — ভুল report()-এ
+            try {
+                CompanyContext::forCompany((int) $companyId, function () use (&$tally): void {
+                    $engine = app(RetentionEngine::class);
+                    foreach (RetentionEngine::AUTOMATIC as $kind) {
+                        try {
+                            foreach ($engine->run($kind) as $outcome => $n) {
+                                $tally[$kind.'.'.$outcome] = ($tally[$kind.'.'.$outcome] ?? 0) + $n;
+                            }
+                        } catch (\Throwable $e) {
+                            report($e);
+                            $tally[$kind.'.failed'] = ($tally[$kind.'.failed'] ?? 0) + 1;
+                        }
                     }
-                }
-            });
+                });
+            } catch (\Throwable $e) {
+                report($e);
+                $tally['company.failed'] = ($tally['company.failed'] ?? 0) + 1;
+            }
         }
         $this->info($tally === [] ? 'nothing to send' : json_encode($tally, JSON_THROW_ON_ERROR));
 

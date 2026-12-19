@@ -50,10 +50,20 @@ final class BeautyCommissionFeed
         $refs = CommissionLine::query()->where('note', self::SESSION.$appointmentLineId)->where('source_ref', 'like', 'inv-line:%')->distinct()->pluck('source_ref');
         $made = 0;
         foreach ($refs as $ref) {
+            // ⓘ বিল ফেরতেই কমিশন আগে ফিরে থাকলে (ফেরত → আগাম উল্টানো → এই ঘোষণা) দ্বিতীয়বার নয়
+            if ($this->takenBack((string) $ref, 'ret:')) {
+                continue;
+            }
             $made += $this->quietly(fn (): int => $this->engine->reverseSale((string) $ref, 'prepaid-rev:'.$reversalId, '1', now()->format('Y-m')));
         }
 
         return $made;
+    }
+
+    /** এই লাইনের কমিশন `$prefix`-এর পথে আগেই উল্টেছে কি (ফেরত আর আগাম-উল্টানো একই সেশনের কমিশন দুবার কাটে না) */
+    private function takenBack(string $ref, string $prefix): bool
+    {
+        return CommissionLine::query()->where('source_ref', 'like', $prefix.'%@'.$ref)->exists();
     }
 
     public static function ref(int $invoiceLineId): string
@@ -123,7 +133,7 @@ final class BeautyCommissionFeed
         $made = 0;
         foreach ($return->lines()->whereNotNull('sales_invoice_line_id')->get() as $r) {
             $original = SalesInvoiceLine::query()->find($r->sales_invoice_line_id);
-            if ($original === null || bccomp((string) $original->qty, '0', 4) <= 0) {
+            if ($original === null || bccomp((string) $original->qty, '0', 4) <= 0 || $this->takenBack(self::ref((int) $original->id), 'prepaid-rev:')) {
                 continue;
             }
             $made += $this->engine->reverseSale(self::ref((int) $original->id), 'ret:'.$return->id, bcdiv((string) $r->qty, (string) $original->qty, 6), $return->trx_date->format('Y-m'));

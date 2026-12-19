@@ -81,6 +81,11 @@ final class BeautyRetentionSource implements RetentionSource
 
     public function finish(Nudge $nudge): ?Nudge
     {
+        // ⛔ মতামতের মতো সেবার খবরে বিজ্ঞাপনের সম্মতি লাগে না, কিন্তু গ্রাহক SMS বন্ধ করে থাকলে কিছুই নয় (CO, ১৯ ডিসেম্বর ২০২৬)
+        if ($this->profiles->optedOut($nudge->customerId, 'sms')) {
+            return null;
+        }
+
         return $this->offers->finish($nudge);
     }
 
@@ -157,9 +162,10 @@ final class BeautyRetentionSource implements RetentionSource
             ->where('a.company_id', CompanyContext::id())->where('a.state', BookingFlow::COMPLETED)->whereNotNull('a.customer_id')
             ->whereNotNull('sv.rebook_days')->where('sv.rebook_days', '>', 0)
             ->groupBy('a.customer_id', 'l.service_id', 'sv.rebook_days', 'sv.name_en')
-            ->orderBy('a.customer_id')
-            ->limit($limit * 4)
-            ->get(['a.customer_id', 'l.service_id', 'sv.rebook_days', 'sv.name_en', DB::raw('MAX(a.starts_at) as last_at')]);
+            ->orderBy('a.customer_id')->orderBy('l.service_id')
+            ->select(['a.customer_id', 'l.service_id', 'sv.rebook_days', 'sv.name_en', DB::raw('MAX(a.starts_at) as last_at')])
+            // ⓘ ভাগে ভাগে সবাই (abos-64-এর review ৫) — আগে প্রথম কয়েকশো জোড়ার পরে কেউ তাগিদ পেতেন না; থামা কেবল এই দফার সীমা ভরলে
+            ->lazy(500);
 
         $shop = $this->shop();
         $out = [];
@@ -195,16 +201,16 @@ final class BeautyRetentionSource implements RetentionSource
         $shop = $this->shop();
         $out = [];
 
-        foreach (Customer::query()->where('company_id', CompanyContext::id())->whereNotNull('birth_date')
-            ->whereMonth('birth_date', $now->month)->whereDay('birth_date', $now->day)->whereExists($guests)
+        foreach (YearlyDay::where(Customer::query()->where('company_id', CompanyContext::id())->whereNotNull('birth_date'), 'birth_date', $now)
+            ->whereExists($guests)
             ->orderBy('id')->limit($limit)->get(['id', 'phone']) as $c) {
             $out[] = new Nudge(RetentionEngine::GREETING, 'birthday:'.$c->id.':'.$now->year, (int) $c->id, $c->phone,
                 __('beauty::retention.sms.birthday', ['shop' => $shop]), true);
         }
 
-        $married = DB::table('bw_customer_profiles as p')->join('customers', 'customers.id', '=', 'p.customer_id')
-            ->where('p.company_id', CompanyContext::id())->whereNotNull('p.anniversary_on')
-            ->whereMonth('p.anniversary_on', $now->month)->whereDay('p.anniversary_on', $now->day)->whereExists($guests)
+        $married = YearlyDay::where(DB::table('bw_customer_profiles as p')->join('customers', 'customers.id', '=', 'p.customer_id')
+            ->where('p.company_id', CompanyContext::id())->whereNotNull('p.anniversary_on'), 'p.anniversary_on', $now)
+            ->whereExists($guests)
             ->orderBy('customers.id')->limit($limit)->get(['customers.id', 'customers.phone']);
         foreach ($married as $c) {
             $out[] = new Nudge(RetentionEngine::GREETING, 'anniversary:'.$c->id.':'.$now->year, (int) $c->id, $c->phone,

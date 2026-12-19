@@ -37,5 +37,9 @@ final class UseLine
         public readonly ?int $voucherId = null,
         public readonly ?int $by = null,
         public readonly ?string $note = null,
+        // ⓘ অঙ্কের ভ্যাট-ভাগ, ব্যবহারের দিনে যেমন বসল (ওয়ালেট থেকে সেবা); উল্টানো ঠিক এই অঙ্কই উল্টায়, আজকের হারে নয়
+        public readonly ?string $net = null,
+        public readonly ?string $vat = null,
+        public readonly ?int $vatAccountId = null,
     ) {}
 }

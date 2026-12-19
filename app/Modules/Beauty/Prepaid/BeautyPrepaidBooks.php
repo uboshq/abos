@@ -34,9 +34,27 @@ final class BeautyPrepaidBooks implements PrepaidBooks
         return $this->post($branchId, $this->liability($holding), StandardChart::SALES, $amount, $narration);
     }
 
-    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int
+    public function split(Holding $holding, string $amount, ?int $serviceId = null): array
+    {
+        $split = $this->walletVat($holding, $serviceId, $amount);
+
+        return $split === null
+            ? ['net' => bcadd($amount, '0', 4), 'vat' => '0.0000', 'vat_account_id' => null]
+            : ['net' => $split['net'], 'vat' => $split['vat'], 'vat_account_id' => $split['account_id']];
+    }
+
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null, ?array $split = null): ?int
     {
         $narration = __('beauty::prepaid.narration_unrelease', ['what' => $holding->label ?? $holding->kind, 'why' => $memo]);
+        // ⓘ ব্যবহারের দিনের ভাগ দেওয়া থাকলে ঠিক সেটাই উল্টায় (মাঝে ভ্যাটের হার বদলালেও)
+        if ($split !== null) {
+            if (bccomp($split['vat'], '0', 4) <= 0) {
+                return $this->post($branchId, StandardChart::SALES, $this->liability($holding), $amount, $narration);
+            }
+
+            return $this->postSplit($branchId, $narration, $amount, ['net' => $split['net'], 'vat' => $split['vat'],
+                'account_id' => $split['vat_account_id'] ?? (int) StandardChart::accountFor(StandardChart::VAT_PAYABLE)->id], true);
+        }
         $split = $this->walletVat($holding, $serviceId, $amount);
         if ($split !== null) {
             return $this->postSplit($branchId, $narration, $amount, $split, true);

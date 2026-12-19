@@ -81,6 +81,7 @@ final class BeautyPrepaidStore implements PrepaidStore
             'service_id' => $line->serviceId, 'units' => $line->units, 'value' => $line->value,
             'source_type' => $line->sourceType, 'source_id' => $line->sourceId, 'reversal_of' => $line->reversalOf,
             'idempotency_key' => $line->idempotencyKey, 'voucher_id' => $line->voucherId, 'used_by' => $line->by, 'note' => $line->note,
+            'net' => $line->net, 'vat' => $line->vat, 'vat_account_id' => $line->vatAccountId,
         ]);
 
         // ⓘ ইঞ্জিন সারিটা আগেই তালা দিয়েছে (lockHolding), তাই জের বদল একই লেনদেনে নিরাপদ
@@ -120,6 +121,10 @@ final class BeautyPrepaidStore implements PrepaidStore
             'reversed' => PrepaidUse::query()->where('reversal_of', $use->id)->exists(),
             'source_type' => $use->source_type !== null ? (string) $use->source_type : null,
             'source_id' => $use->source_id !== null ? (int) $use->source_id : null,
+            // ⓘ পুরোনো সারিতে নেই (null) — ইঞ্জিন তখন আজকের ভাগ ধরে
+            'net' => $use->net !== null ? bcadd((string) $use->net, '0', 4) : null,
+            'vat' => $use->vat !== null ? bcadd((string) $use->vat, '0', 4) : null,
+            'vat_account_id' => $use->vat_account_id !== null ? (int) $use->vat_account_id : null,
         ];
     }
 
@@ -130,21 +135,29 @@ final class BeautyPrepaidStore implements PrepaidStore
         $wallet->save();
     }
 
-    public function dueToExpire(CarbonImmutable $today, int $limit): array
+    public function dueToExpire(CarbonImmutable $today, int $limit, array $after = []): array
     {
         $day = $today->toDateString();
         $packages = Package::query()->where('state', Holding::ACTIVE)->whereNotNull('expires_on')->where('expires_on', '<', $day)
+            ->where('id', '>', (int) ($after[Holding::PACKAGE] ?? 0))
             ->orderBy('id')->limit($limit)->pluck('id')->map(fn ($id) => [Holding::PACKAGE, (int) $id]);
         $memberships = Membership::query()->where('state', Holding::ACTIVE)->where('ends_on', '<', $day)
+            ->where('id', '>', (int) ($after[Holding::MEMBERSHIP] ?? 0))
             ->orderBy('id')->limit($limit)->pluck('id')->map(fn ($id) => [Holding::MEMBERSHIP, (int) $id]);
 
         return $packages->concat($memberships)->values()->all();
     }
 
-    public function accruing(CarbonImmutable $today, int $limit): array
+    public function accruing(CarbonImmutable $today, int $limit, int $after = 0): array
     {
-        return Membership::query()->where('state', Holding::ACTIVE)->where('starts_on', '<=', $today->toDateString())
+        return Membership::query()->where('state', Holding::ACTIVE)->where('starts_on', '<=', $today->toDateString())->where('id', '>', $after)
             ->whereColumn('released', '<', 'price')->orderBy('id')->limit($limit)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** ⓘ চালু, বা সব সেশন গিয়ে 'used_up' (ফেরত এলে আবার চলে); 'expired', 'merged' ইত্যাদি বন্ধ */
+    public function stillOpen(Holding $holding): bool
+    {
+        return in_array($holding->state, [Holding::ACTIVE, self::USED_UP], true);
     }
 
     public function close(string $kind, int $id, string $state): void

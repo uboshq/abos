@@ -27,7 +27,7 @@ class PrepaidUse extends Model
 
     protected function casts(): array
     {
-        return ['value' => 'decimal:4', 'units' => 'integer'];
+        return ['value' => 'decimal:4', 'units' => 'integer', 'net' => 'decimal:4', 'vat' => 'decimal:4'];
     }
 
     protected static function booted(): void

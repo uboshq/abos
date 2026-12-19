@@ -72,13 +72,14 @@ final class PrepaidEngine
                 : [0, $this->walletAmount($holding, $amount)];
 
             $revenueBranch = $this->store->revenueBranchRule() === 'sold' ? $holding->soldBranchId : $branchId;
+            $split = $this->books->split($holding, $value, $serviceId);
             $voucher = $this->books->release($holding, $revenueBranch, $value, $holding->label ?? $holding->kind, $serviceId);
 
             return $this->store->insertUse(new UseLine(
                 kind: $holding->kind, holdingId: $holding->id, reason: UseLine::USE, customerId: $customerId,
                 branchId: $branchId, revenueBranchId: $revenueBranch, units: $units, value: $value,
                 idempotencyKey: $idempotencyKey, serviceId: $serviceId, sourceType: $sourceType, sourceId: $sourceId,
-                voucherId: $voucher, by: $by,
+                voucherId: $voucher, by: $by, net: $split['net'], vat: $split['vat'], vatAccountId: $split['vat_account_id'],
             ));
         });
     }
@@ -144,27 +145,44 @@ final class PrepaidEngine
     /**
      * ভুল ব্যবহার ফেরানো — উল্টো চিহ্নের নতুন সারি, সেশন আর দায় ফেরে; একবারই।
      *
-     * ⓘ মেয়াদ পেরোনো জিনিসেও ফেরানো যায় (খাতা ঠিক থাকে); ফেরা সেশন আর চলে না, পরের মেয়াদের ঘড়ি বাকিটা নেয়।
+     * ⓘ ব্যবহারের দিনের নিট আর ভ্যাটই উল্টায় (সারিতে লেখা), আজকের হারে নয়; পুরোনো সারিতে না থাকলে দোকান আজকের ভাগ ধরে।
+     * ⭐ জিনিস বন্ধ বা মেয়াদ-পেরোনো হলে (CO, ১৯ ডিসেম্বর ২০২৬): জিনিস আবার খোলে না (সেশন ফেরে না); টাকা আয় থেকে দায়ে ফিরে
+     *   সোজা অন্যান্য আয়ে (breakage-এর খাত) — `breakageRule` 'never' হলে দায়েই থাকে, মেয়াদের নিয়মের মতো।
      */
-    public function reverse(int $useId, string $reason, ?int $by = null): int
+    public function reverse(int $useId, string $reason, ?int $by = null, ?CarbonImmutable $today = null): int
     {
         $reason = trim($reason);
         $this->mustBe($reason !== '', 'reason_needed');
+        $today ??= CarbonImmutable::today();
 
-        return DB::transaction(function () use ($useId, $reason, $by): int {
+        return DB::transaction(function () use ($useId, $reason, $by, $today): int {
             $use = $this->store->lockUse($useId);
             $this->mustBe($use['reason'] === UseLine::USE, 'not_a_use');
             $this->mustBe(! $use['reversed'], 'already_reversed');
 
             $holding = $this->store->lockHolding($use['kind'], $use['holding_id']);
-            $voucher = $this->books->unrelease($holding, $use['revenue_branch_id'], $use['value'], $reason, $use['service_id']);
+            $split = isset($use['net'], $use['vat'])
+                ? ['net' => $use['net'], 'vat' => $use['vat'], 'vat_account_id' => $use['vat_account_id'] ?? null]
+                : $this->books->split($holding, $use['value'], $use['service_id']);
+            $voucher = $this->books->unrelease($holding, $use['revenue_branch_id'], $use['value'], $reason, $use['service_id'], $split);
+            $closed = $holding->expiredOn($today) || ! $this->store->stillOpen($holding);
 
             $reversal = $this->store->insertUse(new UseLine(
                 kind: $use['kind'], holdingId: $use['holding_id'], reason: UseLine::REVERSAL, customerId: $use['customer_id'],
-                branchId: $use['branch_id'], revenueBranchId: $use['revenue_branch_id'], units: -$use['units'],
+                branchId: $use['branch_id'], revenueBranchId: $use['revenue_branch_id'], units: $closed ? 0 : -$use['units'],
                 value: bcmul($use['value'], '-1', 4), idempotencyKey: 'reverse:'.$useId, serviceId: $use['service_id'],
                 reversalOf: $useId, voucherId: $voucher, by: $by, note: $reason,
+                net: bcmul($split['net'], '-1', 4), vat: bcmul($split['vat'], '-1', 4), vatAccountId: $split['vat_account_id'],
             ));
+
+            if ($closed && $this->store->breakageRule() === 'on_expiry') {
+                $broke = $this->books->breakage($holding, $use['value'], $holding->label ?? $holding->kind);
+                $this->store->insertUse(new UseLine(
+                    kind: $use['kind'], holdingId: $use['holding_id'], reason: UseLine::BREAKAGE, customerId: $holding->customerId,
+                    branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $use['value'],
+                    idempotencyKey: 'reverse-breakage:'.$useId, voucherId: $broke, by: $by, note: $reason,
+                ));
+            }
 
             // ⓘ পাকা হলে তবেই ঘোষণা — কমিশনের মতো শ্রোতারা নিজের দিক ফেরায় ([[PrepaidUseReversed]])
             $companyId = (int) CompanyContext::id();
@@ -198,35 +216,46 @@ final class PrepaidEngine
     {
         $today = ($today ?? CarbonImmutable::today())->startOfDay();
         $n = 0;
+        $after = 0;
 
-        foreach ($this->store->accruing($today, self::BATCH) as $id) {
-            $n += DB::transaction(function () use ($id, $today): int {
-                $holding = $this->store->lockHolding(Holding::MEMBERSHIP, $id);
-                $key = 'accrue:'.Holding::MEMBERSHIP.':'.$id.':'.$today->toDateString();
-
-                if ($holding->state !== Holding::ACTIVE || $holding->startsOn === null || $holding->expiresOn === null
-                    || $this->store->findUse($key) !== null) {
-                    return 0;
-                }
-
-                $due = bcsub($this->earnedBy($holding, $today), $holding->released, 4);
-
-                if (bccomp($due, '0', 4) <= 0) {
-                    return 0;
-                }
-
-                $voucher = $this->books->release($holding, $holding->soldBranchId, $due, $holding->label ?? $holding->kind);
-                $this->store->insertUse(new UseLine(
-                    kind: Holding::MEMBERSHIP, holdingId: $id, reason: UseLine::ACCRUAL, customerId: $holding->customerId,
-                    branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $due,
-                    idempotencyKey: $key, voucherId: $voucher,
-                ));
-
-                return 1;
-            });
-        }
+        // ⓘ ভাগে ভাগে সবাই (id-র ক্রমে) — সীমার পরের জিনিস আর বাদ পড়ে না
+        do {
+            $ids = $this->store->accruing($today, self::BATCH, $after);
+            foreach ($ids as $id) {
+                $after = max($after, (int) $id);
+                $n += $this->accrueOne((int) $id, $today);
+            }
+        } while (count($ids) >= self::BATCH);
 
         return $n;
+    }
+
+    private function accrueOne(int $id, CarbonImmutable $today): int
+    {
+        return DB::transaction(function () use ($id, $today): int {
+            $holding = $this->store->lockHolding(Holding::MEMBERSHIP, $id);
+            $key = 'accrue:'.Holding::MEMBERSHIP.':'.$id.':'.$today->toDateString();
+
+            if ($holding->state !== Holding::ACTIVE || $holding->startsOn === null || $holding->expiresOn === null
+                || $this->store->findUse($key) !== null) {
+                return 0;
+            }
+
+            $due = bcsub($this->earnedBy($holding, $today), $holding->released, 4);
+
+            if (bccomp($due, '0', 4) <= 0) {
+                return 0;
+            }
+
+            $voucher = $this->books->release($holding, $holding->soldBranchId, $due, $holding->label ?? $holding->kind);
+            $this->store->insertUse(new UseLine(
+                kind: Holding::MEMBERSHIP, holdingId: $id, reason: UseLine::ACCRUAL, customerId: $holding->customerId,
+                branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $due,
+                idempotencyKey: $key, voucherId: $voucher,
+            ));
+
+            return 1;
+        });
     }
 
     /**
@@ -240,33 +269,44 @@ final class PrepaidEngine
         $today = ($today ?? CarbonImmutable::today())->startOfDay();
         $rule = $this->store->breakageRule();
         $n = 0;
+        $after = [];
 
-        foreach ($this->store->dueToExpire($today, self::BATCH) as [$kind, $id]) {
-            $n += DB::transaction(function () use ($kind, $id, $today, $rule): int {
-                $holding = $this->store->lockHolding($kind, $id);
-
-                if ($holding->state !== Holding::ACTIVE || ! $holding->expiredOn($today)) {
-                    return 0;
-                }
-
-                $left = $holding->left();
-
-                if ($rule === 'on_expiry' && bccomp($left, '0', 4) > 0) {
-                    $voucher = $this->books->breakage($holding, $left, $holding->label ?? $holding->kind);
-                    $this->store->insertUse(new UseLine(
-                        kind: $kind, holdingId: $id, reason: UseLine::BREAKAGE, customerId: $holding->customerId,
-                        branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $left,
-                        idempotencyKey: 'breakage:'.$kind.':'.$id, voucherId: $voucher,
-                    ));
-                }
-
-                $this->store->close($kind, $id, 'expired');
-
-                return 1;
-            });
-        }
+        // ⓘ ভাগে ভাগে সবাই — প্রতি ধরনে id-র ক্রমে
+        do {
+            $batch = $this->store->dueToExpire($today, self::BATCH, $after);
+            foreach ($batch as [$kind, $id]) {
+                $after[$kind] = max($after[$kind] ?? 0, (int) $id);
+                $n += $this->expireOne($kind, (int) $id, $today, $rule);
+            }
+        } while (count($batch) >= self::BATCH);
 
         return $n;
+    }
+
+    private function expireOne(string $kind, int $id, CarbonImmutable $today, string $rule): int
+    {
+        return DB::transaction(function () use ($kind, $id, $today, $rule): int {
+            $holding = $this->store->lockHolding($kind, $id);
+
+            if ($holding->state !== Holding::ACTIVE || ! $holding->expiredOn($today)) {
+                return 0;
+            }
+
+            $left = $holding->left();
+
+            if ($rule === 'on_expiry' && bccomp($left, '0', 4) > 0) {
+                $voucher = $this->books->breakage($holding, $left, $holding->label ?? $holding->kind);
+                $this->store->insertUse(new UseLine(
+                    kind: $kind, holdingId: $id, reason: UseLine::BREAKAGE, customerId: $holding->customerId,
+                    branchId: $holding->soldBranchId, revenueBranchId: $holding->soldBranchId, units: 0, value: $left,
+                    idempotencyKey: 'breakage:'.$kind.':'.$id, voucherId: $voucher,
+                ));
+            }
+
+            $this->store->close($kind, $id, 'expired');
+
+            return 1;
+        });
     }
 
     /**

@@ -253,4 +253,33 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertSame(2, (int) $package->fresh()->units_left);
         $this->assertSame(1, PrepaidUse::query()->count());
     }
+
+    /**
+     * ⭐ abos-64-এর review ৩ (CO, ১৯ ডিসেম্বর ২০২৬): আগাম থেকে দেওয়া সেবার বিল ফেরত হলে সেশন ফেরে, আয় থেকে দায়ে ফেরে;
+     *   একই ফেরত আবার শুনলেও একবারই।
+     */
+    public function test_a_returned_bill_gives_the_package_session_and_the_liability_back_once(): void
+    {
+        [$booking, $line] = $this->bookingInTheChair();
+        $package = $this->package([(string) $this->service->id => 3]);
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id), ['warehouse_id' => $this->warehouse, 'prepaid' => [$line->id => 'package:'.$package->id]])
+            ->assertSessionHasNoErrors();
+        $invoice = $this->confirmed($booking);
+        $this->assertSame(2, (int) $package->fresh()->units_left);
+        $owedAfterUse = $this->owed(StandardChart::SERVICE_PACKAGES);
+
+        $returns = app(\App\Modules\Sales\Services\SalesReturnService::class);
+        $return = $returns->confirm($returns->create([
+            'customer_id' => $invoice->customer_id, 'warehouse_id' => $invoice->warehouse_id, 'sales_invoice_id' => $invoice->id,
+            'reason_code_id' => \App\Modules\MasterData\Models\ReasonCode::query()->inContext(\App\Modules\MasterData\Models\ReasonCode::SALES_RETURN)->value('id'),
+            'trx_date' => Carbon::today()->toDateString(),
+        ], [['product_id' => $this->service->product_id, 'sales_invoice_line_id' => $invoice->lines()->orderBy('line_no')->value('id'), 'qty' => '1']]));
+
+        $this->assertSame(3, (int) $package->fresh()->units_left, 'the session came back');
+        $this->assertSame(1, PrepaidUse::query()->where('reason', 'reversal')->count());
+        $this->assertSame(bcadd($owedAfterUse, '1000', 2), $this->owed(StandardChart::SERVICE_PACKAGES), 'the session value is owed again');
+
+        $this->assertSame(0, app(\App\Modules\Beauty\Prepaid\PrepaidReturns::class)->salesReturn($return->fresh()), 'heard twice, given back once');
+        $this->assertSame(1, PrepaidUse::query()->where('reason', 'reversal')->count());
+    }
 }

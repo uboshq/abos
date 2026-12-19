@@ -208,6 +208,21 @@ final class CustomerProfiles
         return $text !== null && trim($text) !== '';
     }
 
+    /**
+     * গ্রাহক এই পথ নিজে বন্ধ করেছেন কি — বিউটির সবচেয়ে নতুন সারি "না", কিংবা CRM-এর খাতায় "না" ([[CustomerConsent]])।
+     * ⓘ [[may()]]-এর উল্টো নয়: কিছু না বলা মানে বিজ্ঞাপন নয়, কিন্তু সেবার খবর (মতামত, নবায়ন) যায়; কেবল স্পষ্ট "না" থামায়।
+     */
+    public function optedOut(int $customerId, string $channel): bool
+    {
+        $id = $this->current($customerId);
+        $last = ProfileConsent::query()->where('customer_id', $id)->where('channel', $channel)->orderByDesc('id')->value('granted');
+        if ($last !== null && ! (bool) $last) {
+            return true;
+        }
+
+        return app(\App\Core\Contracts\CustomerConsent::class)->allows($id, $channel) === false;
+    }
+
     /** ওয়ালেট কোম্পানিতে একটাই: রেখে-দেওয়াটার না থাকলে সরে; দুটো থাকলে মেশানোটার বাকি জের রেখে-দেওয়াটায়, মেশানোটা বন্ধ। */
     private function mergeWallets(int $keepId, int $dropId): int
     {

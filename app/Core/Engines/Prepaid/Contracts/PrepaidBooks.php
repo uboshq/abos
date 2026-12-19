@@ -20,8 +20,19 @@ interface PrepaidBooks
      */
     public function release(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int;
 
-    /** উল্টো: আয় → দায় (ভুল ব্যবহার ফেরানো) — একই ভাগে। */
-    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int;
+    /**
+     * ব্যবহারের অঙ্কের ভ্যাট-ভাগ — [[release()]] যেভাবে ভাঙে (প্যাকেজ/সদস্যপদে ভ্যাট বিক্রির দিনেই, তাই ০)।
+     *
+     * @return array{net: string, vat: string, vat_account_id: ?int}
+     */
+    public function split(Holding $holding, string $amount, ?int $serviceId = null): array;
+
+    /**
+     * উল্টো: আয় → দায় (ভুল ব্যবহার ফেরানো) — একই ভাগে। ⓘ `$split` দিলে ঠিক সেই নিট আর ভ্যাট (ব্যবহারের দিনের), আজকের হারে নয়।
+     *
+     * @param  array{net: string, vat: string, vat_account_id: ?int}|null  $split
+     */
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null, ?array $split = null): ?int;
 
     /**
      * ⭐ বিক্রির দিন — ডেবিট গ্রাহকের পাওনা (total) / ক্রেডিট দায় (net) আর ভ্যাট (vat); টাকা আগেই রসিদে গ্রাহকের অগ্রিমে।

@@ -211,4 +211,16 @@ final class AMembershipIsRenewedByLinkOrStopsAfterItsGraceTest extends TestCase
         $clerk->givePermissionTo('beauty.membership.renewals');
         $this->actingAs($clerk->fresh())->get(route('beauty.renewal.index'))->assertOk();
     }
+
+    /** ⛔ নবায়নের খবর সেবার — বিজ্ঞাপনের সম্মতি লাগে না, কিন্তু গ্রাহক SMS বন্ধ করে থাকলে যায় না (abos-64-এর review ৯) */
+    public function test_a_guest_who_stopped_sms_is_not_asked_to_renew(): void
+    {
+        $this->gateway();
+        $member = $this->member('01719000699', 'Stop RNW', 5);
+        app(\App\Modules\Beauty\Customers\CustomerProfiles::class)->consent((int) $member->customer_id, 'sms', false, 'reception', $this->branch, $this->owner->id);
+
+        $this->assertNull(app(MembershipRenewals::class)->ask($member, $this->owner->id));
+        $this->assertSame(0, SmsOutbox::query()->where('source', 'beauty_renewal')->count());
+        $this->assertSame(0, MembershipRenewal::query()->count());
+    }
 }

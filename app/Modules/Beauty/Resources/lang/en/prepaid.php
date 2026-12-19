@@ -6,6 +6,7 @@ declare(strict_types=1);
 return [
     'narration_release' => 'Prepaid used: :what',
     'narration_unrelease' => 'Prepaid use reversed: :what — :why',
+    'returned_with' => 'Bill returned :no',
     'narration_breakage' => 'Prepaid expired unused: :what',
     'pay_from' => 'Pay from',
     'pay_at_counter' => 'Pay at the counter',

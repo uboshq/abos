@@ -163,6 +163,61 @@ final class PrepaidEngineSpendsReleasesAndExpiresTest extends TestCase
         $this->engine->use(Holding::MEMBERSHIP, 4, 7, 3, 10, 'm', today: CarbonImmutable::parse('2027-01-05'));
     }
 
+    public function test_a_reversal_on_an_expired_package_goes_to_other_income_and_the_package_stays_shut(): void
+    {
+        $this->package(1, '90.0000', 3, '2027-01-31');
+        $use = $this->engine->use(Holding::PACKAGE, 1, 7, 2, 10, 'jan', today: CarbonImmutable::parse('2027-01-20'));
+        $this->engine->expire(CarbonImmutable::parse('2027-02-01'));
+
+        $this->engine->reverse($use, 'bill returned', today: CarbonImmutable::parse('2027-02-05'));
+
+        $last = array_slice($this->store->lines, -2);
+        $this->assertSame([UseLine::REVERSAL, 0, '-30.0000'], [$last[0]['reason'], $last[0]['units'], $last[0]['value']], 'no session comes back');
+        $this->assertSame([UseLine::BREAKAGE, '30.0000'], [$last[1]['reason'], $last[1]['value']]);
+        $this->assertSame('expired', $this->store->holdings['package:1']->state);
+        $this->assertSame(2, $this->store->holdings['package:1']->unitsLeft);
+        $this->assertSame('90.0000', $this->store->holdings['package:1']->released, 'nothing is left owing on a shut package');
+        $this->assertSame(['unrelease', 'breakage'], array_column(array_slice($this->books->moves, -2), 'type'));
+
+        $this->expectExceptionObject(new PrepaidRefused('already_reversed'));
+        $this->engine->reverse($use, 'again', today: CarbonImmutable::parse('2027-02-06'));
+    }
+
+    public function test_a_reversal_on_an_open_package_gives_the_session_back(): void
+    {
+        $this->package(1, '90.0000', 3, '2027-12-31');
+        $use = $this->engine->use(Holding::PACKAGE, 1, 7, 2, 10, 'u', today: CarbonImmutable::parse('2027-02-01'));
+        $this->engine->reverse($use, 'returned', today: CarbonImmutable::parse('2027-02-02'));
+
+        $this->assertSame(3, $this->store->holdings['package:1']->unitsLeft);
+        $this->assertCount(2, $this->store->lines, 'no breakage on an open package');
+    }
+
+    public function test_a_reversal_takes_back_the_vat_of_the_day_of_use_not_todays_rate(): void
+    {
+        $this->store->holdings['wallet:5'] = new Holding(Holding::WALLET, 5, 7, 1, '115.0000', '0.0000', 0, 0, Holding::ACTIVE);
+        $use = $this->engine->use(Holding::WALLET, 5, 7, 2, 10, 'w', amount: '115');
+        $this->assertSame(['100.0000', '15.0000'], [$this->store->lines[0]['net'], $this->store->lines[0]['vat']]);
+
+        $this->books->vatRate = '10';
+        $this->engine->reverse($use, 'returned');
+
+        $this->assertSame('15.0000', $this->books->moves[1]['vat'], 'the VAT booked on the day is the VAT taken back');
+        $this->assertSame(['-100.0000', '-15.0000'], [$this->store->lines[1]['net'], $this->store->lines[1]['vat']]);
+    }
+
+    public function test_the_nightly_work_reaches_past_one_batch(): void
+    {
+        $n = PrepaidEngine::BATCH + 3;
+        for ($i = 1; $i <= $n; $i++) {
+            $this->store->holdings['membership:'.$i] = new Holding(Holding::MEMBERSHIP, $i, 7, 3, '100.0000', '0.0000', 0, 0, Holding::ACTIVE,
+                CarbonImmutable::parse('2027-01-01'), CarbonImmutable::parse('2027-01-10'));
+        }
+
+        $this->assertSame($n, $this->engine->accrue(CarbonImmutable::parse('2027-01-05')), 'every membership earns, not only the first batch');
+        $this->assertSame($n, $this->engine->expire(CarbonImmutable::parse('2027-01-11')), 'every expired membership shuts');
+    }
+
     public function test_a_sale_books_the_liability_and_vat_once_and_never_below_the_quoted_price(): void
     {
         $this->store->plans[9] = ['net' => '2608.6957', 'vat' => '391.3043', 'total' => '3000.0000', 'vat_account_id' => null];
@@ -272,7 +327,8 @@ final class MemoryPrepaidStore implements PrepaidStore
     {
         $this->lines[] = ['key' => $line->idempotencyKey, 'kind' => $line->kind, 'holding_id' => $line->holdingId, 'reason' => $line->reason,
             'customer_id' => $line->customerId, 'branch_id' => $line->branchId, 'revenue_branch_id' => $line->revenueBranchId,
-            'units' => $line->units, 'value' => $line->value, 'service_id' => $line->serviceId, 'reversal_of' => $line->reversalOf];
+            'units' => $line->units, 'value' => $line->value, 'service_id' => $line->serviceId, 'reversal_of' => $line->reversalOf,
+            'net' => $line->net, 'vat' => $line->vat];
         $h = $this->holdings[$line->kind.':'.$line->holdingId];
         $this->holdings[$line->kind.':'.$line->holdingId] = new Holding($h->kind, $h->id, $h->customerId, $h->soldBranchId, $h->price,
             bcadd($h->released, $line->value, 4), $h->unitsTotal, $h->unitsLeft - $line->units, $h->state, $h->startsOn, $h->expiresOn, $h->label);
@@ -287,7 +343,7 @@ final class MemoryPrepaidStore implements PrepaidStore
 
         return ['kind' => $l['kind'], 'holding_id' => $l['holding_id'], 'reason' => $l['reason'], 'customer_id' => $l['customer_id'],
             'branch_id' => $l['branch_id'], 'revenue_branch_id' => $l['revenue_branch_id'], 'units' => $l['units'], 'value' => $l['value'],
-            'service_id' => $l['service_id'], 'reversed' => $reversed];
+            'service_id' => $l['service_id'], 'reversed' => $reversed, 'net' => $l['net'], 'vat' => $l['vat'], 'vat_account_id' => null];
     }
 
     public function addValue(string $kind, int $id, string $amount, ?string $sourceType, ?int $sourceId): void
@@ -297,22 +353,37 @@ final class MemoryPrepaidStore implements PrepaidStore
             $h->released, $h->unitsTotal, $h->unitsLeft, $h->state, $h->startsOn, $h->expiresOn, $h->label);
     }
 
-    public function dueToExpire(CarbonImmutable $today, int $limit): array
+    public function dueToExpire(CarbonImmutable $today, int $limit, array $after = []): array
     {
         $out = [];
-        foreach ($this->holdings as $h) {
-            if ($h->state === Holding::ACTIVE && $h->expiredOn($today)) {
-                $out[] = [$h->kind, $h->id];
+        foreach (Holding::KINDS as $kind) {
+            $ids = [];
+            foreach ($this->holdings as $h) {
+                if ($h->kind === $kind && $h->state === Holding::ACTIVE && $h->expiredOn($today) && $h->id > ($after[$kind] ?? 0)) {
+                    $ids[] = $h->id;
+                }
+            }
+            sort($ids);
+            foreach (array_slice($ids, 0, $limit) as $id) {
+                $out[] = [$kind, $id];
             }
         }
 
         return $out;
     }
 
-    public function accruing(CarbonImmutable $today, int $limit): array
+    public function accruing(CarbonImmutable $today, int $limit, int $after = 0): array
     {
-        return array_values(array_map(fn (Holding $h) => $h->id,
-            array_filter($this->holdings, fn (Holding $h) => $h->kind === Holding::MEMBERSHIP && $h->state === Holding::ACTIVE)));
+        $ids = array_values(array_map(fn (Holding $h) => $h->id,
+            array_filter($this->holdings, fn (Holding $h) => $h->kind === Holding::MEMBERSHIP && $h->state === Holding::ACTIVE && $h->id > $after)));
+        sort($ids);
+
+        return array_slice($ids, 0, $limit);
+    }
+
+    public function stillOpen(Holding $holding): bool
+    {
+        return $holding->state === Holding::ACTIVE;
     }
 
     public function close(string $kind, int $id, string $state): void
@@ -359,9 +430,22 @@ final class MemoryPrepaidBooks implements PrepaidBooks
         return count($this->moves);
     }
 
-    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null): ?int
+    /** ⓘ পরখের জন্য: ওয়ালেটে ১৫% ভেতরের ভ্যাট — `$vatRate` বদলে "মাঝে হার বদলাল" দেখানো যায় */
+    public string $vatRate = '15';
+
+    public function split(Holding $holding, string $amount, ?int $serviceId = null): array
     {
-        $this->moves[] = ['type' => 'unrelease', 'branch' => $branchId, 'amount' => $amount];
+        if ($holding->kind !== Holding::WALLET) {
+            return ['net' => bcadd($amount, '0', 4), 'vat' => '0.0000', 'vat_account_id' => null];
+        }
+        $vat = bcadd(bcdiv(bcmul($amount, $this->vatRate, 8), bcadd('100', $this->vatRate, 8), 8), '0.005', 2);
+
+        return ['net' => bcsub($amount, $vat, 4), 'vat' => bcadd($vat, '0', 4), 'vat_account_id' => null];
+    }
+
+    public function unrelease(Holding $holding, int $branchId, string $amount, string $memo, ?int $serviceId = null, ?array $split = null): ?int
+    {
+        $this->moves[] = ['type' => 'unrelease', 'branch' => $branchId, 'amount' => $amount, 'vat' => $split['vat'] ?? null];
 
         return count($this->moves);
     }

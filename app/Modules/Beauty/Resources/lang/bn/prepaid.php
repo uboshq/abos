@@ -6,6 +6,7 @@ declare(strict_types=1);
 return [
     'narration_release' => 'আগাম ব্যবহার: :what',
     'narration_unrelease' => 'আগাম ব্যবহার ফেরানো: :what — :why',
+    'returned_with' => 'বিল ফেরত :no',
     'narration_breakage' => 'আগাম মেয়াদ শেষ, অব্যবহৃত: :what',
     'pay_from' => 'যেখান থেকে দেবেন',
     'pay_at_counter' => 'কাউন্টারে টাকা',
