@@ -56,6 +56,11 @@
                                     @csrf
                                     <x-ui.button type="submit" icon="sms">{{ __('beauty::quote.send') }}</x-ui.button>
                                 </form>
+                                <form method="POST" action="{{ route('beauty.quote.desk', [$quote->public_id, $r['seq']]) }}" class="mt-2 flex flex-wrap items-end gap-1" data-quote-desk="{{ $r['seq'] }}">
+                                    @csrf
+                                    <x-ui.select name="money_account_id" :id="'quote-money-'.$r['seq']" :label="__('beauty::quote.money_account')" :options="$accounts ?? []" required />
+                                    <x-ui.button type="submit" icon="check">{{ __('beauty::quote.desk') }}</x-ui.button>
+                                </form>
                             @endif
                         </td>
                     @endif

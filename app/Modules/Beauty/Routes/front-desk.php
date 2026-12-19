@@ -107,6 +107,8 @@ Route::middleware(['auth', 'can:beauty.quote.manage'])->prefix('beauty')->name('
     Route::post('/quotes/{quote:public_id}/accept', [QuoteController::class, 'accept'])->name('accept');
     Route::post('/quotes/{quote:public_id}/installments/{seq}/send', [QuoteController::class, 'send'])->whereNumber('seq')
         ->middleware('throttle:30,1,beauty-quote-link')->name('send');
+    Route::post('/quotes/{quote:public_id}/installments/{seq}/desk', [QuoteController::class, 'desk'])->whereNumber('seq')
+        ->middleware('throttle:30,1,beauty-quote-desk')->name('desk');
 });
 
 // ⭐ শাখার ট্যাবলেটে নিজে চেক-ইন (abos-64): ডেস্ক নতুন চাবি দেয়; ট্যাবলেটের পাতা টোকেন-দরজার পেছনে (শাখার চাবি, রাখা কেবল sha256;
