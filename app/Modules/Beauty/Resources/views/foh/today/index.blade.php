@@ -36,6 +36,7 @@
                     <span class="font-mono tabular-nums">{{ $b['at']->format('H:i') }}–{{ $b['until']->format('H:i') }}</span>
                     <span>
                         <b>{{ $b['customer']?->name() ?? '—' }}</b>
+                        @include('beauty::customer._flags', ['flags' => $b['flags'] ?? null])
                         <span class="block text-xs text-(--color-ink-muted)">
                             {{ collect($b['lines'])->map(fn ($l) => $l['service'].' · '.($l['pro'] ?? __('beauty::foh.today.any_pro')))->implode(' + ') }}
                         </span>

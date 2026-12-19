@@ -141,6 +141,8 @@ final class FrontDeskController extends Controller
         $services = Service::query()->whereIn('id', $lines->flatten()->pluck('service_id')->unique())->get()->keyBy('id');
         $pros = Professional::query()->whereIn('id', $lines->flatten()->pluck('professional_id')->filter()->unique())->pluck('display_name', 'id');
         $customers = \App\Modules\Customer\Models\Customer::query()->whereIn('id', $bookings->pluck('customer_id')->filter()->unique())->get()->keyBy('id');
+        // ⭐ জন্মদিন, প্রথমবার, VIP — এক খোঁজে সবার (পরিকল্পনা ৪৪; [[GuestFlags]])
+        $flags = app(\App\Modules\Beauty\Customers\GuestFlags::class)->for($customers->keys()->all(), \Carbon\CarbonImmutable::parse($local->toDateString()));
 
         return [
             'day' => $day,
@@ -149,6 +151,7 @@ final class FrontDeskController extends Controller
                 'at' => Carbon::parse((string) $a->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz),
                 'until' => Carbon::parse((string) $a->getRawOriginal('ends_at'), 'UTC')->setTimezone($tz),
                 'customer' => $a->customer_id === null ? null : $customers->get($a->customer_id),
+                'flags' => $a->customer_id === null ? null : ($flags[(int) $a->customer_id] ?? null),
                 'lines' => ($lines->get($a->id) ?? collect())->map(fn ($l) => [
                     'service' => $services->get($l->service_id)?->{app()->getLocale() === 'bn' ? 'name_bn' : 'name_en'} ?: $services->get($l->service_id)?->name_en,
                     'pro' => $l->professional_id === null ? null : $pros->get($l->professional_id),
