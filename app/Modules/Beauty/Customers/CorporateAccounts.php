@@ -125,7 +125,7 @@ final class CorporateAccounts
     /**
      * মাসের কাগজ — সেই মাসে প্রতিষ্ঠানের নামে যাওয়া পাকা বিল, তারিখ ধরে; কর্মী ধরে যোগ।
      *
-     * @return array{rows: list<array{day: string, no: string, invoice_id: int, member: string, total: string}>, members: array<string, string>, total: string, waiting: int}
+     * @return array{rows: list<array{day: string, no: string, invoice_id: int, member: string, total: string}>, members: array<string, string>, total: string, waiting: int, waiting_bills: list<array{invoice_id: int, no: string}>}
      */
     public function statement(CorporateAccount $account, CarbonImmutable $month): array
     {
@@ -151,8 +151,11 @@ final class CorporateAccounts
             $total = bcadd($total, $amount, 4);
         }
 
-        return ['rows' => $rows, 'members' => $members, 'total' => $total,
-            'waiting' => $base()->where('i.status', DocumentStatus::DRAFT)->count()];
+        // ⓘ অপেক্ষার বিলগুলোর নম্বরও — ডেমোতে DRF-0007 কাউন্টারের তালিকা থেকে সরে গিয়ে খুঁজে পাওয়া যাচ্ছিল না; কাগজের পাতা এখন নাম ধরে দেখায়
+        $waiting = $base()->where('i.status', DocumentStatus::DRAFT)->orderBy('i.id')->get(['i.id', 'i.document_no'])
+            ->map(fn ($r) => ['invoice_id' => (int) $r->id, 'no' => (string) $r->document_no])->all();
+
+        return ['rows' => $rows, 'members' => $members, 'total' => $total, 'waiting' => count($waiting), 'waiting_bills' => $waiting];
     }
 
     private function limit(?string $limit): ?string
