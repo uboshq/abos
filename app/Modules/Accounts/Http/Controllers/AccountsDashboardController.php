@@ -67,6 +67,8 @@ class AccountsDashboardController extends Controller implements HasMiddleware
             // এই মাসের আয় ও খরচ — লাভ-লোকসানের সারাংশ
             'incomeThisMonth' => $this->facts->incomeThisMonth(),
             'expenseThisMonth' => $this->facts->expenseThisMonth(),
+            // ⭐ মজুদ ঘাটতি/উদ্বৃত্ত (৫১৬০) — খরচের ভিতরের অংশ, আলাদা লাইনে দেখাতে (নিট বদলায় না)
+            'stockDifferenceThisMonth' => $this->facts->stockDifferenceThisMonth(),
 
             /*
              * যা করতে বাকি।

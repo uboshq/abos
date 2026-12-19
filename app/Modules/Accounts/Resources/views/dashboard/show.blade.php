@@ -65,7 +65,9 @@
         </section>
     @endif
 
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    {{-- ⓘ `data-figures` — সংখ্যার কার্ডের নাম; নইলে ABOS রূপের মাথার স্ক্রিপ্ট ([[abos-list-head.js]]) ধূসর লেখাগুলোকে পাতার ব্যাখ্যা ভেবে
+         লুকিয়ে ⓘ-তে পাঠাত — কার্ডে কেবল সংখ্যা থাকত, নাম নয় (মালিক, ২০ ডিসেম্বর ২০২৬; প্ল্যাটফর্মের চার বাক্সের একই সারাই) --}}
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-figures>
         @foreach ([
             ['accounts::field.in_hand', $cashInHand, route('accounts.till.index'), 'brand'],
             ['accounts::menu.bank_book', $bankBalance, route('accounts.report.show', ['slug' => 'bank-book'] + $range), 'brand'],
@@ -90,11 +92,16 @@
             <h2 class="mb-3 font-semibold">{{ __('accounts::menu.profit_loss') }}</h2>
 
             <dl class="space-y-2">
-                @foreach ([
-                    'accounts::type.income' => $incomeThisMonth,
-                    'accounts::type.expense' => $expenseThisMonth,
-                ] as $label => $value)
-                    <div class="flex items-baseline justify-between gap-3">
+                {{-- ⭐ মজুদ ঘাটতি/উদ্বৃত্ত আলাদা লাইনে — উদ্বৃত্ত খরচকে ঋণাত্মক দেখাত (মালিক, ২০ ডিসেম্বর ২০২৬); খাতা আর নিট যেমন ছিল --}}
+                @php
+                    $stockDiff = (string) ($stockDifferenceThisMonth ?? '0');
+                    $pnlRows = ['accounts::type.income' => $incomeThisMonth, 'accounts::type.expense' => bcsub((string) $expenseThisMonth, $stockDiff, 4)];
+                    if (bccomp($stockDiff, '0', 4) !== 0) {
+                        $pnlRows[bccomp($stockDiff, '0', 4) > 0 ? 'accounts::field.stock_shortage' : 'accounts::field.stock_surplus'] = ltrim($stockDiff, '-');
+                    }
+                @endphp
+                @foreach ($pnlRows as $label => $value)
+                    <div class="flex items-baseline justify-between gap-3" @if (str_starts_with($label, 'accounts::field.stock_')) data-pnl-stock @endif>
                         <dt class="text-sm text-(--color-ink-muted)">{{ __($label) }}</dt>
                         <dd class="num font-medium">{{ \App\Core\Support\Money::format($value) }}</dd>
                     </div>
