@@ -145,6 +145,19 @@ return [
             'default' => 'prepaid_free',
             'group' => 'limits',
         ],
+        /*
+         * ⭐ নতুন অনলাইন ক্রেতার শুরুর বাকি-সীমা (COD) — CO, 20 Dec 2026: নিয়ম ক বহাল, COD এখনো সীমায় মাপা হয়; কেবল ওয়েবে নতুন
+         *    ক্রেতা বানানোর সময় তাঁর সীমা এই অঙ্কে বসে (পরে অফিস বদলাতে পারে, অডিটসহ) ([[WebBuyers::forPhone()]])।
+         *    ⓘ ডিফল্ট 0 = আগের মতোই; ⛔ বাকি দেয়, তাই কেবল সুপার অ্যাডমিন।
+         */
+        [
+            'key' => 'commerce.new_buyer_credit_limit',
+            'super_admin_only' => true,
+            'label' => 'commerce::settings.new_buyer_credit_limit',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'limits',
+        ],
         // ⭐ D5ক — হাতে পৌঁছানোর কত দিনের মধ্যে অনলাইন ফেরত চাওয়া যায়; 0 = অনলাইনে ফেরত চাওয়া বন্ধ ([[OnlineReturns::returnable()]])
         [
             'key' => 'commerce.return_days',
@@ -180,6 +193,8 @@ return [
 
     'bindings' => [
         \App\Core\Contracts\SalesOrderFreight::class => \App\Modules\Commerce\Services\OnlineOrderFreight::class,
+        // ⭐ দোকানের রাখা দর বিলের মান দাম (CO, 20 Dec 2026) — আদেশে হাতে বদলালে নয় ([[ShopAgreedRates]])
+        \App\Core\Contracts\OrderLinePricedElsewhere::class => \App\Modules\Commerce\Services\ShopAgreedRates::class,
         // ⭐ গ্যাপ ২৯-এর রিভিউ — আটকানো অনলাইন অর্ডারের চালান/বিল নয়
         \App\Core\Contracts\SalesOrderHolds::class => \App\Modules\Commerce\Services\OnlineOrderSalesHolds::class,
         // the gateway engine lent to other modules (Beauty deposits and pay links, 19 Dec 2026)

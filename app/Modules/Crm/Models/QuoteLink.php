@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,13 @@ class QuoteLink extends Model
     use BelongsToCompany;
     use ScopedToUserBranch;
     use HasPublicId;
+    use IsAudited;
+
+    /** ⓘ গোপন বা যন্ত্রের হিসাবের ঘর অডিটে যায় না — চাবি/হ্যাশ ছায়ায় থাকলে ফাঁস, আর সময়-ছাপ প্রতিবার বদলায় */
+    public function auditIgnores(): array
+    {
+        return ['token_hash', 'signer_ip_hash'];
+    }
 
     protected $table = 'crm_quote_links';
 

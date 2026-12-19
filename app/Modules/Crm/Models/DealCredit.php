@@ -6,6 +6,7 @@ namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,6 +23,7 @@ class DealCredit extends Model
     use BelongsToCompany;
     use ScopedToUserBranch;
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'crm_deal_credits';
 

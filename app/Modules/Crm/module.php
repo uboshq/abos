@@ -247,6 +247,9 @@ return [
         'social_post' => 'crm::social.approval_action',
     ],
 
+    /* ⓘ CRM-এর তিন অনুমোদনের কোনোটাই খাতায় টাকা নড়ায় না (ক্যাম্পেইন পাঠানো, তথ্য মোছা, সামাজিক পোস্ট) — দেখে বলা, ভুলে নয় ([[BulkApproval::movesMoney()]]) */
+    'moves_money' => [],
+
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
     /* ⓘ অডিট নেই, ইচ্ছাকৃত — দুই জায়গায়: এখানে আর EveryChangeableRowRemembersWhoChangedItTest::EXEMPT-এ */
     /*

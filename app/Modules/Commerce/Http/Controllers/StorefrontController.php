@@ -600,7 +600,7 @@ final class StorefrontController extends Controller
         } catch (ValidationException $e) {
             // ⛔ বাকির সীমার কথায় গ্রাহকের বকেয়া আর সীমা থাকে — অচেনা ব্রাউজারে তা দেখানো যায় না; শুধু কী করবেন
             if (array_key_exists('customer_id', $e->errors())) {
-                throw ValidationException::withMessages(['pay_mode' => __($trade ? 'commerce::checkout.refuse.account_over_limit' : 'commerce::checkout.refuse.cod_not_allowed')]);
+                throw ValidationException::withMessages(['pay_mode' => $trade ? __('commerce::checkout.refuse.account_over_limit') : $this->codRefusal($shop, $data, $lines, $buyer)]);
             }
 
             throw $e;
@@ -660,6 +660,30 @@ final class StorefrontController extends Controller
      * @param  array<string, mixed>  $data
      * @param  list<array{product_id: int, qty: string}>  $lines
      */
+    /**
+     * ⭐ COD সীমায় আটকালে কী বলা (CO, 20 Dec 2026): "আপনার বাকির সীমা ৳X, এই অর্ডার ৳Y"।
+     * ⛔ সীমা দেখানো কেবল নিজের ক্রেতাকে — লগইন করা, বা নতুন (তখন সীমা দোকানের শুরুর অঙ্ক, সবার জন্য একই)। ফোন লিখে
+     *    অন্য কারো সীমা জানা যায় না: চেনা ফোনে লগইন ছাড়া কেবল অর্ডারের অঙ্ক।
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<array{product_id: int, qty: string}>  $lines
+     */
+    private function codRefusal(Storefront $shop, array $data, array $lines, ?Customer $loggedIn): string
+    {
+        $known = $loggedIn ?? $this->buyers->known($shop, (string) $data['phone']);
+        $total = app(TradeMembers::class)->estimate($shop, $lines, $known?->id === null ? null : (int) $known->id);
+
+        $limit = match (true) {
+            $loggedIn !== null => $loggedIn->effectiveCreditLimit(),
+            $known === null => $this->buyers->startingLimit() ?? '0',
+            default => null,
+        };
+
+        return $limit === null
+            ? __('commerce::checkout.refuse.cod_over_limit_known', ['total' => Money::format($total)])
+            : __('commerce::checkout.refuse.cod_over_limit', ['limit' => Money::format($limit), 'total' => Money::format($total)]);
+    }
+
     private function placeFor(Storefront $shop, array $data, array $lines, ?Customer $loggedIn, bool $trade, ?int $referrerId = null): OnlineOrder
     {
         return DB::transaction(function () use ($shop, $data, $lines, $loggedIn, $trade, $referrerId) {

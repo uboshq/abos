@@ -208,7 +208,10 @@ final class OrderController implements HasMiddleware
         $data = $request->validate(['pickup_code' => ['nullable', 'string', 'max:12']]);
         $this->orders->handOver($order, $data['pickup_code'] ?? null);
 
-        return back()->with('saved', __('commerce::order.now_handed_over'));
+        // ⓘ চালান ছাড়া হাতে দেওয়া থামে না, কেবল জানায় — মাল খাতায় নামে চালানে (CO, 20 Dec 2026)
+        $back = back()->with('saved', __('commerce::order.now_handed_over'));
+
+        return $order->challanPending() ? $back->with('warning', __('commerce::order.handed_over_no_challan')) : $back;
     }
 
     public function cancel(Request $request, OnlineOrder $order): RedirectResponse
