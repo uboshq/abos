@@ -40,53 +40,23 @@
         </p>
     @endif
 
+    @php
+        $money = fn ($v) => $v === null || bccomp((string) $v, '0', 2) === 0 ? '-' : \App\Core\Support\Money::format($v);
+        $columns = array_merge(
+            [['key' => 'name', 'label' => __('crm::forecast.person'), 'render' => fn ($r) => $r['name']]],
+            array_map(fn ($col) => ['key' => 'f_'.$col, 'label' => __('crm::forecast.col.'.$col), 'numeric' => true, 'render' => fn ($r) => $money($r['figures'][$col])], $cols),
+            [
+                ['key' => 'own', 'label' => __('crm::forecast.own_call'), 'numeric' => true, 'render' => fn ($r) => $r['own'] ? $money($r['own']->amount) : '-'],
+                ['key' => 'adjusted', 'label' => __('crm::forecast.adjusted'), 'numeric' => true,
+                 'render' => fn ($r) => $r['adjusted'] ? new \Illuminate\Support\HtmlString('<span title="'.e((string) $r['adjusted']->reason).'">'.e($money($r['adjusted']->amount)).'</span>') : '-'],
+                ['key' => 'final', 'label' => __('crm::forecast.final'), 'numeric' => true,
+                 'render' => fn ($r) => $r['final'] ? new \Illuminate\Support\HtmlString('<b>'.e($money($r['final']->final_amount)).'</b>') : '-'],
+            ],
+        );
+    @endphp
+    {{-- ⓘ মাসের পূর্বাভাস, জন প্রতি — হিসাবের রিপোর্ট (Forecasts থেকে গোনা), সারি মানুষ, রেকর্ড নয়; ডাক দেওয়া নিচের ফর্মে --}}
     <section data-boxed class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <table class="ui-list w-full text-sm">
-            <thead>
-                <tr class="text-start text-(--color-ink-muted)">
-                    <th scope="col" class="text-start">{{ __('crm::forecast.person') }}</th>
-                    @foreach ($cols as $col)
-                        <th scope="col" class="text-end">{{ __('crm::forecast.col.' . $col) }}</th>
-                    @endforeach
-                    <th scope="col" class="text-end">{{ __('crm::forecast.own_call') }}</th>
-                    <th scope="col" class="text-end">{{ __('crm::forecast.adjusted') }}</th>
-                    <th scope="col" class="text-end">{{ __('crm::forecast.final') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($rows as $row)
-                    <tr class="border-t border-(--color-border)" data-forecast-row="{{ $row['user_id'] }}">
-                        <td>{{ $row['name'] }}</td>
-                        @foreach ($cols as $col)
-                            <td class="text-end"><x-ui.amount :value="$row['figures'][$col]" dash-on-zero /></td>
-                        @endforeach
-                        <td class="text-end">
-                            @if ($row['own'])
-                                <x-ui.amount :value="$row['own']->amount" />
-                            @else
-                                -
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            @if ($row['adjusted'])
-                                <span title="{{ $row['adjusted']->reason }}"><x-ui.amount :value="$row['adjusted']->amount" /></span>
-                            @else
-                                -
-                            @endif
-                        </td>
-                        <td class="text-end font-semibold">
-                            @if ($row['final'])
-                                <x-ui.amount :value="$row['final']->final_amount" />
-                            @else
-                                -
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="9" class="text-(--color-ink-muted)">{{ __('crm::forecast.none') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-forecast-row' => $r['user_id']]" :empty="__('crm::forecast.none')" />
     </section>
 
     @unless ($locked)

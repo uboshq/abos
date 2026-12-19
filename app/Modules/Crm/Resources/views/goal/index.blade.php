@@ -24,40 +24,24 @@
         <p class="mb-3 text-sm" data-goal-place>{{ __('crm::goal.your_place', ['rank' => $place['rank'], 'of' => $place['of']]) }}</p>
     @endif
 
-    <section data-boxed class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-goal-board>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-right">#</th>
-                    <th scope="col" class="text-left">{{ __('crm::goal.person') }}</th>
-                    @foreach ($metrics as $metric)
-                        <th scope="col" class="text-right">{{ __('crm::goal.metrics.' . $metric) }}</th>
-                    @endforeach
-                    <th scope="col" class="text-right">{{ __('crm::goal.overall') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($rows as $row)
-                    <tr>
-                        <td class="text-right tabular-nums">{{ $row['rank'] }}</td>
-                        <td>{{ $row['name'] }}</td>
-                        @foreach ($metrics as $metric)
-                            <td class="text-right tabular-nums">{{ $row['actual'][$metric] }}@if ($row['target'][$metric] !== null)<span class="text-(--color-ink-muted)"> / {{ $row['target'][$metric] }}</span>@endif</td>
-                        @endforeach
-                        <td class="text-right tabular-nums">{{ $row['percent'] === null ? '—' : $row['percent'] . '%' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-            <tfoot>
-                <tr>
-                    <th scope="row" colspan="2" class="text-left">{{ __('crm::goal.total') }}</th>
-                    @foreach ($metrics as $metric)
-                        <td class="text-right font-semibold tabular-nums">{{ $totals[$metric] }}</td>
-                    @endforeach
-                    <td></td>
-                </tr>
-            </tfoot>
-        </table>
+    @php
+        $columns = array_merge(
+            [['key' => 'rank', 'label' => '#', 'numeric' => true, 'width' => '3rem', 'render' => fn ($r) => (string) $r['rank']],
+             ['key' => 'name', 'label' => __('crm::goal.person'), 'render' => fn ($r) => $r['name']]],
+            array_map(fn ($metric) => ['key' => 'm_'.$metric, 'label' => __('crm::goal.metrics.'.$metric), 'numeric' => true,
+                'render' => fn ($r) => new \Illuminate\Support\HtmlString(e((string) $r['actual'][$metric]).($r['target'][$metric] !== null ? '<span class="text-(--color-ink-muted)"> / '.e((string) $r['target'][$metric]).'</span>' : ''))], $metrics),
+            [['key' => 'overall', 'label' => __('crm::goal.overall'), 'numeric' => true, 'render' => fn ($r) => $r['percent'] === null ? '—' : $r['percent'].'%']],
+        );
+    @endphp
+    {{-- ⓘ লিডারবোর্ড — হিসাবের রিপোর্ট (ActivityGoals), সারি মানুষ, রেকর্ড নয়; মোট নিচে --}}
+    <section data-boxed data-goal-board class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.table :rows="$rows" :columns="$columns" />
+        <dl class="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t border-(--color-border) px-4 py-2 text-sm">
+            <dt class="font-semibold">{{ __('crm::goal.total') }}</dt>
+            @foreach ($metrics as $metric)
+                <dd><span class="text-(--color-ink-muted)">{{ __('crm::goal.metrics.' . $metric) }}</span> <b class="tabular-nums">{{ $totals[$metric] }}</b></dd>
+            @endforeach
+        </dl>
     </section>
 
     @if ($canManage && $editable)
