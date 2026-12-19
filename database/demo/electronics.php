@@ -2013,4 +2013,8 @@ return [
         ],
         ['day' => 0, 'do' => 'expense', 'head' => 'tea', 'amount' => '1100', 'note' => 'চা-নাস্তা'],
     ],
+    // ⓘ the counter's own pages (offers, tiers, shift, held bill, layaway, pre-order, tax-free, store credit, gift cards) - retail:demo's path
+    'extras' => [
+        App\Modules\Pos\Demo\RetailDemoStep::class,
+    ],
 ];

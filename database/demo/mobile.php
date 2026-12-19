@@ -2603,4 +2603,8 @@ return [
         ],
         ['day' => 0, 'do' => 'expense', 'head' => 'internet', 'amount' => '1500', 'note' => 'ইন্টারনেট'],
     ],
+    // ⓘ the counter's own pages (offers, tiers, shift, held bill, layaway, pre-order, tax-free, store credit, gift cards) - retail:demo's path
+    'extras' => [
+        App\Modules\Pos\Demo\RetailDemoStep::class,
+    ],
 ];
