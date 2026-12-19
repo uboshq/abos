@@ -381,12 +381,12 @@ return [
         ],
     ],
     'customers' => [
-        ['code' => 'C001', 'name_en' => 'Arifur Rahman', 'name_bn' => 'আরিফুর রহমান', 'phone' => '01000000211', 'address_en' => 'Dhanmondi 27, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C', 'branch' => 'BCM'],
-        ['code' => 'C002', 'name_en' => 'Mehjabin Chowdhury', 'name_bn' => 'মেহজাবিন চৌধুরী', 'phone' => '01000000212', 'address_en' => 'Kalabagan, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C', 'branch' => 'BCM'],
-        ['code' => 'C003', 'name_en' => 'Shahriar Kabir', 'name_bn' => 'শাহরিয়ার কবির', 'phone' => '01000000213', 'address_en' => 'Mohakhali DOHS, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C', 'branch' => 'BCM'],
-        ['code' => 'C004', 'name_en' => 'Lamia Haque', 'name_bn' => 'লামিয়া হক', 'phone' => '01000000214', 'address_en' => 'Banasree, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C', 'branch' => 'BCM'],
-        ['code' => 'C005', 'name_en' => 'NetZone IT Solutions', 'name_bn' => 'নেটজোন আইটি সলিউশনস', 'phone' => '01000000215', 'address_en' => 'Mirpur-1, Dhaka', 'credit_limit' => '120000', 'credit_days' => 30, 'opening_due' => '18000', 'type' => 'B2B', 'branch' => 'BCM'],
-        ['code' => 'C006', 'name_en' => 'Gadget Haat (Online)', 'name_bn' => 'গ্যাজেট হাট (অনলাইন)', 'phone' => '01000000216', 'address_en' => 'Mohammadpur, Dhaka', 'credit_limit' => '180000', 'credit_days' => 30, 'opening_due' => '27000', 'type' => 'B2B', 'branch' => 'BCM'],
+        ['code' => 'C001', 'name_en' => 'Arifur Rahman', 'name_bn' => 'আরিফুর রহমান', 'phone' => '01000000211', 'address_en' => 'Dhanmondi 27, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C'],
+        ['code' => 'C002', 'name_en' => 'Mehjabin Chowdhury', 'name_bn' => 'মেহজাবিন চৌধুরী', 'phone' => '01000000212', 'address_en' => 'Kalabagan, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C'],
+        ['code' => 'C003', 'name_en' => 'Shahriar Kabir', 'name_bn' => 'শাহরিয়ার কবির', 'phone' => '01000000213', 'address_en' => 'Mohakhali DOHS, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C'],
+        ['code' => 'C004', 'name_en' => 'Lamia Haque', 'name_bn' => 'লামিয়া হক', 'phone' => '01000000214', 'address_en' => 'Banasree, Dhaka', 'credit_limit' => '0', 'credit_days' => 0, 'opening_due' => '0', 'type' => 'B2C'],
+        ['code' => 'C005', 'name_en' => 'NetZone IT Solutions', 'name_bn' => 'নেটজোন আইটি সলিউশনস', 'phone' => '01000000215', 'address_en' => 'Mirpur-1, Dhaka', 'credit_limit' => '120000', 'credit_days' => 30, 'opening_due' => '18000', 'type' => 'B2B'],
+        ['code' => 'C006', 'name_en' => 'Gadget Haat (Online)', 'name_bn' => 'গ্যাজেট হাট (অনলাইন)', 'phone' => '01000000216', 'address_en' => 'Mohammadpur, Dhaka', 'credit_limit' => '180000', 'credit_days' => 30, 'opening_due' => '27000', 'type' => 'B2B'],
     ],
     'suppliers' => [
         ['code' => 'S001', 'name_en' => 'Dhaleshwari Gadget Import', 'phone' => '01000000221', 'address_en' => 'Elephant Road, Dhaka', 'contact_person' => 'Mr. Rahim', 'opening_due' => '25000'],

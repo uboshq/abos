@@ -124,6 +124,9 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::put('/companies/{company}/price', [PlatformCompanyController::class, 'price'])->whereNumber('company')->name('company.price');
         Route::get('/companies/{company}/modules', [PlatformModuleController::class, 'show'])->whereNumber('company')->name('company.modules');
         Route::put('/companies/{company}/modules', [PlatformModuleController::class, 'update'])->whereNumber('company')->name('company.modules.update');
+        // ⭐ ব্যবসার ধরন বদল — আগে কী বদলাবে দেখা, তারপর বসানো (মালিক, ২০ ডিসেম্বর ২০২৬)
+        Route::get('/companies/{company}/kind', [\App\Http\Controllers\Platform\PlatformBusinessKindController::class, 'preview'])->whereNumber('company')->name('company.kind');
+        Route::put('/companies/{company}/kind', [\App\Http\Controllers\Platform\PlatformBusinessKindController::class, 'apply'])->whereNumber('company')->name('company.kind.update');
 
         Route::post('/requests/{platformRequest}/approve', [PlatformRequestController::class, 'approve'])->whereNumber('platformRequest')->name('request.approve');
         Route::post('/requests/{platformRequest}/reject', [PlatformRequestController::class, 'reject'])->whereNumber('platformRequest')->name('request.reject');

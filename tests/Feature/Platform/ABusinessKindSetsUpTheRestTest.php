@@ -179,6 +179,44 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
         $this->assertSame([], app(SetsUpABusinessKind::class)->preview($company->fresh(), 'full')['modules_on']);
     }
 
+    public function test_the_company_page_shows_the_kind_and_a_change_is_seen_before_it_is_set(): void
+    {
+        $company = $this->open('Karim Store', 'grocery');
+
+        $this->get(route('platform.company.show', $company))->assertOk()->assertSee('data-platform-kind', false)
+            ->assertSee(__('platform.types.grocery'))->assertSee(route('platform.company.kind', $company), false);
+        $this->get(route('platform.company.edit', $company))->assertOk()->assertDontSee('name="business_type"', false)
+            ->assertSee('data-platform-edit-kind', false);
+
+        $page = $this->get(route('platform.company.kind', [$company, 'kind' => 'distributor']))->assertOk()
+            ->assertSee('data-platform-kind-preview', false)->assertSee('data-kind-modules-off', false)->assertSee('data-platform-kind-apply', false);
+        $this->assertSame('distributor', $page->viewData('kind'));
+        $this->assertSame('grocery', $company->fresh()->business_type, '⛔ the preview page changed the kind');
+        $this->assertTrue($this->setting($company, 'pos.enabled'), '⛔ the preview page switched a module');
+
+        $this->put(route('platform.company.kind.update', $company), ['kind' => 'distributor'])
+            ->assertRedirect(route('platform.company.show', $company))->assertSessionHas('saved');
+        $this->assertSame('distributor', $company->fresh()->business_type);
+        $this->assertFalse($this->setting($company, 'pos.enabled'));
+
+        $this->get(route('platform.company.kind', [$company, 'kind' => 'distributor']))->assertOk()->assertSee('data-platform-kind-nothing', false)
+            ->assertDontSee('data-platform-kind-apply', false);
+        $this->put(route('platform.company.kind.update', $company), ['kind' => 'no_such_kind'])->assertSessionHasErrors('kind');
+    }
+
+    public function test_a_viewer_sees_the_preview_but_cannot_set_the_kind(): void
+    {
+        $company = $this->open('Gadget Point', 'gadget_shop');
+        $viewer = User::factory()->create(['is_active' => true]);
+        $viewer->companies()->attach((int) $this->owner->current_company_id, ['is_active' => true]);
+        $viewer->forceFill(['current_company_id' => $this->owner->current_company_id, 'platform_role' => PlatformRole::VIEWER])->save();
+
+        $this->actingAs($viewer)->get(route('platform.company.kind', [$company, 'kind' => 'restaurant']))->assertOk()
+            ->assertDontSee('data-platform-kind-apply', false);
+        $this->actingAs($viewer)->put(route('platform.company.kind.update', $company), ['kind' => 'restaurant'])->assertForbidden();
+        $this->assertSame('gadget_shop', $company->fresh()->business_type);
+    }
+
     private function open(string $name, string $type): Company
     {
         $this->actingAs($this->owner)->post(route('platform.company.store'), [
