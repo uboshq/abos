@@ -30,6 +30,11 @@ final class EveryBeautyListHasItsFilterBarAndActionMenuTest extends TestCase
         'franchise/royalty-print' => 'the monthly royalty statement on paper, with both signatures - a printed document',
         'franchise/partials/redemption-rows' => 'the lines of the redemption statement, shared by its screen copy and its printed paper',
         'print/receipt' => 'the guest receipt (roll, A5, A4) - a printed document',
+        // ⓘ CO 20 Dec 2026 (Abos3): a plan's rows live inside the one plan being edited or shown - the record itself, not a list
+        'plans/package/form' => "the plan's own lines, edited inside one record (the \"+ add row\" grid of the package being built)",
+        'plans/membership/form' => "the plan's own lines, edited inside one record (the free-session rows of the membership being built)",
+        'plans/package/show' => "the plan's own lines, shown inside one record (what this one package holds, with its total value)",
+        'plans/membership/show' => "the plan's own lines, shown inside one record (the free sessions this one membership gives)",
     ];
 
     public function test_every_beauty_list_has_its_filter_bar_and_its_action_menu(): void

@@ -4,7 +4,9 @@
  *
  *   <div x-data="planLines({ rows: …, services: [{id, name, price}], products: […], price: '…', valued: true })">
  *
- * ⓘ সারি = ধরন (সেবা/পণ্য) · কোনটা · সেশন/সংখ্যা · মূল্যমান; নিচে মোট মূল্যমান, প্যাকেজের দাম আর ছাড় %।
+ * ⓘ সারি = ধরন (সেবা/পণ্য) · কোনটা · সেশন/সংখ্যা · একক দাম (হাতে বদলানো যায়) → মূল্যমান = সংখ্যা × একক দাম;
+ *   নিচে মোট মূল্যমান, প্যাকেজের দাম আর ছাড় %। ⓘ মূল্যমান জমা থাকে না — সংখ্যা বদলালেই নতুন করে (CO, ডেমো ২০ ডিসেম্বর ২০২৬:
+ *   "Body scrub × 2 দেখায় 3,000, হওয়ার কথা 6,000")। সার্ভারও একই গুণ নিজে করে ([[PlanBuilder::items()]])।
  * ⛔ এখানে কেবল দেখানো — আসল অঙ্ক সার্ভারে bcmath-এ ([[PlanBuilder]]); টাকা পয়সায় (পূর্ণসংখ্যা) যোগ, ভাসমান ভগ্নাংশ নয়।
  * ⛔ CSP-Alpine: পর্দায় কেবল সরল ডাক — সব হিসাব এখানে, method-এ।
  */
@@ -33,7 +35,7 @@ export function planLines({ rows = [], services = [], products = [], price = '',
                 type: r.type === 'product' ? 'product' : 'service',
                 id: r.id === undefined || r.id === null ? '' : String(r.id),
                 qty: r.qty === undefined || r.qty === null || r.qty === '' ? '1' : String(r.qty),
-                value: r.value === undefined || r.value === null ? '' : String(r.value),
+                unit: r.unit === undefined || r.unit === null ? '' : String(r.unit),
                 key: this.lastKey,
             }
         },
@@ -84,25 +86,32 @@ export function planLines({ rows = [], services = [], products = [], price = '',
         /* ধরন বদলালে আগের বাছাই খালি — সেবার নম্বর পণ্যের নম্বর নয় */
         retype(line) {
             line.id = ''
-            line.value = ''
+            line.unit = ''
         },
 
-        /* বাছাই বা সংখ্যা বদলালে মূল্যমানের প্রস্তাব — একক দাম × সংখ্যা; হাতে বদলানো যায় */
+        /* সেবা/পণ্য বাছলে একক দামের ঘরে তার এখনকার দাম — হাতে বদলানো যায় */
         suggest(line) {
             if (!this.valued) return
             const found = this.options(line).find((o) => String(o.id) === String(line.id))
-            const qty = Number.parseInt(line.qty, 10)
-            if (!found || !Number.isFinite(qty) || qty < 1) return
-            line.value = taka(cents(found.price) * qty)
+            line.unit = found ? taka(cents(found.price)) : ''
         },
 
-        unitPrice(line) {
-            const found = this.options(line).find((o) => String(o.id) === String(line.id))
-            return found ? taka(cents(found.price)) : '—'
+        qtyOf(line) {
+            const q = Number.parseInt(line.qty, 10)
+            return Number.isFinite(q) && q > 0 ? q : 0
+        },
+
+        /* সারির মূল্যমান — সংখ্যা × একক দাম, পয়সায় */
+        lineCents(line) {
+            return line.id === '' ? 0 : cents(line.unit) * this.qtyOf(line)
+        },
+
+        lineValue(line) {
+            return line.id === '' ? '—' : taka(this.lineCents(line))
         },
 
         totalCents() {
-            return this.rows.reduce((sum, r) => sum + (r.id === '' ? 0 : cents(r.value)), 0)
+            return this.rows.reduce((sum, r) => sum + this.lineCents(r), 0)
         },
 
         total() {

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Http\Controllers;
 
+use App\Core\ListFilter\Facets;
 use App\Core\Services\DataScope;
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Http\Controllers\Concerns\ListsRows;
 use App\Modules\Beauty\Models\Membership;
 use App\Modules\Beauty\Services\MembershipRenewals;
 use App\Modules\Beauty\Support\BranchClock;
@@ -28,20 +30,34 @@ final class RenewalController extends Controller
 {
     public const TABS = [MembershipRenewals::DUE, MembershipRenewals::GRACE, MembershipRenewals::STOPPED, MembershipRenewals::STUCK];
 
+    use ListsRows;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public function index(Request $request, MembershipRenewals $renewals): View
     {
-        $tab = (string) ($request->validate(['tab' => ['nullable', Rule::in(self::TABS)]])['tab'] ?? MembershipRenewals::DUE);
+        $data = $request->validate(['tab' => ['nullable', Rule::in(self::TABS)], 'asked' => ['nullable', Rule::in(['yes', 'no'])]]);
+        $tab = (string) ($data['tab'] ?? MembershipRenewals::DUE);
         $branches = app(DataScope::class)->viewBranchIds($request->user());
         $rows = $renewals->desk($tab, BranchClock::today($branches !== null && count($branches) === 1 ? $branches[0] : CompanyContext::branchId()), $branches);
         $this->capture($tab, $rows);
 
+        // ⭐ ABOS তালিকার ছাঁচ — "লিংক গেছে কি না" ছাঁকনি, খোঁজা, সাজানো, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬)
+        if (($data['asked'] ?? null) !== null) {
+            $rows = array_values(array_filter($rows, fn (array $r): bool => ($r['asked_at'] !== null) === ($data['asked'] === 'yes')));
+        }
+        $list = $this->rowsPage($rows, $request, ['customer', 'phone', 'plan'], [
+            'ends' => ['ends_on', 'asc'], 'price' => ['price', 'desc'], 'customer' => ['customer', 'asc'],
+        ], ['price']);
+
         return view('beauty::renewal.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'tab' => $tab, 'rows' => $rows,
+            'tab' => $tab, ...$list,
             'auto' => $renewals->on(), 'daysBefore' => $renewals->daysBefore(), 'grace' => $renewals->graceDays(),
-            'total' => array_reduce($rows, fn (string $sum, array $r): string => bcadd($sum, (string) $r['price'], 4), '0'),
+            'sortOptions' => ['ends' => __('beauty::renewal.ends_on'), 'price' => __('beauty::renewal.price'), 'customer' => __('beauty::renewal.customer')],
+            'filters' => Facets::panel([
+                Facets::pick('asked', __('beauty::renewal.asked_col'), ['yes' => __('beauty::list.crm.yes'), 'no' => __('beauty::list.crm.no')]),
+            ], $request),
         ]);
     }
 

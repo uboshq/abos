@@ -105,10 +105,34 @@ trait PlanPages
      *
      * @return LengthAwarePaginator<int, AuditTrail>
      */
-    protected function trail(Model $record): LengthAwarePaginator
+    protected function trail(Model $record, ?Request $request = null): LengthAwarePaginator
     {
+        // ⓘ ইতিহাসও তালিকা — কাজের ধরনে ছাঁকা, ঘরের নামে খোঁজা, পুরনো/নতুন আগে (CO ২০ ডিসেম্বর ২০২৬)
+        $request ??= request();
+        $action = (string) $request->query('action', '');
+        $term = trim((string) $request->query('q', ''));
+
         return AuditTrail::query()->forRecord($record::class, (int) $record->getKey())->with(['user:id,name', 'changes'])
-            ->latest('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->when(in_array($action, self::TRAIL_ACTIONS, true), fn ($q) => $q->where('action', $action))
+            ->when($term !== '', fn ($q) => $q->whereHas('changes', fn ($c) => $c->where('field', 'like', '%'.mb_substr($term, 0, 60).'%')))
+            ->when($request->query('sort') === 'oldest', fn ($q) => $q->oldest('id'), fn ($q) => $q->latest('id'))
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+    }
+
+    /** @var list<string> ইতিহাসের ছাঁকনির কাজগুলো */
+    protected const TRAIL_ACTIONS = ['created', 'updated', 'deleted'];
+
+    /** @return array<string, mixed> ইতিহাসের পাতার ছাঁকনি আর সাজানো */
+    protected function trailFilters(Request $request): array
+    {
+        return [
+            'filters' => \App\Core\ListFilter\Facets::panel([
+                \App\Core\ListFilter\Facets::pick('action', __('beauty::plan.history_action'),
+                    collect(self::TRAIL_ACTIONS)->mapWithKeys(fn ($a) => [$a => __('beauty::plan.actions.'.$a)])->all()),
+            ], $request),
+            'sortOptions' => ['latest' => __('beauty::plan.sort.latest'), 'oldest' => __('beauty::plan.sort.oldest')],
+            'q' => trim((string) $request->query('q', '')),
+        ];
     }
 
     /** ⓘ একই নামের পরিকল্পনা — কপির নাম "(কপি)" যোগে, ১২০ অক্ষরের ভেতরে */

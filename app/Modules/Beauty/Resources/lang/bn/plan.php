@@ -33,7 +33,7 @@ return [
     'period' => 'মেয়াদকাল',
     'periods' => ['month' => 'মাসিক', 'quarter' => '৩ মাস', 'half' => '৬ মাস', 'year' => 'বার্ষিক'],
     'types' => ['service' => 'সেবা', 'product' => 'পণ্য'],
-    'sort' => ['name' => 'নাম', 'price' => 'দাম (বেশি আগে)', 'fee' => 'ফি (বেশি আগে)', 'latest' => 'নতুন আগে', 'sold' => 'বেশি বিক্রি আগে', 'members' => 'বেশি সদস্য আগে'],
+    'sort' => ['name' => 'নাম', 'price' => 'দাম (বেশি আগে)', 'fee' => 'ফি (বেশি আগে)', 'latest' => 'নতুন আগে', 'oldest' => 'পুরনো আগে', 'sold' => 'বেশি বিক্রি আগে', 'members' => 'বেশি সদস্য আগে'],
 
     'col' => [
         'name' => 'নাম',
@@ -136,6 +136,10 @@ return [
     'history_old' => 'আগে',
     'history_new' => 'পরে',
     'history_none' => 'এখনো কোনো বদল নেই।',
+    'history_action' => 'কী হয়েছে',
+    'history_search' => 'ঘরের নাম খুঁজুন',
+    'history_count' => '{0} কোনো বদল নেই|{1} :count টা বদল|[2,*] :count টা বদল',
+    'actions' => ['created' => 'বানানো', 'updated' => 'বদল', 'deleted' => 'মোছা'],
     'back' => 'ফিরে যান',
 
     'saved' => 'সংরক্ষণ হয়েছে।',

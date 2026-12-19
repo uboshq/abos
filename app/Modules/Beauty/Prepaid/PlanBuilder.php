@@ -43,7 +43,7 @@ final class PlanBuilder
             $row = is_array($row) ? $row : [];
             $id = (int) ($row['id'] ?? 0);
             $qtyRaw = $row['qty'] ?? null;
-            if ($id <= 0 && trim((string) ($row['value'] ?? '')) === '') {
+            if ($id <= 0 && trim((string) ($row['unit'] ?? '')) === '') {
                 continue; // ⓘ কিছু বাছা হয়নি (সংখ্যার ঘরে আগে থেকে ১ থাকে) — খালি সারি, ভুল নয়
             }
             $type = (string) ($row['type'] ?? self::SERVICE);
@@ -60,13 +60,17 @@ final class PlanBuilder
             if (! is_numeric($qtyRaw) || (int) $qtyRaw != $qtyRaw || (int) $qtyRaw < 1 || (int) $qtyRaw > self::MAX_QTY) {
                 throw ValidationException::withMessages([$at.'.qty' => __('beauty::plan.bad_qty', ['max' => self::MAX_QTY])]);
             }
+            // ⭐ সারির মূল্যমান = সংখ্যা × একক দাম — সার্ভারে bcmath-এ; পর্দার দেখানো যোগে ভরসা নয় (CO, ডেমো ২০ ডিসেম্বর ২০২৬:
+            //   "Body scrub × 2 দেখায় 3,000, হওয়ার কথা 6,000")। ⓘ পর্দা কেবল একক দাম পাঠায় (হাতে বদলানো যায়)।
+            $unit = '0.0000';
             $value = '0.0000';
             if ($valued) {
-                $raw = trim((string) ($row['value'] ?? ''));
+                $raw = trim((string) ($row['unit'] ?? ''));
                 if ($raw === '' || ! is_numeric($raw) || bccomp($raw, '0', 4) < 0 || bccomp($raw, '99999999', 4) > 0) {
-                    throw ValidationException::withMessages([$at.'.value' => __('beauty::plan.bad_value')]);
+                    throw ValidationException::withMessages([$at.'.unit' => __('beauty::plan.bad_value')]);
                 }
-                $value = bcadd($raw, '0', 4);
+                $unit = bcadd($raw, '0', 4);
+                $value = bcmul($unit, (string) (int) $qtyRaw, 4);
             }
 
             $key = $type.':'.$id;
@@ -77,10 +81,12 @@ final class PlanBuilder
                 if ($out[$key]['qty'] > self::MAX_QTY) {
                     throw ValidationException::withMessages([$at.'.qty' => __('beauty::plan.bad_qty', ['max' => self::MAX_QTY])]);
                 }
+                // ⓘ দুই সারির দাম আলাদা হলে গড় একক দাম (মোট মূল্যমান ঠিক থাকে)
+                $out[$key]['unit'] = bcdiv($out[$key]['value'], (string) $out[$key]['qty'], 4);
 
                 continue;
             }
-            $out[$key] = ['type' => $type, 'id' => $id, 'qty' => (int) $qtyRaw, 'value' => $value];
+            $out[$key] = ['type' => $type, 'id' => $id, 'qty' => (int) $qtyRaw, 'unit' => $unit, 'value' => $value];
         }
 
         return array_values($out);
