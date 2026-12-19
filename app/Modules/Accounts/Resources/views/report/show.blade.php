@@ -334,7 +334,7 @@
             <x-ui.empty-state :message="$period !== null ? __('accounts::message.nothing_in_period', ['period' => $period]) : __($report->hasFilter('date_range') ? 'accounts::message.nothing_in_range' : 'accounts::message.nothing_to_show')" />
         @else
             <div class="overflow-x-auto">
-                <table class="ui-grid">
+                <table class="ui-grid report-cards">
                     <thead>
                         <tr>
                             @foreach ($columns as $column)
@@ -368,7 +368,7 @@
                                 @foreach ($section->rows as $row)
                                     <tr class="transition-colors hover:bg-(--color-surface-hover)" data-report-row>
                                         @foreach ($columns as $column)
-                                            <td @class([
+                                            <td data-label="{{ __($column->label) }}" @if ($loop->first) data-phone="head" @endif @class([
                                                 'align-middle',
                                                 'num' => isset($numKeys[$column->key]),
                                                 'whitespace-nowrap' => $column->type === $date,
@@ -399,10 +399,10 @@
                                         $lead++;
                                     }
                                 @endphp
-                                <tr class="font-semibold">
+                                <tr class="font-semibold" data-report-total>
                                     @foreach ($columns as $index => $column)
                                         @continue($index > 0 && $index < $lead)
-                                        <td @if ($index === 0 && $lead > 1) colspan="{{ $lead }}" @endif @class(['num' => isset($numKeys[$column->key])])>
+                                        <td @if ($index === 0 && $lead > 1) colspan="{{ $lead }}" @endif @if ($index === 0) data-phone="head" @elseif ($column->total && isset($section->totals[$column->key])) data-label="{{ __($column->label) }}" @endif @class(['num' => isset($numKeys[$column->key])])>
                                             @if ($index === 0)
                                                 {{-- ⓘ ভাগের নিজের মোটের লেখা থাকলে সেটাই ("দল মোট — করিম"; মালিক, ২৩ নভেম্বর ২০২৬) --}}
                                                 @if ($section->totalLabel !== null)
@@ -424,7 +424,7 @@
                             @foreach ($result->rows as $row)
                                 <tr class="transition-colors hover:bg-(--color-surface-hover)" data-report-row>
                                     @foreach ($columns as $column)
-                                        <td @class([
+                                        <td data-label="{{ __($column->label) }}" @if ($loop->first) data-phone="head" @endif @class([
                                             'align-middle',
                                             'num' => isset($numKeys[$column->key]),
                                             'whitespace-nowrap' => $column->type === $date,
@@ -442,9 +442,9 @@
                     @endif
 
                     <tfoot>
-                        <tr>
+                        <tr data-report-total>
                             @foreach ($columns as $index => $column)
-                                <td @class(['num' => isset($numKeys[$column->key])])>
+                                <td @if ($index === 0) data-phone="head" @elseif ($column->total && isset($result->totals[$column->key])) data-label="{{ __($column->label) }}" @endif @class(['num' => isset($numKeys[$column->key])])>
                                     @if ($index === 0)
                                         {{ $result->isSplitByBranch() ? __('core.report.grand_total') : __('core.print.total') }}
                                     @elseif ($column->total && isset($result->totals[$column->key]))

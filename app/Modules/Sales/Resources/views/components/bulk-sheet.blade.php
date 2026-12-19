@@ -81,7 +81,8 @@
 
     <button type="button" @click="open = true" class="{{ $buttonClass }}">
         @if ($licon)<x-ui.licon :name="$licon" :size="18" />@endif
-        {{ $label ?? __('sales::bulk.open') }}
+        {{-- the words are their own element so a phone can show the icon alone and still read them (phone.css) --}}
+        <span data-bulk-label>{{ $label ?? __('sales::bulk.open') }}</span>
     </button>
 
     {{-- পুরো পর্দা জুড়ে, কারণ শীটটাই তখন কাজ — আর ছোট বাক্সে চারশো সারি

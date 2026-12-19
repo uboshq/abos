@@ -196,6 +196,77 @@ class Table extends Component
                 $this->normalised = $kept;
             }
         }
+
+        $this->normalised = self::phoneRoles($this->normalised, $columns);
+    }
+
+    /** Body cells a phone card shows before the "more" toggle (head, pick and skip cells not counted). */
+    public const PHONE_SHOWN = 4;
+
+    private const PHONE_PICK = ['pick', 'check', 'select'];
+
+    private const PHONE_SKIP = ['sl', 'serial', 'sl_no', 'row_no'];
+
+    private const PHONE_IDENT = ['document_no', 'code', 'no', 'number', 'invoice_no', 'voucher_no', 'ref'];
+
+    private const PHONE_NAME = ['name', 'customer', 'customer_name', 'party', 'party_name', 'title', 'product', 'product_name', 'supplier', 'supplier_name', 'item', 'employee'];
+
+    /**
+     * Phone card role per column: 'pick' (bulk checkbox, top-left), 'skip' (row position, not shown on a card),
+     * 'head' (the card title: one id column and one name column), 'show' (never folded) or null (a label: value line).
+     * A column may name its own role with 'phone' => ...; otherwise it is read from the key.
+     *
+     * @param  list<array<string, mixed>>  $normalised
+     * @param  array<int|string, mixed>  $given
+     * @return list<array<string, mixed>>
+     */
+    private static function phoneRoles(array $normalised, array $given): array
+    {
+        $own = [];
+
+        foreach ($given as $column) {
+            if (is_array($column) && isset($column['key'], $column['phone'])
+                && in_array($column['phone'], ['pick', 'skip', 'head', 'show'], true)) {
+                $own[(string) $column['key']] = $column['phone'];
+            }
+        }
+
+        $ident = false;
+        $name = false;
+
+        foreach ($normalised as $i => $column) {
+            $key = (string) $column['key'];
+            $role = $own[$key] ?? null;
+
+            if ($role === null) {
+                if (in_array($key, self::PHONE_PICK, true)) {
+                    $role = 'pick';
+                } elseif (in_array($key, self::PHONE_SKIP, true)) {
+                    $role = 'skip';
+                } elseif (! $ident && in_array($key, self::PHONE_IDENT, true)) {
+                    $role = 'head';
+                    $ident = true;
+                } elseif (! $name && in_array($key, self::PHONE_NAME, true)) {
+                    $role = 'head';
+                    $name = true;
+                }
+            }
+
+            $normalised[$i]['phone'] = $role;
+        }
+
+        // No id or name column: the first shown column titles the card.
+        if (! in_array('head', array_column($normalised, 'phone'), true)) {
+            foreach ($normalised as $i => $column) {
+                if ($column['phone'] === null && ! $column['numeric']) {
+                    $normalised[$i]['phone'] = 'head';
+
+                    break;
+                }
+            }
+        }
+
+        return $normalised;
     }
 
     public function render(): View
