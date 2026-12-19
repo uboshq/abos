@@ -8,6 +8,7 @@ use App\Core\Security\SingleSignOn;
 use App\Core\Support\Release;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * "আমি কি পুরনো?" — ফোনের প্রশ্ন, লগইনের আগেই।
@@ -28,9 +29,13 @@ use Illuminate\Http\JsonResponse;
  */
 class AppVersionController extends Controller
 {
-    public function __invoke(): JsonResponse
+    /** ⭐ অ্যাপের দুই রূপ — ABOS আর Managio (মালিক, ২০ ডিসেম্বর ২০২৬); অচেনা বা না-বলা রূপ মানে ABOS, আগের মতো */
+    public const FLAVOURS = ['abos' => 'android', 'managio' => 'android_managio'];
+
+    public function __invoke(Request $request): JsonResponse
     {
-        $body = self::release();
+        $flavour = self::flavourOf($request);
+        $body = self::release($flavour);
 
         // ⓘ ওয়েবের সংস্করণও পাশে — ফোন বলতে পারে কোন সার্ভারের সাথে কথা বলছে (মালিক, ২৪ অক্টোবর ২০২৬)
         if ($body === null) {
@@ -42,7 +47,8 @@ class AppVersionController extends Controller
         //   ওয়েবের লগইন পাতার একই উত্তর, [[SingleSignOn::offeredAnywhere()]]); ⓘ কোম্পানির নাম নয়, কেবল provider
         $body['ssoWays'] = self::ssoWays();
 
-        $android = (array) config('mobile.android');
+        $android = (array) config('mobile.'.self::FLAVOURS[$flavour]);
+        $body['flavor'] = $flavour;
 
         /*
          * ⚠️ নোট দুই ভাষাতেই, নাহলে নেই (চুক্তির নিয়ম ঘ) — এক ভাষার নোট
@@ -63,9 +69,17 @@ class AppVersionController extends Controller
      * ১৮ অক্টোবর ২০২৬)। ⛔ ফোনের দেয়াল যে মানে ওঠে, সার্ভারের ৪২৬-ও ঠিক সেই মানে: অর্ধেক-বসানো .env-এ দুটোই ঘুমায়, নইলে
      * মাঠের প্রতিটা ফোনের লেখা বন্ধ হতো অথচ ফোন জানত না নতুনটা কোথায়।
      */
-    public static function enforcedMinimum(): ?int
+    public static function enforcedMinimum(string $flavour = 'abos'): ?int
     {
-        return self::release()['minimumCode'] ?? null;
+        return self::release($flavour)['minimumCode'] ?? null;
+    }
+
+    /** ⓘ ফোন কোন রূপ — `X-App-Flavor` হেডার, নয়তো `?flavor=`; অচেনা মান বা কিছু না বললে `abos` (পুরনো ABOS অ্যাপ হেডার পাঠায় না) */
+    public static function flavourOf(Request $request): string
+    {
+        $said = strtolower(trim((string) ($request->header('X-App-Flavor') ?? $request->query('flavor', ''))));
+
+        return array_key_exists($said, self::FLAVOURS) ? $said : 'abos';
     }
 
     /**
@@ -84,9 +98,9 @@ class AppVersionController extends Controller
      *
      * @return array{versionCode: int, versionName: string, url: string, apkSha256: string, sizeBytes: int, minimumCode: int}|null
      */
-    private static function release(): ?array
+    private static function release(string $flavour = 'abos'): ?array
     {
-        $android = (array) config('mobile.android');
+        $android = (array) config('mobile.'.(self::FLAVOURS[$flavour] ?? 'android'));
 
         $code = self::whole($android['version_code'] ?? null);
         $minimum = self::whole($android['minimum_code'] ?? null);

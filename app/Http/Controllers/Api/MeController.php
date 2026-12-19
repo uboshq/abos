@@ -148,6 +148,9 @@ class MeController extends Controller
             // ⭐ অ্যাপের ভিতরে ওয়েবের পর্দা খোলা চালু কি না — কোম্পানির সুইচ ([[WebInsideApp]], ১৩ অক্টোবর ২০২৬)
             'webInsideApp' => $this->inside->isOn(),
 
+            // ⭐ কোন সংস্করণের সার্ভার — `abos` বা `managio` (অ্যাপের দুই রূপ, মালিক ২০ ডিসেম্বর ২০২৬); পুরনো অ্যাপ পড়ে না
+            'edition' => (string) config('abos.edition', 'abos'),
+
             /*
              * কার্যকর অনুমতির তালিকা — রোলের নাম নয়, চাবিগুলো।
              *
@@ -222,10 +225,14 @@ class MeController extends Controller
 
         $company = Company::query()->find($id);
 
+        // ⭐ লোগো — অ্যাপ লগইনের পরে কোম্পানির নিজের নাম আর লোগো দেখায়, দোকান ধরে আলাদা বিল্ড নয় (মালিক, ২০ ডিসেম্বর ২০২৬; fe/app-all)
+        $logo = $company?->logoUrl();
+
         return $company === null ? null : [
             'public_id' => $company->public_id,
             'code' => $company->code,
             'name' => $company->name(),
+            'logo_url' => $logo === null ? null : url($logo),
         ];
     }
 

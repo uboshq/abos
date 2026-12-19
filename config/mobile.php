@@ -37,4 +37,23 @@ return [
             'en' => env('ANDROID_NOTE_EN'),
         ],
     ],
+
+    /*
+    | ⭐ Managio অ্যাপ — একই কোডের দ্বিতীয় রূপ (applicationId com.ubosbd.managio; মালিক, ২০ ডিসেম্বর ২০২৬; fe/app-all)।
+    | ⓘ ফোন `X-App-Flavor: managio` (বা `?flavor=managio`) পাঠায়; তখন এই মানগুলো পড়া হয়, ABOS-এর নয় — দুই অ্যাপের ফাইল,
+    |   versionCode আর সর্বনিম্ন বিল্ড আলাদা। ⛔ এখানেও কোনো ডিফল্ট নেই; না বসানো থাকলে Managio-র দরজা 503, ABOS-এরটা আগের মতো।
+    | ⓘ সই-চাবি একই (abos-release.jks), তাই আঙুলের ছাপের মান (`apk_key_hashes`) দুই অ্যাপে এক — ABOS-এর সারি থেকেই পড়া হয়।
+    */
+    'android_managio' => [
+        'version_code' => env('MANAGIO_ANDROID_VERSION_CODE'),
+        'version_name' => env('MANAGIO_ANDROID_VERSION_NAME'),
+        'url' => env('MANAGIO_ANDROID_APK_URL'),
+        'apk_sha256' => env('MANAGIO_ANDROID_APK_SHA256'),
+        'size_bytes' => env('MANAGIO_ANDROID_APK_SIZE_BYTES'),
+        'minimum_code' => env('MANAGIO_ANDROID_MINIMUM_CODE'),
+        'note' => [
+            'bn' => env('MANAGIO_ANDROID_NOTE_BN'),
+            'en' => env('MANAGIO_ANDROID_NOTE_EN'),
+        ],
+    ],
 ];

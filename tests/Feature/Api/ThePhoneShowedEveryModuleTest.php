@@ -137,13 +137,25 @@ final class ThePhoneShowedEveryModuleTest extends TestCase
     {
         $body = $this->phone('GET', '/api/v1/me')->assertOk()->json();
 
-        $this->assertEqualsCanonicalizing(
-            ['accounts', 'customer', 'inventory', 'sales', 'purchase', 'approval', 'system_admin', 'executive', 'credit_control',
-                'finance', 'documents', 'promotion', 'hr', 'assistant',
-                // ⭐ বার্তা ও কল — মালিক "ok", ২১ নভেম্বর ২০২৬ ([[PhoneModules::ON_BY_DEFAULT]])
-                'messaging'],
-            $body['phoneModules'],
-        );
+        foreach (['accounts', 'customer', 'inventory', 'sales', 'purchase', 'approval', 'system_admin', 'executive', 'credit_control',
+            'finance', 'documents', 'promotion', 'hr', 'assistant',
+            // ⭐ বার্তা ও কল — মালিক "ok", ২১ নভেম্বর ২০২৬ ([[PhoneModules::ON_BY_DEFAULT]])
+            'messaging'] as $code) {
+            $this->assertContains($code, $body['phoneModules'], "⛔ মালিকের প্রথম তালিকার {$code} ফোনে নেই।");
+        }
+
+        /*
+         * ⭐ ERP-র সব মডিউল — মালিক, ২০ ডিসেম্বর ২০২৬: *"every module of the ERP in the app, 100%"*। ওয়েবে যা চালু আর লাইসেন্সে আছে,
+         *   নতুন কোম্পানির ফোনেও তা-ই; ওয়েবে বন্ধ মডিউল ফোনে আসে না।
+         */
+        $registry = app(\App\Core\Module\ModuleRegistry::class);
+        $webOn = array_values(array_filter(array_keys($registry->all()), function (string $code) use ($registry): bool {
+            $module = $registry->get($code);
+
+            return ($module->essential || (bool) app(SettingsService::class)->get(app(\App\Core\Services\MenuSwitches::class)->forModule($code), true))
+                && app(\App\Core\Licence\LicensedModules::class)->covers($code, $module->essential);
+        }));
+        $this->assertEqualsCanonicalizing($webOn, $body['phoneModules'], '⛔ ফোনের মডিউল ওয়েবে চালু মডিউলের সমান নয়।');
 
         // ⓘ অতিথির সারিও গোনা — এক করা মডিউলের ভিতরে বন্ধ মডিউলের সারি এলেও ধরা পড়ে
         foreach (self::modulesIn($body['menu']) as $code) {

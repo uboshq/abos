@@ -42,7 +42,8 @@ final class RefuseRetiredAppBuilds
             return $next($request);
         }
 
-        $minimum = AppVersionController::enforcedMinimum();
+        // ⓘ প্রতিটা রূপের নিজের সর্বনিম্ন বিল্ড — Managio-র ফোন ABOS-এর দেয়ালে আটকায় না, উল্টোটাও নয়
+        $minimum = AppVersionController::enforcedMinimum(AppVersionController::flavourOf($request));
         $code = self::buildCode($request);
 
         if ($minimum === null || $code === null || $code >= $minimum) {
