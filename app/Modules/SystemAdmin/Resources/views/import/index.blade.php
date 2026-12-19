@@ -76,11 +76,12 @@
 
     <div class="grid gap-4 lg:grid-cols-3">
 
+        {{-- ⓘ x-data সেকশনে — ধরন বাছাই নিচের আগে-ভরা নমুনার ছাঁকনিও দেখায়/লুকায় (দুই ফর্ম, একটার ভেতরে আরেকটা চলে না) --}}
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border)
-                        bg-(--color-surface-card) p-4">
+                        bg-(--color-surface-card) p-4"
+                 x-data="{ kind: '{{ $checked['kind'] ?? $preselect ?? array_key_first($kinds) }}' }">
             <form method="POST" enctype="multipart/form-data"
                   action="{{ route('system_admin.import.check') }}"
-                  x-data="{ kind: '{{ $checked['kind'] ?? $preselect ?? array_key_first($kinds) }}' }"
                   class="space-y-3">
                 @csrf
 
@@ -120,6 +121,21 @@
                     </x-ui.button>
                 </div>
             </form>
+
+            {{-- ⭐ এখনকার সারিসহ নমুনা, ছাঁকনিতে (MRG, ২১ ডিসেম্বর ২০২৬ — দামের ফাইল; [[PrefillsItsTemplate]]) --}}
+            @foreach ($prefills as $prefillKind => $filters)
+                <form method="GET" action="{{ route('system_admin.import.template', ['kind' => $prefillKind]) }}"
+                      x-show="kind === '{{ $prefillKind }}'" @if (($checked['kind'] ?? $preselect ?? array_key_first($kinds)) !== $prefillKind) x-cloak @endif
+                      class="mt-4 space-y-3 border-t border-(--color-border) pt-4" data-prefill-form="{{ $prefillKind }}">
+                    <p class="text-sm font-medium">{{ __('core.import.prefill_filters') }}</p>
+                    @foreach ($filters as $name => $filter)
+                        <x-ui.select :name="$name" :label="$filter['label']"
+                                     :options="['' => __('core.import.prefill_all')] + $filter['options']"
+                                     :selected="$prefillChosen[$name] ?? ''" />
+                    @endforeach
+                    <x-ui.button type="submit" tone="secondary">↓ {{ __('core.import.prefill_download') }}</x-ui.button>
+                </form>
+            @endforeach
         </section>
 
         {{-- যাচাইয়ের ফল --}}
@@ -157,6 +173,11 @@
                          'render' => fn ($r) => $r['line']],
                         ['key' => 'name', 'label' => __('supplier::field.name'),
                          'render' => fn ($r) => $r['data']['name_en'] ?? ''],
+                        // ⭐ "আগে → পরে" — যে ইমপোর্ট দেখায় ([[PreviewsARow]]), কেবল তার বেলায়
+                        ...(collect($checked['rows'])->contains(fn ($r) => isset($r['preview'])) ? [
+                            ['key' => 'preview', 'label' => __('core.import.preview'),
+                             'render' => fn ($r) => $r['preview'] ?? ''],
+                        ] : []),
                         ['key' => 'errors', 'label' => __('core.import.problem'),
                          'render' => fn ($r) => view('system_admin::import.partials.row-state', ['row' => $r])],
                     ]" />
