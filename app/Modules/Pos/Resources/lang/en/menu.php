@@ -45,6 +45,7 @@ return [
     'held_bills' => 'Held bills',
     'layaway' => 'Layaway',
     'preorders' => 'Pre-orders',
+    'card_settle' => 'Card & MFS settlement',
     'gift_cards' => 'Gift cards',
     'cash_in_out' => 'Cash in / out',
     'stock_count' => 'Store stock count',

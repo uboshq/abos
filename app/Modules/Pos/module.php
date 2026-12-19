@@ -84,6 +84,9 @@ $retail = [
                 ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                     'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'shift'],
                 ['label' => 'pos::menu.cash_in_out', 'icon' => 'cash', 'route' => 'pos.cash_in_out', 'permission' => 'pos.view', 'section' => 'shift'],
+                // ⭐ কার্ড ও বিকাশের টাকা মেলানো — clearing থেকে ব্যাংকে (CO, ২১ ডিসেম্বর ২০২৬; [[CardSettle]]); কমার্স বন্ধেও চলে
+                ['label' => 'pos::menu.card_settle', 'icon' => 'wallet', 'route' => 'pos.card_settle', 'permission' => 'pos.card_settle', 'section' => 'shift',
+                    'shown_when' => [\App\Modules\Pos\Support\CardSettle::class, 'shown']],
                 ['label' => 'pos::menu.stock_count', 'icon' => 'list', 'route' => 'inventory.count.index', 'permission' => 'inventory.count.view', 'from' => 'inventory', 'section' => 'store_stock'],
                 ['label' => 'pos::menu.stock_transfer', 'icon' => 'swap', 'route' => 'inventory.transfer.index', 'permission' => 'inventory.transfer.view', 'from' => 'inventory', 'section' => 'store_stock'],
                 ['label' => 'pos::menu.reorder', 'icon' => 'inventory', 'route' => 'pos.reorder', 'permission' => 'pos.view', 'section' => 'store_stock'],
@@ -194,6 +197,14 @@ return [
         'pos.efd.manage',
         // ⭐ পুরনো ব্যবস্থার গিফট কার্ড আমদানি — খাতায় খোলা জের (১৯ ডিসেম্বর ২০২৬; [[GiftCardOpeningImporter]])
         'pos.gift_card.import',
+        // ⭐ কাউন্টারের কার্ড/MFS টাকা clearing থেকে ব্যাংকে — settlement কাগজ তোলা (২১ ডিসেম্বর ২০২৬; [[CardSettleController]])
+        'pos.card_settle',
+    ],
+
+    // ⓘ টাকা মেলানো হিসাবের কাজ — ম্যানেজার আর হিসাবরক্ষক; ক্যাশিয়ার নয় (যে টাকা নিল, সে-ই ব্যাংকে মেলায় না)
+    'role_templates' => [
+        'Manager' => ['pos.card_settle'],
+        'Accountant' => ['pos.card_settle'],
     ],
 
     'imports' => [

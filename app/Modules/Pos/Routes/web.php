@@ -30,6 +30,18 @@ Route::middleware(['auth', 'can:sales.pos', 'throttle:30,1,pos-gift-slip'])->pre
         ->where('invoice', '[0-9a-fA-F-]{36}')->name('gift_cards.bill_slip');
 });
 
+/*
+ * ⭐ কার্ড ও বিকাশের টাকা মেলানো — কাউন্টারের কার্ড/MFS রসিদ clearing থেকে ব্যাংকে (CO, ২১ ডিসেম্বর ২০২৬; [[CardSettleController]])।
+ * ⓘ নিজের চাবি `pos.card_settle` — কমার্সের চাবি বা মডিউল লাগে না। ⚠️ `{page}`-এর আগে।
+ */
+Route::middleware(['auth', 'can:pos.card_settle'])->prefix('pos-counter')->group(function () {
+    Route::get('/card-settlement', [\App\Modules\Pos\Http\Controllers\CardSettleController::class, 'index'])->name('card_settle');
+    Route::post('/card-settlement/compare', [\App\Modules\Pos\Http\Controllers\CardSettleController::class, 'compare'])
+        ->middleware('throttle:30,1,pos-card-settle-compare')->name('card_settle.compare');
+    Route::post('/card-settlement', [\App\Modules\Pos\Http\Controllers\CardSettleController::class, 'submit'])
+        ->middleware('throttle:30,1,pos-card-settle-submit')->name('card_settle.submit');
+});
+
 Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(function () {
     // ⭐ রিটেইল ড্যাশবোর্ড — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২); ⓘ `{page}`-এর আগে, নাহলে "শীঘ্রই" পাতা ধরে নিত
     Route::get('/dashboard', \App\Modules\Pos\Http\Controllers\RetailDashboardController::class)->name('dashboard');

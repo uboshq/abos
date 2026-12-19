@@ -45,6 +45,7 @@ return [
     'held_bills' => 'রাখা বিল',
     'layaway' => 'অগ্রিম বুকিং',
     'preorders' => 'প্রি-অর্ডার',
+    'card_settle' => 'কার্ড ও বিকাশের টাকা মেলানো',
     'gift_cards' => 'গিফট কার্ড',
     'cash_in_out' => 'ক্যাশ ইন / আউট',
     'stock_count' => 'দোকানের স্টক গণনা',
