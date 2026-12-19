@@ -303,6 +303,10 @@ class PosController extends Controller implements HasMiddleware
              */
             'resumedId' => $this->resumedInvoice($request)?->id,
 
+            // a held bill comes back with its own customer - the screen used to open on the cash customer (or, with none
+            // set, the first name in the list), and finishing the sale moved the bill to that person (demo walk, 19 Dec 2026)
+            'resumedCustomerId' => (int) ($this->resumedInvoice($request)?->customer_id ?? 0),
+
             /*
              * ছাড়ের অনুমোদনের ঘরটা কেবল তখনই, যখন সত্যিই অপেক্ষা করছে।
              *
@@ -360,12 +364,21 @@ class PosController extends Controller implements HasMiddleware
     {
         $companyId = CompanyContext::id();
 
+        // a held bill priced on another screen (Beauty): a session paid from a package or a member's free session is a line
+        // at rate 0 and the bill may total 0 - the money came in when the package was sold. The cashier cannot change
+        // those lines ([[PosService::pricedElsewhere()]] refuses any cart that is not the kept one), so the owner's
+        // "no sale without a price" rule still holds for every line the counter itself writes (demo walk, 19 Dec 2026).
+        $resumedId = $request->integer('resumed_invoice_id');
+        $pricedElsewhere = $resumedId > 0
+            && SalesInvoice::query()->where('status', DocumentStatus::DRAFT)->whereKey($resumedId)->exists()
+            && app(\App\Core\Contracts\BillPricedElsewhere::class)->owner($resumedId) !== null;
+
         $data = $request->validate([
             'customer_id' => ['nullable', 'integer',
                 Rule::exists('customers', 'id')->where('company_id', $companyId)],
             'warehouse_id' => ['nullable', 'integer',
                 Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
-            'paid' => ['required', 'numeric', 'min:0'],
+            'paid' => [$pricedElsewhere ? 'nullable' : 'required', 'numeric', 'min:0'],
 
             /*
              * টিলের চাবি — এক কার্টে একটা, ব্রাউজারে তৈরি।
@@ -463,7 +476,7 @@ class PosController extends Controller implements HasMiddleware
              * নিজের টেবিল আছে (`free_qty`, উপহারের সারি), আর সেখানে দর
              * চাওয়াই হয় না।
              */
-            'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+            'lines.*.rate' => ['required', 'numeric', $pricedElsewhere ? 'min:0' : 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
             // ⭐ সারির অফার ("অফারে" চিপ) — খাটে কি না ইঞ্জিন দেখে ([[CounterOffers::quote()]]); এখানে কেবল আকার
             'lines.*.offers' => ['nullable', 'array', 'max:3'],

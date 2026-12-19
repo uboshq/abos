@@ -120,6 +120,34 @@ final class TheSalonBillGoesToTheCounterTest extends TestCase
         $this->assertSame(['prepaid' => 0, 'tips' => 0], app(\App\Modules\Beauty\Services\BeautyCheckout::class)->settle((int) $invoice->id));
     }
 
+    /**
+     * A salon bill fully covered from a package or a member's free session is a line at rate 0 and a total of 0 - the
+     * counter finishes it with nothing to pay (demo walk, 19 Dec 2026: "paid is required" and "rate must be above 0" left the
+     * bill held for ever). A counter sale of its own still needs a price on every line.
+     */
+    public function test_a_salon_bill_that_totals_nothing_finishes_at_the_counter_and_a_counter_sale_still_needs_a_price(): void
+    {
+        $ticket = $this->seated();
+        $this->post(route('beauty.checkout.store', $ticket->public_id), [
+            'warehouse_id' => $this->warehouse,
+            'services' => [['product_id' => $this->facial->id, 'by' => 'Tania']],
+        ])->assertSessionHasNoErrors();
+        $invoice = SalesInvoice::query()->findOrFail($ticket->refresh()->sales_invoice_id);
+        // the session came from a package: the salon priced the line at 0 (what BeautyCheckout writes for a package pick)
+        $invoice->lines()->update(['rate' => 0, 'amount' => 0]);
+        $invoice->forceFill(['subtotal' => 0, 'total' => 0])->save();
+
+        $resumed = app(\App\Modules\Sales\Services\PosService::class)->resume($invoice->fresh());
+        $lines = $resumed->lines->map(fn ($l): array => ['product_id' => $l->product_id, 'qty' => (string) $l->qty, 'rate' => '0'])->values()->all();
+        $this->post(route('sales.pos.checkout'), ['resumed_invoice_id' => $invoice->id, 'warehouse_id' => $this->warehouse, 'lines' => $lines])
+            ->assertSessionHasNoErrors();
+        $this->assertContains($invoice->fresh()->status, DocumentStatus::POSTED);
+
+        // ⛔ the owner's rule for the counter's own sale: no line without a price, and the money field is asked for
+        $this->post(route('sales.pos.checkout'), ['warehouse_id' => $this->warehouse, 'lines' => [['product_id' => $this->facial->id, 'qty' => '1', 'rate' => '0']]])
+            ->assertSessionHasErrors(['lines.0.rate', 'paid']);
+    }
+
     /** কাউন্টারে ধরে রাখা বিল খুলে শেষ — আসল checkout রুট, যেমন ক্যাশিয়ার করেন */
     private function finishAtTheCounter(SalesInvoice $invoice): void
     {

@@ -41,6 +41,7 @@ use App\Modules\Inventory\Services\StockAdjustmentService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Inventory\Services\WarehouseService;
 use App\Modules\MasterData\Models\ReasonCode;
+use App\Modules\Sales\Demo\WalkInCustomer;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
 use Carbon\CarbonImmutable;
@@ -64,6 +65,7 @@ use Illuminate\Support\Facades\DB;
 final class BeautyDemoSeeder
 {
     use DemoExtras;
+    use DemoPrepaidAndOnline;
 
     public const MARK = 'beauty.demo_seeded_at';
 
@@ -141,6 +143,7 @@ final class BeautyDemoSeeder
         private readonly BookingEngine $booking,
         private readonly BookingFlow $flow,
         private readonly RotaEngine $rota,
+        private readonly WalkInCustomer $walkIn,
     ) {}
 
     /**
@@ -158,6 +161,8 @@ final class BeautyDemoSeeder
             $prefix = 'BWD-';
             $this->branches = $this->branches($company);
             $this->warehouses = $this->warehouses($company);
+            // the desk's cash customer (sales.walkin_customer_id) - Demo Salon had none, so a walk-in bill had no one to go to
+            $this->walkIn->ensure();
             $this->catalogue($prefix);
             $this->renameOld();
             $this->resources();
@@ -172,7 +177,7 @@ final class BeautyDemoSeeder
             }
 
             return ['done' => ! $already, 'bookings' => $booked, 'billed' => $billed, 'note' => $already ? 'already' : 'ok',
-                'extras' => ['role_keys' => $this->roleKeys()] + $this->extras($company, $userId)];
+                'extras' => ['role_keys' => $this->roleKeys()] + $this->extras($company, $userId) + $this->prepaidAndOnline($userId)];
         });
     }
 
@@ -482,7 +487,7 @@ final class BeautyDemoSeeder
     }
 
     /** দিনের খালি শুরুগুলোর একটা (n ধরে ছড়ানো) — না পেলে null; একই চাবিতে আবার ডাকলে আগের বুকিং */
-    private function book(int $branchIndex, string $code, CarbonImmutable $day, int $n, string $key, ?int $by): ?int
+    private function book(int $branchIndex, string $code, CarbonImmutable $day, int $n, string $key, ?int $by, string $channel = 'desk'): ?int
     {
         $branch = $this->branches[$branchIndex];
         // ⓘ আগের চালানোয় বসা বুকিং — খালি সময় খোঁজার আগে (নিজের জায়গাটা নিজেই আটকে রাখে, তাই পরে খুঁজলে পাওয়া যেত না)
@@ -498,7 +503,7 @@ final class BeautyDemoSeeder
         $pick = $free[($n * 7) % count($free)];
         $placed = array_map(fn ($l): array => ['service_id' => $this->services[$code], 'professional_id' => $l->professionalId], $pick['lines']);
         try {
-            return $this->booking->book(new BookingRequest((int) CompanyContext::id(), $branch, $this->customers[$n % count($this->customers)], 'desk',
+            return $this->booking->book(new BookingRequest((int) CompanyContext::id(), $branch, $this->customers[$n % count($this->customers)], $channel,
                 $pick['starts_at'], $placed, false, $by, 'demo'), $key);
         } catch (SlotTaken) {
             return null;

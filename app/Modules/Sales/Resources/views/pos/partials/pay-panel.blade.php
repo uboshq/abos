@@ -12,7 +12,7 @@
                      ⓘ ঘরগুলো বিলের ফর্মেই থাকে (customer_id জমা হয়), কেবল দেখানোটা পপআপে। --}}
                 {{-- ⭐ গ্রাহক বাছাই — নমুনা v2 s1c হুবহু (মালিক, ১৮ ডিসেম্বর ২০২৬: "স্যাম্পলের মতো করে"): বাঁয়ে খোঁজা · হাঁটা গ্রাহক ·
                      সারণি (গ্রাহক · ফোন · ধরন · পয়েন্ট · বাকি · শেষ কেনা), ডানে নতুন গ্রাহক। ⓘ `customer_id` লুকানো ঘরে, বিলের ফর্মেই জমা হয়। --}}
-                <input type="hidden" name="customer_id" id="pos-customer" form="pos-billform" value="{{ old('customer_id', $walkinId ?: '') }}" data-pos-customer-input>
+                <input type="hidden" name="customer_id" id="pos-customer" form="pos-billform" value="{{ old('customer_id', ($resumedCustomerId ?? 0) ?: ($walkinId ?: '')) }}" data-pos-customer-input>
                 <div class="pos-cust-modal" x-show="custOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-cust-h"
                      @keydown.escape.stop="custEscape()" @keydown.alt.w.prevent.stop="pickWalkin()" @keydown.alt.n.prevent.stop="toggleCustNew()" @click.self="custOpen = false" data-pos-customer-modal>
                 <div class="pos-cust-box pos-cdlg" :class="custNewOpen ? 'is-new' : ''">
