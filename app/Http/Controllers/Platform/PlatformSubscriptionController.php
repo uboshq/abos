@@ -32,13 +32,44 @@ final class PlatformSubscriptionController extends Controller
             $usage[$kind] = $limits->of($company, $kind);
         }
 
+        $billing = app(\App\Core\Platform\Billing\PlatformBilling::class);
+
         return view('platform.subscription', [
             'menu' => $menu->forUser($request->user()),
             'company' => $company,
             'usage' => $usage,
             'near' => $limits->near($company),
+            // ⭐ আমার প্যাকেজ (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬) — পরের বিল কবে আর কত (বাড়তি মানুষ/শাখা সহ), সীমায় কী হয়
+            'nextBill' => $billing->nextBillOn($company),
+            'nextTotal' => $billing->preview($company, today())['total'],
+            'limitMode' => $limits->mode($company),
+            // ⓘ জায়গার হিসাব abos-64-এর ([[StorageUsage]], fe/storage-quota) — যেকোনো ক্রমে মেলাতে থাকলে তবেই
+            'storage' => $this->storage($company),
             'asked' => PlatformRequest::query()->where('company_id', $company->id)->where('source', 'raise')->where('status', 'pending')->first(),
         ]);
+    }
+
+    /**
+     * জায়গা — ব্যবহার / সীমা, বাইটে; ক্লাসটা না থাকলে (এখনো মেলানো হয়নি) সারিটাই নেই।
+     *
+     * @return array{used: int, max: int|null}|null
+     */
+    private function storage(Company $company): ?array
+    {
+        $class = 'App\\Core\\Platform\\StorageUsage';
+        if (! class_exists($class) || ! method_exists($class, 'for')) {
+            return null;
+        }
+
+        try {
+            $row = (array) $class::for($company);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        return ['used' => (int) ($row['used'] ?? 0), 'max' => isset($row['max']) ? (int) $row['max'] : null];
     }
 
     /** ⭐ "সীমা বাড়ান / প্ল্যান বদলান" — প্ল্যাটফর্মের অপেক্ষার সারিতে যায় */
@@ -47,11 +78,18 @@ final class PlatformSubscriptionController extends Controller
         // ⛔ সাবস্ক্রিপশন বা প্ল্যান বদলের অনুরোধ কেবল ব্যবসার সুপার অ্যাডমিনের — অ্যাডমিন ব্যবসা চালান, চুক্তি নয় (মালিক, ১৪ ডিসেম্বর ২০২৬)
         abort_unless($request->user()->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE), 403);
 
-        $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
+        // ⓘ "প্যাকেজ বাড়ান" এক চাপেই যায় — কথা লেখা ঐচ্ছিক (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬)
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500']]);
         $company = Company::query()->findOrFail((int) CompanyContext::id());
+        $note = trim((string) ($data['note'] ?? '')) !== '' ? (string) $data['note'] : __('platform.raise_default_note');
 
-        $desk->askToRaise($company, $request->user(), $data['note']);
+        $asked = $desk->askToRaise($company, $request->user(), $note);
+        // ⭐ প্ল্যাটফর্মের খাতায়ও — কাজের খাতা আর কোম্পানির পাতায় দেখা যায়
+        if ($asked->wasRecentlyCreated) {
+            \App\Core\Platform\Models\PlatformEvent::write($request->user(), (int) $company->id, 'package_raise', 'request', null, mb_substr($note, 0, 191));
+        }
 
-        return redirect()->route('platform.subscription')->with('saved', __('platform.raise_sent'));
+        // ⓘ যে পাতা থেকে চাওয়া (আমার প্যাকেজ বা সাবস্ক্রিপশন) সেখানেই ফেরা
+        return back()->with('saved', __('platform.raise_sent'));
     }
 }

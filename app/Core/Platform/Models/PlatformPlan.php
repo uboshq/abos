@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $monthly_price
  * @property int $max_users
  * @property int $max_branches
+ * @property int|null $max_companies  খালি = সীমা নেই
+ * @property string $limit_mode  block · charge — সীমায় পৌঁছালে কী হয় ([[PlatformLimits]])
  * @property int $storage_mb
  * @property int $trial_days
  * @property bool $is_active
@@ -33,7 +35,7 @@ final class PlatformPlan extends Model
 
     protected $table = 'platform_plans';
 
-    protected $fillable = ['code', 'name_bn', 'name_en', 'for_bn', 'monthly_price', 'yearly_price', 'setup_fee', 'extra_user_price', 'extra_branch_price', 'vat_percent', 'description_bn', 'modules', 'max_users', 'max_branches', 'storage_mb', 'trial_days', 'is_active', 'sort'];
+    protected $fillable = ['code', 'name_bn', 'name_en', 'for_bn', 'monthly_price', 'yearly_price', 'setup_fee', 'extra_user_price', 'extra_branch_price', 'vat_percent', 'description_bn', 'modules', 'max_users', 'max_branches', 'max_companies', 'limit_mode', 'storage_mb', 'trial_days', 'is_active', 'sort'];
 
     protected function casts(): array
     {
@@ -46,6 +48,7 @@ final class PlatformPlan extends Model
             'vat_percent' => 'decimal:2',
             'max_users' => 'integer',
             'max_branches' => 'integer',
+            'max_companies' => 'integer',
             'storage_mb' => 'integer',
             'trial_days' => 'integer',
             'is_active' => 'boolean',

@@ -192,6 +192,14 @@ final class PlatformCompanyController extends PlatformController
             // ⭐ ব্যবসার ধরন আর চালু মডিউল (২০ ডিসেম্বর ২০২৬) — বদল আলাদা পাতায়, আগে দেখে ([[PlatformBusinessKindController]])
             'modulesOn' => collect(app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->tree($company))
                 ->filter(fn (array $m) => (bool) $m['on'])->pluck('label')->values()->all(),
+            // ⭐ সীমার ব্যবহার — মানুষ, শাখা, কোম্পানি; ৮০%-এ হলুদ (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬; [[PlatformLimits]])
+            'usage' => collect(\App\Core\Platform\PlatformLimits::KINDS)
+                ->mapWithKeys(fn (string $kind) => [$kind => app(\App\Core\Platform\PlatformLimits::class)->of($company, $kind)])->all(),
+            'limitMode' => app(\App\Core\Platform\PlatformLimits::class)->mode($company),
+            // ⭐ প্ল্যান বদলের ইতিহাস — কে, কবে, কোন প্ল্যান থেকে কোনটায় ([[PlatformCompanyEditController]] লেখে)
+            'planHistory' => PlatformEvent::query()->with('user')->where('company_id', $company->id)->where('action', 'plan')
+                ->where('field', 'platform_plan_id')->latest('created_at')->limit(30)->get(),
+            'planNames' => \App\Core\Platform\Models\PlatformPlan::query()->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all(),
         ]);
     }
 
@@ -227,9 +235,10 @@ final class PlatformCompanyController extends PlatformController
         $data = $request->validate([
             'max_users' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'max_branches' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'max_companies' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
 
-        foreach (['max_users', 'max_branches'] as $field) {
+        foreach (['max_users', 'max_branches', 'max_companies'] as $field) {
             $new = isset($data[$field]) ? (int) $data[$field] : null;
             $old = $company->{$field} === null ? null : (int) $company->{$field};
             if ($new !== $old) {

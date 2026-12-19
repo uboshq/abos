@@ -103,6 +103,11 @@ final class ShellFacts
      */
     public function branchLabel(?\App\Models\User $user, ?Branch $chosen = null): ?string
     {
+        // ⭐ এক কোম্পানি + এক শাখা — শাখার নাম বারে বা মাথায় নেই, কোম্পানির নামই যথেষ্ট (মালিক, ২০ ডিসেম্বর ২০২৬; [[\App\Core\Support\Tenancy]])
+        if (\App\Core\Support\Tenancy::singleBranch()) {
+            return null;
+        }
+
         $branches = $this->branches();
 
         if ($branches->count() > 1 && (bool) ($user?->view_all_branches ?? true)) {

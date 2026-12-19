@@ -11,6 +11,7 @@
         'setup_fee' => [__('platform.plan_setup'), 'decimal'], 'extra_user_price' => [__('platform.plan_extra_user'), 'decimal'],
         'extra_branch_price' => [__('platform.plan_extra_branch'), 'decimal'], 'vat_percent' => [__('platform.plan_vat'), 'decimal'],
         'max_users' => [__('platform.col_people'), 'numeric'], 'max_branches' => [__('platform.col_branches'), 'numeric'],
+        'max_companies' => [__('platform.col_companies'), 'numeric'],
         'storage_mb' => [__('platform.col_storage'), 'numeric'], 'trial_days' => [__('platform.col_trial'), 'numeric'],
     ];
 @endphp
@@ -26,10 +27,13 @@
             ['key' => 'plan', 'label' => __('platform.col_plan'), 'render' => fn ($p) => new \Illuminate\Support\HtmlString('<span class="font-medium">'.e($p->name()).'</span><span class="block text-xs text-(--color-ink-muted)">'.e($p->code).($p->for_bn ? ' · '.e($p->for_bn) : '').'</span>')],
         ];
         // ⓘ তালিকায় কেবল মূল ছয়টা ঘর — সেটআপ ফি, VAT, বাড়তি ব্যবহারকারী/শাখার দাম ⋮ → সম্পাদনায় (পাতা যেন চাপা না হয়)
-        foreach (array_intersect_key($cols, array_flip(['monthly_price', 'yearly_price', 'max_users', 'max_branches', 'storage_mb', 'trial_days'])) as $name => [$label, $mode]) {
+        foreach (array_intersect_key($cols, array_flip(['monthly_price', 'yearly_price', 'max_users', 'max_branches', 'max_companies', 'storage_mb', 'trial_days'])) as $name => [$label, $mode]) {
             $planColumns[] = ['key' => $name, 'label' => $label, 'numeric' => true, 'width' => '7rem',
                 'render' => fn ($p) => $mode === 'decimal' ? $money($p->getAttribute($name)) : ($p->getAttribute($name) ?? '—')];
         }
+        // ⭐ সীমায় পৌঁছালে কী হয় — থামবে বা বিলে (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬; [[PlatformLimits]])
+        $planColumns[] = ['key' => 'limit_mode', 'label' => __('platform.limit_mode'), 'width' => '8rem',
+            'render' => fn ($p) => __('platform.limit_modes.'.($p->limit_mode ?? 'block'))];
         $planColumns[] = ['key' => 'active', 'label' => __('platform.plan_active'), 'width' => '6rem', 'render' => fn ($p) => new \Illuminate\Support\HtmlString(view('platform.cells.plans-1', ['t' => $p->is_active ? 'success' : 'draft', 'l' => $p->is_active ? __('platform.plan_active') : __('platform.plan_hidden')])->render())];
         $mini = 'mt-1 h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-right text-sm tabular-nums';
     @endphp
@@ -45,6 +49,9 @@
                 <label class="w-28 text-xs">{{ __('platform.plan_yearly') }}<input name="yearly_price" inputmode="decimal" value="{{ old('yearly_price') }}" class="{{ $mini }}"></label>
                 <label class="w-28 text-xs">{{ __('platform.col_people') }}<input name="max_users" required inputmode="numeric" value="{{ old('max_users', 3) }}" class="{{ $mini }}"></label>
                 <label class="w-28 text-xs">{{ __('platform.col_branches') }}<input name="max_branches" required inputmode="numeric" value="{{ old('max_branches', 1) }}" class="{{ $mini }}"></label>
+                <label class="w-28 text-xs">{{ __('platform.col_companies') }}<input name="max_companies" inputmode="numeric" value="{{ old('max_companies', 1) }}" class="{{ $mini }}"></label>
+                <label class="w-36 text-xs">{{ __('platform.limit_mode') }}<select name="limit_mode" class="{{ $mini }} text-left">
+                    @foreach (\App\Core\Platform\PlatformLimits::MODES as $mode)<option value="{{ $mode }}" @selected(old('limit_mode') === $mode)>{{ __('platform.limit_modes.'.$mode) }}</option>@endforeach</select></label>
                 <label class="w-28 text-xs">{{ __('platform.col_storage') }}<input name="storage_mb" required inputmode="numeric" value="{{ old('storage_mb', 1024) }}" class="{{ $mini }}"></label>
                 <label class="w-28 text-xs">{{ __('platform.col_trial') }}<input name="trial_days" required inputmode="numeric" value="{{ old('trial_days', 14) }}" class="{{ $mini }}"></label>
                 <div><x-ui.button type="submit">{{ __('platform.plan_add') }}</x-ui.button></div>
@@ -59,6 +66,8 @@
                     @foreach ($cols as $name => [$label, $mode])
                         <label class="w-28 text-xs">{{ $label }}<input name="{{ $name }}" inputmode="{{ $mode }}" value="{{ $p->getAttribute($name) }}" class="{{ $mini }}"></label>
                     @endforeach
+                    <label class="w-36 text-xs">{{ __('platform.limit_mode') }}<select name="limit_mode" class="{{ $mini }} text-left">
+                        @foreach (\App\Core\Platform\PlatformLimits::MODES as $mode)<option value="{{ $mode }}" @selected(($p->limit_mode ?? 'block') === $mode)>{{ __('platform.limit_modes.'.$mode) }}</option>@endforeach</select></label>
                     <label class="w-28 text-xs">{{ __('platform.plan_active') }}<select name="is_active" class="{{ $mini }} text-left">
                         <option value="1" @selected($p->is_active)>{{ __('platform.plan_active') }}</option><option value="0" @selected(! $p->is_active)>{{ __('platform.plan_hidden') }}</option></select></label>
                     <div class="col-span-2 flex items-end sm:col-span-5 xl:col-span-11"><x-ui.button type="submit">{{ __('platform.save') }}</x-ui.button></div>

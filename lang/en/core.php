@@ -2238,4 +2238,12 @@ return [
         'no_plan' => 'Pick a plan that is still on sale.',
         'price_changed' => 'The price changed meanwhile. Open the sale again.',
     ],
+
+    /* ⭐ One company + one branch ([[App\Core\Support\Tenancy]]; owner, 20 Dec 2026) */
+    'single_branch' => [
+        'closed' => 'This company has one branch, so this page is not shown. For more branches, upgrade the package under System → My package.',
+        'note' => 'This company has one branch, so branch lists, transfers and branch reports are hidden. They come back on their own when a second branch opens.',
+        'open' => 'Open a new branch',
+        'raise' => 'Upgrade the package',
+    ],
 ];

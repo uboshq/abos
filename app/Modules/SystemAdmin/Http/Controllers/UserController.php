@@ -529,11 +529,17 @@ class UserController extends Controller implements HasMiddleware
          */
         // ⛔ প্ল্যানের মানুষের সীমা — নতুন যে কোম্পানিতে ঢুকছেন কেবল সেখানে গোনা ([[PlatformLimits]]; প্ল্যাটফর্ম বন্ধ ইনস্টলে কিছুই করে না)
         $already = $user->exists ? $user->companies()->pluck('companies.id')->map(fn ($id) => (int) $id)->all() : [];
-        foreach (Company::query()->whereKey(array_diff(array_map('intval', array_keys($companies)), $already))->get() as $joining) {
+        $joiningAll = Company::query()->whereKey(array_diff(array_map('intval', array_keys($companies)), $already))->get();
+        foreach ($joiningAll as $joining) {
             app(PlatformLimits::class)->assertRoom($joining, 'users', 'companies');
         }
 
         $user->companies()->syncWithoutDetaching($companies);
+
+        // ⭐ ৮০% পেরোলে একবার জানান ([[PlatformLimits::noticeIfNear()]])
+        foreach ($joiningAll as $joining) {
+            app(PlatformLimits::class)->noticeIfNear($joining);
+        }
 
         $gone = array_values(array_diff($reach, array_keys($companies)));
 

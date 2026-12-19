@@ -131,6 +131,11 @@ class Table extends Component
                 );
             }
 
+            // ⭐ এক কোম্পানি + এক শাখা — "শাখা" কলাম নেই, প্রতিটা সারিতে একই নাম বলার কিছু নেই ([[\App\Core\Support\Tenancy]])
+            if (\App\Core\Support\Tenancy::dropsColumn((string) $column['key'])) {
+                continue;
+            }
+
             $this->normalised[] = [
                 'key' => $column['key'],
                 'label' => $column['label'],

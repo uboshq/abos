@@ -246,7 +246,21 @@
         <x-ui.form-actions :cancel="route('system_admin.company.index')" />
     </form>
 
-    @unless ($isNew)
+    {{-- ⭐ এক কোম্পানি + এক শাখা — শাখার তালিকা নেই (মালিক, ২০ ডিসেম্বর ২০২৬; [[\App\Core\Support\Tenancy]]); প্ল্যানে জায়গা থাকলে
+         নতুন শাখার পথ, নাহলে "প্যাকেজ বাড়ান" — দ্বিতীয় শাখা খুললেই তালিকা নিজে ফেরে --}}
+    @if (! $isNew && \App\Core\Support\Tenancy::singleBranch())
+        <section data-boxed data-single-branch class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border
+                        border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <span>{{ __('core.single_branch.note') }}</span>
+            @if (\App\Core\Support\Tenancy::roomForAnotherBranch())
+                <x-ui.button tone="secondary" :href="route('system_admin.branch.create')" data-new-branch>{{ __('core.single_branch.open') }}</x-ui.button>
+            @elseif (\Illuminate\Support\Facades\Route::has('system_admin.package'))
+                <x-ui.button tone="secondary" :href="route('system_admin.package')" data-raise-package>{{ __('core.single_branch.raise') }}</x-ui.button>
+            @endif
+        </section>
+    @endif
+
+    @unless ($isNew || \App\Core\Support\Tenancy::singleBranch())
         {{-- শাখাগুলো কোম্পানির পাতাতেই — আলাদা পাতায় রাখলে প্রথম
              প্রশ্নটাই হত "কোন কোম্পানির শাখা?" --}}
         <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border)
@@ -285,7 +299,9 @@
                 </div>
             </form>
         </section>
+    @endunless
 
+    @unless ($isNew)
         {{-- ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং (মালিক, ২০ ডিসেম্বর ২০২৬) --}}
         @include('system_admin::company.partials.bar-name')
     @endunless

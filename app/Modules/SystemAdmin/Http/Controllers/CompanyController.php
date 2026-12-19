@@ -6,6 +6,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Engines\Image\ImageEngine;
 use App\Core\Engines\Image\SafeSvg;
+use App\Core\Platform\PlatformLimits;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PermissionSyncer;
@@ -223,6 +224,16 @@ class CompanyController extends Controller implements HasMiddleware
          * ⓘ লোগো আগে — কোম্পানি তৈরির আগেই ছাঁকা ও ছোট করা হয়: খারাপ SVG হলে এখানেই ফেরত, অর্ধেক-তৈরি কোম্পানি থাকে না।
          * ⓘ বসে তৈরির **পরে**, আলাদা হালনাগাদে — তাই অডিটে `logo_path` খালি → নতুন ফাইল, সম্পাদনার মতোই।
          */
+        /*
+         * ⛔ প্যাকেজের কোম্পানির সীমা — গ্রাহক নিজে সিস্টেম থেকে কোম্পানি খুললে সেটা তাঁর চলতি কোম্পানির প্যাকেজে গোনা
+         * ([[PlatformLimits]]; CO, মালিকের OK ২০ ডিসেম্বর ২০২৬)। block-এ থামে, charge-এ চলে; প্ল্যাটফর্ম বন্ধ ইনস্টলে কিছুই করে না।
+         */
+        $limits = app(PlatformLimits::class);
+        $from = CompanyContext::id() === null ? null : Company::query()->with('platformPlan')->find(CompanyContext::id());
+        if ($from !== null) {
+            $limits->assertRoom($from, 'companies', 'name_en', 1, $request->user());
+        }
+
         $logo = $this->keepLogo($request, $companyCode);
 
         /*
@@ -261,13 +272,22 @@ class CompanyController extends Controller implements HasMiddleware
          * এটা না করলে নতুন কোম্পানিটা তালিকায় দেখা যেত কিন্তু সুইচারে
          * আসত না — আর কেন আসছে না তার কোনো ব্যাখ্যাও পর্দায় থাকত না।
          */
-        ), function (Company $created) use ($provisioner, $request, $logo): void {
+        ), function (Company $created) use ($provisioner, $request, $logo, $from, $limits): void {
             $provisioner->grantAccess($created, $request->user());
+
+            // ⓘ গ্রাহকের খোলা কোম্পানি তাঁর মূল কোম্পানির প্যাকেজে — প্ল্যাটফর্মের কর্মী খুললে নিজেই মূল (প্ল্যাটফর্ম আলাদা প্ল্যান দেয়)
+            if ($from !== null && $limits->applies($from) && \App\Core\Platform\PlatformRole::of($request->user()) === null) {
+                $created->forceFill(['platform_parent_id' => $limits->root($from)->id])->save();
+            }
 
             if (($logo['logo_path'] ?? null) !== null) {
                 $created->update($logo);
             }
         }));
+
+        if ($from !== null) {
+            $limits->noticeIfNear($from);
+        }
 
         return redirect()
             ->route('system_admin.company.index')
