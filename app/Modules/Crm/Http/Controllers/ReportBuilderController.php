@@ -43,6 +43,8 @@ class ReportBuilderController extends Controller implements HasMiddleware
         $rows = null;
         $totals = null;
         $columns = [];
+        // ⓘ ফলের টেবিলের সর্বমোট (সব পাতার) — টাকার ঘরের যোগ টেবিলের নিজের শেষ সারিতে
+        $grand = [];
 
         if ($request->filled('object')) {
             try {
@@ -58,12 +60,15 @@ class ReportBuilderController extends Controller implements HasMiddleware
                 $max = bccomp($top, '1', 4) < 0 ? '1' : $top;
                 $columns = [
                     ['key' => 'label', 'label' => $this->builder->fieldLabel($settings['object'], $settings['group']), 'render' => fn ($r) => $r->label],
-                    ['key' => 'count', 'label' => __('crm::builder.count'), 'width' => '7rem', 'render' => fn ($r) => (string) $r->count],
+                    ['key' => 'count', 'label' => __('crm::builder.count'), 'width' => '7rem', 'render' => fn ($r) => (string) $r->count, 'total' => 'quantity'],
                     ...($settings['sum'] !== null ? [['key' => 'total', 'label' => __('crm::builder.sum_of', ['field' => $this->builder->fieldLabel($settings['object'], $settings['sum'])]),
-                        'width' => '10rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r->total)]] : []),
+                        'width' => '10rem', 'render' => fn ($r) => \App\Core\Support\Money::format($r->total), 'total' => 'money']] : []),
                     ['key' => 'bar', 'label' => __('crm::builder.bar'), 'render' => fn ($r) => new HtmlString('<span class="block h-2 rounded-(--radius-field) bg-(--color-link)" style="width:'
                         .max(1, (int) bcdiv(bcmul('100', \App\Core\Support\Money::of($settings['measure'] === 'sum' ? $r->total : $r->count), 4), $max, 0)).'%"></span>')],
                 ];
+                // ⓘ সব ভাগ এক পাতায় — ভাগগুলোর যোগই গোটা ফলের
+                $grand = ['count' => (string) $grouped->sum('count')]
+                    + ($settings['sum'] !== null ? ['total' => $grouped->reduce(fn (string $c, $r): string => bcadd($c, (string) $r->total, 2), '0')] : []);
             } else {
                 $rows = $this->builder->rows($settings, $user);
                 $totals = $this->builder->totals($settings, $user);
@@ -71,7 +76,11 @@ class ReportBuilderController extends Controller implements HasMiddleware
                 $object = $settings['object'];
                 foreach ($settings['columns'] as $field) {
                     $columns[] = ['key' => $field, 'label' => $this->builder->fieldLabel($object, $field),
-                        'render' => fn ($r) => $this->builder->display($object, $field, $r->{$field}, $names)];
+                        'render' => fn ($r) => $this->builder->display($object, $field, $r->{$field}, $names),
+                        ...($field === $totals['field'] ? ['total' => 'money', 'raw' => fn ($r) => $r->{$field}] : [])];
+                }
+                if ($totals['field'] !== null && in_array($totals['field'], $settings['columns'], true)) {
+                    $grand = [$totals['field'] => $totals['total']];
                 }
             }
         }
@@ -87,6 +96,7 @@ class ReportBuilderController extends Controller implements HasMiddleware
             'rows' => $rows,
             'totals' => $totals,
             'columns' => $columns,
+            'grand' => $grand,
             'saved' => $this->builder->savedFor($user)->latest('id')->paginate(\App\Core\Support\PerPage::of(), ['*'], 'saved_page'),
             /* ⭐ চতুর্থ ফাঁক ২৩ — কোন রিপোর্ট নিজে থেকে আমার কাছে আসে */
             'every' => \App\Modules\Crm\Models\ReportSubscription::query()->where('user_id', $user->id)

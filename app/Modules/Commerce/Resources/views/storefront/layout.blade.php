@@ -13,6 +13,8 @@
     @endif
     <title>@yield('title', $shop->name())</title>
     @yield('head')
+    {{-- ⓘ app.css-এর পাতা-বদলের ফেড বাদ পড়লে কনসোলে ভুল নয় ([[ASkippedPageFadeNeverReachesTheConsoleTest]], ba3) --}}
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-(--color-surface-app) text-(--color-ink)">

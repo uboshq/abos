@@ -55,6 +55,7 @@
                 ['key' => 'lead', 'label' => __('crm::webform.lead'), 'width' => '6rem', 'render' => fn ($e) => $e->lead_id ? '#'.$e->lead_id : '-'],
             ]" />
             <x-ui.pager :rows="$entries" />
+            <x-ui.list-totals :rows="$entries" />
         @endif
     </section>
 </x-layouts.app>

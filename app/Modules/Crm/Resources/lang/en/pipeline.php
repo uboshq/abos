@@ -23,6 +23,8 @@ return [
     'won' => 'Won',
     'lost' => 'Lost',
     'velocity' => 'Stage speed',
+    'velocity_total' => 'All stages',
+    'net_total' => 'Net change, all pages',
     'velocity_note' => 'For this period: deals that came into each stage, deals that left it, the average days they spent there before leaving, and how many went on rather than being lost.',
     'no_stages' => 'No open stages are set up.',
     'stage' => 'Stage',

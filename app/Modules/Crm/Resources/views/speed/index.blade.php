@@ -8,7 +8,11 @@
 
     <x-ui.errors />
 
-    <form method="GET" action="{{ route('crm.speed.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
+    <form method="GET" action="{{ route('crm.speed.index') }}" id="list-form" class="mb-4 flex flex-wrap items-end gap-3">
+
+        {{-- ⓘ ABOS-এর বার (ba3, 20 Dec 2026) — এই ছাঁকনির ফর্মেই, তাই কলাম আর ঘনত্ব বদলালেও বাছা মাস/ধরন থাকে --}}
+
+        <div class="basis-full"><x-ui.toolbar :title="__('crm::speed.title')" :search="false" :filter="false" :share="false" :print="false" /></div>
         <x-ui.field name="from" id="speed-from" type="date" :label="__('crm::speed.from')" :value="$from->toDateString()" />
         <x-ui.field name="to" id="speed-to" type="date" :label="__('crm::speed.to')" :value="$to->toDateString()" />
         <x-ui.select name="owner" id="speed-owner" :label="__('crm::speed.owner')" :options="['' => __('crm::speed.everyone')] + $people" :selected="$owner" />
@@ -47,5 +51,6 @@
             ['key' => 'came_in', 'label' => __('crm::speed.came_in'), 'width' => '10rem', 'render' => fn ($r) => \Carbon\CarbonImmutable::parse($r['created_at'])->format('d M Y, H:i')],
         ]" />
         <div class="mt-3"><x-ui.pager :rows="$waiting" /></div>
+        <x-ui.list-totals :rows="$waiting" />
     </section>
 </x-layouts.app>

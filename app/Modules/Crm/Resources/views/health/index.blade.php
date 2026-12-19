@@ -2,7 +2,7 @@
 @php
     $columns = [
         ['key' => 'customer', 'label' => __('crm::health.customer'),
-         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $r->customer_id)).'">'.e((string) $r->customer?->name()).'</a>')],
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $r->customer_id)).'">'.e((string) $r->customer?->nameWithPoint()).'</a>')],
         ['key' => 'score', 'label' => __('crm::health.score'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r->score],
         ['key' => 'band', 'label' => __('crm::health.band'), 'width' => '10rem',
          'render' => fn ($r) => new \Illuminate\Support\HtmlString(e(__('crm::health.bands.'.$r->band))

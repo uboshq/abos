@@ -27,9 +27,8 @@ final class AMoneyListEndsInATotalTest extends TestCase
         // ⓘ প্ল্যাটফর্ম (১৬ ডিসেম্বর ২০২৬): প্যাকেজের দামের তালিকা আর ক্যাটালগের বাজারদর — দামের তালিকা, যোগ অর্থহীন
         //   (যেমন Inventory/product/index আর Sales/price_book/history)
         'resources/views/platform/plans.blade.php',
-        // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — দামের তালিকা, যোগ অর্থহীন: দোকানের পণ্যের দাম আর বিক্রিযোগ্য পরিমাণ,
-        //   সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়)
-        'app/Modules/Commerce/Resources/views/listing/index.blade.php',
+        // ⓘ fc20 (abos-64, 19 Dec 2026) — দামের তালিকা, যোগ অর্থহীন: সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার
+        //   (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়); দোকানের পণ্যের তালিকা এখন বিক্রয়যোগ্য মজুদের সর্বমোট দেখায় (ba3, তালিকা থেকে কাটা)
         'app/Modules/Service/Resources/views/price/index.blade.php',
         'app/Modules/Service/Resources/views/loaner/index.blade.php',
         // ⓘ sv24a (Service Mgt): মজুরির দামের বদলের ইতিহাস — আগের আর পরের দাম পাশাপাশি; যোগ অর্থহীন (Sales/price_book/history-র মতো)
@@ -47,9 +46,6 @@ final class AMoneyListEndsInATotalTest extends TestCase
         'app/Modules/Beauty/Resources/views/academy/courses.blade.php',
         'app/Modules/Beauty/Resources/views/masters/service/index.blade.php',
         'app/Modules/Restaurant/Resources/views/cards/show.blade.php',
-        // ⓘ কমার্স (sv23, ১৯ ডিসেম্বর ২০২৬): দোকানে তোলা পণ্যের তালিকা — প্রতি পণ্যের বিক্রির দাম, দামের তালিকা; যোগ অর্থহীন
-        //   (যেমন Inventory/product/index); সারির সংখ্যা নিচের পট্টিতে আছে
-        'app/Modules/Commerce/Resources/views/listing/index.blade.php',
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',
         // ⓘ SI পণ্যের দাম (নমুনা v4 পর্দা ১৮, ৫ ডিসেম্বর ২০২৬) — দামের তালিকা আর দামের বদলের ইতিহাস; দামের যোগ অর্থহীন,

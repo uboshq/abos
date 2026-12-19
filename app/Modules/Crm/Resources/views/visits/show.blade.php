@@ -29,5 +29,6 @@
             ['key' => 'from', 'label' => __('crm::visits.from_site'), 'wrap' => true, 'render' => fn ($p) => $p->referrer ?: '-'],
         ]" />
         <x-ui.pager :rows="$pages" />
+        <x-ui.list-totals :rows="$pages" />
     </section>
 </x-layouts.app>

@@ -108,6 +108,9 @@ final class CustomersAreGroupedByTheirFirstMonthTest extends TestCase
         $this->assertNull($april['cells'][3], 'a month that has not come yet is empty, not zero');
         $this->assertSame(0, collect($report['rows'])->firstWhere('month', '2027-05')['size']);
         $this->assertSame(['customers' => 3, 'came_back' => 2, 'pct' => 66], $report['totals']);
+        // ⓘ দলের সারি থেকে খোলা তালিকা (ba3): এপ্রিলের তিনজন, কে আবার কিনেছেন; পুরোনো ক্রেতা কোনো দলে নেই
+        $this->assertSame([$a => true, $b => true, $c => false], $report['members']['2027-04']);
+        $this->assertArrayNotHasKey('2027-05', $report['members']);
     }
 
     public function test_another_branchs_customer_stays_out_when_one_branch_is_viewed(): void

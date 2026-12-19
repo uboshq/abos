@@ -93,6 +93,7 @@
                     </tbody>
                 </table>
                 <x-ui.pager :rows="$rows" />
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
     </form>

@@ -59,13 +59,15 @@
         <div data-boxed data-builder-result class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :title="($objectLabels[$settings['object']] ?? $settings['object'])" :columns="$columns" :search="false" :filter="false" :share="false"
-                              :count="$totals ? __('crm::builder.total_rows', ['count' => $totals['count']]) . ($totals['total'] !== null ? ' · ' . \App\Core\Support\Money::format($totals['total']) : '') : null" />
+                              :count="$totals ? __('crm::builder.total_rows', ['count' => $totals['count']]) : null" />
             </form>
             @if ($grouped !== null)
-                <x-ui.table :rows="$grouped" :columns="$columns" :empty="__('crm::builder.empty')" />
+                <x-ui.table :rows="$grouped" :columns="$columns" :grand="$grand" :empty="__('crm::builder.empty')" />
             @else
-                <x-ui.table :rows="$rows" :columns="$columns" :empty="__('crm::builder.empty')" />
+                {{-- ⓘ টাকার ঘরের সর্বমোট (সব পাতার, ReportBuilder::totals) টেবিলের নিজের শেষ সারিতে; ঘরটা না বাছলে যোগ দেখানোর জায়গা নেই --}}
+                <x-ui.table :rows="$rows" :columns="$columns" :grand="$grand" :empty="__('crm::builder.empty')" />
                 <x-ui.pager :rows="$rows" />
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </div>
 

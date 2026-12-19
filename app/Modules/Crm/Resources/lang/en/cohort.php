@@ -16,4 +16,9 @@ return [
     'first_month' => 'First bill',
     'size' => 'Customers',
     'after' => '+:n mo',
+    'members' => 'The :month group',
+    'yes' => 'Yes',
+    'no' => 'No',
+    'everyone' => 'Everyone',
+    'back' => 'Back to the cohorts',
 ];
