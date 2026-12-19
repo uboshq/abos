@@ -179,11 +179,17 @@ final class WebBookings
      */
     private function knownGuest(Appointment $appointment): bool
     {
-        if (! (bool) $this->settings->get('beauty.web_deposit_new_only', false) || $appointment->customer_id === null) {
+        return $appointment->customer_id !== null && $this->knownCustomer((int) $appointment->customer_id, (int) $appointment->id);
+    }
+
+    /** the same rule by customer (an online class seat asks it before the seat exists) */
+    public function knownCustomer(int $customerId, ?int $exceptAppointmentId = null): bool
+    {
+        if (! (bool) $this->settings->get('beauty.web_deposit_new_only', false)) {
             return false;
         }
 
-        $past = Appointment::query()->where('customer_id', $appointment->customer_id)->whereKeyNot($appointment->id)
+        $past = Appointment::query()->where('customer_id', $customerId)->when($exceptAppointmentId !== null, fn ($q) => $q->whereKeyNot($exceptAppointmentId))
             ->whereIn('state', [BookingFlow::COMPLETED, BookingFlow::PARTLY_DONE, BookingFlow::NO_SHOW])
             ->pluck('state')->all();
 

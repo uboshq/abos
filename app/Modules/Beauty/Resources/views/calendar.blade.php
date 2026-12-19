@@ -20,12 +20,20 @@
     <x-ui.errors />
 
     <div class="mb-3 flex flex-wrap items-center gap-2" data-calendar-bar>
-        <a href="{{ route('beauty.calendar', ['date' => $prev]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm" rel="prev">‹ {{ __('beauty::calendar.prev') }}</a>
-        <a href="{{ route('beauty.calendar') }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('beauty::calendar.today') }}</a>
-        <a href="{{ route('beauty.calendar', ['date' => $next]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm" rel="next">{{ __('beauty::calendar.next') }} ›</a>
+        <a href="{{ route('beauty.calendar', ['date' => $prev, 'by' => $by]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm" rel="prev">‹ {{ __('beauty::calendar.prev') }}</a>
+        <a href="{{ route('beauty.calendar', ['by' => $by]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm">{{ __('beauty::calendar.today') }}</a>
+        <a href="{{ route('beauty.calendar', ['date' => $next, 'by' => $by]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5 text-sm" rel="next">{{ __('beauty::calendar.next') }} ›</a>
+        {{-- ⭐ দেখার ধরন (পরিকল্পনা §13 সারি ১) — কর্মী ধরে / রুম ধরে / সপ্তাহ / মাস --}}
+        <nav class="flex flex-wrap gap-1 text-sm" aria-label="{{ __('beauty::calendar.views') }}" data-calendar-views>
+            <a href="{{ route('beauty.calendar', ['date' => $day->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5" @if ($by === 'pro') aria-current="page" @endif>{{ __('beauty::calendar.by_pro') }}</a>
+            <a href="{{ route('beauty.calendar', ['date' => $day->toDateString(), 'by' => 'room']) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5" @if ($by === 'room') aria-current="page" @endif>{{ __('beauty::calendar.by_room') }}</a>
+            <a href="{{ route('beauty.calendar.range', ['span' => 'week', 'date' => $day->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5">{{ __('beauty::calendar.week') }}</a>
+            <a href="{{ route('beauty.calendar.range', ['span' => 'month', 'date' => $day->toDateString()]) }}" class="rounded-(--radius-field) border border-(--color-border) px-3 py-1.5">{{ __('beauty::calendar.month') }}</a>
+        </nav>
         <form method="GET" class="flex items-center gap-2">
             <label class="text-sm" for="calendar-date">{{ __('beauty::calendar.go_to') }}</label>
             <x-ui.date name="date" id="calendar-date" :value="$day->toDateString()" />
+            @if ($by === 'room') <input type="hidden" name="by" value="room"> @endif
             <x-ui.button type="submit" tone="secondary">{{ __('beauty::calendar.go') }}</x-ui.button>
         </form>
         <span class="ms-auto flex flex-wrap gap-2 text-sm" data-calendar-totals>
@@ -40,7 +48,7 @@
     </div>
 
     @if ($columns->isEmpty())
-        <x-ui.empty-state :message="__('beauty::calendar.no_staff')" />
+        <x-ui.empty-state :message="__($by === 'room' ? 'beauty::calendar.no_rooms' : 'beauty::calendar.no_staff')" />
     @else
         <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" data-boxed>
             <div class="grid text-sm" data-calendar-grid
@@ -50,7 +58,7 @@
                     <div class="sticky top-0 z-10 border-b border-s border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 font-semibold"
                          style="grid-column: {{ $i + 2 }}; grid-row: 1;" data-calendar-pro="{{ $col['id'] }}">
                         {{ $col['name'] }}
-                        <span class="block text-xs font-normal text-(--color-ink-muted)">{{ __('beauty::calendar.tier.'.$col['tier']) }}@unless ($col['working']) · {{ __('beauty::calendar.off_today') }}@endunless</span>
+                        <span class="block text-xs font-normal text-(--color-ink-muted)">{{ $col['sub'] }}@unless ($col['working']) · {{ __('beauty::calendar.off_today') }}@endunless</span>
                     </div>
                 @endforeach
 

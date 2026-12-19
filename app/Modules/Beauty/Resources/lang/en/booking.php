@@ -114,4 +114,15 @@ return [
             'for_desk' => 'The desk must look',
         ],
     ],
+    // plan row 10 online - a seat in a class
+    'class' => [
+        'title' => 'Classes',
+        'left' => ':n seat left|:n seats left',
+        'full' => 'Full',
+        'send_code' => 'Send me the code',
+        'code_hint' => 'The seat is given when the code matches - if one is still free.',
+        'take' => 'Take my seat',
+        'back' => 'Back to the branch',
+        'unpaid_reason' => 'Online seat: the deposit was not paid in time',
+    ],
 ];

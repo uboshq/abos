@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'can:beauty.view'])->prefix('beauty/customers')->name('customer.')->group(function () {
     Route::get('/', [CustomerController::class, 'index'])->name('index');
     Route::get('/{customer:public_id}', [CustomerController::class, 'show'])->name('show');
+    // ⭐ কে নিয়ে এলেন (পরিকল্পনার সারি ৪৫) — গ্রাহকের তথ্য বদলানোর চাবি; প্রথম বিলের আগে, একবারই ([[\App\Modules\Beauty\Customers\GuestReferrals]])
+    Route::post('/{customer:public_id}/referrer', [CustomerController::class, 'referrer'])->middleware(['can:customer.update', 'throttle:20,1,beauty.customer.referrer'])->name('referrer');
     Route::post('/{customer:public_id}/preferences', [CustomerController::class, 'preferences'])->name('preferences');
     Route::post('/{customer:public_id}/sensitive', [CustomerController::class, 'sensitive'])->name('sensitive');
     Route::post('/{customer:public_id}/formulas', [CustomerController::class, 'formula'])->name('formula');

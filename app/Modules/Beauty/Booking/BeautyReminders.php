@@ -44,7 +44,7 @@ final class BeautyReminders implements ReminderSource, \App\Core\Engines\Booking
             }
             $tz = (string) (BranchProfile::query()->where('branch_id', $a->branch_id)->value('timezone') ?: 'Asia/Dhaka');
             $when = CarbonImmutable::parse((string) $a->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz);
-            $branch = (string) DB::table('branches')->where('company_id', CompanyContext::id())->where('id', $a->branch_id)->value('name');
+            $branch = (string) self::branchName((int) $a->branch_id);
             $out[] = ['id' => (int) $a->id, 'phone' => $phone,
                 'body' => __('beauty::desk.reminder_sms', ['when' => $when->format('d M, h:i A'), 'branch' => $branch])];
         }
@@ -77,7 +77,7 @@ final class BeautyReminders implements ReminderSource, \App\Core\Engines\Booking
 
         $tz = (string) (BranchProfile::query()->where('branch_id', $a->branch_id)->value('timezone') ?: 'Asia/Dhaka');
         $when = CarbonImmutable::parse((string) $a->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz);
-        $branch = (string) DB::table('branches')->where('company_id', CompanyContext::id())->where('id', $a->branch_id)->value('name');
+        $branch = (string) self::branchName((int) $a->branch_id);
         $name = (string) DB::table('customers')->where('company_id', CompanyContext::id())->where('id', $a->customer_id)->value('name_en');
 
         try {
@@ -129,5 +129,15 @@ final class BeautyReminders implements ReminderSource, \App\Core\Engines\Booking
     public function markReminded(int $id, CarbonImmutable $at): bool
     {
         return 1 === Appointment::query()->whereKey($id)->whereNull('reminded_at')->update(['reminded_at' => $at->toDateTimeString()]);
+    }
+
+    /**
+     * ⓘ শাখার নাম ভাষা দেখে — `branches`-এ `name` বলে কোনো কলাম নেই, আছে name_en/name_bn (ডেমোতে booking:remind এতেই থেমেছিল, abos-64 19 ডিসেম্বর)।
+     */
+    private static function branchName(int $branchId): string
+    {
+        $row = DB::table('branches')->where('company_id', CompanyContext::id())->where('id', $branchId)->first(['name_en', 'name_bn']);
+
+        return $row === null ? '' : (string) (app()->getLocale() === 'bn' && filled($row->name_bn) ? $row->name_bn : $row->name_en);
     }
 }

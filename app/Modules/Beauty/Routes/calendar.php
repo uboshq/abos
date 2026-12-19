@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware('auth')->prefix('beauty')->group(function () {
     Route::get('/calendar', CalendarController::class)->name('calendar');
+    // ⭐ সপ্তাহ আর মাস (পরিকল্পনা §13 সারি ১)
+    Route::get('/calendar/range', \App\Modules\Beauty\Http\Controllers\CalendarRangeController::class)->name('calendar.range');
     Route::get('/bookings/new', [NewBookingController::class, 'create'])->name('booking.create');
     Route::post('/bookings/{appointment}/move', \App\Modules\Beauty\Http\Controllers\AppointmentMoveController::class)->middleware('throttle:120,1,beauty-desk-move')->name('appointment.move');
     Route::post('/bookings', [NewBookingController::class, 'store'])->middleware('throttle:60,1,beauty-desk-book')->name('booking.store');

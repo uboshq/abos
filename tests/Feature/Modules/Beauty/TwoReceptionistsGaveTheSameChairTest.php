@@ -153,6 +153,9 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertCount(1, $sms, '⛔ মনে-করানো দুবার গেল');
         $this->assertSame('01711000000', $sms[0]->phone);
         $this->assertStringContainsString('11:00 AM', (string) $sms[0]->body, '⛔ সময় শাখার টাইমজোনে নয়');
+        // ⓘ শাখার নাম name_en/name_bn থেকে — `branches`-এ `name` কলাম নেই (ডেমোতে booking:remind এতেই থেমেছিল, 19 ডিসেম্বর)
+        $branch = DB::table('branches')->where('id', $this->branchId)->first(['name_en', 'name_bn']);
+        $this->assertStringContainsString((string) (app()->getLocale() === 'bn' && filled($branch->name_bn) ? $branch->name_bn : $branch->name_en), (string) $sms[0]->body);
 
         // ⓘ ০ = বন্ধ
         app(\App\Core\Services\SettingsService::class)->set('beauty.remind_hours', 0);
@@ -485,5 +488,29 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertSame('cancelled', $class->fresh()?->state);
         $this->assertNotNull($this->engine()->place($this->branchId, [['service_id' => $yoga->id]], $at));
         $this->get(route('beauty.classes'))->assertOk();
+    }
+
+    public function test_the_calendar_shows_a_day_by_room_and_the_week_and_month_count_the_bookings(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $pro = $this->pro('Rumana');
+        $chairs = ResourceType::query()->create(['name' => 'Chair', 'kind' => 'chair']);
+        $chair = Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $chairs->id, 'name' => 'Window chair']);
+        $cut = $this->service('CUT', 60);
+        DB::table('bw_service_needs')->insert(['company_id' => $this->companyId, 'service_id' => $cut->id, 'resource_type_id' => $chairs->id,
+            'qty' => 1, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        $id = $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'cal-1');
+        $booking = DB::table('bw_appointments')->where('id', $id)->value('public_id');
+
+        // ⭐ রুম ধরে — কার্ডটা চেয়ারের কলামে
+        $this->get(route('beauty.calendar', ['date' => '2028-03-06', 'by' => 'room']))->assertOk()
+            ->assertSee('data-calendar-pro="'.$chair->id.'"', false)->assertSee('Window chair')->assertSee('data-calendar-card="'.$booking.'"', false);
+
+        // ⭐ সপ্তাহ (শনিবার ৪ মার্চ থেকে) — ৬ মার্চে ১টা বুকিং
+        $this->get(route('beauty.calendar.range', ['span' => 'week', 'date' => '2028-03-06']))->assertOk()
+            ->assertSee('data-calendar-cell="2028-03-04"', false)->assertSee('data-calendar-cell="2028-03-06"', false)
+            ->assertSee(__('beauty::calendar.n_bookings', ['n' => 1]));
+        $this->get(route('beauty.calendar.range', ['span' => 'month', 'date' => '2028-03-06']))->assertOk()
+            ->assertSee('data-calendar-day="2028-03-31"', false)->assertSee(__('beauty::calendar.n_bookings', ['n' => 1]));
     }
 }

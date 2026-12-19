@@ -48,6 +48,8 @@ final class BookingPageController extends Controller
             'services' => $this->catalog->services($b, (int) $row['branch']->id),
             'professionals' => $this->catalog->professionals((int) $row['branch']->id),
             'hasWomen' => $this->womenOf((int) $row['branch']->id) !== [],
+            // plan row 10 online - the branch's coming classes and the seats left
+            'classes' => app(\App\Modules\Beauty\Services\Digital\WebClasses::class)->upcoming($row['profile']),
         ]);
     }
 
