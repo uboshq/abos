@@ -45,8 +45,8 @@ final class ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest extends TestCase
         $this->branch = Branch::query()->where('company_id', $this->company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($this->company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
-        $this->brand = Brand::query()->create(['company_id' => $this->company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
-        BranchProfile::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'brand_id' => $this->brand->id]);
+        $this->brand = Brand::query()->forceCreate(['company_id' => $this->company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
+        BranchProfile::query()->forceCreate(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'brand_id' => $this->brand->id]);
     }
 
     public function test_every_route_behind_the_brand_door_is_404_without_a_live_brand(): void
@@ -75,9 +75,9 @@ final class ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest extends TestCase
 
     public function test_a_dead_pay_link_or_an_unknown_try_does_not_open(): void
     {
-        $appointment = Appointment::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'channel' => 'web',
+        $appointment = Appointment::query()->forceCreate(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'channel' => 'web',
             'state' => 'confirmed', 'starts_at' => now()->addDay()->utc()->format('Y-m-d H:i:s'), 'ends_at' => now()->addDay()->addHour()->utc()->format('Y-m-d H:i:s')]);
-        $make = fn (string $token, array $extra) => PayLink::query()->create([...[
+        $make = fn (string $token, array $extra) => PayLink::query()->forceCreate([...[
             'company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'appointment_id' => $appointment->id, 'purpose' => 'balance',
             'amount' => '500', 'currency' => 'BDT', 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDay(),
         ], ...$extra]);
@@ -110,7 +110,7 @@ final class ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest extends TestCase
         $this->post(route('api.beauty.pay.ipn', 'B000000AAAAAAAAAAAAAA'))->assertNotFound();
 
         $link = PayLink::query()->where('token_hash', hash('sha256', $live))->firstOrFail();
-        $try = WebPayment::query()->create(['company_id' => $this->company->id, 'pay_link_id' => $link->id, 'gateway_id' => 7, 'gateway' => 'sslcommerz',
+        $try = WebPayment::query()->forceCreate(['company_id' => $this->company->id, 'pay_link_id' => $link->id, 'gateway_id' => 7, 'gateway' => 'sslcommerz',
             'amount' => '500', 'currency' => 'BDT', 'status' => WebPayment::FAILED, 'tran_id' => 'B261219ABCDEFGHIJKLMN']);
         $this->assertNotNull(app(BeautyPaymentTryDoor::class)->open($try->tran_id));
         $this->get(route('beauty.public.pay.done', $try->tran_id))->assertOk()->assertSee('data-not-paid', false);

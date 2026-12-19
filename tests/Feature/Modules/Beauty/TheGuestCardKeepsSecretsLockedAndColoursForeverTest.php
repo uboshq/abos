@@ -70,11 +70,11 @@ final class TheGuestCardKeepsSecretsLockedAndColoursForeverTest extends TestCase
         $this->assertTrue(AuditTrail::query()->where('auditable_type', $profile->getMorphClass())->where('auditable_id', $profile->id)
             ->where('action', 'viewed_sensitive')->exists(), 'the look is in the audit');
 
-        $clerk = User::query()->where('company_id', CompanyContext::id())->get()
+        $clerk = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->get()
             ->first(fn (User $u) => $u->can('beauty.view') && ! $u->can('beauty.consent.view_sensitive'));
         if ($clerk === null) {
             Permission::findOrCreate('beauty.view', 'web');
-            $clerk = User::query()->where('company_id', CompanyContext::id())->whereKeyNot($this->owner->id)->firstOrFail();
+            $clerk = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKeyNot($this->owner->id)->firstOrFail();
             $clerk->givePermissionTo('beauty.view');
         }
 

@@ -33,7 +33,7 @@ final class AStylistInstallsMyDayAsAnAppTest extends TestCase
         $branch = Branch::query()->where('company_id', $company->id)->where('code', 'MMS')->firstOrFail();
         CompanyContext::set($company->id, $branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
-        Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true, 'accent' => '#0F766E']);
+        Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true, 'accent' => '#0F766E']);
     }
 
     public function test_my_day_links_its_app_without_inline_script(): void

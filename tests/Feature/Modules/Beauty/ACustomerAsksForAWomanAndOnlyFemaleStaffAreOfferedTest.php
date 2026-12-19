@@ -50,11 +50,11 @@ final class ACustomerAsksForAWomanAndOnlyFemaleStaffAreOfferedTest extends TestC
         CompanyContext::set($this->company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $brand = Brand::query()->create(['company_id' => $this->company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
+        $brand = Brand::query()->forceCreate(['company_id' => $this->company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'active' => true]);
         $week = array_fill_keys(array_map('strval', range(0, 6)), [['09:00', '18:00']]);
-        BranchProfile::query()->create(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
+        BranchProfile::query()->forceCreate(['company_id' => $this->company->id, 'branch_id' => $this->branch->id, 'brand_id' => $brand->id,
             'opens' => json_encode($week), 'booking_lead_min' => 60, 'booking_horizon_days' => 30]);
-        $this->cut = Service::query()->create(['company_id' => $this->company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
+        $this->cut = Service::query()->forceCreate(['company_id' => $this->company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
         $this->day = CarbonImmutable::now('Asia/Dhaka')->addDays(2)->startOfDay();
 
         $this->nadia = $this->pro('Nadia', 'female', '10:00', '11:00');
@@ -103,8 +103,8 @@ final class ACustomerAsksForAWomanAndOnlyFemaleStaffAreOfferedTest extends TestC
 
     private function pro(string $name, ?string $gender, string $start, string $end): Professional
     {
-        $p = Professional::query()->create(['company_id' => $this->company->id, 'display_name' => $name, 'gender' => $gender, 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
-        Shift::query()->create(['company_id' => $this->company->id, 'professional_id' => $p->id, 'branch_id' => $this->branch->id,
+        $p = Professional::query()->forceCreate(['company_id' => $this->company->id, 'display_name' => $name, 'gender' => $gender, 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
+        Shift::query()->forceCreate(['company_id' => $this->company->id, 'professional_id' => $p->id, 'branch_id' => $this->branch->id,
             'date' => $this->day->toDateString(), 'start' => $start, 'end' => $end]);
 
         return $p;

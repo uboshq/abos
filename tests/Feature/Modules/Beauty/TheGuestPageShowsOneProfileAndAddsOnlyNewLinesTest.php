@@ -69,7 +69,7 @@ final class TheGuestPageShowsOneProfileAndAddsOnlyNewLinesTest extends TestCase
         app(BeautyProfileCard::class)->saveSensitive((int) $guest->id, 'Paraben GPX-SECRET', null, null, null, $this->owner);
 
         Permission::findOrCreate('beauty.view', 'web');
-        $clerk = User::query()->where('company_id', CompanyContext::id())->whereKeyNot($this->owner->id)->get()
+        $clerk = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereKeyNot($this->owner->id)->get()
             ->first(fn (User $u) => ! $u->can('beauty.consent.view_sensitive'));
         $this->assertNotNull($clerk, 'a user without the sensitive key');
         $clerk->givePermissionTo('beauty.view');

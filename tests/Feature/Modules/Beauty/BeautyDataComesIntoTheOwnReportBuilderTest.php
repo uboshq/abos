@@ -66,8 +66,8 @@ final class BeautyDataComesIntoTheOwnReportBuilderTest extends TestCase
     {
         app(SettingsService::class)->set('beauty.enabled', true);
         $branch = (int) $this->company->defaultBranch()?->id;
-        $rumi = Professional::query()->create(['company_id' => $this->company->id, 'display_name' => 'Rumi BLD', 'home_branch_id' => $branch]);
-        $mitu = Professional::query()->create(['company_id' => $this->company->id, 'display_name' => 'Mitu BLD', 'home_branch_id' => $branch]);
+        $rumi = Professional::query()->forceCreate(['company_id' => $this->company->id, 'display_name' => 'Rumi BLD', 'home_branch_id' => $branch]);
+        $mitu = Professional::query()->forceCreate(['company_id' => $this->company->id, 'display_name' => 'Mitu BLD', 'home_branch_id' => $branch]);
         foreach ([[$rumi, '300'], [$rumi, '200'], [$mitu, '150']] as $n => [$pro, $amount]) {
             CommissionLine::query()->create(['branch_id' => $branch, 'professional_id' => $pro->id, 'source' => 'service', 'source_ref' => 'BLD-'.$n,
                 'base' => '1000', 'amount' => $amount, 'period' => now()->format('Y-m'), 'state' => 'open']);

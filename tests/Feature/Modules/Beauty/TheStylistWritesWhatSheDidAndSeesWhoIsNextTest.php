@@ -67,7 +67,7 @@ final class TheStylistWritesWhatSheDidAndSeesWhoIsNextTest extends TestCase
         $this->actingAs($this->owner);
 
         // ⓘ কর্মী — নিজের চাবি কেবল দেখা আর নিজের কমিশন; বুকিং বদলের চাবি নেই, গোপন অংশের চাবিও নেই
-        $this->stylist = User::query()->where('company_id', $this->companyId)->whereKeyNot($this->owner->id)->orderBy('id')->firstOrFail();
+        $this->stylist = User::query()->whereHas('companies', fn ($q) => $q->whereKey($this->companyId))->whereKeyNot($this->owner->id)->orderBy('id')->firstOrFail();
         $this->stylist->syncRoles([]);
         $keys = ['beauty.view', 'beauty.appointment.view', 'beauty.commission.view_own'];
         foreach ($keys as $key) {

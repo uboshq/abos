@@ -42,25 +42,25 @@ final class ABrandsBookingPagesShowOnlyWhatItSellsOnlineTest extends TestCase
         CompanyContext::set($company->id, $this->branch->id);
         app(SettingsService::class)->set('beauty.enabled', true);
 
-        $this->brand = Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'accent' => '#b4235a', 'active' => true]);
-        $second = Brand::query()->create(['company_id' => $company->id, 'name_en' => 'Second Brand', 'booking_slug' => 'second', 'active' => true]);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $this->brand->id]);
-        BranchProfile::query()->create(['company_id' => $company->id, 'branch_id' => $this->other->id, 'brand_id' => $second->id]);
+        $this->brand = Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Glow Studio', 'booking_slug' => 'glow', 'accent' => '#b4235a', 'active' => true]);
+        $second = Brand::query()->forceCreate(['company_id' => $company->id, 'name_en' => 'Second Brand', 'booking_slug' => 'second', 'active' => true]);
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $this->branch->id, 'brand_id' => $this->brand->id]);
+        BranchProfile::query()->forceCreate(['company_id' => $company->id, 'branch_id' => $this->other->id, 'brand_id' => $second->id]);
 
-        $cut = Service::query()->create(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
-        Service::query()->create(['company_id' => $company->id, 'code' => 'LSR', 'name_en' => 'Laser session', 'duration_min' => 30, 'price' => '5000', 'online_bookable' => true, 'clinical' => true]);
-        Service::query()->create(['company_id' => $company->id, 'code' => 'DESK', 'name_en' => 'Desk only massage', 'duration_min' => 60, 'price' => '2000', 'online_bookable' => false]);
-        Service::query()->create(['company_id' => $company->id, 'code' => 'OLD', 'name_en' => 'Retired wax', 'duration_min' => 20, 'price' => '500', 'online_bookable' => true, 'active' => false]);
+        $cut = Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'CUT', 'name_en' => 'Hair cut', 'duration_min' => 45, 'price' => '1000', 'online_bookable' => true]);
+        Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'LSR', 'name_en' => 'Laser session', 'duration_min' => 30, 'price' => '5000', 'online_bookable' => true, 'clinical' => true]);
+        Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'DESK', 'name_en' => 'Desk only massage', 'duration_min' => 60, 'price' => '2000', 'online_bookable' => false]);
+        Service::query()->forceCreate(['company_id' => $company->id, 'code' => 'OLD', 'name_en' => 'Retired wax', 'duration_min' => 20, 'price' => '500', 'online_bookable' => true, 'active' => false]);
 
         // most specific price wins: brand 1100 < branch 1150 < brand+branch 1200; a future price is not yet valid
         foreach ([[$this->brand->id, null, '1100', null], [null, $this->branch->id, '1150', null], [$this->brand->id, $this->branch->id, '1200', null],
             [$this->brand->id, $this->branch->id, '9999', now()->addMonth()->toDateString()]] as [$brandId, $branchId, $price, $from]) {
-            ServicePrice::query()->create(['company_id' => $company->id, 'service_id' => $cut->id, 'brand_id' => $brandId, 'branch_id' => $branchId, 'price' => $price, 'valid_from' => $from]);
+            ServicePrice::query()->forceCreate(['company_id' => $company->id, 'service_id' => $cut->id, 'brand_id' => $brandId, 'branch_id' => $branchId, 'price' => $price, 'valid_from' => $from]);
         }
 
-        Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
-        Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Hidden Rumana', 'home_branch_id' => $this->branch->id, 'online_visible' => false]);
-        Professional::query()->create(['company_id' => $company->id, 'display_name' => 'Other Tania', 'home_branch_id' => $this->other->id, 'online_visible' => true]);
+        Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Nadia', 'home_branch_id' => $this->branch->id, 'online_visible' => true]);
+        Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Hidden Rumana', 'home_branch_id' => $this->branch->id, 'online_visible' => false]);
+        Professional::query()->forceCreate(['company_id' => $company->id, 'display_name' => 'Other Tania', 'home_branch_id' => $this->other->id, 'online_visible' => true]);
     }
 
     public function test_the_brand_page_lists_its_own_branches_and_the_branch_page_its_online_services(): void
