@@ -56,6 +56,12 @@ final class AMemberGetsTheFreeSessionAndTheDiscountAndCanPauseTest extends TestC
         $this->branch = (int) $company->defaultBranch()?->id;
         CompanyContext::set($company->id, $this->branch);
         app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        // ⛔ বিক্রির দাম-নিয়ম কড়া (নিচে নয়, 0%) — প্যাকেজ/সদস্যের দাম বিউটির ইঞ্জিনের, তবু বিল যায় ([[\App\Core\Contracts\BillPricedElsewhere::pricedLine()]])
+        $rule = app(\App\Core\Services\SettingsService::class);
+        $rule->set(\App\Modules\Sales\Models\PricingRule::POLICY, \App\Modules\Sales\Models\PricingRule::BLOCK);
+        $rule->set(\App\Modules\Sales\Models\PricingRule::BELOW, true);
+        $rule->set(\App\Modules\Sales\Models\PricingRule::TOLERANCE, '0');
+        $rule->flush();
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->customer = (int) Customer::query()->orderBy('id')->value('id');
         $this->warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');

@@ -14,4 +14,13 @@ interface BillPricedElsewhere
 {
     /** দাম যে মডিউলের ('beauty' …), কারো না হলে null */
     public function owner(int $salesInvoiceId): ?string;
+
+    /**
+     * ⭐ এই সারির দাম কি এই মডিউলের ইঞ্জিন এইমাত্র ঠিক করেছে (প্যাকেজ বা সদস্যের ফ্রি সেশন 0, সদস্যের ছাড়, স্বাগত কুপন) — হলে কারণ,
+     *   যা সারিতে লেখা হয়; না হলে null। বিক্রির দাম-নিয়ম ([[\App\Modules\Sales\Models\PricingRule]]) কেবল এই সারিকে মাফ করে।
+     *
+     * ⛔ উত্তর আসে কেবল সার্ভারের ভেতরের ডাক থেকে — মডিউল নিজে বিল রাখার সময় সারিগুলো জানিয়ে রাখে, প্রতিটা একবারই খাটে;
+     *   অনুরোধের কোনো ঘর থেকে কখনো নয়, নইলে যে-কেউ দাম-নিয়ম এড়াত (Abos CO, 19 Dec 2026)।
+     */
+    public function pricedLine(int $productId, string $rate): ?string;
 }

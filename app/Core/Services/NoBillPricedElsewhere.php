@@ -13,4 +13,9 @@ final class NoBillPricedElsewhere implements BillPricedElsewhere
     {
         return null;
     }
+
+    public function pricedLine(int $productId, string $rate): ?string
+    {
+        return null;
+    }
 }
