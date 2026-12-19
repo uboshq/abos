@@ -98,6 +98,30 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
         $this->assertSame('50.00', $extras->forMonth(990101, self::NEXT)[0]['amount']);
     }
 
+    public function test_a_line_on_one_months_draft_is_not_taken_again_by_the_next_months_draft(): void
+    {
+        $engine = app(CommissionEngine::class);
+        $extras = app(BeautyPayrollExtras::class);
+        $pro = $this->staff(990107);
+
+        $this->sell($pro, 'inv-line:h', '1000'); // ১০০
+        $engine->approve(self::PERIOD, (int) $pro->id, null);
+        $this->assertSame('100.00', $extras->forMonth(990107, self::PERIOD)[0]['amount']);
+        // ⓘ জুলাই এখনো নিশ্চিত হয়নি, আগস্টের খসড়া — জুলাইয়ের সারি আবার নয়
+        $this->assertSame([], $extras->forMonth(990107, self::NEXT), '⛔ একই সারি দুই মাসের payslip-এ।');
+        $extras->settled(990107, self::PERIOD, 'payroll:7');
+        $this->assertSame('paid', CommissionLine::query()->where('source_ref', 'inv-line:h')->value('state'), '⛔ জুলাইয়ের payslip-এ ওঠা সারি paid হলো না।');
+
+        // ⓘ carry-র উল্টো সারি অনুমোদিত হয়েই বসে
+        $this->sell($pro, 'inv-line:i', '1000.06');
+        $engine->approve(self::PERIOD, (int) $pro->id, null);
+        $extras->forMonth(990107, self::PERIOD);
+        $extras->settled(990107, self::PERIOD, 'payroll:8');
+        CommissionLine::query()->where('source_ref', 'carry:payroll:8:carry')->update(['payroll_ref' => 'payroll:9', 'state' => 'paid']);
+        $extras->unsettled('payroll:8');
+        $this->assertSame('approved', CommissionLine::query()->where('source_ref', 'like', 'uncarry:%')->value('state'));
+    }
+
     public function test_a_month_whose_refunds_outweigh_its_commission_pays_nothing_and_the_cut_waits_for_the_next_month(): void
     {
         $engine = app(CommissionEngine::class);
