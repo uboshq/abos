@@ -31,7 +31,7 @@ use Carbon\CarbonImmutable;
  */
 trait DemoPrepaidAndOnline
 {
-    /** @return array<string, int> */
+    /** @return array<string, int> rows added by this run (0 = already there, as in [[DemoExtras::extras()]]) */
     private function prepaidAndOnline(?int $by): array
     {
         return [
@@ -59,6 +59,7 @@ trait DemoPrepaidAndOnline
         }
 
         return (int) CompanyContext::inBranch($branch, function () use ($branchIndex, $branch, $code, $kind, $planId, $customer, $n, $by): int {
+            $new = ! Appointment::query()->where('idempotency_key', 'bwdemo:prepaid:'.$n)->exists();
             $holding = $this->sellPlan($kind, (int) $planId, $customer, $branch, 'desk:bwdemo-'.$kind.'-'.$n, $by);
             $id = $this->book($branchIndex, $code, CarbonImmutable::today()->subDay(), $n, 'bwdemo:prepaid:'.$n, $by);
             if ($id === null) {
@@ -87,11 +88,11 @@ trait DemoPrepaidAndOnline
                 $this->takePayment($invoice, $warehouse, (int) app(CashTillService::class)->ensurePrimaryTill()->account_id, 'bwdemo:pay:'.$n);
             }
 
-            return 1;
+            return $new ? 1 : 0;
         });
     }
 
-    /** One desk sale of a plan, two days ago; the same key again returns the first sale's holding */
+    /** One desk sale of a plan, today (the day-end lists a sale on the day its row is made - receipt and sale on one date); the same key again returns the first sale's holding */
     private function sellPlan(string $kind, int $planId, int $customer, int $branch, string $key, ?int $by): int
     {
         $found = app(PrepaidStore::class)->findSale($key);
@@ -99,7 +100,7 @@ trait DemoPrepaidAndOnline
             return $found;
         }
         $engine = app(PrepaidEngine::class);
-        $day = CarbonImmutable::today()->subDays(2);
+        $day = CarbonImmutable::today();
         $quote = $engine->quote($kind, $planId, $branch, null, $customer);
         $vouchers = app(VoucherService::class);
         $till = (int) app(CashTillService::class)->ensurePrimaryTill()->account_id;
@@ -121,6 +122,7 @@ trait DemoPrepaidAndOnline
         $made = 0;
         foreach (['CUT', 'FACIAL', 'MANI', 'BLOW'] as $k => $code) {
             $n = 800 + $k;
+            $new = ! Appointment::query()->where('idempotency_key', 'bwdemo:web:'.$n)->exists();
             $id = $this->book($k % 2, $code, CarbonImmutable::today()->addDays(1 + $k), $n, 'bwdemo:web:'.$n, null, 'web');
             if ($id === null) {
                 continue;
@@ -128,7 +130,7 @@ trait DemoPrepaidAndOnline
             if (Appointment::query()->whereKey($id)->value('state') === BookingFlow::REQUESTED) {
                 $this->flow->move($id, BookingFlow::CONFIRMED, $by, 'web: phone code proved');
             }
-            $made++;
+            $made += $new ? 1 : 0;
         }
 
         return $made;

@@ -46,6 +46,16 @@ final class PricedBillsBook implements BillPricedElsewhere
         return null;
     }
 
+    public function paidBefore(int $salesInvoiceId): array
+    {
+        $ids = [];
+        foreach ($this->members() as $member) {
+            $ids = [...$ids, ...$member->paidBefore($salesInvoiceId)];
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     /** @return iterable<BillPricedElsewhere> */
     private function members(): iterable
     {

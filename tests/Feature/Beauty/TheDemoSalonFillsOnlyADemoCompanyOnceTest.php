@@ -57,6 +57,8 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
 
         $this->assertSame(13, Service::query()->where('code', 'like', 'BWD-%')->count(), '১২টা সেবা আর ক্লাসের যোগব্যায়াম');
+        $this->assertSame(0, \App\Modules\Inventory\Models\Product::query()->where('is_service', true)->where('code', 'like', 'BWD-%')->whereNull('name_bn')->count(),
+            'every service product has its Bengali name - the bill and the counter show it');
         $this->assertSame(6, Professional::query()->whereIn('display_name', ['রুমানা', 'মিতু', 'শিলা', 'দীপা', 'তানিয়া', 'নুসরাত'])->count());
         $this->assertEqualsCanonicalizing(['staff', 'freelance', 'chair_rental'], Professional::query()->distinct()->pluck('engagement')->all());
         $this->assertGreaterThanOrEqual(11, Resource::query()->count());
@@ -144,6 +146,11 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
             \App\Modules\Beauty\Models\MembershipBenefitUse::query()->count(), SalesInvoice::query()->count()];
         $before = $counts();
         $this->artisan('beauty:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $owner->id])->assertExitCode(0);
+        $this->assertSame($before, $counts());
+        // the summary says what this run added: nothing the second time
+        $again = app(BeautyDemoSeeder::class)->run(\App\Models\Company::query()->findOrFail(CompanyContext::id()), $owner->id)['extras'];
+        $this->assertSame(['package_bill' => 0, 'membership_bill' => 0, 'online' => 0],
+            array_intersect_key($again, ['package_bill' => 1, 'membership_bill' => 1, 'online' => 1]));
         $this->assertSame($before, $counts());
         $this->assertSame($walkIn, (int) $settings->get('sales.walkin_customer_id', 0));
     }

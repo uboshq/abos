@@ -49,7 +49,7 @@ final class CheckoutController extends Controller
             'booking' => $appointment,
             // ⓘ দলের বুকিং: কেবল বিল-না-হওয়া লাইন, অতিথির নামসহ; অতিথি বাছলে কেবল তাঁর বিল ([[BeautyCheckout::billBooking()]])
             'bookingLines' => \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->orderBy('starts_at')->orderBy('id')->get()
-                ->map(fn ($l) => ['id' => (int) $l->id, 'public_id' => (string) $l->public_id, 'shares' => $l->shares(), 'service' => (string) \App\Modules\Beauty\Models\Service::query()->find($l->service_id)?->name_en, 'price' => (string) $l->price,
+                ->map(fn ($l) => ['id' => (int) $l->id, 'public_id' => (string) $l->public_id, 'shares' => $l->shares(), 'service' => self::serviceName(\App\Modules\Beauty\Models\Service::query()->find($l->service_id)), 'price' => (string) $l->price,
                     'guest' => $l->guest_name !== null ? (string) $l->guest_name : null, 'prepaid' => $this->prepaidFor($appointment, $l)])->all(),
             'records' => \App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore::forLines(
                 \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $appointment->id)->whereNull('sales_invoice_id')->pluck('id')->map(fn ($id) => (int) $id)->all(),
@@ -288,5 +288,15 @@ final class CheckoutController extends Controller
         }
 
         return [$data, $products];
+    }
+
+    /** the service's name in the reader's language - the bill page showed "Blow-dry" on a Bengali screen (demo walk, 19 Dec 2026) */
+    private static function serviceName(?\App\Modules\Beauty\Models\Service $service): string
+    {
+        if ($service === null) {
+            return '';
+        }
+
+        return (string) (app()->getLocale() === 'bn' && filled($service->name_bn) ? $service->name_bn : $service->name_en);
     }
 }
