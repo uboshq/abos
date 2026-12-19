@@ -29,6 +29,8 @@ final class BeautyRenewals extends Command
                 if (! OtherModules::on('beauty')) {
                     return;
                 }
+                // ⭐ স্থগিতের দিন শেষ — আবার চালু (পরিকল্পনা §৭-১০; [[MembershipBenefits::thaw()]])
+                app(\App\Modules\Beauty\Services\MembershipBenefits::class)->thaw(\Carbon\CarbonImmutable::today());
                 foreach (app(MembershipRenewals::class)->run() as $k => $n) {
                     $tally[$k] += $n;
                 }

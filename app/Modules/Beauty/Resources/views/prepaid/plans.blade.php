@@ -54,6 +54,9 @@
             <x-ui.select name="vat_rate_id" :label="__('beauty::prepaid.vat')" :options="$taxes" placeholder="—" />
             <x-ui.field name="validity_days" type="number" :label="__('beauty::prepaid.validity_days')" :hint="__('beauty::prepaid.package_only')" />
             <x-ui.select name="period" :label="__('beauty::prepaid.period')" :options="collect(\App\Modules\Beauty\Prepaid\BeautyPrepaidStore::PERIOD_MONTHS)->keys()->mapWithKeys(fn ($k) => [$k => __('beauty::prepaid.periods.'.$k)])->all()" placeholder="—" :hint="__('beauty::prepaid.membership_only')" />
+            <x-ui.field name="discount_percent" :label="__('beauty::prepaid.discount_percent')" numeric :hint="__('beauty::prepaid.membership_only')" />
+            <x-ui.field name="freeze_max_days" type="number" :label="__('beauty::prepaid.freeze_max_days')" :hint="__('beauty::prepaid.membership_only')" />
+            <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('beauty::prepaid.lines_hint') }}</p>
             @for ($i = 0; $i < 3; $i++)
                 <x-ui.select :name="'service_id['.$i.']'" :id="'plan-svc-'.$i" :label="__('beauty::prepaid.service')" :options="$services" placeholder="—" />
                 <x-ui.field :name="'sessions['.$i.']'" :id="'plan-sessions-'.$i" type="number" :label="__('beauty::prepaid.sessions')" />
