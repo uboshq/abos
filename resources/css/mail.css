@@ -293,6 +293,8 @@ body:has([data-counter-strip]) .mailx.mx-inbox { height: calc(100dvh - 40px - 1r
 :root[data-theme='dark'] .mailx .mx-softcard { background: var(--mx-soft); color: var(--mx-muted); }
 .mailx .mx-h26 { height: 26px; } .mailx .mx-h28 { height: 28px; } .mailx .mx-h30 { height: 30px; } .mailx .mx-h32 { height: 32px; } .mailx .mx-h36 { height: 36px; }
 .mailx .mx-dot-c1 { background: #f5121d; } .mailx .mx-dot-c2 { background: #1a3fd0; } .mailx .mx-dot-c3 { background: #00ab3f; } .mailx .mx-dot-c4 { background: #f8a500; } .mailx .mx-dot-c5 { background: #6a3fd0; }
+/* ⭐ পাঁচটা সবুজ — MailAccount::COLOURS-এর ৬–১০ (মালিক, ২০ ডিসেম্বর ২০২৬) */
+.mailx .mx-dot-c6 { background: #10b981; } .mailx .mx-dot-c7 { background: #009b77; } .mailx .mx-dot-c8 { background: #00a86b; } .mailx .mx-dot-c9 { background: #0b7a55; } .mailx .mx-dot-c10 { background: #34d399; }
 .mailx .mx-ic-g { background: var(--mx-green-bg); } .mailx .mx-ic-r { background: var(--mx-red-bg); } .mailx .mx-ic-b { background: var(--mx-brand-100); } .mailx .mx-ic-a { background: var(--mx-amber-bg); }
 /* ⓘ কিবোর্ডে চলাফেরার স্পষ্ট দাগ — mouse-এ নয় (web-design-guidelines: focus-visible; ২৭ নভেম্বর) */
 .mailx :is(button, a, [role="tab"], [data-key], input, select, textarea):focus-visible { outline: 2px solid var(--mx-brand); outline-offset: 2px; border-radius: 6px; }

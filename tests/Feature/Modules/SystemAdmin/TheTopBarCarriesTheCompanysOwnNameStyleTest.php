@@ -57,7 +57,11 @@ final class TheTopBarCarriesTheCompanysOwnNameStyleTest extends TestCase
         $all = array_merge(...array_values(BarName::COLOURS));
         $this->assertSame(['strong', 'light', 'metallic', 'neutral'], array_keys(BarName::COLOURS));
         $this->assertGreaterThanOrEqual(40, count($all) + 1);
-        $this->assertLessThanOrEqual(50, count($all) + 1);
+        // ⓘ তার উপর পাঁচটা সবুজ (মালিক, ২০ ডিসেম্বর ২০২৬) — সীমা ৫৫
+        $this->assertLessThanOrEqual(55, count($all) + 1);
+        foreach (['#10b981', '#009b77', '#00a86b', '#0b7a55', '#34d399'] as $green) {
+            $this->assertContains($green, $all, "⛔ সবুজ {$green} তালিকায় নেই।");
+        }
         foreach (['#ffffff', '#9ca3af', '#facc15', '#d4af37', 'metal:gold', 'metal:silver', 'metal:rose-gold'] as $must) {
             $this->assertContains($must, $all, "⛔ {$must} রঙের তালিকায় নেই।");
         }

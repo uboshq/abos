@@ -38,6 +38,8 @@ final class BarName
      */
     public const COLOURS = [
         'strong' => [
+            // ⭐ পাঁচটা সবুজ — Emerald · Royal Emerald · Jade · Deep Royal Green · Mint Fresh (মালিক, ২০ ডিসেম্বর ২০২৬; প্রতিটা রং বাছার জায়গায়)
+            '#10b981', '#009b77', '#00a86b', '#0b7a55', '#34d399',
             '#0b1f33', '#1e3a8a', '#1d4ed8', '#0369a1', '#0e7490', '#0f766e', '#047857', '#15803d',
             '#a16207', '#b8860b', '#d4af37', '#b45309', '#c2410c', '#b91c1c', '#9f1239', '#be185d', '#7e22ce', '#4338ca',
         ],

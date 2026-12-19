@@ -65,7 +65,7 @@ final class MailController extends Controller implements HasMiddleware
     public function accounts(Request $request): JsonResponse
     {
         $user = $request->user();
-        $palette = ['#00ab3f', '#1a3fd0', '#0b7a70', '#f5121d', '#6a3fd0', '#f8a500', '#be185d', '#334155'];
+        $palette = ['#00ab3f', '#1a3fd0', '#0b7a70', '#f5121d', '#6a3fd0', '#f8a500', '#be185d', '#334155', '#10b981', '#009b77', '#00a86b', '#0b7a55', '#34d399'];
         $rows = $this->access->listed($user)->values()->map(fn (MailAccount $a, int $i) => [
             'id' => $a->public_id,
             'kind' => $a->kind,

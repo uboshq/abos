@@ -46,7 +46,9 @@ class Branch extends Model
      * ⭐ শাখার রঙের তালিকা — উপরের বারের শাখার খোপ (মালিক, ৬ ডিসেম্বর ২০২৬ রাত)। প্রথমটা সোনালি, খালি থাকলে সেটাই।
      * ⓘ সবগুলো হালকা: নেভি লেখা #0b2a66 প্রতিটায় ৬:১-এর বেশি (WCAG AA)। তালিকার বাইরের রং নেওয়া হয় না।
      */
-    public const COLOURS = ['#ffd23f', '#7ee3a1', '#7cc7ff', '#ffa8c5', '#c4a8ff', '#ffb877', '#5ee0d0', '#e6eef9'];
+    public const COLOURS = ['#ffd23f', '#7ee3a1', '#7cc7ff', '#ffa8c5', '#c4a8ff', '#ffb877', '#5ee0d0', '#e6eef9',
+        // ⭐ পাঁচটা সবুজ — Emerald · Royal Emerald · Jade · Deep Royal Green · Mint Fresh (মালিক, ২০ ডিসেম্বর ২০২৬)
+        '#10b981', '#009b77', '#00a86b', '#0b7a55', '#34d399'];
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'type', 'colour', 'sort_order',
