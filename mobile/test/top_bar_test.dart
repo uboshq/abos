@@ -221,6 +221,9 @@ void main() {
       expect(isDemoServer('https://erp.adi.com.bd/api/v1'), isFalse);
       expect(isDemoServer('https://demo.adi.com.bd/api/v1'), isTrue);
       expect(isDemoServer('http://10.0.2.2:8090/api/v1'), isTrue);
+      expect(isDemoServer('https://managio.ubosbd.com/api/v1'), isFalse);
+      expect(isDemoServer('https://mgo.ubosbd.com/api/v1'), isTrue);
+      expect(isDemoServer('https://abos.ubosbd.com/api/v1'), isTrue);
       expect(isDemoServer(), isFalse, reason: 'এই বিল্ড আসল সার্ভারে');
     });
   });
