@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'dealer_screens' => 'ডিলারের পর্দা (ডিলারের তালিকা, বাঁধন, ফিল্ড ফোর্স)',
     'require_bn_name' => 'গ্রাহকের বাংলা নাম বাধ্যতামূলক',
     'credit_limit_enabled' => 'ক্রেডিট লিমিট চালু',
     'block_over_limit' => 'লিমিট ছাড়ালে বিল কনফার্ম হবে না',

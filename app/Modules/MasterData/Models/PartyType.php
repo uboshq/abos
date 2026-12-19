@@ -128,6 +128,14 @@ class PartyType extends Model implements Drillable, MasterRecord
         return $query->whereIn('applies_to', [$side, self::BOTH]);
     }
 
+    /** ⛔ এই পণ্যে না-থাকা ধরন বাদ — Managio-তে পরিবেশক, পাইকারি বিক্রেতা, খুচরা বিক্রেতা ([[PartyKinds::NOT_IN_MANAGIO]]) */
+    public function scopeShownHere(Builder $query): Builder
+    {
+        $off = \App\Modules\MasterData\Support\PartyKinds::offInThisEdition();
+
+        return $off === [] ? $query : $query->whereNotIn('code', $off);
+    }
+
     // ── Drillable — নিয়ম ১ ────────────────────────────────────────────
 
     public static function drillSourceType(): string

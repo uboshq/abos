@@ -45,6 +45,21 @@ final class PartyKinds
         'TRANSPORT' => ['Carrier', 'পরিবহনকারী'],
     ];
 
+    /**
+     * ⛔ Managio দোকানের পণ্য — পরিবেশক, পাইকারি বিক্রেতা, খুচরা বিক্রেতা সেখানে নেই (মালিক, ২০ ডিসেম্বর ২০২৬: "ম্যানেজিওতে …
+     *   পাইকারি বিক্রেতা, খুচরা বিক্রেতা, পরিবেশক বন্ধ"); কোম্পানির তালিকায় চালু থাকলেও মেনু, ফর্ম আর রিপোর্টের ছাঁকনিতে আসে না।
+     *   ⓘ ডিলার-পরিবেশক ডিপোর জিনিস (ABOS/আদি); সাধারণ, প্রাতিষ্ঠানিক আর পাইকারি ক্রেতা Managio-তে থাকে।
+     *
+     * @var list<string>
+     */
+    public const NOT_IN_MANAGIO = ['DISTRIB', 'WHOLE', 'RETAIL'];
+
+    /** @return list<string> এই পণ্যে (edition) যে ধরন কোথাও দেখা যায় না */
+    public static function offInThisEdition(): array
+    {
+        return config('abos.edition') === 'managio' ? self::NOT_IN_MANAGIO : [];
+    }
+
     /** @var list<string> এই দিনে নতুন বসা ধরন — পুরনো কোম্পানিতে বন্ধ অবস্থায় */
     public const ADDED = ['CORP', 'WHOLEBUY', 'INDIV'];
 
@@ -100,7 +115,7 @@ final class PartyKinds
         // ⓘ চাবিতে app-এর পরিচয়ও — static থেকে যায় এক প্রক্রিয়ায়, তাই আগের টেস্টের (বা আগের কাজের) ধরন পরের জনের মেনু লুকাত (fb21)
         $company = spl_object_id(app()).':'.(int) CompanyContext::id();
 
-        return self::$active[$company] ??= PartyType::query()->where('is_active', true)->pluck('code')->map(fn ($c): string => (string) $c)->values()->all();
+        return self::$active[$company] ??= PartyType::query()->where('is_active', true)->whereNotIn('code', self::offInThisEdition())->pluck('code')->map(fn ($c): string => (string) $c)->values()->all();
     }
 
     public static function isOn(string $code): bool

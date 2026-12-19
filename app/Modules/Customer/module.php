@@ -15,6 +15,7 @@ use App\Modules\Customer\Imports\CustomerImporter;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Panels\CustomerCardFacts;
 use App\Modules\Customer\Reports\PartyReports;
+use App\Modules\Customer\Support\DealerScreens;
 use App\Modules\MasterData\Support\PartyKinds;
 
 return [
@@ -97,11 +98,19 @@ return [
         ],
 
         'master' => [
-            ['label' => 'customer::menu.dealer_list', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view'],
+            // ⓘ the dealer screens only where there are dealers ([[DealerScreens]], CO 20 Dec 2026): this row opens the shared customer
+            //   list, so it only leaves the menu; the two below also close their doors (404) through their setting
+            ['label' => 'customer::menu.dealer_list', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
+                'shown_when' => [DealerScreens::class, 'on', []]],
+            // ⓘ ডিলার না থাকলে একই তালিকা নিজের নামে — "সব গ্রাহক"; নাহলে ধরন-না-বাছা গ্রাহকের মেনুতে কোনো পথ থাকত না (CO, ২০ ডিসেম্বর ২০২৬)
+            ['label' => 'customer::menu.all_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['all' => 1],
+                'permission' => 'customer.view', 'shown_when' => [DealerScreens::class, 'off', []]],
             // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔১৬, ২ অক্টোবর ২০২৬)
-            ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage'],
+            ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage',
+                'setting' => DealerScreens::SETTING],
             // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, ১২ নভেম্বর ২০২৬)
-            ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage'],
+            ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage',
+                'setting' => DealerScreens::SETTING],
             // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — একই তালিকা, ধরনের ছাঁকনি; কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]]);
             //   ABOS রূপে B2C / B2B মাথার নিচে (menu-look)
             ['label' => 'customer::menu.b2c_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
@@ -387,6 +396,15 @@ return [
             'default' => false,
             'group' => 'entry',
             'super_admin_only' => true,
+        ],
+        [
+            // ⭐ dealer list, bindings and field force - on by default; a business kind sets it from its family ([[DealerScreens]])
+            'key' => DealerScreens::SETTING,
+            'label' => 'customer::settings.dealer_screens',
+            'type' => 'boolean',
+            // ⛔ Managio is a shop's product - no dealers, no distributors (owner, 20 Dec 2026: "ম্যানেজিওতে তো ডিলার ব্যবস্থাপনা থাকার কথা না")
+            'default' => config('abos.edition') !== 'managio',
+            'group' => 'entry',
         ],
         [
             'key' => 'customer.require_bn_name',
