@@ -93,6 +93,8 @@ trait DemoExtras
      */
     private function extras(Company $company, ?int $by): array
     {
+        $this->bengali();
+
         return [
             'shop_checklists' => $this->checklists(),
             'shop_checks' => $this->shopChecks($by),
@@ -115,13 +117,82 @@ trait DemoExtras
         ];
     }
 
+    /**
+     * ⭐ আগের চালানোর ইংরেজি নমুনা বাংলায় (CO, ২০ ডিসেম্বর ২০২৬: মালিকের ভাষা বাংলা, অডিটে বিউটির পাতায় ইংরেজি) — পুরনো লেখা হুবহু মিলিয়ে,
+     *   জায়গায় বদল; নইলে পরের চালানো বাংলা নামে নতুন সারি বসাত, ইংরেজিগুলো পাশে থেকে যেত।
+     * ⛔ সই করা সম্মতির প্রশ্ন বদলায় না — ওটা সই-করা কাগজের ছবি; কেবল ফর্মের নাম।
+     */
+    private function bengali(): void
+    {
+        $rename = function (string $model, string $column, array $map): void {
+            foreach ($map as $old => $new) {
+                $model::query()->withoutGlobalScope('user-branch')->where($column, $old)->update([$column => $new]);
+            }
+        };
+        $lists = [
+            'Demo — opening the salon' => ['নমুনা — দোকান খোলা', ['বাতি আর এসি চালু', 'মেঝে ঝাড়ু আর মোছা', 'প্রতিটা চেয়ারে তোয়ালে রাখা', 'ক্যাশ গোনা']],
+            'Demo — hygiene round' => ['নমুনা — পরিচ্ছন্নতার চক্কর', ['যন্ত্র জীবাণুমুক্ত (অটোক্লেভ খাতা)', 'চিরুনি আর ব্রাশ জীবাণুনাশকে', 'চুল ধোয়ার বেসিন পরিষ্কার', 'ময়লার ঝুড়ি খালি']],
+            'Demo — closing the salon' => ['নমুনা — দোকান বন্ধ', ['ময়লা লিনেন লন্ড্রির ব্যাগে', 'রঙের বাটি ধোয়া', 'ক্যাশ বন্ধ আর গোনা', 'দরজা তালা, অ্যালার্ম চালু']],
+        ];
+        foreach ($lists as $old => [$name, $items]) {
+            $list = ShopChecklist::query()->where('name', $old)->first();
+            if ($list === null) {
+                continue;
+            }
+            foreach (ShopCheck::query()->withoutGlobalScope('user-branch')->where('checklist_id', $list->id)->get() as $check) {
+                $answers = array_values((array) $check->answers);
+                foreach ($answers as $i => $a) {
+                    $answers[$i]['item'] = $items[$i] ?? $a['item'];
+                    $answers[$i]['note'] = ($a['note'] ?? '') === 'Basin 2 tap leaking — called the plumber' ? 'বেসিন 2-এর কল চুইয়ে পড়ছে — মিস্ত্রি ডাকা হয়েছে' : ($a['note'] ?? '');
+                }
+                $check->forceFill(['answers' => $answers])->save();
+            }
+            $list->forceFill(['name' => $name, 'items' => $items])->save();
+        }
+        $rename(Incident::class, 'summary', [
+            'Hot towel too hot during facial — slight redness on the cheek' => 'ফেসিয়ালে তোয়ালে বেশি গরম — গালে হালকা লাল',
+            'Guest waited 25 minutes past her booking time' => 'বুকিংয়ের সময়ের পরে গ্রাহক 25 মিনিট অপেক্ষা করেছেন',
+            'Hair dryer at chair 2 stopped working' => 'চেয়ার 2-এর হেয়ার ড্রায়ার বন্ধ হয়ে গেছে',
+            'Colour came out darker than the swatch the guest chose' => 'গ্রাহকের বাছা নমুনার চেয়ে রং গাঢ় হয়েছে',
+        ]);
+        $rename(Incident::class, 'action_taken', [
+            'Cold compress, aloe gel; customer fine, waived the facial fee' => 'ঠান্ডা সেঁক, অ্যালোভেরা জেল; গ্রাহক ভালো আছেন, ফেসিয়ালের দাম নেওয়া হয়নি',
+            'Apologised, gave a free blow-dry voucher' => 'দুঃখপ্রকাশ, বিনা মূল্যে ব্লো-ড্রাইয়ের ভাউচার',
+        ]);
+        $rename(LinenItem::class, 'name', ['Hand towel' => 'হাতের তোয়ালে', 'Client gown' => 'গ্রাহকের গাউন', 'Headband' => 'হেডব্যান্ড']);
+        $rename(Course::class, 'name', ['Professional nail technician (8 weeks)' => 'পেশাদার নেইল টেকনিশিয়ান (8 সপ্তাহ)', 'Bridal make-up basics (4 weeks)' => 'ব্রাইডাল মেকআপের প্রাথমিক (4 সপ্তাহ)']);
+        $rename(Batch::class, 'name', ['Nails — December evening' => 'নেইল — ডিসেম্বরের সন্ধ্যা']);
+        $old = InspectionChecklist::query()->where('name', 'Demo — brand standard visit')->first();
+        $old?->forceFill(['name' => 'নমুনা — ব্র্যান্ডের মান পরিদর্শন', 'items' => [
+            ['text' => 'অভ্যর্থনা পরিষ্কার, ব্র্যান্ডের সাজে', 'weight' => '1'], ['text' => 'দামের তালিকা প্রধান অফিসের সাথে মেলে', 'weight' => '2'],
+            ['text' => 'জীবাণুমুক্তির খাতা হালনাগাদ', 'weight' => '3'], ['text' => 'কর্মীরা পোশাকে, নামের ব্যাজসহ', 'weight' => '1'], ['text' => 'মাল মেয়াদের ভেতরে', 'weight' => '2'],
+        ]])->save();
+        $rename(Inspection::class, 'note', [
+            'Demo visit — one badge missing' => 'নমুনা পরিদর্শন — একটা নামের ব্যাজ নেই',
+            'Demo visit — old price list at the desk, two expired tubes' => 'নমুনা পরিদর্শন — ডেস্কে পুরনো দামের তালিকা, দুটো মেয়াদোত্তীর্ণ টিউব',
+        ]);
+        $rename(QueueTicket::class, 'name', ['Demo walk-in Lipi' => 'নমুনা ওয়াক-ইন লিপি', 'Demo walk-in Joya' => 'নমুনা ওয়াক-ইন জয়া', 'Demo walk-in Mou' => 'নমুনা ওয়াক-ইন মৌ', 'Demo walk-in Keya' => 'নমুনা ওয়াক-ইন কেয়া']);
+        $rename(QueueTicket::class, 'left_reason', ['Waited too long' => 'অনেকক্ষণ অপেক্ষা', 'Price' => 'দাম', 'Wanted a particular stylist' => 'নির্দিষ্ট স্টাইলিস্ট চেয়েছিলেন']);
+        $rename(ConsentForm::class, 'name', ['Demo — colour patch test' => 'নমুনা — রঙের প্যাচ টেস্ট']);
+        $rename(Review::class, 'comment', ['Lovely service, will come again' => 'চমৎকার সেবা, আবার আসব', 'Good, but a little wait' => 'ভালো, তবে একটু অপেক্ষা করতে হলো', 'Colour not what I asked for' => 'যে রং চেয়েছিলাম তা হয়নি']);
+        foreach (['Lapsed — Sharmin Akhter' => 'Sharmin Akhter', 'Lapsed — Dilruba Yasmin' => 'Dilruba Yasmin', 'Lapsed — Moushumi Rahman' => 'Moushumi Rahman'] as $was => $name) {
+            \App\Modules\Customer\Models\Customer::query()->where('name_en', $was)->update(['name_en' => $name]);
+        }
+        FranchiseAgreement::query()->where('renewal_terms', 'demo')->get()->each(function (FranchiseAgreement $a): void {
+            if ((array) ($a->territory['areas'] ?? []) === ['Dhanmondi', 'Mohammadpur']) {
+                $a->forceFill(['territory' => ['areas' => ['ধানমন্ডি', 'মোহাম্মদপুর']]])->save();
+            }
+        });
+        \App\Modules\Inventory\Models\Product::query()->where('code', 'BWD-PEEL')->whereNull('name_bn')->update(['name_bn' => 'পিল সলিউশন 30 মিলি']);
+    }
+
     private function checklists(): int
     {
         $made = 0;
         foreach ([
-            ['open', 'Demo — opening the salon', ['Lights and AC on', 'Floor swept and mopped', 'Towels stocked at every chair', 'Till counted']],
-            ['hygiene', 'Demo — hygiene round', ['Tools sterilised (autoclave log)', 'Combs and brushes in Barbicide', 'Wash basins cleaned', 'Bins emptied']],
-            ['close', 'Demo — closing the salon', ['Dirty linen bagged for laundry', 'Colour bowls washed', 'Till closed and counted', 'Doors locked, alarm on']],
+            ['open', 'নমুনা — দোকান খোলা', ['বাতি আর এসি চালু', 'মেঝে ঝাড়ু আর মোছা', 'প্রতিটা চেয়ারে তোয়ালে রাখা', 'ক্যাশ গোনা']],
+            ['hygiene', 'নমুনা — পরিচ্ছন্নতার চক্কর', ['যন্ত্র জীবাণুমুক্ত (অটোক্লেভ খাতা)', 'চিরুনি আর ব্রাশ জীবাণুনাশকে', 'চুল ধোয়ার বেসিন পরিষ্কার', 'ময়লার ঝুড়ি খালি']],
+            ['close', 'নমুনা — দোকান বন্ধ', ['ময়লা লিনেন লন্ড্রির ব্যাগে', 'রঙের বাটি ধোয়া', 'ক্যাশ বন্ধ আর গোনা', 'দরজা তালা, অ্যালার্ম চালু']],
         ] as [$kind, $name, $items]) {
             if (! ShopChecklist::query()->where('name', $name)->exists()) {
                 ShopChecklist::query()->create(['kind' => $kind, 'name' => $name, 'items' => $items, 'active' => true]);
@@ -136,7 +207,7 @@ trait DemoExtras
     private function shopChecks(?int $by): int
     {
         $made = 0;
-        $lists = ShopChecklist::query()->where('name', 'like', 'Demo —%')->whereIn('kind', ['open', 'hygiene'])->get();
+        $lists = ShopChecklist::query()->where('name', 'like', 'নমুনা —%')->whereIn('kind', ['open', 'hygiene'])->get();
         foreach ($this->branches as $branch) {
             $made += (int) $this->asBranch($branch, function () use ($branch, $lists, $by): int {
             $made = 0;
@@ -150,7 +221,7 @@ trait DemoExtras
                     foreach (array_values((array) $list->items) as $i => $item) {
                         // ⓘ একটা ঘর বাকি — "৩/৪" দেখাতে
                         $done = ! ($back === 0 && $k === 1 && $i === 2);
-                        $answers[] = ['item' => (string) $item, 'done' => $done, 'note' => $done ? '' : 'Basin 2 tap leaking — called the plumber'];
+                        $answers[] = ['item' => (string) $item, 'done' => $done, 'note' => $done ? '' : 'বেসিন 2-এর কল চুইয়ে পড়ছে — মিস্ত্রি ডাকা হয়েছে'];
                     }
                     ShopCheck::query()->create(['branch_id' => $branch, 'checklist_id' => $list->id, 'day' => $day, 'answers' => $answers,
                         'item_count' => count($answers), 'done_count' => count(array_filter($answers, fn ($a) => $a['done'])), 'done_by' => $by]);
@@ -170,10 +241,10 @@ trait DemoExtras
         $made = 0;
         $pros = array_values($this->people);
         foreach ([
-            [0, 'accident', 'medium', 3, 'Hot towel too hot during facial — slight redness on the cheek', 'Cold compress, aloe gel; customer fine, waived the facial fee', 0],
-            [0, 'complaint', 'low', 2, 'Guest waited 25 minutes past her booking time', 'Apologised, gave a free blow-dry voucher', 1],
-            [1, 'damage', 'low', 1, 'Hair dryer at chair 2 stopped working', null, null],
-            [1, 'complaint', 'high', 0, 'Colour came out darker than the swatch the guest chose', null, 2],
+            [0, 'accident', 'medium', 3, 'ফেসিয়ালে তোয়ালে বেশি গরম — গালে হালকা লাল', 'ঠান্ডা সেঁক, অ্যালোভেরা জেল; গ্রাহক ভালো আছেন, ফেসিয়ালের দাম নেওয়া হয়নি', 0],
+            [0, 'complaint', 'low', 2, 'বুকিংয়ের সময়ের পরে গ্রাহক 25 মিনিট অপেক্ষা করেছেন', 'দুঃখপ্রকাশ, বিনা মূল্যে ব্লো-ড্রাইয়ের ভাউচার', 1],
+            [1, 'damage', 'low', 1, 'চেয়ার 2-এর হেয়ার ড্রায়ার বন্ধ হয়ে গেছে', null, null],
+            [1, 'complaint', 'high', 0, 'গ্রাহকের বাছা নমুনার চেয়ে রং গাঢ় হয়েছে', null, 2],
         ] as $n => [$b, $kind, $severity, $back, $summary, $action, $customer]) {
             $branch = $this->branches[$b];
             $made += (int) $this->asBranch($branch, function () use ($branch, $kind, $severity, $back, $summary, $action, $customer, $n, $pros, $by): int {
@@ -199,7 +270,7 @@ trait DemoExtras
     {
         $book = app(LinenBook::class);
         $items = [];
-        foreach ([['Hand towel', 40], ['Client gown', 15], ['Headband', 20]] as [$name, $min]) {
+        foreach ([['হাতের তোয়ালে', 40], ['গ্রাহকের গাউন', 15], ['হেডব্যান্ড', 20]] as [$name, $min]) {
             $items[] = LinenItem::query()->firstOrCreate(['name' => $name], ['min_clean' => $min, 'active' => true]);
         }
         $made = 0;
@@ -229,12 +300,12 @@ trait DemoExtras
     {
         $engine = app(EnrolmentEngine::class);
         $course = Course::query()->firstOrCreate(['code' => 'DEMO-NAIL'],
-            ['name' => 'Professional nail technician (8 weeks)', 'hours' => 64, 'fee' => '24000', 'installments' => 3, 'min_attendance' => 80, 'active' => true]);
+            ['name' => 'পেশাদার নেইল টেকনিশিয়ান (8 সপ্তাহ)', 'hours' => 64, 'fee' => '24000', 'installments' => 3, 'min_attendance' => 80, 'active' => true]);
         Course::query()->firstOrCreate(['code' => 'DEMO-MAKEUP'],
-            ['name' => 'Bridal make-up basics (4 weeks)', 'hours' => 32, 'fee' => '15000', 'installments' => 2, 'min_attendance' => 80, 'active' => true]);
+            ['name' => 'ব্রাইডাল মেকআপের প্রাথমিক (4 সপ্তাহ)', 'hours' => 32, 'fee' => '15000', 'installments' => 2, 'min_attendance' => 80, 'active' => true]);
         $branch = $this->branches[0];
         $start = BranchClock::today($branch)->subDays(10);
-        $batch = Batch::query()->firstOrCreate(['name' => 'Nails — December evening'], ['course_id' => $course->id, 'branch_id' => $branch,
+        $batch = Batch::query()->firstOrCreate(['name' => 'নেইল — ডিসেম্বরের সন্ধ্যা'], ['course_id' => $course->id, 'branch_id' => $branch,
             'starts_on' => $start->toDateString(), 'ends_on' => $start->addWeeks(8)->toDateString(), 'capacity' => 12, 'state' => 'open',
             'trainer_id' => array_values($this->people)[0] ?? null]);
         $made = 0;
@@ -266,18 +337,18 @@ trait DemoExtras
     /** মান-পরিদর্শনের চেকলিস্ট আর দুই শাখায় একটা করে পরিদর্শন ([[InspectionService::record()]]) */
     private function inspections(?int $by): int
     {
-        $list = InspectionChecklist::query()->firstOrCreate(['name' => 'Demo — brand standard visit'], ['active' => true, 'items' => [
-            ['text' => 'Reception clean and branded', 'weight' => '1'], ['text' => 'Price list matches head office', 'weight' => '2'],
-            ['text' => 'Sterilisation log up to date', 'weight' => '3'], ['text' => 'Staff in uniform with name badge', 'weight' => '1'],
-            ['text' => 'Products within expiry', 'weight' => '2'],
+        $list = InspectionChecklist::query()->firstOrCreate(['name' => 'নমুনা — ব্র্যান্ডের মান পরিদর্শন'], ['active' => true, 'items' => [
+            ['text' => 'অভ্যর্থনা পরিষ্কার, ব্র্যান্ডের সাজে', 'weight' => '1'], ['text' => 'দামের তালিকা প্রধান অফিসের সাথে মেলে', 'weight' => '2'],
+            ['text' => 'জীবাণুমুক্তির খাতা হালনাগাদ', 'weight' => '3'], ['text' => 'কর্মীরা পোশাকে, নামের ব্যাজসহ', 'weight' => '1'],
+            ['text' => 'মাল মেয়াদের ভেতরে', 'weight' => '2'],
         ]]);
         $made = 0;
         foreach ($this->branches as $i => $branch) {
-            if (Inspection::query()->where('branch_id', $branch)->where('note', 'like', 'Demo visit%')->exists()) {
+            if (Inspection::query()->where('branch_id', $branch)->where('note', 'like', 'নমুনা পরিদর্শন%')->exists()) {
                 continue;
             }
             $answers = $i === 0 ? ['1', '1', '1', '0', '1'] : ['1', '0', '1', '1', '0'];
-            app(InspectionService::class)->record($list, $branch, null, $answers, 'Demo visit — '.($i === 0 ? 'one badge missing' : 'old price list at the desk, two expired tubes'), $by);
+            app(InspectionService::class)->record($list, $branch, null, $answers, 'নমুনা পরিদর্শন — '.($i === 0 ? 'একটা নামের ব্যাজ নেই' : 'ডেস্কে পুরনো দামের তালিকা, দুটো মেয়াদোত্তীর্ণ টিউব'), $by);
             $made++;
         }
 
@@ -332,7 +403,7 @@ trait DemoExtras
     private function batchTrace(?int $by): int
     {
         $peel = \App\Modules\Inventory\Models\Product::query()->firstOrCreate(['code' => 'BWD-PEEL'],
-            ['name_en' => 'Peel solution 30 ml', 'is_service' => false, 'sale_price' => '0', 'status' => \App\Core\Support\DocumentStatus::CONFIRMED,
+            ['name_en' => 'Peel solution 30 ml', 'name_bn' => 'পিল সলিউশন 30 মিলি', 'is_service' => false, 'sale_price' => '0', 'status' => \App\Core\Support\DocumentStatus::CONFIRMED,
                 'is_active' => true, 'track_batch' => true]);
         \App\Modules\Beauty\Models\ServiceRecipe::query()->firstOrCreate(['service_id' => $this->services['FACIAL'], 'product_id' => $peel->id], ['qty' => '1', 'unit' => 'pc']);
         $reason = \App\Modules\MasterData\Models\ReasonCode::query()->where('context', \App\Modules\MasterData\Models\ReasonCode::STOCK_ADJUSTMENT)->first();
@@ -368,16 +439,16 @@ trait DemoExtras
         foreach ($this->branches as $b => $branch) {
             $made += (int) $this->asBranch($branch, function () use ($engine, $b, $branch, $by): int {
                 $day = CarbonImmutable::today()->toDateString();
-                if (QueueTicket::query()->where('branch_id', $branch)->whereDate('day', $day)->where('name', 'like', 'Demo %')->exists()) {
+                if (QueueTicket::query()->where('branch_id', $branch)->whereDate('day', $day)->where('name', 'like', 'নমুনা %')->exists()) {
                     return 0;
                 }
                 $ids = [];
-                foreach ([['Demo walk-in Lipi', 'CUT'], ['Demo walk-in Joya', 'THREAD'], ['Demo walk-in Mou', 'MANI'], ['Demo walk-in Keya', 'BLOW']] as [$name, $code]) {
+                foreach ([['নমুনা ওয়াক-ইন লিপি', 'CUT'], ['নমুনা ওয়াক-ইন জয়া', 'THREAD'], ['নমুনা ওয়াক-ইন মৌ', 'MANI'], ['নমুনা ওয়াক-ইন কেয়া', 'BLOW']] as [$name, $code]) {
                     $ids[] = $engine->issue($branch, ['name' => $name, 'phone' => null, 'services' => [], 'service_ids' => [$this->services[$code]],
                         'priority' => 'normal', 'created_by' => $by]);
                 }
-                $engine->leave($ids[1], $b === 0 ? 'Waited too long' : 'Price');
-                $engine->leave($ids[3], 'Wanted a particular stylist');
+                $engine->leave($ids[1], $b === 0 ? 'অনেকক্ষণ অপেক্ষা' : 'দাম');
+                $engine->leave($ids[3], 'নির্দিষ্ট স্টাইলিস্ট চেয়েছিলেন');
 
                 return count($ids);
             });
@@ -390,8 +461,8 @@ trait DemoExtras
     private function consents(?int $by): int
     {
         $engine = app(ConsentEngine::class);
-        $formId = ConsentForm::query()->where('name', 'Demo — colour patch test')->value('id')
-            ?? $engine->saveForm(null, 'Demo — colour patch test', "Did you do a patch test 48 hours ago? *\nAny allergy to hair dye? *\nPregnant or breastfeeding?", true, true, $by);
+        $formId = ConsentForm::query()->where('name', 'নমুনা — রঙের প্যাচ টেস্ট')->value('id')
+            ?? $engine->saveForm(null, 'নমুনা — রঙের প্যাচ টেস্ট', "48 ঘণ্টা আগে প্যাচ টেস্ট করেছেন? *\nচুলের রঙে কোনো অ্যালার্জি? *\nগর্ভবতী, বা বুকের দুধ খাওয়াচ্ছেন?", true, true, $by);
         $made = 0;
         $branch = $this->branches[0];
         $today = Appointment::query()->where('branch_id', $branch)->where('notes', 'demo')
@@ -487,7 +558,7 @@ trait DemoExtras
                     $made = 1;
                 }
                 if ($review->answered_at === null && $i < 3) {
-                    app(Reviews::class)->answer($review, [5, 4, 2][$i], ['Lovely service, will come again', 'Good, but a little wait', 'Colour not what I asked for'][$i]);
+                    app(Reviews::class)->answer($review, [5, 4, 2][$i], ['চমৎকার সেবা, আবার আসব', 'ভালো, তবে একটু অপেক্ষা করতে হলো', 'যে রং চেয়েছিলাম তা হয়নি'][$i]);
                 }
 
                 return $made;
@@ -504,7 +575,7 @@ trait DemoExtras
     private function lapsed(?int $by): int
     {
         $made = 0;
-        foreach ([[70, 'Lapsed — Sharmin Akhter', '01715550501'], [100, 'Lapsed — Dilruba Yasmin', '01715550502'], [130, 'Lapsed — Moushumi Rahman', '01715550503']] as $n => [$back, $name, $phone]) {
+        foreach ([[70, 'Sharmin Akhter', '01715550501'], [100, 'Dilruba Yasmin', '01715550502'], [130, 'Moushumi Rahman', '01715550503']] as $n => [$back, $name, $phone]) {
             $key = 'bwdemo:lapsed:'.$n;
             if (Appointment::query()->where('idempotency_key', $key)->exists()) {
                 continue;
@@ -554,7 +625,7 @@ trait DemoExtras
             $agreement = FranchiseAgreement::query()->create([
                 'franchisee_company_id' => $partner->id, 'type' => 'unit', 'parent_agreement_id' => null,
                 'document_no' => 'FRA-'.now()->format('Y').'-'.str_pad((string) (FranchiseAgreement::query()->count() + 1), 4, '0', STR_PAD_LEFT),
-                'territory' => ['areas' => ['Dhanmondi', 'Mohammadpur']], 'exclusive' => true, 'opening_schedule' => [['by' => now()->addMonths(3)->toDateString(), 'count' => 1]],
+                'territory' => ['areas' => ['ধানমন্ডি', 'মোহাম্মদপুর']], 'exclusive' => true, 'opening_schedule' => [['by' => now()->addMonths(3)->toDateString(), 'count' => 1]],
                 'initial_fee' => '500000', 'royalty' => ['mode' => 'percent', 'percent' => '6', 'redemption_percent' => '80'], 'marketing_percent' => '2',
                 'price_mode' => 'suggested', 'data_sharing' => 'none', 'exit_data' => 'franchisee', 'starts_on' => now()->toDateString(),
                 'ends_on' => now()->addYears(5)->toDateString(), 'renewal_terms' => 'demo', 'state' => 'draft', 'created_by' => $by,

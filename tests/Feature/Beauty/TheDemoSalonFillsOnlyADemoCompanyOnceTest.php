@@ -88,7 +88,7 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertGreaterThan(0, $shampoo);
 
         // ⭐ ডেমোর খালি তালিকাগুলো (CO, ২০ ডিসেম্বর ২০২৬) — প্রতিটায় নমুনা, পর্দার নিজের পথে
-        $this->assertSame(3, \App\Modules\Beauty\Models\ShopFloor\ShopChecklist::query()->where('name', 'like', 'Demo —%')->count());
+        $this->assertSame(3, \App\Modules\Beauty\Models\ShopFloor\ShopChecklist::query()->where('name', 'like', 'নমুনা —%')->count(), 'checklists in Bengali — the owner reads Bengali');
         $this->assertGreaterThanOrEqual(4, \App\Modules\Beauty\Models\ShopFloor\ShopCheck::query()->count());
         $this->assertSame(4, \App\Modules\Beauty\Models\ShopFloor\Incident::query()->count());
         $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Linen\LinenMove::query()->count());
