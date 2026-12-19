@@ -50,7 +50,7 @@ final class BeautyPrepaidStore implements PrepaidStore
         return match ($holding->kind) {
             Holding::WALLET => true,
             Holding::PACKAGE => $serviceId !== null
-                && (int) ((array) Package::query()->whereKey($holding->id)->value('lines'))[(string) $serviceId] > 0,
+                && (int) (((array) Package::query()->whereKey($holding->id)->value('lines'))[(string) $serviceId] ?? 0) > 0,
             default => false,
         };
     }

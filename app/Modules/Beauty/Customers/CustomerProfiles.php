@@ -6,6 +6,7 @@ namespace App\Modules\Beauty\Customers;
 
 use App\Core\Support\CompanyContext;
 use App\Models\User;
+use App\Modules\Beauty\Models\CustomerProfile;
 use App\Modules\Beauty\Models\FamilyMember;
 use App\Modules\Beauty\Models\ProfileConsent;
 use App\Modules\Beauty\Models\ProfileMerge;
@@ -18,14 +19,20 @@ use Illuminate\Validation\ValidationException;
 /**
  * ⭐ বিউটির এক প্রোফাইল (নকশা §0, CRM-এর অংশ) — দুটো প্রোফাইল এক করা, পরিবারের অ্যাকাউন্ট, আর বার্তার সম্মতি।
  *
- * ⛔ মেলানো কেবল বিউটির নিজের টেবিলে: বুকিং, অপেক্ষা, টোকেন, চিকিৎসার সম্মতি, প্যাকেজ, সদস্যপদ, ওয়ালেট, পরিবার।
+ * ⛔ মেলানো কেবল বিউটির নিজের টেবিলে: বুকিং, অপেক্ষা, টোকেন, চিকিৎসার সম্মতি, প্যাকেজ, সদস্যপদ, ওয়ালেট, পরিবার,
+ *    রঙের ইতিহাস, মতামত, অফার, পে-লিংক, ওয়েব-অর্ডার, নবায়ন; আর প্রোফাইল (এলার্জি) মেলে, হারায় না।
  *    গ্রাহকের সারি, বিক্রি, বাকি আর খাতা যেমন ছিল তেমন — "প্রতি শাখায় আলাদা গ্রাহক" নিয়ম ছোঁয়া হয় না।
  * ⓘ শুধু-নতুন-সারির খাতা (আগাম ব্যবহার, সম্মতি) সরে না: সেগুলো যা ঘটেছিল তার সাক্ষী।
  */
 final class CustomerProfiles
 {
     /** বিউটির যে টেবিলগুলোর `customer_id` সরে — নতুন টেবিল এলে এখানে। */
-    public const MOVES = ['bw_appointments', 'bw_waitlist', 'bw_queue_tickets', 'bw_consents', 'bw_packages', 'bw_memberships'];
+    public const MOVES = ['bw_appointments', 'bw_waitlist', 'bw_queue_tickets', 'bw_consents', 'bw_packages', 'bw_memberships',
+        'bw_colour_formulas', 'bw_reviews', 'bw_retention_offers', 'bw_retention_sends', 'bw_pay_links', 'bw_web_orders',
+        'bw_membership_renewals'];
+
+    /** ⓘ দুটো প্রোফাইলের লেখা জোড়ার মাঝে */
+    private const JOIN = '; ';
 
     /**
      * `$dropId`-এর বিউটির সব কিছু `$keepId`-তে; ওয়ালেটের বাকি জের রেখে-দেওয়াটার ওয়ালেটে। একবারই (একটা প্রোফাইল একবার মেশে)।
@@ -58,6 +65,7 @@ final class CustomerProfiles
                     ->update(['customer_id' => $keepId, 'updated_at' => now()]);
             }
 
+            $moved['bw_customer_profiles'] = $this->mergeProfile($keepId, $dropId);
             $moved['bw_wallets'] = $this->mergeWallets($keepId, $dropId);
             $moved['bw_family_members'] = $this->mergeFamily($keepId, $dropId);
 
@@ -131,6 +139,73 @@ final class CustomerProfiles
     {
         return (bool) ProfileConsent::query()->where('customer_id', $this->current($customerId))->where('channel', $channel)
             ->orderByDesc('id')->value('granted');
+    }
+
+    /**
+     * ⛔ নিরাপত্তা: এলার্জি আর গোপন নোট কখনো হারায় না — দুটো জোড়া (একই লেখা হলে একবার); প্যাচ টেস্ট যেটা নতুন;
+     * বাকি ঘরে রেখে-দেওয়াটার মান, খালি হলে মেশানোটার। প্রোফাইল গ্রাহক-প্রতি একটা (`bwcp_customer_uq`), তাই সরানো নয়, মেলানো।
+     * ⓘ মেশানোটার সারি যেমন ছিল থাকে (সাক্ষী); কার্ড [[current()]] দিয়ে রেখে-দেওয়াটাই পড়ে।
+     */
+    private function mergeProfile(int $keepId, int $dropId): int
+    {
+        $drop = CustomerProfile::query()->where('customer_id', $dropId)->lockForUpdate()->first();
+
+        if ($drop === null) {
+            return 0;
+        }
+
+        $keep = CustomerProfile::query()->where('customer_id', $keepId)->lockForUpdate()->first();
+
+        if ($keep === null) {
+            $drop->forceFill(['customer_id' => $keepId])->save();
+
+            return 1;
+        }
+
+        $attrs = [
+            'allergies' => $this->joined($keep->allergies, $drop->allergies, 500),
+            'sensitive_note' => $this->joined($keep->sensitive_note, $drop->sensitive_note, 1000),
+            'preferences' => $this->filled($keep->preferences) ? $keep->preferences : $drop->preferences,
+            'favourite_professional_id' => $keep->favourite_professional_id ?? $drop->favourite_professional_id,
+        ];
+
+        $keepTest = $keep->patch_test_on?->toDateString();
+        $dropTest = $drop->patch_test_on?->toDateString();
+
+        if ($dropTest !== null && ($keepTest === null || strcmp($dropTest, $keepTest) > 0)) {
+            $attrs['patch_test_on'] = $dropTest;
+            $attrs['patch_test_result'] = $drop->patch_test_result;
+        }
+
+        $keep->forceFill($attrs)->save();
+
+        return 1;
+    }
+
+    /** দুটো লেখা জোড়া — একটা খালি হলে অন্যটা; একটার ভেতরে অন্যটা থাকলে (বড়-ছোট হাতের অক্ষর বাদে) বড়টা একবার। */
+    private function joined(?string $keep, ?string $drop, int $max): ?string
+    {
+        $keep = $this->filled($keep) ? trim((string) $keep) : null;
+        $drop = $this->filled($drop) ? trim((string) $drop) : null;
+
+        if ($keep === null || $drop === null) {
+            return $keep ?? $drop;
+        }
+
+        if (str_contains(mb_strtolower($keep), mb_strtolower($drop))) {
+            return $keep;
+        }
+
+        if (str_contains(mb_strtolower($drop), mb_strtolower($keep))) {
+            return $drop;
+        }
+
+        return mb_substr($keep.self::JOIN.$drop, 0, $max);
+    }
+
+    private function filled(?string $text): bool
+    {
+        return $text !== null && trim($text) !== '';
     }
 
     /** ওয়ালেট কোম্পানিতে একটাই: রেখে-দেওয়াটার না থাকলে সরে; দুটো থাকলে মেশানোটার বাকি জের রেখে-দেওয়াটায়, মেশানোটা বন্ধ। */
