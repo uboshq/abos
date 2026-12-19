@@ -119,6 +119,16 @@ final class AccountsFacts
         return $this->netOfType(Account::EXPENSE, Carbon::today()->startOfMonth(), Carbon::today());
     }
 
+    /**
+     * ⭐ এই মাসের মজুদ ঘাটতি (ধনাত্মক) বা উদ্বৃত্ত (ঋণাত্মক) — ৫১৬০ খাতের নিট ([[StandardChart::INVENTORY_SHORTAGE_SURPLUS]])।
+     * ⓘ খরচের ভিতরেই থাকে; ড্যাশবোর্ড আলাদা লাইনে দেখায়, যাতে উদ্বৃত্ত "খরচ" ঋণাত্মক না করে (মালিক, ২০ ডিসেম্বর ২০২৬) — নিট একই।
+     */
+    public function stockDifferenceThisMonth(): string
+    {
+        return $this->netOfType(Account::EXPENSE, Carbon::today()->startOfMonth(), Carbon::today(),
+            [\App\Modules\Accounts\Services\StandardChart::INVENTORY_SHORTAGE_SURPLUS]);
+    }
+
     /** @return Collection<int, CashTill> */
     public function tills(): Collection
     {
@@ -176,7 +186,8 @@ final class AccountsFacts
     }
 
     /** এক ধরনের সব খাতের নিট — স্বাভাবিক দিকে ধনাত্মক। */
-    public function netOfType(string $type, Carbon $from, Carbon $to): string
+    /** @param  list<string>|null  $onlyCodes  কেবল এই কোডের খাত (ধরনের ভিতরে) — না দিলে ধরনের সব খাত */
+    public function netOfType(string $type, Carbon $from, Carbon $to, ?array $onlyCodes = null): string
     {
         /*
          * ⭐ হেডারে বাছা শাখায় — মালিকের ধরা ভুল, ৫ অক্টোবর ২০২৬: শাখা A বাছা থাকতে শাখা B-র বিক্রিতে হিসাবের প্রথম চার্ট
@@ -186,6 +197,7 @@ final class AccountsFacts
         $row = $this->inView(LedgerEntry::query(), 'ledger_entries.branch_id')
             ->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
             ->where('accounts.type', $type)
+            ->when($onlyCodes !== null, fn ($q) => $q->whereIn('accounts.code', $onlyCodes))
             ->whereBetween('ledger_entries.trx_date', [$from->toDateString(), $to->toDateString()])
             // ⛔ বছর বন্ধের দাখিলা বাদ — নইলে বছরের শেষ দিন পড়লে আয়-খরচ শূন্য দেখাত ([[YearEndService::closingSources()]])
             ->whereNotIn('ledger_entries.source_type', YearEndService::closingSources())

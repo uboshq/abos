@@ -165,6 +165,8 @@ return [
     'money_in' => 'In',
     'money_out' => 'Out',
     'net_change' => 'Net change',
+    'stock_shortage' => 'Stock shortage',
+    'stock_surplus' => 'Stock surplus',
     'cash_opening' => 'Opening',
     'in_collections' => 'Customer collections',
     'in_other' => 'Other income & receipts',
