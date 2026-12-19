@@ -128,8 +128,12 @@ final class RetailDemoStep implements DemoStep
             return;
         }
 
+        /*
+         * ⓘ the walk-in customer (CO, mgo run of ca65a6e5c: a named customer with dues hit her credit limit) - the bill is paid in
+         *   full on the card, nothing goes on anyone's account; the counter's own walk-in, as a stranger paying by card.
+         */
         $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0);
-        $customer = Customer::query()->where('is_active', true)->when($walkIn > 0, fn ($q) => $q->whereKeyNot($walkIn))->orderBy('id')->first();
+        $customer = $walkIn > 0 ? Customer::query()->whereKey($walkIn)->first() : null;
         $min = (string) ($plan->min_amount ?? '0');
         $refused = [];
         foreach ($this->emiCandidates($till, $customer, $min) as [$warehouse, $product, $qty, $rate]) {
@@ -159,7 +163,8 @@ final class RetailDemoStep implements DemoStep
 
                     continue;
                 }
-                DB::transaction(fn () => $bill([['payment_method_id' => $card->id, 'amount' => $total, 'emi_plan_id' => $plan->id]], 'card'));
+                // ⓘ the card's slip number - a bank method needs its reference (the counter's rule, CO mgo run of ca65a6e5c)
+                DB::transaction(fn () => $bill([['payment_method_id' => $card->id, 'amount' => $total, 'emi_plan_id' => $plan->id, 'reference' => 'DEMO-EMI-0001']], 'card'));
                 $run->count('retail installments');
 
                 return;
