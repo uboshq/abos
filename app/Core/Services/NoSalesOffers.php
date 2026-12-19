@@ -129,6 +129,11 @@ final class NoSalesOffers implements SalesOffers
         return [];
     }
 
+    public function liveReferralReward(): string
+    {
+        return '0';
+    }
+
     public function pointsOfMany(array $customerIds): array
     {
         return [];

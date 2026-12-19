@@ -27,7 +27,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class BeautyBookingStore implements BookingStore
 {
-    public function __construct(private readonly PricingEngine $pricing) {}
+    public function __construct(private readonly PricingEngine $pricing, private readonly StaffTierPrice $tierPrice) {}
+
+    public function linePrice(int $serviceId, ?int $variantId, int $branchId, ?int $professionalId): string
+    {
+        return $this->tierPrice->of($serviceId, $variantId, $branchId, $professionalId);
+    }
 
     public function shape(int $serviceId, ?int $variantId): array
     {

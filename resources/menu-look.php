@@ -727,6 +727,7 @@ return [
             'beauty::menu.customers' => ['counter', 'contact'],
             'beauty::menu.shop_checks' => ['counter', 'list-checks'],
             'beauty::menu.incidents' => ['counter', 'triangle-alert'],
+            'beauty::menu.linen' => ['counter', 'waves'],
             'beauty::menu.prepaid_plans' => ['master', 'ticket'],
             'beauty::menu.reviews' => ['counter', 'star'],
             'beauty::menu.lapsed' => ['counter', 'megaphone'],

@@ -89,6 +89,12 @@ interface SalesOffers
      */
     public function referralRewards(string $sourceType, int $sourceId): array;
 
+    /**
+     * ⭐ আজ চালু রেফারেল-অফারে "যিনি নিয়ে এলেন" কত স্টোর-ক্রেডিট পান — কাউন্টারের বাইরের বিলের জন্য (বিউটি, পরিকল্পনার সারি ৪৫,
+     *   [[\App\Modules\Beauty\Customers\GuestReferrals]]); কোনো চালু অফার না থাকলে বা প্রচার বন্ধ হলে '0'।
+     */
+    public function liveReferralReward(): string;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 

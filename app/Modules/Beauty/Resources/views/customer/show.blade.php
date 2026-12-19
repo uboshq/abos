@@ -79,6 +79,35 @@
             </section>
         @endif
 
+        {{-- ⭐ কে নিয়ে এলেন, আর ইনি কতজনকে এনেছেন (পরিকল্পনার সারি ৪৫; [[\App\Modules\Beauty\Customers\GuestReferrals]]) --}}
+        @isset($referral)
+            <section data-boxed data-guest-referral class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+                <h2 class="mb-2 font-semibold">{{ __('beauty::guest.referral.title') }}</h2>
+                <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                    <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.referral.by') }}</dt>
+                    <dd data-guest-referred-by>
+                        @if ($referral['by'] !== null)
+                            <a href="{{ route('beauty.customer.show', $referral['by']->public_id) }}" class="underline">{{ $referral['by']->name() }}</a>
+                        @else
+                            —
+                        @endif
+                    </dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.referral.brought') }}</dt>
+                    <dd class="tabular-nums" data-guest-brought>{{ $referral['brought'] }} · {{ __('beauty::guest.referral.earned') }} {{ \App\Core\Support\Money::format($referral['earned']) }}</dd>
+                </dl>
+                @if ($referral['by'] === null)
+                    @can('customer.update')
+                        <form method="POST" action="{{ route('beauty.customer.referrer', $customer) }}" class="mt-2 flex items-end gap-2" data-guest-referrer-form>
+                            @csrf
+                            <x-ui.field name="referrer_phone" id="referrer-phone" type="tel" :label="__('beauty::guest.referral.phone')" />
+                            <x-ui.button type="submit">{{ __('beauty::guest.referral.save') }}</x-ui.button>
+                        </form>
+                        <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('beauty::guest.referral.hint') }}</p>
+                    @endcan
+                @endif
+            </section>
+        @endisset
+
         <section data-boxed data-guest-sensitive class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <h2 class="mb-2 font-semibold">🔒 {{ __('beauty::guest.sensitive') }}</h2>
             @if ($card['sensitive']['locked'])
