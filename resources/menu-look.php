@@ -740,6 +740,8 @@ return [
             'beauty::menu.redemptions' => ['contracts', 'arrow-left-right'],
             'beauty::menu.inspections' => ['contracts', 'clipboard-list'],
             'beauty::menu.reports' => ['reports', 'chart-pie'],
+            'beauty::menu.liability_report' => ['reports', 'piggy-bank'],
+            'beauty::menu.expiry_report' => ['reports', 'calendar-x'],
         ],
         // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
         'service' => [

@@ -15,6 +15,7 @@ use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\UserDataScope;
+use App\Modules\Beauty\Reports\BeautyPrepaidReports;
 use App\Modules\Beauty\Reports\BeautyReports;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -30,7 +31,12 @@ use Illuminate\View\View;
  */
 final class ReportController extends Controller implements HasMiddleware
 {
-    public const TABS = ['overview', 'staff', 'services', 'prepaid'];
+    public const TABS = ['overview', 'staff', 'services', 'prepaid', 'liability', 'expiry'];
+
+    /** ⓘ খাতার সাথে মেলানো দায় আর মেয়াদ — আলাদা চাবি (`beauty.report.prepaid`), হিসাবের লোকের জন্য */
+    public const PREPAID_TABS = ['liability', 'expiry'];
+
+    public const PREPAID_KEY = 'beauty.report.prepaid';
 
     /** ⓘ একবারে সর্বোচ্চ এক বছরের একটু বেশি — বড় সময়ে প্রশ্নগুলো ভারী */
     private const MAX_DAYS = 366;
@@ -42,7 +48,7 @@ final class ReportController extends Controller implements HasMiddleware
         return [new Middleware('can:beauty.report.view')];
     }
 
-    public function __invoke(Request $request, BeautyReports $reports, DataScope $scope): View
+    public function __invoke(Request $request, BeautyReports $reports, BeautyPrepaidReports $books, DataScope $scope): View
     {
         $reach = $scope->idsFor($request->user(), UserDataScope::BRANCH);
         $options = Branch::query()->where('company_id', CompanyContext::id())
@@ -65,6 +71,7 @@ final class ReportController extends Controller implements HasMiddleware
         $branch = filled($data['branch'] ?? null) ? (int) $data['branch'] : null;
         $branches = $branch !== null ? [$branch] : $reach;
         $tab = (string) ($data['tab'] ?? 'overview');
+        abort_if(in_array($tab, self::PREPAID_TABS, true) && ! $request->user()?->can(self::PREPAID_KEY), 403);
         $range = DateRange::label($from, $to);
 
         $view = [
@@ -89,6 +96,22 @@ final class ReportController extends Controller implements HasMiddleware
             $this->capture(__('beauty::report.tab.services'), $range, $branchName, $this->servicesTable($rows));
 
             return view('beauty::report.index', [...$view, 'rows' => $rows, 'totals' => $this->totals($rows, ['revenue', 'cost', 'profit'])]);
+        }
+
+        if ($tab === 'liability') {
+            $rows = $books->liability($to, $branches);
+            $this->capture(__('beauty::report.tab.liability'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->liabilityTable($rows));
+
+            return view('beauty::report.index', [...$view, 'rows' => $rows,
+                'totals' => $this->totals($rows, ['package', 'membership', 'wallet', 'gift', 'open', 'ledger_packages', 'ledger_wallets', 'diff_packages', 'diff_wallets'])]);
+        }
+
+        if ($tab === 'expiry') {
+            $lists = $books->expiry($to, $branches);
+            $this->capture(__('beauty::report.tab.expiry'), __('beauty::report.as_on', ['day' => $to->format('d/m/Y')]), $branchName, $this->expiryTable($lists));
+
+            return view('beauty::report.index', [...$view, 'rows' => [...$lists['soon'], ...$lists['gone']], 'soon' => $lists['soon'], 'gone' => $lists['gone'],
+                'totals' => ['soon' => $this->totals($lists['soon'], ['left'])['left'], 'gone' => $this->totals($lists['gone'], ['left'])['left']]]);
         }
 
         if ($tab === 'prepaid') {
@@ -246,6 +269,38 @@ final class ReportController extends Controller implements HasMiddleware
             $this->money($r['used']), $this->money($r['breakage']),
         ], $rows), [__('beauty::report.total'), (string) array_sum(array_column($rows, 'holdings')), $this->money($t['balance']),
             $this->money($t['sold']), $this->money($t['used']), $this->money($t['breakage'])]];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{0: list<array{0: string, 1: bool}>, 1: list<list<string>>, 2: list<string>|null}
+     */
+    private function liabilityTable(array $rows): array
+    {
+        $keys = ['package', 'membership', 'wallet', 'gift', 'open', 'ledger_packages', 'diff_packages', 'ledger_wallets', 'diff_wallets'];
+        $t = $this->totals($rows, $keys);
+
+        return [[[__('beauty::report.branch'), false], ...array_map(fn (string $k): array => [__('beauty::report.'.$k), true], $keys)],
+            array_map(fn (array $r): array => [$r['branch'], ...array_map(fn (string $k): string => $this->money($r[$k]), $keys)], $rows),
+            [__('beauty::report.total'), ...array_map(fn (string $k): string => $this->money($t[$k]), $keys)]];
+    }
+
+    /**
+     * ⓘ দুই তালিকা এক টেবিলে — প্রথম ঘরে কোন ভাগের সারি
+     *
+     * @param  array{soon: list<array<string, mixed>>, gone: list<array<string, mixed>>}  $lists
+     * @return array{0: list<array{0: string, 1: bool}>, 1: list<list<string>>, 2: list<string>|null}
+     */
+    private function expiryTable(array $lists): array
+    {
+        $cells = fn (string $part, array $r): array => [(string) __('beauty::report.'.$part), (string) __('beauty::report.kinds.'.$r['kind']), $r['what'],
+            $r['customer'], $r['branch'], CarbonImmutable::parse($r['day'])->format('d/m/Y'), $r['units'] === null ? '' : (string) $r['units'], $this->money($r['left'])];
+        $rows = [...array_map(fn (array $r): array => $cells('soon', $r), $lists['soon']), ...array_map(fn (array $r): array => $cells('gone', $r), $lists['gone'])];
+
+        return [[
+            [__('beauty::report.part'), false], [__('beauty::report.kind'), false], [__('beauty::report.what'), false], [__('beauty::report.customer'), false],
+            [__('beauty::report.branch'), false], [__('beauty::report.day'), false], [__('beauty::report.units_left'), true], [__('beauty::report.left'), true],
+        ], $rows, null];
     }
 
     /** ⓘ ফাইলে খালি সংখ্যা (Excel-এর SUM চলে), কাগজে আর পর্দায় কমাসহ */
