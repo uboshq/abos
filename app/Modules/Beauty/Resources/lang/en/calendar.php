@@ -40,4 +40,7 @@ return [
     'n_bookings' => ':n bookings',
     'off' => 'Off',
     'professional' => 'Staff',
+    'no_people' => 'No active people in this branch.',
+    'pro_day' => 'Day calendar',
+    'pro_edit' => 'Person details',
 ];

@@ -6,6 +6,8 @@ namespace App\Modules\Beauty\Http\Controllers;
 
 use App\Core\Engines\Booking\BookingFlow;
 use App\Core\Engines\Schedule\ScheduleEngine;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -87,13 +89,24 @@ final class CalendarRangeController extends Controller implements HasMiddleware
             'totals' => collect($days)->mapWithKeys(fn (CarbonImmutable $d) => [$d->toDateString() => $lines->where('day', $d->toDateString())->pluck('booking')->unique()->count()]),
         ];
 
+        // ⭐ মালিক ১৯ ডিসেম্বর: প্রতিটা তালিকায় নিয়মের ছাঁকনি-বার, টুলবার আর ডানে "অ্যাকশন" ⋮ — সপ্তাহের ছকে কর্মীর সারি ছাঁকা যায়
+        $working = $lines->pluck('pro')->filter()->unique()->all();
+        $base = fn () => Professional::query()->where('active', true)
+            ->where(fn ($q) => $q->where('home_branch_id', $branchId)->orWhereIn('id', $working))
+            ->when(trim((string) $request->query('q')) ?: null, fn ($q, $term) => $q->where('display_name', 'like', '%'.$term.'%'));
+        $filters = Columns::set([
+            Columns::is('pro', __('beauty::calendar.professional'), 'id', $base()->orderBy('display_name')->pluck('display_name', 'id')->all()),
+        ]);
+        $view['filters'] = Panel::of($filters, $base, $request);
+
         if ($span === 'week') {
-            $pros = Professional::query()->where('active', true)
-                ->where(fn ($q) => $q->where('home_branch_id', $branchId)->orWhereIn('id', $lines->pluck('pro')->filter()->unique()->all()))
-                ->orderBy('display_name')->get(['id', 'display_name']);
+            $query = $base();
+            $filters->apply($query, $request);
+            $pros = $query->orderBy('display_name')->get(['id', 'public_id', 'display_name']);
 
             $view['rows'] = $pros->map(fn (Professional $p) => [
                 'name' => $p->display_name,
+                'public_id' => (string) $p->public_id,
                 'cells' => collect($days)->map(function (CarbonImmutable $d) use ($p, $branchId, $lines): array {
                     $mine = $lines->where('pro', $p->id)->where('day', $d->toDateString());
                     $work = 0;
