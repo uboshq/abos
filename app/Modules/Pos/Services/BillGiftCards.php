@@ -180,7 +180,8 @@ final class BillGiftCards
             }
             if ($pins !== []) {
                 // ⓘ কেবল প্রথম রসিদের জন্য, অল্প সময় — একবার পড়লেই মোছে
-                Cache::put(self::pinKey((int) $invoice->id), $pins, self::PIN_SECONDS);
+                // ⛔ খোলা কোড ক্যাশের সারিতে লেখা নয় — এনক্রিপ্ট করে (কোড কেবল হ্যাশে থাকে, এটা প্রথম রসিদের জন্য অল্প সময়)
+                Cache::put(self::pinKey((int) $invoice->id), \Illuminate\Support\Facades\Crypt::encryptString(json_encode($pins, JSON_THROW_ON_ERROR)), self::PIN_SECONDS);
             }
 
             return $made;
@@ -261,7 +262,12 @@ final class BillGiftCards
         if ($invoice !== null && $invoice->status === DocumentStatus::CONFIRMED && ! GiftCard::query()->where('batch_no', 'like', 'B'.$invoiceId.'-%')->exists()) {
             $this->issueFor($invoice);
         }
-        $pins = Cache::pull(self::pinKey($invoiceId));
+        $sealed = Cache::pull(self::pinKey($invoiceId));
+        try {
+            $pins = is_string($sealed) ? json_decode(\Illuminate\Support\Facades\Crypt::decryptString($sealed), true, 4, JSON_THROW_ON_ERROR) : [];
+        } catch (\Throwable) {
+            $pins = [];
+        }
         $pinOf = [];
         foreach (is_array($pins) ? $pins : [] as $p) {
             $pinOf[(string) $p['code']] = (string) $p['pin'];

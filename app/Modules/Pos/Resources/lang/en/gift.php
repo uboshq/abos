@@ -184,4 +184,6 @@ return [
     'narration_bill_back' => 'Gift cards of bill :no returned/cancelled — from liability to sales',
     'receipt_title' => 'Gift cards',
     'receipt_pin_hidden' => '••••••',
+    'slip_none' => 'No gift cards on this bill.',
+    'slip_btn' => 'Print gift cards',
 ];

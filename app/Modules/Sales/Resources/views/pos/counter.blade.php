@@ -408,6 +408,10 @@
                     <div role="status" class="pos-saved">
                         {{ session('saved') ?? session('status') }}
                         <x-ui.print-ready :url="session('print_url')" class="ms-1" />
+                        @if (session('gift_slip_url'))
+                            {{-- ⭐ বিলে বেচা গিফট কার্ড — কার্ডের স্লিপ, গোপন কোড কেবল প্রথমবার (CO/মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+                            <a href="{{ session('gift_slip_url') }}" target="_blank" rel="noopener" class="ms-2 underline" data-pos-gift-slip>{{ __('pos::gift.slip_btn') }}</a>
+                        @endif
                     </div>
                 @endif
                 @if ($errors->any())
