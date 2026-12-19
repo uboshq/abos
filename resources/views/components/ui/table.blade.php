@@ -144,10 +144,10 @@
                             --}}
                             @php
                                 $viewHref = ($viewUrl)($row);
-                                $rowNo = (string) (data_get($row, 'document_no') ?? data_get($row, 'code') ?? data_get($row, 'no') ?? '');
+                                $rowNo = (string) (\App\Core\Support\RowField::get($row, 'document_no') ?? \App\Core\Support\RowField::get($row, 'code') ?? \App\Core\Support\RowField::get($row, 'no') ?? '');
                                 $menu = [];
                                 if ($viewHref) {
-                                    $menu[] = \App\Core\Support\RowMenu::head($rowNo !== '' ? $rowNo : (string) (data_get($row, 'name') ?? ''), '');
+                                    $menu[] = \App\Core\Support\RowMenu::head($rowNo !== '' ? $rowNo : (string) (\App\Core\Support\RowField::get($row, 'name') ?? ''), '');
                                     $menu[] = \App\Core\Support\RowMenu::group('look');
                                     $menu[] = ['label' => __('core.row_menu.view'), 'icon' => 'eye', 'url' => $viewHref, 'peek' => false, 'key' => 'Enter', 'opens' => true];
                                     $menu[] = ['label' => __('core.row_menu.preview'), 'icon' => 'search', 'url' => $viewHref];
