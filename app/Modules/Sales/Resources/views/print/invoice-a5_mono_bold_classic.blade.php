@@ -30,7 +30,7 @@
     table.items th.num { text-align: right; }
     table.items td { padding: 1.58mm 1.44mm; border-bottom: 0.14mm solid #c8c8c8; font-size: 7.6pt; vertical-align: top; }
     /* ⭐ পণ্যের নাম বড় আর মোটা — মালিক, ২০ ডিসেম্বর ২০২৬ (A5 মোনো সাহসী ক্লাসিক); কোড-লটের ছোট লাইন আগের মাপে */
-    table.items td.item-name { font-size: 9.2pt; font-weight: bold; color: #000; }
+    table.items td.item-name { font-size: 10.5pt; font-weight: bold; color: #000; line-height: 1.25; }
     table.items td.item-name .sub { font-size: 6.5pt; font-weight: normal; }
     table.items tr.grand td { font-weight: bold; border-top: 0.43mm solid #000; border-bottom: 0.43mm solid #000; }
     .free { font-weight: bold; }
