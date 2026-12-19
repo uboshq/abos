@@ -100,6 +100,25 @@ return [
         'tab' => ['skill' => 'Skills and certificates', 'branch' => 'Temporary transfers'],
     ],
 
+    // the salon's brands - the online booking address (19 Dec 2026)
+    'brand' => [
+        'new' => 'New brand',
+        'none' => 'No brand yet - make one to open the online booking pages',
+        'name' => 'Brand name',
+        'name_bn' => 'Name in Bangla',
+        'address' => 'Booking address',
+        'branches' => 'Branches',
+        'accent' => 'Brand colour',
+        'accent_example' => '#be185d',
+        'accent_hint' => 'Six-digit colour code, e.g. #be185d. Used on the booking pages only when it reads well on white.',
+        'active' => 'Online pages open',
+        'lead' => 'A branch takes its brand on',
+        'form_lead' => 'Guests book at the address below; give it to each branch on its own page.',
+        'slug_hint' => 'Small letters, numbers and dashes, 3 to 80 long - the pages open at :url',
+        'slug_rule' => 'Use small letters, numbers and dashes only (3 to 80), starting and ending with a letter or number.',
+        'slug_taken' => 'This address is already used - pick another.',
+        'accent_rule' => 'Give the colour as a six-digit code, e.g. #be185d.',
+    ],
     'resource' => [
         'new' => 'New chair/room/equipment',
         'none' => 'Nothing yet',
