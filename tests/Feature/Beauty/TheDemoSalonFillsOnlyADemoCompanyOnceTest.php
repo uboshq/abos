@@ -114,6 +114,14 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Consent::query()->whereNotNull('signed_at')->count());
         $this->assertGreaterThan(0, \App\Modules\Beauty\Models\Review::query()->whereNotNull('answered_at')->count());
         $this->assertGreaterThan(0, \App\Modules\Beauty\Models\BackbarUseBatch::query()->count(), 'the peel solution left the shelf by lot — batch trace');
+        // ⓘ ডেস্কের যে তালিকা ডেমোতে খালি ছিল (abos-64-এর mgo হাঁটা, ২০ ডিসেম্বর ২০২৬) — [[DemoFrontDesk]]
+        $this->assertSame(3, \App\Modules\Beauty\Models\WaitlistEntry::query()->where('note', 'like', 'নমুনা —%')->count(), 'three guests on the waitlist');
+        $this->assertGreaterThan(0, \App\Modules\Beauty\Models\ProfessionalBlock::query()->where('reason', 'like', 'নমুনা —%')->count(), 'staff busy times');
+        $brand = \App\Modules\Beauty\Models\Brand::query()->where('booking_slug', 'demo-tdepot')->first();
+        $this->assertNotNull($brand, 'the online booking brand');
+        $this->assertGreaterThan(0, \App\Modules\Beauty\Models\BranchProfile::query()->where('brand_id', $brand->id)->count(), 'the branches sit under the brand');
+        $this->assertSame(1, \App\Modules\Beauty\Models\CorporateAccount::query()->count(), 'one company account');
+        $this->assertSame(3, \App\Modules\Beauty\Models\CorporateMember::query()->where('is_active', true)->count(), 'its three members');
 
         $counts = fn (): array => [Appointment::query()->count(), \App\Modules\Beauty\Models\ShopFloor\ShopCheck::query()->count(),
             \App\Modules\Beauty\Models\Linen\LinenMove::query()->count(), \App\Modules\Beauty\Models\QueueTicket::query()->count(),
@@ -162,8 +170,8 @@ final class TheDemoSalonFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->assertSame($before, $counts());
         // the summary says what this run added: nothing the second time
         $again = app(BeautyDemoSeeder::class)->run(\App\Models\Company::query()->findOrFail(CompanyContext::id()), $owner->id)['extras'];
-        $this->assertSame(['package_bill' => 0, 'membership_bill' => 0, 'online' => 0],
-            array_intersect_key($again, ['package_bill' => 1, 'membership_bill' => 1, 'online' => 1]));
+        $this->assertSame(['package_bill' => 0, 'membership_bill' => 0, 'online' => 0, 'waitlist' => 0, 'groups' => 0, 'blocks' => 0, 'brand' => 0, 'corporate' => 0],
+            array_intersect_key($again, ['package_bill' => 1, 'membership_bill' => 1, 'online' => 1, 'waitlist' => 1, 'groups' => 1, 'blocks' => 1, 'brand' => 1, 'corporate' => 1]));
         $this->assertSame($before, $counts());
         $this->assertSame($walkIn, (int) $settings->get('sales.walkin_customer_id', 0));
     }
