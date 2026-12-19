@@ -479,6 +479,10 @@ trait DemoExtras
             ?? $engine->saveForm(null, 'নমুনা — রঙের প্যাচ টেস্ট', "48 ঘণ্টা আগে প্যাচ টেস্ট করেছেন? *\nচুলের রঙে কোনো অ্যালার্জি? *\nগর্ভবতী, বা বুকের দুধ খাওয়াচ্ছেন?", true, true, $by);
         $made = 0;
         $branch = $this->branches[0];
+        // ⓘ একবারই — "আজ থেকে" জানালা রোজ সরে, তাই প্রতি চালানোয় নতুন একটা বুকিং ধরত (CO: "প্রতিবার 1"); নমুনার ফর্মে কিছু থাকলে আর নয়
+        if (Consent::query()->withoutGlobalScope('user-branch')->where('form_id', $formId)->exists()) {
+            return 0;
+        }
         $today = Appointment::query()->where('branch_id', $branch)->where('notes', 'demo')
             ->where('starts_at', '>=', CarbonImmutable::today()->subDay()->toDateTimeString())->orderBy('starts_at')->limit(3)->get();
         foreach ($today as $i => $a) {
