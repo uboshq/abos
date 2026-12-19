@@ -54,7 +54,8 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
             app(BranchDesk::class)->open($this->company->fresh(), ['code' => 'B2', 'name_en' => 'Second']);
             $this->fail('⛔ "শুরু" প্ল্যানে দ্বিতীয় শাখা খুলে গেল।');
         } catch (ValidationException $e) {
-            $this->assertStringContainsString('সর্বোচ্চ', $e->errors()['code'][0]);
+            // ⓘ মালিকের কথায় (২০ ডিসেম্বর ২০২৬): "আপনার প্যাকেজে N টা — প্যাকেজ বাড়াতে যোগাযোগ করুন"
+            $this->assertStringContainsString('আপনার প্যাকেজে 1টা শাখা', $e->errors()['code'][0]);
         }
 
         $this->company->forceFill(['max_branches' => 2])->save();

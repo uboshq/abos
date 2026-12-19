@@ -68,10 +68,24 @@
         <section id="limits" class="{{ $card }} scroll-mt-20" data-platform-limits>
             <h2 class="mb-1 font-semibold">{{ __('platform.limits') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.limits_note') }}</p>
-            <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            {{-- ⭐ ব্যবহার — মানুষ, শাখা, কোম্পানি; ৮০%-এ হলুদ, সীমায় পৌঁছালে কী হয় প্ল্যান বলে ([[PlatformLimits]]) --}}
+            <div class="mb-4 grid gap-3 sm:grid-cols-3" data-usage-meters>
+                @foreach ($usage as $kind => $l)
+                    <div data-usage="{{ $kind }}" @class(['rounded-(--radius-field) border border-(--color-border) p-3', 'bg-(--color-badge-warning-bg)' => $l['max'] && $l['used'] * 5 >= $l['max'] * 4])>
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('platform.limit_'.$kind) }}</p>
+                        <p class="text-lg font-semibold tabular-nums">{{ $l['used'] }} / {{ $l['max'] ?? __('platform.unlimited') }}</p>
+                        @if ($l['max'])
+                            <meter class="mt-1 h-2 w-full" min="0" max="{{ $l['max'] }}" low="{{ intdiv($l['max'] * 4, 5) }}" high="{{ intdiv($l['max'] * 4, 5) }}" optimum="0" value="{{ min($l['used'], $l['max']) }}"
+                                   aria-label="{{ __('platform.usage') }}">{{ $l['used'] }} / {{ $l['max'] }}</meter>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+            <p class="mb-3 text-xs text-(--color-ink-muted)" data-limit-mode="{{ $limitMode }}">{{ __('platform.limit_mode') }}: {{ __('platform.limit_modes.'.$limitMode) }}</p>
+            <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
                 @csrf
                 @method('PUT')
-                @foreach (['users' => $plan?->max_users, 'branches' => $plan?->max_branches] as $kind => $fromPlan)
+                @foreach (['users' => $plan?->max_users, 'branches' => $plan?->max_branches, 'companies' => $plan?->max_companies] as $kind => $fromPlan)
                     <label class="text-sm">
                         <span class="mb-1 block text-(--color-ink-muted)">{{ __('platform.limit_'.$kind) }}</span>
                         <input type="number" min="1" name="max_{{ $kind }}" value="{{ old('max_'.$kind, $company->{'max_'.$kind}) }}" placeholder="{{ $fromPlan ?? '—' }}" @disabled(! auth()->user()->can('platform.shape'))
@@ -80,6 +94,23 @@
                 @endforeach
                 @can('platform.shape')<x-ui.button tone="primary" type="submit">{{ __('platform.save') }}</x-ui.button>@endcan
             </form>
+        </section>
+
+        {{-- ⭐ প্ল্যান বদলের ইতিহাস — কে, কবে, কোন প্ল্যান থেকে কোনটায় (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬) --}}
+        <section class="{{ $card }}" data-plan-history>
+            <h2 class="mb-2 font-semibold">{{ __('platform.plan_history') }}</h2>
+            @if ($planHistory->isEmpty())
+                <p class="text-sm text-(--color-ink-muted)">{{ __('platform.plan_history_none') }}</p>
+            @else
+                <ul class="divide-y divide-(--color-border) text-sm">
+                    @foreach ($planHistory as $e)
+                        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                            <span>{{ $planNames[(string) $e->before] ?? ($e->before ?: '—') }} → <span class="font-medium">{{ $planNames[(string) $e->after] ?? ($e->after ?: '—') }}</span></span>
+                            <span class="text-xs text-(--color-ink-muted)">{{ $e->user?->name ?? __('platform.activity.system') }} · {{ $e->created_at?->translatedFormat('j M Y, g:i A') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
 
         {{-- ⭐ নিজের মাসিক দাম — ছাড় দিলে এখানে; খালি = প্ল্যানের দাম (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}

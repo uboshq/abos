@@ -121,6 +121,11 @@ final class RefuseSwitchedOffScreens
          * দিলে একই ঘটনার দুই রকম উত্তর যেত, আর কোনটা সত্যি তা বলার
          * উপায় থাকত না।
          */
+        // ⓘ এক শাখার কোম্পানি — নিজের কথায়: কেন নেই, আর কোথায় বাড়ানো যায়
+        if (\App\Core\Support\Tenancy::hides($name, $route->parameters())) {
+            abort(404, __('core.single_branch.closed'));
+        }
+
         if ($this->refuses($name, $route->parameters())) {
             abort(404, __('core.message.screen_switched_off'));
         }
@@ -179,6 +184,11 @@ final class RefuseSwitchedOffScreens
      */
     public function refuses(string $name, array $params = []): bool
     {
+        // ⭐ এক কোম্পানি + এক শাখা — শাখার পর্দা নেই ([[\App\Core\Support\Tenancy::hides()]]; মালিক, ২০ ডিসেম্বর ২০২৬)
+        if (\App\Core\Support\Tenancy::hides($name, $params)) {
+            return true;
+        }
+
         $module = $this->moduleFor($name, $params);
 
         if ($module !== null && $this->switchedOffInThisBranch($module)) {

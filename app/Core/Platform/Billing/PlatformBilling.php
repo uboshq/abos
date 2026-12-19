@@ -134,6 +134,37 @@ final class PlatformBilling
         return true;
     }
 
+    /**
+     * ⭐ পরের বিল কবে — "আমার প্যাকেজ"-এর জন্য (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬)।
+     * ⓘ বিল বানায় দিনের কাজ (`platform:bills`, প্রতিদিন) — মাসের প্রথম চালেই; তাই এই মাসের বিল হয়ে গেলে পরের মাসের ১ তারিখ,
+     *   নাহলে আজই। বাৎসরিক — যে মাসে প্রথম খোলা, বছরে একবার। ট্রায়ালে — ট্রায়াল শেষের পরের দিন; স্থগিত/বন্ধ হলে নেই।
+     */
+    public function nextBillOn(Company $company, ?Carbon $today = null): ?Carbon
+    {
+        $today = ($today ?? today())->copy()->startOfDay();
+
+        if ($company->platform_status === 'trial') {
+            return $company->trial_ends_at ? Carbon::parse($company->trial_ends_at)->addDay()->startOfDay() : null;
+        }
+        if ($company->platform_status !== 'active') {
+            return null;
+        }
+
+        $billed = fn (Carbon $day): bool => PlatformInvoice::query()->where('company_id', $company->id)->where('period', $day->format('Y-m'))->exists();
+
+        if (($company->billing_cycle ?? 'monthly') !== 'yearly') {
+            return $billed($today) ? $today->copy()->addMonthNoOverflow()->startOfMonth() : $today;
+        }
+
+        $month = (int) ($company->created_at?->month ?? $today->month);
+        $candidate = Carbon::create($today->year, $month, 1)->startOfDay();
+        if ($candidate->format('Y-m') === $today->format('Y-m')) {
+            return $billed($today) ? $candidate->addYear() : $today;
+        }
+
+        return $candidate->lessThan($today) ? $candidate->addYear() : $candidate;
+    }
+
     /** ⭐ একটা কোম্পানির এই মাসের বিল — আগে থাকলে সেটাই ফেরত (দুবার নয়) */
     public function issue(Company $company, Carbon $day, ?User $by = null): ?PlatformInvoice
     {

@@ -33,6 +33,8 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/support/{ticket}/reply', [\App\Http\Controllers\Platform\CompanySupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:30,60,platform.support.reply')->name('platform.support.reply');
     });
     Route::get('/subscription', [PlatformSubscriptionController::class, 'show'])->middleware(['auth', 'can:system_admin.settings.manage'])->name('platform.subscription');
+    // ⭐ সিস্টেম → আমার প্যাকেজ — একই পাতা, সিস্টেমের মেনুতে (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬); প্ল্যাটফর্ম বন্ধ ইনস্টলে ৪০৪
+    Route::get('/my-package', [PlatformSubscriptionController::class, 'show'])->middleware(['auth', 'can:system_admin.settings.manage'])->name('system_admin.package');
     Route::post('/subscription/raise', [PlatformSubscriptionController::class, 'raise'])->middleware(['auth', 'can:system_admin.settings.manage', 'throttle:10,60,platform.subscription.raise.store'])->name('platform.subscription.raise.store');
 
     // ⭐ কোম্পানির "সংযোগ" — API চাবি, webhook, SCIM, সাপোর্টের দেখার অনুমতি (১৬ ডিসেম্বর ২০২৬); কেবল সুপার অ্যাডমিন, কন্ট্রোলারে যাচাই

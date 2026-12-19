@@ -53,7 +53,7 @@ final class BranchDesk
         // ⛔ প্ল্যানের শাখার সীমা ([[PlatformLimits]]; প্ল্যাটফর্ম বন্ধ ইনস্টলে কিছুই করে না)
         app(PlatformLimits::class)->assertRoom($company, 'branches', 'code');
 
-        return CompanyContext::forCompany($company->id, function () use ($data) {
+        $branch = CompanyContext::forCompany($company->id, function () use ($data) {
             $code = strtoupper((string) $data['code']);
 
             /*
@@ -76,6 +76,11 @@ final class BranchDesk
                 'is_active' => true,
             ]);
         });
+
+        // ⭐ ৮০% পেরোলে একবার জানান ([[PlatformLimits::noticeIfNear()]])
+        app(PlatformLimits::class)->noticeIfNear($company);
+
+        return $branch;
     }
 
     /**

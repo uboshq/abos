@@ -101,6 +101,8 @@ final class CreateMenu
             ->filter(fn (array $e) => $this->allowed($user, $e['can'] ?? null))
             ->filter(fn (array $e) => $this->moduleOn($e['module'] ?? null))
             ->filter(fn (array $e) => ! ($e['setting'] ?? null) || (bool) $this->settings->get($e['setting'], true))
+            // ⭐ এক কোম্পানি + এক শাখা — "শাখায় স্থানান্তর" নেই ([[Tenancy::hides()]])
+            ->filter(fn (array $e) => ! Tenancy::hides((string) ($e['route'] ?? ''), (array) ($e['params'] ?? [])))
             ->map(function (array $e) {
                 try {
                     $e['href'] = route($e['route'], $e['params'] ?? []);

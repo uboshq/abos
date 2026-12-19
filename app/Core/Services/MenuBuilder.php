@@ -157,6 +157,11 @@ final class MenuBuilder
                         continue;
                     }
 
+                    // ⭐ এক কোম্পানি + এক শাখা — শাখার সারি নেই; দ্বিতীয় শাখা খুললে নিজে ফেরে ([[\App\Core\Support\Tenancy::hides()]])
+                    if (\App\Core\Support\Tenancy::hides((string) ($item['route'] ?? ''), (array) ($item['route_params'] ?? []))) {
+                        continue;
+                    }
+
                     // ⭐ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) কোম্পানি আর মডিউল-কেনা সিস্টেম অ্যাডমিন থেকে প্ল্যাটফর্মে যায় (পরিকল্পনা ১৫ ডিসেম্বর ২০২৬);
                     // Adi-র মতো নিজের ইনস্টলে যেমন আছে তেমন
                     if (($item['platform_moves'] ?? false) === true && \App\Core\Platform\PlatformRole::enabled()

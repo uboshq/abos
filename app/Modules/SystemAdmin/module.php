@@ -118,6 +118,9 @@ return [
              */
             // ⭐ নিজের কোম্পানির প্রোফাইল — নাম, লোগো, ঠিকানা, BIN/TIN (মালিক, ১৭ ডিসেম্বর ২০২৬); প্ল্যাটফর্ম চালু থাকলেও থাকে
             ['label' => 'system_admin::menu.company_profile', 'icon' => 'building', 'route' => 'system_admin.company.profile', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
+            // ⭐ আমার প্যাকেজ — প্ল্যান, দাম, পরের বিল, সীমার ব্যবহার, "প্যাকেজ বাড়ান" (CO, মালিকের OK ২০ ডিসেম্বর ২০২৬); কেবল ভাড়ার ইনস্টলে
+            ['label' => 'system_admin::menu.package', 'icon' => 'refresh', 'route' => 'system_admin.package', 'section' => 'org', 'loose' => true,
+                'permission' => 'system_admin.settings.manage', 'shown_when' => [\App\Core\Platform\PlatformRole::class, 'enabled', []]],
             ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
             /*
              * ⭐ শাখার নিজের সারি — মালিকের নির্দেশ, ২৭ সেপ্টেম্বর ২০২৬।

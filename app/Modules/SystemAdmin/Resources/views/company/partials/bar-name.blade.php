@@ -15,7 +15,8 @@
     $barFont = (string) ($barName['font'] ?? '');
     $barColour = (string) ($barName['colour'] ?? '');
     $fontGroups = \App\Core\Support\BarName::groups();
-    $defaultBranch = $branches->firstWhere('is_default', true) ?? $branches->first();
+    // ⓘ নমুনা বারের মতোই — এক কোম্পানি + এক শাখায় বারে শাখা নেই, নমুনাতেও নেই ([[\App\Core\Support\Tenancy]])
+    $defaultBranch = \App\Core\Support\Tenancy::singleBranch() ? null : ($branches->firstWhere('is_default', true) ?? $branches->first());
 @endphp
 
 <section id="bar-name" data-boxed x-data="barNameSettings" data-font="{{ $barFont }}" data-colour="{{ $barColour }}"

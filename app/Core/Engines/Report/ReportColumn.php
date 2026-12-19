@@ -379,6 +379,11 @@ final class ReportColumn
      */
     public function visibleTo(mixed $user): bool
     {
+        // ⭐ এক কোম্পানি + এক শাখা — "শাখা" কলাম নেই ([[\App\Core\Support\Tenancy]])
+        if (\App\Core\Support\Tenancy::dropsColumn($this->key)) {
+            return false;
+        }
+
         if ($this->permission === null) {
             return true;
         }

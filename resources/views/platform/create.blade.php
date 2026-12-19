@@ -52,7 +52,9 @@
         <section class="{{ $card }} space-y-3">
             <h2 class="{{ $step }}"><span class="{{ $num }}">৪</span>{{ __('platform.wiz.plan_billing') }}</h2>
             <label class="block"><span class="{{ $label }}">{{ __('platform.plan') }} *</span>
-                <select name="plan_id" class="{{ $field }}">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected((int) old('plan_id') === $p->id)>{{ $p->name() }} — ৳{{ \App\Core\Support\Money::format($p->monthly_price, 0) }}{{ __('platform.per_month') }}</option>@endforeach</select></label>
+                <select name="plan_id" class="{{ $field }}">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected((int) old('plan_id') === $p->id)>{{ $p->name() }} — ৳{{ \App\Core\Support\Money::format($p->monthly_price, 0) }}{{ __('platform.per_month') }} · {{ __('platform.plan_limits_short', ['users' => $p->max_users, 'branches' => $p->max_branches, 'companies' => $p->max_companies ?? '∞']) }}</option>@endforeach</select></label>
+            {{-- ⓘ প্ল্যানই সীমা ঠিক করে — মানুষ, শাখা, কোম্পানি; এক শাখার প্ল্যানে শাখার প্রশ্ন নেই, প্রধান শাখা নিজেই খোলে ([[PlatformDesk::open()]]) --}}
+            <p class="text-xs text-(--color-ink-muted)" data-plan-sets-limits>{{ __('platform.plan_sets_limits') }}</p>
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="block"><span class="{{ $label }}">{{ __('platform.start') }}</span>
                     <select name="start" class="{{ $field }}"><option value="trial">{{ __('platform.start_trial') }}</option><option value="active" @selected(old('start') === 'active')>{{ __('platform.start_active') }}</option></select></label>

@@ -44,6 +44,9 @@ final class PlatformPlanController extends PlatformController
             'monthly_price' => ['required', 'decimal:0,2', 'min:0', 'max:9999999'],
             'max_users' => ['required', 'integer', 'min:1', 'max:100000'],
             'max_branches' => ['required', 'integer', 'min:1', 'max:10000'],
+            // ⭐ কোম্পানির সীমা (খালি = সীমা নেই) আর সীমায় কী হয় — CO, মালিকের OK ২০ ডিসেম্বর ২০২৬ ([[PlatformLimits]])
+            'max_companies' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
+            'limit_mode' => ['sometimes', 'required', \Illuminate\Validation\Rule::in(\App\Core\Platform\PlatformLimits::MODES)],
             'storage_mb' => ['required', 'integer', 'min:100', 'max:10000000'],
             'trial_days' => ['required', 'integer', 'min:0', 'max:90'],
             // ⭐ প্ল্যানের পূর্ণ ঘর (১৫ ডিসেম্বর ২০২৬) — না পাঠালে আগের মান থাকে (পুরনো ফর্ম/শুধু দাম বদল)
@@ -103,9 +106,13 @@ final class PlatformPlanController extends PlatformController
             'yearly_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:99999999'],
             'max_users' => ['required', 'integer', 'min:1', 'max:100000'],
             'max_branches' => ['required', 'integer', 'min:1', 'max:10000'],
+            'max_companies' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'limit_mode' => ['nullable', \Illuminate\Validation\Rule::in(\App\Core\Platform\PlatformLimits::MODES)],
             'storage_mb' => ['required', 'integer', 'min:100', 'max:10000000'],
             'trial_days' => ['required', 'integer', 'min:0', 'max:90'],
         ]);
+        // ⓘ না বললে দাম দেখে — মাসে ৩,০০০ বা কম থামে, বেশি বিলে (মালিকের শুরুর নিয়ম)
+        $data['limit_mode'] ??= bccomp((string) $data['monthly_price'], '3000', 2) > 0 ? 'charge' : 'block';
         $plan = PlatformPlan::query()->create($data + ['sort' => (int) PlatformPlan::query()->max('sort') + 1, 'is_active' => true]);
         PlatformEvent::write($request->user(), null, 'plan', $plan->code, null, $plan->name_en.' '.$plan->monthly_price);
 

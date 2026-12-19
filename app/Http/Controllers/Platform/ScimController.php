@@ -90,6 +90,16 @@ final class ScimController extends Controller
         $name = trim((string) ($request->input('displayName') ?? $request->input('name.formatted')
             ?? trim($request->input('name.givenName', '').' '.$request->input('name.familyName', '')))) ?: $email;
 
+        // ⛔ প্যাকেজের মানুষের সীমা — SCIM দিয়েও (block-এ থামে, charge-এ চলে; [[PlatformLimits]])
+        $company = \App\Models\Company::query()->with('platformPlan')->find($companyId);
+        if ($company !== null) {
+            try {
+                app(\App\Core\Platform\PlatformLimits::class)->assertRoom($company, 'users', 'userName', 1, null);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return $this->error(403, (string) collect($e->errors())->flatten()->first(), 'tooMany');
+            }
+        }
+
         $user = DB::transaction(function () use ($email, $name, $companyId, $request): User {
             $user = User::query()->where('email', $email)->first()
                 ?? User::query()->create(['name' => mb_substr($name, 0, 120), 'email' => $email, 'password' => Str::random(48), 'is_active' => true]);
@@ -103,6 +113,9 @@ final class ScimController extends Controller
         });
 
         PlatformEvent::write(null, $companyId, 'scim', 'create', null, $email, 'SCIM key '.$this->key($request)->prefix);
+        if ($company !== null) {
+            app(\App\Core\Platform\PlatformLimits::class)->noticeIfNear($company);
+        }
 
         return $this->scim($this->resource($this->members($companyId)->where('users.id', $user->id)->firstOrFail()), 201);
     }
