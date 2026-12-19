@@ -635,7 +635,7 @@ class CompanyController extends Controller implements HasMiddleware
     /** নতুন শাখা — চলতি নয়, যে কোম্পানির পাতা খোলা আছে তার। */
     /**
      * ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং, এই কোম্পানির সেটিং ([[BarName]]; মালিক, ২০ ডিসেম্বর ২০২৬)। খালি = রূপের নিজের।
-     * ⓘ কেবল তালিকার ফন্ট আর #rrggbb রং — CSS-এ বাইরের লেখা ঢোকে না।
+     * ⓘ কেবল তালিকার ফন্ট আর #rrggbb বা ধাতব নামের রং — CSS-এ বাইরের লেখা ঢোকে না।
      */
     public function barName(Request $request, Company $company): RedirectResponse
     {
@@ -643,13 +643,18 @@ class CompanyController extends Controller implements HasMiddleware
 
         $data = $request->validate([
             'bar_name_font' => ['nullable', 'string', Rule::in(BarName::fontOptions())],
-            'bar_name_colour' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
-        ], ['bar_name_colour.regex' => __('system_admin::bar_name.bad_colour')]);
+            // ⓘ #rrggbb বা ধাতব নাম ('metal:gold') — [[BarName::validColour()]]
+            'bar_name_colour' => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! BarName::validColour((string) $value)) {
+                    $fail(__('system_admin::bar_name.bad_colour'));
+                }
+            }],
+        ]);
 
         CompanyContext::forCompany((int) $company->id, function () use ($data): void {
             $settings = app(SettingsService::class);
             $settings->set(BarName::FONT, (string) ($data['bar_name_font'] ?? ''));
-            $settings->set(BarName::COLOUR, strtolower((string) ($data['bar_name_colour'] ?? '')));
+            $settings->set(BarName::COLOUR, BarName::cleanColour((string) ($data['bar_name_colour'] ?? '')));
         });
 
         return redirect()->route('system_admin.company.edit', ['company' => $company->id])

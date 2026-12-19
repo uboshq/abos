@@ -17,7 +17,9 @@ use Tests\TestCase;
  * ⭐ টপ বারে কোম্পানির নাম (মালিক, ২০ ডিসেম্বর ২০২৬; ইউনিভার রূপ) — ফন্ট আর রং কোম্পানির প্রোফাইলে বাছা, পাতার মাথায় বসে।
  *
  * দাবি, আসল পাতা আর আসল দরজা দিয়ে:
- *  - প্রোফাইলে অংশটা আছে — নমুনা, প্রতিটা ফন্টের সারি, বারোটা রং, নিজের রঙের ঘর;
+ *  - প্রোফাইলে অংশটা আছে — নমুনা (উপরে আটকানো), প্রতিটা ফন্টের সারি দলে, চার দলের ৪০–৫০টা রং (ধাতবসহ), পপআপ ছাড়া নিজের রং,
+ *    ছবি থেকে রং (ছবির ঘর ফর্মের সাথে যায় না);
+ *  - ধাতব রং নামে রাখা ('metal:gold') আর মাথায় ঢাল হয়ে লেখায় বসে;
  *  - সংরক্ষণে দুইটা সেটিং এই কোম্পানির নামে বসে, আর পাতার মাথায় কেবল বাছা ফন্টের @font-face যায়, অন্য কোনোটার নয়;
  *  - ভুল রং বা তালিকার বাইরের ফন্ট ফেরে, কিছু বদলায় না;
  *  - প্রতিটা ফন্টের ফাইল আর লাইসেন্স সত্যিই সার্ভারে — বাইরের CDN নয়;
@@ -51,10 +53,36 @@ final class TheTopBarCarriesTheCompanysOwnNameStyleTest extends TestCase
         foreach (array_keys(BarName::fonts()) as $id) {
             $this->assertStringContainsString('data-font-row data-value="'.$id.'"', $html, "⛔ ফন্ট {$id} তালিকায় নেই।");
         }
-        foreach (BarName::PRESETS as $colour) {
+        // ⓘ ৪০–৫০টা রং, চার দলে; সাদা, ছাই, হলুদ, সোনালি আর মেটালিক গোল্ড অবশ্যই (মালিক, ২০ ডিসেম্বর ২০২৬)
+        $all = array_merge(...array_values(BarName::COLOURS));
+        $this->assertSame(['strong', 'light', 'metallic', 'neutral'], array_keys(BarName::COLOURS));
+        $this->assertGreaterThanOrEqual(40, count($all) + 1);
+        $this->assertLessThanOrEqual(50, count($all) + 1);
+        foreach (['#ffffff', '#9ca3af', '#facc15', '#d4af37', 'metal:gold', 'metal:silver', 'metal:rose-gold'] as $must) {
+            $this->assertContains($must, $all, "⛔ {$must} রঙের তালিকায় নেই।");
+        }
+        $this->assertSame(count($all), count(array_unique($all)), '⛔ একই রং দুইবার।');
+        foreach ($all as $colour) {
+            $this->assertTrue(BarName::validColour($colour), "⛔ {$colour} নিজের যাচাই পার হয় না।");
             $this->assertStringContainsString('data-swatch data-value="'.$colour.'"', $html, "⛔ রং {$colour} নেই।");
         }
-        $this->assertStringContainsString('type="color"', $html, '⛔ নিজের রং বাছার ঘর নেই।');
+        $this->assertStringContainsString('data-swatch-none data-value=""', $html, '⛔ "রং নেই" বোতাম নেই।');
+        $this->assertStringContainsString('[data-swatch][data-value="metal:gold"]{background:linear-gradient(', $html, '⛔ সোনালি ঘরে ঢাল নেই।');
+        // ⓘ নমুনা আটকানো; নিজের রং পাতাতেই খোলা — নমুনা ঢাকা পপআপ (<input type="color">) নয়
+        $this->assertStringContainsString('<div data-bar-sticky>', $html);
+        $this->assertStringContainsString('data-picker-sv', $html, '⛔ নিজের রঙের বাক্স নেই।');
+        $this->assertStringContainsString('data-picker-hue', $html, '⛔ রঙের ফিতে নেই।');
+        $this->assertStringNotContainsString('type="color"', $html, '⛔ নিজের রং আবার পপআপে।');
+        // ⓘ ছবি থেকে রং — ছবির ঘরের নাম নেই, তাই ফর্মের সাথে সার্ভারে যায় না (জায়গা খরচ নেই)
+        $this->assertMatchesRegularExpression('/<input type="file" accept="image\/\*" @change="photoFile" class="sr-only">/', $html, '⛔ ছবি থেকে রং নেওয়ার ঘর নেই।');
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*type="file"[^>]*name=/', $html, '⛔ ছবির ঘরের নাম আছে — ছবি সার্ভারে যাবে।');
+        $this->assertStringContainsString('data-photo-lens', $html);
+        // ⓘ ফন্ট দলে — বাংলা আগে, তারপর ডিসপ্লে, হাতের লেখা, সেরিফ, সান-সেরিফ
+        $at = array_map(fn (string $g): int|false => strpos($html, 'data-font-group="'.$g.'"'), BarName::GROUPS);
+        $this->assertNotContains(false, $at, '⛔ ফন্টের একটা দল নেই।');
+        $sorted = $at;
+        sort($sorted);
+        $this->assertSame($sorted, $at, '⛔ ফন্টের দলের ক্রম বদলেছে।');
         // ⓘ রং আর ফন্টের নমুনা পাতার নিজের <style>-এ — Blade-এ inline style নয়
         $this->assertStringContainsString("[data-font-row][data-value=\"hind-siliguri\"] [data-font-sample]{font-family:'BarName-hind-siliguri'", $html);
         $this->assertDoesNotMatchRegularExpression('/<section id="bar-name"[^>]*style=/', $html);
@@ -99,9 +127,32 @@ final class TheTopBarCarriesTheCompanysOwnNameStyleTest extends TestCase
         $this->assertSame('', CompanyContext::forCompany($this->company->id, fn (): string => (string) app(SettingsService::class)->get(BarName::FONT, '')));
     }
 
+    public function test_a_metallic_colour_is_kept_by_name_and_drawn_as_a_gradient_on_the_name(): void
+    {
+        $this->actingAs($this->owner)
+            ->put(route('system_admin.company.bar_name', $this->company->id), ['bar_name_font' => 'cinzel-decorative', 'bar_name_colour' => 'metal:gold'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('metal:gold', CompanyContext::forCompany($this->company->id, fn (): string => (string) app(SettingsService::class)->get(BarName::COLOUR)));
+
+        $html = (string) $this->actingAs($this->owner)->get(route('system_admin.company.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('--bar-name-colour:transparent;--bar-name-fill:'.BarName::METALS['gold'], $html, '⛔ সোনালি ঢাল মাথায় নেই।');
+        $this->assertStringContainsString(asset('fonts/bar/cinzel-decorative/'), $html);
+
+        // ⛔ অচেনা ধাতু বা ধাতুর নামে CSS — ফেরে
+        foreach (['metal:platinum', 'metal:gold;color:red', 'metal:'] as $bad) {
+            $this->actingAs($this->owner)
+                ->from(route('system_admin.company.edit', $this->company))
+                ->put(route('system_admin.company.bar_name', $this->company->id), ['bar_name_colour' => $bad])
+                ->assertSessionHasErrors('bar_name_colour');
+        }
+        $this->assertSame('metal:gold', CompanyContext::forCompany($this->company->id, fn (): string => (string) app(SettingsService::class)->get(BarName::COLOUR)));
+    }
+
     public function test_every_font_is_on_this_server_with_its_licence(): void
     {
-        $this->assertGreaterThanOrEqual(70, count(BarName::fonts()));
+        $this->assertGreaterThanOrEqual(100, count(BarName::fonts()));
         foreach (BarName::fonts() as $id => $font) {
             $this->assertFileExists(public_path('fonts/bar/'.$id.'/OFL.txt'), "⛔ {$id}: লাইসেন্স নেই।");
             foreach ($font['files'] as $path) {
