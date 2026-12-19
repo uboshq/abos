@@ -65,6 +65,8 @@
         @include('beauty::report._expiry')
     @elseif ($tab === 'guests')
         @include('beauty::report._guests')
+    @elseif ($tab === 'nudges')
+        @include('beauty::report._nudges')
     @else
         <section data-boxed data-report-table="{{ $tab }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             @if ($tab === 'prepaid') <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('beauty::report.prepaid_hint') }}</p> @endif

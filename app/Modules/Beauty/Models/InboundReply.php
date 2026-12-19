@@ -32,7 +32,12 @@ class InboundReply extends Model
     /** the desk must look: several bookings, a deposit or clinical check still owed, or the flow refused */
     public const FOR_DESK = 'for_desk';
 
-    public const OUTCOMES = [self::CONFIRMED, self::CANCELLED, self::ALREADY, self::FOR_DESK];
+    /** ⭐ "STOP" — বিজ্ঞাপন বন্ধ ([[\App\Modules\Beauty\Services\Digital\StopReplies]]) */
+    public const STOP = 'stop';
+
+    public const OPTED_OUT = 'opted_out';
+
+    public const OUTCOMES = [self::CONFIRMED, self::CANCELLED, self::ALREADY, self::FOR_DESK, self::OPTED_OUT];
 
     protected $table = 'bw_inbound_replies';
 

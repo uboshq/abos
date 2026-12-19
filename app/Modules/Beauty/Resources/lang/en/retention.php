@@ -75,4 +75,6 @@ return [
         'send_hint' => 'Only guests with SMS consent; anyone offered in the last 90 days is skipped.',
         'sent' => 'Offers sent :sent. Skipped — no consent :no_consent, no phone :no_phone, offered in 90 days or already today :skipped.',
     ],
+    'stop_line' => 'Reply STOP to opt out',
+    'kind' => ['review' => 'Review ask', 'rebook' => 'Rebooking', 'greeting' => 'Greeting', 'offer' => 'Birthday offer', 'winback' => 'Win-back offer', 'lapsed' => 'Lapsed call'],
 ];

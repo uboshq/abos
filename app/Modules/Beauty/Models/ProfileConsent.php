@@ -25,7 +25,10 @@ class ProfileConsent extends Model
     /** ⓘ পুরনো খাতার আমদানি থেকে ([[GuestImporter]]) — হাতের পথে (API/ফর্ম) বাছা যায় না */
     public const IMPORT = 'import';
 
-    public const SOURCES = ['reception', 'online', 'phone', 'paper', self::IMPORT];
+    /** ⓘ অতিথি নিজে "STOP" লিখে জানালেন ([[\App\Modules\Beauty\Services\Digital\StopReplies]]) — হাতের পথে বাছা যায় না */
+    public const REPLY = 'reply';
+
+    public const SOURCES = ['reception', 'online', 'phone', 'paper', self::IMPORT, self::REPLY];
 
     protected $table = 'bw_profile_consents';
 
