@@ -106,8 +106,10 @@ final class TheCounterBillKeepsTheMoneyHandedOverAndTheChangeTest extends TestCa
         $line = (string) $extra->tenderLine((string) $invoice->total, fn (string $a): string => \App\Core\Support\Money::format($a));
 
         $this->assertStringContainsString('data-tender', $html, "⛔ {$name}: রসিদে জমা/ফেরতের লাইন নেই।");
-        $this->assertStringContainsString(\App\Core\Support\Money::format('1000'), $html, '⛔ রসিদে নগদ জমা নেই।');
-        $this->assertStringContainsString(\App\Core\Support\Money::format(bcsub('1000', (string) $invoice->total, 4)), $html, '⛔ রসিদে ফেরত নেই।');
+        // ⓘ কাগজ টাকা লেখে নিজের ধাঁচে ($paper->money: "1,000", দশমিক ছাড়া) — তাই লাইনটা ধরে দেখা, Money::format-এর "1,000.00" নয় (Mac রান imp1)
+        $this->assertSame(1, preg_match('/<div[^>]*data-tender[^>]*>([^<]*)<\/div>/u', $html, $m), "⛔ {$name}: জমা/ফেরতের লাইন পড়া গেল না।");
+        $this->assertMatchesRegularExpression('/1,000(\.00)?\b/u', $m[1], '⛔ রসিদে নগদ জমা নেই।');
+        $this->assertMatchesRegularExpression('/\b300(\.00)?\b/u', $m[1], '⛔ রসিদে ফেরত নেই।');
         $this->assertNotSame('', $line);
     }
 
