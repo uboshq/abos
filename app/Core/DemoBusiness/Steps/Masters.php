@@ -138,10 +138,12 @@ final class Masters implements DemoStep
                     'opening_date' => isset($row['opening_due']) ? $run->file->openingDay()->toDateString() : null,
                 ], fn ($v) => $v !== null));
                 // a new customer is born without a limit; the limit is the file's decision, set straight as DemoSeeder does
-                if (isset($row['credit_limit']) && bccomp((string) $row['credit_limit'], '0', 2) > 0) {
-                    $customer->forceFill(['credit_limit' => (string) $row['credit_limit']])->save();
-                }
                 $run->count('customers');
+            }
+            // the credit terms are the file's decision, set straight as DemoSeeder does - also on a rerun after the file changed them
+            $terms = ['credit_limit' => (string) ($row['credit_limit'] ?? '0'), 'credit_days' => (int) ($row['credit_days'] ?? 0)];
+            if (bccomp((string) $customer->credit_limit, $terms['credit_limit'], 2) !== 0 || (int) $customer->credit_days !== $terms['credit_days']) {
+                $customer->forceFill($terms)->save();
             }
             // ⓘ a customer the file gives no branch buys in every branch - company-wide, as the customer form's "-" makes it (a party
             //   belongs to one branch otherwise, and the books refuse its bill elsewhere: mgo run 1, CO 20 Dec 2026); also one an
