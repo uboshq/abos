@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Beauty\Quote;
 
+use App\Core\Contracts\OnlineMoneyBooks;
 use App\Core\Engines\Booking\BookingFlow;
+use App\Core\Module\ModuleRegistry;
+use App\Core\Services\MenuSwitches;
+use App\Core\Services\SettingsService;
 use App\Core\Engines\Quote\Contracts\QuoteStore;
 use App\Core\Engines\Quote\QuoteEngine;
 use App\Core\Engines\Quote\QuoteRefused;
@@ -24,7 +28,13 @@ use Illuminate\Validation\ValidationException;
  */
 final class BeautyQuoteStore implements QuoteStore
 {
-    public function __construct(private readonly PayLinks $links) {}
+    public function __construct(
+        private readonly PayLinks $links,
+        private readonly OnlineMoneyBooks $books,
+        private readonly ModuleRegistry $modules,
+        private readonly MenuSwitches $switches,
+        private readonly SettingsService $settings,
+    ) {}
 
     public function booking(int $bookingId): ?array
     {
@@ -47,7 +57,7 @@ final class BeautyQuoteStore implements QuoteStore
     {
         return QuoteInstallment::query()
             ->whereIn('quote_id', Quote::query()->where('appointment_id', $bookingId)->where('state', '!=', QuoteEngine::REPLACED)->select('id'))
-            ->whereIn('pay_link_id', PayLink::query()->whereNotNull('paid_at')->select('id'))
+            ->where(fn ($w) => $w->whereNotNull('paid_at')->orWhereIn('pay_link_id', PayLink::query()->whereNotNull('paid_at')->select('id')))
             ->exists();
     }
 
@@ -96,7 +106,7 @@ final class BeautyQuoteStore implements QuoteStore
                 'seq' => (int) $r->seq,
                 'due_on' => $r->due_on->toDateString(),
                 'amount' => bcadd((string) $r->amount, '0', 2),
-                'paid' => $r->payLink?->paid_at !== null,
+                'paid' => $r->isPaid(),
                 'link_open' => $r->payLink !== null && $r->payLink->isOpen(),
             ])->values()->all(),
         ];
@@ -125,6 +135,46 @@ final class BeautyQuoteStore implements QuoteStore
         QuoteInstallment::query()->where('quote_id', $quoteId)->where('seq', $seq)->update(['pay_link_id' => $link, 'updated_at' => now()]);
 
         return $url;
+    }
+
+    public function takeAtDesk(int $quoteId, int $seq, string $amount, int $moneyAccountId, ?int $by): void
+    {
+        $q = Quote::query()->findOrFail($quoteId);
+        $a = Appointment::query()->lockForUpdate()->findOrFail($q->appointment_id);
+        $row = QuoteInstallment::query()->where('quote_id', $quoteId)->where('seq', $seq)->lockForUpdate()->firstOrFail();
+
+        $voucherId = null;
+        if ($this->booksAreOn() && $a->customer_id !== null) {
+            try {
+                $this->books->assertMoneyAccount($moneyAccountId);
+            } catch (ValidationException) {
+                throw new QuoteRefused('money_account', 'money_account_id');
+            }
+            $voucher = $this->books->receipt([
+                'trx_date' => now()->toDateString(),
+                'branch_id' => $a->branch_id,
+                'party_type' => 'customer',
+                'party_id' => $a->customer_id,
+                'instrument' => null,
+                'instrument_no' => $q->number.'/'.$seq,
+            ], $moneyAccountId, $amount, __('beauty::quote.desk_narration', ['number' => $q->number, 'seq' => $seq]));
+            $voucherId = (int) $voucher->getKey();
+        }
+
+        // ⓘ খোলা লিংক বন্ধ — একই কিস্তি দুবার না আসে
+        if ($row->pay_link_id !== null) {
+            PayLink::query()->whereKey($row->pay_link_id)->whereNull('paid_at')->whereNull('cancelled_at')->update(['cancelled_at' => now(), 'updated_at' => now()]);
+        }
+        $row->update(['paid_at' => now(), 'paid_by' => $by, 'receipt_voucher_id' => $voucherId]);
+        $a->forceFill(['deposit_paid' => bcadd((string) $a->deposit_paid, $amount, 4)])->save();
+    }
+
+    /** খাতা রাখার মডিউল চালু আর আছে কি না — D3-এর পে-লিংকের একই নিয়ম ([[PayLinks]]) */
+    private function booksAreOn(): bool
+    {
+        $module = $this->modules->get('accounts');
+
+        return $module !== null && $this->switches->moduleIsOn($this->settings, $module) && $this->books->isAvailable();
     }
 
     public function lock(int $quoteId): void

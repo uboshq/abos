@@ -161,6 +161,24 @@ final class QuoteEngine
         });
     }
 
+    /** কিস্তির টাকা ডেস্কে — লিংক ছাড়া; রাজি কোটেশনের, টাকা-না-পাওয়া কিস্তির। খোলা লিংক থাকলে সেটা বন্ধ হয় (দুবার নয়)। */
+    public function takeAtDesk(int $quoteId, int $seq, int $moneyAccountId, ?int $by): void
+    {
+        DB::transaction(function () use ($quoteId, $seq, $moneyAccountId, $by): void {
+            $this->store->lock($quoteId);
+            $q = $this->store->quote($quoteId) ?? throw new QuoteRefused('no_quote', 'quote');
+            if ($q['state'] !== self::ACCEPTED) {
+                throw new QuoteRefused('not_accepted', 'quote');
+            }
+            $row = collect($q['installments'])->firstWhere('seq', $seq) ?? throw new QuoteRefused('no_installment', 'quote');
+            if ($row['paid']) {
+                throw new QuoteRefused('already_paid', 'quote');
+            }
+
+            $this->store->takeAtDesk($quoteId, $seq, $row['amount'], $moneyAccountId, $by);
+        });
+    }
+
     private static function date(string $raw): ?string
     {
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {

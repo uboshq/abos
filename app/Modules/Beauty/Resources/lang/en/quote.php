@@ -50,11 +50,15 @@ return [
     'accepted' => 'Accepted — you can now send a pay link for each installment.',
     'send' => 'Send pay link',
     'sent' => 'The pay link for installment :seq went to the customer\'s phone.',
+    'desk' => 'Take at the desk',
+    'money_account' => 'Money received into',
+    'desk_taken' => 'Installment :seq taken at the desk, receipt made.',
+    'desk_narration' => 'Quotation :number — installment :seq, at the desk',
     'print' => 'Print',
     'back' => 'Back to group bookings',
     'remake' => 'New quotation',
     'printed_at' => 'Printed: :at',
-    'note_on_paper' => 'Each installment is paid through the pay link sent to your phone; each payment gets its own receipt.',
+    'note_on_paper' => 'Each installment can be paid through the pay link sent to your phone or at the desk; each payment gets its own receipt.',
     'refuse' => [
         'no_booking' => 'Booking not found.',
         'closed' => 'The booking is no longer open (cancelled, no-show or started) — quotations are only for coming bookings.',
@@ -75,5 +79,6 @@ return [
         'already_paid' => 'This installment is already paid.',
         'link_open' => 'A link for this installment is still open — send again after it expires.',
         'no_phone' => 'The customer has no phone number.',
+        'money_account' => 'Choose a cash, bank or mobile-money account.',
     ],
 ];

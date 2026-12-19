@@ -78,6 +78,7 @@ final class QuoteController extends Controller
 
         return view('beauty::foh.quote.show', [
             'menu' => $this->menu->forUser($request->user()),
+            'accounts' => app(\App\Modules\Accounts\Services\VoucherService::class)->moneyAccounts()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all(),
             ...$this->paperData($quote, $appointment),
         ]);
     }
@@ -118,6 +119,20 @@ final class QuoteController extends Controller
         Appointment::query()->findOrFail($quote->appointment_id);
     }
 
+    /** কিস্তির টাকা ডেস্কে (লিংক ছাড়া) — টাকার খাত বেছে */
+    public function desk(Request $request, Quote $quote, int $seq): RedirectResponse
+    {
+        $this->own($quote);
+        $data = $request->validate(['money_account_id' => ['required', 'integer']]);
+        try {
+            $this->engine->takeAtDesk((int) $quote->id, $seq, (int) $data['money_account_id'], $request->user()?->id);
+        } catch (QuoteRefused $e) {
+            return back()->withErrors([$e->field => $this->why($e)]);
+        }
+
+        return back()->with('status', __('beauty::quote.desk_taken', ['seq' => $seq]));
+    }
+
     private function why(QuoteRefused $e): string
     {
         if (str_starts_with($e->reason, 'link_refused:')) {
@@ -135,7 +150,7 @@ final class QuoteController extends Controller
             'seq' => (int) $r->seq,
             'due_on' => $r->due_on,
             'amount' => (string) $r->amount,
-            'status' => $r->payLink?->paid_at !== null ? 'paid' : ($r->payLink !== null && $r->payLink->isOpen() ? 'sent' : ($r->due_on->toDateString() < $today ? 'overdue' : 'due')),
+            'status' => $r->isPaid() ? 'paid' : ($r->payLink !== null && $r->payLink->isOpen() ? 'sent' : ($r->due_on->toDateString() < $today ? 'overdue' : 'due')),
         ]);
 
         return [
