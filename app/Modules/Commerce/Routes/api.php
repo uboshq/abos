@@ -25,11 +25,11 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () 
     // ⭐ D4 (20 Dec 2026) — কুরিয়ারের খবর; ⓘ প্রমাণ ঠিকানার গোপন অংশ + চালকের সই, ধাপ আসে কুরিয়ারের সার্ভার থেকে ([[CourierHookController]])
     Route::post('commerce/courier/{courier}/{token}', CourierHookController::class)
         ->whereIn('courier', ['pathao', 'steadfast', 'redx'])->where('token', '[A-Za-z0-9]{40}')
-        ->middleware('throttle:600,1,commerce.api.courier.hook')->name('courier.hook');
+        ->middleware('throttle:600,1,commerce.api.courier.hook')->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Commerce\TokenDoors\CourierHookDoor::class))->name('courier.hook');
 
     // ⭐ D6ঘ (28 Dec 2026) — Shopify/WooCommerce-এর নতুন অর্ডার; ⓘ প্রমাণ ঠিকানার গোপন অংশ + দেহের HMAC সই ([[MarketplaceHookController]])
     Route::post('commerce/marketplace/{token}', MarketplaceHookController::class)->where('token', '[A-Za-z0-9]{40}')
-        ->middleware('throttle:600,1,commerce.api.marketplace.hook')->name('marketplace.hook');
+        ->middleware('throttle:600,1,commerce.api.marketplace.hook')->middleware(\App\Http\Middleware\TokenDoor::for(\App\Modules\Commerce\TokenDoors\MarketplaceHookDoor::class))->name('marketplace.hook');
 
     // ⭐ গ্যাপ ৬ — হেডলেস দোকান: শুধু-পড়ার JSON (অ্যাপ বা অন্য ফ্রন্টএন্ড); দোকান আর কোম্পানি ঠিকানা থেকে ([[OpensTheShopDoor]]),
     //    চাবি দোকানের নিজের, রুটেই ([[ChecksTheShopsOwnKey]], ক-২) আর নিয়ন্ত্রকেও ([[StorefrontApiController::open()]]); কেবল GET
