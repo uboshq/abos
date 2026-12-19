@@ -38,6 +38,22 @@ final class ImportRunner
      */
     public const MAX_ROWS = 2000;
 
+    /**
+     * ⭐ যাচাইয়ের পাতায় বড়জোর কয়টা সারি — আগে-পরে দেখানো ইমপোর্টে ([[PreviewsARow]]) কেবল বদল আর ভুলের সারি যায়, তাও এই অবধি;
+     *   বাকিটা গুনে বলা হয় (MRG, ২১ ডিসেম্বর ২০২৬: ২,৭৫৮ পণ্যের দামের ফাইল এক পাতায় ভারী, আর সেশনেও বসে)।
+     */
+    public const SHOWN_ROWS = 500;
+
+    /**
+     * এই ধরনের সারির সীমা — ইমপোর্টার নিজে বললে সেটা ([[SetsItsOwnRowLimit]]), নইলে [[MAX_ROWS]]।
+     *
+     * @param  class-string  $class
+     */
+    public static function maxRowsFor(string $class): int
+    {
+        return is_subclass_of($class, \App\Core\Contracts\SetsItsOwnRowLimit::class) ? $class::maxRows() : self::MAX_ROWS;
+    }
+
     public function __construct(private readonly ModuleRegistry $registry) {}
 
     /**
@@ -103,20 +119,33 @@ final class ImportRunner
     /**
      * ফাইলটা পড়ে প্রতিটা সারি যাচাই — কিছু সেভ না করে।
      *
-     * @return array{rows: list<array{line: int, data: array<string, string>, errors: list<string>}>, ok: int, bad: int, truncated: bool}
+     * ⓘ ফাইল সারি ধরে স্ট্রিমে পড়া হয় ([[rows()]]) — পুরোটা মেমরিতে তোলা হয় না।
+     * ⭐ আগে-পরে দেখানো ইমপোর্টে ([[PreviewsARow]]) কেবল বদল হওয়া আর ভুলের সারি ফেরে, বড়জোর [[SHOWN_ROWS]]টা; বদলহীন সারি
+     *   `unchanged`-এ গোনা, না-দেখানো সারি `hidden`-এ।
+     *
+     * @return array{rows: list<array{line: int, data: array<string, string>, errors: list<string>, preview?: string}>, ok: int, bad: int, truncated: bool, max: int, unchanged: int, hidden: int}
      */
     public function check(string $key, UploadedFile $file): array
     {
         $class = $this->importerFor($key);
         $importer = app($class);
-
-        $parsed = $this->read($file, $class::columns());
+        $max = self::maxRowsFor($class);
+        $previews = $importer instanceof \App\Core\Contracts\PreviewsARow;
 
         $rows = [];
         $ok = 0;
         $bad = 0;
+        $unchanged = 0;
+        $hidden = 0;
+        $truncated = false;
+        $seen = 0;
 
-        foreach ($parsed['rows'] as $line => $data) {
+        foreach ($this->rows($file, $class::columns()) as $line => $data) {
+            if (++$seen > $max) {
+                $truncated = true;
+                break;
+            }
+
             $errors = $this->missingRequired($class::columns(), $data);
 
             if ($errors === []) {
@@ -124,13 +153,30 @@ final class ImportRunner
             }
 
             $errors === [] ? $ok++ : $bad++;
+            $row = ['line' => $line, 'data' => $data, 'errors' => $errors];
 
-            $rows[] = ['line' => $line, 'data' => $data, 'errors' => $errors]
-                // ⭐ "আগে → পরে" — কেবল ভুলহীন সারিতে ([[PreviewsARow]])
-                + ($errors === [] && $importer instanceof \App\Core\Contracts\PreviewsARow ? ['preview' => $importer->preview($data)] : []);
+            if ($previews) {
+                // ⭐ "আগে → পরে" — কেবল ভুলহীন সারিতে; ফাঁকা মানে বদল নেই, তাই পাতায় নয়
+                if ($errors === [] && $importer instanceof \App\Core\Contracts\PreviewsARow) {
+                    $row['preview'] = $importer->preview($data);
+                    if ($row['preview'] === '') {
+                        $unchanged++;
+
+                        continue;
+                    }
+                }
+                if (count($rows) >= self::SHOWN_ROWS) {
+                    $hidden++;
+
+                    continue;
+                }
+            }
+
+            $rows[] = $row;
         }
 
-        return ['rows' => $rows, 'ok' => $ok, 'bad' => $bad, 'truncated' => $parsed['truncated']];
+        return ['rows' => $rows, 'ok' => $ok, 'bad' => $bad, 'truncated' => $truncated, 'max' => $max,
+            'unchanged' => $unchanged, 'hidden' => $hidden];
     }
 
     /**
@@ -157,27 +203,32 @@ final class ImportRunner
         $class = $this->importerFor($key);
         $importer = app($class);
 
-        $parsed = $this->read($file, $class::columns());
+        $max = self::maxRowsFor($class);
+        $columns = $class::columns();
 
         /*
          * ⛔ সীমার বেশি সারি — কিছুই বসে না, আর স্পষ্ট বলা হয় (পুরো-ERP অডিট, নিরাপত্তা ও সিস্টেম; fe, ১০ অক্টোবর ২০২৬;
          * [[AnImportOverTheLimitSaysSoTest]])। ⚠️ আগে প্রথম [[MAX_ROWS]] সারি বসত আর বাকিটা নীরবে বাদ — "২,০০০ বসেছে" দেখে
          * কেউ বুঝতেন না যে ২,৫০০-র শেষ ৫০০ পড়েই নেই, আর অর্ধেক পণ্য-তালিকা বা অর্ধেক ব্যাংক বিবরণী সত্যি বলে ধরা হত।
          */
-        if ($parsed['truncated']) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'file' => __('core.import.too_many_rows', ['max' => number_format(self::MAX_ROWS)]),
-            ]);
+        // ⓘ আগে কেবল গোনা (স্ট্রিমে, কিছু না রেখে) — সীমা ছাড়ালে একটা সারিও বসার আগেই থামা
+        $count = 0;
+        foreach ($this->rows($file, $columns) as $ignored) {
+            if (++$count > $max) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'file' => __('core.import.too_many_rows', ['max' => number_format($max)]),
+                ]);
+            }
         }
 
         if ($importer instanceof RefusesAPartialImport) {
-            return $this->runAllOrNothing($importer, $class, $parsed['rows']);
+            return $this->runAllOrNothing($importer, $class, fn (): \Generator => $this->rows($file, $columns));
         }
 
         $imported = 0;
         $failed = [];
 
-        foreach ($parsed['rows'] as $line => $data) {
+        foreach ($this->rows($file, $columns) as $line => $data) {
             $errors = $this->missingRequired($class::columns(), $data);
 
             if ($errors === []) {
@@ -195,6 +246,15 @@ final class ImportRunner
                 $imported++;
             } catch (\Throwable $e) {
                 $failed[] = ['line' => $line, 'error' => $e->getMessage()];
+            }
+        }
+
+        // ⭐ জমানো সারি শেষে ([[GathersItsRows]]) — সারি-ধরা পথেও
+        if ($importer instanceof \App\Core\Contracts\GathersItsRows) {
+            try {
+                DB::transaction(fn () => $importer->finish());
+            } catch (\Throwable $e) {
+                $failed[] = ['line' => 0, 'error' => $e->getMessage()];
             }
         }
 
@@ -218,18 +278,21 @@ final class ImportRunner
      * চাবি, একই সাথে অন্য কেউ) **পুরোটা ফিরে যায়**। তখন `imported` শূন্য,
      * আর ব্যর্থ সারিটার নাম বলা থাকে।
      *
-     * @param  array<int, array<string, string>>  $rows
+     * ⓘ ফাইল দুইবার স্ট্রিমে পড়া হয় — প্রথমবার যাচাই, তারপর বসানো; সারিগুলো মেমরিতে জমে না (MRG, ২১ ডিসেম্বর ২০২৬, ১০,০০০ সারির
+     *   দামের ফাইল)। ⛔ বসানো তবু **একটাই** লেনদেনে — বড় ফাইলে সময় বেশি লাগলেও ভাগ করা হয় না, নইলে সব-বা-কিছুই-না থাকত না।
+     *
      * @param  class-string<Importer>  $class
+     * @param  \Closure(): \Generator<int, array<string, string>>  $rows  প্রতিবার নতুন করে ফাইলের সারি
      * @return array{imported: int, failed: list<array{line: int, error: string}>, refused?: string}
      */
     private function runAllOrNothing(
         Importer&RefusesAPartialImport $importer,
         string $class,
-        array $rows,
+        \Closure $rows,
     ): array {
         $failed = [];
 
-        foreach ($rows as $line => $data) {
+        foreach ($rows() as $line => $data) {
             $errors = $this->missingRequired($class::columns(), $data);
 
             if ($errors === []) {
@@ -249,9 +312,14 @@ final class ImportRunner
             $imported = DB::transaction(function () use ($importer, $rows): int {
                 $done = 0;
 
-                foreach ($rows as $data) {
+                foreach ($rows() as $data) {
                     $importer->import($data);
                     $done++;
+                }
+
+                // ⭐ জমানো সারি একবারে — একই লেনদেনে ([[GathersItsRows]])
+                if ($importer instanceof \App\Core\Contracts\GathersItsRows) {
+                    $importer->finish();
                 }
 
                 return $done;
@@ -309,7 +377,7 @@ final class ImportRunner
      * নমুনা ফাইল — যে ক্রমে কলাম, সেই ক্রমেই।
      *
      * ⭐ শিরোনাম দুই ভাষায় আর শেষে বন্ধনীতে চাবি — "পণ্যের কোড / Code (product_code)" (MRG, ২১ ডিসেম্বর ২০২৬): দোকানের মানুষ
-     *   ইংরেজি চাবি দেখে বুঝতেন না কোন ঘরে কী। পড়ার সময় চাবি, বন্ধনীর চাবি, বা যেকোনো ভাষার নাম — তিনটাই চেনা ([[read()]])।
+     *   ইংরেজি চাবি দেখে বুঝতেন না কোন ঘরে কী। পড়ার সময় চাবি, বন্ধনীর চাবি, বা যেকোনো ভাষার নাম — তিনটাই চেনা ([[rows()]])।
      * ⓘ দ্বিতীয় সারি "# " দিয়ে শুরু নোট — পড়ার সময় বাদ যায়; সেখানে লেখা IMEI-র মতো লম্বা নম্বরের কলাম Text রাখতে,
      *   নইলে Excel 3.57E+14 বানিয়ে শেষ অঙ্কগুলো হারায় (আর আমদানি সেটা ধরে থামে)।
      * ⓘ BOM — নাহলে Excel বাংলা লেখা ভেঙে দেখায়, আর ব্যবহারকারী ভাবেন ফাইলটাই নষ্ট।
@@ -317,6 +385,27 @@ final class ImportRunner
      * @param  array<string, mixed>  $filters  নমুনার ছাঁকনি — কেবল [[PrefillsItsTemplate]]-এ, তার নিজের নামগুলো
      */
     public function template(string $key, array $filters = []): string
+    {
+        $out = fopen('php://temp', 'r+');
+        if ($out === false) {
+            throw new RuntimeException('The template could not be written.');
+        }
+        $this->templateTo($key, $filters, $out);
+        rewind($out);
+        $csv = (string) stream_get_contents($out);
+        fclose($out);
+
+        return $csv;
+    }
+
+    /**
+     * ⭐ নমুনা সোজা একটা স্ট্রিমে — ডাউনলোডে php://output, পুরো ফাইল মেমরিতে তোলা হয় না (MRG, ২১ ডিসেম্বর ২০২৬: আগে-ভরা নমুনায়
+     *   হাজারো সারি; সারিগুলো ইমপোর্টার দেয় খণ্ডে খণ্ডে, [[PrefillsItsTemplate::templateRows()]])।
+     *
+     * @param  array<string, mixed>  $filters
+     * @param  resource  $out
+     */
+    public function templateTo(string $key, array $filters, $out): void
     {
         $class = $this->importerFor($key);
         $columns = $class::columns();
@@ -329,10 +418,7 @@ final class ImportRunner
         $note = array_fill(0, count($header), '');
         $note[0] = '# '.__('core.import.note_row', [], 'bn').' / '.__('core.import.note_row', [], 'en');
 
-        $out = fopen('php://temp', 'r+');
-        if ($out === false) {
-            throw new RuntimeException('The template could not be written.');
-        }
+        fwrite($out, "\u{FEFF}");
         fputcsv($out, $header, ',', '"', '');
         fputcsv($out, $note, ',', '"', '');
 
@@ -344,12 +430,6 @@ final class ImportRunner
                 fputcsv($out, array_map(fn (string $k): string => (string) ($row[$k] ?? ''), array_keys($columns)), ',', '"', '');
             }
         }
-
-        rewind($out);
-        $csv = (string) stream_get_contents($out);
-        fclose($out);
-
-        return "\u{FEFF}".$csv;
     }
 
     /**
@@ -414,16 +494,18 @@ final class ImportRunner
     }
 
     /**
+     * ফাইলের সারি, একটা একটা করে — সারির নম্বর → কলাম ধরে মান।
+     *
+     * ⓘ স্ট্রিম: CSV fgetcsv-এ, Excel OpenSpout-এর সারি ধরে ([[lines()]]); কিছু জমিয়ে রাখা হয় না। সীমা গোনা ডাকার জায়গায়।
+     *
      * @param  array<string, array{label: string, required: bool}>  $columns
-     * @return array{rows: array<int, array<string, string>>, truncated: bool}
+     * @return \Generator<int, array<string, string>>
      */
-    private function read(UploadedFile $file, array $columns): array
+    private function rows(UploadedFile $file, array $columns): \Generator
     {
         $header = null;
         $map = [];
-        $rows = [];
         $line = 0;
-        $truncated = false;
 
         foreach ($this->lines($file) as $values) {
             $line++;
@@ -446,25 +528,18 @@ final class ImportRunner
                 continue;
             }
 
-            if (count($rows) >= self::MAX_ROWS) {
-                $truncated = true;
-                break;
-            }
-
             $data = [];
 
             foreach ($map as $name => $index) {
                 $data[$name] = $index === false ? '' : trim((string) ($values[$index] ?? ''));
             }
 
-            $rows[$line] = $data;
+            yield $line => $data;
         }
 
         if ($header === null) {
             throw new RuntimeException(__('core.import.empty_file'));
         }
-
-        return ['rows' => $rows, 'truncated' => $truncated];
     }
 
     /**

@@ -21,7 +21,6 @@ return [
     'code_or_barcode' => 'Code or barcode — one is needed.',
     'barcode_as_number' => 'Excel turned the barcode into a figure (like 8.9E+12) — write the code, or set the column to Text and enter the barcode again.',
     'change' => ':what :old → :new',
-    'no_change' => 'No change',
     'filters' => 'Which products in the sample',
     'all' => 'All',
     'download' => 'Download the sample with today\'s prices',

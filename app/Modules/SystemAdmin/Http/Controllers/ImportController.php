@@ -74,10 +74,19 @@ class ImportController extends Controller implements HasMiddleware
         abort_unless(isset($this->imports->available()[$kind]), 404);
 
         // ⓘ ছাঁকনি query থেকে — কোনগুলো চলে, ইমপোর্টার নিজে বলে ([[PrefillsItsTemplate]])
-        $csv = $this->imports->template($kind, (array) $request->query());
+        // ⭐ সোজা php://output-এ, সারি ধরে — হাজারো পণ্যের নমুনা মেমরিতে জমে না (MRG, ২১ ডিসেম্বর ২০২৬)
+        $filters = (array) $request->query();
+        $this->imports->importerFor($kind);
 
         return response()->streamDownload(
-            fn () => print ($csv),
+            function () use ($kind, $filters): void {
+                $out = fopen('php://output', 'w');
+                if ($out === false) {
+                    return;
+                }
+                $this->imports->templateTo($kind, $filters, $out);
+                fclose($out);
+            },
             "abos-{$kind}-template.csv",
             ['Content-Type' => 'text/csv; charset=UTF-8'],
         );
