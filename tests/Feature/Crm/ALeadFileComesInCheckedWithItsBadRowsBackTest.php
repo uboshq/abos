@@ -51,14 +51,14 @@ final class ALeadFileComesInCheckedWithItsBadRowsBackTest extends TestCase
 
     public function test_the_preview_hands_back_a_file_of_bad_rows_once(): void
     {
-        $this->post(route('import.check'), ['kind' => 'lead', 'file' => $this->file()])->assertSessionHasNoErrors();
+        $this->post(route('system_admin.import.check'), ['kind' => 'lead', 'file' => $this->file()])->assertSessionHasNoErrors();
         $token = session('import_error_file');
         $this->assertIsString($token);
         $this->assertSame(0, Lead::query()->whereIn('name', ['Nadia Traders', 'Twin One'])->count(), 'a preview saves nothing');
 
-        $this->get(route('import.index'))->assertOk()->assertSee('data-import-error-file', false);
+        $this->get(route('system_admin.import.index'))->assertOk()->assertSee('data-import-error-file', false);
 
-        $csv = $this->get(route('import.errors', $token))->assertOk()->streamedContent();
+        $csv = $this->get(route('system_admin.import.errors', $token))->assertOk()->streamedContent();
         $this->assertStringContainsString('line,error', $csv);
         $this->assertStringContainsString('Bad Mail Co', $csv);
         $this->assertStringContainsString('Twin Two', $csv);
@@ -66,16 +66,16 @@ final class ALeadFileComesInCheckedWithItsBadRowsBackTest extends TestCase
         $this->assertStringNotContainsString('Nadia Traders', $csv);
         $this->assertStringContainsString("'=1+2", $csv, 'a formula cell is defused');
 
-        $this->get(route('import.errors', $token))->assertNotFound();
+        $this->get(route('system_admin.import.errors', $token))->assertNotFound();
     }
 
     public function test_another_session_cannot_take_the_file(): void
     {
-        $this->post(route('import.check'), ['kind' => 'lead', 'file' => $this->file()]);
+        $this->post(route('system_admin.import.check'), ['kind' => 'lead', 'file' => $this->file()]);
         $token = session('import_error_file');
         $this->flushSession();
 
-        $this->get(route('import.errors', $token))->assertNotFound();
+        $this->get(route('system_admin.import.errors', $token))->assertNotFound();
     }
 
     public function test_good_rows_come_in_through_the_rules_and_a_plus_880_twin_of_an_open_lead_is_refused(): void
@@ -84,7 +84,7 @@ final class ALeadFileComesInCheckedWithItsBadRowsBackTest extends TestCase
         $rule = AssignmentRule::query()->create(['name' => 'Imported', 'source' => 'other', 'method' => 'round_robin', 'sort_order' => 0]);
         AssignmentMember::query()->create(['rule_id' => $rule->id, 'user_id' => $seller->id, 'sort_order' => 0]);
 
-        $this->post(route('import.store'), ['kind' => 'lead', 'file' => $this->file()])->assertSessionHasNoErrors();
+        $this->post(route('system_admin.import.store'), ['kind' => 'lead', 'file' => $this->file()])->assertSessionHasNoErrors();
 
         $nadia = Lead::query()->where('name', 'Nadia Traders')->firstOrFail();
         $this->assertSame((int) $seller->id, (int) $nadia->owner_user_id);

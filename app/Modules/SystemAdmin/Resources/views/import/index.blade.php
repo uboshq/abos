@@ -27,7 +27,7 @@
     {{-- ⭐ CRM ষষ্ঠ তালিকা ৫০ — ভুল সারির ফাইল: ঠিক করে আবার পাঠানোর জন্য (একবার নামানো যায়) --}}
     @if (session('import_error_file'))
         <p data-import-error-file class="mb-4 text-sm">
-            <a class="text-(--color-link) hover:underline" href="{{ route('import.errors', session('import_error_file')) }}">{{ __('core.import.error_file') }}</a>
+            <a class="text-(--color-link) hover:underline" href="{{ route('system_admin.import.errors', session('import_error_file')) }}">{{ __('core.import.error_file') }}</a>
         </p>
     @endif
 
