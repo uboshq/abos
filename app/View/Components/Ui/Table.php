@@ -265,7 +265,7 @@ class Table extends Component
             $sum = '0';
 
             foreach ($this->rows as $row) {
-                $value = $c['raw'] instanceof \Closure ? ($c['raw'])($row) : data_get($row, $c['key']);
+                $value = $c['raw'] instanceof \Closure ? ($c['raw'])($row) : \App\Core\Support\RowField::get($row, $c['key']);
                 $sum = bcadd($sum, is_numeric($value) ? (string) $value : '0', 4);
             }
 
@@ -360,6 +360,6 @@ class Table extends Component
             return ($column['render'])($row, $index);
         }
 
-        return data_get($row, $column['key']);
+        return \App\Core\Support\RowField::get($row, $column['key']);
     }
 }
