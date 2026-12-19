@@ -36,6 +36,25 @@ describe('label picker', () => {
         expect(groupTarget(rows, 'brand', '99')).toBe(true)
     })
 
+    it('on the IMEI and serial lists every chosen piece is one sticker, whatever the row says', () => {
+        const rows = [{ checked: true, qty: '0' }, { checked: true, qty: '7' }, { checked: false, qty: '3' }]
+        expect(tally(rows, 'piece', 9)).toEqual({ products: 2, labels: 2 })
+    })
+
+    it('the preview follows the code type: barcode or QR, on a sticker only', () => {
+        const picker = labelPicker()
+        let value = 'qr'
+        picker.$root = { querySelector: () => ({ value }) }
+        picker.sticker = true
+        picker.codeChanged()
+        expect([picker.qrSticker, picker.barcodeSticker]).toEqual([true, false])
+        value = 'barcode'
+        picker.codeChanged()
+        expect([picker.qrSticker, picker.barcodeSticker]).toEqual([false, true])
+        picker.sticker = false
+        expect([picker.qrSticker, picker.barcodeSticker]).toEqual([false, false])
+    })
+
     it('says how many products and labels', () => {
         expect(summaryText(':n টা পণ্য, :m টা লেবেল বাছা', 4, 37)).toBe('4 টা পণ্য, 37 টা লেবেল বাছা')
     })

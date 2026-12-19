@@ -87,12 +87,14 @@ final class ALabelBarcodeReadsOnATwoHundredDotPrinterTest extends TestCase
         $this->assertSame(0.25, Barcode::moduleWidth(0.33, 34.2, 113), '৩৮×২৫-এ EAN-13: ২ ডট');
         $this->assertSame(0.375, Barcode::moduleWidth(0.4, 100, 50), 'জায়গা থাকলে চাওয়া মাপের নিচের পূর্ণ ডট');
         $this->assertSame(0.25, Barcode::moduleWidth(0.3, 34.2, 131), 'চাওয়া ০.৩ — ২ ডটে নামে, ২.৪-এ নয়');
-        $this->assertEqualsWithDelta(0.2216, Barcode::moduleWidth(0.33, 26.6, 120), 0.0001, 'ছোট স্টিকারে যতটুকু ধরে — কিনার ছাড়ায় না');
+        // ⓘ ২ ডটে না ধরলে পূর্ণ ১ ডট, ভগ্নাংশ নয় — ১.৫৬ ডটের দাগ ২০৩ dpi-তে পড়া যেত না (৩৮×২৫-এ ১২ অক্ষরের সিরিয়াল, ২০ ডিসেম্বর)
+        $this->assertSame(0.125, Barcode::moduleWidth(0.33, 26.6, 120), 'ছোট জায়গায় ১ ডট');
+        $this->assertEqualsWithDelta(0.1125, Barcode::moduleWidth(0.33, 13.5, 120), 0.0001, '১ ডটও না ধরলে যতটুকু ধরে — কিনার ছাড়ায় না');
     }
 
     public function test_a_38_by_25_sticker_draws_each_code_at_two_dots(): void
     {
-        $width = (38 - 2) * 0.95;
+        $width = 38 - 2; // ⓘ স্টিকার থেকে দুই পাশের ১mm মার্জিন বাদ ([[print.labels]])
 
         $ean = Barcode::pdf('6931026054910', $width, 6.5);
         $this->assertStringStartsWith('<img src="data:image/svg+xml;base64,', $ean);
@@ -109,5 +111,12 @@ final class ALabelBarcodeReadsOnATwoHundredDotPrinterTest extends TestCase
         preg_match('/size="([\d.]+)"/', $code, $size);
         $this->assertEqualsWithDelta(0.25, (float) $size[1] * 0.381, 0.0001, 'Code 128-এ সবচেয়ে সরু দাগ ২ ডট');
         $this->assertLessThanOrEqual($width, (array_sum(Barcode::bars('8901234567891')) + 8) * (float) $size[1] * 0.381);
+
+        // ⭐ পিসের স্টিকার (MRG, ২০ ডিসেম্বর): ১৫ অঙ্কের IMEI — Code C, শেষ অঙ্ক B-তে, ২ ডটে; অক্ষরের সিরিয়াল Code B
+        $imei = Barcode::pdf('356938035643809', $width, 6.5);
+        $this->assertStringContainsString('code="105 35 69 38 3 56 43 80 100 25" type="C128RAW"', $imei);
+        preg_match('/size="([\d.]+)"/', $imei, $size);
+        $this->assertEqualsWithDelta(0.25, (float) $size[1] * 0.381, 0.0001, '৩৮×২৫-এ IMEI ২ ডটে');
+        $this->assertStringContainsString('code="104 35 16 18 56 43 17 33 34 42 39 21 40" type="C128RAW"', Barcode::pdf('C02XK1ABJG5H', $width, 6.5));
     }
 }

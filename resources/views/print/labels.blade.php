@@ -41,12 +41,41 @@
     .price { font-weight: bold; font-size: {{ $paper->fontSize + 5 }}pt; line-height: 1; }
     .bars { line-height: 0; }
     .shop { font-weight: bold; font-size: {{ $paper->fontSize + 2 }}pt; letter-spacing: 0.2mm; text-transform: uppercase; line-height: 1.1; }
+    /* ⭐ QR-এর রূপ — বাঁয়ে বর্গ QR, ডানে লেখা; লেখার মাপ বারকোডের রূপের একই (মালিকের OK নকশা) */
+    table.qr { width: 100%; border-collapse: collapse; }
+    table.qr td { vertical-align: middle; padding: 0; }
+    table.qr td.text { text-align: left; padding-left: 1mm; overflow: hidden; }
+    table.qr .code { letter-spacing: 0; }
 </style>
 
 @foreach ($labels as $label)
     @if (! $loop->first)
         <pagebreak />
     @endif
+    @if (($code ?? 'barcode') === 'qr')
+        {{-- ⭐ QR (মালিক, ২০ ডিসেম্বর ২০২৬): বাঁয়ে বর্গ — স্টিকারের উচ্চতা আর প্রস্থের ৪২% যেটা ছোট (৩৮×২৫-এ ~১৬mm), ঘর পূর্ণ ডটে;
+             ভেতরে কেবল নম্বর ([[Barcode::qr()]]); ডানে দোকান · নাম · দাম · নম্বর --}}
+        @php
+            $qrSide = min($sh - 2 * $paper->margin, ($sw - 2 * $paper->margin) * 0.42);
+            $textWidth = $sw - 2 * $paper->margin - $qrSide - 1;
+            $nameFit = max(8, (int) ($textWidth / (($paper->fontSize + 1.5) * 0.2)) * 2);
+        @endphp
+        <table class="qr"><tr>
+            <td style="width: {{ round($qrSide, 2) }}mm">{!! Barcode::qr($label['payload'], $qrSide) !!}</td>
+            <td class="text">
+                @if (! $small && ($show['shop'] ?? true) && filled($company?->name_en))
+                    <div class="shop">{{ \Illuminate\Support\Str::limit($company->name_en, 16, '') }}</div>
+                @endif
+                @if (! $small && ($show['name'] ?? true))
+                    <div class="name" style="font-size: {{ $paper->fontSize + 1.5 }}pt">{{ \Illuminate\Support\Str::limit((string) $label['name'], $nameFit) }}</div>
+                @endif
+                @if ($label['price'] !== null && ! $small)
+                    <div class="price">{{ Money::format($label['price']) }}</div>
+                @endif
+                <div class="code">{{ $label['payload'] }}</div>
+            </td>
+        </tr></table>
+    @else
     <div class="sticker">
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
         {{-- ⓘ দোকানের নাম সবার উপরে, ছোট করে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
@@ -72,8 +101,10 @@
             <div class="name" style="font-size: {{ $nameSize }}pt">{{ $shown }}</div>
         @endif
 
-        {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
-        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.26)), 1)) !!}</div>
+        {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ — দাগের নিজের ৪ X ফাঁকা অংশ তার ভেতরেই), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা
+             স্টিকারের প্রায় এক-তৃতীয়াংশ। ⭐ আগের ৫% বাড়তি ছাড় তোলা (MRG, ২০ ডিসেম্বর ২০২৬): ৩৮×২৫-এ ১৫ অঙ্কের IMEI-র দরকার ৩৫.৫mm —
+             ছাড়ে ৩৪.২ থাকত, দাগ ১ ডটে নামত; এখন ৩৬-এ পুরো ২ ডট (০.২৫mm) --}}
+        <div class="bars">{!! Barcode::pdf($label['payload'], $sw - 2 * $paper->margin, round(max(4, min(18, $sh * 0.26)), 1)) !!}</div>
 
         <div class="code">{{ $label['payload'] }}</div>
 
@@ -81,6 +112,7 @@
             <div class="price">{{ Money::format($label['price']) }}</div>
         @endif
     </div>
+    @endif
 @endforeach
 @else
 

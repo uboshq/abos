@@ -31,7 +31,7 @@ final class RetailSettingsController implements HasMiddleware
         'start' => ['pos.counter.start_mode'],
         'receipt' => ['pos.receipt.paper'],
         'look' => ['pos.logo.background', 'pos.bar.colour'],
-        'labels' => ['pos.label.paper', 'pos.label.price'],
+        'labels' => ['pos.label.paper', 'pos.label.price', 'pos.label.code'],
         'display' => ['pos.display.hours', 'pos.display.wifi', 'pos.display.paid_seconds'],
         'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
         // ⭐ কাউন্টারে বেচা গিফট কার্ডের মেয়াদ (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[BillGiftCards]])
