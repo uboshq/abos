@@ -29,7 +29,9 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      * @var array<string, string|null>
      */
     private const DOORS = [
-        // ⭐ CRM প্রচার (Architecture red ba3, CO, ১৯ ডিসেম্বর ২০২৬)
+        // ⭐ CRM প্রচার আর ইনবক্স (Architecture reds ba3/ba5, CO, ১৯ ডিসেম্বর ২০২৬)
+        'app/Modules/Crm/Services/Inbox.php' => 'reply(): কথোপকথনের SMS উত্তর সারিতে বসানো — কর্মী নিজের কোম্পানির কথোপকথনে উত্তর দেন; '
+            .'কেবল কথোপকথনের নিজের কোম্পানিতে (conversation->company_id) ঢোকে, অন্য কোম্পানির কিছু পড়ে না, লেখে না',
         'app/Modules/Crm/Services/Campaigns.php' => 'send(): অনুমোদিত প্রচার পাঠানোর সারির কাজ — মানুষ নেই, লগইন নেই; কেবল প্রচারের নিজের কোম্পানিতে '
             .'(campaign->company_id) ঢুকে SMS সারিতে বসায় আর মেইল পাঠায়; অন্য কোম্পানির কিছু পড়ে না, লেখে না',
         'app/Modules/Mail/Services/MailOptOuts.php' => 'stop(): গ্রাহকের "অফারের মেইল বন্ধ" (RFC 8058) — মানুষ নেই, লগইন নেই; সই করা লিংকের কোম্পানিতে ঢুকে কেবল ঐ ঠিকানাটা অফারের তালিকা থেকে বাদ দেয়, কিছু পড়ে না, কিছু ফেরায় না',

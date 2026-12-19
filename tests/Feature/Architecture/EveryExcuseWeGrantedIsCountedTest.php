@@ -110,6 +110,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'EveryVoucherWaitIsDecidedOnceTest::KNOWN',
         // ⓘ নিজের কোম্পানি বাছা দরজা যা অতিথির পাতা নয় (কর্মী-লগইন, webhook, পোর্টাল-লগইন, সম্মতি) — প্রতিটা কারণসহ (CO, ba3, ১৯ ডিসেম্বর ২০২৬)
         'AGuestPageThatPicksItsCompanySaysSoTest::NOT_A_GUEST_PAGE',
+        // ⓘ বিউটির ছাপা কাগজ (সার্টিফিকেট, কমিশন, রয়্যালটি…) নিজের inline style রাখে — প্রতিটা কারণসহ (CO, ba5, ১৯ ডিসেম্বর ২০২৬)
+        'EveryBeautyFormAndPageFollowsTheHouseRulesTest::PAPERS',
         // ⓘ ARowInHandIsLockedAcrossBranchesTest::NOT_YET ছিল অস্থায়ী (২৪ সারি) — ১৩ অক্টোবর ২০২৬-এই খালি হয়ে উঠে গেছে, ছাদ ৩৯৩ → ৩৬৯
         // ⓘ ThePortalDoesNotCallThemDealersAgainTest::ALLOWED এখন খালি (পাহারা কেবল দেখা লেখা গোনে, ৬ অক্টোবর ২০২৬) —
         //   খালি ধ্রুবক চেনা যায় না, তাই নাম সরানো আর CEILING থেকে তার ৩টা সারি বাদ

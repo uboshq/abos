@@ -242,7 +242,7 @@ final class WebForms
                 continue;
             }
             $this->consent->record(
-                // ⓘ নামসহ — এটা সম্মতির খাতা, অডিটের কাজ নয় (EveryAuditActionFitsItsColumnTest `->record(…, X::Y)` ধরে)
+                // ⓘ নামসহ — এটা সম্মতির খাতা, অডিটের কাজ নয় (অডিটের নাম-পাহারা এখানে খাটে না)
                 channel: $channel, state: ConsentState::OPT_IN, source: ConsentSource::FORM,
                 branchId: (int) $form->branch_id,
                 phone: $channel === ConsentChannel::SMS ? $address : null,
