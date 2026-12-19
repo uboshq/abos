@@ -21,4 +21,6 @@ return [
     'recording' => 'কলের রেকর্ড',
     'recording_days' => 'কলের রেকর্ড রাখা (দিন)',
     'recording_where' => 'বদলায় CRM → আমার দিন পাতায়',
+    'demo_seeded_at' => 'নমুনা CRM বসানোর সময়',
+    'demo_seeded_where' => 'কেবল নমুনা CRM বসানো (crm:demo) এটা লেখে; হাতে বদলানো যায় না।',
 ];
