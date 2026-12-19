@@ -1,8 +1,8 @@
 {{-- ⭐ ফ্রি ডেলিভারির নিয়ম ([[FreeDeliveryController]]) — নতুন নিয়ম সইয়ে যায়, সই না হওয়া পর্যন্ত চালু নয় --}}
-@php($canManage = auth()->user()?->can('commerce.free_delivery.manage') ?? false)
 @php
     use App\Modules\Commerce\Support\CommerceRowMenu;
 
+    $canManage = auth()->user()?->can('commerce.free_delivery.manage') ?? false;
     $columns = [
         ['key' => 'code', 'label' => __('commerce::free_delivery.doc'), 'width' => '9rem', 'render' => fn ($r) => $r->code()],
         ['key' => 'shop', 'label' => __('commerce::free_delivery.shop'), 'width' => '7rem', 'render' => fn ($r) => $r->storefront?->code],

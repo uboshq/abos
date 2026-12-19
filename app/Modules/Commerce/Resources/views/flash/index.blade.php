@@ -1,9 +1,9 @@
 {{-- ⭐ D5চ (24 Dec 2026) — ফ্ল্যাশ সেল: অবস্থা, সময়, কতটা বিক্রি ([[FlashSaleController::index()]]) --}}
-@php($canManage = auth()->user()?->can('commerce.flash.manage') ?? false)
 @php
     use App\Core\Support\Money;
     use App\Modules\Commerce\Support\CommerceRowMenu;
 
+    $canManage = auth()->user()?->can('commerce.flash.manage') ?? false;
     $columns = [
         ['key' => 'name', 'label' => __('commerce::flash.name'), 'width' => '13rem', 'render' => fn ($s) => 'FS-'.$s->id.' · '.$s->name],
         ['key' => 'shop', 'label' => __('commerce::flash.shop'), 'width' => '7rem', 'render' => fn ($s) => $s->storefront?->code],

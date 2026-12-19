@@ -1,9 +1,9 @@
 {{-- ⭐ D6 Flow (29 Dec 2026) — নিয়মের তালিকা আর শেষ চলাগুলো ([[FlowController::index()]]) --}}
-@php($canManage = auth()->user()?->can('commerce.flow.manage') ?? false)
 @php
     use App\Modules\Commerce\Support\CommerceRowMenu;
     use Illuminate\Support\HtmlString;
 
+    $canManage = auth()->user()?->can('commerce.flow.manage') ?? false;
     $columns = [
         ['key' => 'name', 'label' => __('commerce::flow.name'), 'width' => '13rem',
          'render' => fn ($f) => new HtmlString(($canManage ? '<a href="'.e(route('commerce.flow.edit', $f)).'" class="underline">'.e($f->name).'</a>' : e($f->name))
