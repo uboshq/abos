@@ -19,5 +19,7 @@ return [
     'checklist' => 'Checklists',
     'customer' => 'Customer',
     'plans' => 'Package and membership plans',
+    'sell_prepaid' => 'Sell a package or wallet',
+    'lapsed' => 'Guests who stopped coming',
     'again' => 'Same move again',
 ];

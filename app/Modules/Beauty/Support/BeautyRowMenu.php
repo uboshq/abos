@@ -362,6 +362,77 @@ final class BeautyRowMenu
         return $items;
     }
 
+    /** @return list<array<string, mixed>> রিপোর্ট, কর্মী ধরে — সেই মাসের কমিশনের বিবরণী */
+    public static function reportStaff(array $r, string $period): array
+    {
+        $items = [RowMenu::head((string) $r['name'], $period), ...self::look(null, (string) $r['name'])];
+        $known = (int) $r['id'] > 0;
+        $items[] = ['label' => __('beauty::rowmenu.statement'), 'icon' => 'receipt', 'peek' => false,
+            'url' => $known ? route('beauty.commission.statement', ['professional' => $r['id'], 'period' => $period]) : '#',
+            'off' => $known ? null : __('beauty::rowmenu.why_off')];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> রিপোর্ট, সেবা ধরে — সেবার পাতা */
+    public static function reportService(array $r): array
+    {
+        $items = [RowMenu::head((string) $r['name'], (string) $r['done']), ...self::look(null, (string) $r['name'])];
+        $has = ($r['key'] ?? null) !== null && Route::has('beauty.service.edit');
+        $items[] = ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'peek' => false, 'url' => $has ? route('beauty.service.edit', ['service' => $r['key']]) : '#',
+            'off' => ! $has ? __('beauty::rowmenu.why_off') : (auth()->user()?->can('beauty.service.view') ? null : __('core.row_menu.why_no_key'))];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> রিপোর্ট, আগাম বিক্রির ধরন — প্যাকেজ/সদস্যপদের ছক */
+    public static function reportPrepaid(array $r): array
+    {
+        return self::dayEndPrepaid(['kind' => $r['kind'], 'n' => $r['holdings']]);
+    }
+
+    /** @return list<array<string, mixed>> রিপোর্ট, শাখার দায় — সেই শাখার দিন-শেষ আর মেয়াদের তালিকা */
+    public static function reportLiability(array $r, string $day): array
+    {
+        $items = [RowMenu::head((string) $r['branch'], $day)];
+        $items[] = RowMenu::group('look');
+        $items[] = ['label' => __('beauty::dayend.title'), 'icon' => 'calendar', 'peek' => false,
+            'url' => route('beauty.report.day_end', ['branch' => $r['branch_id'], 'day' => $day]),
+            'off' => auth()->user()?->can('beauty.report.day_end') ? null : __('core.row_menu.why_no_key')];
+        $items[] = ['label' => __('beauty::report.tab.expiry'), 'icon' => 'clock', 'peek' => false,
+            'url' => route('beauty.report.index', ['tab' => 'expiry', 'branch' => $r['branch_id'], 'to' => $day])];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> রিপোর্ট — এক অতিথির সারি (মেয়াদ, জীবনভর মূল্য): অতিথি খুলুন, আবার বিক্রি */
+    public static function reportGuest(array $r, string $sub = ''): array
+    {
+        $key = $r['customer_key'] ?? null;
+        $items = [RowMenu::head((string) $r['customer'], $sub)];
+        $items[] = RowMenu::group('look');
+        $items[] = ['label' => __('beauty::rowmenu.customer'), 'icon' => 'person', 'peek' => false, 'opens' => true,
+            'url' => $key !== null ? route('beauty.customer.show', $key) : '#', 'off' => $key !== null ? null : __('beauty::rowmenu.why_off')];
+        $items[] = RowMenu::group('work');
+        $sell = $key !== null && Route::has('beauty.prepaid.sell');
+        $items[] = ['label' => __('beauty::rowmenu.sell_prepaid'), 'icon' => 'wallet', 'peek' => false,
+            'url' => $sell ? route('beauty.prepaid.sell', $key) : '#', 'off' => $sell ? null : __('beauty::rowmenu.why_off')];
+
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> রিপোর্ট, তাগিদের ধরন — যাঁরা আসছেন না তাঁদের তালিকা */
+    public static function reportNudge(array $r): array
+    {
+        $items = [RowMenu::head(__('beauty::retention.kind.'.$r['kind']), (string) $r['sent'])];
+        $items[] = RowMenu::group('look');
+        $has = Route::has('beauty.lapsed.index');
+        $items[] = ['label' => __('beauty::rowmenu.lapsed'), 'icon' => 'list', 'peek' => false, 'url' => $has ? route('beauty.lapsed.index') : '#',
+            'off' => ! $has ? __('beauty::rowmenu.why_off') : (auth()->user()?->can('beauty.retention.manage') ? null : __('core.row_menu.why_no_key'))];
+
+        return $items;
+    }
+
     /** @return list<array<string, mixed>> দেখা ভাগ — দেখুন, প্রিভিউ, ইতিহাস (নাম/নম্বর দিয়ে খোঁজা অডিট) */
     private static function look(?string $url, string $historyQ): array
     {

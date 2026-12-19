@@ -11,6 +11,7 @@ return [
     'to' => 'To',
     'branch' => 'Branch',
     'all_branches' => 'All branches',
+    'dates' => 'Dates',
     'show' => 'Show',
     'excel' => 'Excel',
     'measure' => 'Measure',
