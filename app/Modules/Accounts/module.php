@@ -657,7 +657,7 @@ return [
      */
     'duplicates' => [
         // ⭐ খরচের কেন্দ্র — "রুট ৩" দুবার নয়; মাস্টার-তালিকার ফর্ম (MasterListService) আগে থেকেই এই ঘোষণা দেখে
-        ['model' => \App\Modules\Accounts\Models\CostCenter::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => CostCenter::class, 'name' => ['name_en', 'name_bn']],
         ['model' => MoneyCategory::class, 'name' => ['name_en', 'name_bn']],
         // ⭐ সম্পদের শ্রেণি — "যানবাহন" দুইবার নয় (স্থায়ী সম্পদ ধাপ ১)
         ['model' => AssetCategory::class, 'name' => ['name_en', 'name_bn']],

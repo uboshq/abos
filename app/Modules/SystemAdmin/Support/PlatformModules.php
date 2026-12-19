@@ -104,7 +104,7 @@ final class PlatformModules implements ShapesANewCompany
 
     /**
      * ⭐ ধরনটা বসালে কোন মডিউলের সুইচ বদলাবে — কেবল যেগুলো সত্যিই বদলায় (আগে দেখানোর জন্যও)।
-     * ⓘ ফুল অ্যাক্সেস (তালিকা null) = সব চালু। প্ল্যানের নিজের মডিউল-তালিকা থাকলে তার বাইরেরটা এখান থেকে চালু হয় না।
+     * ⓘ ফুল অ্যাক্সেস (তালিকা null) = নিজে থেকে চালু থাকা সব মডিউল চালু; যেটা নিজে বন্ধ থাকে (বিউটি, রেস্টুরেন্ট, সার্ভিস) সেটা যেমন আছে। প্ল্যানের নিজের মডিউল-তালিকা থাকলে তার বাইরেরটা এখান থেকে চালু হয় না।
      *
      * @return array<string, bool> মডিউলের চাবি => চালু কি না
      */
@@ -119,6 +119,11 @@ final class PlatformModules implements ShapesANewCompany
             $changes = [];
             foreach ($this->switches->tree() as $module) {
                 if ($module['essential'] || $this->board->locked($module['code'])) {
+                    continue;
+                }
+                // ⓘ full access (list null) opens what a module opens by default; a module that starts off (beauty, restaurant, service -
+                //   a trade's own) is left as the company has it, neither forced on nor off (km1 red, 20 Dec 2026: "other" turned them on)
+                if ($keep === null && ! (bool) ($this->settings->definitions()[$module['key']]['default'] ?? true)) {
                     continue;
                 }
                 $on = $keep === null || in_array($module['code'], $keep, true);
