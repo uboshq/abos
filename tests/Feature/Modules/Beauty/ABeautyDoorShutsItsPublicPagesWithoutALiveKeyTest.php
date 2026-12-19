@@ -67,7 +67,7 @@ final class ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest extends TestCase
         }
 
         $this->brand->forceFill(['active' => true])->save();
-        app(SettingsService::class)->set('beauty.enabled', false);
+        $this->beauty(false);
         foreach ($routes as $route) {
             $this->call($route->methods()[0], $this->urlFor($route, 'glow'))->assertStatus(404);
         }
@@ -99,9 +99,9 @@ final class ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest extends TestCase
         $this->get('/book-pay/short')->assertNotFound();
 
         // Beauty off: the live link does not open either
-        app(SettingsService::class)->set('beauty.enabled', false);
+        $this->beauty(false);
         $this->get(route('beauty.public.pay', $live))->assertNotFound();
-        app(SettingsService::class)->set('beauty.enabled', true);
+        $this->beauty(true);
 
         // BeautyPaymentTryDoor: an unknown try, on the result page, the return and the IPN
         $this->assertNull(app(BeautyPaymentTryDoor::class)->open('B000000AAAAAAAAAAAAAA'));
@@ -130,5 +130,12 @@ final class ABeautyDoorShutsItsPublicPagesWithoutALiveKeyTest extends TestCase
             '{branch}' => (string) $this->branch->public_id,
             '{booking}' => '00000000-0000-4000-8000-000000000000',
         ]), '/');
+    }
+
+    /** A guest page clears the company context, so the switch is set for the company again (a null context writes a company-less row). */
+    private function beauty(bool $on): void
+    {
+        CompanyContext::set($this->company->id, $this->branch->id);
+        app(SettingsService::class)->set('beauty.enabled', $on);
     }
 }
