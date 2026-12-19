@@ -80,4 +80,6 @@ return [
     'priced_member' => 'Priced by Beauty: membership benefit',
     'priced_welcome' => 'Priced by Beauty: welcome coupon',
     'priced_tier' => 'Priced by Beauty: the professional\'s level price',
+    'priced_list' => 'Priced by Beauty: the price list',
+    'priced_offer' => 'Priced by Beauty: last-minute offer',
 ];

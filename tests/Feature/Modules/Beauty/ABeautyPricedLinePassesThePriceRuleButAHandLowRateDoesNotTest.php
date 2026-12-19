@@ -81,7 +81,7 @@ final class ABeautyPricedLinePassesThePriceRuleButAHandLowRateDoesNotTest extend
     }
 
     /** @return array{0: Appointment, 1: AppointmentLine} */
-    private function inTheChair(string $price = '1000'): array
+    private function inTheChair(string $price = '1000', ?string $source = null): array
     {
         $at = Carbon::today()->setTime(12, 0);
         $booking = Appointment::query()->forceCreate([
@@ -90,7 +90,7 @@ final class ABeautyPricedLinePassesThePriceRuleButAHandLowRateDoesNotTest extend
         ]);
         $line = AppointmentLine::query()->forceCreate([
             'company_id' => CompanyContext::id(), 'appointment_id' => $booking->id, 'service_id' => $this->service->id,
-            'starts_at' => $at, 'ends_at' => $at->copy()->addMinutes(30), 'price' => $price,
+            'starts_at' => $at, 'ends_at' => $at->copy()->addMinutes(30), 'price' => $price, 'price_source' => $source,
         ]);
 
         return [$booking, $line];
@@ -213,5 +213,26 @@ final class ABeautyPricedLinePassesThePriceRuleButAHandLowRateDoesNotTest extend
             'code' => 'sales', 'name' => ['en' => 'Sales', 'bn' => 'বিক্রয়'], 'nav' => ['section' => 'business', 'order' => 10],
             'bindings' => [BillPricedElsewhere::class => BeautyPricedBills::class],
         ], 'test/module.php', 'App\\Modules\\Sales');
+    }
+
+    public function test_a_booking_line_at_the_level_price_goes_but_the_same_price_typed_by_hand_does_not(): void
+    {
+        [$tier] = $this->inTheChair('800', 'tier');
+        $this->post(route('beauty.checkout.booking.store', $tier->public_id), ['warehouse_id' => $this->warehouse])->assertSessionHasNoErrors();
+        $this->assertSame('800.00', bcadd((string) $this->line($tier)->rate, '0', 2));
+        $this->assertStringContainsString(__('beauty::prepaid.priced_tier'), (string) $this->line($tier)->narration);
+
+        [$manual] = $this->inTheChair('800', 'manual');
+        $this->post(route('beauty.checkout.booking.store', $manual->public_id), ['warehouse_id' => $this->warehouse])->assertSessionHasErrors();
+        $this->assertNull($manual->fresh()->sales_invoice_id);
+    }
+
+    public function test_the_price_source_is_the_list_or_the_level_and_anything_else_is_by_hand(): void
+    {
+        $prices = app(\App\Modules\Beauty\Booking\StaffTierPrice::class);
+        $list = app(\App\Core\Engines\Pricing\PricingEngine::class)->servicePrice((int) $this->service->id, null, null, $this->branch);
+
+        $this->assertSame('list', $prices->sourceOf((int) $this->service->id, null, $this->branch, null, $list));
+        $this->assertSame('manual', $prices->sourceOf((int) $this->service->id, null, $this->branch, null, bcsub($list, '123', 4)));
     }
 }

@@ -167,6 +167,7 @@ final class BeautyBookingStore implements BookingStore
                 'appointment_id' => $appointment->id, 'service_id' => $line->serviceId, 'variant_id' => $line->variantId,
                 'professional_id' => $line->professionalId, 'starts_at' => $line->startsAt->utc(), 'ends_at' => $line->endsAt->utc(),
                 'price' => $line->price, 'any_pro' => $line->anyPro,
+                'price_source' => $this->tierPrice->sourceOf((int) $line->serviceId, $line->variantId, (int) $request->branchId, $line->professionalId, (string) $line->price),
             ]);
 
             $holds = [];
