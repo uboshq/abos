@@ -16,7 +16,12 @@
     foreach ($roll['steps'] as $s) { if ($s['key'] !== 'open' && $s['key'] !== 'close') { $run = bcadd($run, $s['value'], 4); } $top = bccomp($run, $top, 4) > 0 ? $run : $top; }
     $top = bccomp($open, $top, 4) > 0 ? $open : $top;
     $span = bcsub($top, $base, 4);
-    $rem = fn (string $v) => bccomp($span, '0', 4) > 0 ? max(0.1875, round((float) bcdiv(bcmul($v, '16', 4), $span, 4), 3)) : 0.1875;
+    // ⓘ a bar's height in rem, worked in bcmath like the figures (at least 0.1875, three places)
+    $rem = function (string $v) use ($span): string {
+        $r = bccomp($span, '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($v, '16', 4), $span, 4), 3) : '0';
+
+        return bccomp($r, '0.1875', 4) > 0 ? $r : '0.1875';
+    };
     $paint = [
         'open' => ['linear-gradient(180deg, var(--color-dash-cbd5e1), var(--color-dash-64748b))', 'var(--color-dash-475569)'],
         'in' => ['linear-gradient(180deg, var(--color-dash-86efac), var(--color-dash-16a34a))', 'var(--color-dash-15803d)'],

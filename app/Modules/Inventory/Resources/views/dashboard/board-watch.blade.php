@@ -13,7 +13,9 @@
         $k = $n < 3 ? 0 : ($n < 6 ? 1 : 2);
         return [$pal[$k], $k === 0 ? 'var(--color-dash-111827)' : 'var(--color-dash-ffffff)'];
     };
-    $maxGap = max(1.0, ...array_map(fn ($c) => abs((float) $c['value']), $counts['counts'] ?: [['value' => '0']]));
+    // ⓘ bar sizes in bcmath like the figures: the largest gap (at least 1), and each bar at least 0.25rem
+    $absOf = fn ($v): string => ltrim(bcadd((string) $v, '0', 4), '-');
+    $maxGap = array_reduce($counts['counts'], fn (string $top, $c) => bccomp($absOf($c['value']), $top, 4) > 0 ? $absOf($c['value']) : $top, '1');
 @endphp
 <div data-inv-board-watch style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; width: 100%">
     <section data-inv-expiry style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-f43f5e)">
@@ -56,7 +58,7 @@
         <div style="display: flex; align-items: center; height: 10.625rem; gap: 0.625rem; position: relative">
             <span style="position: absolute; left: 0; right: 0; top: 5.3125rem; height: 0.0625rem; background: var(--color-dash-d1d5db)"></span>
             @forelse ($counts['counts'] as $c)
-                @php $neg = bccomp($c['value'], '0', 4) < 0; $h = max(0.25, round(abs((float) $c['value']) / $maxGap * 4.5, 3)); @endphp
+                @php $neg = bccomp($c['value'], '0', 4) < 0; $h = \App\Core\Support\Money::round(bcdiv(bcmul($absOf($c['value']), '4.5', 4), $maxGap, 6), 3); $h = bccomp($h, '0.25', 4) > 0 ? $h : '0.25'; @endphp
                 <div style="flex: 1 1 0; height: 10.625rem; display: flex; flex-direction: column; justify-content: {{ $neg ? 'flex-start' : 'flex-end' }}; align-items: center">
                     @unless ($neg)<span style="font-size: 0.625rem; font-weight: 700; color: var(--color-dash-22c55e)">+{{ $short($c['value']) }}</span>@endunless
                     <span style="width: 70%; height: {{ $h }}rem; background: {{ $neg ? 'var(--color-dash-ef4444)' : 'var(--color-dash-22c55e)' }}; border-radius: 0.375rem; margin-top: {{ $neg ? '5.3125rem' : '0' }}; margin-bottom: {{ $neg ? '0' : '5.3125rem' }}"></span>

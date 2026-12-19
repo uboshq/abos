@@ -20,9 +20,10 @@
         ['t' => __('inventory::board.i.held'), 'v' => $damage['held'], 'c' => 'linear-gradient(90deg, var(--color-dash-8b5cf6), var(--color-dash-c4b5fd))'],
         $damage['returned_out'] === null ? null : ['t' => __('inventory::board.i.returned_out'), 'v' => $damage['returned_out'], 'c' => 'linear-gradient(90deg, var(--color-dash-0ea5e9), var(--color-dash-7dd3fc))'],
     ]));
-    $top = array_reduce($rows, fn (float $c, array $r) => max($c, (float) $r['v']), 0.0);
+    // ⓘ bar widths and the "times" figure in bcmath, like the figures themselves
+    $top = array_reduce($rows, fn (string $c, array $r) => bccomp((string) $r['v'], $c, 4) > 0 ? (string) $r['v'] : $c, '0');
     $lost = bcadd($damage['broken'], $damage['expired'], 4);
-    $times = bccomp($damage['last_month'], '0', 4) > 0 ? (float) bcdiv($lost, $damage['last_month'], 4) : null;
+    $times = bccomp($damage['last_month'], '0', 4) > 0 ? bcdiv($lost, $damage['last_month'], 4) : null;
 @endphp
 <div data-inv-board-intake style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; width: 100%">
     <section data-inv-grn style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-6366f1)">
@@ -51,10 +52,10 @@
         @foreach ($rows as $r)
             <div style="display: grid; grid-template-columns: minmax(0, 8.75rem) minmax(1.5rem, 1fr) minmax(0, 5rem); gap: 0.625rem; align-items: center; font-size: 0.8125rem">
                 <span>{{ $r['t'] }}</span>
-                <span style="height: 0.875rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.875rem; width: {{ $top > 0 ? round((float) $r['v'] / $top * 100) : 0 }}%; background: {{ $r['c'] }}; border-radius: 999px"></span></span>
+                <span style="height: 0.875rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.875rem; width: {{ bccomp($top, '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul((string) $r['v'], '100', 4), $top, 4), 0) : 0 }}%; background: {{ $r['c'] }}; border-radius: 999px"></span></span>
                 <b style="text-align: right">{{ $short($r['v']) }}</b>
             </div>
         @endforeach
-        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ $times !== null && $times >= 1.5 ? __('inventory::board.i.twice', ['value' => $short($lost), 'times' => rtrim(rtrim(number_format($times, 1, '.', ''), '0'), '.')]) : __('inventory::board.i.vs_last', ['value' => $short($lost), 'last' => $short($damage['last_month'])]) }}@if ($damage['reason'] !== '') · {{ __('inventory::board.i.cause', ['reason' => $damage['reason']]) }}@endif</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)">{{ $times !== null && bccomp($times, '1.5', 4) >= 0 ? __('inventory::board.i.twice', ['value' => $short($lost), 'times' => rtrim(rtrim(\App\Core\Support\Money::round($times, 1), '0'), '.')]) : __('inventory::board.i.vs_last', ['value' => $short($lost), 'last' => $short($damage['last_month'])]) }}@if ($damage['reason'] !== '') · {{ __('inventory::board.i.cause', ['reason' => $damage['reason']]) }}@endif</span>
     </section>
 </div>
