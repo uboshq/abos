@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class BeautyPricedBills implements BillPricedElsewhere
 {
+    /** @var array<int, array{product_id: int, rate: string, reason: string}> */
+    private static array $vouched = [];
+
     public function owner(int $salesInvoiceId): ?string
     {
         $company = CompanyContext::id();
@@ -25,5 +28,42 @@ final class BeautyPricedBills implements BillPricedElsewhere
         }
 
         return null;
+    }
+
+    /**
+     * ⭐ বিউটির ইঞ্জিনে দাম-ঠিক-হওয়া সারি — [[vouching()]]-এর ভেতরে, জানানো সারির সাথে পণ্য আর দর হুবহু মিললে; প্রতিটা একবারই।
+     *
+     * ⓘ ডেমোতে (19 Dec 2026) দাম-নিয়ম "নিচে নয়, 0%" থাকায় প্যাকেজ, ফ্রি সেশন আর সদস্য-ছাড়ের সব বিল কাউন্টারে ফেরত আসত।
+     */
+    public function pricedLine(int $productId, string $rate): ?string
+    {
+        foreach (self::$vouched as $i => $v) {
+            if ($v['product_id'] === $productId && bccomp($v['rate'], bcadd($rate, '0', 4), 4) === 0) {
+                unset(self::$vouched[$i]);
+
+                return $v['reason'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * বিল রাখার ডাকটা চালানো, তার মধ্যে কেবল এই সারিগুলোর দাম বিউটির বলে জানানো; শেষে (ভুল হলেও) তালিকা খালি।
+     *
+     * @template T
+     *
+     * @param  list<array{product_id: int, rate: string, reason: string}>  $lines
+     * @param  \Closure(): T  $park
+     * @return T
+     */
+    public static function vouching(array $lines, \Closure $park): mixed
+    {
+        self::$vouched = array_map(fn (array $l): array => ['product_id' => (int) $l['product_id'], 'rate' => bcadd((string) $l['rate'], '0', 4), 'reason' => (string) $l['reason']], $lines);
+        try {
+            return $park();
+        } finally {
+            self::$vouched = [];
+        }
     }
 }
