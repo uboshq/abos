@@ -34,6 +34,7 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function ():
     Route::post('v1/crm/forms/{token}', WebFormSubmitController::class)
         ->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:20,1,crm-web-form')
+        ->middleware(TokenDoor::for(\App\Modules\Crm\TokenDoors\WebFormDoor::class))
         ->name('forms.submit');
 
     /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাট: দর্শকের বার্তা আনা (মিনিটে ৬০) আর পাঠানো (মিনিটে ২০), IP ধরে ([[LiveChat]]) */
@@ -45,6 +46,7 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function ():
     Route::post('v1/crm/chat/{token}/messages', [ChatPublicController::class, 'send'])
         ->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:20,1,crm-chat-send')
+        ->middleware(TokenDoor::for(ChatWidgetDoor::class))
         ->name('chat.send');
 
     /* ⭐ তৃতীয় ফাঁক ১৮ — পাতা-দেখা, কেবল সম্মতিতে; উত্তর সবসময় ২০৪ (কিছু ফাঁস হয় না) ([[SiteTracker]]) */

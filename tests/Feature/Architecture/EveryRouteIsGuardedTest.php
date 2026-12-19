@@ -60,10 +60,8 @@ class EveryRouteIsGuardedTest extends TestCase
         'service.track.form' => 'গ্রাহক জব নম্বর আর ফোন লিখে খোঁজেন — কেবল ফর্ম, কোনো ডেটা নয়',
         'service.track.find' => 'জব নম্বর আর জমার সময়ের ফোন দুইটাই মিললে তবেই সেই কার্ডের পাতায় পাঠায়; না মিললে কিছু বলে না',
         // ⭐ CRM — লগইন নেই, লিংকের টোকেন বা কোম্পানির নিজের API চাবিই চাবি; CRM বন্ধে ৪০৪
-        'api.crm.chat.send' => 'চ্যাটে দর্শকের বার্তা — উইজেটের টোকেন আর দর্শকের চাবি; কেবল ইনবক্সে বার্তা বসে, উইজেটের ঘণ্টার সীমা সারি তালা দিয়ে গোনা; throttle:20,1',
         'api.crm.track.beat' => 'ওয়েবসাইটের পাতা-দেখা — উইজেটের টোকেন, Origin উইজেটের সাইট, দর্শকের সম্মতি ছাড়া কিছু রাখে না; কেবল path; দর্শক আর উইজেটের ঘণ্টার সীমা উইজেটের সারি তালা দিয়ে গোনা; উত্তর সবসময় ২০৪; throttle:120,1',
         'api.crm.track.forget' => 'দর্শক "ভুলে যাও" — একই টোকেন, Origin আর নিজের চাবি; কেবল নিজের সারি মোছে; উত্তর সবসময় ২০৪; throttle:20,1',
-        'api.crm.forms.submit' => 'ওয়েবসাইটের ফর্ম — চাবি ফর্মের ৪০ অক্ষরের টোকেন; সবাইকে একই ধন্যবাদ, কেবল লিড/অভিযোগ বসে, কিছু পড়া যায় না; throttle:20,1',
         // ⓘ 20 Dec 2026: the shop's own pages (20 rows) left this list for one door row - DOORS_THAT_CHECK_THEIR_OWN_KEY → OpensTheShopDoor
         // ⭐ ডিজিটাল কমার্স D2-২ (১৮ ডিসেম্বর ২০২৬) — খোলা দোকান (Shopify-র storefront/checkout); দরজা [[OpensTheShopDoor]]:
         //   দোকান খোলা না থাকলে, কোম্পানি বা কমার্স বন্ধ থাকলে ৪০৪; throttle:120,1 (ABuyerOrdersOnTheWebAndGetsALinkToPayTest)

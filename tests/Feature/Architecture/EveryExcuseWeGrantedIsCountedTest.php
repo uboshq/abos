@@ -673,7 +673,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ 737 → 725, 20 Dec 2026: the repair shop's 13 open pages with a company code behind OpensTheRepairDoor, one door row
     // ⭐ 725 → 720, 20 Dec 2026: the repair status link's 5 pages behind TokenDoor (RepairTrackDoor, the job's public id)
     // ⭐ 720 → 718, 20 Dec 2026: the depot's consent link (2 pages) behind TokenDoor (DepotConsentDoor)
-    private const CEILING = 718;
+    // ⭐ 718 → 716, 20 Dec 2026: CRM's chat send (ChatWidgetDoor, like its messages) and web form (WebFormDoor) behind TokenDoor
+    private const CEILING = 716;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
