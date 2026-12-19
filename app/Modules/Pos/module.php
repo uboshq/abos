@@ -181,6 +181,12 @@ return [
         // ⭐ সদস্যপদের স্তর সাজানো আর হাতে বদল চাওয়া; EFD যন্ত্র সাজানো আর লগে হাতে নম্বর বসানো (১৭ ডিসেম্বর ২০২৬)
         'pos.membership.manage',
         'pos.efd.manage',
+        // ⭐ পুরনো ব্যবস্থার গিফট কার্ড আমদানি — খাতায় খোলা জের (১৯ ডিসেম্বর ২০২৬; [[GiftCardOpeningImporter]])
+        'pos.gift_card.import',
+    ],
+
+    'imports' => [
+        'pos_gift_cards' => \App\Modules\Pos\Imports\GiftCardOpeningImporter::class,
     ],
 
     // ⓘ আপাতত "শীঘ্রই আসছে" — পরিকল্পনার ধাপ অনুযায়ী; আসল পর্দা এলে সারিটা সেখানে যায়

@@ -282,4 +282,58 @@ final class APackageOrWalletPaysForTheServiceAtTheBillTest extends TestCase
         $this->assertSame(0, app(\App\Modules\Beauty\Prepaid\PrepaidReturns::class)->salesReturn($return->fresh()), 'heard twice, given back once');
         $this->assertSame(1, PrepaidUse::query()->where('reason', 'reversal')->count());
     }
+
+    /**
+     * ⭐ CO, ১৯ ডিসেম্বর ২০২৬: ফেরত মেলে `bw_bill_lines.appointment_line_id` ধরে, ক্রম ধরে নয় — কাউন্টারে লাইনের ক্রম বদলালেও
+     *   যে সেবার লাইন ফেরত হল, ঠিক সেই সেশনটাই ফেরে।
+     */
+    public function test_a_returned_line_gives_back_its_own_session_even_when_the_bill_lines_were_reordered(): void
+    {
+        [$booking, $first] = $this->bookingInTheChair();
+        $product = Product::query()->create([
+            'code' => 'BW-HAIR-PPX', 'name_en' => 'Hair PPX', 'is_service' => true, 'sale_price' => '900',
+            'status' => DocumentStatus::CONFIRMED, 'is_active' => true,
+        ]);
+        $hair = Service::query()->forceCreate([
+            'company_id' => CompanyContext::id(), 'code' => 'HAIR-PPX', 'name_en' => 'Hair PPX', 'duration_min' => 30, 'price' => '900',
+            'product_id' => $product->id,
+        ]);
+        $at = Carbon::today()->setTime(13, 0);
+        $second = AppointmentLine::query()->forceCreate([
+            'company_id' => CompanyContext::id(), 'appointment_id' => $booking->id, 'service_id' => $hair->id,
+            'starts_at' => $at, 'ends_at' => $at->copy()->addMinutes(30), 'price' => '900',
+        ]);
+        $package = $this->package([(string) $this->service->id => 3, (string) $hair->id => 3]);
+        $key = 'package:'.$package->id;
+        $this->post(route('beauty.checkout.booking.store', $booking->public_id),
+            ['warehouse_id' => $this->warehouse, 'prepaid' => [$first->id => $key, $second->id => $key]])->assertSessionHasNoErrors();
+        $invoice = $this->confirmed($booking);
+        $this->assertSame(2, (int) ((array) $package->fresh()->lines)[(string) $hair->id], 'both sessions were spent at the bill');
+
+        // ⓘ কাউন্টারে ক্রম বদল — চুলের লাইন এখন প্রথমে
+        $lines = $invoice->lines()->orderBy('line_no')->get();
+        $this->assertCount(2, $lines);
+        [$a, $b] = [$lines[0], $lines[1]];
+        $aNo = (int) $a->line_no;
+        $a->forceFill(['line_no' => 900])->save();
+        $b->forceFill(['line_no' => $aNo])->save();
+        $a->forceFill(['line_no' => $aNo + 1])->save();
+        $hairInvoiceLine = $invoice->lines()->where('product_id', $product->id)->value('id');
+
+        $returns = app(\App\Modules\Sales\Services\SalesReturnService::class);
+        $returns->confirm($returns->create([
+            'customer_id' => $invoice->customer_id, 'warehouse_id' => $invoice->warehouse_id, 'sales_invoice_id' => $invoice->id,
+            'reason_code_id' => \App\Modules\MasterData\Models\ReasonCode::query()->inContext(\App\Modules\MasterData\Models\ReasonCode::SALES_RETURN)->value('id'),
+            'trx_date' => Carbon::today()->toDateString(),
+        ], [['product_id' => $product->id, 'sales_invoice_line_id' => $hairInvoiceLine, 'qty' => '1']]));
+
+        $left = (array) $package->fresh()->lines;
+        $this->assertSame(3, (int) $left[(string) $hair->id], 'the hair session came back');
+        $this->assertSame(2, (int) $left[(string) $this->service->id], 'the facial session stays spent');
+        $reversed = PrepaidUse::query()->where('reason', 'reversal')->get();
+        $this->assertCount(1, $reversed);
+        $this->assertSame((int) $second->id, (int) PrepaidUse::query()->where('source_type', 'beauty_appointment_line')
+            ->where('reason', 'use')->where('source_id', $second->id)->value('source_id'));
+        $this->assertSame((int) $hair->id, (int) $reversed->first()->service_id);
+    }
 }
