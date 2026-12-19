@@ -144,8 +144,9 @@ final class EveryScreenFitsAPhoneTest extends TestCase
 
         $this->assertNotEmpty($tops);
         foreach ($tops as $prelude) {
-            $this->assertContains($prelude, ['@media screen and (max-width: 767.98px)', '@media (min-width: 768px), print'],
-                "phone.css has a rule outside the phone width: {$prelude}");
+            $phone = preg_match('/^@media screen and \(max-width: (\d+(?:\.\d+)?)px\)$/', $prelude, $w) === 1 && (float) $w[1] < 768;
+            $this->assertTrue($phone || $prelude === '@media (min-width: 768px), print',
+                "phone.css has a rule outside a screen-only phone width: {$prelude}");
         }
 
         $this->assertMatchesRegularExpression('/@media \(min-width: 768px\), print \{\s*\.ui-list td\[data-card-more\] \{\s*display: none;/', $body,

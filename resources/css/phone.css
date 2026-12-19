@@ -274,3 +274,52 @@
         position: static;
     }
 }
+
+/* ── Counter scan row (direct sale) ─────────────────────────────
+   "Many items" took half of the scan row, so the scan field showed "Type or pick an" (ABOS demo /sales/direct,
+   390px). On a phone the button is its icon; the words stay for screen readers. */
+@media screen and (max-width: 767.98px) {
+    .ds-many-btn [data-bulk-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .ds-many-btn {
+        min-width: var(--spacing-touch);
+        min-height: var(--spacing-touch);
+        justify-content: center;
+    }
+}
+
+/* ── Counter strip on every counter page ────────────────────────
+   The sell screen's strip already folds on a phone (pos.css, `:has(.pos-seg)`); the others (counter opening, the
+   cashier's other pages) did not: the orange mode pill wrapped to four lines over the bar and "✕ Close" broke in
+   two (Managio demo /sales/pos?counter=1, 390px). On a phone: pill on one line, cut with "…", the close button
+   whole, and the company name left to the branch chip beside it. */
+@media screen and (max-width: 639.98px) {
+    [data-counter-strip] {
+        gap: 0.5rem;
+        padding-inline: 0.5rem;
+    }
+
+    [data-counter-strip] [data-counter-mode] {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-counter-strip] [data-counter-close] {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    [data-counter-strip] > span.min-w-0 > b {
+        display: none;
+    }
+}
