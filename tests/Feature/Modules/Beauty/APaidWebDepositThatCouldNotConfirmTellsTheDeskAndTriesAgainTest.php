@@ -12,6 +12,7 @@ use App\Models\Company;
 use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Beauty\Models\Appointment;
+use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BranchProfile;
 use App\Modules\Beauty\Models\Brand;
 use App\Modules\Beauty\Models\Professional;
@@ -126,6 +127,27 @@ final class APaidWebDepositThatCouldNotConfirmTellsTheDeskAndTriesAgainTest exte
         $this->assertNull(app(PayLinks::class)->confirmTrouble((int) $booking->id));
         $this->assertSame('200.0000', (string) $booking->fresh()?->deposit_paid, 'still counted once');
         $this->assertSame(1, WebPayment::query()->where('status', WebPayment::PAID)->count());
+    }
+
+    public function test_a_deposit_paid_after_another_guest_took_the_lapsed_time_says_so_and_never_confirms(): void
+    {
+        [$first, $token] = $this->bookAndProve('01719800034');
+        $try = $this->startTry($token);
+
+        // the hold ran out, and another guest booked the same time (the engine swept the lapsed cells)
+        SlotHold::query()->update(['expires_at' => now()->utc()->subMinute()]);
+        [$second] = $this->bookAndProve('01719800035');
+        $this->assertSame($first->getRawOriginal('starts_at'), $second->getRawOriginal('starts_at'), 'the lapsed time was offered and taken again');
+        $this->assertFalse(SlotHold::query()->whereIn('appointment_line_id', AppointmentLine::query()->where('appointment_id', $first->id)->select('id'))->exists(), 'the old cells are gone');
+
+        $paid = ['tran_id' => $try->tran_id, 'status' => 'VALID', 'val_id' => 'V-34', 'amount' => '200.00', 'currency' => 'BDT'];
+        $this->post(route('api.beauty.pay.ipn', $try->tran_id), $paid)->assertOk();
+        $this->post(route('api.beauty.pay.ipn', $try->tran_id), $paid)->assertOk();
+
+        $this->assertSame(WebPayment::PAID, $try->fresh()?->status, 'the money is kept for staff to refund');
+        $this->assertSame('requested', $first->fresh()?->state, 'never confirmed onto a taken chair');
+        $this->assertSame(PayLinks::HOLD_LAPSED, $try->fresh()?->confirm_failed_reason, 'the desk is told the time went, not a raw error');
+        $this->assertSame('requested', $second->fresh()?->state, 'the new guest keeps the time');
     }
 
     public function test_a_paid_answer_without_a_gateway_number_is_not_a_duplicate_of_another_try(): void
