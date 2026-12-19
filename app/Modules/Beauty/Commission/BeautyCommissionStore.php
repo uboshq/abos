@@ -189,7 +189,8 @@ final class BeautyCommissionStore implements CommissionStore
         $key = self::holdKey($employeeId, $period);
         CommissionLine::query()->where('payroll_hold', $key)->whereNull('payroll_ref')->update(['payroll_hold' => null]);
         if ($ids !== []) {
-            CommissionLine::query()->whereKey($ids)->whereNull('payroll_ref')->update(['payroll_hold' => $key]);
+            // ⓘ অন্য মাসের খসড়ায় ধরা সারি নয় — নইলে সেই খসড়ার payslip-এ ওঠা সারি নিশ্চিতে paid হতো না, পরে দুবার যেত (Tab2)
+            CommissionLine::query()->whereKey($ids)->whereNull('payroll_ref')->whereNull('payroll_hold')->update(['payroll_hold' => $key]);
         }
     }
 
@@ -202,10 +203,16 @@ final class BeautyCommissionStore implements CommissionStore
                 'source' => (string) $l->source, 'amount' => (string) $l->amount])->all();
     }
 
-    /** @return list<array{id: int, professional_id: int, source: string, amount: string}> */
+    /**
+     * খসড়ার জন্য: অন্য মাসের (এখনো নিশ্চিত না হওয়া) খসড়ায় ধরা সারি বাদ — সেটা সেই খসড়ার; নিশ্চিত বা বাতিল হলে আর এখানে নেই/আবার খোলা।
+     *
+     * @return list<array{id: int, professional_id: int, source: string, amount: string}>
+     */
     public function payableLines(int $employeeId, string $period): array
     {
-        return $this->payableQuery($employeeId, $period)->orderBy('id')->get(['id', 'professional_id', 'source', 'amount'])
+        $key = self::holdKey($employeeId, $period);
+
+        return $this->payableQuery($employeeId, $period)->where(fn ($q) => $q->whereNull('payroll_hold')->orWhere('payroll_hold', $key))->orderBy('id')->get(['id', 'professional_id', 'source', 'amount'])
             ->map(fn (CommissionLine $l): array => ['id' => (int) $l->id, 'professional_id' => (int) $l->professional_id,
                 'source' => (string) $l->source, 'amount' => (string) $l->amount])->all();
     }
@@ -260,8 +267,13 @@ final class BeautyCommissionStore implements CommissionStore
             if ($c->payroll_ref === null) {
                 $c->delete();
             } else {
-                $this->addLine(['branch_id' => null, 'professional_id' => (int) $c->professional_id, 'source' => (string) $c->source,
-                    'source_ref' => mb_substr('uncarry:'.$c->id, 0, 60), 'base' => '0', 'amount' => bcmul('-1', (string) $c->amount, 4), 'period' => (string) $c->period]);
+                // ⓘ carry-র মতোই অনুমোদিত — অনুমোদনের অপেক্ষায় থাকলে পয়সার বাকি দুবার গোনা হতো (Tab2)
+                $ref = mb_substr('uncarry:'.$c->id.':'.$payrollRef, 0, 60);
+                if (! CommissionLine::query()->where('professional_id', $c->professional_id)->where('source', $c->source)->where('source_ref', $ref)->exists()) {
+                    CommissionLine::query()->create(['branch_id' => null, 'professional_id' => (int) $c->professional_id, 'source' => (string) $c->source,
+                        'source_ref' => $ref, 'base' => '0', 'amount' => bcmul('-1', (string) $c->amount, 4), 'period' => (string) $c->period,
+                        'state' => 'approved', 'approved_at' => now(), 'note' => 'rounding back '.$payrollRef]);
+                }
             }
         }
         Tip::acrossBranches()->where('paid_ref', $payrollRef)->update(['paid_ref' => null]);
