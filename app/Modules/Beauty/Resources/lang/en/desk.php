@@ -17,6 +17,8 @@ return [
     'min' => 'min',
     'slot_taken' => 'That time was just taken. Please pick another.',
     'saved' => 'Booked.',
+    'snug' => 'no gap',
+    'snug_hint' => 'Times marked ★ sit right next to the professional\'s other work - no dead gap left in the day.',
     'block' => [
         'title' => 'Staff blocked time',
         'new' => 'New block',

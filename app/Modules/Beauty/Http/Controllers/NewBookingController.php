@@ -70,6 +70,7 @@ class NewBookingController extends Controller implements HasMiddleware
                         'value' => $slot['starts_at']->toIso8601String(),
                         'label' => $slot['starts_at']->setTimezone($tz)->format('H:i'),
                         'pro' => $pros[$slot['lines'][0]->professionalId] ?? '',
+                        'snug' => (bool) ($slot['snug'] ?? false),
                     ];
                 }
             }

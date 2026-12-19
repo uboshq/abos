@@ -391,4 +391,21 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
             ->assertSessionHasErrors('from');
         $this->assertSame(1, DB::table('bw_professional_blocks')->count());
     }
+
+    public function test_times_that_leave_no_dead_gap_are_marked_snug(): void
+    {
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 06:00:00'), 'booked');
+
+        $snug = [];
+        foreach ($this->engine()->freeStarts($this->branchId, [['service_id' => $cut->id, 'professional_id' => $pro->id]], CarbonImmutable::parse('2028-03-06', 'Asia/Dhaka'), step: 15) as $s) {
+            $snug[$s['starts_at']->utc()->format('H:i')] = $s['snug'];
+        }
+        $this->assertTrue($snug['04:00']);   // কাজের শুরুর গায়ে
+        $this->assertTrue($snug['05:30']);   // পরের বুকিংয়ের ঠিক আগে শেষ
+        $this->assertTrue($snug['06:30']);   // আগের বুকিংয়ের ঠিক পরে
+        $this->assertFalse($snug['05:00']);  // মাঝে ৩০ মিনিট ফাঁক রাখে
+        $this->assertFalse($snug['08:00']);
+    }
 }

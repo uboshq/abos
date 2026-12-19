@@ -32,7 +32,10 @@ final class BookingEngine
      * দিনের খালি শুরুর সময় — প্রতিটার সঙ্গে ইঞ্জিন কোন কর্মী/রুম বসাত।
      *
      * @param  list<array{service_id:int, variant_id?:int|null, professional_id?:int|null}>  $lines
-     * @return list<array{starts_at: CarbonImmutable, lines: list<PlacedLine>}>
+     * ⭐ snug (পরিকল্পনা §13 সারি ১৫, "গ্যাপ না রেখে"): সময়টা কর্মীর আগের বুকিং বা কাজের শুরুর ঠিক গায়ে, অথবা শেষটা পরের বুকিং বা কাজের শেষের
+     *   ঠিক গায়ে — ডেস্ক এগুলো আগে দেখায়, যাতে দিনের মাঝে ১৫-২০ মিনিটের অকেজো ফাঁক না থাকে।
+     *
+     * @return list<array{starts_at: CarbonImmutable, lines: list<PlacedLine>, snug: bool}>
      */
     public function freeStarts(int $branchId, array $lines, CarbonImmutable $day, bool $parallel = false, int $step = self::CELL, int $limit = 200): array
     {
@@ -44,12 +47,31 @@ final class BookingEngine
 
                 // ⛔ সব লাইনের শেষ — parallel-এ আগের লম্বা লাইনও বন্ধের পরে গড়াতে পারে (Tab2-র review)
                 if ($placed !== null && max(array_map(static fn (PlacedLine $l) => $l->endsAt, $placed)) <= $close) {
-                    $out[] = ['starts_at' => $t, 'lines' => $placed];
+                    $out[] = ['starts_at' => $t, 'lines' => $placed, 'snug' => $this->snug($branchId, $placed)];
                 }
             }
         }
 
         return $out;
+    }
+
+    /** @param  list<PlacedLine>  $placed */
+    private function snug(int $branchId, array $placed): bool
+    {
+        $first = $placed[0];
+        if ($first->professionalId === null) {
+            return false;
+        }
+        $pro = $first->professionalId;
+        $start = $first->startsAt;
+        $end = max(array_map(static fn (PlacedLine $l) => $l->endsAt, $placed));
+        $taken = $this->store->takenCells($branchId, 'pro', [$pro], $start->subMinutes(self::CELL), $end->addMinutes(self::CELL))['pro:'.$pro] ?? [];
+        $before = self::cells($start->subMinutes(self::CELL), $start)[0];
+        $after = self::cells($end, $end->addMinutes(self::CELL))[0];
+
+        return isset($taken[$before]) || isset($taken[$after])
+            || ! $this->schedule->covers($pro, $branchId, $start->subMinutes(self::CELL), $start)
+            || ! $this->schedule->covers($pro, $branchId, $end, $end->addMinutes(self::CELL));
     }
 
     /**
