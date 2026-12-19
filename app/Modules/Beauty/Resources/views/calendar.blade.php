@@ -85,16 +85,9 @@
                             @if ($card['next'] !== [] && $canMove)
                                 <form method="POST" action="{{ route('beauty.appointment.move', ['appointment' => $card['id']]) }}" class="mt-1 flex flex-wrap items-center gap-1" data-calendar-move>
                                     @csrf
-                                    <label class="sr-only" for="to-{{ $card['id'] }}">{{ __('beauty::calendar.move_to') }}</label>
-                                    <select name="to" id="to-{{ $card['id'] }}" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-1 py-0.5 text-xs" required>
-                                        @foreach ($card['next'] as $to)
-                                            @if (! in_array($to, ['cancelled', 'no_show'], true) || $canCancel)
-                                                <option value="{{ $to }}">{{ __('beauty::calendar.state.'.$to) }}</option>
-                                            @endif
-                                        @endforeach
-                                    </select>
-                                    <label class="sr-only" for="why-{{ $card['id'] }}">{{ __('beauty::calendar.reason') }}</label>
-                                    <input name="reason" id="why-{{ $card['id'] }}" maxlength="300" placeholder="{{ __('beauty::calendar.reason') }}" class="w-20 rounded-(--radius-field) border border-(--color-border) px-1 py-0.5 text-xs">
+                                    <x-ui.select name="to" :id="'to-'.$card['id']" :label="__('beauty::calendar.move_to')" required
+                                        :options="collect($card['next'])->reject(fn ($to) => in_array($to, ['cancelled', 'no_show'], true) && ! $canCancel)->mapWithKeys(fn ($to) => [$to => __('beauty::calendar.state.'.$to)])->all()" />
+                                    <x-ui.field name="reason" :id="'why-'.$card['id']" :label="__('beauty::calendar.reason')" maxlength="300" />
                                     <x-ui.button type="submit" tone="secondary">{{ __('beauty::calendar.go') }}</x-ui.button>
                                 </form>
                             @endif

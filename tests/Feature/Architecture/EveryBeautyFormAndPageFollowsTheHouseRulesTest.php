@@ -27,6 +27,7 @@ final class EveryBeautyFormAndPageFollowsTheHouseRulesTest extends TestCase
     /** view path => why it may set its own inline style */
     private const PAPERS = [
         'print/receipt' => 'the guest receipt is printed on a roll, A5 or A4 - its paper width is set on the page itself',
+        'calendar' => 'the day time grid - each booking card\'s grid row and column are computed from its start, length and person, so no class can carry them',
     ];
 
     private const QUIET_INPUTS = 'hidden|checkbox|radio|submit|file|button|reset|image|range|color';

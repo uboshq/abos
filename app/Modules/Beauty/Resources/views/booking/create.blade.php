@@ -55,9 +55,7 @@
                     <x-ui.field name="repeat_times" :label="__('beauty::desk.repeat.times')" type="number" inputmode="numeric" min="2" max="12" />
                 </div>
 
-                <div>
-                    <x-ui.button type="submit">{{ __('beauty::desk.book') }}</x-ui.button>
-                </div>
+                <x-ui.form-actions :cancel="route('beauty.calendar')" :save="__('beauty::desk.book')" />
             </form>
         @endif
     @endif
