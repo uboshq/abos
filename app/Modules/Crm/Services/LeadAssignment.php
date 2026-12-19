@@ -101,7 +101,7 @@ final class LeadAssignment
             if ($at === (int) $rule->location_id) {
                 return true;
             }
-            $at = (int) DB::table('mdm_locations')->where('id', $at)->value('parent_id');
+            $at = (int) DB::table('mdm_locations')->where('company_id', (int) $rule->company_id)->where('id', $at)->value('parent_id');
         }
 
         return false;

@@ -32,7 +32,7 @@ return [
     /* ⓘ বিক্রির ভেতরে বসবে; মেনু খালি থাকায় এখন সাইডবারে কিছু আঁকা হয় না। */
     'nav' => ['section' => 'business', 'order' => 53, 'under' => 'sales'],
 
-    'depends_on' => ['customer', 'sales', 'promotion'],
+    'depends_on' => ['customer', 'sales', 'promotion', 'master_data', 'inventory'],
 
     /* ⭐ পর্দা শুরু: অভিযোগ (CO-র মাধ্যমে মালিকের আদেশ, ১৭ ডিসেম্বর ২০২৬ — "কেউ বসে থাকবে না") */
     'menu' => [
