@@ -1,4 +1,20 @@
 {{-- ⭐ গ্যাপ ২০ — দোকান সাময়িক বন্ধ ([[ShopPauseController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $state = fn ($p) => $p->is_active ? __('commerce::shop_pause.active') : __('commerce::shop_pause.ended');
+    $columns = [
+        ['key' => 'shop', 'label' => __('commerce::shop_pause.col.shop'), 'width' => '7rem', 'render' => fn ($p) => $p->storefront?->code],
+        ['key' => 'starts_at', 'label' => __('commerce::shop_pause.col.from'), 'width' => '10rem', 'render' => fn ($p) => $p->starts_at->format('d M Y H:i')],
+        ['key' => 'ends_at', 'label' => __('commerce::shop_pause.col.until'), 'width' => '10rem', 'render' => fn ($p) => $p->ends_at?->format('d M Y H:i') ?? __('commerce::shop_pause.until_stopped')],
+        ['key' => 'message', 'label' => __('commerce::shop_pause.col.message'), 'width' => '18rem', 'wrap' => true, 'render' => fn ($p) => $p->message()],
+        ['key' => 'is_active', 'label' => __('commerce::shop_pause.col.state'), 'width' => '7rem', 'render' => $state],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($p) => CommerceRowMenu::menu((string) $p->storefront?->code.' · '.$p->starts_at->format('d M Y'), $state($p), null, null, [
+        $canManage && $p->is_active ? ['label' => __('commerce::shop_pause.stop'), 'icon' => 'x', 'tone' => 'danger', 'url' => route('commerce.shop_pause.destroy', $p), 'method' => 'delete'] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::shop_pause.title') }}</x-slot:title>
 
@@ -11,48 +27,16 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::shop_pause.intro') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::shop_pause.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::shop_pause.col.shop') }}</th>
-                            <th scope="col">{{ __('commerce::shop_pause.col.from') }}</th>
-                            <th scope="col">{{ __('commerce::shop_pause.col.until') }}</th>
-                            <th scope="col">{{ __('commerce::shop_pause.col.message') }}</th>
-                            <th scope="col">{{ __('commerce::shop_pause.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::shop_pause.stop') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $p)
-                            <tr>
-                                <td>{{ $p->storefront?->code }}</td>
-                                <td class="tabular-nums">{{ $p->starts_at->format('d M Y H:i') }}</td>
-                                <td class="tabular-nums">{{ $p->ends_at?->format('d M Y H:i') ?? __('commerce::shop_pause.until_stopped') }}</td>
-                                <td>{{ $p->message() }}</td>
-                                <td>{{ $p->is_active ? __('commerce::shop_pause.active') : __('commerce::shop_pause.ended') }}</td>
-                                @if ($canManage)
-                                    <td>
-                                        @if ($p->is_active)
-                                            <form method="POST" action="{{ route('commerce.shop_pause.destroy', $p) }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-sm underline">{{ __('commerce::shop_pause.stop') }}</button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::shop_pause.title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::shop_pause.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage && $shops->isNotEmpty())
             <section data-boxed aria-labelledby="pause-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

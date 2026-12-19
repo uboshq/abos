@@ -39,6 +39,9 @@ $menu = [
         ['label' => 'beauty::menu.professionals', 'icon' => 'people', 'route' => 'beauty.professional.index', 'permission' => 'beauty.professional.view'],
         ['label' => 'beauty::menu.resources', 'icon' => 'grid', 'route' => 'beauty.resource.index', 'permission' => 'beauty.resource.manage'],
         ['label' => 'beauty::menu.branches', 'icon' => 'home', 'route' => 'beauty.branch.index', 'permission' => 'beauty.settings'],
+        // the brand and its online booking address, and the Book Now links (D6) - neither was in the menu before the 19 Dec demo walk
+        ['label' => 'beauty::menu.brands', 'icon' => 'star', 'route' => 'beauty.brand.index', 'permission' => 'beauty.settings'],
+        ['label' => 'beauty::menu.book_now', 'icon' => 'link', 'route' => 'beauty.book_now', 'permission' => 'beauty.settings'],
         // ⭐ ফ্র্যাঞ্চাইজ (Service Mgt) — চুক্তি, রয়্যালটি, পরিদর্শন
         ['label' => 'beauty::menu.franchise', 'icon' => 'building', 'route' => 'beauty.franchise.index', 'permission' => 'beauty.franchise.view'],
         ['label' => 'beauty::menu.redemptions', 'icon' => 'swap', 'route' => 'beauty.franchise.redemptions', 'permission' => 'beauty.franchise.view'],

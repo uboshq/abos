@@ -12,7 +12,8 @@
     <x-slot:title>{{ $contract->document_no }}</x-slot:title>
     <x-ui.errors />
 
-    <x-ui.page-header :title="$contract->document_no.' · '.$contract->title" :subtitle="__('service::field.contract_kind_is.'.$contract->kind).' · '.__('service::field.contract_state_is.'.$state)">
+    <x-ui.page-header :more="\App\Modules\Service\Support\ServiceRowMenu::more((string) $contract->document_no, [auth()->user()?->can('update', $contract) ? ['label' => __('service::field.edit'), 'icon' => 'edit', 'url' => route('service.contract.edit', ['contract' => $contract->id])] : null])"
+                      :title="$contract->document_no.' · '.$contract->title" :subtitle="__('service::field.contract_kind_is.'.$contract->kind).' · '.__('service::field.contract_state_is.'.$state)">
         <x-slot:actions>
             @can('update', $contract)
                 <x-ui.button tone="secondary" :href="route('service.contract.edit', ['contract' => $contract->id])">{{ __('service::field.edit') }}</x-ui.button>
@@ -81,7 +82,7 @@
                             @can('manage', $contract)
                                 <form method="POST" action="{{ route('service.contract.visit', ['visit' => $v->id]) }}" class="flex flex-wrap items-center gap-1">
                                     @csrf
-                                    <input name="note" aria-label="{{ __('service::field.note') }}" placeholder="{{ __('service::field.note') }}" class="h-(--spacing-field-dense) w-32 rounded-(--radius-field) border border-(--color-border) px-2 text-xs">
+                                    <x-ui.field cell name="note" :id="'visit-note-'.$v->id" :label="__('service::field.note')" :placeholder="__('service::field.note')" class="w-32 text-xs" />
                                     <button type="submit" name="state" value="done" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.visit_state_is.done') }}</button>
                                     <button type="submit" name="state" value="skipped" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.visit_state_is.skipped') }}</button>
                                 </form>

@@ -18,8 +18,8 @@
         ['key' => 'product', 'label' => __('service::field.van_part'), 'width' => '16rem', 'render' => fn ($r) => $r['product']->code.' · '.$r['product']->name()],
         ['key' => 'book', 'label' => __('service::field.van_book'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => $qty($r['book'])],
         ['key' => 'counted', 'label' => __('service::field.van_counted'), 'width' => '8rem', 'align' => 'end',
-         'render' => fn ($r) => new HtmlString('<input type="number" step="any" min="0" form="van-count" name="counted['.e((string) $r['product']->id).']" aria-label="'
-             .e(__('service::field.van_counted').' '.$r['product']->code).'" class="w-24 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end">')],
+         'render' => fn ($r) => view('service::partials.cell-field', ['name' => 'counted['.$r['product']->id.']', 'id' => 'counted-'.$r['product']->id, 'type' => 'number',
+             'label' => __('service::field.van_counted').' '.$r['product']->code, 'attrs' => ['step' => 'any', 'min' => '0', 'form' => 'van-count', 'class' => 'w-24 text-end']])],
     ];
 @endphp
 

@@ -27,6 +27,7 @@ use App\Modules\Restaurant\Models\Wastage;
 use App\Modules\Restaurant\Services\RestaurantOrders;
 use App\Modules\Restaurant\Services\TableBookings;
 use App\Modules\Restaurant\Services\WastageBook;
+use App\Modules\Sales\Demo\WalkInCustomer;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
 use Carbon\CarbonImmutable;
@@ -125,6 +126,7 @@ final class RestaurantDemoSeeder
 
     public function __construct(
         private readonly SettingsService $settings,
+        private readonly WalkInCustomer $walkIn,
         private readonly RestaurantOrders $orders,
         private readonly TableBookings $bookings,
         private readonly WastageBook $wastage,
@@ -138,6 +140,7 @@ final class RestaurantDemoSeeder
         }
 
         return DB::transaction(function () use ($company, $by): array {
+            $this->walkIn->ensure();
             $this->warehouse = $this->warehouse($company);
             $this->catalogue();
             $this->stockIn();

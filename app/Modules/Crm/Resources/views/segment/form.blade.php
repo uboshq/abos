@@ -92,21 +92,10 @@
                              :options="$customerOptions" />
                 <x-ui.button type="submit" tone="secondary" icon="plus">{{ __('crm::segment.add') }}</x-ui.button>
             </form>
-            <table class="ui-list w-full text-sm">
-                <tbody>
-                    @foreach ($members as $member)
-                        <tr>
-                            <td>{{ $member->drillLabel() }}</td>
-                            <td class="w-24 text-right">
-                                <form method="POST" action="{{ route('crm.segment.remove', [$segment->id, $member->id]) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="danger">{{ __('crm::segment.remove') }}</x-ui.button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ এই ভাগের হাতে বাছা সদস্য — রেকর্ডের ভেতরের সারি; ⋮ থেকে গ্রাহক খোলা আর সরানো --}}
+            <x-ui.table :rows="$members" :row-menu="fn ($m) => view('crm::segment.member-menu', ['segment' => $segment, 'member' => $m])" :columns="[
+                ['key' => 'name', 'label' => __('crm::segment.customer'), 'render' => fn ($m) => $m->drillLabel()],
+            ]" />
         </section>
     @endif
 

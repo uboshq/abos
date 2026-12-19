@@ -11,14 +11,17 @@ use App\Core\Engines\Booking\SlotTaken;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Modules\Beauty\Booking\StaffTierPrice;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
+use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +41,9 @@ class NewBookingController extends Controller implements HasMiddleware
     /** নিয়মিত বুকিংয়ে মোট সর্বোচ্চ কতবার (১২ বার × ৪ সপ্তাহ ≈ এক বছর) */
     private const MAX_REPEATS = 12;
 
+    /** এক বুকিংয়ে সারির ছাদ — "+ সারি" যত খুশি, তবে একটা ফর্মে অসীম নয় (ইঞ্জিনের প্রতিটা খালি-সময় খোঁজায় সব সারি বসে) */
+    private const MAX_LINES = 30;
+
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly BookingEngine $engine,
@@ -54,47 +60,122 @@ class NewBookingController extends Controller implements HasMiddleware
         $tz = $this->tz($branchId);
         $bn = app()->getLocale() === 'bn';
 
-        $services = Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'duration_min']);
+        $serviceRows = Service::query()->where('active', true)->orderBy('name_en')->get(['id', 'name_en', 'name_bn', 'duration_min']);
         $pros = Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all();
 
-        $serviceId = $request->integer('service_id') ?: null;
-        $proId = $request->integer('professional_id') ?: null;
+        // ⭐ CO 19 Dec (অডিট): এক বুকিংয়ে অনেক সেবা — "+ সারি"-তে যত খুশি সারি, প্রতিটায় সেবা আর কর্মী (যে কেউ বা নির্দিষ্ট), সময় পরপর
+        $lines = $this->linesFrom($request);
+        if ($request->filled('drop_row')) {
+            unset($lines[$request->integer('drop_row')]);
+            $lines = array_values($lines);
+        }
+        if ($request->boolean('add_row') || $lines === []) {
+            $lines[] = ['service_id' => null, 'professional_id' => null];
+        }
+        $chosen = array_values(array_filter($lines, fn (array $l) => $l['service_id'] !== null));
+
         $date = $request->date('date', 'Y-m-d', $tz) ?? now($tz);
         $starts = [];
 
-        if ($serviceId !== null) {
-            $line = ['service_id' => $serviceId, 'professional_id' => $proId];
-            foreach ($this->engine->freeStarts($branchId, [$line], CarbonImmutable::parse($date->format('Y-m-d'), 'UTC'), step: 15) as $slot) {
+        if ($chosen !== [] && ! $request->boolean('add_row') && ! $request->filled('drop_row')) {
+            // ⓘ পুরো সারির একসাথে খালি সময় — ইঞ্জিন লাইনগুলো পরপর বসায় ([[BookingEngine::freeStarts()]])
+            foreach ($this->engine->freeStarts($branchId, $chosen, CarbonImmutable::parse($date->format('Y-m-d'), 'UTC'), step: 15) as $slot) {
                 if ($slot['starts_at']->isFuture()) {
                     $starts[] = [
                         'value' => $slot['starts_at']->toIso8601String(),
                         'label' => $slot['starts_at']->setTimezone($tz)->format('H:i'),
-                        'pro' => $pros[$slot['lines'][0]->professionalId] ?? '',
+                        'ends' => max(array_map(fn ($l) => $l->endsAt, $slot['lines']))->setTimezone($tz)->format('H:i'),
+                        'pro' => collect($slot['lines'])->map(fn ($l) => $pros[$l->professionalId] ?? '')->filter()->unique()->implode(', '),
                         'snug' => (bool) ($slot['snug'] ?? false),
                     ];
                 }
             }
         }
 
+        // ⭐ নিচে মোট সময় আর দাম — কর্মী বাছা থাকলে তাঁর স্তরের দাম ([[StaffTierPrice]])
+        $minutes = $serviceRows->keyBy('id');
+        $tier = app(StaffTierPrice::class);
+        $totalMin = 0;
+        $totalPrice = '0';
+        foreach ($chosen as $l) {
+            $totalMin += (int) ($minutes->get($l['service_id'])?->duration_min ?? 0);
+            $totalPrice = bcadd($totalPrice, $tier->of((int) $l['service_id'], null, $branchId, $l['professional_id']), 4);
+        }
+
+        // ⭐ গ্রাহক প্রথম ধাপেই — খোঁজা (ফোন, নাম বা কোড) অথবা নতুন (নাম আর মোবাইল)
+        $guestQ = trim((string) $request->query('guest_q', ''));
+        $guest = $request->integer('customer_id') > 0 ? $this->guest($request->integer('customer_id')) : null;
+        $found = $guest === null && mb_strlen($guestQ) >= 2 ? $this->findGuests($guestQ) : collect();
+
         // ⓘ পাতাটা booking/create — 9874e878c কেবল শব্দগুলো beauty::desk-এ সরিয়েছিল, পাতা নয় (ডেমোতে 500, 19 ডিসেম্বর)
         return view('beauty::booking.create', [
             'menu' => $this->menu->forUser($request->user()),
-            'services' => $services->mapWithKeys(fn ($s) => [$s->id => ($bn ? ($s->name_bn ?: $s->name_en) : $s->name_en).' · '.$s->duration_min.' '.__('beauty::desk.min')])->all(),
+            'services' => $serviceRows->mapWithKeys(fn ($s) => [$s->id => ($bn ? ($s->name_bn ?: $s->name_en) : $s->name_en).' · '.$s->duration_min.' '.__('beauty::desk.min')])->all(),
             'pros' => $pros,
-            'serviceId' => $serviceId,
-            'proId' => $proId,
+            'lines' => $lines,
+            'chosen' => $chosen,
             'date' => $date->format('Y-m-d'),
             'starts' => $starts,
+            'totalMin' => $totalMin,
+            'totalPrice' => $totalPrice,
+            'guestQ' => $guestQ,
+            'guest' => $guest,
+            'found' => $found,
+            'newName' => (string) $request->query('name', ''),
+            'newPhone' => (string) $request->query('phone', ''),
             'formKey' => (string) Str::uuid7(),
             'repeatWeeks' => collect([1, 2, 3, 4, 6, 8, 12])->mapWithKeys(fn (int $w) => [$w => __('beauty::desk.repeat.weeks', ['n' => $w])])->all(),
         ]);
     }
 
+    /**
+     * ফর্মের সারিগুলো — নতুন `lines[i][service_id|professional_id]`, আর আগের এক সেবার `service_id`/`professional_id`ও (পুরোনো লিংক, API-র মতো ডাক)।
+     *
+     * @return list<array{service_id: ?int, professional_id: ?int}>
+     */
+    private function linesFrom(Request $request): array
+    {
+        $raw = $request->input('lines');
+        if (! is_array($raw)) {
+            $raw = $request->filled('service_id') ? [['service_id' => $request->input('service_id'), 'professional_id' => $request->input('professional_id')]] : [];
+        }
+
+        $out = [];
+        foreach (array_slice(array_values($raw), 0, self::MAX_LINES) as $row) {
+            $out[] = [
+                'service_id' => is_array($row) && (int) ($row['service_id'] ?? 0) > 0 ? (int) $row['service_id'] : null,
+                'professional_id' => is_array($row) && (int) ($row['professional_id'] ?? 0) > 0 ? (int) $row['professional_id'] : null,
+            ];
+        }
+
+        return $out;
+    }
+
+    private function guest(int $id): ?Customer
+    {
+        return app()->bound(CustomerByPhone::class) ? Customer::query()->find($id) : null;
+    }
+
+    /** @return Collection<int, Customer> */
+    private function findGuests(string $q): Collection
+    {
+        if (! app()->bound(CustomerByPhone::class)) {
+            return collect();
+        }
+        // ⓘ গ্রাহকের নিজের খোঁজা (নাম, কোড, ফোন) — [[Customer::scopeSearch()]]
+        return Customer::query()->search(mb_substr($q, 0, 60))
+            ->orderBy('name_en')->limit(8)->get();
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'service_id' => ['required', 'integer'],
+            'service_id' => ['required_without:lines', 'nullable', 'integer'],
             'professional_id' => ['nullable', 'integer'],
+            'lines' => ['nullable', 'array', 'max:'.self::MAX_LINES],
+            'lines.*.service_id' => ['required', 'integer'],
+            'lines.*.professional_id' => ['nullable', 'integer'],
+            'customer_id' => ['nullable', 'integer'],
             'starts_at' => ['required', 'date'],
             'phone' => ['nullable', 'string', 'max:30'],
             'name' => ['nullable', 'string', 'max:160'],
@@ -112,19 +193,25 @@ class NewBookingController extends Controller implements HasMiddleware
 
         $companyId = (int) CompanyContext::id();
         $branchId = (int) CompanyContext::branchId();
-        abort_unless(Service::query()->whereKey($data['service_id'])->exists(), 404);
+        $lines = array_values(array_filter($this->linesFrom($request), fn (array $l) => $l['service_id'] !== null));
+        abort_if($lines === [], 422);
+        $ids = array_unique(array_column($lines, 'service_id'));
+        abort_unless(Service::query()->whereKey($ids)->count() === count($ids), 404);
 
         // ⓘ ফর্মের সময় শাখার নিজের ঘড়িতে লেখা — অ্যাপের ঘড়িতে নয় (বিদেশের শাখা)
         $startsAt = CarbonImmutable::parse($data['starts_at'], $this->tz($branchId))->utc();
 
         $customerId = null;
-        if (filled($data['phone'] ?? null) && app()->bound(CustomerByPhone::class)) {
+        // ⭐ খুঁজে পাওয়া গ্রাহক — এই কোম্পানির হলে তবে (গ্লোবাল স্কোপ কোম্পানি ধরে রাখে)
+        if (($data['customer_id'] ?? null) !== null && ($picked = $this->guest((int) $data['customer_id'])) !== null) {
+            $customerId = (int) $picked->id;
+        } elseif (filled($data['phone'] ?? null) && app()->bound(CustomerByPhone::class)) {
             $customerId = app(CustomerByPhone::class)->forPhone($companyId, (string) $data['phone'], $data['name'] ?? null, $branchId);
         }
 
         // ⭐ কে নিয়ে এলেন (পরিকল্পনার সারি ৪৫) — অতিথির আগে লেখা না থাকলে; ভুল হলে বুকিংয়ের আগেই থামে ([[\App\Modules\Beauty\Customers\GuestReferrals]])
         if ($customerId !== null && filled($data['referrer_phone'] ?? null)) {
-            $guest = \App\Modules\Customer\Models\Customer::query()->withoutGlobalScopes()->where('company_id', $companyId)->find($customerId);
+            $guest = Customer::query()->withoutGlobalScopes()->where('company_id', $companyId)->find($customerId);
             if ($guest !== null && $guest->referred_by_id === null) {
                 app(\App\Modules\Beauty\Customers\GuestReferrals::class)->setReferrer($guest, (string) $data['referrer_phone']);
             }
@@ -136,7 +223,7 @@ class NewBookingController extends Controller implements HasMiddleware
             customerId: $customerId,
             channel: 'desk',
             startsAt: $at,
-            lines: [['service_id' => (int) $data['service_id'], 'professional_id' => $data['professional_id'] ?? null]],
+            lines: $lines,
             createdBy: (int) $request->user()->id,
             notes: $data['notes'] ?? null,
         ), $key);

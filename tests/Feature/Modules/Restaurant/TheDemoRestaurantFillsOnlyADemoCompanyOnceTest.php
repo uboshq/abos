@@ -10,6 +10,7 @@ use App\Core\Support\DocumentStatus;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Restaurant\Demo\RestaurantDemoSeeder;
 use App\Modules\Restaurant\Models\DiningTable;
 use App\Modules\Restaurant\Models\KitchenTicket;
@@ -54,6 +55,25 @@ final class TheDemoRestaurantFillsOnlyADemoCompanyOnceTest extends TestCase
         $this->artisan('restaurant:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(1);
         $this->assertSame(0, DiningTable::query()->count());
         $this->assertSame(0, RestOrder::query()->count());
+    }
+
+    /** The Star Line demo run stopped at the first paid bill: the company had no cash customer (CO, 19 Dec 2026). */
+    public function test_a_company_without_a_cash_customer_gets_one_and_the_paid_bills_go_to_it(): void
+    {
+        $settings = app(SettingsService::class);
+        $settings->set('restaurant.enabled', true);
+        $settings->set('sales.walkin_customer_id', 0);
+        $before = Customer::query()->count();
+
+        $this->artisan('restaurant:demo', ['company' => 'TDEPOT', '--demo' => true, '--user' => $this->owner->id])->assertExitCode(0);
+
+        $walkIn = Customer::query()->find((int) $settings->get('sales.walkin_customer_id', 0));
+        $this->assertNotNull($walkIn, 'the cash customer is set');
+        $bills = RestOrder::query()->where('note', 'like', 'demo:%')->where('status', RestOrder::PAID)->pluck('sales_invoice_id')->all();
+        $this->assertCount(2, $bills);
+        $paid = SalesInvoice::query()->whereIn('id', $bills)->pluck('customer_id')->unique()->values()->all();
+        $this->assertSame([(int) $walkIn->id], array_map('intval', $paid), 'the counter bills went to the cash customer');
+        $this->assertLessThanOrEqual($before + 1, Customer::query()->count(), 'one cash customer at most - an old one by name is kept');
     }
 
     public function test_one_run_fills_every_restaurant_screen_through_the_real_paths_and_a_second_run_adds_nothing(): void

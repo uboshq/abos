@@ -39,7 +39,8 @@
                 </div>
             </section>
         @empty
-            <p class="text-sm text-(--color-ink-muted)" data-no-brand>{{ __('beauty::online.no_brand') }}</p>
+            <p class="text-sm text-(--color-ink-muted)" data-no-brand>{{ __('beauty::online.no_brand') }}
+                @can('beauty.settings') <a class="text-(--color-link) hover:underline" href="{{ route('beauty.brand.create') }}">{{ __('beauty::master.brand.new') }}</a> @endcan</p>
         @endforelse
     </div>
 </x-layouts.app>

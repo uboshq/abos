@@ -16,6 +16,8 @@ return [
     'professionals' => 'Professionals',
     'resources' => 'Chairs, rooms and equipment',
     'branches' => 'Branch hours and rules',
+    'brands' => 'Brands and booking address',
+    'book_now' => 'Book Now links',
     'shop_checks' => 'Checklists',
     'incidents' => 'Incidents',
     'shop_checklists' => 'Checklist templates',

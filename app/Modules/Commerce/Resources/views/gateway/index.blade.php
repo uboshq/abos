@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::payment.gateways') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::payment.gateways')" />
+
     <div class="max-w-screen-2xl space-y-4">
         @if (session('saved'))
             <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>

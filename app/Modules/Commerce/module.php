@@ -121,6 +121,9 @@ return [
      *    ঘোষিত ডিফল্টই উত্তর দেয়)।
      */
     'settings' => [
+        // whether the sample shop is in ([[CommerceDemoSeeder::MARK]]) - only `commerce:demo` writes it, never a box on the settings page
+        ['key' => 'commerce.demo_seeded_at', 'label' => 'commerce::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'limits',
+            'owned_by' => 'commerce.demo', 'owned_where' => 'commerce::settings.demo_seeded_where'],
         [
             'key' => 'commerce.enabled',
             'label' => 'commerce::settings.enabled',

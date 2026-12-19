@@ -21,7 +21,13 @@
     <x-slot:title>{{ $so?->document_no ?? '#'.$order->id }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="($so?->document_no ?? '#'.$order->id).' · '.__('commerce::order.fulfilment.'.$order->fulfilment->value)" />
+        <x-ui.page-header :more="array_values(array_filter([
+                ($canManage ?? false) && ($status ?? null) === 'placed' ? ['label' => __('commerce::order_edit.open'), 'url' => route('commerce.order.edit_lines', $order), 'icon' => 'edit'] : null,
+                ['label' => __('core.row_menu.print'), 'url' => route('commerce.order.gift_receipt', $order), 'icon' => 'printer', 'blank' => true],
+                auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index')
+                    ? ['label' => __('core.row_menu.history'), 'url' => route('governance.audit.index', ['q' => $so?->document_no ?? '#'.$order->id, 'module' => 'commerce']), 'icon' => 'clock'] : null,
+            ]))"
+            :title="($so?->document_no ?? '#'.$order->id).' · '.__('commerce::order.fulfilment.'.$order->fulfilment->value)" />
     </x-slot:header>
 
     <div class="max-w-screen-2xl space-y-4">
@@ -188,8 +194,7 @@
                     <div class="space-y-1 border-t border-(--color-border) pt-3">
                         <p class="text-(--color-ink-muted)">{{ __('commerce::order.pay_link') }} · {{ __('commerce::order.payment_state.'.$order->payment_state) }} · {{ __('commerce::order.pay_mode.'.($order->pay_mode ?? 'cod')) }}@if ($order->buyer_ref) · {{ __('commerce::order.field.buyer_ref') }}: {{ $order->buyer_ref }}@endif</p>
                         @if ($payLink)
-                            <input type="text" readonly value="{{ $payLink }}" aria-label="{{ __('commerce::order.pay_link') }}"
-                                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2 py-1 font-mono text-xs">
+                            <x-ui.field cell readonly name="pay_link_copy" :label="__('commerce::order.pay_link')" :value="$payLink" class="font-mono text-xs" />
                         @elseif ($canManage)
                             <form method="POST" action="{{ route('commerce.order.pay_link', $order) }}">
                                 @csrf
