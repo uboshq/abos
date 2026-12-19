@@ -75,10 +75,6 @@ export function planLines({ rows = [], services = [], products = [], price = '',
             return line.type === 'product' ? products : services
         },
 
-        isProduct(line) {
-            return line.type === 'product'
-        },
-
         picked(line, option) {
             return String(option.id) === String(line.id)
         },
