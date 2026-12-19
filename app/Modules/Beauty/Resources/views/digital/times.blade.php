@@ -39,11 +39,17 @@
                 {{-- WCAG 2.2 1.3.1 - the times are one radio group with its name; 1.4.10 - three across on a narrow phone --}}
                 <fieldset>
                 <legend class="mb-2 text-sm font-semibold">{{ __('beauty::booking.free_times') }}</legend>
+                @if ($offer['until'] !== null && collect($starts)->contains(fn ($s) => $s['starts_at']->lessThanOrEqualTo($offer['until'])))
+                    <p class="mb-2 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)" data-last-minute-note>{{ __('beauty::booking.last_minute.note', ['p' => $offer['percent']]) }}</p>
+                @endif
                 <div class="grid grid-cols-3 gap-2 text-sm sm:grid-cols-4">
                     @foreach ($starts as $start)
                         <label class="flex min-h-8 items-center justify-center gap-1 rounded-(--radius-field) border border-(--color-border) py-1" data-start>
                             <input type="radio" name="starts" value="{{ $start['starts_at']->utc()->toIso8601String() }}" required>
                             {{ $start['starts_at']->setTimezone($profile->timezone ?: 'Asia/Dhaka')->format('H:i') }}
+                            @if ($offer['until'] !== null && $start['starts_at']->lessThanOrEqualTo($offer['until']))
+                                <span class="text-xs font-semibold text-(--color-success)" data-last-minute>{{ __('beauty::booking.last_minute.tag', ['p' => $offer['percent']]) }}</span>
+                            @endif
                         </label>
                     @endforeach
                 </div>
@@ -59,7 +65,7 @@
                     <ul class="list-disc space-y-1 ps-5 text-(--color-ink-muted)">
                         <li>{{ $policy['window_minutes'] === 0 ? __('beauty::booking.policy.window_any') : ($policy['window_hours'] !== null ? trans_choice('beauty::booking.policy.window_hours', $policy['window_hours'], ['n' => $policy['window_hours']]) : __('beauty::booking.policy.window_minutes', ['n' => $policy['window_minutes']])) }}</li>
                         @if ($policy['deposit_percent'] !== null)
-                            <li>{{ __('beauty::booking.policy.deposit', ['p' => $policy['deposit_percent']]) }}</li>
+                            <li>{{ __($policy['deposit_new_only'] ? 'beauty::booking.policy.deposit_new' : 'beauty::booking.policy.deposit', ['p' => $policy['deposit_percent']]) }}</li>
                         @endif
                     </ul>
                     <label class="flex min-h-6 items-start gap-2">
