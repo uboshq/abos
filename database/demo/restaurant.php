@@ -167,11 +167,11 @@ return [
         ['code' => 'RI-RICE', 'name_en' => 'Basmati rice (kg)', 'name_bn' => 'বাসমতি চাল (কেজি)', 'category' => 'RE-RICE', 'unit' => 'KG',
             'purchase_price' => '120', 'sale_price' => '120', 'reorder_level' => 50, 'batch' => true, 'expiry_days' => 300, 'opening' => ['DHM' => 150, 'BSN' => 80]],
         ['code' => 'RI-CHICKEN', 'name_en' => 'Chicken (kg)', 'name_bn' => 'মুরগি (কেজি)', 'category' => 'RE-MEAT', 'unit' => 'KG',
-            'purchase_price' => '320', 'sale_price' => '320', 'reorder_level' => 20, 'batch' => true, 'expiry_days' => 5, 'opening' => ['DHM' => 60, 'BSN' => 30]],
+            'purchase_price' => '320', 'sale_price' => '320', 'reorder_level' => 20, 'batch' => true, 'expiry_days' => 45, 'opening' => ['DHM' => 60, 'BSN' => 30]],
         ['code' => 'RI-BEEF', 'name_en' => 'Beef (kg)', 'name_bn' => 'গরুর মাংস (কেজি)', 'category' => 'RE-MEAT', 'unit' => 'KG',
-            'purchase_price' => '750', 'sale_price' => '750', 'reorder_level' => 15, 'batch' => true, 'expiry_days' => 5, 'opening' => ['DHM' => 40, 'BSN' => 20]],
+            'purchase_price' => '750', 'sale_price' => '750', 'reorder_level' => 15, 'batch' => true, 'expiry_days' => 45, 'opening' => ['DHM' => 40, 'BSN' => 20]],
         ['code' => 'RI-MUTTON', 'name_en' => 'Mutton (kg)', 'name_bn' => 'খাসির মাংস (কেজি)', 'category' => 'RE-MEAT', 'unit' => 'KG',
-            'purchase_price' => '1100', 'sale_price' => '1100', 'reorder_level' => 10, 'batch' => true, 'expiry_days' => 5, 'opening' => ['DHM' => 30, 'BSN' => 15]],
+            'purchase_price' => '1100', 'sale_price' => '1100', 'reorder_level' => 10, 'batch' => true, 'expiry_days' => 45, 'opening' => ['DHM' => 30, 'BSN' => 15]],
         ['code' => 'RI-SPICE', 'name_en' => 'Biryani spice pack', 'name_bn' => 'বিরিয়ানি মশলার প্যাকেট', 'category' => 'RE-RICE', 'unit' => 'PKT',
             'purchase_price' => '50', 'sale_price' => '50', 'reorder_level' => 30, 'batch' => true, 'expiry_days' => 365, 'opening' => ['DHM' => 120, 'BSN' => 60]],
         ['code' => 'RI-OIL', 'name_en' => 'Soybean oil (litre)', 'name_bn' => 'সয়াবিন তেল (লিটার)', 'category' => 'RE-RICE', 'unit' => 'LTR',
@@ -229,6 +229,15 @@ return [
             'address_en' => 'Old Dhaka',
             'contact_person' => 'Gopal Das',
             'opening_due' => '6000',
+        ],
+        // ⓘ মাংসের সরবরাহকারী — রান্নাঘরের কাঁচামাল (Tab4, ২০ ডিসেম্বর ২০২৬)
+        [
+            'code' => 'RS-003',
+            'name_en' => 'Karwan Bazar Meat House',
+            'phone' => '01043000203',
+            'address_en' => 'Karwan Bazar, Dhaka',
+            'contact_person' => 'Rashed Mia',
+            'opening_due' => '0',
         ],
     ],
     'employees' => [
@@ -713,6 +722,8 @@ return [
         ['day' => 0, 'do' => 'expense', 'head' => 'electricity', 'amount' => '14500', 'note' => 'Electricity bill'],
         ['day' => 0, 'do' => 'expense', 'head' => 'fuel', 'amount' => '6500', 'note' => 'Gas cylinders for the kitchen'],
         ['day' => 0, 'do' => 'expense', 'head' => 'cleaning', 'amount' => '1200', 'note' => 'Cleaning supplies'],
+        // ⓘ শেষে যোগ (আগের সারির ক্রম বদলায় না): আজকের তাজা মাংস, রান্নাঘরের জন্য — বাকিতে, তাই টিল ছোঁয় না
+        ['day' => 0, 'do' => 'purchase', 'supplier' => 'RS-003', 'lines' => [['RI-CHICKEN', 30], ['RI-BEEF', 15], ['RI-MUTTON', 10]], 'paid' => 0],
     ],
     // ⭐ রেস্টুরেন্টের নিজের — টেবিল, মেনু কার্ড, অর্ডার ও কিচেন টিকিট, রেসিপি ও রান্না, বুকিং, যন্ত্র, চ্যানেল, পরিচ্ছন্নতা (restaurant:demo-র পথে)
     'extras' => [
