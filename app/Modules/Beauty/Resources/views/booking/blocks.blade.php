@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('beauty::desk.block.title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('beauty::desk.block.title')" />
+
     @if (session('saved'))
         <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
