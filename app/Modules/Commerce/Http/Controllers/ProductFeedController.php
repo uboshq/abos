@@ -84,11 +84,41 @@ final class ProductFeedController extends Controller
         $engine = app(AttachmentEngine::class);
         abort_unless($engine->exists($file), 404);
 
-        return response($engine->contents($file), 200, [
-            'Content-Type' => (string) $file->mime_type,
+        [$bytes, $type] = self::forFeeds($engine->contents($file), (string) $file->mime_type);
+
+        return response($bytes, 200, [
+            'Content-Type' => $type,
             'Cache-Control' => 'public, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * ⭐ এই পথটাই Facebook ক্যাটালগের `image_link` আর `og:image` — WebP সেখানে চলে কি না Meta নিশ্চিত করে না (JPEG/PNG নিরাপদ),
+     *   তাই WebP হয়ে জমা ছবি এখানে JPEG হয়ে যায় (স্টোরেজ, ২০ ডিসেম্বর ২০২৬: সংযুক্তির ছবি এখন WebP)। ⓘ GD খুলতে না পারলে যেমন ছিল।
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function forFeeds(string $bytes, string $mime): array
+    {
+        if (strtolower($mime) !== 'image/webp') {
+            return [$bytes, $mime];
+        }
+
+        $image = @imagecreatefromstring($bytes);
+        if ($image === false) {
+            return [$bytes, $mime];
+        }
+
+        // ⓘ JPEG-এ স্বচ্ছতা নেই — সাদা পটে বসানো, নইলে ফাঁকা অংশ কালো হত
+        $flat = imagecreatetruecolor(imagesx($image), imagesy($image));
+        imagefill($flat, 0, 0, (int) imagecolorallocate($flat, 255, 255, 255));
+        imagecopy($flat, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
+
+        ob_start();
+        imagejpeg($flat, null, 85);
+
+        return [(string) ob_get_clean(), 'image/jpeg'];
     }
 
     /**
