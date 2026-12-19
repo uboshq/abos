@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Http\Middleware\TokenDoor;
 use App\Modules\Beauty\Http\Controllers\Digital\BookingPageController;
+use App\Modules\Beauty\Http\Controllers\Digital\ClassPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayLinkSendController;
 use App\Modules\Beauty\Http\Controllers\Digital\PayPageController;
 use App\Modules\Beauty\Http\Controllers\Digital\PortalController;
@@ -55,6 +56,10 @@ Route::group(['middleware' => [OpensTheBrandDoor::class, 'throttle:120,1,beauty.
     Route::get('/book/{brand}/{branch}/times', [BookingPageController::class, 'times'])->name('public.book.times');
     Route::post('/book/{brand}/{branch}/hold', [BookingPageController::class, 'hold'])->middleware('throttle:20,1,beauty.public.hold')->name('public.book.hold');
     Route::get('/book/{brand}/{branch}/booking/{booking}', [BookingPageController::class, 'booking'])->name('public.book.booking');
+    // plan row 10 online - a seat in a class (the seat only by ClassSeats::seat)
+    Route::get('/book/{brand}/{branch}/class/{class}', [ClassPageController::class, 'show'])->name('public.class');
+    Route::post('/book/{brand}/{branch}/class/{class}', [ClassPageController::class, 'ask'])->middleware('throttle:5,1,beauty.public.class.ask')->name('public.class.ask');
+    Route::post('/book/{brand}/{branch}/class/{class}/code', [ClassPageController::class, 'prove'])->middleware('throttle:10,1,beauty.public.class.prove')->name('public.class.prove');
     Route::post('/book/{brand}/{branch}/booking/{booking}', [BookingPageController::class, 'prove'])->middleware('throttle:10,1,beauty.public.prove')->name('public.book.prove');
 });
 

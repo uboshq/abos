@@ -66,9 +66,10 @@ final class ClassSeats
     }
 
     /** আসন দেওয়া — অতিথির নিজের বুকিং; ভরা থাকলে বা একই অতিথি আগেই থাকলে ফেরায়। */
-    public function seat(ClassSession $class, int $customerId, ?int $by, string $key): int
+    public function seat(ClassSession $class, int $customerId, ?int $by, string $key, ?CarbonImmutable $holdUntil = null): int
     {
-        return DB::transaction(function () use ($class, $customerId, $by, $key): int {
+        // ⓘ $holdUntil (Tab2, online seat with a deposit owed): the seat stays "requested" till the deposit is paid, like a web time
+        return DB::transaction(function () use ($class, $customerId, $by, $key, $holdUntil): int {
             $locked = ClassSession::query()->whereKey($class->id)->lockForUpdate()->firstOrFail();
 
             $earlier = $this->store->findByIdempotencyKey((int) $locked->branch_id, 'class-seat:'.$key);
@@ -91,6 +92,7 @@ final class ClassSeats
             $request = new BookingRequest(
                 companyId: (int) $locked->company_id, branchId: (int) $locked->branch_id, customerId: $customerId, channel: 'class',
                 startsAt: $starts, lines: [['service_id' => (int) $locked->service_id, 'professional_id' => $locked->professional_id]], createdBy: $by,
+                holdUntil: $holdUntil,
             );
             // ⓘ ঘর ধরে না — কর্মী আর রুম ক্লাসের ঘর-বুকিংয়ে ধরা
             $line = new PlacedLine(

@@ -374,6 +374,11 @@ final class PayLinks
 
     public function holdLapsed(Appointment $appointment): bool
     {
+        // a class seat holds no cells (the class's own booking holds the staff and room): it lapsed only when it was released
+        if ($appointment->class_session_id !== null) {
+            return $appointment->state === BookingFlow::CANCELLED;
+        }
+
         $lines = DB::table('bw_appointment_lines')->where('company_id', $appointment->company_id)->where('appointment_id', $appointment->id)->get(['id', 'professional_id']);
 
         if (SlotHold::query()->whereIn('appointment_line_id', $lines->pluck('id'))->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc())->exists()) {
