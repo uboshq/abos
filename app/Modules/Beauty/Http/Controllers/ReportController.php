@@ -19,8 +19,6 @@ use App\Modules\Beauty\Reports\BeautyPrepaidReports;
 use App\Modules\Beauty\Reports\BeautyReports;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controllers\HasMiddleware;
-use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -29,7 +27,7 @@ use Illuminate\View\View;
  * ⓘ শাখা আর তারিখের ছাঁকনি; শাখা কেবল দেয়ালের ভেতরের ([[DataScope::idsFor()]]) — বাইরের শাখা চাইলে ৪২২।
  * ⓘ Excel/CSV আর ছাপা: যে ভাগ খোলা, তার টেবিলটাই কেন্দ্রীয় রপ্তানিতে যায় ([[ListExport]], `?export=xlsx|csv|print`) — পর্দার একই সংখ্যা।
  */
-final class ReportController extends Controller implements HasMiddleware
+final class ReportController extends Controller
 {
     public const TABS = ['overview', 'staff', 'services', 'prepaid', 'guests', 'nudges', 'liability', 'expiry'];
 
@@ -45,11 +43,6 @@ final class ReportController extends Controller implements HasMiddleware
     private const MAX_DAYS = 366;
 
     public function __construct(private readonly MenuBuilder $menu) {}
-
-    public static function middleware(): array
-    {
-        return [new Middleware('can:beauty.report.view')];
-    }
 
     public function __invoke(Request $request, BeautyReports $reports, BeautyPrepaidReports $books, DataScope $scope): View
     {
