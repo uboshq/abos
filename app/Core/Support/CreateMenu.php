@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Support;
+
+use App\Core\Module\ModuleRegistry;
+use App\Core\Services\MenuSwitches;
+use App\Core\Services\SettingsService;
+use App\Models\Company;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Throwable;
+
+/**
+ * ⭐ What the top bar "+" offers this company (owner's order, MRG live, 20 Dec 2026): a shop sees a shop's rows, a depot a depot's.
+ *   The list itself is [[config/create_menu.php]] - one place to change; this class only picks and checks.
+ *
+ * Kind: the company's business type ([[\App\Core\Platform\PlatformDesk::BUSINESS_TYPES]]) when it names one, else the edition
+ *   (Managio → shop, ABOS → depot).
+ * A row shows only when: the user may (its permission or policy), its module is on, its menu setting (if any) is on, and its
+ *   address can be built - a row whose route needs a missing parameter drops out instead of breaking every page.
+ * ⛔ Only the menu: no route is closed here.
+ */
+final class CreateMenu
+{
+    public const GROUPS = ['sales', 'purchase', 'inventory', 'accounts'];
+
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly ModuleRegistry $registry,
+        private readonly MenuSwitches $switches,
+    ) {}
+
+    /** the company's business type, '' when none */
+    public function businessType(): string
+    {
+        $id = CompanyContext::id();
+        if ($id === null) {
+            return '';
+        }
+        // ⛔ the shell draws this on every page: a database without the column (an older copy) falls back to the edition, never a 500
+        try {
+            return strtolower((string) (Company::query()->whereKey($id)->value('business_type') ?? ''));
+        } catch (Throwable) {
+            return '';
+        }
+    }
+
+    /** 'shop' or 'depot' */
+    public function kind(): string
+    {
+        $kind = config('create_menu.kinds')[$this->businessType()] ?? null;
+
+        return is_string($kind) ? $kind : (string) (config('create_menu.edition')[(string) config('abos.edition')] ?? 'depot');
+    }
+
+    /** @return list<string> the row ids this company's "+" lists, in order */
+    public function ids(): array
+    {
+        $ids = [...(config('create_menu.lists')[$this->kind()] ?? []), ...(config('create_menu.extra')[$this->businessType()] ?? [])];
+
+        return array_values(array_unique(array_filter($ids, fn ($id) => isset(config('create_menu.rows')[$id]))));
+    }
+
+    /** @return Collection<string, Collection<int, array<string, mixed>>> rows with their 'href', grouped sales · purchase · inventory · accounts */
+    public function groups(?User $user): Collection
+    {
+        $rows = config('create_menu.rows');
+
+        return collect($this->ids())
+            ->map(fn (string $id) => ['id' => $id, ...$rows[$id]])
+            ->filter(fn (array $e) => $this->allowed($user, $e['can'] ?? null))
+            ->filter(fn (array $e) => $this->moduleOn($e['module'] ?? null))
+            ->filter(fn (array $e) => ! ($e['setting'] ?? null) || (bool) $this->settings->get($e['setting'], true))
+            ->map(function (array $e) {
+                try {
+                    $e['href'] = route($e['route'], $e['params'] ?? []);
+                } catch (Throwable) {
+                    return null;
+                }
+
+                return $e;
+            })
+            ->filter()
+            ->sortBy(fn (array $e) => array_search($e['group'], self::GROUPS, true), SORT_REGULAR)
+            ->groupBy('group');
+    }
+
+    /** @param  string|array{0: string, 1: string}|null  $can */
+    private function allowed(?User $user, string|array|null $can): bool
+    {
+        if ($can === null) {
+            return true;
+        }
+        if ($user === null) {
+            return false;
+        }
+
+        return is_array($can) ? $user->can($can[0], $can[1]) : $user->can($can);
+    }
+
+    private function moduleOn(?string $code): bool
+    {
+        $module = $code === null ? null : $this->registry->get($code);
+
+        // ⓘ a module this build does not have: its route is missing too, and the row drops out when its address is built
+        return $module === null || $this->switches->moduleIsOn($this->settings, $module);
+    }
+}

@@ -1098,6 +1098,13 @@ return [
         'customer' => 'Customer',
         'supplier' => 'Supplier',
         'product' => 'Product',
+        'challan' => 'Delivery challan',
+        'goods_receipt' => 'Goods receipt',
+        'sales_return' => 'Sales return',
+        'purchase_return' => 'Purchase return',
+        'stock_adjust' => 'Stock adjustment',
+        'stock_transfer' => 'Stock transfer',
+        'repair_job' => 'Repair job',
 
         /*
          * কোডের ঘরে যা লেখা থাকে, আর তার নিচের ছোট লাইনটা।

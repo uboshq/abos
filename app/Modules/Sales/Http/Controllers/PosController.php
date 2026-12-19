@@ -546,6 +546,8 @@ class PosController extends Controller implements HasMiddleware
             'extra' => ['nullable', 'array'],
             'extra.source' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Modules\Sales\Models\InvoiceExtra::SOURCES)],
             'extra.credit_due_on' => ['nullable', 'date', 'after_or_equal:today'],
+            // ⭐ পাইকারি বিক্রি — দাম পণ্যের পাইকারি দরে, দামের পাহারার ভিত্তিও সেটা ([[self::wholesaleLines()]], MRG ২০ ডিসেম্বর ২০২৬)
+            'wholesale' => ['nullable', 'boolean'],
             // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর আর আসল তারিখ (সর্বোচ্চ ৭ দিন পেছনে)
             'manual' => ['nullable', 'array'],
             'manual.no' => ['nullable', 'string', 'max:40'],
@@ -631,6 +633,7 @@ class PosController extends Controller implements HasMiddleware
         $data = $this->manualBill($data);
         // ⛔ নিয়ন্ত্রিত ওষুধ প্রেসক্রিপশন ছাড়া নয় — ফার্মেসি-ধরনে `batch_guard` চালু থাকলে ([[CounterRx]])
         app(\App\Modules\Sales\Services\CounterRx::class)->assertPrescribed($data['lines'], $request);
+        $data['lines'] = self::wholesaleLines($data);
         try {
             $result = $this->pos->checkout($data, $data['lines']);
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
@@ -902,16 +905,74 @@ class PosController extends Controller implements HasMiddleware
             $due = '';
         }
 
-        if ($source === 'walkin' && $due === '') {
+        $kind = (bool) ($data['wholesale'] ?? false) ? \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE : null;
+        // ⓘ রাখা বিল ফিরে এলে রাখার সময়ের সারিটা আগেই আছে ([[self::keepSaleKind()]]) — একই সারি বদলায়, বিলে একটাই
+        $row = \App\Modules\Sales\Models\InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
+
+        if ($source === 'walkin' && $due === '' && $kind === null) {
+            $row?->update(['source' => 'walkin', 'credit_due_on' => null, 'sale_kind' => null]);
+
             return;
         }
 
-        \App\Modules\Sales\Models\InvoiceExtra::query()->create([
-            'company_id' => $invoice->company_id,
-            'invoice_id' => $invoice->id,
-            'source' => $source,
-            'credit_due_on' => $due !== '' ? $due : null,
-        ]);
+        $values = ['source' => $source, 'credit_due_on' => $due !== '' ? $due : null, 'sale_kind' => $kind];
+
+        if ($row !== null) {
+            $row->update($values);
+
+            return;
+        }
+
+        \App\Modules\Sales\Models\InvoiceExtra::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id] + $values);
+    }
+
+    /**
+     * ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — প্রতিটা সারিতে দামের ভিত্তি "পাইকারি"; বিলের সেবা তখন পাহারার
+     *   মান-দাম ধরে পণ্যের পাইকারি দর ([[SalesInvoiceService]] `price_basis`)। ⛔ পাহারা ঢিলা হয় না — কেবল ভিত্তি-দর বদলায়;
+     *   পাইকারি দর না থাকলে আগের মতোই সাধারণ দাম। ⓘ ঘরটা কেবল এখানে বসে — ফর্মের সারি থেকে আসে না (`validate()` ছেঁটে দেয়)।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<int, array<string, mixed>>
+     */
+    private static function wholesaleLines(array $data): array
+    {
+        $lines = (array) $data['lines'];
+
+        if (! (bool) ($data['wholesale'] ?? false)) {
+            return $lines;
+        }
+
+        foreach ($lines as $k => $line) {
+            $lines[$k]['price_basis'] = \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE;
+        }
+
+        return $lines;
+    }
+
+    /** ⭐ রাখা বিলও মনে রাখে সে পাইকারি ছিল কি না — ফিরলে কাউন্টার পাইকারিতেই খোলে */
+    private function keepSaleKind(SalesInvoice $invoice, bool $wholesale): void
+    {
+        $row = \App\Modules\Sales\Models\InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
+        $kind = $wholesale ? \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE : null;
+
+        if ($row !== null) {
+            $row->update(['sale_kind' => $kind]);
+        } elseif ($kind !== null) {
+            \App\Modules\Sales\Models\InvoiceExtra::query()->create([
+                'company_id' => $invoice->company_id,
+                'invoice_id' => $invoice->id,
+                'sale_kind' => $kind,
+            ]);
+        }
+    }
+
+    /** ⭐ বিলটা পাইকারি বিক্রি কি না — রসিদ, বিল আর ফেরা রাখা বিলের জন্য */
+    public static function isWholesale(SalesInvoice $invoice): bool
+    {
+        return \App\Modules\Sales\Models\InvoiceExtra::query()
+            ->where('invoice_id', $invoice->id)
+            ->where('sale_kind', \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE)
+            ->exists();
     }
 
     private function keepTradePhotos(SalesInvoice $invoice, mixed $photos): void
@@ -1029,9 +1090,12 @@ class PosController extends Controller implements HasMiddleware
 
         // ⭐ দাম অন্য পর্দার (বিউটি) — পর্দা অফারের চিপ দেখায় না ([[PosService::pricedElsewhere()]])
         $locked = app(\App\Core\Contracts\BillPricedElsewhere::class)->owner((int) $invoice->id) !== null;
+        $wholesale = self::isWholesale($invoice);
 
         return $invoice->lines->map(fn ($line) => [
             'locked' => $locked,
+            // ⭐ রাখা বিল পাইকারি ছিল — কাউন্টার পাইকারিতে খোলে
+            'wholesale' => $wholesale,
             'product_id' => $line->product_id,
             'name' => $line->product?->name() ?? '',
             'qty' => (string) $line->qty,
@@ -1087,12 +1151,16 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.serials.*' => ['string', 'max:64'],
             // ⭐ কাউন্টারে পাঠান — রাখা বিলই, কেবল কে আর কখন পাঠালেন ([[CounterFeatures]] `to_counter`, ১৮ ডিসেম্বর ২০২৬)
             'to_counter' => ['nullable', 'boolean'],
+            // ⭐ পাইকারি বিক্রি — রাখা বিলেও একই দামের ভিত্তি ([[self::wholesaleLines()]])
+            'wholesale' => ['nullable', 'boolean'],
         ]);
 
         $toCounter = (bool) ($data['to_counter'] ?? false)
             && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', $this->featureBranch());
 
+        $data['lines'] = self::wholesaleLines($data);
         $invoice = $this->pos->park($data, $data['lines']);
+        $this->keepSaleKind($invoice, (bool) ($data['wholesale'] ?? false));
 
         if ($toCounter) {
             $invoice->forceFill(['to_counter_at' => now(), 'to_counter_by' => $request->user()?->id])->save();
@@ -1664,6 +1732,16 @@ class PosController extends Controller implements HasMiddleware
             'serial' => (bool) $product->track_serial,
             'piece' => $piece === null ? null : $this->pieceFacts($piece),
             'vat' => $this->vatOutside($product),
+
+            // ⭐ মজুদের বেশি বিলে উঠবে না (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — কাউন্টার-গুদামের বিক্রয়যোগ্য মজুদ; সেবা পণ্যে সীমা নেই
+            'available' => $product->isService() ? null : $this->recipes->sellableQty(
+                (int) $product->id,
+                app(StockService::class)->availableQty($product, $this->warehouse($request)),
+                $this->warehouse($request)?->id,
+            ),
+            'service' => $product->isService(),
+            // ⭐ পাইকারি দর (MRG ২০ ডিসেম্বর ২০২৬) — খালি হলে null, পাইকারি বিক্রিতে তখন সাধারণ দাম
+            'wsale' => self::wholesaleOf($product),
         ]);
     }
 
@@ -2104,6 +2182,8 @@ class PosController extends Controller implements HasMiddleware
                 // ⭐ পুরনো মালের মজুদে থাকা পিসের গ্রেড — পপআপের ট্যাগ "পুরনো · গ্রেড B" (নমুনা v2 s1b/s7)
                 'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',
                 'available' => $this->sellable($p, $warehouse),
+                'service' => $p->isService(),
+                'wsale' => self::wholesaleOf($p),
                 'fav' => isset($favourites[(int) $p->id]),
                 // ⭐ ওষুধের তথ্য (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — জেনেরিক (১৩), MRP আর ৯০ দিনের মধ্যে বদলালে পুরনোটা (১৫), নিয়ন্ত্রিত (১৪), পাতার মাপ (১৬)
                 'generic' => filled($p->generic_name) ? trim($p->generic_name.' '.(string) $p->strength) : '',
@@ -2168,6 +2248,14 @@ class PosController extends Controller implements HasMiddleware
     }
 
     private ?bool $vatOn = null;
+
+    /** ⭐ পণ্যের পাইকারি দর — শূন্য বা খালি হলে null ("পাইকারি দর নেই") */
+    public static function wholesaleOf(Product $product): ?string
+    {
+        $price = (string) ($product->wholesale_price ?? '');
+
+        return $price !== '' && bccomp($price, '0', 4) > 0 ? $price : null;
+    }
 
     private function sellable(Product $product, ?Warehouse $warehouse): string
     {

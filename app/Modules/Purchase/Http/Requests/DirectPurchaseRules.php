@@ -202,6 +202,8 @@ final class DirectPurchaseRules
             'lines.*.tax' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],
             // ⛔ বিক্রয়দর ছাড়া নয় — মালিক, ৩ অক্টোবর ২০২৬: *"বিক্রয়দর … na dile cart e add hobe na"* ([[DirectPurchaseService::assertPriced()]])
             'lines.*.sales_price' => ['required', 'numeric', PlainNumber::RULE, 'gt:0'],
+            // ⭐ wholesale price (owner, 20 Dec 2026) - optional; blank = leave the product's own
+            'lines.*.wholesale_price' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],
 
             /*
              * দামের নীতি — মুক্ত লেখা নয়, তিনটার একটা।

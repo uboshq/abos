@@ -1495,6 +1495,17 @@ final class SalesInvoiceService
             $standardPrice = ($challanLine?->sales_order_line_id !== null ? app(\App\Core\Contracts\OrderLinePricedElsewhere::class)->agreedRate((int) $challanLine->sales_order_line_id) : null) ?? $standardPrice;
 
             /*
+             * ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — কাউন্টারে "পাইকারি বিক্রি" বাছলে মান দাম = পণ্যের পাইকারি দর।
+             * ⛔ পাহারা ঢিলা নয়: একই সহনশীলতা, কেবল ভিত্তি-দর বদলায়; পাইকারি দর না থাকলে আগের মান দামই।
+             * ⓘ `price_basis` কেবল কাউন্টারের নিয়ন্ত্রক বসায় ([[PosController::wholesaleLines()]]), ফর্মের সারি থেকে নয়।
+             */
+            if (($line['price_basis'] ?? null) === 'wholesale'
+                && $product->wholesale_price !== null
+                && bccomp((string) $product->wholesale_price, '0', 4) > 0) {
+                $standardPrice = (string) $product->wholesale_price;
+            }
+
+            /*
              * প্রতিটা সারিতে নতুন করে শূন্য — লুপের বাইরে নয়।
              *
              * না করলে আগের সারির শতাংশটা পরের সারিতেও বসে যেত: এক

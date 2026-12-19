@@ -619,6 +619,12 @@ final class OpeningStockService
             }
         }
 
+        // ⭐ the wholesale price, the same rule (owner, 20 Dec 2026): written = set; blank = the product's own stays
+        $wholesale = trim((string) ($row['wholesale_price'] ?? ''));
+        if (is_numeric($wholesale) && bccomp($wholesale, '0', 4) > 0) {
+            $update['wholesale_price'] = bcadd($wholesale, '0', 4);
+        }
+
         $product->update($update);
     }
 

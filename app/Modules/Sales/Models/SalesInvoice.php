@@ -150,6 +150,12 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
     }
 
     /** ওষুধের বিলের ডাক্তার/রোগী ([[InvoiceRx]], ১৮ ডিসেম্বর ২০২৬) */
+    /** ⭐ কাউন্টার বিলের বাড়তি কথা — কোথা থেকে, শোধের তারিখ, পাইকারি বিক্রি কি না ([[InvoiceExtra]]) */
+    public function extra(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceExtra::class, 'invoice_id');
+    }
+
     public function rx(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(InvoiceRx::class, 'invoice_id');

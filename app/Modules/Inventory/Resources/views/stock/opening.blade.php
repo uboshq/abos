@@ -126,6 +126,7 @@
                 'find' => mb_strtolower($p->code.' '.$p->name_en.' '.$p->name_bn.' '.($p->barcode ?? '')),
                 'rate' => $cartShowsCost && $p->purchase_price !== null ? (string) $p->purchase_price : '',
                 'sales_price' => $p->sale_price !== null ? (string) $p->sale_price : '',
+                'wholesale_price' => $p->wholesale_price !== null ? (string) $p->wholesale_price : '',
                 'pricing_anchor' => (string) ($p->pricing_anchor ?? ''),
                 'pricing_pct' => $p->pricing_pct !== null ? (string) $p->pricing_pct : null,
                 // ⭐ নম্বর-ধরা পণ্য — সারির "IMEI / সিরিয়াল" বোতাম কেবল এতে পিস নেয়
@@ -177,6 +178,10 @@
                                 <th class="w-20 text-right">{{ __('inventory::field.markup') }} %</th>
                                 <th class="w-20 text-right">{{ __('inventory::field.margin') }} %</th>
                                 <th class="w-24 text-right">{{ __('inventory::field.sale_price') }}</th>
+                                {{-- ⭐ the wholesale price with its own markup and margin (owner, 20 Dec 2026) --}}
+                                <th class="w-24 text-right">{{ __('inventory::field.wholesale_price') }}</th>
+                                <th class="w-20 text-right">{{ __('inventory::field.wholesale_markup') }} %</th>
+                                <th class="w-20 text-right">{{ __('inventory::field.wholesale_margin') }} %</th>
                                 <th class="w-24 text-right">{{ __('inventory::field.opening_value') }}</th>
                                 <th class="w-28">{{ __('inventory::field.batch_no') }}</th>
                                 <th class="w-32">{{ __('inventory::field.expiry_date') }}</th>
@@ -249,6 +254,15 @@
                                         <input type="hidden" :name="name(i, 'pricing_anchor')" :value="row.anchor">
                                         <input type="hidden" :name="name(i, 'pricing_pct')" :value="pctOf(row)">
                                     </td>
+                                    <td><input :name="name(i, 'wholesale_price')" x-model="row.wholesale_price" data-cell="wholesale_price" type="number" step="any" min="0" inputmode="decimal"
+                                               aria-label="{{ __('inventory::field.wholesale_price') }}" x-on:input="wpriced(row, 'wholesale_price')" x-on:keydown.enter="enter($event, row)"
+                                               class="num w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-right"></td>
+                                    <td><input x-model="row.wmarkup" data-cell="wmarkup" type="number" step="any" inputmode="decimal"
+                                               aria-label="{{ __('inventory::field.wholesale_markup') }}" x-on:input="wpriced(row, 'wmarkup')" x-on:keydown.enter="enter($event, row)"
+                                               class="num w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-right"></td>
+                                    <td><input x-model="row.wmargin" data-cell="wmargin" type="number" step="any" inputmode="decimal"
+                                               aria-label="{{ __('inventory::field.wholesale_margin') }}" x-on:input="wpriced(row, 'wmargin')" x-on:keydown.enter="enter($event, row)"
+                                               class="num w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-right"></td>
                                     <td class="num text-right" data-cart-value x-text="valueText(row)"></td>
                                     <td><input :name="name(i, 'batch_no')" x-model="row.batch_no" data-cell="batch_no"
                                                placeholder="{{ __('inventory::message.opening_cart_lot_auto') }}" aria-label="{{ __('inventory::field.batch_no') }}"
@@ -275,7 +289,7 @@
                                 <td></td>
                                 <td class="num text-right" x-text="totalQty"></td>
                                 <td class="num text-right" x-text="totalFree"></td>
-                                <td colspan="4" class="text-right">{{ __('inventory::message.opening_cart_value') }}</td>
+                                <td colspan="7" class="text-right">{{ __('inventory::message.opening_cart_value') }}</td>
                                 <td class="num text-right" data-cart-total x-text="totalValueText"></td>
                                 <td colspan="3"></td>
                             </tr>

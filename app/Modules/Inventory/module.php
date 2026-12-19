@@ -941,7 +941,8 @@ return [
             'key' => 'inventory.lots_always',
             'label' => 'inventory::settings.lots_always',
             'type' => 'boolean',
-            'default' => true,
+            // ⭐ লট বাধ্যতামূলক কেবল ডিপো/ডিস্ট্রিবিউশনে (ABOS/আদি); Managio-র দোকানে পণ্য নিজে বাছে (মালিক, ১৯ ডিসেম্বর ২০২৬)
+            'default' => config('abos.edition') !== 'managio',
             'group' => 'entry',
         ],
         [

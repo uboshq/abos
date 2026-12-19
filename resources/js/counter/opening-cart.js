@@ -13,7 +13,7 @@
  * ফর্ম আগের নামেই পাঠায় (`rows[i][product]`, `rows[i][qty]` …) — সার্ভার আগের মতোই কোড ধরে চেনে, আর বাছা পণ্যের
  * id আলাদা লুকানো ঘরে (`rows[i][product_id]`)। দামের হিসাব এখানে নয়, [[pricing.js]]-এ — একটাই কপি।
  */
-import { reprice } from '../pricing.js'
+import { reprice, wreprice } from '../pricing.js'
 
 /** একবারে কতগুলো মেলা পণ্য আঁকা হয় — হাজার পণ্যের দোকানেও প্রতিটা অক্ষরে পর্দা থমকায় না। */
 export const SHOWN_AT_ONCE = 30
@@ -91,6 +91,11 @@ export function makeRow(key, seed = {}) {
         margin: anchor === 'margin' ? (seed.pricing_pct || '') : '',
         sales_price: seed.sales_price || '',
         anchor,
+        // ⭐ the wholesale price with its own markup and margin (owner, 20 Dec 2026); only the price goes to the server
+        wholesale_price: seed.wholesale_price || '',
+        wmarkup: '',
+        wmargin: '',
+        wanchor: seed.wholesale_price ? 'wholesale_price' : '',
         batch_no: seed.batch_no || '',
         expiry_date: seed.expiry_date || '',
         supplier_id: seed.supplier_id ? String(seed.supplier_id) : '',
@@ -346,6 +351,13 @@ export default function openingCart({ products = [], rows = {}, count = 15, text
                 Object.assign(row, reprice({ ...row, anchor: 'sales_price' }, 'sales_price'))
                 row.anchor = product.pricing_anchor === 'sales_price' ? 'sales_price' : ''
             }
+
+            // ⭐ the product's wholesale price - kept as written, its markup and margin shown around it
+            row.wholesale_price = num(product.wholesale_price) > 0 ? String(num(product.wholesale_price)) : ''
+            row.wmarkup = ''
+            row.wmargin = ''
+            row.wanchor = row.wholesale_price !== '' ? 'wholesale_price' : ''
+            Object.assign(row, wreprice(row, 'rate'))
         },
 
         /** Enter বা খোঁজার পরের ঘর — তালিকা খোলা থাকলে কার্সারের পণ্যটা বাছে। */
@@ -366,6 +378,13 @@ export default function openingCart({ products = [], rows = {}, count = 15, text
         /** দর, markup, margin বা বিক্রয়মূল্যের একটায় লেখা হল — বাকিগুলো [[pricing.js]] বসায়। */
         priced(row, edited) {
             Object.assign(row, reprice(row, edited))
+            // ⓘ a new rate moves the wholesale price by its own anchor too
+            if (edited === 'rate') Object.assign(row, wreprice(row, 'rate'))
+        },
+
+        /** ⭐ the wholesale price's three boxes ([[pricing.js]] wreprice; owner, 20 Dec 2026) */
+        wpriced(row, edited) {
+            Object.assign(row, wreprice(row, edited))
         },
 
         /** সার্ভারে যাওয়া শতাংশ — কেবল markup বা margin নোঙর হলে, ক্রয়ের একই নিয়মে। */

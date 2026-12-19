@@ -454,6 +454,40 @@
                                               disabled:opacity-50">
                             </label>
 
+                            {{-- ⭐ the wholesale price with its own markup and margin (owner, 20 Dec 2026) - optional; blank leaves the product's own --}}
+                            <label class="block">
+                                <span class="mb-1 block text-2xs text-(--color-ink-muted)">
+                                    {{ __('purchase::field.wholesale_price') }}
+                                </span>
+                                <input type="number" step="0.01" inputmode="decimal"
+                                       x-model="entry.wholesale_price" @input="wpriced('wholesale_price')" :disabled="! picked"
+                                       class="num h-(--spacing-field) w-full rounded-(--radius-field) border
+                                              border-(--color-border) bg-(--color-surface-card) px-2 text-end text-sm
+                                              disabled:opacity-50">
+                            </label>
+
+                            <label class="block">
+                                <span class="mb-1 block text-2xs text-(--color-ink-muted)">
+                                    {{ __('purchase::field.wholesale_markup') }}
+                                </span>
+                                <input type="number" step="any" inputmode="decimal"
+                                       x-model="entry.wmarkup" @input="wpriced('wmarkup')" :disabled="! picked"
+                                       class="num h-(--spacing-field) w-full rounded-(--radius-field) border
+                                              border-(--color-border) bg-(--color-surface-card) px-2 text-end text-sm
+                                              disabled:opacity-50">
+                            </label>
+
+                            <label class="block">
+                                <span class="mb-1 block text-2xs text-(--color-ink-muted)">
+                                    {{ __('purchase::field.wholesale_margin') }}
+                                </span>
+                                <input type="number" step="any" inputmode="decimal"
+                                       x-model="entry.wmargin" @input="wpriced('wmargin')" :disabled="! picked"
+                                       class="num h-(--spacing-field) w-full rounded-(--radius-field) border
+                                              border-(--color-border) bg-(--color-surface-card) px-2 text-end text-sm
+                                              disabled:opacity-50">
+                            </label>
+
                             @if ($show['line_discount'])
                                 {{-- ⓘ সারির ছাড় — টাকা বা শতাংশ, সংরক্ষণ টাকায় (আগে "এই লাইনে" বাক্সে ছিল) --}}
                                 <label class="block">

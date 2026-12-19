@@ -178,6 +178,8 @@ class OpeningStockController extends Controller implements HasMiddleware
                 // ⭐ ফ্রি আর দাম — মালিক, ৬ অক্টোবর ২০২৬ ("Quantity * Free", "Rate, Markup, Margin, Sales price")
                 'free_qty' => $row['free_qty'] ?? null,
                 'sales_price' => $row['sales_price'] ?? null,
+                // ⭐ the wholesale price (owner, 20 Dec 2026) - blank leaves the product's own
+                'wholesale_price' => $row['wholesale_price'] ?? null,
                 'pricing_anchor' => $row['pricing_anchor'] ?? null,
                 'pricing_pct' => $row['pricing_pct'] ?? null,
             ];

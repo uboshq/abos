@@ -59,6 +59,8 @@
                                         <input type="hidden" :name="'lines[' + (index) + '][product_id]'" :value="line.id">
                                         <input type="hidden" :name="'lines[' + (index) + '][sales_price]'"
                                                :value="line.sales_price">
+                                        <input type="hidden" :name="'lines[' + (index) + '][wholesale_price]'"
+                                               :value="line.wholesale_price" :disabled="! line.wholesale_price">
 
                                         {{-- ⭐ লট — উপরের হলুদ বাক্সে লেখা হয় (নমুনা v9); এখানে কেবল এক ছোট লাইন, আর ঘরগুলো লুকানো।
                                              ⓘ খালি লট সংরক্ষণে কাগজের তারিখে নিজে বসে ([[PurchaseLots]]) — আগের মতোই। বদলাতে ⋯ → সম্পাদনা। --}}
@@ -122,8 +124,11 @@
                                          অর্থাৎ গুদামে সত্যিই কতটা ঢুকছে --}}
                                     <td class="num" x-text="qty(lineTotalQty(line))"></td>
 
-                                    <td class="num text-(--color-ink-muted)"
-                                        x-text="line.sales_price ? money(line.sales_price) : '—'"></td>
+                                    <td class="num text-(--color-ink-muted)">
+                                        <span x-text="line.sales_price ? money(line.sales_price) : '—'"></span>
+                                        {{-- ⭐ the wholesale price under it (owner, 20 Dec 2026) --}}
+                                        <span class="block text-2xs" x-show="line.wholesale_price" x-text="wholesaleText(line)"></span>
+                                    </td>
 
                                     @if ($show['line_discount'])
                                         <td class="num text-end">

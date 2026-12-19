@@ -42,6 +42,8 @@
         {{-- ডান অর্ধেক আর খালি নয় — পরিচয় বাঁয়ে, দাম ও ছবি ডানে, পাশাপাশি।
              চওড়া পর্দায় (lg = এই থিমে ~১২৮০px) দুই কলাম, সরু পর্দায় একটার নিচে একটা। --}}
         <div class="grid items-start gap-4 lg:grid-cols-2">
+        {{-- বাম কলাম: পরিচয়, তার নিচে পণ্য কীভাবে ধরা হবে (মালিক, ১৯ ডিসেম্বর ২০২৬: ফাঁকা জায়গা ভরে এক পর্দায় পুরোটা) --}}
+        <div class="space-y-4">
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('inventory::section.identity') }}</h2>
 
@@ -163,6 +165,93 @@
             </div>
         </section>
 
+        {{-- ⭐ পণ্য কীভাবে ধরা হবে — ক্রম মালিকের (১৯ ডিসেম্বর ২০২৬): পিসের নম্বর → লট → পরিদর্শন → সেবা।
+             ⓘ নম্বরের ধরন নিজে থেকে "সিরিয়াল"; শ্রেণি মোবাইল হলে IMEI ([[productTracking]])। --}}
+        @php
+            $mobileIds = $categories->filter(fn ($c) => preg_match('/mobile|phone|মোবাইল|ফোন/iu', (string) $c->name_en.' '.(string) ($c->name_bn ?? '')) === 1)->pluck('id')->values()->all();
+            // ⛔ নম্বর-ধরা পুরনো পণ্যের ধরন নিজে বদলায় না (খালি = IMEI, [[ProductService]]-এর তালার মতোই)
+            $kindFixed = old('serial_kind') !== null || ($product->exists && (bool) $product->track_serial);
+            $serialKind = (string) old('serial_kind', $kindFixed ? ($product->serial_kind ?? 'imei') : ($product->serial_kind ?? ''));
+            $lotsAlways = (bool) app(\App\Core\Services\SettingsService::class)->get('inventory.lots_always', true);
+        @endphp
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-product-tracking
+                 x-data="productTracking({ serial: @js((bool) old('track_serial', $product->track_serial ?? false)), kind: @js($serialKind), mobile: @js($mobileIds), fixed: @js($kindFixed) })">
+            <h2 class="mb-2 font-semibold">{{ __('inventory::field.tracking') }}</h2>
+            <div class="grid gap-x-4 sm:grid-cols-2">
+                {{-- ১) প্রতিটা পিসের নম্বর — ⚠️ ডিফল্ট বন্ধ (চাল-ডালের বস্তায় নম্বর লাগে না) --}}
+                <div>
+                    <label class="flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                        <input type="hidden" name="track_serial" value="0">
+                        <input type="checkbox" name="track_serial" value="1" class="mt-0.5 size-4" x-model="serial"
+                               @checked(old('track_serial', $product->track_serial ?? false))>
+                        <span>
+                            {{ __('inventory::field.track_serial') }}
+                            <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">{{ __('inventory::message.track_serial_hint') }}</span>
+                        </span>
+                    </label>
+                    <fieldset class="ms-6 mt-1 flex flex-wrap gap-x-4 text-sm" x-show="serial" x-cloak data-serial-kind>
+                        <legend class="sr-only">{{ __('inventory::field.serial_kind') }}</legend>
+                        @foreach (['serial', 'imei'] as $kind)
+                            <label class="flex min-h-(--spacing-touch) items-center gap-2">
+                                <input type="radio" name="serial_kind" value="{{ $kind }}" class="size-4" x-model="kind" @change="chose()" @checked($serialKind === $kind)>
+                                <span>{{ __('inventory::field.serial_kind_'.$kind) }}</span>
+                            </label>
+                        @endforeach
+                        @error('serial_kind')<p class="w-full text-xs text-(--color-danger)" role="alert">{{ $message }}</p>@enderror
+                    </fieldset>
+                </div>
+
+                {{-- ⭐ লট ধরা হবে কি না — মালিকের নিয়ম, ২৩ সেপ্টেম্বর ২০২৬।
+
+                 ⓘ তাঁর কথা: *"লট ছাড়া মাল ঢুকবেও না, বেরোবেও না"*। লট মানে
+                 একসাথে আসা মালের একটা চালান, যার নিজের মেয়াদ আছে।
+
+                 ⚠️ ঘরটা আগস্ট থেকেই টেবিলে ছিল, কিন্তু **কোনো পর্দা ওটা
+                 ছুঁত না** — অর্থাৎ সুইচটা বাস্তবে ছিলই না, আর লাইভের ১৭৭টা
+                 পণ্যের একটাতেও লট চালু হয়নি।
+
+                 ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
+                 ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
+                {{-- ২) লট — ⛔ ABOS/আদি (ডিপো) সুইচ চালু: সবসময় লট; Managio-র দোকানে সুইচ বন্ধ: পণ্য নিজে বাছে (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
+                <label class="flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                    @if ($lotsAlways)
+                        <input type="hidden" name="track_batch" value="1">
+                        <input type="checkbox" class="mt-0.5 size-4" checked disabled aria-disabled="true">
+                    @else
+                        <input type="hidden" name="track_batch" value="0">
+                        <input type="checkbox" name="track_batch" value="1" class="mt-0.5 size-4" @checked(old('track_batch', $isNew ? \App\Core\Support\Edition::isNot('managio') : (bool) $product->track_batch))>
+                    @endif
+                    <span>
+                        {{ __('inventory::field.track_batch') }}
+                        <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">{{ __('inventory::message.track_batch_hint') }}</span>
+                    </span>
+                </label>
+
+                {{-- ৩) পরিদর্শন — পণ্য ধরে ধরে, ⚠️ ডিফল্ট বন্ধ --}}
+                <label class="flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                    <input type="hidden" name="qc_required" value="0">
+                    <input type="checkbox" name="qc_required" value="1" class="mt-0.5 size-4"
+                           @checked(old('qc_required', $product->qc_required ?? false))>
+                    <span>
+                        {{ __('inventory::field.qc_required') }}
+                        <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">{{ __('inventory::message.qc_required_hint') }}</span>
+                    </span>
+                </label>
+
+                {{-- ৪) সেবা পণ্য — মজুদ নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)। ⛔ চলাচল বা বিক্রি হয়ে গেলে সার্ভার বদল আটকায়। --}}
+                <label class="flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                    <input type="hidden" name="is_service" value="0">
+                    <input type="checkbox" name="is_service" value="1" class="mt-0.5 size-4"
+                           @checked(old('is_service', $product->is_service ?? false))>
+                    <span>
+                        {{ __('inventory::field.is_service') }}
+                        <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">{{ __('inventory::message.is_service_hint') }}</span>
+                    </span>
+                </label>
+            </div>
+        </section>
+        </div>
+
         {{-- ডান কলাম: দাম (মার্জিন/মার্কআপ) ও ছবি --}}
         @php $showCost = \App\Core\Security\FieldSecurity::visible($product, 'purchase_price'); @endphp
         <div class="space-y-4">
@@ -186,72 +275,75 @@
                  x-data="productPricing({
                      cost: @js((string) old('purchase_price', $product->purchase_price)),
                      sale: @js((string) old('sale_price', $product->sale_price)),
+                     wsale: @js((string) old('wholesale_price', $product->wholesale_price)),
                  })"
                  @endif>
             <h2 class="mb-3 font-semibold">{{ __('inventory::section.pricing') }}</h2>
 
+            {{-- ⭐ তিন সারি, তিন কলাম, সব ঘর এক মাপে (মালিক, ১৯ ডিসেম্বর ২০২৬): ক্রয় · খুচরা (মার্কআপ/মার্জিন) · পাইকারি (মার্কআপ/মার্জিন) --}}
             @if ($showCost)
-                <div class="grid gap-3 sm:grid-cols-2">
+                <div class="grid gap-3 sm:grid-cols-3">
                     {{-- inputmode="decimal" — টাকার ঘরে ফোনে সংখ্যার কী-বোর্ড --}}
                     <x-ui.field name="purchase_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.purchase_price')"
                                 :value="old('purchase_price', $product->purchase_price)"
                                 x-model="cost" @input="fromPrices()" numeric />
 
+                    <x-ui.field name="reorder_level" type="number" step="0.0001" inputmode="decimal"
+                                :label="__('inventory::field.reorder_level')"
+                                :value="old('reorder_level', $product->reorder_level)" numeric />
+
+                    {{-- ⭐ কার্টনপ্রতি আনলোড দর (মালিক, ১৮ নভেম্বর ২০২৬); খালি = সাধারণ দরে সমান ভাগ ([[UnloadingSplit]]) --}}
+                    <x-ui.field name="unload_rate" type="number" step="0.01" min="0" inputmode="decimal"
+                                :label="__('inventory::field.unload_rate')"
+                                :value="old('unload_rate', $product->unload_rate)" numeric />
+
                     <x-ui.field name="sale_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.sale_price')"
                                 :value="old('sale_price', $product->sale_price)"
                                 x-model="sale" @input="fromPrices()" numeric />
 
-                    {{-- markup_pct/margin_pct জমা পড়ে না — ProductRequest ওগুলো
-                         চেনে না, তাই validated() ছেঁটে ফেলে; শুধু হিসাবের ঘর। --}}
+                    {{-- markup_pct/margin_pct জমা পড়ে না — ProductRequest ওগুলো চেনে না; শুধু হিসাবের ঘর। --}}
                     <x-ui.field name="markup_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.markup')"
-                                :hint="__('inventory::message.markup_hint')"
                                 x-model="markup" @input="fromMarkup()" numeric />
 
                     <x-ui.field name="margin_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.margin')"
-                                :hint="__('inventory::message.margin_hint')"
                                 x-model="margin" @input="fromMargin()" numeric />
+
+                    <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
+                                :label="__('inventory::field.wholesale_price')"
+                                :value="old('wholesale_price', $product->wholesale_price)"
+                                x-model="wsale" @input="fromWPrices()" numeric />
+
+                    <x-ui.field name="wholesale_markup_pct" type="number" step="any" inputmode="decimal"
+                                :label="__('inventory::field.wholesale_markup')"
+                                x-model="wmarkup" @input="fromWMarkup()" numeric />
+
+                    <x-ui.field name="wholesale_margin_pct" type="number" step="any" inputmode="decimal"
+                                :label="__('inventory::field.wholesale_margin')"
+                                x-model="wmargin" @input="fromWMargin()" numeric />
                 </div>
+                <p class="mt-2 text-2xs text-(--color-ink-muted)">{{ __('inventory::message.markup_hint') }} · {{ __('inventory::message.margin_hint') }} · {{ __('inventory::message.wholesale_hint') }}</p>
             @else
-                {{-- ক্রয় দর দেখার অনুমতি নেই — তখন মার্কআপ/মার্জিন অর্থহীন
-                     (ক্রয় ছাড়া গোনা যায় না), তাই কেবল বিক্রয় দর। --}}
-                <div class="grid gap-3 sm:grid-cols-2">
+                {{-- ক্রয় দর দেখার অনুমতি নেই — তখন মার্কআপ/মার্জিন অর্থহীন, তাই কেবল দুই বিক্রয় দর। --}}
+                <div class="grid gap-3 sm:grid-cols-3">
                     <x-ui.field name="sale_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.sale_price')"
                                 :value="old('sale_price', $product->sale_price)" numeric />
+                    <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
+                                :label="__('inventory::field.wholesale_price')"
+                                :value="old('wholesale_price', $product->wholesale_price)" numeric />
+                    <x-ui.field name="reorder_level" type="number" step="0.0001" inputmode="decimal"
+                                :label="__('inventory::field.reorder_level')"
+                                :value="old('reorder_level', $product->reorder_level)" numeric />
+                    <x-ui.field name="unload_rate" type="number" step="0.01" min="0" inputmode="decimal"
+                                :label="__('inventory::field.unload_rate')"
+                                :value="old('unload_rate', $product->unload_rate)" numeric />
                 </div>
             @endif
 
-            <div class="mt-3 sm:w-1/2">
-                <x-ui.field name="reorder_level" type="number" step="0.0001" inputmode="decimal"
-                            :label="__('inventory::field.reorder_level')"
-                            :value="old('reorder_level', $product->reorder_level)"
-                            :hint="__('inventory::message.reorder_hint')" numeric />
-            </div>
-
-            {{-- ⭐ কার্টনপ্রতি আনলোড দর — বড় কার্টনের নিজের দর (মালিক, ১৮ নভেম্বর ২০২৬: "ওকে")। ⓘ মাল গ্রহণ আর সরাসরি ক্রয়ের সারিতে
-                 নিজে থেকে বসে, হাতে বদলানো যায়; খালি = সাধারণ দরে সমান ভাগ ([[UnloadingSplit]]) --}}
-            <div class="mt-3 sm:w-1/2">
-                <x-ui.field name="unload_rate" type="number" step="0.01" min="0" inputmode="decimal"
-                            :label="__('inventory::field.unload_rate')"
-                            :value="old('unload_rate', $product->unload_rate)"
-                            :hint="__('inventory::message.unload_rate_hint')" numeric />
-            </div>
-
-            {{-- ⭐ লট ধরা হবে কি না — মালিকের নিয়ম, ২৩ সেপ্টেম্বর ২০২৬।
-
-                 ⓘ তাঁর কথা: *"লট ছাড়া মাল ঢুকবেও না, বেরোবেও না"*। লট মানে
-                 একসাথে আসা মালের একটা চালান, যার নিজের মেয়াদ আছে।
-
-                 ⚠️ ঘরটা আগস্ট থেকেই টেবিলে ছিল, কিন্তু **কোনো পর্দা ওটা
-                 ছুঁত না** — অর্থাৎ সুইচটা বাস্তবে ছিলই না, আর লাইভের ১৭৭টা
-                 পণ্যের একটাতেও লট চালু হয়নি।
-
-                 ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
-                 ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
             {{-- ⭐ ওষুধের তথ্য — কেবল ফার্মেসি-ধরন চালু থাকলে, বা পণ্যে আগে থেকেই থাকলে (18 Dec 2026; [[CounterFeatures]]) --}}
             @if (app(\App\Core\Contracts\CounterKinds::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
                 <fieldset class="mt-3 rounded-lg border border-(--color-border) p-3" data-medicine-fields>
@@ -284,95 +376,6 @@
                 </fieldset>
             @endif
 
-            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
-                {{-- ⛔ সবসময় চালু, বন্ধ করা যায় না — মালিক, ৩ অক্টোবর ২০২৬ ("ok"): লট ছাড়া পণ্য হলে ফ্রি আর মেয়াদ দুটোই হারায় --}}
-                @if ((bool) app(\App\Core\Services\SettingsService::class)->get('inventory.lots_always', true))
-                    <input type="hidden" name="track_batch" value="1">
-                    <input type="checkbox" class="mt-0.5 size-4" checked disabled aria-disabled="true">
-                @else
-                    {{-- ⓘ কোম্পানির সুইচ বন্ধ (৪ অক্টোবর ২০২৬) — পণ্য নিজে বাছে; নতুন পণ্যে ডিফল্ট টিক --}}
-                    <input type="hidden" name="track_batch" value="0">
-                    <input type="checkbox" name="track_batch" value="1" class="mt-0.5 size-4" @checked(old('track_batch', $isNew ? true : (bool) $product->track_batch))>
-                @endif
-                <span>
-                    {{ __('inventory::field.track_batch') }}
-                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
-                        {{ __('inventory::message.track_batch_hint') }}
-                    </span>
-                </span>
-            </label>
-
-            {{-- ⭐ এই পণ্যে পরিদর্শন লাগে কি না — ২৪ সেপ্টেম্বর ২০২৬।
-
-                 ⓘ মালিকের সিদ্ধান্ত: গুণমান পরীক্ষা **পণ্য ধরে ধরে** চালু,
-                 সব পণ্যে নয়। ⚠️ ডিফল্ট বন্ধ, আর সেটাই একমাত্র নিরাপদ
-                 ডিফল্ট: চালু ধরলে আজ থেকে প্রতিটা চাল-ডালের বস্তা
-                 পরিদর্শনের অপেক্ষায় আটকে থাকত।
-
-                 ⛔ উপরের লটের ঘরটার ঠিক পাশে, ইচ্ছাকৃতভাবে — দুইটাই একই
-                 জাতের সিদ্ধান্ত, আর দুইটাই টেবিলে থেকেও পর্দায় না থাকলে
-                 নীরবে অচল হয়ে পড়ে (লটের ঘরটার সাথে আগস্ট থেকে সেপ্টেম্বর
-                 পর্যন্ত ঠিক সেটাই হয়েছিল)। --}}
-            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
-                <input type="hidden" name="qc_required" value="0">
-                <input type="checkbox" name="qc_required" value="1" class="mt-0.5 size-4"
-                       @checked(old('qc_required', $product->qc_required ?? false))>
-                <span>
-                    {{ __('inventory::field.qc_required') }}
-                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
-                        {{ __('inventory::message.qc_required_hint') }}
-                    </span>
-                </span>
-            </label>
-
-            {{-- ⭐ প্রতিটা পিসের নিজের নম্বর — ২৪ সেপ্টেম্বর ২০২৬।
-
-                 ⓘ উপরের দুইটার তৃতীয় যমজ, আর তিনটাই একই জাতের প্রশ্ন:
-                 এই পণ্যে বাড়তি হিসাব রাখা হবে কি না।
-
-                 ⚠️ ডিফল্ট বন্ধ। ⛔ সব পণ্যে চাইলে চাল-ডালের প্রতিটা
-                 বস্তার নম্বর বসাতে হত, আর গুদাম থেমে যেত। --}}
-            <div x-data="{ s: @js((bool) old('track_serial', $product->track_serial ?? false)) }">
-            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
-                <input type="hidden" name="track_serial" value="0">
-                <input type="checkbox" name="track_serial" value="1" class="mt-0.5 size-4" x-model="s"
-                       @checked(old('track_serial', $product->track_serial ?? false))>
-                <span>
-                    {{ __('inventory::field.track_serial') }}
-                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
-                        {{ __('inventory::message.track_serial_hint') }}
-                    </span>
-                </span>
-            </label>
-            {{-- ⭐ নম্বরের ধরন — IMEI না সিরিয়াল; কেনার পর্দা, কাউন্টার আর রসিদ কেবল বাছাটাই চায় (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
-            @php
-                $serialKind = (string) old('serial_kind', $product->serial_kind ?? 'imei');
-            @endphp
-            <fieldset class="ms-6 mt-2 grid gap-1 text-sm" x-show="s" x-cloak data-serial-kind>
-                <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::field.serial_kind') }}</legend>
-                @foreach (\App\Modules\Inventory\Models\Product::SERIAL_KINDS as $kind)
-                    <label class="flex min-h-(--spacing-touch) items-start gap-2">
-                        <input type="radio" name="serial_kind" value="{{ $kind }}" class="mt-0.5 size-4" @checked($serialKind === $kind)>
-                        <span>{{ __('inventory::field.serial_kind_'.$kind) }}
-                            <span class="block text-2xs text-(--color-ink-muted)">{{ __('inventory::message.serial_kind_'.$kind.'_hint') }}</span></span>
-                    </label>
-                @endforeach
-                @error('serial_kind')<p class="text-xs text-(--color-danger)" role="alert">{{ $message }}</p>@enderror
-            </fieldset>
-            </div>
-
-            {{-- ⭐ সেবা পণ্য — মজুদ নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)। ⛔ চলাচল বা বিক্রি হয়ে গেলে সার্ভার বদল আটকায়। --}}
-            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
-                <input type="hidden" name="is_service" value="0">
-                <input type="checkbox" name="is_service" value="1" class="mt-0.5 size-4"
-                       @checked(old('is_service', $product->is_service ?? false))>
-                <span>
-                    {{ __('inventory::field.is_service') }}
-                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
-                        {{ __('inventory::message.is_service_hint') }}
-                    </span>
-                </span>
-            </label>
         </section>
 
         {{-- ── পরিকল্পনা ────────────────────────────────────────────────

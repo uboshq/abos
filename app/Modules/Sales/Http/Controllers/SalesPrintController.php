@@ -490,6 +490,8 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'order_no' => (string) ($challan?->order->document_no ?? ''),
                 'type' => $type,
                 'created_by' => (string) ($invoice->creator->name ?? ''),
+                // ⭐ পাইকারি বিক্রি — বিলে আর রসিদে লেখা (মালিক, MRG ২০ ডিসেম্বর ২০২৬; [[InvoiceExtra]] sale_kind)
+                'wholesale' => $invoice->extra?->sale_kind === \App\Modules\Sales\Models\InvoiceExtra::WHOLESALE,
             ],
             // ⓘ ছাপা লাইন ধরে — একই পণ্যের লট-সারি মিলে এক লাইন ([[classicItems()]])
             'total_items' => (string) count($items['rows']),

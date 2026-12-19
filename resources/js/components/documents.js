@@ -377,6 +377,13 @@ export function purchaseLineEditor (config = {}) {
 
                 row.anchor = known.anchor;
             }
+
+            // ⭐ the product's wholesale price - its markup and margin follow from the rate (owner, 20 Dec 2026)
+            if (! row.wholesale_price && known.wsale) {
+                row.wholesale_price = String(known.wsale);
+                row.wanchor = 'wholesale_price';
+                Object.assign(row, window.abos.wreprice(row, 'rate'));
+            }
         },
 
         /*
@@ -394,6 +401,7 @@ export function purchaseLineEditor (config = {}) {
             this.rows.push({
                 product_id: '', qty: '', free_qty: '', rate: '', discount: '', tax: '', link: '', unit_id: '',
                 sales_price: '', markup: '', margin: '', anchor: '',
+                wholesale_price: '', wmarkup: '', wmargin: '', wanchor: '',
                 batch_no: '', expiry_date: '', mrp: '', unload_rate: '',
             });
         },
@@ -417,6 +425,15 @@ export function purchaseLineEditor (config = {}) {
 
         priced(row, edited) {
             Object.assign(row, window.abos.reprice(row, edited));
+            // ⓘ a new rate moves the wholesale price by its own anchor too
+            if (edited === 'rate') {
+                Object.assign(row, window.abos.wreprice(row, 'rate'));
+            }
+        },
+
+        // ⭐ the wholesale price's boxes - the same maths as the sale price ([[pricing.js]] wreprice; owner, 20 Dec 2026)
+        wpriced(row, edited) {
+            Object.assign(row, window.abos.wreprice(row, edited));
         },
 
         /*

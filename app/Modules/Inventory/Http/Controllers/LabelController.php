@@ -82,7 +82,7 @@ class LabelController extends Controller implements HasMiddleware
          */
         $tab = $request->query('tab') === 'all' ? 'all' : 'stock';
         $onHand = $this->onHand();
-        $products = Product::query()->soldInViewedBranch()->active()->with('unit')->orderBy('name_en')->get();
+        $products = Product::query()->soldInViewedBranch()->active()->with(['unit', 'brandRow', 'categoryRow'])->orderBy('name_en')->get();
         if ($tab === 'stock') {
             $products = $products->filter(fn (Product $p) => ($onHand[$p->id] ?? 0) > 0)->values();
         }
@@ -97,7 +97,52 @@ class LabelController extends Controller implements HasMiddleware
             'papers' => collect([...PaperSize::labelSizes(), PaperSize::A4, ...PaperSize::receiptRolls()])
                 ->mapWithKeys(fn (string $p): array => [$p => PaperSize::of($p)->label()])->all(),
             'defaultPrice' => (bool) $this->settings->get('pos.label.price', false),
+            // ⭐ গ্রুপ ধরে বাছা — শ্রেণি আর ব্র্যান্ডের চিপ, এই তালিকার পণ্যগুলোরই (মালিক, MRG, ২০ ডিসেম্বর ২০২৬)
+            'categories' => self::groups($products, 'category'),
+            // ⓘ নমুনার মাথায় দোকানের নাম — ছাপার কাগজের একই ঘর (কোম্পানির ইংরেজি নাম)
+            'shop' => (string) (\App\Models\Company::query()->find(\App\Core\Support\CompanyContext::id())?->name_en ?? ''),
+            'brands' => self::groups($products, 'brand'),
         ]);
+    }
+
+    /**
+     * তালিকার পণ্যগুলোর শ্রেণি বা ব্র্যান্ড — চাবি => [নাম, কয়টা পণ্য]; নাম ধরে সাজানো, যাদের নেই তারা বাদ।
+     *
+     * @param  \Illuminate\Support\Collection<int, Product>  $products
+     * @return array<string, array{name: string, count: int}>
+     */
+    private static function groups(Collection $products, string $kind): array
+    {
+        $out = [];
+        foreach ($products as $p) {
+            [$key, $name] = self::groupOf($p, $kind);
+            if ($key === '') {
+                continue;
+            }
+            $out[$key] ??= ['name' => $name, 'count' => 0];
+            $out[$key]['count']++;
+        }
+        uasort($out, fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
+
+        return $out;
+    }
+
+    /**
+     * পণ্যের গ্রুপের চাবি আর নাম — মাস্টারের সারি থাকলে সেটা, নইলে পুরনো লেখা ঘর (brand/category টেক্সট)।
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function groupOf(Product $p, string $kind): array
+    {
+        $row = $kind === 'brand' ? $p->brandRow : $p->categoryRow;
+        if ($row !== null) {
+            $name = (string) (app()->getLocale() === 'bn' && filled($row->name_bn) ? $row->name_bn : $row->name_en);
+
+            return ['id:'.$row->id, $name];
+        }
+        $text = trim((string) ($kind === 'brand' ? $p->brand : $p->category));
+
+        return $text === '' ? ['', ''] : ['t:'.mb_strtolower($text), $text];
     }
 
     /**
@@ -116,11 +161,14 @@ class LabelController extends Controller implements HasMiddleware
             ->map(fn ($q) => bccomp((string) $q, '0', 4) > 0 ? (int) bcadd((string) $q, '0', 0) : 0)->all(); // ⓘ পুরো টুকরো কয়টা — bcadd শূন্যের দিকে কাটে, ঋণাত্মক হলে ০
     }
 
+    /** ⭐ ডিফল্ট কাগজ 38×25 স্টিকার (মালিক, MRG, ২০ ডিসেম্বর ২০২৬) — কোম্পানির সেটিং থাকলে সেটাই; A4 শীট বাছা যায় */
+    public const DEFAULT_PAPER = 'label-38x25';
+
     private function defaultPaper(): string
     {
-        $paper = (string) $this->settings->get('pos.label.paper', PaperSize::A4);
+        $paper = (string) $this->settings->get('pos.label.paper', self::DEFAULT_PAPER);
 
-        return self::isLabelPaper($paper) ? $paper : PaperSize::A4;
+        return self::isLabelPaper($paper) ? $paper : self::DEFAULT_PAPER;
     }
 
     /** ⓘ লেবেলের কাগজ — A4 শীট, যে কোনো রসিদ রোল বা যে কোনো স্টিকার মাপ (১৩ ডিসেম্বর ২০২৬)। */
@@ -153,6 +201,10 @@ class LabelController extends Controller implements HasMiddleware
             'qty.*' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'price' => ['nullable', 'boolean'],
             'paper' => ['nullable', 'string'],
+            // ⭐ লেবেলে কী থাকবে — পাতার ঘর থেকে এলে (`fields`), নইলে আগের মতো সব (মালিকের "done" নকশা); দাগ আর নম্বর সবসময়
+            'fields' => ['nullable', 'boolean'],
+            'show_shop' => ['nullable', 'boolean'],
+            'show_name' => ['nullable', 'boolean'],
         ]);
 
         $copies = (int) ($data['copies'] ?? 1);
@@ -174,9 +226,13 @@ class LabelController extends Controller implements HasMiddleware
 
         abort_if($labels->isEmpty(), 404);
 
+        $fields = (bool) ($data['fields'] ?? false);
         $pdf = $this->print->render(
             template: 'print.labels',
-            data: ['labels' => $labels],
+            data: ['labels' => $labels, 'show' => [
+                'shop' => ! $fields || (bool) ($data['show_shop'] ?? false),
+                'name' => ! $fields || (bool) ($data['show_name'] ?? false),
+            ]],
             paper: $paper,
         );
 

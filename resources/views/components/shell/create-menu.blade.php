@@ -4,8 +4,8 @@
     ডান দিকের ঝাঁকের প্রথম জিনিস, কারণ এটাই একমাত্র যেটা কাজ *শুরু* করে;
     বাকিগুলো জানায় বা পর্দা বদলায়।
 
-    <b>তালিকাটা এখানে, স্ক্রিনে নয়।</b> নতুন কিছু তৈরি করার পথ যোগ করতে হলে
-    নিচের সারিতে এক লাইন — মডিউল যেদিন আসে সেদিন তার এন্ট্রিও আসে। এতে দুটো
+    <b>তালিকাটা config/create_menu.php-এ, স্ক্রিনে নয় (20 Dec 2026 থেকে).</b> নতুন কিছু তৈরি করার পথ যোগ করতে হলে
+    সেখানে এক সারি — মডিউল যেদিন আসে সেদিন তার এন্ট্রিও আসে। এতে দুটো
     জিনিস ঠিক থাকে: ক্রমটা সব পর্দায় এক, আর কোনো মডিউল "আমারটা এখানে
     বসাতে ভুলে গেছি" অবস্থায় থাকে না।
 
@@ -25,90 +25,12 @@
     "কাজ করল না" ভাবা এক নয়।
 --}}
 @php
-    /**
-     * ['route' => রুটের নাম, 'label' => অনুবাদের চাবি, 'icon' => [[x-ui.icon]]-এর নাম, 'can' => অনুমতি|null]
-     *
-     * মডিউল এলে এখানেই এক সারি — Sales এলে বিক্রয় চালান, Purchase এলে ক্রয়
-     * আদেশ, Accounts এলে ভাউচার।
+    /*
+     * ⭐ কোন সারি আসবে, তা এখন এক জায়গায় — config/create_menu.php ([[\App\Core\Support\CreateMenu]]); মালিকের আদেশ, MRG লাইভ,
+     *   20 Dec 2026: দোকানে কেবল দোকানের দরকারি, ডিপোতে ডিপোর। ধরন = ব্যবসার ধরন, না থাকলে এডিশন (Managio দোকান, ABOS ডিপো)।
+     * ⓘ অনুমতি, মডিউলের সুইচ, মেনুর সেটিং আর ঠিকানা বানানো যায় কি না - আগের সব ছাঁকনি ওই ক্লাসে; মেনু থেকে সরালে রুট বন্ধ হয় না।
      */
-    $entries = collect([
-        /*
-         * ক্রমটা কাজের দিনের, বর্ণমালার নয় — কাউন্টারের বিক্রয় সবার
-         * উপরে কারণ ওটাই সবচেয়ে বেশিবার চাপা হয়, আর মাস্টার ডেটা
-         * (গ্রাহক · সরবরাহকারী · পণ্য) নিচে কারণ ওগুলো রোজ তৈরি হয় না।
-         *
-         * ⚠️ `can`-এর নামগুলো অনুমান নয়, module.php থেকে মিলিয়ে নেওয়া।
-         * ভুল নাম লিখলে `can()` চিরকাল false ফেরত দেয় — সারিটা কারো
-         * কাছেই দেখা যেত না, আর কোনো ত্রুটিও আসত না।
-         *
-         * ⭐ সরাসরি বিক্রয়ের অনুমতি `sales.challan.create`, নিজের নামে
-         * নয় — কারণ ওটা এক চাপে চালান ও বিল দুইটাই বানায়, আর মেনুর
-         * সারিটাও ঠিক এই অনুমতিই চায়।
-         */
-        /*
-         * ⭐ মালিক, ১ অক্টোবর ২০২৬: *"তৈরি করুন বোতামে থাকবে — সরাসরি বিক্রয়, সরাসরি ক্রয়,
-         * ভাউচার (সব), গ্রাহক, সরবরাহকারী, পণ্য"*। ⓘ অর্ডার এখান থেকে সরেছে; অর্ডার তার
-         * নিজের মেনুতে। ভাউচারের পাঁচ ধরনই আলাদা সারিতে — রুটে `{type}` লাগে।
-         * ⭐ সরাসরি বিক্রয়ের অনুমতি `sales.challan.create` (চালান+বিল এক চাপে); সরাসরি
-         * ক্রয়ের `purchase.bill.create` — মেনুর সারি দুটো ঠিক এই চাবিই চায়।
-         */
-        ['route' => 'sales.direct.create', 'label' => 'core.create.direct_sale', 'group' => 'sales', 'icon' => 'sales', 'can' => 'sales.challan.create', 'setting' => 'sales.screen_direct'],
-        // ⭐ টাকা জমার খবর — ওয়েবের শর্টকাট (মালিক, ১৬ নভেম্বর ২০২৬); এসআর থেকে হেড অফ সেলস, যার চাবি আছে
-        ['route' => 'sales.claim.request.create', 'label' => 'sales::menu.deposit_report', 'group' => 'sales', 'icon' => 'wallet', 'can' => 'sales.claim.submit'],
-        ['route' => 'purchase.direct.create', 'label' => 'purchase::menu.direct', 'group' => 'purchase', 'icon' => 'purchase', 'can' => 'purchase.bill.create', 'setting' => 'purchase.screen_direct'],
-        ['route' => 'accounts.voucher.create', 'params' => ['type' => 'receipt'], 'label' => 'accounts::approval.receipt', 'group' => 'accounts', 'icon' => 'inbox', 'can' => 'accounts.voucher.create'],
-        ['route' => 'accounts.voucher.create', 'params' => ['type' => 'payment'], 'label' => 'accounts::approval.payment', 'group' => 'accounts', 'icon' => 'outbox', 'can' => 'accounts.voucher.create'],
-        ['route' => 'accounts.voucher.create', 'params' => ['type' => 'expense'], 'label' => 'accounts::approval.expense', 'group' => 'accounts', 'icon' => 'wallet', 'can' => 'accounts.voucher.create'],
-        ['route' => 'accounts.voucher.create', 'params' => ['type' => 'journal'], 'label' => 'accounts::approval.journal', 'group' => 'accounts', 'icon' => 'book', 'can' => 'accounts.voucher.create'],
-        ['route' => 'accounts.voucher.create', 'params' => ['type' => 'contra'], 'label' => 'accounts::approval.contra', 'group' => 'accounts', 'icon' => 'swap', 'can' => 'accounts.voucher.create'],
-        // ⭐ ডেবিট আর ক্রেডিট নোট — মালিক, ৩ অক্টোবর ২০২৬; নোট বানানোর চাবি `accounts.note.manage`
-        ['route' => 'accounts.note.dn.create', 'label' => 'accounts::note.debit_note', 'group' => 'accounts', 'icon' => 'arrow_up', 'can' => 'accounts.note.manage'],
-        ['route' => 'accounts.note.cn.create', 'label' => 'accounts::note.credit_note', 'group' => 'accounts', 'icon' => 'arrow_down', 'can' => 'accounts.note.manage'],
-        // ⭐ দিন শেষের হিসাব — দিন বন্ধের শর্টকাট, কেবল যাঁর দিন বন্ধের চাবি আছে (মালিক, ১৮ নভেম্বর ২০২৬: '+' মেনুর নিচে)
-        ['route' => 'executive.dayclose', 'label' => 'accounts::dayclose.create_menu', 'group' => 'accounts', 'icon' => 'check-circle', 'can' => 'accounts.day_close.close'],
-        ['route' => 'customer.create', 'label' => 'core.create.customer', 'group' => 'sales', 'icon' => 'customer', 'can' => 'customer.create'],
-        ['route' => 'supplier.create', 'label' => 'core.create.supplier', 'group' => 'purchase', 'icon' => 'supplier', 'can' => 'supplier.create'],
-        ['route' => 'inventory.product.create', 'label' => 'core.create.product', 'group' => 'inventory', 'icon' => 'inventory', 'can' => 'inventory.product.create'],
-    ])
-      /*
-       * ⭐ Managio — ＋-এ সবার আগে POS, আর ক্রয়ে সবার আগে POS ক্রয় (মালিক, ১৫ ডিসেম্বর ২০২৬:
-       *   "Top bare + botame fast POS dibe … Purches e pos purches dibe fast e")।
-       */
-      ->when(config('abos.edition') === 'managio', fn ($c) => $c->prepend(
-          ['route' => 'pos.purchase', 'label' => 'pos::menu.purchase_counter', 'group' => 'purchase', 'icon' => 'purchase', 'can' => 'pos.purchase'],
-      )->prepend(
-          ['route' => 'sales.pos.index', 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos'],
-      ))
-      ->filter(fn ($e) => ! ($e['can'] ?? null) || auth()->user()?->can($e['can']))
-      // ⭐ মেনুর সুইচে বন্ধ পর্দা "+ নতুন"-এও নেই (মালিক, ১৮ ডিসেম্বর ২০২৬: MRG-তে সরাসরি ক্রয় কেন)
-      ->filter(fn ($e) => ! ($e['setting'] ?? null) || (bool) app(\App\Core\Services\SettingsService::class)->get($e['setting'], true))
-
-      /*
-       * ⚠️ ঠিকানাটা এখানেই বানানো হয়, আর **বানাতে না পারলে সারিটা বাদ**।
-       *
-       * আগে কেবল `Route::has()` দেখা হত। ওটা যথেষ্ট নয় — নামটা থাকলেই
-       * `route()` চলে না: ভাউচারের রুটে একটা `{type}` লাগে, আর প্যারামিটার
-       * ছাড়া ডাকলে `route()` **ব্যতিক্রম ছোঁড়ে**। ⓘ ফল হত ভয়াবহ: শেল
-       * আঁকা হয় **প্রতিটা পাতায়**, তাই একটা সারির ভুলে **গোটা অ্যাপ ৫০০**।
-       *
-       * ⭐ ধরা পড়েছে `ComponentTest`-এ, লেখার দিনেই — নাহলে এটা লাইভে যেত।
-       * তাই যাচাইটা এখন কাঠামোগত: `Route::has()` নয়, **সত্যিকারের
-       * ঠিকানা বানিয়ে দেখা**। নতুন সারি প্যারামিটার চাইলে সে চুপচাপ
-       * বাদ পড়বে, অ্যাপ মরবে না।
-       */
-      ->map(function ($e) {
-          try {
-              $e['href'] = route($e['route'], $e['params'] ?? []);
-          } catch (\Throwable) {
-              return null;
-          }
-
-          return $e;
-      })
-      ->filter()
-      /* ⭐ দলে দলে — বিক্রয় · ক্রয় · মজুদ · হিসাব, মাথায় দলের নাম (মালিক, ২৬ অক্টোবর ২০২৬: "ei rokom group kore dio" — নমুনার ক্রম) */
-      ->sortBy(fn ($e) => array_search($e['group'], ['sales', 'purchase', 'inventory', 'accounts'], true), SORT_REGULAR)
-      ->groupBy('group');
+    $entries = app(\App\Core\Support\CreateMenu::class)->groups(auth()->user());
 @endphp
 
 {{-- ⓘ ফোনের নিচের বারের ＋ এই তালিকাই খোলে (`open-create-menu`, [[shell.bottom-nav]]) — পরের টিকে, নইলে একই চাপ বোতামের

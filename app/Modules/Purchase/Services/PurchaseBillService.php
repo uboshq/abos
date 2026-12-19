@@ -1078,6 +1078,11 @@ final class PurchaseBillService
              */
             $line->product->update(['purchase_price' => (string) $line->rate]);
 
+            // ⭐ wholesale price beside the sale price (owner, 20 Dec 2026): set when the line names one - blank never clears it
+            if ($line->wholesale_price !== null) {
+                app(\App\Modules\Inventory\Services\SalesPriceSetter::class)->applyWholesale($line->product, (string) $line->wholesale_price, (string) $bill->document_no);
+            }
+
             if ($line->sales_price === null) {
                 continue;
             }
@@ -2171,6 +2176,10 @@ final class PurchaseBillService
                 'sales_price' => ($line['sales_price'] ?? '') === '' || ($line['sales_price'] ?? null) === null
                     ? null
                     : $this->packed($product, '1', $pack['entered_unit_id'], $this->money($line['sales_price']))['rate'],
+                // ⭐ the wholesale price, the same way (owner, 20 Dec 2026): '' = leave it; brought down to the base unit like the sale price
+                'wholesale_price' => ($line['wholesale_price'] ?? '') === '' || ($line['wholesale_price'] ?? null) === null
+                    ? null
+                    : $this->packed($product, '1', $pack['entered_unit_id'], $this->money($line['wholesale_price']))['rate'],
 
                 /*
                  * দামের নীতি — কোন ঘরটা মানুষ নিজে লিখেছিলেন।
