@@ -37,10 +37,10 @@
                     <tr data-commission-person="{{ $p->id }}">
                         <td>{{ $p->display_name }}</td>
                         <td>{{ __('beauty::commission.engagement.'.($p->engagement ?? 'staff')) }}</td>
-                        <td><select name="plan_id" form="terms-{{ $p->id }}" class="{{ $field }}"><option value="">—</option>@foreach ($planOptions as $id => $name)<option value="{{ $id }}" @selected((int) ($t?->plan_id) === (int) $id)>{{ $name }}</option>@endforeach</select></td>
-                        <td><input name="service_percent" form="terms-{{ $p->id }}" inputmode="decimal" value="{{ ((array) ($t?->rules ?? []))['service']['value'] ?? '' }}" class="{{ $field }}"></td>
-                        <td><input name="freelance_percent" form="terms-{{ $p->id }}" inputmode="decimal" value="{{ $t?->freelance_percent }}" class="{{ $field }}" @disabled($p->engagement !== 'freelance')></td>
-                        <td><input name="rent_amount" form="terms-{{ $p->id }}" inputmode="decimal" value="{{ $t?->rent_amount }}" class="{{ $field }}" @disabled($p->engagement !== 'chair_rental')></td>
+                        <td><select name="plan_id" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.plan') }} — {{ $p->display_name }}" class="{{ $field }}"><option value="">—</option>@foreach ($planOptions as $id => $name)<option value="{{ $id }}" @selected((int) ($t?->plan_id) === (int) $id)>{{ $name }}</option>@endforeach</select></td>
+                        <td><input name="service_percent" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.service_percent') }} — {{ $p->display_name }}" inputmode="decimal" value="{{ ((array) ($t?->rules ?? []))['service']['value'] ?? '' }}" class="{{ $field }}"></td>
+                        <td><input name="freelance_percent" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.freelance_percent') }} — {{ $p->display_name }}" inputmode="decimal" value="{{ $t?->freelance_percent }}" class="{{ $field }}" @disabled($p->engagement !== 'freelance')></td>
+                        <td><input name="rent_amount" form="terms-{{ $p->id }}" aria-label="{{ __('beauty::commission.f.rent_amount') }} — {{ $p->display_name }}" inputmode="decimal" value="{{ $t?->rent_amount }}" class="{{ $field }}" @disabled($p->engagement !== 'chair_rental')></td>
                         <td><x-ui.button type="submit" tone="secondary" form="terms-{{ $p->id }}">{{ __('beauty::commission.save') }}</x-ui.button></td>
                     </tr>
                 @endforeach

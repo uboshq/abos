@@ -144,7 +144,7 @@ final class CheckoutController extends Controller
             'services' => Product::query()->active()->where('is_service', true)->orderBy('name_en')->get()
                 ->mapWithKeys(fn (Product $p) => [$p->id => $p->name().' · ৳'.\App\Core\Support\Money::format((string) $p->sale_price)])->all(),
             'professionals' => \App\Modules\Beauty\Models\Professional::query()->where('active', true)->orderBy('display_name')->pluck('display_name', 'id')->all(),
-            'warehouses' => Warehouse::query()->orderByDesc('is_default')->orderBy('name')->get()->mapWithKeys(fn ($w) => [$w->id => $w->name])->all(),
+            'warehouses' => Warehouse::query()->orderByDesc('is_default')->orderBy('name_en')->get()->mapWithKeys(fn (Warehouse $w) => [$w->id => (string) $w->drillLabel()])->all(), // ⓘ গুদামে `name` ঘর নেই (ডেমোতে 500)
             'accounts' => app(VoucherService::class)->moneyAccounts()->mapWithKeys(fn ($a) => [$a->id => $a->code.' · '.$a->name()])->all(),
         ];
     }

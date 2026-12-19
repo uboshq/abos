@@ -11,5 +11,10 @@
 
     <section data-boxed data-redemption-statement class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         @include('beauty::franchise.partials.redemption-rows')
+        {{-- ⓘ পর্দার পট্টি — টেবিলের নিচের মোটের একই উৎস ($grand); কাগজে কেবল টেবিলের মোট --}}
+        <x-ui.list-totals :rows="$rows->count()" :totals="[
+            ['label' => __('beauty::franchise.xr.f.value'), 'value' => \App\Core\Support\Money::format($grand['value'])],
+            ['label' => __('beauty::franchise.xr.f.payable'), 'value' => \App\Core\Support\Money::format($grand['payable']), 'tone' => 'bad'],
+        ]" />
     </section>
 </x-layouts.app>

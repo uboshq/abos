@@ -18,7 +18,7 @@ class EnrolmentPayment extends Model
 
     protected $table = 'bw_enrolment_payments';
 
-    protected $fillable = ['enrolment_id', 'amount', 'paid_on', 'voucher_id', 'booked_to', 'recognized_ref', 'created_by', 'vat', 'idempotency_key'];
+    protected $fillable = ['enrolment_id', 'amount', 'paid_on', 'voucher_id', 'booked_to', 'recognized_ref', 'created_by', 'vat', 'idempotency_key', 'vat_account_id'];
 
     protected function casts(): array
     {
