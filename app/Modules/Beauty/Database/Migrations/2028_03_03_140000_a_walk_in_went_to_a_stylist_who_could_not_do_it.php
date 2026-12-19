@@ -20,6 +20,10 @@ return new class extends Migration
         if (! Schema::hasColumn('bw_queue_tickets', 'service_ids')) {
             Schema::table('bw_queue_tickets', function (Blueprint $t): void {
                 $t->json('service_ids')->nullable();
+            });
+        }
+        if (! Schema::hasColumn('bw_queue_tickets', 'requested')) {
+            Schema::table('bw_queue_tickets', function (Blueprint $t): void {
                 $t->boolean('requested')->default(false);
             });
         }

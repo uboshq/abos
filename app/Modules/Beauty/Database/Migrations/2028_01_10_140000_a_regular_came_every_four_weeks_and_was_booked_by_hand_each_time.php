@@ -17,6 +17,10 @@ return new class extends Migration
         if (! Schema::hasColumn('bw_appointments', 'series_key')) {
             Schema::table('bw_appointments', function (Blueprint $t): void {
                 $t->string('series_key', 40)->nullable();
+            });
+        }
+        if (! Schema::hasIndex('bw_appointments', 'bwap_series_ix')) {
+            Schema::table('bw_appointments', function (Blueprint $t): void {
                 $t->index(['company_id', 'series_key'], 'bwap_series_ix');
             });
         }
