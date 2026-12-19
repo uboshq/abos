@@ -27,9 +27,14 @@ return new class extends Migration
             }
             if (! Schema::hasColumn('bw_enrolment_payments', 'idempotency_key')) {
                 $t->string('idempotency_key', 64)->nullable();
-                $t->unique(['company_id', 'idempotency_key'], 'bwacp_key_uq');
             }
         });
+        // ⓘ পরের migration (190000) এই সূচি নিজের পাহারায় তুলে দেয়
+        if (! Schema::hasIndex('bw_enrolment_payments', 'bwacp_key_uq') && ! Schema::hasIndex('bw_enrolment_payments', 'bwacp_enrol_key_uq')) {
+            Schema::table('bw_enrolment_payments', function (Blueprint $t) {
+                $t->unique(['company_id', 'idempotency_key'], 'bwacp_key_uq');
+            });
+        }
     }
 
     public function down(): void
