@@ -30,6 +30,7 @@ final class PromotionPointsController implements HasMiddleware
         'expiry' => ['promotion.loyalty_valid_days', 'promotion.points_expiry_warn_days', 'promotion.cashback_days'],
         'bonus' => ['promotion.points_join_bonus', 'promotion.points_birthday_bonus', 'promotion.points_referral_bonus'],
         'campaign' => ['promotion.points_campaign_multiplier', 'promotion.points_campaign_from', 'promotion.points_campaign_to'],
+        'defer' => ['promotion.points_defer', 'promotion.points_redemption_rate'],
     ];
 
     private const DATES = ['promotion.points_campaign_from', 'promotion.points_campaign_to'];

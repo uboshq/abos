@@ -59,6 +59,10 @@ Route::middleware('auth')->prefix('promotions')->group(function () {
     Route::get('/points', [\App\Modules\Promotion\Http\Controllers\PromotionPointsController::class, 'edit'])->name('points.edit');
     Route::put('/points', [\App\Modules\Promotion\Http\Controllers\PromotionPointsController::class, 'update'])
         ->middleware('throttle:30,1,promotion-points')->name('points.update');
+    // ⭐ পয়েন্টের দায় — IFRS 15 (P2): পাতা দেখায়, বোতাম খাতা মেলায় ([[PromotionPointsLiabilityController]])
+    Route::get('/points/liability', [\App\Modules\Promotion\Http\Controllers\PromotionPointsLiabilityController::class, 'show'])->name('points.liability');
+    Route::post('/points/liability', [\App\Modules\Promotion\Http\Controllers\PromotionPointsLiabilityController::class, 'trueUp'])
+        ->middleware('throttle:10,1,promotion-points-liability')->name('points.liability.true_up');
 
     Route::post('/', [PromotionController::class, 'store'])->name('store');
 

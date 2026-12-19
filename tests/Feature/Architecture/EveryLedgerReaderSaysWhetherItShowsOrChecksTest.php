@@ -104,6 +104,7 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
 
     /** @var array<string, string> যাচাই করে — গোটা কোম্পানি, দেখার শাখা কখনো নয় */
     private const CHECKS = [
+        'app/Modules/Promotion/Services/PointsLiability.php' => 'পয়েন্টের দায় (IFRS 15) — ২১৬৩-এর গোটা কোম্পানির জের মেলানোর জাবেদার আগে; দায় কোম্পানির, শাখার নয় (রিওয়ার্ড পয়েন্ট P2, ২০ ডিসেম্বর ২০২৬)',
         'app/Modules/Mail/Http/Controllers/MailController.php' => 'মেইলের প্রেরকের কার্ড আর তালিকার চিহ্নে গ্রাহকের বকেয়া — গোটা কোম্পানির পাওনা (টাকা জমা নিন বোতামের আগে আসল অঙ্ক); কেবল customer.view চাবিতে',
         'app/Modules/Mail/Services/MailFields.php' => 'টেমপ্লেটের {বাকি টাকা} — গ্রাহককে পাঠানো চিঠিতে তার গোটা পাওনা; শাখা ধরে কাটলে চিঠিতে ভুল অঙ্ক যেত',
         'app/Modules/Sales/Services/AutoDues.php' => 'বিলের অটো বাকি — গ্রাহকের গোটা কোম্পানির জের, সব শাখার বিলে ভাগ (মালিক, ২৫ নভেম্বর ২০২৬); দেখার শাখা পরে বিলের তালিকা নিজেই মানে',

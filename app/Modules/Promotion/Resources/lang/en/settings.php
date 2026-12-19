@@ -20,5 +20,7 @@ return [
     'points_join_bonus' => 'Welcome bonus on the first bill (points; 0 = none)',
     'points_birthday_bonus' => 'Birthday bonus (points; 0 = none)',
     'points_referral_bonus' => 'Referral bonus to the referrer on the new customer\'s first bill (points; 0 = none)',
+    'points_defer' => 'Hold the value of points as a liability — IFRS 15 (part of the sale deferred until points are spent or expire)',
+    'points_redemption_rate' => 'Expected share of points that will be spent (%) — the liability is measured at this rate',
     'points_expiry_warn_days' => 'SMS the customer this many days before points expire (0 = off)',
 ];
