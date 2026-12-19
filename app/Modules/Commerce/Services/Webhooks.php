@@ -18,9 +18,25 @@ final class Webhooks
 {
     public function tell(OnlineOrder $order, string $event): void
     {
+        CompanyHooks::fire((int) $order->company_id, 'online_'.$event, $this->payload($order));
+
+        // ⭐ D6 Flow — একই খবরে কোম্পানির নিজের নিয়ম
+        app(Flows::class)->fire($order, $event);
+        // ⭐ গ্যাপ ৬৯ — ক্রেতাকে অর্ডারের SMS (দোকানে চালু থাকলে)
+        app(OrderTexts::class)->on($order, $event);
+    }
+
+    /**
+     * Gap 62: one shape for an online order, used by the webhook letter and by the read API
+     * ([[\App\Modules\Commerce\Http\Controllers\Api\CommerceReadApiController]]), so both always say the same thing.
+     *
+     * @return array<string, mixed>
+     */
+    public function payload(OnlineOrder $order): array
+    {
         $order->loadMissing('salesOrder', 'storefront', 'customer');
 
-        CompanyHooks::fire((int) $order->company_id, 'online_'.$event, [
+        return [
             'id' => $order->public_id,
             'shop' => $order->storefront?->code,
             'status' => $order->status->value,
@@ -39,11 +55,6 @@ final class Webhooks
             ],
             'risk_score' => (int) $order->risk_score,
             'created_at' => $order->created_at?->toIso8601String(),
-        ]);
-
-        // ⭐ D6 Flow — একই খবরে কোম্পানির নিজের নিয়ম
-        app(Flows::class)->fire($order, $event);
-        // ⭐ গ্যাপ ৬৯ — ক্রেতাকে অর্ডারের SMS (দোকানে চালু থাকলে)
-        app(OrderTexts::class)->on($order, $event);
+        ];
     }
 }
