@@ -269,7 +269,7 @@ return [
         'time' => 'Start time',
         'start' => 'Start',
         'mode' => 'How',
-        'mode_is' => ['together' => 'Together', 'sequential' => 'One after another'],
+        'mode_is' => ['together' => 'Together', 'sequential' => 'One after another', 'same_room' => 'Together, in one room (couple / spa)'],
         'notes' => 'Notes',
         'guests' => 'Guests',
         'guest' => 'Guest name',
