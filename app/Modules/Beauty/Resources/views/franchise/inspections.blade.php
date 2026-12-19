@@ -38,8 +38,8 @@
                 <form method="POST" action="{{ route('beauty.franchise.checklists.store') }}" data-checklist-form class="mt-2 grid max-w-xl gap-2">
                     @csrf
                     <x-ui.field name="name" :label="__('beauty::franchise.insp.f.name')" :value="old('name')" maxlength="120" required />
-                    <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.insp.items') }}</span>
-                        <textarea name="items" rows="6" maxlength="5000" required class="{{ $field }}">{{ old('items') }}</textarea>
+                    <label for="items" class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::franchise.insp.items') }}</span>
+                        <textarea id="items" name="items" rows="6" maxlength="5000" required class="{{ $field }}">{{ old('items') }}</textarea>
                         <span class="text-xs text-(--color-ink-muted)">{{ __('beauty::franchise.insp.items_hint') }}</span></label>
                     <div><x-ui.button type="submit" tone="secondary">{{ __('beauty::franchise.insp.new_checklist') }}</x-ui.button></div>
                 </form>

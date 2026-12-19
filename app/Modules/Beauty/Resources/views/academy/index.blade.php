@@ -42,10 +42,10 @@
                 @csrf
                 <x-ui.select name="course_id" :label="__('beauty::academy.f.course')" :options="$courses" :selected="old('course_id', request('course'))" required />
                 <x-ui.select name="branch_id" :label="__('beauty::academy.f.branch')" :options="$branches" :selected="old('branch_id', \App\Core\Support\CompanyContext::branchId())" required />
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.name') }}</span><input name="name" required maxlength="120" value="{{ old('name') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.starts_on') }}</span><input type="date" name="starts_on" required value="{{ old('starts_on') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.ends_on') }}</span><input type="date" name="ends_on" value="{{ old('ends_on') }}" class="{{ $field }}"></label>
-                <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::academy.f.capacity') }}</span><input type="number" name="capacity" min="1" max="500" required value="{{ old('capacity', 20) }}" class="{{ $field }}"></label>
+                <x-ui.field name="name" required maxlength="120" :value="old('name')" :label="__('beauty::academy.f.name')" />
+                <x-ui.field type="date" name="starts_on" required :value="old('starts_on')" :label="__('beauty::academy.f.starts_on')" />
+                <x-ui.field type="date" name="ends_on" :value="old('ends_on')" :label="__('beauty::academy.f.ends_on')" />
+                <x-ui.field type="number" name="capacity" min="1" max="500" required :value="old('capacity', 20)" :label="__('beauty::academy.f.capacity')" />
                 <x-ui.select name="trainer_id" :label="__('beauty::academy.f.trainer')" :options="$trainers" :selected="old('trainer_id')" placeholder="—" />
                 <div class="sm:col-span-3"><x-ui.button type="submit" tone="primary">{{ __('beauty::academy.save') }}</x-ui.button></div>
             </form>

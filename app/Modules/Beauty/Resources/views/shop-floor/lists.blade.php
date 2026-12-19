@@ -36,9 +36,9 @@
             @csrf
             <x-ui.select name="kind" :label="__('beauty::shopfloor.f.kind')" :selected="old('kind', 'open')" required
                 :options="collect(\App\Modules\Beauty\Models\ShopFloor\ShopChecklist::KINDS)->mapWithKeys(fn ($k) => [$k => __('beauty::shopfloor.kinds.'.$k)])->all()" />
-            <label class="flex flex-col gap-1"><span class="font-medium">{{ __('beauty::shopfloor.f.name') }}</span><input name="name" required maxlength="120" value="{{ old('name') }}" class="{{ $field }}"></label>
-            <label class="flex flex-col gap-1 sm:col-span-2"><span class="font-medium">{{ __('beauty::shopfloor.f.items_help') }}</span>
-                <textarea name="items" required rows="8" maxlength="4000" class="{{ $field }}">{{ old('items') }}</textarea></label>
+            <x-ui.field name="name" required maxlength="120" :value="old('name')" :label="__('beauty::shopfloor.f.name')" />
+            <label for="items" class="flex flex-col gap-1 sm:col-span-2"><span class="font-medium">{{ __('beauty::shopfloor.f.items_help') }}</span>
+                <textarea id="items" name="items" required rows="8" maxlength="4000" class="{{ $field }}">{{ old('items') }}</textarea></label>
             <div class="sm:col-span-2"><x-ui.button type="submit" tone="primary">{{ __('beauty::shopfloor.save') }}</x-ui.button></div>
         </form>
     </section>
