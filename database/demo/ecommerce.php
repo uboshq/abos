@@ -108,6 +108,10 @@ for ($day = -30; $day <= 0; $day++) {
     $story[] = ['day' => $day, 'do' => 'close_day'];
 }
 
+// ⓘ new rows only here, after every earlier row (the order guard, 20 Dec 2026): the own rider's pay for his two drops, in cash -
+//   OnlineShopAfterSalesStep settles his runs against this row (it must stay the last row)
+$story[] = ['day' => 0, 'do' => 'expense', 'head' => 'delivery', 'amount' => '80', 'note' => 'Rider Rafiq - pay for 2 drops'];
+
 return [
     'kind' => 'ecommerce',
 
@@ -171,6 +175,8 @@ return [
     // অনলাইনের নিজের অংশ আর CRM — commerce:demo আর crm:demo-র পথে
     'extras' => [
         App\Modules\Commerce\Demo\OnlineShopDemoStep::class,
+        App\Modules\Commerce\Demo\OnlineShopAfterSalesStep::class,
+        App\Modules\Promotion\Demo\CouponDemoStep::class,
         App\Modules\Crm\Demo\CrmDemoStep::class,
     ],
 ];
