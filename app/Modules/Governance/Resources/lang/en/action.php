@@ -244,4 +244,11 @@ return [
     'parts_released' => 'Held parts released',
     // ⭐ বিউটির গ্রাহক-পাতার গোপন অংশ দেখা ([[BeautyProfileCard]])
     'viewed_sensitive' => 'Sensitive part opened',
+    // ⭐ Commerce free delivery and flash sale, Service customer PO (ba1 reds, CO 20 Dec 2026)
+    'free_delivery' => 'Free delivery given',
+    'free_delivery_approved' => 'Free delivery rule approved',
+    'free_delivery_stopped' => 'Free delivery rule stopped',
+    'flash_sale_approved' => 'Flash sale approved',
+    'flash_sale_stopped' => 'Flash sale stopped',
+    'customer_po' => 'Customer PO number set',
 ];
