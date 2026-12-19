@@ -15,6 +15,7 @@ return [
     'professionals' => 'পেশাদার কর্মী',
     'resources' => 'চেয়ার, রুম ও যন্ত্র',
     'branches' => 'শাখার সময় ও নিয়ম',
+    'day_end' => 'দিন-শেষ',
     'reports' => 'রিপোর্ট',
     'liability_report' => 'আগাম দায়ের রিপোর্ট',
     'expiry_report' => 'মেয়াদের রিপোর্ট',

@@ -740,6 +740,7 @@ return [
             'beauty::menu.redemptions' => ['contracts', 'arrow-left-right'],
             'beauty::menu.inspections' => ['contracts', 'clipboard-list'],
             'beauty::menu.reports' => ['reports', 'chart-pie'],
+            'beauty::menu.day_end' => ['reports', 'moon'],
             'beauty::menu.liability_report' => ['reports', 'piggy-bank'],
             'beauty::menu.expiry_report' => ['reports', 'calendar-x'],
         ],
