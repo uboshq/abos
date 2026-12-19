@@ -349,8 +349,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
  * ⭐ S5 — গ্রাহকের অবস্থা পাতা, লগইন ছাড়া ([[TrackController]])। ⛔ ধীর করা (throttle) — জব নম্বর আর ফোন আন্দাজে খোঁজা ঠেকাতে।
  */
 /* ⭐ ১৮ ডিসেম্বর — অনলাইনে মেরামতের অনুরোধ, লগইন ছাড়া; ⛔ জমা মিনিটে ৫টা (ফোনে দিনে ৩টা খোলা — [[BookingDesk]]) */
+// ⓘ [[OpensTheRepairDoor]] (20 Dec 2026) — {company}-এর কোড, কোম্পানি খোলা, সার্ভিস চালু; না হলে ৪০৪; তারপর পাতার নিজের সুইচ
 // ⓘ `picks_its_company` — অতিথির কোম্পানি ঠিকানা থেকে; সার্ভিস আর অনুরোধের সুইচ নিয়ন্ত্রক দেখে ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]])
-Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+Route::group(['prefix' => 'repair/book', 'as' => 'book.', 'middleware' => [\App\Modules\Service\Http\Middleware\OpensTheRepairDoor::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}', [BookingController::class, 'form'])->middleware('throttle:30,1,service-book-view')->name('form');
     Route::post('/{company}', [BookingController::class, 'store'])->middleware('throttle:5,1,service-book')->name('store');
     // ⭐ ফাঁক ৩৯ — গ্রাহকের নিজের অনুরোধ (চাবির লিংক): দেখা, দিন বদল, বাতিল
@@ -363,18 +364,18 @@ Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScree
 });
 
 // ⭐ ফাঁক ৩৭ — মেরামতের দামের খোলা তালিকা (সেটিং `service.price_list_public`); ⛔ throttle
-Route::group(['prefix' => 'repair/prices', 'as' => 'prices.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+Route::group(['prefix' => 'repair/prices', 'as' => 'prices.', 'middleware' => [\App\Modules\Service\Http\Middleware\OpensTheRepairDoor::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}', \App\Modules\Service\Http\Controllers\PublicPriceController::class)->middleware('throttle:30,1,service-prices')->name('public');
 });
 
 // ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের টিভি পর্দা: কিয়স্ক-চাবির ঠিকানা, লগইন ছাড়া, কেবল এই পাতা (চাবি খালি/ভুল = ৪০৪)
-Route::group(['prefix' => 'repair/queue', 'as' => 'queue.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+Route::group(['prefix' => 'repair/queue', 'as' => 'queue.', 'middleware' => [\App\Modules\Service\Http\Middleware\OpensTheRepairDoor::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/{company}/{branch}/{token}', [\App\Modules\Service\Http\Controllers\QueueScreenController::class, 'kiosk'])
         ->whereNumber('branch')->middleware('throttle:20,1,service-queue')->name('kiosk');
 });
 
 // ⭐ ফাঁক ৯৩ — গ্রাহকের নিজের পাতা (ফোনে এককালীন কোড); সেটিং বন্ধে ৪০৪
-Route::group(['prefix' => 'repair/my', 'as' => 'portal.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+Route::group(['prefix' => 'repair/my', 'as' => 'portal.', 'middleware' => [\App\Modules\Service\Http\Middleware\OpensTheRepairDoor::class], RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     $p = \App\Modules\Service\Http\Controllers\PortalController::class;
     Route::get('/{company}', [$p, 'form'])->middleware('throttle:30,1,service-portal-view')->name('form');
     Route::post('/{company}', [$p, 'send'])->middleware('throttle:5,1,service-portal-send')->name('send');

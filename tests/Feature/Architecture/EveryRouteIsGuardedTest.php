@@ -52,26 +52,14 @@ class EveryRouteIsGuardedTest extends TestCase
         // ⭐ বিক্রয় বুদ্ধিমত্তার বাইরের দরজা (নমুনা v4 পর্দা ১৯–২১, মালিক ৫ ডিসেম্বর ২০২৬) — মানুষের লগইন নয়, ডিস্ট্রিবিউটরের সফটওয়্যার বা
         //   তাঁর ABOS-এর নিজের চাবি (Bearer abos_si_…, ডাটাবেজে কেবল sha256, [[AuthenticatesAnApiKey]]): চাবি না মিললে বা বাতিল হলে 401,
         //   চাবির কাজের তালিকার (scopes) বাইরে 403, কেবল চাবির কোম্পানি; প্রতিটা ডাক si_api_calls-এ লেখা, throttle 120/মিনিট
-        'api.sales_intel.ext.products' => 'বাইরের সফটওয়্যার পণ্যের কোড পড়ে — নিজের API চাবি (scope read), মানুষের লগইন নয়; চাবি না মিললে 401',
-        'api.sales_intel.ext.distributors' => 'বাইরের সফটওয়্যার নিজের ডিস্ট্রিবিউটর-পরিচয় পড়ে — নিজের API চাবি (scope read); ডিস্ট্রিবিউটরের চাবি কেবল নিজেকে দেখে',
-        'api.sales_intel.ext.outlets' => 'বাইরের সফটওয়্যার দোকানের কোড পড়ে — নিজের API চাবি (scope read); ডিস্ট্রিবিউটরের চাবি কেবল নিজের দোকান',
-        'api.sales_intel.ext.team' => 'বাইরের সফটওয়্যার SR-দের কোড পড়ে — নিজের API চাবি (scope read); ডিপোর চাবি কেবল নিজের রুটের SR, ফোন নম্বর নয়',
-        'api.sales_intel.ext.results' => 'বাইরের সফটওয়্যার নিজের পাঠানোর ফল পড়ে — নিজের API চাবি; কেবল সেই চাবির পাঠানো, অন্য কারো নয়; এক ডাকে ৩১ দিনের বেশি নয়',
         // ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫; নমুনা v6 পর্দা ২৭ "POST মজুদ", মালিক ৭ ডিসেম্বর ২০২৬)
-        'api.sales_intel.ext.stock.store' => 'বাইরের সফটওয়্যার দিনশেষের ডিপোর মজুদ পাঠায় — নিজের API চাবি, scope stock; Idempotency-Key বাধ্যতামূলক; ডিপোর চাবিতে কেবল নিজের ডিপো; অচেনা কোডে কিছুই বসে না',
-        'api.sales_intel.ext.entries.store' => 'বাইরের সফটওয়্যার দিনের প্রাইমারি/IMS/আদায় পাঠায় — নিজের API চাবি, ধরন ধরে scope; Idempotency-Key বাধ্যতামূলক; এন্ট্রি অনুমোদনের অপেক্ষায় জমা হয়, নিজে পোস্ট হয় না',
         // ⭐ ডিপোর সম্মতি (নমুনা v6-এর পর্দা ২৪, মালিক ৭ ডিসেম্বর ২০২৬) — খোলেন ডিপোর মালিক, এই কোম্পানিতে যাঁর লগইন নেই
         'sales_intel.consent.show' => 'ডিপোর মালিক দেখেন কোন কোম্পানি কী তথ্য চাইছে — চাবি ৪৮ অক্ষরের টোকেন (ডাটাবেজে কেবল sha256, রুটে আকার বাঁধা); '
             .'অজানা টোকেনে 404; খুললে কিছু বদলায় না; throttle 30/মিনিট (TheDepotSaysYesBeforeItsDataFlowsTest)',
         'sales_intel.consent.answer' => 'একই টোকেনে কেবল ঐ একটা চাবির সম্মতি বদলায় — "হ্যাঁ" (নাম, ফোন, টিক) বা বন্ধ; আর কিছু নয় (TheDepotSaysYesBeforeItsDataFlowsTest)',
         // ⭐ সার্ভিস S5 — গ্রাহকের মেরামতের অবস্থা পাতা (RepairDesk/RepairShopr-এর status portal); throttle:20,1; সার্ভিস বন্ধে ৪০৪
         // ⭐ সার্ভিসের ফাঁক ৯৩ — গ্রাহকের নিজের পাতা; সেটিং `service.portal.enabled` বন্ধে ৪০৪ (TheCustomerSeesAllTheirJobsTest)
-        'service.portal.form' => 'কেবল ফোনের ঘর — কোম্পানির নাম ছাড়া কোনো ডেটা নয়; throttle',
-        'service.portal.send' => 'ফোনে কাজ থাকলে ৬ অঙ্কের কোড SMS-এ (ক্যাশে কেবল hash, ১০ মিনিট); না থাকলেও একই উত্তর — কে গ্রাহক তা ফাঁস হয় না; throttle ৫/মিনিট',
-        'service.portal.verify' => 'কোড মিললে সেশনে সেই ফোন, ২ ঘণ্টা, এই কোম্পানিতেই; ৫ বার ভুলে কোড বাতিল; throttle',
         // ⭐ সার্ভিসের ফাঁক ১০৫ — অপেক্ষার ঘরের টিভি (TheReportShowsWhatWasQuotedButNotUsedTest)
-        'service.queue.kiosk' => 'কোম্পানির কিয়স্ক-চাবি মিললে কেবল সেই শাখার চলমান/প্রস্তুত কাজের নম্বর আর ঢাকা নাম — ফোন বা যন্ত্র নয়; চাবি খালি/ভুল হলে 404; throttle',
-        'service.portal.jobs' => 'কেবল সেশনের ফোনের কাজের তালিকা (নম্বর, যন্ত্র, ধাপ) — প্রতিটার অবস্থার পাতার লিংক; সেশন না থাকলে ফর্মে',
         'service.track.form' => 'গ্রাহক জব নম্বর আর ফোন লিখে খোঁজেন — কেবল ফর্ম, কোনো ডেটা নয়',
         'service.track.find' => 'জব নম্বর আর জমার সময়ের ফোন দুইটাই মিললে তবেই সেই কার্ডের পাতায় পাঠায়; না মিললে কিছু বলে না',
         'service.track.show' => 'চাবি কার্ডের public_id (UUID, রুটে আকার মেলানো) — দেখায় কেবল ধাপ, তারিখ আর মোট; পাসকোড, টেকনিশিয়ান, টীকা নয়',
@@ -94,14 +82,6 @@ class EveryRouteIsGuardedTest extends TestCase
         'api.commerce.courier.hook' => 'কুরিয়ারের খবর (D4) — চাবি ঠিকানার ৪০ অক্ষরের গোপন hook_token (অচেনায় ৪০৪) + চালকের সই/Bearer; খবরের ধাপ বিশ্বাস নয়, কুরিয়ারের সার্ভারে আবার জিজ্ঞেস; throttle:600,1',
         'commerce.storefront.robots' => 'গ্যাপ ২৫ — দোকানের robots.txt: খোলা নয় হলে কেবল Disallow: /, নইলে দোকানের চেনা নির্দেশ বা নিরাপদ ডিফল্ট; কোনো ক্রেতার তথ্য নয়; পড়া কেবল; throttle:60,1',
         // ⭐ সার্ভিস — অনলাইনে মেরামতের অনুরোধ (লগইন ছাড়া); কোম্পানি ঠিকানা থেকে, সুইচ বন্ধে ৪০৪; দেখা ৩০/মিনিট, জমা ৫/মিনিট আর ফোনে দিনে ৩টা খোলা ([[BookingDesk]])
-        'service.book.form' => 'অনুরোধের ফর্ম কেবল — কোম্পানির নাম ছাড়া কোনো ডেটা দেখায় না',
-        'service.book.store' => 'নতুন একটা অনুরোধের সারি বসায় (ফাঁদ-ঘর ভরা হলে কিছুই না), আর SMS চালু থাকলে সেই ফোনে "অনুরোধ পেয়েছি" — অন্য কিছু দেখায় বা বদলায় না; throttle আর ফোনে দিনে ৩টা খোলা',
-        'service.prices.public' => 'মেরামতের দামের তালিকা কেবল (চালু সারির মজুরি আর ওয়ারেন্টির দিন) — সেটিং বন্ধ হলে 404; কেনা দাম বা যন্ত্রাংশ নয়; throttle',
-        'service.book.here' => 'দোকানের QR-এর ফর্ম কেবল — শাখা চেনা গেলে কোম্পানির নাম, নইলে 404; কোনো ডেটা দেখায় বা বদলায় না; throttle',
-        'service.book.here.store' => 'দোকানের QR থেকে গ্রাহকের নিজের একটা খসড়া অনুরোধ (আজকের, "দোকানে আছেন") — সেটিং বন্ধে বা অচেনা শাখায় 404; ফাঁদ-ঘর; throttle আর ফোনে দিনে ৩টা খোলা',
-        'service.book.mine' => 'গ্রাহকের নিজের একটা অনুরোধ — কেবল ৪০ অক্ষরের এলোমেলো চাবি মিললে, ঠিকানার কোম্পানির ভেতরে; অন্যের কিছু দেখায় না; throttle',
-        'service.book.change' => 'নিজের নতুন অনুরোধের দিন/বেলা বদল — চাবি মিললে আর দোকান হাত দেওয়ার আগে; বেলার সীমা মানে; throttle',
-        'service.book.cancel' => 'নিজের নতুন অনুরোধ বাতিল — চাবি মিললে আর দোকান হাত দেওয়ার আগে; throttle',
         'up' => 'স্বাস্থ্য পরীক্ষা — লগইন থাকার আগেই উত্তর দিতে হয়, আর ডেটার কিছুই বলে না',
         'health' => 'গভীর স্বাস্থ্য পরীক্ষা — ডিপ্লয় আর নজরদারি লগইন ছাড়া ডাকে; উত্তরে কেবল ok/fail, চাবির বদলে throttle',
         'live.pulse' => 'রিয়েল-টাইম সিঙ্ক (মালিক, ১০ অক্টোবর ২০২৬) — খোলা পাতার "নতুন কিছু?"; সেশন ছুঁলে নিষ্ক্রিয় মানুষ চিরকাল লগইন থাকত, তাই লগইন নয়, পাতায় বসানো সই করা চাবি; উত্তরে কেবল সময়-চিহ্ন, throttle সহ ([[LiveStamp]])',
@@ -369,6 +349,25 @@ class EveryRouteIsGuardedTest extends TestCase
             .'প্রসঙ্গ চাবি থেকেই, চাবিপ্রতি মিনিটের সীমা',
             \Tests\Feature\Core\ACompanyKeyDoorRefusesWithoutItsKeyTest::class,
             401,
+        ],
+        // ⭐ 20 Dec 2026: Sales Intel's outside software - its key door instead of one excuse row per address (−6)
+        \App\Modules\SalesIntel\Http\Middleware\AuthenticatesAnApiKey::class => [
+            'Outside software (a distributor\'s or the company\'s own) reads codes and sends day entries and depot stock - its own API key '
+            .'(Bearer abos_si_…, kept only as sha256, revoked = gone); no or unknown key 401, a depot that has not said yes 403, a daily '
+            .'send limit 429; the company comes from the key, the group picks its company (closed company or module off = refused); '
+            .'scopes per address, a distributor\'s key sees only its own, sends need an Idempotency-Key and wait for approval; every call logged',
+            \Tests\Feature\Modules\SalesIntel\Connect\AnApiKeyDoorShutsEveryExtAddressWithoutItsKeyTest::class,
+            401,
+        ],
+        // ⭐ 20 Dec 2026: the repair shop's open pages with a company code in the address - one door instead of 13 rows (−12)
+        \App\Modules\Service\Http\Middleware\OpensTheRepairDoor::class => [
+            'The repair shop\'s open pages: online booking (form, from the shop\'s QR, the customer\'s own booking by its random key - change, '
+            .'cancel), the customer\'s own page (a one-time code to the phone, then only that phone\'s jobs), the public price list and the '
+            .'waiting-room screen (its own kiosk key) - the key is the company code (pattern checked); unknown code, a suspended or closed '
+            .'company or Service off = 404, the same answer for all; then each page asks its own switch (booking, portal, public prices); '
+            .'named throttles, sends at most 5 a minute',
+            \Tests\Feature\Modules\Service\ARepairDoorShutsEveryOpenPageWithoutAnOpenCompanyTest::class,
+            404,
         ],
         // ⭐ কমার্স (ক-২, ক-৩) — দোকান আগে চেনে [[OpensTheShopDoor]], তারপর এই দরজা
         \App\Modules\Commerce\Http\Middleware\ChecksTheShopsOwnKey::class => [

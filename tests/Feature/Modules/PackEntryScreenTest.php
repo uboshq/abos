@@ -57,20 +57,25 @@ class PackEntryScreenTest extends TestCase
 
         $this->piece = Unit::query()->where('code', 'PCS')->firstOrFail();
 
-        $strip = Unit::query()->create([
-            'code' => 'PATA', 'name_en' => 'Strip', 'name_bn' => 'পাতা',
-            'base_unit_id' => $this->piece->id, 'factor' => '10', 'is_active' => true,
-        ]);
-        $this->box = Unit::query()->create([
-            'code' => 'BOX', 'name_en' => 'Box', 'name_bn' => 'বাক্স',
-            'base_unit_id' => $strip->id, 'factor' => '10', 'is_active' => true,
-        ]);
+        // ⓘ কোম্পানির তৈরি এককের তালিকায় BOX আগে থেকেই থাকে (গুণক ১, ভিত্তি নেই) — দ্বিতীয়টা বানালে কোড-অনন্যে 1062
+        //   (PackedDocumentTest-এর একই লাল, Mac vw1, ২০ ডিসেম্বর ২০২৬)। তাই সেটাই নিয়ে এই পরীক্ষার মাপ বসানো।
+        $strip = $this->unit('PATA', 'Strip', 'পাতা', $this->piece->id);
+        $this->box = $this->unit('BOX', 'Box', 'বাক্স', $strip->id);
 
         $this->product = Product::query()->firstOrFail();
         $this->product->forceFill(['unit_id' => $this->piece->id])->save();
 
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
         $this->customer = Customer::query()->firstOrFail();
+    }
+
+    /** আগে থাকলে (মুছে রাখা হলেও) সেটাই, নইলে নতুন — আর এই পরীক্ষার মাপ: ভিত্তি একক আর গুণক ১০ */
+    private function unit(string $code, string $en, string $bn, int $base): Unit
+    {
+        $unit = Unit::withTrashed()->firstOrNew(['code' => $code]);
+        $unit->forceFill(['name_en' => $en, 'name_bn' => $bn, 'base_unit_id' => $base, 'factor' => '10', 'is_active' => true, 'deleted_at' => null])->save();
+
+        return $unit;
     }
 
     private function switchOn(bool $on): void
