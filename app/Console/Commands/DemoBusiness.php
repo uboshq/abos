@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Console\Commands\Concerns\PicksADemoCompany;
 use App\Core\DemoBusiness\BusinessFile;
 use App\Core\DemoBusiness\DemoRun;
+use App\Core\DemoBusiness\DemoSecondHand;
 use App\Core\DemoBusiness\OpensADemoCompany;
 use App\Core\DemoBusiness\ProvisionedDemoCompany;
 use App\Core\DemoBusiness\Steps\DemoStep;
@@ -80,24 +81,28 @@ final class DemoBusiness extends Command
 
         $opener = app()->bound(OpensADemoCompany::class) ? app(OpensADemoCompany::class) : app(ProvisionedDemoCompany::class);
 
-        $run = DB::transaction(function () use ($file, $opener): DemoRun {
-            $opened = $opener->open($file);
-            $run = new DemoRun($file, $opened['company'], $opened['user']);
-            $run->count($opened['opened'] ? 'company opened' : 'company already there', 1);
-            Auth::setUser($opened['user']);
+        // the company, its branches and users first - committed on their own, so the shop exists even if a story row stops
+        $opened = DB::transaction(fn () => $opener->open($file));
+        $run = new DemoRun($file, $opened['company'], $opened['user']);
+        $run->checker = app(DemoSecondHand::class)->ensure($file, $run->company);
+        $run->count($opened['opened'] ? 'company opened' : 'company already there', 1);
+        Auth::setUser($opened['user']);
 
-            CompanyContext::forCompany((int) $run->company->id, function () use ($run, $file): void {
-                $main = Branch::query()->withoutGlobalScopes()->where('company_id', $run->company->id)->where('code', $file->branches()[0]['code'])->value('id');
-                CompanyContext::set((int) $run->company->id, $main === null ? null : (int) $main);
+        /*
+         * ⓘ the context wraps the transaction, not the other way round: listeners that wait for the commit (the kitchen's
+         *   InvoiceConfirmed, mgo run 1, CO 20 Dec 2026) run when it commits - still inside this company, as on a screen
+         */
+        CompanyContext::forCompany((int) $run->company->id, function () use ($run, $file): void {
+            $main = Branch::query()->withoutGlobalScopes()->where('company_id', $run->company->id)->where('code', $file->branches()[0]['code'])->value('id');
+            CompanyContext::set((int) $run->company->id, $main === null ? null : (int) $main);
 
+            DB::transaction(function () use ($run, $file): void {
                 foreach ([Masters::class, Opening::class, Story::class, ...$file->extras()] as $step) {
                     /** @var DemoStep $one */
                     $one = app($step);
                     $one->run($run);
                 }
             });
-
-            return $run;
         });
 
         $held = count(Queue::pushedJobs());
@@ -105,7 +110,7 @@ final class DemoBusiness extends Command
             $run->note("{$held} kind(s) of queued job were held back (nothing leaves a demo run).");
         }
 
-        $this->info($file->company()['name_en'].' ('.$run->company->code.') - user '.$run->user->login_id.' (password: set by CO, not here)');
+        $this->info($file->company()['name_en'].' ('.$run->company->code.') - users '.$run->user->login_id.' and '.$run->checker?->login_id.' (passwords: set by CO, not here)');
         $counts = $run->counts();
         $this->table(['What', 'Rows'], array_map(fn (string $what, int $n) => [$what, $n], array_keys($counts), $counts));
         foreach ($run->notes() as $note) {

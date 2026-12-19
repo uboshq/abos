@@ -203,6 +203,8 @@ final class BusinessFile
 
         $customers = array_column($this->customers(), 'code');
         $suppliers = array_column($this->suppliers(), 'code');
+        $ownCustomer = array_column($this->customers(), 'branch', 'code');
+        $ownSupplier = array_column($this->suppliers(), 'branch', 'code');
         foreach ($this->story() as $i => $step) {
             $at = "story[{$i}]";
             $do = $step['do'] ?? null;
@@ -223,6 +225,14 @@ final class BusinessFile
             if (filled($step['supplier'] ?? null) && ! in_array($step['supplier'], $suppliers, true)) {
                 $p[] = "{$at}: supplier {$step['supplier']} is not in suppliers";
             }
+            // a party with its own branch does business only there - the books refuse its papers in another branch
+            $here = $step['branch'] ?? ($branches[0] ?? null);
+            foreach (['customer' => $ownCustomer, 'supplier' => $ownSupplier] as $side => $own) {
+                $who = $step[$side] ?? null;
+                if (filled($who) && filled($own[$who] ?? null) && $own[$who] !== $here) {
+                    $p[] = "{$at}: {$side} {$who} belongs to branch {$own[$who]}, but this row is in {$here} - drop the {$side}'s branch (company-wide) or move the row";
+                }
+            }
             if (in_array($do, ['purchase', 'pay'], true) && blank($step['supplier'] ?? null)) {
                 $p[] = "{$at}: {$do} needs a supplier";
             }
@@ -241,6 +251,12 @@ final class BusinessFile
                 $pieces = (array) ($line[3] ?? []);
                 if ($pieces !== [] && count($pieces) !== (int) $line[1]) {
                     $p[] = "{$at}: line {$n} names ".count($pieces).' pieces for a qty of '.$line[1];
+                }
+                if ($do === 'sale' && ! empty($this->product((string) $line[0])['rx_required']) && blank($step['rx']['doctor'] ?? null)) {
+                    $p[] = "{$at}: line {$n} sells a prescription medicine - the row needs 'rx' => ['doctor' => ..., 'patient' => ...], as the counter asks";
+                }
+                if (in_array($do, ['sale', 'return'], true) && ($line[2] ?? null) !== null) {
+                    $p[] = "{$at}: line {$n} names its own rate - a sale is at the product's price (retail, or wholesale with 'price' => 'wholesale'); leave the 3rd element null";
                 }
                 if ($do === 'purchase' && $this->isSerial($this->product((string) $line[0])) && $pieces === []) {
                     $p[] = "{$at}: line {$n} buys serial goods - name the new pieces as the 4th element";
