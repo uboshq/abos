@@ -58,7 +58,8 @@ final class SupplierService
 
         $code = PartyType::query()->whereKey($partyTypeId)->value('code');
 
-        return $code !== null && $code !== Supplier::VENDOR_CODE ? 'SPD' : 'SUP';
+        // ⓘ the series by the goods kinds only, not by edition - a Managio shop's direct suppliers keep the SPD series they already have
+        return $code !== null && ! in_array($code, [Supplier::VENDOR_CODE, Supplier::MANUFACTURER_CODE], true) ? 'SPD' : 'SUP';
     }
 
     /**

@@ -23,4 +23,5 @@ return [
     'paper_receipt' => 'Paper for the goods receipt',
     'screen_requisitions' => 'Show the purchase requisition screen',
     'vat_enabled' => 'VAT on purchases (off: no VAT box, and the server takes no VAT)',
+    'screen_contracts' => 'Show the purchase contract screen',
 ];

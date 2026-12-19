@@ -23,6 +23,7 @@ final class TradeBuyers
             return false;
         }
 
-        return $customer->partyType?->segment === PartyKinds::B2B;
+        // ⓘ a channel partner (segment chn, owner 20 Dec 2026) buys at trade terms too
+        return PartyKinds::isBusiness($customer->partyType?->segment);
     }
 }

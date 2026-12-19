@@ -26,38 +26,112 @@ final class PartyKinds
 
     public const B2B = 'b2b';
 
-    /** @var array<string, array{0: string, 1: string, 2: string}> কোড => [English, বাংলা, দল] — মেনুর ক্রমে */
+    /** ⭐ চ্যানেল পার্টনার — কোম্পানির নিজের বিক্রির জাল (মালিক, ২০ ডিসেম্বর ২০২৬); ⓘ `segment` কলাম ৩ অক্ষরের */
+    public const CHANNEL = 'chn';
+
+    /**
+     * ⭐ মালিক, ২০ ডিসেম্বর ২০২৬: B2B — প্রাতিষ্ঠানিক, রিসেলার, হোলসেলার, রিটেইলার (এই ক্রমে); চ্যানেল পার্টনার — ডিস্ট্রিবিউটর,
+     *   স্টকিস্ট, সাব-ডিস্ট্রিবিউটর, সাব-স্টকিস্ট, সাব-ডিলার, মাইক্রো ডিস্ট্রিবিউটর, ফ্র্যাঞ্চাইজি (আন্তর্জাতিক বহুস্তর চ্যানেল)।
+     *   ⓘ কোড বদলায় না — WHOLEBUY এখন "রিসেলার" (অল্প কিনে অন্যত্র বেচে), DISTRIB "ডিস্ট্রিবিউটর" (আগে "পরিবেশক")।
+     *
+     * @var array<string, array{0: string, 1: string, 2: string}> কোড => [English, বাংলা, দল] — মেনুর ক্রমে
+     */
     public const CUSTOMER = [
         'CONSUMER' => ['Retail Customer', 'সাধারণ গ্রাহক', self::B2C],
         'CORP' => ['Corporate Customer', 'প্রাতিষ্ঠানিক গ্রাহক', self::B2B],
-        'WHOLEBUY' => ['Wholesale Customer', 'পাইকারি ক্রেতা', self::B2B],
-        'RETAIL' => ['Retailer', 'খুচরা বিক্রেতা', self::B2B],
-        'WHOLE' => ['Wholesaler', 'পাইকারি বিক্রেতা', self::B2B],
-        'DISTRIB' => ['Distributor', 'পরিবেশক', self::B2B],
+        'WHOLEBUY' => ['Reseller', 'রিসেলার', self::B2B],
+        'WHOLE' => ['Wholesaler', 'হোলসেলার', self::B2B],
+        'RETAIL' => ['Retailer', 'রিটেইলার', self::B2B],
+        'DISTRIB' => ['Distributor', 'ডিস্ট্রিবিউটর', self::CHANNEL],
+        'STOCKIST' => ['Stockist', 'স্টকিস্ট', self::CHANNEL],
+        'SUBDIST' => ['Sub-distributor', 'সাব-ডিস্ট্রিবিউটর', self::CHANNEL],
+        'SUBSTOCK' => ['Sub-stockist', 'সাব-স্টকিস্ট', self::CHANNEL],
+        'SUBDEALER' => ['Sub-dealer', 'সাব-ডিলার', self::CHANNEL],
+        'MICRODIST' => ['Micro Distributor', 'মাইক্রো ডিস্ট্রিবিউটর', self::CHANNEL],
+        'FRANCHISE' => ['Franchisee', 'ফ্র্যাঞ্চাইজি', self::CHANNEL],
     ];
+
+    /** @var list<string> চ্যানেল পার্টনারের নতুন ধরন (২০ ডিসেম্বর ২০২৬) — পুরনো কোম্পানিতে বন্ধ অবস্থায় বসে */
+    public const ADDED_CHANNEL = ['STOCKIST', 'SUBDIST', 'SUBSTOCK', 'SUBDEALER', 'MICRODIST', 'FRANCHISE'];
+
+    /**
+     * ⓘ নতুন কোম্পানিতে ব্যবসার ধরনের পরিবার মেনে যে ধরনগুলো চালু (ডিফল্টের বাইরেও); বাকিগুলো তালিকায় বন্ধ, কোম্পানি নিজে খোলে।
+     *
+     * @var array<string, list<string>>
+     */
+    public const ON_BY_FAMILY = [
+        'shop' => ['CONSUMER', 'CORP', 'WHOLEBUY', 'WHOLE', 'RETAIL'],
+        'depot' => ['CONSUMER', 'CORP', 'WHOLEBUY', 'WHOLE', 'RETAIL', 'DISTRIB', 'SUBDIST', 'MICRODIST'],
+    ];
+
+    /**
+     * ⓘ নাম এখনো আগের ডিফল্ট থাকলে তবেই নতুন নাম (২০ ডিসেম্বর ২০২৬); ⛔ কোম্পানি নিজে নাম বদলে থাকলে ছোঁয়া হয় না।
+     *
+     * @var array<string, array{0: string, 1: string}> কোড => আগের ডিফল্ট নাম [English, বাংলা]
+     */
+    public const RENAMED_20_DEC = [
+        'WHOLEBUY' => ['Wholesale Customer', 'পাইকারি ক্রেতা'],
+        'WHOLE' => ['Wholesaler', 'পাইকারি বিক্রেতা'],
+        'RETAIL' => ['Retailer', 'খুচরা বিক্রেতা'],
+        'DISTRIB' => ['Distributor', 'পরিবেশক'],
+    ];
+
+    /** ব্যবসায়ী গ্রাহক — B2B বা চ্যানেল পার্টনার (বাণিজ্যের দাম ও পাইকারি সুবিধা দুই দলেরই) */
+    public static function isBusiness(?string $segment): bool
+    {
+        return in_array($segment, [self::B2B, self::CHANNEL], true);
+    }
+
+    /** @return list<string> চ্যানেল পার্টনারের সব কোড */
+    public static function channelCodes(): array
+    {
+        return array_keys(array_filter(self::CUSTOMER, fn (array $k): bool => $k[2] === self::CHANNEL));
+    }
 
     /** @var array<string, array{0: string, 1: string}> কোড => [English, বাংলা] — মেনুর ক্রমে; ⓘ VENDOR-এর নাম প্রিন্সিপাল ([[Supplier::VENDOR_CODE]]) */
     public const SUPPLIER = [
         'VENDOR' => ['Principal', 'প্রিন্সিপাল'],
+        // ⭐ owner, 20 Dec 2026: the maker itself, next to the principal
+        'MANUF' => ['Manufacturer', 'ম্যানুফ্যাকচারার'],
         'GENERAL' => ['Direct Supplier', 'সরাসরি সরবরাহকারী'],
         'INDIV' => ['Individual Seller', 'ব্যক্তি বিক্রেতা'],
         'SERVICE' => ['Service Provider', 'সেবাদাতা'],
         'TRANSPORT' => ['Carrier', 'পরিবহনকারী'],
     ];
 
+    /** @var list<string> supplier kinds added on 20 Dec 2026 - an old company gets them switched off */
+    public const ADDED_SUPPLIER = ['MANUF'];
+
     /**
-     * ⛔ Managio দোকানের পণ্য — পরিবেশক, পাইকারি বিক্রেতা, খুচরা বিক্রেতা সেখানে নেই (মালিক, ২০ ডিসেম্বর ২০২৬: "ম্যানেজিওতে …
-     *   পাইকারি বিক্রেতা, খুচরা বিক্রেতা, পরিবেশক বন্ধ"); কোম্পানির তালিকায় চালু থাকলেও মেনু, ফর্ম আর রিপোর্টের ছাঁকনিতে আসে না।
-     *   ⓘ ডিলার-পরিবেশক ডিপোর জিনিস (ABOS/আদি); সাধারণ, প্রাতিষ্ঠানিক আর পাইকারি ক্রেতা Managio-তে থাকে।
+     * ⛔ Managio keeps three supplier kinds (owner, 20 Dec 2026): the direct supplier (shown there as just "Supplier"), the
+     *   individual seller and the service provider (couriers go there). Principal, manufacturer and carrier never show.
      *
      * @var list<string>
      */
-    public const NOT_IN_MANAGIO = ['DISTRIB', 'WHOLE', 'RETAIL'];
+    public const SUPPLIERS_NOT_IN_MANAGIO = ['VENDOR', 'MANUF', 'TRANSPORT'];
 
-    /** @return list<string> এই পণ্যে (edition) যে ধরন কোথাও দেখা যায় না */
+    /**
+     * ⓘ Managio's own screen name for a kind (owner, 20 Dec 2026: the direct supplier is just "Supplier" there) - display only,
+     *   ⛔ never written to the company's list, and only while the company still has the default name.
+     *
+     * @var array<string, array{0: string, 1: string}> code => [English, Bangla]
+     */
+    public const MANAGIO_NAMES = ['GENERAL' => ['Supplier', 'সরবরাহকারী']];
+
+    public static function isManagio(): bool
+    {
+        return config('abos.edition') === 'managio';
+    }
+
+    /**
+     * ⛔ Managio দোকানের পণ্য — চ্যানেল পার্টনার সেখানে নেই (মালিক, ২০ ডিসেম্বর ২০২৬: "ম্যানেজিওতে তাহলে চ্যানেলটা থাকবে না,
+     *   বাকিগুলো থাকবে"); কোম্পানির তালিকায় চালু থাকলেও মেনু, ফর্ম আর রিপোর্টের ছাঁকনিতে আসে না। B2C আর B2B-র চারটা থাকে।
+     *
+     * @return list<string> এই পণ্যে (edition) যে ধরন কোথাও দেখা যায় না
+     */
     public static function offInThisEdition(): array
     {
-        return config('abos.edition') === 'managio' ? self::NOT_IN_MANAGIO : [];
+        return self::isManagio() ? [...self::channelCodes(), ...self::SUPPLIERS_NOT_IN_MANAGIO] : [];
     }
 
     /** @var list<string> এই দিনে নতুন বসা ধরন — পুরনো কোম্পানিতে বন্ধ অবস্থায় */
@@ -97,10 +171,13 @@ final class PartyKinds
     {
         $defaults = self::defaultsFor($businessType);
 
-        CompanyContext::forCompany((int) $company->id, function () use ($defaults): void {
+        // ⓘ গ্রাহকের দিকে পরিবারের তালিকাও চালু (দোকান: B2C + B2B-র চার; ডিপো: তার সাথে ডিস্ট্রিবিউটর, সাব আর মাইক্রো)
+        $on = ['customer' => self::ON_BY_FAMILY[$defaults['customer'] === 'DISTRIB' ? 'depot' : 'shop'], 'supplier' => []];
+
+        CompanyContext::forCompany((int) $company->id, function () use ($defaults, $on): void {
             foreach (['customer' => array_keys(self::CUSTOMER), 'supplier' => array_keys(self::SUPPLIER)] as $side => $codes) {
                 foreach (PartyType::query()->whereIn('code', $codes)->get() as $type) {
-                    $type->forceFill(['is_active' => $type->code === $defaults[$side]])->save();
+                    $type->forceFill(['is_active' => $type->code === $defaults[$side] || in_array($type->code, $on[$side], true)])->save();
                 }
                 PartyType::query()->where('code', $defaults[$side])->first()?->makeDefault();
             }

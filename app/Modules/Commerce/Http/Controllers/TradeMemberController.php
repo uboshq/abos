@@ -122,7 +122,7 @@ final class TradeMemberController extends Controller implements HasMiddleware
     {
         $customer = Customer::query()->with('partyType')->where('code', trim($code))->whereIn('branch_id', $branches)->first();
 
-        if ($customer === null || $customer->partyType?->segment !== PartyKinds::B2B) {
+        if ($customer === null || ! PartyKinds::isBusiness($customer->partyType?->segment)) {
             throw ValidationException::withMessages(['customer_code' => __('commerce::trade.refuse.customer')]);
         }
 
