@@ -201,6 +201,8 @@ return [
     // দেখায়, তাই কোর কোডে কোনো মডিউলের নাম লিখতে হয় না।
     'imports' => [
         'supplier' => SupplierImporter::class,
+        // ⭐ খাতায় থাকা সরবরাহকারীর পুরনো দেনা (MRG, ২১ ডিসেম্বর ২০২৬; [[PartyOpeningDueImporter]])
+        'supplier_opening_due' => \App\Modules\Supplier\Imports\SupplierOpeningDueImporter::class,
     ],
 
     // Report engine এগুলো boot-এ নিবন্ধন করে, তাই রিপোর্ট যোগ করতে

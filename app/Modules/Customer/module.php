@@ -332,6 +332,8 @@ return [
         'customer' => CustomerImporter::class,
         // ⭐ বাকির সীমা — একসাথে অনেকের, সই মেনে (২ অক্টোবর ২০২৬; [[CustomerLimitImporter]])
         'customer_limit' => \App\Modules\Customer\Imports\CustomerLimitImporter::class,
+        // ⭐ খাতায় থাকা গ্রাহকের পুরনো বাকি (MRG, ২১ ডিসেম্বর ২০২৬; [[PartyOpeningDueImporter]])
+        'customer_opening_due' => \App\Modules\Customer\Imports\CustomerOpeningDueImporter::class,
     ],
 
     // Report engine এগুলো boot-এ নিবন্ধন করে, তাই রিপোর্ট যোগ করতে
