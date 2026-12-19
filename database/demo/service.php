@@ -47,6 +47,11 @@ foreach ($parts as [$code, $en, $bn, $cat, $brand, $unit, $buy, $sale, $whole, $
 foreach ($services as [$code, $en, $bn, $price]) {
     $rows[] = ['code' => $code, 'name_en' => $en, 'name_bn' => $bn, 'category' => 'SERVICE', 'brand' => 'FIXIT', 'purchase_price' => '1', 'sale_price' => $price, 'service' => true];
 }
+// ⭐ The shop also sells a few phones with a one-year warranty - the pieces the warranty desk (RMA, claims) works on (CO 20 Dec 2026)
+$rows[] = ['code' => 'SC-601', 'name_en' => 'Samsung Galaxy A15 4/128', 'name_bn' => 'স্যামসাং গ্যালাক্সি A15 4/128', 'category' => 'PHONE',
+    'brand' => 'SAMSUNG', 'unit' => 'PCS', 'purchase_price' => '17500', 'sale_price' => '19500', 'wholesale_price' => '18600', 'reorder_level' => 1,
+    'opening' => ['MAIN' => 4], 'serial_kind' => 'imei', 'warranty_days' => 365,
+    'serials' => ['MAIN' => ['357140600099017', '357140600099025', '357140600099033', '357140600099041']]];
 
 /*
  * গল্প — নির্দিষ্ট নিয়মে (এলোমেলো নয়, প্রতিবার একই): ৩০ দিন আগে থেকে আজ।
@@ -111,6 +116,14 @@ for ($day = -30; $day <= 0; $day++) {
     $story[] = ['day' => $day, 'do' => 'close_day'];
 }
 
+/*
+ * ⭐ Phones sold with a one-year warranty (CO 20 Dec 2026) - two come back to the warranty desk ([[\App\Modules\Service\Demo\AfterSalesDemoStep]]).
+ * ⛔ Only at the very end: an earlier run found its rows by their place, so nothing above moves (the order guard in Story).
+ */
+$story[] = ['day' => -25, 'do' => 'sale', 'customer' => 'C-003', 'lines' => [['SC-601', 1, null, ['357140600099017']]], 'paid' => 'all'];
+$story[] = ['day' => -18, 'do' => 'sale', 'customer' => 'C-004', 'lines' => [['SC-601', 1, null, ['357140600099025']]], 'paid' => 'all'];
+$story[] = ['day' => -9, 'do' => 'sale', 'lines' => [['SC-601', 1, null, ['357140600099033']]], 'paid' => 'all'];
+
 return [
     'kind' => 'service',
 
@@ -133,6 +146,7 @@ return [
         ['code' => 'DISPLAY', 'name_en' => 'Displays', 'name_bn' => 'ডিসপ্লে'], ['code' => 'BATTERY', 'name_en' => 'Batteries', 'name_bn' => 'ব্যাটারি'],
         ['code' => 'PARTS', 'name_en' => 'Spare parts', 'name_bn' => 'খুচরা যন্ত্রাংশ'], ['code' => 'ACCESS', 'name_en' => 'Accessories', 'name_bn' => 'এক্সেসরিজ'],
         ['code' => 'CONSUMABLE', 'name_en' => 'Workshop consumables', 'name_bn' => 'ওয়ার্কশপের সামগ্রী'], ['code' => 'SERVICE', 'name_en' => 'Repair services', 'name_bn' => 'মেরামত সেবা'],
+        ['code' => 'PHONE', 'name_en' => 'Phones', 'name_bn' => 'ফোন'],
     ],
     'brands' => [
         ['code' => 'SAMSUNG', 'name_en' => 'Samsung'], ['code' => 'XIAOMI', 'name_en' => 'Xiaomi'], ['code' => 'APPLE', 'name_en' => 'Apple'],
@@ -174,5 +188,6 @@ return [
     // মেরামতের নিজের অংশ — service:demo-র পথে
     'extras' => [
         App\Modules\Service\Demo\RepairShopDemoStep::class,
+        App\Modules\Service\Demo\AfterSalesDemoStep::class,
     ],
 ];
