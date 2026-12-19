@@ -138,4 +138,39 @@ final class AFreedChairGoesToTheFirstOneWaitingTest extends TestCase
         $this->post(route('beauty.waitlist.cancel', $row->public_id))->assertSessionHasNoErrors();
         $this->assertSame(WaitlistEngine::CANCELLED, $row->fresh()->state);
     }
+
+    /** 🟠 CO (19 ডিসেম্বর): অন্য শাখার অপেক্ষার সারি — বুক বা বাদ 404, যেমন বিল আর টোকেনে ([[BranchWall]]) */
+    public function test_another_branchs_waitlist_row_is_404_to_a_desk_kept_to_its_own_branch(): void
+    {
+        $other = (int) \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', $this->companyId)->whereKeyNot($this->branchId)->orderBy('id')->value('id');
+        $this->assertGreaterThan(0, $other, 'ডেমোতে দ্বিতীয় শাখা');
+        $cut = Service::query()->create(['code' => 'CUT', 'name_en' => 'Cut', 'duration_min' => 30, 'price' => '1000']);
+        [$c1, $c2] = array_pad($this->customers(2), 2, null);
+        $this->assertNotNull($c2);
+        $engine = app(WaitlistEngine::class);
+        $from = CarbonImmutable::parse('2028-03-06 04:00:00', 'UTC');
+        $to = CarbonImmutable::parse('2028-03-06 08:00:00', 'UTC');
+        $theirs = WaitlistEntry::query()->findOrFail($engine->add($this->branchId, $c1, $cut->id, null, $from, $to, null));
+        WaitlistEntry::query()->whereKey($theirs->id)->update(['branch_id' => $other]);
+        $mine = WaitlistEntry::query()->findOrFail($engine->add($this->branchId, $c2, $cut->id, null, $from, $to, null));
+
+        $desk = User::query()->where('company_id', $this->companyId)->where('email', '!=', 'owner@abos.test')->orderBy('id')->firstOrFail();
+        $desk->syncRoles([]);
+        foreach (['beauty.view', 'beauty.appointment.view', 'beauty.appointment.create'] as $key) {
+            \Spatie\Permission\Models\Permission::findOrCreate($key, 'web');
+        }
+        $desk->syncPermissions(['beauty.view', 'beauty.appointment.view', 'beauty.appointment.create']);
+        \App\Models\UserDataScope::query()->create(['company_id' => $this->companyId, 'user_id' => $desk->id,
+            'scope_type' => \App\Models\UserDataScope::BRANCH, 'scope_id' => $this->branchId]);
+        app(\App\Core\Services\DataScope::class)->forget();
+        $this->actingAs($desk->fresh());
+
+        $this->post(route('beauty.waitlist.book', $theirs->public_id), ['starts_at' => '2028-03-06 11:00'])->assertNotFound();
+        $this->post(route('beauty.waitlist.cancel', $theirs->public_id))->assertNotFound();
+        $this->assertSame(WaitlistEngine::WAITING, $theirs->fresh()->state, 'অন্য শাখার সারি যেমন ছিল');
+        $this->assertNull($theirs->fresh()->appointment_id);
+
+        $this->post(route('beauty.waitlist.cancel', $mine->public_id))->assertSessionHasNoErrors();
+        $this->assertSame(WaitlistEngine::CANCELLED, $mine->fresh()->state, 'নিজের শাখার সারি — চলে');
+    }
 }

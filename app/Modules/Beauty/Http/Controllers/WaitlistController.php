@@ -14,6 +14,7 @@ use App\Modules\Beauty\Models\Professional;
 use App\Modules\Beauty\Models\Service;
 use App\Modules\Beauty\Models\WaitlistEntry;
 use App\Modules\Beauty\Models\WaitlistOffer;
+use App\Modules\Beauty\Support\BranchWall;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,6 +83,7 @@ final class WaitlistController extends Controller
 
     public function book(Request $request, WaitlistEntry $entry): RedirectResponse
     {
+        BranchWall::guard($request->user(), $entry->branch_id); // ⛔ অন্য শাখার অপেক্ষার সারি — 404 (CO, 19 ডিসেম্বর)
         $data = $request->validate([
             'starts_at' => ['required', 'date'],
             'professional_id' => ['nullable', 'integer', Rule::exists('bw_professionals', 'id')->where('company_id', CompanyContext::id())],
@@ -95,8 +97,9 @@ final class WaitlistController extends Controller
             ->with('beauty_booked', $id);
     }
 
-    public function cancel(WaitlistEntry $entry): RedirectResponse
+    public function cancel(Request $request, WaitlistEntry $entry): RedirectResponse
     {
+        BranchWall::guard($request->user(), $entry->branch_id);
         $this->refusals(fn () => $this->engine->cancel((int) $entry->id));
 
         return redirect()->route('beauty.waitlist.index')->with('status', __('beauty::foh.waitlist.removed'));
