@@ -62,7 +62,7 @@
                     </div>
                 @endfor
             </div>
-            @error('piece_min') <p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p> @enderror
+            @error('piece_min') <p class="mt-1 text-sm text-(--color-danger)" role="alert">{{ $message }}</p> @enderror
 
             <x-ui.field name="description" :label="__('beauty::master.service.description')" :value="old('description', $s->description)" />
             <div class="mt-3 flex flex-wrap gap-4 text-sm">
