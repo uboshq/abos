@@ -167,4 +167,18 @@ return [
         'from' => 'From', 'to' => 'To', 'show' => 'Show', 'credit_note' => 'Store credit is the customer\'s own money — it does not go to income on expiry.',
     ],
     'breakage_done' => ':count cards, ৳:amount taken to income.',
+    // ⭐ Gift cards on the bill (CO/owner, 20 Dec 2026; [[BillGiftCards]])
+    'card_line' => 'Gift card',
+    'counter_btn' => 'Sell gift card',
+    'counter_title' => 'Sell a gift card',
+    'counter_note' => 'Enter the value — a line goes on the bill. Once the bill is confirmed, the card number and PIN print on the receipt.',
+    'counter_add' => 'Add to bill',
+    'line_qty' => 'Gift card quantity must be a whole number — 1 to 500.',
+    'line_no_discount' => 'No discount or offer on a gift card line.',
+    'line_already_closed' => 'The gift cards of this bill are already closed — they cannot come back again.',
+    'line_spent' => 'Gift card :code has been spent from — it cannot be returned or cancelled.',
+    'narration_bill' => 'Gift cards sold on bill :no — from sales to liability',
+    'narration_bill_back' => 'Gift cards of bill :no returned/cancelled — from liability to sales',
+    'receipt_title' => 'Gift cards',
+    'receipt_pin_hidden' => '••••••',
 ];

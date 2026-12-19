@@ -306,6 +306,9 @@ final class PosService
         // ⛔ রঙ-আছে মূল মডেল বিলে নয় — রঙটা বাছতে হয় (১২ ডিসেম্বর ২০২৬); IMEI-র প্রশ্নের আগে, কারণ মডেলের পিসই নেই
         app(ProductVariants::class)->refuseModels($lines);
 
+        // ⛔ গিফট-কার্ড সারি (Pos-এর, CO ২০ ডিসেম্বর ২০২৬) — ছাড় নয়, পরিমাণ পূর্ণ সংখ্যা; খসড়া বসার আগেই ([[CounterGiftCards::assertCardLines()]])
+        app(\App\Core\Contracts\CounterGiftCards::class)->assertCardLines($lines);
+
         // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
         $this->assertSerialsCover($lines);
 

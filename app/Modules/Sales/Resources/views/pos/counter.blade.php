@@ -36,7 +36,7 @@
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
-             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on()]),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on(), 'gift_card_product' => app(\App\Core\Contracts\CounterGiftCards::class)->cardProductId()]),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
              doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),
@@ -47,7 +47,7 @@
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')), type: @js((int) (\App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->where('code', 'CONSUMER')->value('id') ?? 0)) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', (string) app(\App\Core\Services\SettingsService::class)->get('pos.counter.start_mode', 'sale'))),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), apWaiting: @js(__('sales::counter.ap_waiting')), apWaitingTo: @js(__('sales::counter.ap_waiting_to', ['who' => ':who', 't' => ':t'])), apReady: @js(__('sales::counter.ap_ready')), apRejected: @js(__('sales::counter.ap_rejected')), apLate: @js(__('sales::counter.ap_late')), fittedTo: @js(__('sales::counter.fitted_to', ['n' => ':n'])), batchLine: @js(__('sales::counter.batch_line', ['no' => ':no', 'exp' => ':exp'])), batchNext: @js(__('sales::counter.batch_next', ['no' => ':no'])), batchExpired: @js(__('sales::counter.batch_expired')), packEq: @js(__('sales::counter.pack_eq', ['v' => ':v'])), packStrips: @js(__('sales::counter.pack_strips', ['s' => ':s'])), packPcs: @js(__('sales::counter.pack_pcs', ['p' => ':p'])), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), soldNth: @js(__('sales::counter.top_sold_nth')), soldNthMore: @js(__('sales::counter.top_sold_nth_more', ['n' => ':n'])), idVerified: @js(__('sales::counter.top_id_verified')), s10Title: @js(__('sales::counter.s10_title')), s10How: { paybill: @js(__('sales::counter.s10_how_paybill')), transfer: @js(__('sales::counter.s10_how_transfer')) }, s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiMin: @js(__('sales::counter.emi_min_from', ['min' => ':min'])), emiPerMonth: @js(__('sales::counter.emi_per_month_val', ['amount' => ':amount', 'months' => ':months'])), emiChargeShop: @js(__('sales::counter.emi_charge_shop', ['rate' => ':rate', 'charge' => ':charge'])), emiPickFirst: @js(__('sales::counter.emi_pick_first')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             texts: { cardLine: @js(__('pos::gift.card_line')), cardBad: @js(__('pos::gift.amount_bad')), walkin: @js(__('sales::counter.top_walkin')), apWaiting: @js(__('sales::counter.ap_waiting')), apWaitingTo: @js(__('sales::counter.ap_waiting_to', ['who' => ':who', 't' => ':t'])), apReady: @js(__('sales::counter.ap_ready')), apRejected: @js(__('sales::counter.ap_rejected')), apLate: @js(__('sales::counter.ap_late')), fittedTo: @js(__('sales::counter.fitted_to', ['n' => ':n'])), batchLine: @js(__('sales::counter.batch_line', ['no' => ':no', 'exp' => ':exp'])), batchNext: @js(__('sales::counter.batch_next', ['no' => ':no'])), batchExpired: @js(__('sales::counter.batch_expired')), packEq: @js(__('sales::counter.pack_eq', ['v' => ':v'])), packStrips: @js(__('sales::counter.pack_strips', ['s' => ':s'])), packPcs: @js(__('sales::counter.pack_pcs', ['p' => ':p'])), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), soldNth: @js(__('sales::counter.top_sold_nth')), soldNthMore: @js(__('sales::counter.top_sold_nth_more', ['n' => ':n'])), idVerified: @js(__('sales::counter.top_id_verified')), s10Title: @js(__('sales::counter.s10_title')), s10How: { paybill: @js(__('sales::counter.s10_how_paybill')), transfer: @js(__('sales::counter.s10_how_transfer')) }, s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiMin: @js(__('sales::counter.emi_min_from', ['min' => ':min'])), emiPerMonth: @js(__('sales::counter.emi_per_month_val', ['amount' => ':amount', 'months' => ':months'])), emiChargeShop: @js(__('sales::counter.emi_charge_shop', ['rate' => ':rate', 'charge' => ':charge'])), emiPickFirst: @js(__('sales::counter.emi_pick_first')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -655,6 +655,28 @@
             $claimBook = \Illuminate\Support\Facades\Route::has('pos.warranty') && auth()->user()?->can('pos.view') ? route('pos.warranty') : null;
             $soon = __('sales::counter.k_soon');
         @endphp
+        {{-- ⭐ গিফট কার্ড বেচার ছোট জানালা — মূল্য লিখলে কার্টে সারি ([[pos.js]] addGiftCardLine); কার্ড খোলে বিল নিশ্চিত হলে --}}
+        <div x-show="cardSell" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-card-sell-title" data-pos-card-dialog
+             class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" @keydown.escape="closeCardSell()">
+            <div class="w-full max-w-sm space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="pos-card-sell-title" class="text-base font-semibold">{{ __('pos::gift.counter_title') }}</h2>
+                <p class="text-sm text-(--color-ink-muted)">{{ __('pos::gift.counter_note') }}</p>
+                <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::gift.value') }}
+                    <input type="text" inputmode="decimal" x-model="cardAmount" list="pos-card-steps" @keydown.enter.prevent="addGiftCardLine()"
+                           class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 tabular-nums" data-pos-card-amount>
+                </label>
+                <datalist id="pos-card-steps">
+                    @foreach (['500', '1000', '2000', '5000', '10000'] as $step)
+                        <option value="{{ $step }}"></option>
+                    @endforeach
+                </datalist>
+                <p class="text-sm text-(--color-danger)" x-show="cardMsg !== ''" x-text="cardMsg"></p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="pos-btn" @click="closeCardSell()">{{ __('sales::counter.close') }}</button>
+                    <button type="button" class="pos-btn is-pri" @click="addGiftCardLine()" data-pos-card-add>{{ __('pos::gift.counter_add') }}</button>
+                </div>
+            </div>
+        </div>
         <nav class="pos-keys" aria-label="{{ __('sales::counter.keys') }}">
             <button type="button" class="pos-kb" @click="helping = !helping">{{ __('sales::counter.k_help') }}<kbd>F1</kbd></button>
 
@@ -686,6 +708,10 @@
             @endif
             <button type="button" class="pos-kb is-pk" @click="emiKey()" :disabled="! hasEmi || lines.length === 0"
                     :title="hasEmi ? @js(__('sales::counter.k_emi_hint')) : @js(__('sales::counter.emi_none'))">{{ __('sales::counter.k_emi') }}<kbd>Alt+E</kbd></button>
+            {{-- ⭐ বিলে গিফট কার্ড বেচা (Pos, CO/মালিক ২০ ডিসেম্বর ২০২৬; [[BillGiftCards]]) — Pos চালু থাকলে তবেই --}}
+            @if (app(\App\Core\Contracts\CounterGiftCards::class)->cardProductId())
+                <button type="button" class="pos-kb is-pk" @click="openCardSell()" data-pos-card-sell>{{ __('pos::gift.counter_btn') }}</button>
+            @endif
             </div>
             </template>
 
