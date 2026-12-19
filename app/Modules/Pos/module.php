@@ -59,18 +59,18 @@ $retail = [
                 ['label' => 'pos::menu.receipts', 'icon' => 'receipt', 'route' => 'pos.receipts', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.returns', 'icon' => 'swap', 'route' => 'sales.return.index', 'permission' => 'sales.return.view', 'from' => 'sales', 'section' => 'selling'],
                 ['label' => 'pos::menu.held_bills', 'icon' => 'clock', 'route' => 'pos.held_bills', 'permission' => 'pos.view', 'section' => 'selling'],
-                ['label' => 'pos::menu.layaway', 'icon' => 'calendar', 'route' => 'pos.layaway', 'permission' => 'pos.view', 'section' => 'selling'],
-                ['label' => 'pos::menu.preorders', 'icon' => 'book', 'route' => 'pos.preorders', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.layaway', 'icon' => 'calendar', 'route' => 'pos.layaway', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.advance_screens'],
+                ['label' => 'pos::menu.preorders', 'icon' => 'book', 'route' => 'pos.preorders', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.advance_screens'],
                 ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.store_credit', 'icon' => 'wallet', 'route' => 'pos.store_credit', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
-                ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.device_screens'],
                 ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling'],
                 // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — কেবল ফার্মেসি-ধরনের দোকানে
                 ['label' => 'pos::menu.doctors', 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales', 'section' => 'selling',
                     'shown_when' => [\App\Modules\Sales\Models\Doctor::class, 'shownInMenu']],
-                ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling'],
-                ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling', 'setting' => 'pos.device_screens'],
+                ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling', 'setting' => 'pos.device_screens'],
                 // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
                 // ⭐ "সরাসরি ক্রয়" — মেনু তালিকা খোলে, তালিকার "+ নতুন" দোকানের পুরনো কাউন্টার (pos.purchase) (মালিক, ১৬ ডিসেম্বর ২০২৬)
                 // ⭐ ক্রয় কাউন্টার (IMEI/সিরিয়াল সহ কেনা) রিটেইল মেনুতেই — মালিক, ১৮ ডিসেম্বর ২০২৬: "counter purches dite bolechilam"
@@ -134,7 +134,7 @@ $retail = [
             'settings' => [
                 // ⭐ ব্যবসার ধরন আর EMI প্ল্যান — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
                 ['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
-                ['label' => 'pos::menu.emi_plans', 'icon' => 'wallet', 'route' => 'pos.emi_plans', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
+                ['label' => 'pos::menu.emi_plans', 'icon' => 'wallet', 'route' => 'pos.emi_plans', 'permission' => 'pos.settings.manage', 'section' => 'settings', 'setting' => 'pos.device_screens'],
                 ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
                     'section' => 'settings'],
             ],
@@ -214,6 +214,14 @@ return [
      * ⓘ আগে কেবল পড়া হত, ঘোষণা ছিল না — তাই কোম্পানি বদলাতেই পারত না (SettingsService::set() অঘোষিত চাবি নেয় না)।
      */
     'settings' => [
+        /*
+         * ⭐ the device-shop screens (IMEI / serial lookup, warranty, EMI plans, instalments) and the advance-sale screens (layaway,
+         *   pre-orders) - on by default (no kind, old companies, live: as before); a business kind sets them from its counter kinds:
+         *   device screens only where the counter sells devices, advance sales off in a restaurant
+         *   ([[\App\Modules\SystemAdmin\Support\BusinessKindSetup]], CO 20 Dec 2026). The rows name them, so menu and door agree.
+         */
+        ['key' => 'pos.device_screens', 'label' => 'pos::settings.device_screens', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
+        ['key' => 'pos.advance_screens', 'label' => 'pos::settings.advance_screens', 'type' => 'boolean', 'default' => true, 'group' => 'screens'],
         /*
          * ⭐ কাউন্টারের রসিদের কাগজ — রিটেইল সেটিং (নমুনা ২, পর্দা ৬)। ⓘ আগে কাউন্টার সবসময় 80mm ধরে নিত; এখন দোকান বাছে
          * 58mm রোল, A5 বা A4। ⓘ সব POS সেটিং `owned_by` এই পর্দা — সেটিংসের পাতা আঁকে না, এক ঘর দুই পাতা থেকে বদলায় না।

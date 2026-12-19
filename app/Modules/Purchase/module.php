@@ -155,7 +155,7 @@ return [
              * ওটা লিখে রাখার জায়গা তারও লাগে।
              */
             ['label' => 'purchase::menu.contracts', 'icon' => 'handover', 'route' => 'purchase.contract.index',
-                'permission' => 'purchase.contract.view'],
+                'permission' => 'purchase.contract.view', 'setting' => 'purchase.screen_contracts'],
 
             /*
              * ⭐ "সরাসরি মাল গ্রহণ" — ডিপো/ডিলার/পাইকারির ইনভয়েস দেখে সরাসরি গুদামে নেওয়া (মালিক, ১৬ ডিসেম্বর ২০২৬)।
@@ -713,6 +713,15 @@ return [
              */
             'key' => 'purchase.screen_requisitions',
             'label' => 'purchase::settings.screen_requisitions',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'screens',
+        ],
+        [
+            // ⭐ purchase contracts (rate and volume agreements) - a depot's or a big buyer's; a shop's business kind switches the screen
+            //   off ([[\App\Modules\SystemAdmin\Support\BusinessKindSetup]], CO 20 Dec 2026); on by default, as before
+            'key' => 'purchase.screen_contracts',
+            'label' => 'purchase::settings.screen_contracts',
             'type' => 'boolean',
             'default' => true,
             'group' => 'screens',

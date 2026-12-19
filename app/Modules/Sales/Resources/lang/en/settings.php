@@ -35,6 +35,7 @@ return [
     'screen_challans' => 'Show the Delivery Challans screen',
     'reprint_limit' => 'How many times one paper may be printed (0 = no limit)',
     'screen_shipments' => 'Show the Shipments screen',
+    'distribution_screens' => 'Show the distribution screens (routes, dealer targets and commission, schemes, deposit notices, gate passes, delivery cost)',
 
     // ডিলারের কমিশন — কোম্পানির কাছে দাবি
     'commission_max_amount' => 'Highest commission in taka (0 = no limit)',

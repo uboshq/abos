@@ -40,6 +40,22 @@ final class BusinessKindSetup implements SetsUpABusinessKind
     /** ⓘ the Customer module's switch ([[\App\Modules\Customer\Support\DealerScreens::SETTING]]) - named, not imported: a setting key */
     private const DEALER_SCREENS = 'customer.dealer_screens';
 
+    /**
+     * ⓘ the depot-only screens a shop's menu should not carry (CO, 20 Dec 2026, mgo demo walk) - module switches, named not imported:
+     *   Sales distribution (routes, dealer targets, schemes, deposit notices …) and shipments, Purchase requisitions/RFQs and contracts.
+     *   Off in a shop, on in a depot and in full access.
+     */
+    private const DEPOT_SCREENS = ['sales.distribution_screens', 'sales.screen_shipments', 'purchase.screen_requisitions', 'purchase.screen_contracts'];
+
+    /** ⓘ the counter's device-shop screens (IMEI lookup, warranty, EMI, instalments) - on only where the kind's counter sells devices */
+    private const DEVICE_SCREENS = 'pos.device_screens';
+
+    /** ⓘ the counter's shop kinds that sell devices ([[\App\Modules\Pos\Catalogue\KindCatalogue]] codes) */
+    private const DEVICE_COUNTERS = ['electronics', 'mobile_phone', 'computer_it', 'device_repair'];
+
+    /** ⓘ layaway and pre-orders - off where the counter is only a restaurant's (a table bill is not reserved for later) */
+    private const ADVANCE_SCREENS = 'pos.advance_screens';
+
     /** ⓘ the Sales module's switch ([[\App\Modules\Sales\Services\CounterRefunds::decide()]]) - the owner's own refund needs no second approval; on by default and in a shop, off in a depot */
     private const REFUND_OWNER_SELF = 'sales.refund.owner_self';
 
@@ -83,7 +99,8 @@ final class BusinessKindSetup implements SetsUpABusinessKind
             //   (CO, মালিকের OK ২১ ডিসেম্বর ২০২৬; [[REFUND_OWNER_SELF]])
             'settings' => $this->settingChanges($company, $spec['settings'] + [
                 self::DEALER_SCREENS => ($spec['family'] ?? null) !== 'shop',
-            ] + (isset($spec['family']) ? [self::REFUND_OWNER_SELF => $spec['family'] === 'shop'] : [])),
+            ] + (isset($spec['family']) ? [self::REFUND_OWNER_SELF => $spec['family'] === 'shop'] : [])
+              + $this->screenSwitches($spec)),
         ];
     }
 
@@ -131,6 +148,30 @@ final class BusinessKindSetup implements SetsUpABusinessKind
         });
 
         return $plan;
+    }
+
+    /**
+     * ⭐ the screens a kind keeps or drops (CO, 20 Dec 2026): a kind's own 'settings' still win (they come first in preview()).
+     * ⓘ like the dealer screens: a depot or full access (no family) opens the depot screens again, a kind with no counter list (a
+     *   depot, full access) opens every counter screen again - picking full access after a shop kind gives everything back.
+     *
+     * @param  array{family: ?string, pos: ?list<string>}  $spec
+     * @return array<string, bool>
+     */
+    private function screenSwitches(array $spec): array
+    {
+        $out = [];
+        $shop = ($spec['family'] ?? null) === 'shop';
+
+        foreach (self::DEPOT_SCREENS as $key) {
+            $out[$key] = ! $shop;
+        }
+
+        $pos = $spec['pos'];
+        $out[self::DEVICE_SCREENS] = $pos === null || array_intersect($pos, self::DEVICE_COUNTERS) !== [];
+        $out[self::ADVANCE_SCREENS] = $pos !== ['restaurant'];
+
+        return $out;
     }
 
     private function assertKind(string $kind): void

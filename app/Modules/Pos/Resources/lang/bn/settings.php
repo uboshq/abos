@@ -19,6 +19,8 @@ return [
     'scale_baud' => 'ওজনের মেশিনের গতি (baud)',
     'port_is' => ['none' => 'নেই', 'serial' => 'সিরিয়াল/USB (Web Serial)'],
     'receipt_paper' => 'কাউন্টারের রসিদের কাগজ',
+    'device_screens' => 'যন্ত্রের দোকানের পর্দা (IMEI / সিরিয়াল খোঁজ, ওয়ারেন্টি, EMI, কিস্তি)',
+    'advance_screens' => 'আগাম বিক্রির পর্দা (অগ্রিম বুকিং, প্রি-অর্ডার)',
     'label_paper' => 'লেবেলের কাগজ',
     'label_price' => 'লেবেলে দাম ছাপা',
     'label_code' => 'লেবেলের কোডের ধরন',
