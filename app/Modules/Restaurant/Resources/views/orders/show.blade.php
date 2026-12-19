@@ -15,7 +15,7 @@
             .($l->voided_at ? '<span class="block text-xs">'.e(__('restaurant::orders.void_note', ['reason' => $l->void_reason])).'</span>' : ''))],
         ['key' => 'qty', 'label' => __('restaurant::orders.qty'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($l) => \App\Core\Support\Money::quantity((string) $l->qty, 3)],
         ['key' => 'rate', 'label' => __('restaurant::orders.rate'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($l) => $money($l->rate)],
-        ['key' => 'amount', 'label' => __('restaurant::orders.amount'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($l) => $money($l->amount())],
+        ['key' => 'amount', 'label' => __('restaurant::orders.amount'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($l) => $money($l->amount())],
         ['key' => 'kitchen', 'label' => __('restaurant::orders.kitchen'), 'width' => '8rem',
          'render' => fn ($l) => $l->fired_at ? __('restaurant::orders.sent_at', ['time' => $l->fired_at->format('H:i')]) : __('restaurant::orders.not_sent')],
         // ⓘ রান্নাঘরে যাওয়া পদ সরাতে কারণ লাগে — লেখার ঘর সারিতেই; মেনু এখানে নিয়ে আসে
@@ -66,7 +66,7 @@
                 <x-ui.toolbar :title="__('restaurant::orders.lines_h')" :count="(string) $lines->total()" :columns="$columns" :search="false"
                     :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['time', 'recent'])" :facets="$filters" />
             </form>
-            <x-ui.table :empty="__('restaurant::orders.none')" :rows="$lines" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+            <x-ui.table :empty="__('restaurant::orders.none')" :rows="$lines" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="['amount' => $order->total()]"
                         :row-attributes="fn ($l) => ['data-order-line' => $l->product?->code, 'data-fired' => $l->fired_at ? '1' : '0', 'data-voided' => $l->voided_at ? '1' : '0']"
                         :row-menu="fn ($l) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::orderLine($order, $l, $canManage, $canVoid)])" />
             <x-ui.list-totals :rows="$lines" :totals="[['label' => __('restaurant::orders.total'), 'value' => $money($order->total()), 'tone' => 'ok']]" />

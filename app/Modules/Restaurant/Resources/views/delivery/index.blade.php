@@ -15,7 +15,7 @@
          'render' => fn ($o) => new \Illuminate\Support\HtmlString(e((string) $o->guest_name).($o->guest_phone ? '<span class="block text-xs">'.e($o->guest_phone).'</span>' : ''))],
         ['key' => 'address', 'label' => __('restaurant::orders.address'), 'width' => '14rem', 'wrap' => true,
          'render' => fn ($o) => new \Illuminate\Support\HtmlString(e($o->delivery_address ?? '—').($o->rider_name ? '<span class="block text-xs">'.e(__('restaurant::delivery.rider').': '.$o->rider_name.' '.$o->rider_phone).'</span>' : ''))],
-        ['key' => 'total', 'label' => __('restaurant::orders.total'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($o) => $money($o->total())],
+        ['key' => 'total', 'label' => __('restaurant::orders.total'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($o) => $money($o->total())],
         ['key' => 'bill', 'label' => __('restaurant::delivery.bill'), 'width' => '10rem', 'render' => fn ($o) => ($o->invoice?->document_no ?? '—').' · '.__('restaurant::orders.status_'.$o->status)],
         ['key' => 'step', 'label' => __('restaurant::delivery.state'), 'width' => '9rem',
          'render' => fn ($o) => view('restaurant::partials.badge', ['tone' => $tone[$o->delivery_state] ?? 'draft', 'text' => __('restaurant::delivery.step_'.($o->delivery_state ?? 'preparing'))])],
@@ -47,7 +47,7 @@
                     :search-placeholder="__('restaurant::orders.order').' · '.__('restaurant::orders.guest_name').' · '.__('restaurant::orders.guest_phone')"
                     :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['oldest', 'recent'])" :facets="$filters" />
             </form>
-            <x-ui.table :empty="__('restaurant::delivery.none')" :rows="$orders" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+            <x-ui.table :empty="__('restaurant::delivery.none')" :rows="$orders" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" :grand="$grand"
                         :row-attributes="fn ($o) => ['data-delivery-row' => $o->order_no, 'data-step' => $o->delivery_state]"
                         :row-menu="fn ($o) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::delivery($o, $desk->next($o), $canManage)])" />
             <x-ui.list-totals :rows="$orders" />

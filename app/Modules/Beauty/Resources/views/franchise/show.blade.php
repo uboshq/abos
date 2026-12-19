@@ -3,35 +3,24 @@
     $box = 'mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm';
     $royalty = (array) ($agreement->royalty ?? []);
     $m = fn ($v) => \App\Core\Support\Money::format((string) $v);
-    $disclosureColumns = [
-        ['key' => 'version', 'label' => __('beauty::franchise.f.version'), 'width' => '6rem'],
-        ['key' => 'given_on', 'label' => __('beauty::franchise.f.given_on'), 'width' => '8rem', 'render' => fn ($d) => $d->given_on->format('d/m/Y')],
-        ['key' => 'acknowledged_on', 'label' => __('beauty::franchise.f.acknowledged_on'), 'width' => '16rem', 'render' => fn ($d) => view('beauty::franchise._ack', ['d' => $d, 'agreement' => $agreement])],
-        ['key' => 'cooling_ends', 'label' => __('beauty::franchise.f.cooling_ends'), 'width' => '8rem', 'render' => fn ($d) => $d->coolingEnds()->format('d/m/Y')],
-    ];
     $runColumns = [
         ['key' => 'period', 'label' => __('beauty::franchise.f.period'), 'width' => '7rem'],
-        ['key' => 'net_sales', 'label' => __('beauty::franchise.f.net_sales'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $m($r->net_sales)],
-        ['key' => 'royalty', 'label' => __('beauty::franchise.f.royalty'), 'numeric' => true, 'width' => '9rem',
+        ['key' => 'net_sales', 'label' => __('beauty::franchise.f.net_sales'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($r) => $m($r->net_sales)],
+        ['key' => 'royalty', 'label' => __('beauty::franchise.f.royalty'), 'numeric' => true, 'total' => 'money', 'width' => '9rem',
          'render' => fn ($r) => isset($r->workings['minimum_applied'])
             ? new \Illuminate\Support\HtmlString(e($m($r->royalty)).' '.view('beauty::shop-floor._badge', ['tone' => 'info', 'text' => __('beauty::franchise.f.royalty_minimum')])->render())
             : $m($r->royalty)],
-        ['key' => 'marketing', 'label' => __('beauty::franchise.f.marketing'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($r) => $m($r->marketing)],
-        ['key' => 'vat', 'label' => __('beauty::franchise.f.vat'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $m($r->vat)],
-        ['key' => 'wht', 'label' => __('beauty::franchise.f.wht'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($r) => $m($r->wht)],
-        ['key' => 'total_due', 'label' => __('beauty::franchise.f.total_due'), 'numeric' => true, 'width' => '9rem',
+        ['key' => 'marketing', 'label' => __('beauty::franchise.f.marketing'), 'numeric' => true, 'total' => 'money', 'width' => '8rem', 'render' => fn ($r) => $m($r->marketing)],
+        ['key' => 'vat', 'label' => __('beauty::franchise.f.vat'), 'numeric' => true, 'total' => 'money', 'width' => '7rem', 'render' => fn ($r) => $m($r->vat)],
+        ['key' => 'wht', 'label' => __('beauty::franchise.f.wht'), 'numeric' => true, 'total' => 'money', 'width' => '7rem', 'render' => fn ($r) => $m($r->wht)],
+        ['key' => 'total_due', 'label' => __('beauty::franchise.f.total_due'), 'numeric' => true, 'total' => 'money', 'width' => '9rem',
          'render' => fn ($r) => isset($r->workings['bida_warning'])
             ? new \Illuminate\Support\HtmlString(e($m($r->total_due)).' <span data-bida-warning>'.view('beauty::shop-floor._badge', ['tone' => 'danger', 'text' => __('beauty::franchise.bida')])->render().'</span>')
             : $m($r->total_due)],
         ['key' => 'state', 'label' => __('beauty::franchise.f.state'), 'width' => '8rem', 'render' => fn ($r) => __('beauty::franchise.run_state.'.$r->state)],
     ];
-    $inspectionColumns = [
-        ['key' => 'inspected_at', 'label' => __('beauty::franchise.insp.f.inspected_at'), 'width' => '8rem', 'render' => fn ($i) => $i->inspected_at->format('d/m/Y')],
-        ['key' => 'branch', 'label' => __('beauty::franchise.insp.f.branch'), 'width' => '12rem', 'render' => fn ($i) => $i->branch?->name_bn ?: $i->branch?->name_en],
-        ['key' => 'checklist', 'label' => __('beauty::franchise.insp.f.checklist'), 'width' => '12rem', 'render' => fn ($i) => $i->checklist?->name],
-        ['key' => 'score', 'label' => __('beauty::franchise.insp.f.score'), 'numeric' => true, 'width' => '6rem',
-         'render' => fn ($i) => view('beauty::shop-floor._badge', ['tone' => bccomp((string) $i->score, '80', 2) >= 0 ? 'success' : (bccomp((string) $i->score, '60', 2) >= 0 ? 'pending' : 'danger'), 'text' => (string) $i->score])],
-    ];
+    $runGrand = collect(['net_sales', 'royalty', 'marketing', 'vat', 'wht', 'total_due'])
+        ->mapWithKeys(fn (string $k) => [$k => $runs->reduce(fn (string $t, $r) => bcadd($t, (string) $r->{$k}, 4), '0')])->all();
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $agreement->document_no }}</x-slot:title>
@@ -78,9 +67,7 @@
     <section data-boxed data-franchise-disclosures class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.disclosures') }}</h2>
         <div class="mt-2">
-            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$agreement->disclosures" :compact="\App\Core\Support\Ui::compact()" :columns="$disclosureColumns"
-                        :row-attributes="fn ($d) => ['data-disclosure' => $d->id]"
-                        :row-menu="fn ($d) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::disclosure($d)])" />
+            @include('beauty::franchise._disclosures', ['agreement' => $agreement])
         </div>
         <x-ui.list-totals :rows="$agreement->disclosures" />
         @can('beauty.franchise.manage')
@@ -118,7 +105,7 @@
     <section data-boxed data-franchise-runs class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.runs') }}</h2>
         <div class="mt-2" id="royalty-runs">
-            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$runs" :compact="\App\Core\Support\Ui::compact()" :columns="$runColumns"
+            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$runs" :compact="\App\Core\Support\Ui::compact()" :columns="$runColumns" :grand="$runGrand"
                         :row-attributes="fn ($r) => ['data-run' => $r->period]"
                         :row-menu="fn ($r) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::royaltyRun($agreement, $r)])" />
         </div>
@@ -136,8 +123,7 @@
     <section data-boxed data-franchise-inspections class="{{ $box }}">
         <h2 class="font-semibold">{{ __('beauty::franchise.inspections') }}</h2>
         <div class="mt-2">
-            <x-ui.table :empty="__('beauty::franchise.empty')" :rows="$inspections" :compact="\App\Core\Support\Ui::compact()" :columns="$inspectionColumns"
-                        :row-menu="fn ($i) => view('beauty::partials.row-menu', ['items' => \App\Modules\Beauty\Support\BeautyRowMenu::inspection($i)])" />
+            @include('beauty::franchise._inspections', ['inspections' => $inspections])
         </div>
         <x-ui.list-totals :rows="$inspections" />
         <p class="print-hide mt-2"><a class="text-(--color-link) hover:underline" href="{{ route('beauty.franchise.inspections') }}" data-inspections-link>{{ __('beauty::franchise.insp.title') }}</a></p>

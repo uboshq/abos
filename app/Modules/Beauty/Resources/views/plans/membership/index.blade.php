@@ -62,6 +62,7 @@
             :rows="$plans"
             :compact="\App\Core\Support\Ui::compact()"
             :grid="request('view') === 'grid'"
+            :grand="$grand ?? []"
             :columns="$columns" />
 
         <x-ui.pager :rows="$plans" />

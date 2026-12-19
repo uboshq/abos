@@ -98,6 +98,15 @@ class RestOrder extends Model
         return $sum;
     }
 
+    /** the whole filtered list's money (every page): the live (not voided) lines of its orders */
+    public static function grandOf(\Illuminate\Database\Eloquent\Builder $orders): array
+    {
+        $ids = (clone $orders)->reorder()->select('rest_orders.id');
+
+        return ['total' => (string) (\App\Modules\Restaurant\Models\RestOrderLine::query()->whereIn('order_id', $ids)->whereNull('voided_at')
+            ->selectRaw('COALESCE(SUM(qty * rate), 0) as t')->value('t') ?? '0')];
+    }
+
     public function minutesOpen(): int
     {
         return $this->created_at === null ? 0 : (int) $this->created_at->diffInMinutes(now());

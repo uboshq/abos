@@ -49,7 +49,7 @@ $menu = [
         ['label' => 'beauty::menu.academy', 'icon' => 'book', 'route' => 'beauty.academy.index', 'permission' => 'beauty.academy.manage'],
         ['label' => 'beauty::menu.rota', 'icon' => 'calendar', 'route' => 'beauty.rota.index', 'permission' => 'beauty.rota.view'],
         ['label' => 'beauty::menu.rota_attendance', 'icon' => 'clock', 'route' => 'beauty.rota.attendance', 'permission' => 'beauty.rota.manage', 'needs_module' => 'hr'],
-        ['label' => 'beauty::menu.backbar', 'icon' => 'box', 'route' => 'beauty.backbar.restock', 'permission' => 'beauty.backbar.restock', 'needs_module' => 'inventory'],
+        ['label' => 'beauty::menu.backbar', 'icon' => 'inventory', 'route' => 'beauty.backbar.restock', 'permission' => 'beauty.backbar.restock', 'needs_module' => 'inventory'],
         ['label' => 'beauty::menu.shop_checklists', 'icon' => 'list', 'route' => 'beauty.shop_check.lists', 'permission' => 'beauty.checklist.manage'],
         // ⭐ গ্রাহক ধরে রাখা (B4) — মতামত আর হারিয়ে যাওয়া গ্রাহক
         ['label' => 'beauty::menu.reviews', 'icon' => 'star', 'route' => 'beauty.review.index', 'permission' => 'beauty.review.view'],
@@ -64,8 +64,8 @@ $menu = [
         // plan row 51 - off-peak prices online
         ['label' => 'beauty::menu.off_peak', 'icon' => 'promotion', 'route' => 'beauty.off_peak', 'permission' => 'beauty.price.manage'],
         // ⭐ প্যাকেজ আর সদস্যপদ বানানোর আসল পাতা (মালিক, CO ২০ ডিসেম্বর ২০২৬) — পুরনো এক-পাতার ছক এখানে ফেরে
-        ['label' => 'beauty::menu.package_plans', 'icon' => 'ticket', 'route' => 'beauty.package_plan.index', 'permission' => 'beauty.package.view'],
-        ['label' => 'beauty::menu.membership_plans', 'icon' => 'crown', 'route' => 'beauty.membership_plan.index', 'permission' => 'beauty.membership.view'],
+        ['label' => 'beauty::menu.package_plans', 'icon' => 'receipt', 'route' => 'beauty.package_plan.index', 'permission' => 'beauty.package.view'],
+        ['label' => 'beauty::menu.membership_plans', 'icon' => 'star', 'route' => 'beauty.membership_plan.index', 'permission' => 'beauty.membership.view'],
         ['label' => 'beauty::menu.commission', 'icon' => 'wallet', 'route' => 'beauty.commission.index', 'permission' => 'beauty.commission.view_own'],
         ['label' => 'beauty::menu.commission_plans', 'icon' => 'scale', 'route' => 'beauty.commission.plans', 'permission' => 'beauty.commission.approve'],
     ],
@@ -77,15 +77,15 @@ $menu = [
         ['label' => 'beauty::menu.liability_report', 'icon' => 'wallet', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'liability'], 'permission' => 'beauty.report.prepaid'],
         ['label' => 'beauty::menu.expiry_report', 'icon' => 'clock', 'route' => 'beauty.report.index', 'route_params' => ['tab' => 'expiry'], 'permission' => 'beauty.report.prepaid'],
         // ⭐ রিপোর্ট সেন্টারের তিনটা — সূচি করে ইমেইলে (পরিকল্পনা §13-80); স্লাগ [[BeautyReportCenterController::SLUGS]]-এর হুবহু
-        ['label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar-check', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt-text', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.group_report', 'icon' => 'building-2', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'tags', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_bookings', 'icon' => 'calendar', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'bookings'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_prepaid_sold', 'icon' => 'receipt', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'prepaid-sold'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.group_report', 'icon' => 'building', 'route' => 'beauty.report.group', 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_by_brand', 'icon' => 'promotion', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'by-brand'], 'permission' => 'beauty.report.view'],
         // ⭐ কে কোন ব্যাচ পেলেন — ব্যাচ ফেরত ডাকলে (§13 সারি 97)
         ['label' => 'beauty::menu.rc_batch_trace', 'icon' => 'search', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'batch-trace'], 'permission' => 'beauty.report.view'],
         // ⭐ হারানো ওয়াক-ইন, কারণ ধরে (§13 সারি 26)
-        ['label' => 'beauty::menu.rc_walk_ins_lost', 'icon' => 'user-x', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'walk-ins-lost'], 'permission' => 'beauty.report.view'],
-        ['label' => 'beauty::menu.rc_commission', 'icon' => 'percent', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
+        ['label' => 'beauty::menu.rc_walk_ins_lost', 'icon' => 'person', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'walk-ins-lost'], 'permission' => 'beauty.report.view'],
+        ['label' => 'beauty::menu.rc_commission', 'icon' => 'wallet', 'route' => 'beauty.report.show', 'route_params' => ['slug' => 'commission'], 'permission' => 'beauty.commission.view'],
     ],
 ];
 
