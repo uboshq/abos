@@ -25,4 +25,9 @@ return [
         'no_money_account' => 'The gateway has no money account in the books.',
         'no_phone' => 'The booking has no customer phone to send the link to.',
     ],
+    // a paid web deposit that did not confirm its booking - shown at the desk
+    'desk' => [
+        'confirm_failed' => 'Deposit paid online, but the booking is still not confirmed: :reason',
+        'hold_lapsed' => 'the time was no longer held when the money came - call the customer, then confirm or refund',
+    ],
 ];

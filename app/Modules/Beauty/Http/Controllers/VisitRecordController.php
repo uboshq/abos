@@ -11,8 +11,11 @@ use App\Core\Engines\VisitRecord\VisitRecordRefused;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\User;
+use App\Modules\Beauty\Customers\CustomerProfiles;
+use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\Professional;
+use App\Modules\Beauty\Support\BranchWall;
 use App\Modules\Beauty\VisitRecord\BeautyVisitRecordStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,11 +54,18 @@ final class VisitRecordController extends Controller
         return back()->with('status', __('beauty::foh.visit.photo_kept'));
     }
 
-    public function show(Attachment $attachment, AttachmentEngine $files): Response
+    public function show(Request $request, Attachment $attachment, AttachmentEngine $files): Response
     {
         abort_unless($attachment->source_module === BeautyVisitRecordStore::MODULE
-            && in_array($attachment->source_entity, array_map(fn ($s) => VisitRecordEngine::entity($s), VisitRecordEngine::SIDES), true)
-            && AppointmentLine::query()->whereKey($attachment->source_entity_id)->exists(), 404);
+            && in_array($attachment->source_entity, array_map(fn ($s) => VisitRecordEngine::entity($s), VisitRecordEngine::SIDES), true), 404);
+        $line = AppointmentLine::query()->find($attachment->source_entity_id);
+        abort_if($line === null, 404);
+        // ⛔ নিজের দেখার শাখার বুকিং হলে তবেই; আর গ্রাহক ছবির সম্মতি তুলে নিলে পুরনো ছবিও আর নয় (Tab3-এর review)
+        $booking = Appointment::query()->find($line->appointment_id, ['id', 'branch_id', 'customer_id']);
+        abort_if($booking === null, 404);
+        BranchWall::guard($request->user(), $booking->branch_id);
+        $profiles = app(CustomerProfiles::class);
+        abort_unless($booking->customer_id !== null && $profiles->may($profiles->current((int) $booking->customer_id), 'photo'), 404);
         abort_unless($files->exists($attachment), 404);
 
         return response($files->contents($attachment), 200, [
@@ -68,6 +78,7 @@ final class VisitRecordController extends Controller
 
     private function mayWrite(?User $user, AppointmentLine $line): void
     {
+        BranchWall::guard($user, Appointment::query()->whereKey($line->appointment_id)->value('branch_id'));
         $own = $line->professional_id !== null && Professional::query()->whereKey($line->professional_id)->where('user_id', $user?->id)->exists();
         abort_unless($own || ($user?->can('beauty.appointment.update') ?? false), 403);
     }

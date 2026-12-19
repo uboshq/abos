@@ -2,7 +2,7 @@
 <div class="flex flex-wrap items-end gap-2" data-group-actions="{{ $a->id }}">
     @if ($a->state === 'in_service' || ($a->state === 'completed' && ! $a->sales_invoice_id))
         @can('beauty.checkout')
-            <x-ui.button :href="route('beauty.checkout.booking', $a->id)" data-group-bill>{{ __('beauty::foh.today.bill') }}</x-ui.button>
+            <x-ui.button :href="route('beauty.checkout.booking', $a->public_id)" data-group-bill>{{ __('beauty::foh.today.bill') }}</x-ui.button>
         @endcan
     @endif
     @if (in_array($a->state, ['requested', 'confirmed', 'arrived', 'in_service'], true))

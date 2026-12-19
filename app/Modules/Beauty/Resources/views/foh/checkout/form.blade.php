@@ -4,7 +4,7 @@
 
     <x-ui.page-header :title="__('beauty::foh.checkout.title').' · '.($ticket ? $ticket->token() : __('beauty::foh.today.booking'))" :subtitle="__('beauty::foh.checkout.hint')" />
 
-    <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->id) : route('beauty.checkout.booking.store', $booking->id) }}" data-beauty-checkout class="space-y-4">
+    <form method="POST" action="{{ $ticket ? route('beauty.checkout.store', $ticket->public_id) : route('beauty.checkout.booking.store', $booking->public_id) }}" data-beauty-checkout class="space-y-4">
         @csrf
         @if ($booking)
             {{-- ⓘ বুকিংয়ের লাইন নিজে বসে — বদলানো যায় না; দাম বুকিংয়ের ([[BeautyCheckout::billBooking()]]) --}}
@@ -24,7 +24,7 @@
                     @foreach ($bookingLines as $l)
                         <li class="py-2">
                             <div class="flex justify-between gap-2"><span>@if ($l['guest'] ?? null)<span class="font-medium" data-checkout-line-guest>{{ $l['guest'] }}</span> · @endif{{ $l['service'] }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</span></div>
-                            {{-- ⓘ আগাম থেকে — প্যাকেজের এক সেশন বা ওয়ালেটের টাকা; বিলে লাইন শূন্য ([[BeautyCheckout::payFromPrepaid()]]) --}}
+                            {{-- ⓘ আগাম থেকে — প্যাকেজের এক সেশন বা ওয়ালেটের টাকা; বিলে লাইন শূন্য ([[BeautyCheckout::checkPrepaid()]] — কাটা বিল নিশ্চিত হলে) --}}
                             @if (($l['prepaid'] ?? []) !== [])
                                 <div class="mt-1" data-checkout-prepaid="{{ $l['id'] }}">
                                     <x-ui.select :name="'prepaid['.$l['id'].']'" :id="'prepaid-'.$l['id']" :label="__('beauty::prepaid.pay_from')" :options="$l['prepaid']"
@@ -113,6 +113,30 @@
                         @include('beauty::foh._visit-record', ['r' => $records[$l['id']]])
                     </div>
                 @endif
+            @endforeach
+        </section>
+    @endif
+
+    @if ($booking && ($bookingLines ?? []) !== [])
+        {{-- ⭐ কাজের ভাগ — এক সেবায় একাধিক কর্মী; প্রতিটা লাইনের আলাদা ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
+        <section data-boxed data-checkout-shares class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <h2 class="mb-1 font-semibold">{{ __('beauty::foh.shares.title') }}</h2>
+            <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('beauty::foh.shares.hint') }}</p>
+            @foreach ($bookingLines as $l)
+                <form method="POST" action="{{ route('beauty.checkout.booking.shares', [$booking->public_id, $l['public_id']]) }}" class="border-t border-(--color-border) py-3 first:border-t-0" data-share-line="{{ $l['public_id'] }}">
+                    @csrf
+                    <p class="mb-2 font-medium">@if ($l['guest'] ?? null){{ $l['guest'] }} · @endif{{ $l['service'] }}</p>
+                    <div class="grid gap-3 sm:grid-cols-[1fr_8rem_1fr_8rem_1fr_8rem]">
+                        @for ($i = 0; $i < 3; $i++)
+                            <x-ui.select :name="'share['.$i.'][professional_id]'" :id="'share-'.$l['id'].'-'.$i" :label="__('beauty::foh.shares.pro')" :options="$pros"
+                                         :selected="$l['shares'][$i]['professional_id'] ?? null" placeholder="-" />
+                            <x-ui.field :name="'share['.$i.'][percent]'" :id="'share-pct-'.$l['id'].'-'.$i" :label="__('beauty::foh.shares.percent')" inputmode="decimal"
+                                        :value="$l['shares'][$i]['share_percent'] ?? ''" />
+                        @endfor
+                    </div>
+                    @error('share_'.$l['public_id']) <p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+                    <div class="mt-2"><x-ui.button type="submit" data-share-save>{{ __('beauty::foh.shares.save') }}</x-ui.button></div>
+                </form>
             @endforeach
         </section>
     @endif

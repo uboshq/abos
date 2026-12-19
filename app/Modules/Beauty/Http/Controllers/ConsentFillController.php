@@ -47,8 +47,10 @@ final class ConsentFillController extends Controller
         $c = Company::query()->whereRaw('LOWER(code) = ?', [$company])->first();
         abort_if($c === null, 404);
         CompanyContext::set((int) $c->id, null);
-        $consent = Consent::query()->withoutGlobalScope('user-branch')->where('token', $token)->first();
+        // ⛔ লেখায় কেবল sha256; সই না হওয়া লিংক মেয়াদ পেরোলে আর খোলে না (সই-করাটা "হয়ে গেছে" দেখাতে খোলে)
+        $consent = Consent::query()->withoutGlobalScope('user-branch')->where('token_hash', ConsentEngine::hash($token))->first();
         abort_if($consent === null, 404);
+        abort_if(! $consent->isSigned() && ($consent->expires_at === null || $consent->expires_at->isPast()), 404);
         CompanyContext::set((int) $c->id, (int) $consent->branch_id);
 
         return $consent->load('form');

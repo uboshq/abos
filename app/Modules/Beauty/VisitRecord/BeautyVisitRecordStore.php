@@ -60,18 +60,19 @@ final class BeautyVisitRecordStore implements VisitRecordStore
      * পাতার জন্য — প্রতিটা লাইনের নোট, ছবি (আগে/পরে) আর ছবি নেওয়া চলে কি না।
      *
      * @param  list<int>  $lineIds
-     * @return array<int, array{public_id: string, note: ?string, photos: list<array{id: int, side: string}>, photo_ok: bool}>
+     * @return array<int, array{public_id: string, note: ?string, photos: list<array{id: string, side: string}>, photo_ok: bool}>
      */
     public static function forLines(array $lineIds, ?int $customerId): array
     {
         $photoOk = $customerId !== null && (new self)->photoAllowed($customerId);
-        $photos = self::photos($lineIds)->orderBy('id')->get(['id', 'source_entity', 'source_entity_id'])->groupBy('source_entity_id');
+        // ⛔ সম্মতি তুলে নিলে পুরনো ছবিও আর দেখানো নয় (Tab3-এর review, ১৯ ডিসেম্বর)
+        $photos = $photoOk ? self::photos($lineIds)->orderBy('id')->get(['id', 'public_id', 'source_entity', 'source_entity_id'])->groupBy('source_entity_id') : collect();
         $out = [];
         foreach (AppointmentLine::query()->whereKey($lineIds)->get(['id', 'public_id', 'after_note']) as $l) {
             $out[(int) $l->id] = [
                 'public_id' => (string) $l->public_id,
                 'note' => $l->after_note,
-                'photos' => collect($photos->get($l->id, []))->map(fn (Attachment $a) => ['id' => (int) $a->id, 'side' => substr((string) $a->source_entity, 5)])->values()->all(),
+                'photos' => collect($photos->get($l->id, []))->map(fn (Attachment $a) => ['id' => (string) $a->public_id, 'side' => substr((string) $a->source_entity, 5)])->values()->all(),
                 'photo_ok' => $photoOk,
             ];
         }

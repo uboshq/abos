@@ -51,8 +51,8 @@ final class BeautyReminders implements ReminderSource
         return $out;
     }
 
-    public function markReminded(int $id, CarbonImmutable $at): void
+    public function markReminded(int $id, CarbonImmutable $at): bool
     {
-        Appointment::query()->whereKey($id)->whereNull('reminded_at')->update(['reminded_at' => $at->toDateTimeString()]);
+        return 1 === Appointment::query()->whereKey($id)->whereNull('reminded_at')->update(['reminded_at' => $at->toDateTimeString()]);
     }
 }

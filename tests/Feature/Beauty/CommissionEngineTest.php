@@ -112,8 +112,14 @@ final class CommissionEngineTest extends TestCase
     {
         $engine = app(CommissionEngine::class);
         $a = $this->pro('staff');
-        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '250']);
-        Tip::query()->whereKey($tip->id)->update(['created_at' => '2026-07-14 12:00:00']);
+        // ⓘ টিপ গোনা হয় খাতায় বসলে (voucher_id) — ধরে রাখা বিলের না-বসা টিপ নয় (Tab3-এর review, ১৯ ডিসেম্বর)
+        $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+        $voucher = $vouchers->post($vouchers->create(['type' => \App\Modules\Accounts\Models\Voucher::RECEIPT, 'trx_date' => '2026-07-14', 'branch_id' => CompanyContext::branchId(), 'narration' => 'Tip'],
+            $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT, fromAccountId: (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::TIPS_PAYABLE)->id,
+                toAccountId: (int) $vouchers->moneyAccounts()->first()->id, amount: '250')));
+        $tip = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '250', 'voucher_id' => $voucher->id]);
+        $held = Tip::query()->create(['branch_id' => CompanyContext::branchId(), 'professional_id' => $a->id, 'professional_name' => $a->display_name, 'amount' => '999']);
+        Tip::unposted()->whereKey([$tip->id, $held->id])->update(['created_at' => '2026-07-14 12:00:00']);
 
         $this->assertSame(1, $engine->takeTips('2026-07'));
         $this->assertSame('250.0000', $this->amount($a, 'tip'));

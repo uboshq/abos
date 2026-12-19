@@ -16,8 +16,11 @@ use App\Modules\Beauty\Customers\CustomerProfiles;
 use App\Modules\Beauty\Models\Appointment;
 use App\Modules\Beauty\Models\AppointmentLine;
 use App\Modules\Beauty\Models\BranchProfile;
+use App\Modules\Beauty\Models\PayLink;
+use App\Modules\Beauty\Models\ProfileMerge;
 use App\Modules\Customer\Models\Customer;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -79,6 +82,17 @@ final class CustomerPortal
     {
         $needle = $this->needle($phone);
         $key = $this->codeKey($needle);
+
+        // one guess at a time per phone: the read and the count of tries happen together (parallel guesses cannot pass the 5)
+        try {
+            return Cache::lock($key.'.lock', 10)->block(5, fn (): int => $this->proveLocked($needle, $key, $code));
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['code' => __('beauty::portal.refuse.code')]);
+        }
+    }
+
+    private function proveLocked(string $needle, string $key, string $code): int
+    {
         $kept = Cache::get($key);
 
         if (! is_array($kept) || (int) $kept['tries'] >= self::CODE_TRIES) {
@@ -132,14 +146,14 @@ final class CustomerPortal
     /** @return Collection<int, Appointment> own bookings still to come (soonest first) */
     public function upcoming(int $customerId): Collection
     {
-        return Appointment::query()->where('customer_id', $customerId)->whereIn('state', self::CHANGEABLE)
+        return Appointment::query()->whereIn('customer_id', $this->profileIds($customerId))->whereIn('state', self::CHANGEABLE)
             ->where('starts_at', '>=', now()->utc()->toDateTimeString())->orderBy('starts_at')->limit(50)->get();
     }
 
     /** @return Collection<int, Appointment> own recent bookings (latest first) */
     public function past(int $customerId): Collection
     {
-        return Appointment::query()->where('customer_id', $customerId)
+        return Appointment::query()->whereIn('customer_id', $this->profileIds($customerId))
             ->where(fn ($q) => $q->where('starts_at', '<', now()->utc()->toDateTimeString())->orWhereNotIn('state', self::CHANGEABLE))
             ->orderByDesc('starts_at')->limit(10)->get();
     }
@@ -153,7 +167,7 @@ final class CustomerPortal
     /** Own booking (else 404) */
     public function own(int $customerId, string $publicId): Appointment
     {
-        $row = Appointment::query()->where('public_id', $publicId)->where('customer_id', $customerId)->first();
+        $row = Appointment::query()->where('public_id', $publicId)->whereIn('customer_id', $this->profileIds($customerId))->first();
         abort_if($row === null, 404);
 
         return $row;
@@ -220,7 +234,10 @@ final class CustomerPortal
                 $id = $this->engine->book(new BookingRequest((int) $appointment->company_id, (int) $appointment->branch_id, $customerId, 'web',
                     $startsAt, $this->linesOf($appointment), notes: mb_substr('moved from '.$appointment->public_id, 0, 120)),
                     'web-move:'.$appointment->public_id.'|'.$startsAt->utc()->toIso8601String());
+                // the paid deposit moves - it is counted on the new booking only, and its links follow it (refunds, the desk)
                 Appointment::query()->whereKey($id)->update(['deposit_due' => $appointment->deposit_due, 'deposit_paid' => $appointment->deposit_paid]);
+                Appointment::query()->whereKey($appointment->id)->update(['deposit_due' => 0, 'deposit_paid' => 0]);
+                PayLink::query()->where('appointment_id', $appointment->id)->update(['appointment_id' => $id]);
 
                 return $id;
             });
@@ -238,7 +255,7 @@ final class CustomerPortal
 
     private function mustChange(Appointment $appointment, int $customerId): void
     {
-        abort_unless((int) $appointment->customer_id === $customerId, 404);
+        abort_unless(in_array((int) $appointment->customer_id, $this->profileIds($customerId), true), 404);
 
         if (! $this->changeable($appointment)) {
             throw ValidationException::withMessages(['booking' => __('beauty::portal.refuse.window')]);
@@ -251,6 +268,25 @@ final class CustomerPortal
         return AppointmentLine::query()->where('appointment_id', $appointment->id)->orderBy('starts_at')->get()
             ->map(fn (AppointmentLine $l) => ['service_id' => (int) $l->service_id, 'variant_id' => $l->variant_id === null ? null : (int) $l->variant_id,
                 'professional_id' => $l->professional_id === null ? null : (int) $l->professional_id])->values()->all();
+    }
+
+    /**
+     * The signed-in profile and every profile merged into it (a merge moves the bookings it finds, but a booking made later
+     * on the old profile - at the desk or the web - still belongs to the same person).
+     *
+     * @return list<int>
+     */
+    private function profileIds(int $customerId): array
+    {
+        $ids = [$customerId];
+
+        for ($i = 0, $next = [$customerId]; $i < 5 && $next !== []; $i++) {
+            $next = array_values(array_diff(ProfileMerge::query()->whereIn('kept_customer_id', $next)->pluck('merged_customer_id')
+                ->map(fn ($id): int => (int) $id)->all(), $ids));
+            $ids = [...$ids, ...$next];
+        }
+
+        return $ids;
     }
 
     private function needle(string $phone): string

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 return [
     'enabled' => 'Beauty & Wellness module on',
+    'queue_sms' => 'Text the guest when the token is called',
+    'waitlist_sms' => 'Text the guest when a waitlist slot frees up',
     'revenue_branch' => 'Prepaid revenue goes to (served = the branch that did the service, sold = the branch that sold it)',
     'breakage' => 'Unused prepaid balance on expiry',
     'slot_minutes' => 'Booking grid (minutes)',

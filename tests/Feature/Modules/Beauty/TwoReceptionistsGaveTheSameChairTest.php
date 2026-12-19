@@ -275,4 +275,46 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertSame('800', rtrim(rtrim($pricing->servicePrice($cut->id, brandId: $brand, branchId: $this->branchId), '0'), '.'));
         $this->assertSame('1400', rtrim(rtrim($pricing->servicePrice($cut->id, tier: 'master'), '0'), '.'));
     }
+
+    public function test_a_lapsed_web_hold_does_not_block_the_desk_and_that_booking_can_no_longer_be_confirmed(): void
+    {
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        $web = new BookingRequest($this->companyId, $this->branchId, null, 'web', CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'),
+            [['service_id' => $cut->id, 'professional_id' => $pro->id]], holdUntil: CarbonImmutable::now()->subMinute());
+        $lapsed = $this->engine()->book($web, 'web-lapsed');
+
+        // ⓘ ঘর খালি দেখায়, আর ডেস্ক সত্যিই বুক করতে পারে (আগে unique ভেঙে "নেওয়া হয়ে গেছে" আসত — Tab2-র review)
+        $this->assertContains('2028-03-06 05:00:00', array_map(fn ($s) => $s['starts_at']->utc()->toDateTimeString(),
+            $this->engine()->freeStarts($this->branchId, [['service_id' => $cut->id, 'professional_id' => $pro->id]], CarbonImmutable::parse('2028-03-06', 'Asia/Dhaka'))));
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-03-06 05:00:00'), 'desk-after-lapse');
+
+        // ⛔ পেরোনো বুকিং আর পাকা হয় না — নইলে এক চেয়ারে দুজন
+        try {
+            app(BookingFlow::class)->move($lapsed, BookingFlow::CONFIRMED, null, 'late');
+            $this->fail('a lapsed booking was confirmed over a newer one');
+        } catch (\Illuminate\Validation\ValidationException) {
+        }
+        $this->assertSame('requested', DB::table('bw_appointments')->where('id', $lapsed)->value('state'));
+    }
+
+    public function test_the_desk_writes_the_work_split_and_a_bad_split_changes_nothing(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $rumana = $this->pro('Rumana');
+        $mitu = $this->pro('Mitu');
+        $colour = $this->service('COLOUR', 60);
+        $id = $this->engine()->book($this->request([['service_id' => $colour->id, 'professional_id' => $rumana->id]], '2028-03-06 05:00:00'), 'split');
+        $booking = \App\Modules\Beauty\Models\Appointment::query()->findOrFail($id);
+        $line = \App\Modules\Beauty\Models\AppointmentLine::query()->where('appointment_id', $id)->firstOrFail();
+        $url = route('beauty.checkout.booking.shares', [$booking->public_id, $line->public_id]);
+
+        $this->post($url, ['share' => [['professional_id' => $rumana->id, 'percent' => '70'], ['professional_id' => $mitu->id, 'percent' => '30']]])->assertSessionHasNoErrors();
+        $this->assertSame(['70.00', '30.00'], array_column($line->fresh()->shares(), 'share_percent'));
+
+        // ⛔ তিন ঘর দশমিক, আর একই কর্মী দুবার — দুটোই ফেরে, আগের ভাগ থাকে
+        $this->post($url, ['share' => [['professional_id' => $rumana->id, 'percent' => '50.009'], ['professional_id' => $mitu->id, 'percent' => '49.991']]])->assertSessionHasErrors();
+        $this->post($url, ['share' => [['professional_id' => $rumana->id, 'percent' => '50'], ['professional_id' => $rumana->id, 'percent' => '50']]])->assertSessionHasErrors();
+        $this->assertSame(['70.00', '30.00'], array_column($line->fresh()->shares(), 'share_percent'));
+    }
 }

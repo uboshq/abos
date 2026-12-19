@@ -36,11 +36,16 @@ final class BookingRemind extends Command
             CompanyContext::forCompany((int) $companyId, function () use (&$sent, $now): void {
                 $source = app(ReminderSource::class);
                 foreach ($source->due($now) as $row) {
-                    DB::transaction(function () use ($source, $row, $now): void {
+                    // ⛔ আগে দাগ, তারপর SMS — অন্য রান আগে দাগ দিয়ে থাকলে এটা বাদ (দুবার SMS নয়)
+                    $queued = DB::transaction(function () use ($source, $row, $now): bool {
+                        if (! $source->markReminded($row['id'], $now)) {
+                            return false;
+                        }
                         app(SmsOutboxService::class)->queue($row['phone'], $row['body'], 'booking_reminder', $row['id']);
-                        $source->markReminded($row['id'], $now);
+
+                        return true;
                     });
-                    $sent++;
+                    $sent += $queued ? 1 : 0;
                 }
             });
         }

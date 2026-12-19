@@ -90,6 +90,10 @@ final class BeautyWaitlistStore implements WaitlistStore
 
     public function announce(array $entry, array $slot): bool
     {
+        // ⛔ মালিকের নিয়ম: চালু না করলে কোনো স্বয়ংক্রিয় SMS নয় — সেটিং beauty.waitlist_sms, ডিফল্ট বন্ধ (Tab3-এর review, ১৯ ডিসেম্বর)
+        if (! (bool) app(\App\Core\Services\SettingsService::class)->get('beauty.waitlist_sms', false)) {
+            return false;
+        }
         $phone = $entry['customer_id'] === null ? '' : (string) DB::table('customers')->when(\App\Core\Support\CompanyContext::id() !== null, fn ($q) => $q->where('company_id', \App\Core\Support\CompanyContext::id()))->where('id', $entry['customer_id'])->value('phone');
         if ($phone === '') {
             return false;

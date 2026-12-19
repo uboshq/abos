@@ -23,7 +23,8 @@ interface RotaStore
     public function onLeave(int $professionalId, string $date): bool;
 
     /** সেদিন ওই শাখায় কর্মীর চালু বুকিং কয়টা পড়ে [start, end]-এর বাইরে (null = পুরো দিন)। */
-    public function bookingsOutside(int $professionalId, int $branchId, string $date, ?string $start, ?string $end): int;
+    /** @param list<array{0: string, 1: string}> $breaks বিরতি (H:i) — বিরতির ভেতরে পড়া বুকিংও গোনা হয় */
+    public function bookingsOutside(int $professionalId, int $branchId, string $date, ?string $start, ?string $end, array $breaks = []): int;
 
     /** শাখার এক সময়ের সব শিফট। @return list<array{professional_id: int, date: string, start: string, end: string, breaks: list<array{0: string, 1: string}>}> */
     public function shiftsBetween(int $branchId, CarbonImmutable $from, CarbonImmutable $to): array;

@@ -19,6 +19,7 @@ use App\Modules\Beauty\Models\WebOrder;
 use App\Modules\Beauty\Models\WebPayment;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,9 @@ final class PayLinks
 
     /** where the try's number goes in the return address - matches the route's pattern, so route() can build it */
     public const TRAN_SLOT = 'B000000ZZZZZZZZZZZZZZ';
+
+    /** the paid deposit came after the booking's hold ran out - the time may be someone else's, staff call */
+    public const HOLD_LAPSED = 'hold_lapsed';
 
     public function __construct(
         private readonly OnlinePaymentGateways $gateways,
@@ -240,7 +244,12 @@ final class PayLinks
     public function complete(WebPayment $payment, array $input): WebPayment
     {
         if ($payment->status === WebPayment::PAID) {
-            return $payment;
+            // a paid deposit whose booking did not confirm: the next return or IPN asks again (the flow confirms once)
+            if ($payment->confirm_failed_reason !== null) {
+                $this->confirmIfDue($payment, true);
+            }
+
+            return $payment->fresh() ?? $payment;
         }
 
         // the gateway is asked outside the lock - a slow network does not hold the row
@@ -271,7 +280,11 @@ final class PayLinks
                 return [$fresh, false];
             }
 
-            if (WebPayment::query()->where('gateway', $fresh->gateway)->where('gateway_ref', $answer['gateway_ref'])->whereKeyNot($fresh->id)->exists()) {
+            // an empty gateway number is not a number: it never matches another try (where null = every try without one)
+            $gatewayRef = trim((string) ($answer['gateway_ref'] ?? ''));
+            $gatewayRef = $gatewayRef === '' ? null : $gatewayRef;
+
+            if ($gatewayRef !== null && WebPayment::query()->where('gateway', $fresh->gateway)->where('gateway_ref', $gatewayRef)->whereKeyNot($fresh->id)->exists()) {
                 $fresh->update(['status' => WebPayment::FAILED, 'failed_reason' => 'duplicate_gateway_ref']);
 
                 return [$fresh, false];
@@ -282,7 +295,7 @@ final class PayLinks
 
             $fresh->update([
                 'status' => WebPayment::PAID,
-                'gateway_ref' => $answer['gateway_ref'],
+                'gateway_ref' => $gatewayRef,
                 // the money is real even when the link was already paid by another try - staff see it and refund
                 'failed_reason' => $link->paid_at !== null ? 'link_already_paid' : null,
                 'raw' => $answer['raw'],
@@ -365,23 +378,74 @@ final class PayLinks
             ->whereNotNull('expires_at')->where('expires_at', '<=', now()->utc())->exists();
     }
 
-    /** The paid web deposit confirms the held booking - unless its hold lapsed (the time may be someone else's: staff call) */
-    private function confirmIfDue(WebPayment $payment): void
+    /**
+     * The paid web deposit confirms the held booking - unless its hold lapsed (the time may be someone else's: staff call).
+     * Runs after the money is booked, so a refusal or an error never undoes the payment: the reason stays on the paid try
+     * (confirm_failed_reason), is reported, shows at the desk ([[confirmTrouble()]]), and the next return or IPN asks again.
+     * The try is locked while asking, so two IPNs together confirm once; a booking already past requested clears the reason.
+     */
+    private function confirmIfDue(WebPayment $payment, bool $again = false): void
+    {
+        DB::transaction(function () use ($payment, $again): void {
+            $fresh = WebPayment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            if ($again && $fresh->confirm_failed_reason === null) {
+                return;
+            }
+
+            try {
+                $why = DB::transaction(fn (): ?string => $this->confirmNow($fresh));
+            } catch (Throwable $e) {
+                report($e);
+                $why = 'confirm: '.($e instanceof ValidationException ? implode(' ', Arr::flatten($e->errors())) : $e->getMessage());
+            }
+
+            $why = $why === null ? null : mb_substr($why, 0, 255);
+
+            if ($fresh->confirm_failed_reason !== $why) {
+                $fresh->forceFill(['confirm_failed_reason' => $why])->saveQuietly();
+            }
+        });
+    }
+
+    /** @return ?string why a paid deposit left its booking unconfirmed (null = confirmed now, or nothing to confirm) */
+    private function confirmNow(WebPayment $payment): ?string
     {
         $link = PayLink::query()->findOrFail($payment->pay_link_id);
 
-        if ($link->appointment_id === null) {
-            return;
+        if ($link->appointment_id === null || $link->purpose !== PayLink::DEPOSIT || $payment->failed_reason === 'link_already_paid') {
+            return null;
         }
 
-        $appointment = Appointment::query()->findOrFail($link->appointment_id);
+        $appointment = Appointment::query()->lockForUpdate()->findOrFail($link->appointment_id);
 
-        if ($link->purpose !== PayLink::DEPOSIT || $appointment->state !== BookingFlow::REQUESTED || $appointment->customer_id === null
-            || $this->depositOwed($appointment) || $this->holdLapsed($appointment) || app(WebBookings::class)->requestOnly($appointment)) {
-            return;
+        if ($appointment->state !== BookingFlow::REQUESTED || $appointment->customer_id === null
+            || $this->depositOwed($appointment) || app(WebBookings::class)->requestOnly($appointment)) {
+            return null;
+        }
+
+        if ($this->holdLapsed($appointment)) {
+            return self::HOLD_LAPSED;
         }
 
         $this->flow->move((int) $appointment->id, BookingFlow::CONFIRMED, null, 'web: deposit paid');
+
+        return null;
+    }
+
+    /** Why a paid web deposit left this booking unconfirmed (for the desk), or null */
+    public function confirmTrouble(int $appointmentId): ?string
+    {
+        // staff confirmed or cancelled it since: nothing left to say
+        if (Appointment::query()->whereKey($appointmentId)->value('state') !== BookingFlow::REQUESTED) {
+            return null;
+        }
+
+        $reason = WebPayment::query()->where('status', WebPayment::PAID)->whereNotNull('confirm_failed_reason')
+            ->whereIn('pay_link_id', PayLink::query()->where('appointment_id', $appointmentId)->select('id'))
+            ->latest('id')->value('confirm_failed_reason');
+
+        return $reason === null ? null : (string) $reason;
     }
 
     /** D5 - a paid web order is fulfilled from the advance its receipt just made (failures stay on the order for staff) */

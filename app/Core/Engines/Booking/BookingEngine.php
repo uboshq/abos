@@ -42,7 +42,8 @@ final class BookingEngine
             for ($t = self::ceilToCell($open); $t < $close && count($out) < $limit; $t = $t->addMinutes($step)) {
                 $placed = $this->place($branchId, $lines, $t, $parallel);
 
-                if ($placed !== null && end($placed)->endsAt <= $close) {
+                // ⛔ সব লাইনের শেষ — parallel-এ আগের লম্বা লাইনও বন্ধের পরে গড়াতে পারে (Tab2-র review)
+                if ($placed !== null && max(array_map(static fn (PlacedLine $l) => $l->endsAt, $placed)) <= $close) {
                     $out[] = ['starts_at' => $t, 'lines' => $placed];
                 }
             }
@@ -78,7 +79,8 @@ final class BookingEngine
             });
         } catch (QueryException $e) {
             // ⛔ দেয়ালের দ্বিতীয় স্তর — অন্য প্রক্রিয়া একই ঘর আগে লিখেছে (unique ভাঙা, SQLSTATE 23000)
-            if ((string) $e->getCode() === '23000') {
+            // ⓘ কেবল unique ভাঙা (MySQL 1062 / SQLite UNIQUE) — FK ভাঙা আসল ডাটা-ভুল, ঢাকা পড়বে না
+            if ((string) $e->getCode() === '23000' && ((int) ($e->errorInfo[1] ?? 0) === 1062 || str_contains($e->getMessage(), 'UNIQUE constraint failed'))) {
                 throw new SlotTaken('slot_taken', 0, $e);
             }
 
@@ -117,7 +119,7 @@ final class BookingEngine
             $resCells = self::cells($lineStart, $lineEnd);
 
             $asked = $line['professional_id'] ?? null;
-            $pros = $asked !== null ? [(int) $asked] : $this->store->candidates($branchId, (int) $line['service_id'], $start->startOfDay());
+            $pros = $asked !== null ? [(int) $asked] : $this->store->candidates($branchId, (int) $line['service_id'], $start);
             $taken = $this->store->takenCells($branchId, 'pro', $pros, $lineStart, $lineEnd);
 
             $pro = null;

@@ -155,7 +155,7 @@ final class ABrideAndHerFriendsBookOnceAndPayApartTest extends TestCase
         app(BookingFlow::class)->move($id, BookingFlow::IN_SERVICE, null);
         $warehouse = (int) Warehouse::query()->where('is_default', true)->value('id');
 
-        $this->get(route('beauty.checkout.booking', $id))->assertOk()->assertSee('data-checkout-guest', false)->assertSee('Lata');
+        $this->get(route('beauty.checkout.booking', Appointment::query()->findOrFail($id)->public_id))->assertOk()->assertSee('data-checkout-guest', false)->assertSee('Lata');
 
         $bride = app(BeautyCheckout::class)->billBooking($id, $warehouse, guest: 'Rina');
         $this->assertFalse($bride['done']);
@@ -166,7 +166,7 @@ final class ABrideAndHerFriendsBookOnceAndPayApartTest extends TestCase
         $this->assertSame((int) $bride['invoice']->id, (int) $lines[0]->sales_invoice_id);
         $this->assertNull($lines[1]->sales_invoice_id);
 
-        $this->get(route('beauty.checkout.booking', $id))->assertOk()->assertSee('data-checkout-line-guest>Sumi', false)->assertDontSee('data-checkout-line-guest>Rina', false);
+        $this->get(route('beauty.checkout.booking', Appointment::query()->findOrFail($id)->public_id))->assertOk()->assertSee('data-checkout-line-guest>Sumi', false)->assertDontSee('data-checkout-line-guest>Rina', false);
 
         $rest = app(BeautyCheckout::class)->billBooking($id, $warehouse);
         $this->assertTrue($rest['done']);

@@ -60,16 +60,22 @@ final class TheWalkInQueueTest extends TestCase
         $desk = app(QueueEngine::class);
         $t = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Zahid', 'phone' => '01711-000000']));
 
-        $this->post(route('beauty.queue.call', $t->id), ['station' => 'Chair 3'])->assertSessionHasNoErrors();
+        // ⛔ ডিফল্টে স্বয়ংক্রিয় SMS বন্ধ (মালিকের নিয়ম) — ডাকলেও কিছু যায় না
+        $quiet = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Quiet', 'phone' => '01711-000001']));
+        $this->post(route('beauty.queue.call', $quiet->public_id), ['station' => 'Chair 1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('sms_outbox', ['source' => 'beauty.queue']);
+
+        app(SettingsService::class)->set('beauty.queue_sms', true);
+        $this->post(route('beauty.queue.call', $t->public_id), ['station' => 'Chair 3'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('sms_outbox', ['phone' => '01711000000', 'source' => 'beauty.queue', 'source_id' => $t->id]);
 
-        $this->post(route('beauty.queue.finish', $t->id))->assertSessionHasErrors('state');
-        $this->post(route('beauty.queue.serve', $t->id))->assertSessionHasNoErrors();
-        $this->post(route('beauty.queue.finish', $t->id))->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.finish', $t->public_id))->assertSessionHasErrors('state');
+        $this->post(route('beauty.queue.serve', $t->public_id))->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.finish', $t->public_id))->assertSessionHasNoErrors();
         $this->assertSame(QueueTicket::DONE, $t->fresh()->state);
 
         $gone = $desk->issue($this->branch, ['name' => 'Late']);
-        $this->post(route('beauty.queue.leave', $gone), ['reason' => 'late'])->assertSessionHasNoErrors();
+        $this->post(route('beauty.queue.leave', QueueTicket::query()->findOrFail($gone)->public_id), ['reason' => 'late'])->assertSessionHasNoErrors();
         $this->assertSame(['waiting' => 0, 'serving' => 0, 'done' => 1, 'left' => 1], array_slice($desk->stats($this->branch), 0, 4));
     }
 
@@ -80,8 +86,10 @@ final class TheWalkInQueueTest extends TestCase
         app(SettingsService::class)->set('beauty.queue_token', $token);
         $code = strtolower($this->company->code);
 
+        $this->assertAuthenticated();
         $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => $token]))->assertOk()
             ->assertSee('W-01')->assertDontSee('Secret Name')->assertDontSee('01711000001');
+        $this->assertAuthenticated(); // ⛔ GET-এ লগআউট নয় — যেকোনো পাতায় লিংক বসিয়ে কর্মীদের বের করা যেত (Tab3-এর review)
         $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => 'wrong']))->assertNotFound();
     }
 

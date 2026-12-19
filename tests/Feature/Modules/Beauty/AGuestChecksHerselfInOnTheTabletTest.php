@@ -120,7 +120,8 @@ final class AGuestChecksHerselfInOnTheTabletTest extends TestCase
         $consent = Consent::query()->withoutGlobalScopes()->where('appointment_id', $id)->firstOrFail();
         $this->assertNull($consent->signed_at);
         $this->get($url)->assertOk()->assertSee('data-kiosk-result="arrived"', false)->assertSee('data-kiosk-consent', false)
-            ->assertDontSee((string) $customer->name(), false);
+            ->assertDontSee((string) $customer->name(), false)
+            ->assertDontSee('/salon/consent/', false); // ⛔ লিংক লেখা নয়, কেবল QR
 
         $this->post($url, ['phone' => (string) $customer->phone])->assertSessionHasNoErrors();
         $this->get($url)->assertOk()->assertSee('data-kiosk-result="already"', false);

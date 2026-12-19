@@ -25,7 +25,7 @@
                 @endif
                 @if ($result['consent_url'])
                     <p>{{ __('beauty::foh.kiosk.consent_note') }}</p>
-                    <x-ui.button tone="primary" :href="$result['consent_url']" data-kiosk-consent>{{ __('beauty::foh.kiosk.consent_open') }}</x-ui.button>
+                    <div class="mx-auto w-56" data-kiosk-consent>{!! \App\Core\Support\QrCode::svg($result['consent_url'], scale: 6, quiet: 2, title: __('beauty::foh.kiosk.consent_open')) !!}</div>
                 @endif
                 <div><x-ui.button :href="$home">{{ __('beauty::foh.kiosk.next_guest') }}</x-ui.button></div>
             </section>

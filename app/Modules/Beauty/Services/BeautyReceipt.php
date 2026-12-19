@@ -47,7 +47,7 @@ final class BeautyReceipt
             'amount' => (string) $l->amount,
             'by' => isset($who[$l->id]) ? (string) ($names[$who[$l->id]] ?? '') : null,
         ])->all();
-        $tips = Tip::query()->where('sales_invoice_id', $invoice->id)->orderBy('id')->get(['professional_name', 'amount'])
+        $tips = Tip::unposted()->where('sales_invoice_id', $invoice->id)->orderBy('id')->get(['professional_name', 'amount'])
             ->map(fn (Tip $t): array => ['name' => (string) $t->professional_name, 'amount' => (string) $t->amount])->all();
         $tipTotal = array_reduce($tips, fn (string $s, array $t) => bcadd($s, $t['amount'], 4), '0');
 
