@@ -169,6 +169,16 @@ final class HeldCounterSaleFinisher
                 ->where('against_id', $locked->id)
                 ->get();
 
+            /*
+             * ⭐ বাসি জমা-অনুরোধ এই ভাগে আসে (অপেক্ষা নয়, [[CounterDepositWait]]) — ভাউচার বাতিলের আগে তুলে নেওয়া, নাহলে সইয়ের বাক্সে
+             * বাতিল ভাউচারের খোলা অনুরোধ পড়ে থাকত ([[ApprovalEngine::withdrawStale()]]; CO, ২০ ডিসেম্বর ২০২৬)।
+             */
+            $open = $vouchers->reject(fn (Voucher $v) => $v->isCancelled())->values();
+
+            foreach (app(CounterDepositWait::class)->requests($open, CounterDepositWait::STALE) as $stale) {
+                app(\App\Core\Engines\Approval\ApprovalEngine::class)->withdrawStale($stale);
+            }
+
             foreach ($vouchers as $voucher) {
                 if (! $voucher->isCancelled()) {
                     app(VoucherService::class)->cancel($voucher, __('sales::auto_finish.returned_reason'));
@@ -224,7 +234,11 @@ final class HeldCounterSaleFinisher
 
         $latest = $this->latestApprovals($invoice);
 
-        if ($latest === []) {
+        /*
+         * ⭐ কেবল বাসি জমা-অনুরোধ থাকলে "সই নেই" নয় — শেষ করার চেষ্টাই ভাউচারের পোস্টে পুরনোটা তুলে নতুন সই চায়
+         * ([[VoucherApproval::stopping()]]), বোর্ডের পথের হুবহু (CO, ২০ ডিসেম্বর ২০২৬)। ⛔ নাহলে "আবার চেষ্টা" চিরকাল কিছুই করত না।
+         */
+        if ($latest === [] && ! $this->hasStaleDeposit($invoice)) {
             return ['state' => self::NOT_HELD, 'reason' => __('sales::auto_finish.no_signature')];
         }
 
@@ -343,19 +357,12 @@ final class HeldCounterSaleFinisher
             ->map(fn ($line) => (int) ($line->challanLine?->delivery_challan_id ?? 0))
             ->filter()->unique()->values()->all();
 
-        $voucherIds = Voucher::acrossBranches()
-            ->where('origin', Voucher::ORIGIN_COUNTER)
-            ->where('against_type', SalesInvoice::drillSourceType())
-            ->where('against_id', $invoice->id)
-            ->pluck('id')->all();
-
         $rows = Approval::query()
             ->where('company_id', $invoice->company_id)
             ->whereIn('status', [Approval::PENDING, Approval::APPROVED, Approval::REJECTED])
             ->where(fn ($q) => $q
                 ->where(fn ($c) => $c->where('approvable_type', SalesInvoice::class)->where('approvable_id', $invoice->id))
-                ->orWhere(fn ($c) => $c->where('approvable_type', DeliveryChallan::class)->whereIn('approvable_id', $challanIds ?: [0]))
-                ->orWhere(fn ($c) => $c->where('approvable_type', Voucher::class)->whereIn('approvable_id', $voucherIds ?: [0])))
+                ->orWhere(fn ($c) => $c->where('approvable_type', DeliveryChallan::class)->whereIn('approvable_id', $challanIds ?: [0])))
             ->orderBy('id')
             ->get();
 
@@ -365,7 +372,30 @@ final class HeldCounterSaleFinisher
             $latest[$row->approvable_type.'#'.$row->approvable_id.'#'.$row->action] = $row;
         }
 
+        /*
+         * ⭐ কাউন্টার-জমার সবশেষ অনুরোধ ভাউচারের নিজের উত্তর থেকে ([[CounterDepositWait]]; CO, ২০ ডিসেম্বর ২০২৬) — অপেক্ষা, সই বা
+         * "না" যা এখনো এই ভাউচারের। ⛔ বাসি অনুরোধ (ভাউচার তারপর বদলেছে) আর ঢাকে না এমন পুরনো সই বাদ: বিলটা শেষ করতে গেলে ভাউচারের
+         * পোস্ট নিজেই নতুন সই চায় ([[HeldForApproval]] → WAITING), বোর্ডের পথের হুবহু। আগে বাসিটাকেও অপেক্ষা ধরা হত — চিরকাল।
+         */
+        $wait = app(CounterDepositWait::class);
+        $vouchers = $wait->vouchersOf([(int) $invoice->id])->where('origin', Voucher::ORIGIN_COUNTER)->values();
+
+        foreach ($wait->requests($vouchers, CounterDepositWait::STANDING) as $row) {
+            $latest[$row->approvable_type.'#'.$row->approvable_id.'#'.$row->action] = $row;
+        }
+
+        uasort($latest, fn (Approval $a, Approval $b) => (int) $a->id <=> (int) $b->id);
+
         return array_values($latest);
+    }
+
+    /** বিলের খোলা কাউন্টার-জমার কোনোটার অনুরোধ বাসি কি না ([[CounterDepositWait]]) */
+    private function hasStaleDeposit(SalesInvoice $invoice): bool
+    {
+        $wait = app(CounterDepositWait::class);
+        $vouchers = $wait->vouchersOf([(int) $invoice->id], true)->where('origin', Voucher::ORIGIN_COUNTER)->values();
+
+        return $wait->requests($vouchers, CounterDepositWait::STALE)->isNotEmpty();
     }
 
     private function challanStillDraft(SalesInvoice $invoice): bool

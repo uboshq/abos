@@ -1087,10 +1087,10 @@ class DirectSaleController extends Controller implements HasMiddleware
             $d->id => (int) ($d->lines->first()?->challanLine?->challan?->id ?? 0),
         ]);
 
-        $vouchers = \App\Modules\Accounts\Models\Voucher::query()
-            ->where('against_type', SalesInvoice::drillSourceType())
-            ->whereIn('against_id', $invoiceIds)
-            ->get(['id', 'document_no', 'against_id']);
+        // ⭐ জমা-ভাউচারের অপেক্ষা ভাউচারের নিজের উত্তর থেকে — বাসি অনুরোধ অপেক্ষা নয় ([[CounterDepositWait]]; CO, ২০ ডিসেম্বর ২০২৬)
+        $wait = app(\App\Modules\Sales\Services\CounterDepositWait::class);
+        $vouchers = $wait->vouchersOf(array_map('intval', $invoiceIds), true);
+        $depositState = $wait->states($vouchers);
 
         $pending = \App\Models\Approval::query()
             ->where('status', \App\Models\Approval::PENDING)
@@ -1098,9 +1098,7 @@ class DirectSaleController extends Controller implements HasMiddleware
                 ->where(fn ($w) => $w->where('approvable_type', DeliveryChallan::class)
                     ->whereIn('approvable_id', $challans->filter()->values()->all()))
                 ->orWhere(fn ($w) => $w->where('approvable_type', SalesInvoice::class)
-                    ->whereIn('approvable_id', $invoiceIds))
-                ->orWhere(fn ($w) => $w->where('approvable_type', \App\Modules\Accounts\Models\Voucher::class)
-                    ->whereIn('approvable_id', $vouchers->pluck('id')->all())))
+                    ->whereIn('approvable_id', $invoiceIds)))
             ->get(['approvable_type', 'approvable_id']);
 
         $held = fn (string $type, int $id) => $pending->contains(
@@ -1111,7 +1109,7 @@ class DirectSaleController extends Controller implements HasMiddleware
         foreach ($drafts as $draft) {
             $challanId = (int) $challans->get($draft->id, 0);
             $voucher = $vouchers->first(fn ($v) => (int) $v->against_id === $draft->id
-                && $held(\App\Modules\Accounts\Models\Voucher::class, (int) $v->id));
+                && in_array($depositState[(int) $v->id] ?? null, \App\Modules\Sales\Services\CounterDepositWait::AWAITING, true));
 
             $why[$draft->id] = match (true) {
                 $draft->draft_paused_at !== null => __('sales::message.stuck_paused'),

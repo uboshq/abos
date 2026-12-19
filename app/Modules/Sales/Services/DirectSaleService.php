@@ -846,13 +846,21 @@ final class DirectSaleService
                         ->join('sal_challan_lines as cl', 'cl.id', '=', 'il.delivery_challan_line_id')
                         ->whereColumn('il.sales_invoice_id', 'sal_invoices.id')))
                 ->orWhere(fn ($c) => $c->where('ap.approvable_type', SalesInvoice::class)
-                    ->whereColumn('ap.approvable_id', 'sal_invoices.id'))
-                ->orWhere(fn ($c) => $c->where('ap.approvable_type', \App\Modules\Accounts\Models\Voucher::class)
-                    ->whereIn('ap.approvable_id', fn ($s) => $s->select('v.id')->from('vouchers as v')
-                        ->where('v.against_type', SalesInvoice::drillSourceType())
-                        ->whereColumn('v.against_id', 'sal_invoices.id'))));
+                    ->whereColumn('ap.approvable_id', 'sal_invoices.id')));
 
-        return $held ? $query->whereExists($exists) : $query->whereNotExists($exists);
+        /*
+         * ⭐ জমা-ভাউচারের অপেক্ষা ভাউচারের নিজের উত্তর থেকে ([[CounterDepositWait::awaitingIds()]]) — বাসি অনুরোধ অপেক্ষা নয়, বোর্ডের
+         * পথের হুবহু (CO, ২০ ডিসেম্বর ২০২৬)। ⛔ আগে এখানে নিজে `pending` গোনা হত, তাই বাসি অনুরোধেও বিলটা "সইয়ের অপেক্ষায়" আটকে থাকত।
+         */
+        $awaiting = app(CounterDepositWait::class)->awaitingIds();
+        $deposit = fn ($q) => $q->selectRaw('1')->from('vouchers as v')
+            ->where('v.against_type', SalesInvoice::drillSourceType())
+            ->whereColumn('v.against_id', 'sal_invoices.id')
+            ->whereIn('v.id', $awaiting === [] ? [0] : $awaiting);
+
+        return $held
+            ? $query->where(fn ($w) => $w->whereExists($exists)->orWhereExists($deposit))
+            : $query->whereNotExists($exists)->whereNotExists($deposit);
     }
 
     /**
@@ -914,20 +922,31 @@ final class DirectSaleService
     {
         $invoice->loadMissing('lines.challanLine');
         $challanId = (int) ($invoice->lines->first()?->challanLine?->delivery_challan_id ?? 0);
-        $voucherIds = \App\Modules\Accounts\Models\Voucher::query()
-            ->where('against_type', SalesInvoice::drillSourceType())
-            ->where('against_id', $invoice->id)
-            ->pluck('id')->all();
 
-        return Approval::query()
+        $own = Approval::query()
             ->where('status', Approval::PENDING)
             ->where(fn ($q) => $q
                 ->where(fn ($w) => $w->where('approvable_type', DeliveryChallan::class)->where('approvable_id', $challanId))
-                ->orWhere(fn ($w) => $w->where('approvable_type', SalesInvoice::class)->where('approvable_id', $invoice->id))
-                ->orWhere(fn ($w) => $w->where('approvable_type', \App\Modules\Accounts\Models\Voucher::class)
-                    ->whereIn('approvable_id', $voucherIds)))
-            ->orderByDesc('id')
+                ->orWhere(fn ($w) => $w->where('approvable_type', SalesInvoice::class)->where('approvable_id', $invoice->id)))
             ->get();
+
+        // ⭐ জমা-ভাউচারের অনুরোধ কেবল যদি সত্যিই অপেক্ষায় — বাসি নয় ([[CounterDepositWait]]; [[whereHeld()]]-এর একই উত্তর)
+        $wait = app(CounterDepositWait::class);
+        $deposits = $wait->requests($wait->vouchersOf([(int) $invoice->id], true), CounterDepositWait::AWAITING);
+
+        return $own->concat($deposits)->sortByDesc('id')->values();
+    }
+
+    /**
+     * বিলের জমা-ভাউচারের বাসি অনুরোধ — অপেক্ষা নয়, তবু খোলা সারি; ফেরানোর সময় তুলে নেওয়া হয় ([[withdrawHeld()]])।
+     *
+     * @return \Illuminate\Support\Collection<int, Approval>
+     */
+    private static function staleDepositRequestsOf(SalesInvoice $invoice): \Illuminate\Support\Collection
+    {
+        $wait = app(CounterDepositWait::class);
+
+        return $wait->requests($wait->vouchersOf([(int) $invoice->id], true), CounterDepositWait::STALE);
     }
 
     /**
@@ -965,6 +984,11 @@ final class DirectSaleService
 
             foreach ($approvals as $approval) {
                 $this->approvalEngine->cancel($approval, $user);
+            }
+
+            // ⓘ বাসি অনুরোধ কারও অপেক্ষা নয় — লেখকের যাচাই ছাড়াই তুলে নেওয়া, ভাউচারের নিজের পথের মতো ([[ApprovalEngine::withdrawStale()]])
+            foreach (self::staleDepositRequestsOf($invoice) as $stale) {
+                $this->approvalEngine->withdrawStale($stale);
             }
 
             foreach ($this->counterVouchers($invoice) as $voucher) {
