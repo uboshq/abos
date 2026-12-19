@@ -296,9 +296,14 @@ final class AShopsOldListComesInFromOneExcelFileTest extends TestCase
             $this->openingHeader(),
         )));
         $writer->addRow(Row::fromValues(['# note', '', '', '', '', '', '', '', '']));
-        // ⓘ IMEI সংখ্যা-ঘরে — Excel যেমন রাখে
+        /*
+         * ⓘ IMEI সংখ্যা-ঘরে — Excel যেমন রাখে (পুরো ১৫ অঙ্ক)। ⚠️ OpenSpout লেখার সময় PHP-র `precision` (১৪) মানে — তাতে ফাইলেই
+         *   3.5693803564381E+14 বসত, যা আসল Excel কখনো লেখে না (mgo হাঁটা, ২১ ডিসেম্বর ২০২৬); তাই লেখার সময়টুকু ১৭।
+         */
+        $precision = ini_set('precision', '17');
         $writer->addRow(Row::fromValues([$phone->code, $this->store->code, 1, 15000, '', '', '', (float) self::A1, '']));
         $writer->close();
+        ini_set('precision', (string) $precision);
 
         $result = $this->runner()->run('opening_stock', new UploadedFile($path, 'stock.xlsx', null, null, true));
 
