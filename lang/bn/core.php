@@ -884,6 +884,8 @@ return [
         'status' => 'অবস্থা',
         'actions' => 'কাজ',
         'action_menu' => 'অ্যাকশন',
+        'more_fields' => 'আরও :count তথ্য',
+        'fewer_fields' => 'কম দেখান',
         'remarks' => 'মন্তব্য',
         'serial' => 'ক্রম',
         'date' => 'তারিখ',

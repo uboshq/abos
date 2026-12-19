@@ -86,6 +86,7 @@
             <tbody>
                 @foreach ($items as $row)
                     <tr {{ (new \Illuminate\View\ComponentAttributeBag(($rowAttributes ?? null) ? $rowAttributes($row) : []))->merge(['class' => 'border-b border-(--color-border)']) }}>
+                        @php $phoneShown = 0; $phoneFolded = 0; @endphp
                         @foreach ($normalised as $column)
                             {{-- data-label ছাড়া মোবাইলে এই ঘরটা অর্থহীন হয়ে যায় --}}
                             {{-- উচ্চতা, প্যাডিং ও রং এখানে নেই — সবটা
@@ -112,12 +113,23 @@
                             {{-- $loop->parent — ভেতরের লুপটা কলামের,
                                  বাইরেরটা সারির, আর ক্রম নম্বর চাই
                                  সারিরটাই --}}
-                            @php $value = $cellHtml($row, $column, $loop->parent->index); @endphp
+                            @php
+                                $value = $cellHtml($row, $column, $loop->parent->index);
+                                $blank = $value->blank;
+                                // Phone card: after PHONE_SHOWN label lines the rest fold behind "more" (phone.css; desktop untouched)
+                                $phoneMore = false;
+                                if ($column['phone'] === null && ! $blank) {
+                                    $phoneMore = ++$phoneShown > \App\View\Components\Ui\Table::PHONE_SHOWN;
+                                    $phoneFolded += $phoneMore ? 1 : 0;
+                                }
+                            @endphp
                             {{-- ⓘ ফোনের কার্ডে ফাঁকা ঘর আঁকা হয় না — কেবল "পক্ষ", "ক্রেডিট" নাম আর পাশে কিছু নেই, প্রতিটা কার্ডে দুই-তিন লাইন
                                  বাজে জায়গা (জাবেদার লাইন, ৩০ অক্টোবর ২০২৬, দফা ২১)। টেবিলে (md+) ঘরটা থাকে, নাহলে কলাম সরে যেত। --}}
                             <td data-label="{{ $column['label'] }}"
                                 @if ($column['wrap'] ?? false) data-wrap @endif
-                                @if ($value->blank) data-empty @endif
+                                @if ($blank) data-empty @endif
+                                @if ($column['phone'] !== null) data-phone="{{ $column['phone'] }}" @endif
+                                @if ($phoneMore) data-more @endif
                                 @class(['num' => $column['numeric']])>
                                 {{ $value }}
                             </td>
@@ -162,6 +174,16 @@
                                 @endif
                             </td>
                         @endif
+                        {{-- Phone card only: the folded lines open with a plain checkbox (CSS :has, no script) --}}
+                        @if ($phoneFolded > 0)
+                            <td data-card-more class="print-hide">
+                                <label>
+                                    <input type="checkbox" class="sr-only">
+                                    <span data-more-open>{{ trans_choice('core.table.more_fields', $phoneFolded, ['count' => $phoneFolded]) }}</span>
+                                    <span data-more-close>{{ __('core.table.fewer_fields') }}</span>
+                                </label>
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
@@ -201,7 +223,7 @@
                     @foreach ($withGrand ? array_filter([$showsPageTotal() ? $pageLine() : null, $grandLine()]) : [] as $k => $line)
                         <tr @class(['font-semibold' => $loop->last]) @if ($loop->last) data-grand-total-row @endif>
                             @foreach ($normalised as $i => $column)
-                                <td data-label="{{ $column['label'] }}" @class(['num' => $column['numeric'],
+                                <td data-label="{{ $column['label'] }}" @if (trim((string) $line[$i]) === '') data-empty @endif @class(['num' => $column['numeric'],
                                     'text-(--color-danger)' => in_array($column['total'], ['money', 'quantity'], true) && \App\View\Components\Ui\Table::negative($line[$i])])>
                                     @if ($i === 0 && $column['total'] === null)
                                         <span class="text-(--color-ink-muted)">{{ $line[$i] }}</span>

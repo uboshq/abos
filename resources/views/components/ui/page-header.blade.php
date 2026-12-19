@@ -80,7 +80,16 @@
 
     @if (isset($actions) || $more !== [] || $headShare)
         <div class="print-hide flex flex-wrap items-center gap-2" data-page-actions>
-            {{ $actions ?? '' }}
+            {{-- Phone: the last two actions stay, the rest fold behind "More" (phone.css, checkbox + :has, no script).
+                 `contents` keeps the buttons direct flex items, so the desktop row is exactly as before. --}}
+            @if (filled(trim((string) ($actions ?? ''))))
+                <span class="contents" data-head-slot>{{ $actions }}</span>
+                <label class="hidden" data-head-more>
+                    <input type="checkbox" class="sr-only">
+                    <span>{{ __('core.action.more') }}</span>
+                    <x-ui.icon name="chevron_down" :size="16" />
+                </label>
+            @endif
 
             @if ($more !== [] || $headShare)
                 <x-ui.row-actions :items="$more" :paper="$headShare ? $headPaper : null" />

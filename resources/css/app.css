@@ -12,6 +12,8 @@
 @import './messenger-call.css';
 /* ⓘ মিটিং সব পাতায় — তার `.msgr-meet` পপআপ (মিটিংয়ের ডাক) যেকোনো পাতায় আসে ([[messaging::partials.chrome]]) */
 @import './meeting.css';
+/* Phone web (390px): list cards, report cards, page head, shell — screen under 768px only, desktop untouched */
+@import './phone.css';
 
 /* ─────────────────────────────────────────────────────────────────
    ফন্ট — নিজেদের সার্ভার থেকে, CDN থেকে নয় (সেকশন ১৭.৪)।
@@ -1550,6 +1552,9 @@ input[type='number'] {
 .bottom-nav-item {
     display: flex;
     flex: 1 1 0%;
+    /* a flex item will not shrink below its text without this: "System & Administration" pushed "More" off a
+       390px screen and the bar scrolled sideways (phone audit, 20 Dec 2026) */
+    min-width: 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;

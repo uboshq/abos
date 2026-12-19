@@ -1,0 +1,276 @@
+/* ─────────────────────────────────────────────────────────────────
+   Phone web (fe/phone-web, owner 20 Dec 2026): every screen usable at 390px.
+
+   Scope: `screen and (max-width: 767.98px)` only. Print is excluded on purpose (an A4 page is ~720px wide and
+   would otherwise match), and 768px+ is the desktop look, which must not change.
+
+   Unlayered: these rules must beat Tailwind utilities and the look files, the same reason the topbar rules in
+   app.css sit outside @layer.
+   ───────────────────────────────────────────────────────────────── */
+
+/* ── List cards (x-ui.table) ─────────────────────────────────────
+   The card already existed (app.css `.table-cards`), but it listed every column as its own line: a pick box,
+   "SL# 1", code, name … one customer filled the screen. Now:
+     line 1  = pick box · id + name (the columns Table::phoneRoles() marks 'head') · ⋮ menu on the right
+     then    = the first PHONE_SHOWN label: value lines
+     folded  = the rest, behind "more details" (a checkbox + :has, no script, so Alpine CSP is not involved). */
+@media screen and (max-width: 767.98px) {
+    .ui-list tbody tr,
+    .report-cards tbody tr[data-report-row] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.5rem;
+    }
+
+    .ui-list tbody td,
+    .report-cards tbody tr[data-report-row] td {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .ui-list tbody td[data-phone='skip'] {
+        display: none;
+    }
+
+    .ui-list tbody td[data-phone='pick'] {
+        order: -3;
+        flex: 0 0 auto;
+    }
+
+    .ui-list tbody td:is([data-phone='head'], [data-phone='pick'], [data-row-menu], [data-card-more])::before,
+    .report-cards tbody td[data-phone='head']::before {
+        content: none;
+    }
+
+    .ui-list tbody td[data-phone='head'],
+    .report-cards tbody tr[data-report-row] td[data-phone='head'] {
+        order: -2;
+        flex: 0 1 auto;
+        font-weight: 600;
+        color: var(--color-ink);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* the ⋮ menu closes the title line, pushed to the right edge */
+    .ui-list tbody td[data-row-menu] {
+        order: -1;
+        flex: 0 0 auto;
+        margin-inline-start: auto;
+        position: static;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    /* folded lines stay shut until the card's own toggle is ticked */
+    .ui-list tbody tr:not(:has(> td[data-card-more] input:checked)) > td[data-more] {
+        display: none;
+    }
+
+    .ui-list tbody td[data-card-more] {
+        order: 99;
+        padding: 0;
+    }
+
+    .ui-list tbody td[data-card-more] label {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--spacing-touch);
+        cursor: pointer;
+        color: var(--color-brand-700);
+        font-weight: 500;
+    }
+
+    .ui-list tbody td[data-card-more] label:has(input:focus-visible) {
+        outline: 2px solid var(--color-brand-600);
+        outline-offset: 2px;
+        border-radius: var(--radius-field);
+    }
+
+    .ui-list tbody td[data-card-more] input:checked ~ [data-more-open],
+    .ui-list tbody td[data-card-more] input:not(:checked) ~ [data-more-close] {
+        display: none;
+    }
+
+    /* a long label (address, narration) wraps under its name instead of squeezing the value to one word */
+    .ui-list tbody td[data-wrap] {
+        flex-wrap: wrap;
+    }
+}
+
+/* the toggle is a phone thing: no extra column on the desktop table, nothing on paper */
+@media (min-width: 768px), print {
+    .ui-list td[data-card-more] {
+        display: none;
+    }
+}
+
+/* ── Report cards (accounts::report.show, every report of the report engine) ──
+   The report grid was a real table inside a sideways scroller: on a phone only two columns showed and the
+   amounts were off-screen. Each row now reads like the list card: first column as the title, the rest as
+   label: value lines. Totals rows keep their labels too. */
+@media screen and (max-width: 767.98px) {
+    .report-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .report-cards,
+    .report-cards tbody,
+    .report-cards tfoot {
+        display: block;
+        width: 100%;
+    }
+
+    .report-cards tbody tr[data-report-row] {
+        margin: 0 0.75rem 0.75rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-field);
+        background: var(--color-surface-card);
+        padding: 0.5rem 0.75rem;
+    }
+
+    .report-cards tbody tr[data-report-row] td,
+    .report-cards tbody tr:not([data-report-row]) td[data-label],
+    .report-cards tfoot td[data-label] {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        border: 0;
+        padding: 0.35rem 0;
+        white-space: normal;
+        text-align: end;
+    }
+
+    .report-cards tbody tr[data-report-row] td::before,
+    .report-cards tbody tr:not([data-report-row]) td[data-label]::before,
+    .report-cards tfoot td[data-label]::before {
+        content: attr(data-label);
+        color: var(--color-ink-muted);
+        font-weight: 500;
+        text-align: start;
+        flex-shrink: 0;
+    }
+
+    .report-cards tbody tr[data-report-row] td[data-phone='head'] {
+        text-align: start;
+    }
+
+    /* section heads, "more in this branch" and total rows: plain blocks, full width */
+    .report-cards tbody tr:not([data-report-row]),
+    .report-cards tfoot tr {
+        display: block;
+        margin: 0 0.75rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .report-cards tbody tr:not([data-report-row]) :is(td, th),
+    .report-cards tfoot td {
+        display: block;
+        border: 0;
+        padding: 0.25rem 0;
+    }
+
+    .report-cards tfoot tr {
+        border-radius: var(--radius-field);
+        background: var(--color-surface-app);
+        font-weight: 600;
+    }
+
+    /* a totals cell with no figure is only an empty line on a card (the view labels only cells with a figure) */
+    .report-cards tr[data-report-total] td:not([data-label], [data-phone='head']) {
+        display: none;
+    }
+}
+
+/* ── Page head actions (x-ui.page-header) ───────────────────────
+   A page with five buttons in its head wrapped into two or three rows of buttons above the list. On a phone the
+   last two stay (the primary "New …" is written last) and the earlier ones fold behind "More"; opened, they drop
+   below as full-width rows, the way a menu sheet lists them. `data-head-slot` is `display: contents`, so on the
+   desktop its buttons are the same flex items as before and the toggle stays hidden. */
+@media screen and (max-width: 767.98px) {
+    [data-page-actions]:has(> [data-head-slot] > :nth-child(3)) > [data-head-more] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        min-height: var(--spacing-touch);
+        padding-inline: 0.75rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-field);
+        background: var(--color-surface-card);
+        color: var(--color-ink);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    [data-page-actions] > [data-head-more]:has(input:focus-visible) {
+        outline: 2px solid var(--color-brand-600);
+        outline-offset: 2px;
+    }
+
+    [data-page-actions] > [data-head-more]:has(input:checked) svg {
+        transform: rotate(180deg);
+    }
+
+    [data-page-actions]:not(:has(> [data-head-more] input:checked)) > [data-head-slot] > :not(:nth-last-child(-n+2)) {
+        display: none;
+    }
+
+    [data-page-actions]:has(> [data-head-more] input:checked) > [data-head-slot] > :not(:nth-last-child(-n+2)) {
+        order: 10;
+        flex: 1 1 100%;
+    }
+
+    [data-page-actions]:has(> [data-head-more] input:checked) > [data-head-slot] > :not(:nth-last-child(-n+2)) :is(a, button):only-child,
+    [data-page-actions]:has(> [data-head-more] input:checked) > [data-head-slot] > :is(a, button):not(:nth-last-child(-n+2)) {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+/* ── Filters (x-ui.filter-layout) → bottom sheet ────────────────
+   The filter panel slid in from the right as a full-height drawer; on a phone it now rises from the bottom
+   (Material 3 bottom sheet): the thumb reaches its fields and its Apply button, and the list stays visible above
+   it. `html:root[data-ui]` outweighs the navy look's own top/bottom for the desktop drawer. */
+@media screen and (max-width: 767.98px) {
+    .list-filter-drawer,
+    html:root[data-ui] .list-filter-drawer {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        max-height: 85dvh;
+        border-start-start-radius: var(--radius-card);
+        border-start-end-radius: var(--radius-card);
+        box-shadow: var(--shadow-overlay);
+        transform: translateY(105%);
+    }
+
+    .list-filter-drawer.is-open,
+    html:root[data-ui] .list-filter-drawer.is-open {
+        transform: none;
+    }
+}
+
+/* ── Bars that stay put ─────────────────────────────────────────
+   On the desktop the list toolbar stays under the topbar and the grand total stays at the bottom of the list
+   ([[abos-bar-stays.js]], x-ui.table tfoot). On a phone the wrapped toolbar was 103–199px tall and the totals card
+   255–429px (one line per column), so together they covered most of an 844px screen (phone audit, 20 Dec 2026).
+   On a phone both scroll with the page. */
+@media screen and (max-width: 767.98px) {
+    html:root[data-ui] [data-bar-stays],
+    [data-bar-stays] {
+        position: static;
+    }
+
+    .ui-list tfoot {
+        position: static;
+    }
+}

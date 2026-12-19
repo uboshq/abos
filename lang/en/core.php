@@ -773,6 +773,8 @@ return [
         'status' => 'Status',
         'actions' => 'Actions',
         'action_menu' => 'Actions',
+        'more_fields' => '{1} :count more detail|[2,*] :count more details',
+        'fewer_fields' => 'Show less',
         'remarks' => 'Remarks',
         'serial' => 'SL#',
         'date' => 'Date',
