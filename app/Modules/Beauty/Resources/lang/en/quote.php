@@ -21,6 +21,7 @@ return [
     'paid_before' => 'Paid before',
     'total' => 'Quotation total',
     'schedule' => 'Installment schedule',
+    'lines' => 'The booking\'s services',
     'seq' => 'Installment',
     'due_on' => 'Due on',
     'amount' => 'Amount',

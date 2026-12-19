@@ -8,20 +8,27 @@
         <p class="mb-2">{{ __('beauty::quote.customer') }}: <strong>{{ $customer?->nameWithPoint() ?? '—' }}</strong>
             @if ($lines->isNotEmpty()) · {{ __('beauty::quote.event_on') }}: {{ $lines->first()['at']->format('d/m/Y') }} @endif
         </p>
-        <table class="ui-list w-full">
-            <thead><tr><th>{{ __('beauty::quote.guest') }}</th><th>{{ __('beauty::quote.service') }}</th><th>{{ __('beauty::quote.when') }}</th><th>{{ __('beauty::quote.who') }}</th><th class="text-end">{{ __('beauty::quote.price') }}</th></tr></thead>
-            <tbody>
+        {{-- ⓘ কোটেশনের নিজের বুকিং-লাইন (এই একটা কাগজের সারি, তালিকা নয়) — প্ল্যান বিল্ডারের ছাঁচে role=table ছক; ফোনে পাশে স্ক্রল --}}
+        <div class="relative -mx-1 overflow-x-auto px-1" data-quote-lines-scroll>
+            <div role="table" aria-label="{{ __('beauty::quote.lines') }}" class="grid min-w-[36rem] grid-cols-[minmax(7rem,1fr)_minmax(9rem,1.4fr)_6.5rem_minmax(7rem,1fr)_7rem] text-sm" data-quote-lines>
+                <div role="row" class="contents">
+                    <div role="columnheader" class="border-b border-(--color-border) px-2 py-1.5 text-start font-medium">{{ __('beauty::quote.guest') }}</div>
+                    <div role="columnheader" class="border-b border-(--color-border) px-2 py-1.5 text-start font-medium">{{ __('beauty::quote.service') }}</div>
+                    <div role="columnheader" class="border-b border-(--color-border) px-2 py-1.5 text-start font-medium">{{ __('beauty::quote.when') }}</div>
+                    <div role="columnheader" class="border-b border-(--color-border) px-2 py-1.5 text-start font-medium">{{ __('beauty::quote.who') }}</div>
+                    <div role="columnheader" class="border-b border-(--color-border) px-2 py-1.5 text-end font-medium">{{ __('beauty::quote.price') }}</div>
+                </div>
                 @foreach ($lines as $l)
-                    <tr>
-                        <td>{{ $l['guest'] !== '' ? $l['guest'] : '—' }}</td>
-                        <td>{{ $l['service'] }}</td>
-                        <td class="tabular-nums">{{ $l['at']->format('d/m H:i') }}</td>
-                        <td>{{ $l['pro'] ?? __('beauty::quote.any_pro') }}</td>
-                        <td class="text-end tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</td>
-                    </tr>
+                    <div role="row" class="contents">
+                        <div role="cell" class="border-b border-(--color-border) px-2 py-1.5">{{ $l['guest'] !== '' ? $l['guest'] : '—' }}</div>
+                        <div role="cell" class="border-b border-(--color-border) px-2 py-1.5">{{ $l['service'] }}</div>
+                        <div role="cell" class="border-b border-(--color-border) px-2 py-1.5 tabular-nums">{{ $l['at']->format('d/m H:i') }}</div>
+                        <div role="cell" class="border-b border-(--color-border) px-2 py-1.5">{{ $l['pro'] ?? __('beauty::quote.any_pro') }}</div>
+                        <div role="cell" class="border-b border-(--color-border) px-2 py-1.5 text-end tabular-nums">৳{{ \App\Core\Support\Money::format($l['price']) }}</div>
+                    </div>
                 @endforeach
-            </tbody>
-        </table>
+            </div>
+        </div>
         <p class="mt-2 font-semibold" data-quote-owed="{{ $owed }}">{{ bccomp($owed, '0', 2) > 0 ? __('beauty::quote.owed', ['amount' => \App\Core\Support\Money::format($owed)]) : __('beauty::quote.nothing_owed') }}</p>
     </section>
 
