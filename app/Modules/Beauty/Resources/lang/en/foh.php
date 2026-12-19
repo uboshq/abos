@@ -30,6 +30,7 @@ return [
         'leave' => 'Left',
         'leave_reason' => 'Reason',
         'left_after' => 'after :n min wait',
+        'bill_dropped' => 'The bill was dropped; the products were used (bill :bill)',
         'running' => 'for :n min',
         'lost_note' => ':n left today. Reports count them as lost walk-ins.',
         'empty' => 'Nobody',

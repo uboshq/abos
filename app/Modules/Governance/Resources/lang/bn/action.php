@@ -17,6 +17,7 @@ return [
     'restored' => 'ফেরানো',
     'confirmed' => 'নিশ্চিত',
     'cancelled' => 'বাতিল',
+    'bill_dropped' => 'বিল ফেলা হয়েছে, মাল খরচ হয়েছে',
     'approved' => 'অনুমোদিত',
     'rejected' => 'প্রত্যাখ্যাত',
     'end_session' => 'বের করে দিন',

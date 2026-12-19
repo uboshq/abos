@@ -9,7 +9,10 @@ use App\Core\Engines\Queue\QueueEngine;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
+use App\Models\AuditTrail;
 use App\Modules\Beauty\Models\QueueTicket;
+use App\Modules\Sales\Models\SalesInvoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +22,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class BeautyQueueStore implements QueueStore
 {
+    /** ⓘ অডিটের কাজের নাম — governance::action.bill_dropped */
+    private const BILL_DROPPED = 'bill_dropped';
+
     public function __construct(private readonly SettingsService $settings) {}
 
     public function lockedMaxNumber(int $branchId, CarbonImmutable $day): int
@@ -92,6 +98,46 @@ final class BeautyQueueStore implements QueueStore
         app(SmsOutboxService::class)->queue((string) $ticket['phone'],
             __('beauty::foh.queue.sms_called', ['token' => QueueEngine::token((int) $ticket['number']), 'station' => (string) ($ticket['station'] ?? '')]),
             'beauty.queue', (int) $ticket['id']);
+    }
+
+    /**
+     * ⓘ গত 30 দিনের শেষ-হওয়া টোকেন যার বিল বাতিল বা মোছা — ইতিহাসে আগে লেখা থাকলে বাদ ([[noteDroppedBill()]])।
+     */
+    public function droppedBills(int $branchId): array
+    {
+        $tickets = QueueTicket::query()->withoutGlobalScope('user-branch')->where('branch_id', $branchId)->where('state', QueueTicket::DONE)
+            ->whereNotNull('sales_invoice_id')->whereDate('day', '>=', CarbonImmutable::today()->subDays(30)->toDateString())
+            ->whereNotExists(fn ($q) => $q->from('audit_trails')->whereColumn('audit_trails.auditable_id', 'bw_queue_tickets.id')
+                ->where('audit_trails.auditable_type', QueueTicket::class)->where('audit_trails.action', self::BILL_DROPPED))
+            ->pluck('sales_invoice_id', 'id');
+        if ($tickets->isEmpty()) {
+            return [];
+        }
+        $dead = SalesInvoice::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereKey($tickets->values()->unique()->all())
+            ->where(fn ($q) => $q->whereNotNull('deleted_at')->orWhere('status', DocumentStatus::CANCELLED))
+            ->pluck('document_no', 'id');
+        $out = [];
+        foreach ($tickets as $id => $invoiceId) {
+            if ($dead->has($invoiceId)) {
+                $out[] = ['id' => (int) $id, 'bill' => (string) $dead[$invoiceId]];
+            }
+        }
+
+        return $out;
+    }
+
+    public function noteDroppedBill(int $ticketId, string $bill): bool
+    {
+        return DB::transaction(function () use ($ticketId, $bill): bool {
+            $t = QueueTicket::query()->withoutGlobalScope('user-branch')->lockForUpdate()->find($ticketId);
+            // ⛔ একবারই — দুই পর্দা একসাথে খুললেও তালার পরে আবার দেখা
+            if ($t === null || AuditTrail::query()->forRecord(QueueTicket::class, $ticketId)->where('action', self::BILL_DROPPED)->exists()) {
+                return false;
+            }
+            $t->auditAction('bill_dropped', __('beauty::foh.queue.bill_dropped', ['bill' => $bill]));
+
+            return true;
+        });
     }
 
     /** @return \Illuminate\Database\Eloquent\Builder<QueueTicket> */

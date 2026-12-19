@@ -143,6 +143,27 @@ final class QueueEngine
         $this->refreshEtas($this->branchOf($id));
     }
 
+    /**
+     * ⭐ ধরে রাখা বিল ফেলা হলো (CO, 19 ডিসেম্বর, সিদ্ধান্ত ক): মাল সেবা শেষেই খরচ — রং-শ্যাম্পু সত্যিই গেছে, তাই ফেরে না;
+     *   কেবল টোকেনের ইতিহাসে লেখা থাকে "বিল ফেলা হয়েছে, মাল খরচ হয়েছে"।
+     * ⓘ বিক্রির কোড বাতিলে কোনো ঘটনা ছাড়ে না (আর ওটা ছোঁয়া নিষেধ) — তাই লাইনের পর্দা খুললে খুঁজে লেখা হয়, প্রতিটায় একবারই।
+     *
+     * @return int কয়টা টোকেনে লেখা হলো
+     */
+    public function noteDroppedBills(int $branchId): int
+    {
+        $noted = 0;
+        foreach ($this->store->droppedBills($branchId) as $d) {
+            try {
+                $noted += $this->store->noteDroppedBill($d['id'], $d['bill']) ? 1 : 0;
+            } catch (\Throwable $e) {
+                report($e); // ⓘ ইতিহাসের একটা লাইনের জন্য লাইনের পর্দা থামে না
+            }
+        }
+
+        return $noted;
+    }
+
     /** চলে গেছেন — কারণসহ; গোনায় "হারানো ওয়াক-ইন" */
     public function leave(int $id, ?string $reason = null): void
     {

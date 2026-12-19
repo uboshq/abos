@@ -44,4 +44,14 @@ interface QueueStore
 
     /** @param array<string, mixed> $ticket  ডাক এলো — SMS ইত্যাদি মডিউলের কাজ */
     public function announceCalled(array $ticket): void;
+
+    /**
+     * শাখার শেষ-হওয়া টোকেন, যার ধরে রাখা বিল পরে ফেলা হয়েছে (বাতিল বা মোছা), আর টোকেনের ইতিহাসে এখনো লেখা হয়নি।
+     *
+     * @return list<array{id: int, bill: string}>
+     */
+    public function droppedBills(int $branchId): array;
+
+    /** টোকেনের ইতিহাসে "বিল ফেলা হয়েছে, মাল খরচ হয়েছে" — একবারই; লেখা হলে true */
+    public function noteDroppedBill(int $ticketId, string $bill): bool;
 }
