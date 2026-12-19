@@ -8,11 +8,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $isNew ? __('inventory::action.new_product') : $product->name() }}</x-slot:title>
 
-    <x-slot:header>
-        <x-ui.page-header
-            :title="$isNew ? __('inventory::action.new_product') : __('inventory::action.edit')"
-            :subtitle="$isNew ? __('inventory::message.code_auto') : $product->code" />
-    </x-slot:header>
+    {{-- ⓘ আলাদা শিরোনামের সারি নেই — নাম পরিচয়ের বাক্সের মাথায় (মালিক, ১৯ ডিসেম্বর ২০২৬: "এডিট লেখার উপরে এত ফাঁকা কেন"; এক পর্দায় পুরো ফর্ম) --}}
 
     {{-- enctype বাধ্যতামূলক — ছাড়া থাকলে ব্রাউজার শুধু ফাইলের নাম পাঠায়,
          সার্ভারে কোনো ত্রুটি হয় না, ছবিটা নীরবে হারায়। --}}
@@ -45,23 +41,36 @@
         {{-- বাম কলাম: পরিচয়, তার নিচে পণ্য কীভাবে ধরা হবে (মালিক, ১৯ ডিসেম্বর ২০২৬: ফাঁকা জায়গা ভরে এক পর্দায় পুরোটা) --}}
         <div class="space-y-4">
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-3 font-semibold">{{ __('inventory::section.identity') }}</h2>
+            <h1 data-page-title class="mb-3 text-lg font-semibold">
+                {{ $isNew ? __('inventory::action.new_product') : __('inventory::action.edit') }}
+                @unless ($isNew)<span class="text-sm font-normal text-(--color-ink-muted)">· {{ $product->code }}</span>@endunless
+                <span class="sr-only">— {{ __('inventory::section.identity') }}</span>
+            </h1>
 
-            <div class="grid gap-3 sm:grid-cols-2">
+            {{-- ⭐ সারির ক্রম (মালিক, ১৯ ডিসেম্বর ২০২৬): কোড | বারকোড · ইংরেজি নাম | বাংলা নাম · ব্র্যান্ড, শ্রেণি, দেশ, একক এক সারিতে --}}
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="xl:col-span-2">
                 <x-ui.field name="code" :label="__('inventory::field.code')"
                             :value="old('code', $product->code)"
                             :hint="$isNew ? __('inventory::message.code_auto') : null" />
-
-                <x-ui.field name="name_en" :label="__('inventory::field.product_name_en')"
-                            :value="old('name_en', $product->name_en)" required />
-
-                <x-ui.field name="name_bn" :label="__('inventory::field.product_name_bn')"
-                            :value="old('name_bn', $product->name_bn)" />
+                </div>
 
                 {{-- বারকোড — কাউন্টারে স্ক্যানার এই নম্বরটাই পাঠায় --}}
+                <div class="xl:col-span-2">
                 <x-ui.field name="barcode" :label="__('inventory::field.barcode')"
                             :value="old('barcode', $product->barcode)"
                             :hint="__('inventory::message.barcode_hint')" />
+                </div>
+
+                <div class="xl:col-span-2">
+                <x-ui.field name="name_en" :label="__('inventory::field.product_name_en')"
+                            :value="old('name_en', $product->name_en)" required />
+                </div>
+
+                <div class="xl:col-span-2">
+                <x-ui.field name="name_bn" :label="__('inventory::field.product_name_bn')"
+                            :value="old('name_bn', $product->name_bn)" />
+                </div>
 
                 {{--
                     ব্র্যান্ড ও শ্রেণি — বাছাই, টাইপ করা নয়।
@@ -137,17 +146,13 @@
                              :selected="$product->unit_id"
                              placeholder="-" />
 
-                <x-ui.select name="tax_id" :label="__('inventory::field.tax')"
-                             :options="$taxes->mapWithKeys(fn ($t) => [$t->id => $t->name()])"
-                             :selected="$product->tax_id"
-                             placeholder="-" />
 
                 {{-- ⭐ কোন শাখায় বিক্রি হয় (৩০ সেপ্টেম্বর ২০২৬, মালিকের সিদ্ধান্ত খ)।
                      কোনোটা না বাছলে সব শাখায়। ⓘ `branch_table` — খালি চেকবক্স ব্রাউজার পাঠায় না,
                      তাই "সব শাখা" আর "ছোঁয়া হয়নি" আলাদা করার সংকেত। --}}
                 @if (($branches ?? collect())->count() > 1)
                     @php $chosen = collect(old('branch_ids', $product->exists ? $product->branches->pluck('id')->all() : []))->map(fn ($id) => (int) $id)->all(); @endphp
-                    <fieldset class="sm:col-span-2" data-product-branches>
+                    <fieldset class="sm:col-span-2 xl:col-span-4" data-product-branches>
                         <legend class="mb-1 text-sm font-medium">{{ __('inventory::field.sold_in_branches') }}</legend>
                         <input type="hidden" name="branch_table" value="1">
                         <div class="flex flex-wrap gap-x-4 gap-y-1">
@@ -280,67 +285,97 @@
                  @endif>
             <h2 class="mb-3 font-semibold">{{ __('inventory::section.pricing') }}</h2>
 
-            {{-- ⭐ তিন সারি, তিন কলাম, সব ঘর এক মাপে (মালিক, ১৯ ডিসেম্বর ২০২৬): ক্রয় · খুচরা (মার্কআপ/মার্জিন) · পাইকারি (মার্কআপ/মার্জিন) --}}
+            {{-- ⭐ তিন সারি (মালিক, ১৯ ডিসেম্বর ২০২৬): ক্রয় · পুনঃক্রয় · আনলোড | বিক্রয় · মার্কআপ · মার্জিন · পাইকারি দর |
+                 পাইকারি মার্কআপ · পাইকারি মার্জিন · ভ্যাট — শতাংশের ঘর ছোট, ভ্যাট পরিচয় থেকে এখানে, যাতে পুরো ফর্ম এক পর্দায় --}}
+            @php $taxOptions = $taxes->mapWithKeys(fn ($t) => [$t->id => $t->name()]); @endphp
             @if ($showCost)
-                <div class="grid gap-3 sm:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-12">
                     {{-- inputmode="decimal" — টাকার ঘরে ফোনে সংখ্যার কী-বোর্ড --}}
+                    <div class="sm:col-span-4">
                     <x-ui.field name="purchase_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.purchase_price')"
                                 :value="old('purchase_price', $product->purchase_price)"
                                 x-model="cost" @input="fromPrices()" numeric />
-
+                    </div>
+                    <div class="sm:col-span-4">
                     <x-ui.field name="reorder_level" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.reorder_level')"
                                 :value="old('reorder_level', $product->reorder_level)" numeric />
-
+                    </div>
                     {{-- ⭐ কার্টনপ্রতি আনলোড দর (মালিক, ১৮ নভেম্বর ২০২৬); খালি = সাধারণ দরে সমান ভাগ ([[UnloadingSplit]]) --}}
+                    <div class="sm:col-span-4">
                     <x-ui.field name="unload_rate" type="number" step="0.01" min="0" inputmode="decimal"
                                 :label="__('inventory::field.unload_rate')"
                                 :value="old('unload_rate', $product->unload_rate)" numeric />
+                    </div>
 
+                    <div class="sm:col-span-4">
                     <x-ui.field name="sale_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.sale_price')"
                                 :value="old('sale_price', $product->sale_price)"
                                 x-model="sale" @input="fromPrices()" numeric />
-
+                    </div>
                     {{-- markup_pct/margin_pct জমা পড়ে না — ProductRequest ওগুলো চেনে না; শুধু হিসাবের ঘর। --}}
+                    <div class="sm:col-span-2">
                     <x-ui.field name="markup_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.markup')"
                                 x-model="markup" @input="fromMarkup()" numeric />
-
+                    </div>
+                    <div class="sm:col-span-2">
                     <x-ui.field name="margin_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.margin')"
                                 x-model="margin" @input="fromMargin()" numeric />
-
+                    </div>
+                    <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_price')"
                                 :value="old('wholesale_price', $product->wholesale_price)"
                                 x-model="wsale" @input="fromWPrices()" numeric />
+                    </div>
 
+                    <div class="sm:col-span-2">
                     <x-ui.field name="wholesale_markup_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_markup')"
                                 x-model="wmarkup" @input="fromWMarkup()" numeric />
-
+                    </div>
+                    <div class="sm:col-span-2">
                     <x-ui.field name="wholesale_margin_pct" type="number" step="any" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_margin')"
                                 x-model="wmargin" @input="fromWMargin()" numeric />
+                    </div>
+                    <div class="sm:col-span-8">
+                    <x-ui.select name="tax_id" :label="__('inventory::field.tax')" :options="$taxOptions"
+                                 :selected="$product->tax_id" placeholder="-" />
+                    </div>
                 </div>
                 <p class="mt-2 text-2xs text-(--color-ink-muted)">{{ __('inventory::message.markup_hint') }} · {{ __('inventory::message.margin_hint') }} · {{ __('inventory::message.wholesale_hint') }}</p>
             @else
                 {{-- ক্রয় দর দেখার অনুমতি নেই — তখন মার্কআপ/মার্জিন অর্থহীন, তাই কেবল দুই বিক্রয় দর। --}}
-                <div class="grid gap-3 sm:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-12">
+                    <div class="sm:col-span-4">
                     <x-ui.field name="sale_price" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.sale_price')"
                                 :value="old('sale_price', $product->sale_price)" numeric />
+                    </div>
+                    <div class="sm:col-span-4">
                     <x-ui.field name="wholesale_price" type="number" step="0.0001" min="0" inputmode="decimal"
                                 :label="__('inventory::field.wholesale_price')"
                                 :value="old('wholesale_price', $product->wholesale_price)" numeric />
+                    </div>
+                    <div class="sm:col-span-4">
+                    <x-ui.select name="tax_id" :label="__('inventory::field.tax')" :options="$taxOptions"
+                                 :selected="$product->tax_id" placeholder="-" />
+                    </div>
+                    <div class="sm:col-span-4">
                     <x-ui.field name="reorder_level" type="number" step="0.0001" inputmode="decimal"
                                 :label="__('inventory::field.reorder_level')"
                                 :value="old('reorder_level', $product->reorder_level)" numeric />
+                    </div>
+                    <div class="sm:col-span-4">
                     <x-ui.field name="unload_rate" type="number" step="0.01" min="0" inputmode="decimal"
                                 :label="__('inventory::field.unload_rate')"
                                 :value="old('unload_rate', $product->unload_rate)" numeric />
+                    </div>
                 </div>
             @endif
 
