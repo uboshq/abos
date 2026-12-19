@@ -46,7 +46,7 @@ final class BeautyReminders implements ReminderSource, \App\Core\Engines\Booking
             $when = CarbonImmutable::parse((string) $a->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz);
             $branch = (string) self::branchName((int) $a->branch_id);
             $out[] = ['id' => (int) $a->id, 'phone' => $phone,
-                'body' => __('beauty::desk.reminder_sms', ['when' => $when->format('d M, h:i A'), 'branch' => $branch])];
+                'body' => __('beauty::desk.reminder_sms', ['when' => $when->translatedFormat('d M, h:i A'), 'branch' => $branch])];
         }
 
         return $out;
@@ -82,7 +82,7 @@ final class BeautyReminders implements ReminderSource, \App\Core\Engines\Booking
 
         try {
             $sent = $cloud->send(self::international($row['phone']), $template, app()->getLocale(), [
-                'party' => $name !== '' ? $name : $row['phone'], 'date' => $when->format('d M, h:i A'), 'company' => $branch,
+                'party' => $name !== '' ? $name : $row['phone'], 'date' => $when->translatedFormat('d M, h:i A'), 'company' => $branch,
             ]);
         } catch (\Throwable $e) {
             report($e);

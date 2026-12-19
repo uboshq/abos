@@ -311,5 +311,12 @@ return [
 
     'listeners' => [
         \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Pos\Listeners\SendTheBillToTheEfd::class],
+        // ⭐ বিনামূল্যের গিফট কার্ডের শেষ সই ([[ApplyTheSignedFreeGiftCard]])
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Pos\Listeners\ApplyTheSignedFreeGiftCard::class],
+    ],
+
+    // ⭐ বিনামূল্যের গিফট কার্ড (প্রচার/ক্ষতিপূরণ) — সই লাগবে (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[GiftCardService::giveFree()]])
+    'approvals' => [
+        'gift_card_free' => 'pos::gift.free_approval_action',
     ],
 ];
