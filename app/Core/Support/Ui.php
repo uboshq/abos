@@ -64,7 +64,9 @@ final class Ui
     */
     // ⓘ Managio-তে সবার শুরুর রূপ `navy` (UBOS) — কেবল Managio-র ডাটাবেজে, মাইগ্রেশন 2027_12_15_090000 (মালিক, ১৫ ডিসেম্বর ২০২৬:
     //    "শুধুমাত্র ম্যানেজিওর জন্য, অন্য কোনোটার জন্য না"); ABOS আর Adi-তে আগের মতো `rose`।
-    public const DEFAULT = 'rose';
+    // ⭐⭐ ২০ ডিসেম্বর ২০২৬ (মালিক): Univer (`blue`) সবার ডিফল্ট আর ১ নম্বরে, UBOS (`navy`) ২ নম্বরে — ABOS, Adi, Managio সবখানে;
+    //    আগের সবার পছন্দ মাইগ্রেশনে Univer-এ (2027_12_22_090000), পরে যে কেউ বদলাতে পারেন
+    public const DEFAULT = 'blue';
 
     /**
      * ⚠️ ঘরগুলো সব রূপে **এক নয়** — চারটা কেবল `navy`-তে।
@@ -634,20 +636,20 @@ final class Ui
      *   তারপর Linear, Classic। ⓘ fno এখনো main-এ নেই (চেহারার পাতায় দেখায় না) — এলে Dynamic-এর ঠিক পরে, আগের কথামতো।
      */
     // ⓘ ১৪ ডিসেম্বর ২০২৬ (মালিক): UBOS, Univer (আগের ব্লু, এখন উজ্জ্বল টিল), UBOS স্মার্ট, ম্যাটেরিয়াল, লিকুইড গ্লাস, টাইলস — বাকিরা আগের ক্রমে
-    public const APPEARANCE_ORDER = ['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['blue', 'navy', 'rose', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /**
      * ⭐ Managio বিক্রির পণ্য — চেহারার পাতায় কেবল এই পাঁচটা রূপ (মালিক, ১৫ ডিসেম্বর ২০২৬: "ইউবস, ইউনিভার, ইউবস স্মার্ট,
      *   ম্যাটেরিয়াল এবং লিকুইড গ্লাস … বাকিগুলা হাইড করে ফেলো")। ABOS আর Adi-তে সব রূপ আগের মতো।
      */
     // ⭐ ১৬ ডিসেম্বর ২০২৬ (মালিক): "managio te rup থাকবে হচ্ছে 2টা, ইউবস আর ইউনিভার"
-    public const MANAGIO_LOOKS = ['navy', 'blue'];
+    public const MANAGIO_LOOKS = ['blue', 'navy'];
 
     /**
      * ⭐ ABOS আর Adi — কেবল এই সাতটা রূপ বাছা যায় (মালিক, ১৬ ডিসেম্বর ২০২৬: "ইউবস ইউনিভার, ইউবস স্মার্ট, ম্যাটেরিয়াল,
      *   লিকুইড গ্লাস, সাপ আর ডাইনামিক। বাকিগুলো হাইড করে দাও")। ⓘ লুকানো মানে বাছাইয়ে নেই; কারো আগে বাছা থাকলে সেটা চলে।
      */
-    public const ABOS_LOOKS = ['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic'];
+    public const ABOS_LOOKS = ['blue', 'navy', 'rose', 'material', 'glass', 'tiles', 'dynamic'];
 
     /** @return list<string> এই ঘরে বাছাই করা যায় এমন রূপের চাবি */
     public static function offeredKeys(): array
