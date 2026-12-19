@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use App\Modules\Beauty\Http\Controllers\Masters\BookNowController;
 use App\Modules\Beauty\Http\Controllers\Masters\BranchProfileController;
+use App\Modules\Beauty\Http\Controllers\Masters\BrandController;
 use App\Modules\Beauty\Http\Controllers\Masters\ProfessionalController;
 use App\Modules\Beauty\Http\Controllers\Masters\ResourceController;
 use App\Modules\Beauty\Http\Controllers\Masters\ServiceController;
@@ -59,6 +60,13 @@ Route::middleware(['auth'])->prefix('beauty')->group(function (): void {
         Route::get('/branches', [BranchProfileController::class, 'index'])->name('branch.index');
         // D6 - Book Now links (Facebook / Instagram / Google / WhatsApp / QR) and the website widget line
         Route::get('/book-now', [BookNowController::class, 'index'])->name('book_now');
+        // the brands the online pages open under (/book/{slug}) - no screen made one before the 19 Dec demo walk
+        Route::get('/brands', [BrandController::class, 'index'])->name('brand.index');
+        Route::get('/brands/create', [BrandController::class, 'create'])->name('brand.create');
+        Route::post('/brands', [BrandController::class, 'store'])->middleware('throttle:30,1,beauty-brand-store')->name('brand.store');
+        Route::get('/brands/{brand:public_id}/edit', [BrandController::class, 'edit'])->name('brand.edit');
+        Route::put('/brands/{brand:public_id}', [BrandController::class, 'update'])->middleware('throttle:30,1,beauty-brand-update')->name('brand.update');
+        Route::post('/brands/{brand:public_id}/active', [BrandController::class, 'toggle'])->middleware('throttle:30,1,beauty-brand-active')->name('brand.active');
         Route::get('/branches/{branch:public_id}/edit', [BranchProfileController::class, 'edit'])->name('branch.edit');
         Route::put('/branches/{branch:public_id}', [BranchProfileController::class, 'update'])->name('branch.update');
         Route::post('/branches/{branch:public_id}/closures', [BranchProfileController::class, 'addClosure'])->name('branch.closure.store');

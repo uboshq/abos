@@ -74,6 +74,7 @@ return [
         'service' => 'Search by code or name',
         'professional' => 'Search by name',
         'resource' => 'Search by name',
+        'brand' => 'Name or address',
         'branch' => 'Search by code or name',
         'group' => 'Search by group name',
         'queue' => 'Token, name or phone',
