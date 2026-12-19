@@ -46,6 +46,12 @@
                     <x-ui.field name="notes" :label="__('beauty::desk.notes')" />
                 </div>
 
+                {{-- ⭐ নিয়মিত বুকিং — খালি রাখলে একবারই --}}
+                <div class="grid gap-3 sm:grid-cols-3" data-booking-repeat>
+                    <x-ui.select name="repeat_weeks" :label="__('beauty::desk.repeat.every')" :options="$repeatWeeks" placeholder="-" />
+                    <x-ui.field name="repeat_times" :label="__('beauty::desk.repeat.times')" type="number" inputmode="numeric" min="2" max="12" />
+                </div>
+
                 <div>
                     <x-ui.button type="submit">{{ __('beauty::desk.book') }}</x-ui.button>
                 </div>

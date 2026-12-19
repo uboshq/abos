@@ -17,5 +17,12 @@ return [
     'min' => 'min',
     'slot_taken' => 'That time was just taken. Please pick another.',
     'saved' => 'Booked.',
+    'repeat' => [
+        'every' => 'Repeat - every',
+        'weeks' => ':n weeks',
+        'times' => 'How many times in all',
+        'saved' => ':n bookings made.',
+        'saved_some' => ':n of :of bookings made. No free time on: :days - please arrange these by hand.',
+    ],
     'reminder_sms' => 'Reminder: your booking at :branch on :when. Please let us know if you cannot come.',
 ];

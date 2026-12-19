@@ -317,4 +317,30 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->post($url, ['share' => [['professional_id' => $rumana->id, 'percent' => '50'], ['professional_id' => $rumana->id, 'percent' => '50']]])->assertSessionHasErrors();
         $this->assertSame(['70.00', '30.00'], array_column($line->fresh()->shares(), 'share_percent'));
     }
+
+    public function test_a_regular_is_booked_every_four_weeks_and_a_taken_day_is_named_not_double_booked(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $pro = $this->pro('Rumana');
+        $cut = $this->service('CUT', 30);
+        foreach (['2028-04-03', '2028-05-01'] as $d) {
+            DB::table('bw_shifts')->insert(['company_id' => $this->companyId, 'professional_id' => $pro->id, 'branch_id' => $this->branchId,
+                'date' => $d, 'start' => '10:00', 'end' => '20:00', 'breaks' => json_encode([]),
+                'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        }
+        // ⓘ দ্বিতীয় বার (৩ এপ্রিল) আগেই অন্য কেউ নিয়েছেন
+        $this->engine()->book($this->request([['service_id' => $cut->id, 'professional_id' => $pro->id]], '2028-04-03 05:00:00'), 'someone-else');
+
+        $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
+            'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3])->assertSessionHasNoErrors()->assertRedirect();
+
+        $series = DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->orderBy('starts_at')->pluck('starts_at')->map(fn ($v) => (string) $v)->all();
+        $this->assertSame(['2028-03-06 05:00:00', '2028-05-01 05:00:00'], $series);
+        $this->assertStringContainsString('03 Apr', (string) session('saved'));
+
+        // ⛔ একই ফর্ম দুবার — নতুন কিছু নয়
+        $this->post(route('beauty.booking.store'), ['service_id' => $cut->id, 'professional_id' => $pro->id, 'starts_at' => '2028-03-06T11:00:00+06:00',
+            'form_key' => 'regular-1', 'repeat_weeks' => 4, 'repeat_times' => 3]);
+        $this->assertSame(2, DB::table('bw_appointments')->where('series_key', 'desk:regular-1')->count());
+    }
 }
