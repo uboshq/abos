@@ -22,6 +22,7 @@ return [
     'rota_attendance' => 'রোস্টার বনাম হাজিরা',
     'backbar' => 'ব্যাকবারে মাল',
     'linen' => 'তোয়ালে ও লন্ড্রি',
+    'journey' => 'এখন কোথায়',
     'day_end' => 'দিন-শেষ',
     'rc_bookings' => 'বুকিং, শাখা ধরে',
     'rc_prepaid_sold' => 'আগাম বিক্রি',
@@ -32,6 +33,7 @@ return [
     'group_report' => 'গ্রুপ — সব কোম্পানি',
     'reports' => 'রিপোর্ট',
     'offers' => 'অফার আর তার ফল',
+    'corporate' => 'কর্পোরেট খাতা',
     'renewals' => 'সদস্যপদের নবায়ন',
     'liability_report' => 'আগাম দায়ের রিপোর্ট',
     'expiry_report' => 'মেয়াদের রিপোর্ট',
@@ -47,4 +49,5 @@ return [
     'reviews' => 'মতামত',
     'lapsed' => 'হারিয়ে যাওয়া গ্রাহক',
     'replies' => 'গ্রাহকের উত্তর',
+    'off_peak' => 'অফ-পিক দাম',
 ];

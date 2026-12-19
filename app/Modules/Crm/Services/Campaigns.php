@@ -194,7 +194,7 @@ final class Campaigns
         $this->segments->customers($segment, (int) $campaign->branch_id, $now)
             ->whereNotIn('customers.id', CampaignSend::query()->where('campaign_id', $campaign->id)->select('customer_id'))
             ->orderBy('customers.id')
-            ->chunkById(200, function ($customers) use ($campaign, $channel, $now, &$written) {
+            ->chunkById(200, function ($customers) use ($campaign, $channel, $now, $segment, &$written) {
                 foreach ($customers as $customer) {
                     $address = $channel === ConsentChannel::EMAIL ? ConsentRegister::email($customer->email) : ConsentRegister::phone($customer->phone);
                     $variant = $this->variant($campaign, (int) $customer->id);
@@ -202,7 +202,7 @@ final class Campaigns
 
                     if ($address === null) {
                         CampaignSend::query()->create($row + ['status' => 'skipped', 'skip_reason' => 'no_address']);
-                    } elseif (! $this->consent->mayPromote($customer, $channel)) {
+                    } elseif (! $this->consent->mayPromote($customer, $channel) || ! $this->segments->contributorsAllow($segment, (int) $customer->id, $channel->value)) {
                         CampaignSend::query()->create($row + ['status' => 'skipped', 'skip_reason' => 'no_consent']);
                     } elseif ($channel === ConsentChannel::EMAIL) {
                         CampaignSend::query()->create($row + $this->mailOne($campaign, $address, $variant));

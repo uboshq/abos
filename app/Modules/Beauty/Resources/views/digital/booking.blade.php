@@ -10,13 +10,17 @@
         <ul class="space-y-1">
             @foreach ($lines as $l)
                 <li class="flex justify-between gap-3">
-                    <span>{{ \Carbon\CarbonImmutable::parse((string) $l->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz)->translatedFormat('D d M H:i') }} · {{ $names[$l->service_id]?->name_en }}</span>
+                    <span>{{ \Carbon\CarbonImmutable::parse((string) $l->getRawOriginal('starts_at'), 'UTC')->setTimezone($tz)->translatedFormat('D d M H:i') }} · {{ $names[$l->service_id]?->name_en }}@if (filled($l->guest_name) && filled($appointment->group_mode)) · <span data-line-guest>{{ $l->guest_name }}</span>@endif</span>
                     <span class="tabular-nums">{{ $profile->currency }} {{ \App\Core\Support\Money::format($l->price, 2) }}</span>
                 </li>
             @endforeach
         </ul>
         @if ($appointment->last_minute_percent !== null)
-            <p class="text-(--color-success)" data-last-minute-given>{{ __('beauty::booking.last_minute.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+            @if ($appointment->offer_kind === 'off_peak')
+                <p class="text-(--color-success)" data-off-peak-given>{{ __('beauty::booking.off_peak.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+            @else
+                <p class="text-(--color-success)" data-last-minute-given>{{ __('beauty::booking.last_minute.given', ['p' => \App\Core\Support\Money::format((string) $appointment->last_minute_percent, 0)]) }}</p>
+            @endif
         @endif
         @if ($waiting)
             <x-ui.errors />

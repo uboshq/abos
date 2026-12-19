@@ -96,6 +96,15 @@
             @error('money_account_id') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
         </section>
 
+        {{-- ⭐ কর্মীর বিল প্রতিষ্ঠানের নামে — বাকি-বিক্রি, ক্যাশিয়ার টাকা নেন না (পরিকল্পনা ৫৭; [[\App\Modules\Beauty\Customers\CorporateAccounts]]) --}}
+        @if (($corporate ?? null) !== null)
+            <section data-boxed data-checkout-corporate class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+                <label class="flex items-center gap-2"><input type="checkbox" name="to_company" value="1" @checked(old('to_company'))> <span>{{ __('beauty::corporate.to_company', ['company' => $corporate['company']]) }}</span></label>
+                <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('beauty::corporate.to_company_hint') }}</p>
+                @error('to_company') <p role="alert" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p> @enderror
+            </section>
+        @endif
+
         <div class="flex flex-wrap items-end gap-3">
             <div class="w-60"><x-ui.select name="warehouse_id" :label="__('beauty::foh.checkout.warehouse')" :options="$warehouses" :selected="old('warehouse_id', array_key_first($warehouses))" /></div>
             <x-ui.button type="submit">{{ __('beauty::foh.checkout.submit') }}</x-ui.button>
