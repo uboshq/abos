@@ -461,10 +461,8 @@
                                         <b :id="'pos-' + i + '-product'" x-text="line.name"></b>
                                         {{-- ⭐ ওষুধ: FEFO-র ব্যাচ আর মেয়াদ (লাল = বেচা যাবে না, হলুদ = ৯০ দিনে মেয়াদ শেষ); নিয়ন্ত্রিত ওষুধের চিহ্ন ([[CounterBatchController]]) --}}
                                         <small class="pos-batch tabular-nums" :class="batchClass(line)" x-show="batchNote(line) !== ''" x-text="batchNote(line)" x-cloak data-pos-batch></small>
-                                        {{-- ⭐ মজুদ N · বিলে M — কাউন্টার-গুদামের মজুদ আর এই পণ্যের সব সারি মিলিয়ে বিলে কত (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
                                         {{-- ⭐ পাইকারি বিক্রিতে এই পণ্যের পাইকারি দর নেই — সাধারণ দাম বসেছে (MRG ২০ ডিসেম্বর ২০২৬) --}}
                                         <small class="pos-stk is-full" x-show="wsaleMissing(line)" x-cloak data-pos-wsale-none>{{ __('sales::counter.wsale_none') }}</small>
-                                        <small class="pos-stk tabular-nums" :class="stockClass(line)" x-show="stockNote(line) !== ''" x-text="stockNote(line)" x-cloak data-pos-stock></small>
                                         <span class="pos-tag is-warn pos-rxtag" x-show="features.batch_guard && line.rx" x-cloak data-pos-rx>{{ __('sales::counter.rx_tag') }}</span>
                                         {{-- ⭐ প্রতিটা ওষুধে আলাদা "আবার কেনার" মনে-করানো — কত দিন পরে (অ্যাপোলোর Reminder, ১৮ ডিসেম্বর ২০২৬) --}}
                                         <label class="pos-refl" x-show="features.refill" x-cloak data-pos-line-refill :title="@js(__('sales::counter.refill_line_tip'))">
@@ -527,13 +525,17 @@
                                         <s x-show="offerOff(line) > 0" x-text="'৳' + money(line.rate)"></s>
                                         <span x-text="'৳' + money(offerOff(line) > 0 ? netRate(line) : line.rate)"></span>
                                     </td>
-                                    <td class="pos-c">
+                                    <td class="pos-c pos-qtycell">
+                                        {{-- ⭐ স্টক N — স্টেপারের ঠিক নিচে, ছোট; পুরো মজুদ বিলে উঠলে হলুদ। নামের নিচে আর নয়, সারির উচ্চতা একই (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
+                                        <span class="pos-qtybox">
                                         <span class="pos-qty">
                                             <button type="button" @click="less(line)" :aria-label="@js(__('sales::counter.qty_less')) + ' · ' + line.name">−</button>
                                             <input type="number" step="any" min="0.001" inputmode="decimal" autocomplete="off" x-model="line.qty" :name="'lines[' + i + '][qty]'" @change="capQty(line)"
                                                    :readonly="line.serial" aria-label="{{ __('sales::counter.col_qty') }}" :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
                                             <button type="button" @click="more(line, i)" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name"
                                                     :title="line.serial ? @js(__('sales::counter.qty_more_piece')) : null">+</button>
+                                        </span>
+                                        <small class="pos-stk tabular-nums" :class="stockClass(line)" x-show="stockNote(line) !== ''" x-text="stockNote(line)" x-cloak data-pos-stock></small>
                                         </span>
                                         {{-- ⭐ পাতা/খুচরা — পরিমাণ পিসে; "পাতা" বাছলে +/− এক পাতা করে (মালিকের অ্যাপোলো তালিকার ১৬) --}}
                                         <span class="pos-pack" x-show="hasPack(line)" x-cloak data-pos-pack>

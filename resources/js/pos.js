@@ -2604,7 +2604,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const stock = this.stockOf(line.id);
             if (stock === null) return '';
 
-            return (texts.stockLine || '').replace(':n', this.qtyText(stock)).replace(':m', this.qtyText(this.inBill(line.id)));
+            // ⓘ কেবল মজুদ — বিলে কত তা উপরের পরিমাণেই দেখা যায় (মালিক, MRG ২০ ডিসেম্বর ২০২৬)
+            return (texts.stockLine || '').replace(':n', this.qtyText(stock));
         },
 
         stockClass(line) {
