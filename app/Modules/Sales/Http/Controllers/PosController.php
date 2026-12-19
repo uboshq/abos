@@ -647,6 +647,7 @@ class PosController extends Controller implements HasMiddleware
         $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
         $this->keepRefill($result['invoice'], $data);
         $this->keepExtra($result['invoice'], $data);
+        $this->keepTender($result['invoice'], $data, (string) $result['change']);
         $this->logVoided($result['invoice'], $data['voided'] ?? []);
         $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
 
@@ -927,6 +928,60 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ জমা ও ফেরত বিলের সাথে (MRG, ২১ ডিসেম্বর ২০২৬) — ক্রেতা কোন পথে কত দিলেন আর কত ফেরত পেলেন; রসিদ, বিল আর বিলের
+     *   পাতা এটাই লেখে ([[InvoiceExtra::tenderLine()]])। ভাগগুলো ডিসপ্লের একই হিসাব ([[displayPaid()]])।
+     * ⛔ খাতায় কিছু যায় না — আদায় বিলের টাকাই, ফেরত কাগজের কথা। ⓘ ফেরত না থাকলে ঘরগুলো খালি (লাইনই নেই); সারি না থাকলে
+     *   নতুন সারিও নয়।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function keepTender(SalesInvoice $invoice, array $data, string $change): void
+    {
+        $row = \App\Modules\Sales\Models\InvoiceExtra::query()->where('invoice_id', $invoice->id)->first();
+
+        if (bccomp($change, '0', 4) <= 0) {
+            $row?->update(['tendered' => null, 'change_given' => null, 'tender_parts' => null]);
+
+            return;
+        }
+
+        $parts = array_map(fn (array $p) => ['method_id' => $p['method_id'], 'amount' => $p['amount']], $this->handedParts($data));
+        $values = [
+            'tendered' => array_reduce($parts, fn (string $sum, array $p) => bcadd($sum, $p['amount'], 4), '0'),
+            'change_given' => $change,
+            'tender_parts' => $parts,
+        ];
+
+        if ($row !== null) {
+            $row->update($values);
+
+            return;
+        }
+
+        \App\Modules\Sales\Models\InvoiceExtra::query()->create(['company_id' => $invoice->company_id, 'invoice_id' => $invoice->id, 'source' => 'walkin'] + $values);
+    }
+
+    /**
+     * ⓘ ক্রেতা যা হাতে দিলেন — শূন্যের বেশি প্রতিটা ভাগ; ভাগ না এলে পুরোটা নগদ (`paid`)। [[displayPaid()]] আর [[keepTender()]] এক হিসাব।
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{method_id: int|null, amount: string}>
+     */
+    private function handedParts(array $data): array
+    {
+        $rows = array_values(array_filter((array) ($data['payments'] ?? []), fn ($r) => is_array($r) && bccomp((string) ($r['amount'] ?? '0'), '0', 4) > 0));
+
+        if ($rows === []) {
+            return [['method_id' => null, 'amount' => (string) ($data['paid'] ?? '0')]];
+        }
+
+        return array_map(fn (array $r) => [
+            'method_id' => ((int) ($r['payment_method_id'] ?? 0)) ?: null,
+            'amount' => (string) $r['amount'],
+        ], $rows);
+    }
+
+    /**
      * ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — প্রতিটা সারিতে দামের ভিত্তি "পাইকারি"; বিলের সেবা তখন পাহারার
      *   মান-দাম ধরে পণ্যের পাইকারি দর ([[SalesInvoiceService]] `price_basis`)। ⛔ পাহারা ঢিলা হয় না — কেবল ভিত্তি-দর বদলায়;
      *   পাইকারি দর না থাকলে আগের মতোই সাধারণ দাম। ⓘ ঘরটা কেবল এখানে বসে — ফর্মের সারি থেকে আসে না (`validate()` ছেঁটে দেয়)।
@@ -993,15 +1048,13 @@ class PosController extends Controller implements HasMiddleware
 
     private function displayPaid(SalesInvoice $invoice, array $data, string $change): array
     {
-        $rows = array_values(array_filter((array) ($data['payments'] ?? []), fn ($r) => is_array($r) && bccomp((string) ($r['amount'] ?? '0'), '0', 4) > 0));
-        $names = PaymentMethod::query()->whereKey(array_map(fn (array $r) => (int) ($r['payment_method_id'] ?? 0), $rows))->get()->keyBy('id');
+        $handed = $this->handedParts($data);
+        $names = PaymentMethod::query()->whereKey(array_filter(array_column($handed, 'method_id')))->get()->keyBy('id');
 
-        $parts = $rows === []
-            ? [['label' => (string) __('sales::field.cash'), 'amount' => (string) ($data['paid'] ?? '0')]]
-            : array_map(fn (array $r) => [
-                'label' => $this->methodLabel($names->get((int) ($r['payment_method_id'] ?? 0))),
-                'amount' => (string) $r['amount'],
-            ], $rows);
+        $parts = array_map(fn (array $p) => [
+            'label' => $this->methodLabel($p['method_id'] === null ? null : $names->get($p['method_id'])),
+            'amount' => $p['amount'],
+        ], $handed);
 
         $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
 

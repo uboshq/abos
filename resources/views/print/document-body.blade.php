@@ -298,6 +298,9 @@
         @include('print.partials.payments', ['payments' => $doc->payments])
     @endif
 
+    {{-- ⭐ বিক্রির বিলে জমা ও ফেরত — কেবল বিলের ছাপা এটা পাঠায় (MRG, ২১ ডিসেম্বর ২০২৬) --}}
+    @includeWhen(isset($tenderInvoice), 'sales::print.partials.invoice-tender')
+
     @if ($doc->narration && $profile->shows('narration'))
         <div class="words">
             <strong>{{ __('core.table.narration') }}:</strong> {{ $doc->narration }}

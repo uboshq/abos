@@ -213,6 +213,7 @@
 @if ($show('amount_words'))
     <div class="line" data-words>{{ $label('in_words') }}: {{ mb_strtoupper($facts['words']) }}</div>
 @endif
+@include('sales::print.partials.invoice-tender')
 
 @if ($show('deposits'))
     <div class="line" data-deposits>

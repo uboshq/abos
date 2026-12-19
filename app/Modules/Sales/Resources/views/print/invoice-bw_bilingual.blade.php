@@ -228,6 +228,7 @@
             @if ($show('amount_words'))
                 <div style="margin-top: 2mm" data-words><strong>{{ $en('in_words') }}:</strong> {{ $facts['words'] }}</div>
             @endif
+            @include('sales::print.partials.invoice-tender')
 
             @if ($show('deposits'))
                 <div style="margin-top: 3mm" data-deposits>

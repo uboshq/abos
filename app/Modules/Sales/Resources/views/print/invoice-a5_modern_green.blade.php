@@ -195,6 +195,7 @@
 </table>
 
 @if ($v->shows('amount_words'))<div class="words" data-words><strong>{{ $v->en('in_words') }}</strong> {{ $facts['words'] }}</div>@endif
+@include('sales::print.partials.invoice-tender')
 
 <table class="bottom">
     <tr>
