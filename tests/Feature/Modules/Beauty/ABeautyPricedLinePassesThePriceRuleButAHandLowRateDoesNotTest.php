@@ -197,4 +197,21 @@ final class ABeautyPricedLinePassesThePriceRuleButAHandLowRateDoesNotTest extend
         $this->expectException(ValidationException::class);
         $sell($mine, '0');
     }
+
+    public function test_the_book_asks_every_module_and_a_module_may_not_bind_the_door_alone(): void
+    {
+        $mine = (int) $this->service->product_id;
+        $heard = BeautyPricedBills::vouching([['product_id' => $mine, 'rate' => '0', 'reason' => 'beauty said so']],
+            fn () => app(BillPricedElsewhere::class)->pricedLine($mine, '0.00'));
+        $this->assertInstanceOf(\App\Core\Services\PricedBillsBook::class, app(BillPricedElsewhere::class));
+        $this->assertSame('beauty said so', $heard, 'the book reaches Beauty through module.php priced_bills');
+        $this->assertNull(\App\Core\Services\PricedLines::take('restaurant', $mine, '0'), 'a line Beauty vouched for is not another module\'s');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches("/priced_bills/");
+        \App\Core\Module\ModuleDefinition::fromArray([
+            'code' => 'sales', 'name' => ['en' => 'Sales', 'bn' => 'বিক্রয়'], 'nav' => ['section' => 'business', 'order' => 10],
+            'bindings' => [BillPricedElsewhere::class => BeautyPricedBills::class],
+        ], 'test/module.php', 'App\\Modules\\Sales');
+    }
 }
