@@ -664,7 +664,12 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * ⭐ 715 → 696, 20 Dec 2026 (shop PWA): the open shop's 20 OPEN_TO_THE_WORLD rows became one door row
      *   (DOORS_THAT_CHECK_THEIR_OWN_KEY → OpensTheShopDoor, proved by AShopDoorShutsEveryShopPageUnlessTheShopIsLiveTest) - −19.
      */
-    private const CEILING = 696;
+    /*
+     * ⭐ 696 → 743: মালিকের ৭৫৬-এর OK-এর ভেতরে, ১৯ ডিসেম্বর এখনকার সংখ্যায় বসানো; শুধু নামবে।
+     *   ⓘ 696 was set on the belief that int stood at 715 or less; it stood at 756 (the owner's 756 OK of 18 Dec lived only on
+     *   fe/merge-rehearsal-6). Counted on int d05af162a with the test's own rule: 743.
+     */
+    private const CEILING = 743;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
