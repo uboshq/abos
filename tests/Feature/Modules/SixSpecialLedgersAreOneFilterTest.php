@@ -13,6 +13,7 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\MasterData\Models\PartyType;
 use App\Modules\Supplier\Models\Supplier;
+use App\Modules\Supplier\Services\SupplierService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -98,6 +99,22 @@ class SixSpecialLedgersAreOneFilterTest extends TestCase
         );
     }
 
+    /**
+     * ⓘ The first two suppliers - opened here when the seed has fewer, instead of stepping aside
+     *   (ASkippedTestReadsAsAPassingOneTest, 20 Dec 2026).
+     *
+     * @return \Illuminate\Support\Collection<int, Supplier>
+     */
+    private function twoSuppliers(): \Illuminate\Support\Collection
+    {
+        for ($n = Supplier::query()->count(); $n < 2; $n++) {
+            app(SupplierService::class)->create(['name_en' => 'Ledger supplier '.($n + 1), 'name_bn' => 'Ledger supplier '.($n + 1),
+                'phone' => '+88017110008'.str_pad((string) $n, 2, '0', STR_PAD_LEFT)]);
+        }
+
+        return Supplier::query()->orderBy('id')->take(2)->get();
+    }
+
     private function partyType(string $code, string $name): PartyType
     {
         /*
@@ -131,11 +148,7 @@ class SixSpecialLedgersAreOneFilterTest extends TestCase
         $transport = $this->partyType('TRANS', 'Transport vendor');
         $labour = $this->partyType('LABOUR', 'Labour contractor');
 
-        $suppliers = Supplier::query()->orderBy('id')->take(2)->get();
-
-        if ($suppliers->count() < 2) {
-            $this->markTestSkipped('সিডারে দুইটা সরবরাহকারী নেই।');
-        }
+        $suppliers = $this->twoSuppliers();
 
         $suppliers[0]->forceFill(['party_type_id' => $transport->id])->save();
         $suppliers[1]->forceFill(['party_type_id' => $labour->id])->save();
@@ -162,11 +175,7 @@ class SixSpecialLedgersAreOneFilterTest extends TestCase
     {
         $type = $this->partyType('TRANS2', 'Transport');
 
-        $suppliers = Supplier::query()->orderBy('id')->take(2)->get();
-
-        if ($suppliers->count() < 2) {
-            $this->markTestSkipped('সিডারে দুইটা সরবরাহকারী নেই।');
-        }
+        $suppliers = $this->twoSuppliers();
 
         [$vendor, $carrier] = [$suppliers[0], $suppliers[1]];
         $vendor->forceFill(['party_type_id' => null])->save();

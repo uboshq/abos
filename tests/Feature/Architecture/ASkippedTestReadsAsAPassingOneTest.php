@@ -172,7 +172,6 @@ final class ASkippedTestReadsAsAPassingOneTest extends TestCase
      */
     private const STEPPING_ASIDE_FOR_NOW = [
         'tests/Feature/Modules/Governance/NobodyCouldSayHowLongAPaperIsKeptTest.php' => 1,
-        'tests/Feature/Modules/SixSpecialLedgersAreOneFilterTest.php' => 2,
     ];
 
     public function test_no_new_claim_steps_aside_merely_because_the_demo_is_thin(): void
