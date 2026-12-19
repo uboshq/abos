@@ -660,6 +660,38 @@ final class SalesInvoiceService
     }
 
     /**
+     * ⭐ অন্য পর্দায় দাম-ঠিক-হওয়া রাখা বিল (যেমন বিউটি, [[\App\Core\Contracts\BillPricedElsewhere]]) কাউন্টারে শেষ হওয়ার আগে — কেবল
+     *   তারিখ, বছর, বাকির দিন আর হাতের নম্বর; সারি যেমন আছে তেমন।
+     * ⛔ [[update()]] নয়: সেটা সারি মুছে নতুন লেখে আর বিলের সব অফার উল্টায় — বিউটির স্বাগত কুপনের ব্যবহার মুছে যেত অথচ ছাড়টা
+     *   দামেই থাকত (কুপন আবার খাটত)। ⓘ রাউন্ডিং চালু থাকলে ([[wholeTaka()]]) মোট নতুন তারিখেও পূর্ণ টাকায় — শেষ ধাপটা এখানেই।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function keepPricedLines(SalesInvoice $invoice, array $data): SalesInvoice
+    {
+        return DB::transaction(function () use ($invoice, $data) {
+            $this->lockFresh($invoice);
+            $this->assertEditable($invoice);
+
+            $trxDate = Carbon::parse($data['trx_date'] ?? $invoice->trx_date);
+            $head = [
+                'trx_date' => $trxDate->toDateString(),
+                'due_on' => $this->dueOn($data, $trxDate, (int) $invoice->customer_id, $invoice->due_on?->toDateString()),
+                'financial_year_id' => $this->resolveFinancialYear($trxDate)->id,
+                'manual_no' => $data['manual_no'] ?? $invoice->manual_no,
+            ];
+            if ($this->wholeTaka) {
+                $before = bcsub((string) $invoice->total, (string) ($invoice->rounding_amount ?? '0'), 4);
+                $head['rounding_amount'] = self::roundingFor($before);
+                $head['total'] = bcadd($before, $head['rounding_amount'], 4);
+            }
+            $invoice->update($head);
+
+            return $invoice->fresh(['lines']);
+        });
+    }
+
+    /**
      * বিলটা খাতায় বসানো — আয়, প্রাপ্য, আর বিক্রীত পণ্যের ব্যয়।
      */
     /**
@@ -1091,6 +1123,8 @@ final class SalesInvoiceService
             'cancel_reason' => $reason,
         ]);
 
+        event(\App\Modules\Sales\Events\InvoiceCancelled::from($invoice, $paperNo));
+
         // ⭐ বাতিল-ইনভয়েসের পথেও (SO+DO ধাপ ৫)
         app(OrderProgress::class)->refreshOrders($this->ordersOf($invoice));
     }
@@ -1131,6 +1165,12 @@ final class SalesInvoiceService
     {
         $this->putTheGoodsBack($invoice, $date, $reason, $paperNo);
         $this->putCostBackInLayers($invoice, $date);
+
+        // a bill paid before in full with no goods left no voucher ([[postCostOnly()]]) - nothing to turn back
+        if (bccomp((string) $invoice->total, '0', 4) === 0 && bccomp((string) $invoice->cost_of_goods, '0', 4) <= 0
+            && ! \App\Models\LedgerEntry::query()->where('source_type', SalesInvoice::drillSourceType())->where('source_id', $invoice->id)->exists()) {
+            return;
+        }
 
         $this->posting->reverse(
             sourceType: SalesInvoice::drillSourceType(),
@@ -1242,9 +1282,14 @@ final class SalesInvoiceService
         $total = (string) $invoice->total;
 
         if (bccomp($total, '0', 4) <= 0) {
-            throw ValidationException::withMessages([
-                'lines' => __('sales::validation.zero_value_invoice'),
-            ]);
+            if (! $this->paidBeforeInFull($invoice)) {
+                throw ValidationException::withMessages([
+                    'lines' => __('sales::validation.zero_value_invoice'),
+                ]);
+            }
+            $this->postCostOnly($invoice);
+
+            return;
         }
 
         // ⓘ বিলে যোগ করা গাড়িভাড়া বিক্রয় নয় — নিজের আয়ের খাতে (IFRS ১৫, আমরা মূল পক্ষ; ৪ অক্টোবর ২০২৬)
@@ -1308,6 +1353,55 @@ final class SalesInvoiceService
             sourceId: $invoice->id,
             trxDate: $invoice->trx_date,
             lines: $lines,
+            documentNo: $invoice->document_no,
+            branchId: $invoice->branch_id,
+        );
+    }
+
+    /**
+     * A bill worth nothing reaches the books only when every line was paid before the visit (a package session, a wallet, a
+     * member's free session - [[\App\Core\Contracts\BillPricedElsewhere::paidBefore()]]): the income comes when the
+     * owning module releases the prepaid liability on InvoiceConfirmed (IFRS 15), so there is no receivable and no sale here.
+     * A zero rate typed at the counter, or another module's zero bill, is still refused (Abos CO, 19 Dec 2026).
+     */
+    private function paidBeforeInFull(SalesInvoice $invoice): bool
+    {
+        if (bccomp((string) $invoice->total, '0', 4) !== 0) {
+            return false;
+        }
+        $priced = app(\App\Core\Contracts\BillPricedElsewhere::class);
+        if ($priced->owner((int) $invoice->id) === null) {
+            return false;
+        }
+        $lines = $invoice->lines()->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        return $lines !== [] && array_diff($lines, $priced->paidBefore((int) $invoice->id)) === [];
+    }
+
+    /** the goods that left the shelf for a bill paid before (recipe, a package shampoo) still cost something: cost of goods only */
+    private function postCostOnly(SalesInvoice $invoice): void
+    {
+        $cost = (string) $invoice->cost_of_goods;
+        if (bccomp($cost, '0', 4) <= 0) {
+            return;
+        }
+
+        $this->posting->post(
+            sourceType: SalesInvoice::drillSourceType(),
+            sourceId: $invoice->id,
+            trxDate: $invoice->trx_date,
+            lines: [
+                [
+                    'account_id' => $this->account(StandardChart::COST_OF_GOODS_SOLD)->id,
+                    'debit' => $cost,
+                    'narration' => __('sales::message.cost_of_goods', ['no' => $invoice->document_no]),
+                ],
+                [
+                    'account_id' => $this->account(StandardChart::INVENTORY)->id,
+                    'credit' => $cost,
+                    'narration' => __('sales::message.stock_out', ['no' => $invoice->document_no]),
+                ],
+            ],
             documentNo: $invoice->document_no,
             branchId: $invoice->branch_id,
         );
@@ -1397,6 +1491,19 @@ final class SalesInvoiceService
              */
             // ⭐ মান দাম = এই গ্রাহকের সেদিনের দর তালিকার দাম, নাহলে পণ্যের দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — পণ্যের এককে, কারণ `$rate` উপরে নেমে গেছে
             $standardPrice = app(SalesPrice::class)->for($invoice->customer, $product, $invoice->trx_date)->price;
+            // ⭐ অনলাইন দোকানের অর্ডার: চালান → আদেশের সারি পর্যন্ত বাঁধা হলে মান দাম দোকানের রাখা দর; আদেশে হাতে বদলালে নয় ([[\App\Core\Contracts\OrderLinePricedElsewhere]], CO 20 Dec 2026)
+            $standardPrice = ($challanLine?->sales_order_line_id !== null ? app(\App\Core\Contracts\OrderLinePricedElsewhere::class)->agreedRate((int) $challanLine->sales_order_line_id) : null) ?? $standardPrice;
+
+            /*
+             * ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — কাউন্টারে "পাইকারি বিক্রি" বাছলে মান দাম = পণ্যের পাইকারি দর।
+             * ⛔ পাহারা ঢিলা নয়: একই সহনশীলতা, কেবল ভিত্তি-দর বদলায়; পাইকারি দর না থাকলে আগের মান দামই।
+             * ⓘ `price_basis` কেবল কাউন্টারের নিয়ন্ত্রক বসায় ([[PosController::wholesaleLines()]]), ফর্মের সারি থেকে নয়।
+             */
+            if (($line['price_basis'] ?? null) === 'wholesale'
+                && $product->wholesale_price !== null
+                && bccomp((string) $product->wholesale_price, '0', 4) > 0) {
+                $standardPrice = (string) $product->wholesale_price;
+            }
 
             /*
              * প্রতিটা সারিতে নতুন করে শূন্য — লুপের বাইরে নয়।
@@ -1408,6 +1515,21 @@ final class SalesInvoiceService
              */
             $priceVariance = null;
             $drift = $pricing->verdictOn($rate, $standardPrice);
+
+            /*
+             * ⭐ দাম অন্য মডিউলের ইঞ্জিনের — বিউটির প্যাকেজ বা সদস্যের ফ্রি সেশন (0), সদস্যের ছাড়, স্বাগত কুপন ([[\App\Core\Contracts\BillPricedElsewhere::pricedLine()]])।
+             * ⓘ কেবল সেই মডিউল বিল রাখার সময় সার্ভারের ভেতর থেকে যে সারি জানিয়েছে, পণ্য আর দর হুবহু মিলিয়ে, একবার; অনুরোধের কোনো ঘর এখানে আসে না।
+             *   বাকি সব সারি (হাতে বসানো দামও) আগের মতোই নিয়মে আটকায়। মাফের কারণ সারির বর্ণনায়।
+             * ⛔ ডেমো, 19 Dec 2026: নিয়ম "নিচে নয়, 0%" থাকায় সেলুনের প্যাকেজ/সদস্যের প্রতিটা বিল কাউন্টারে ফেরত আসত।
+             */
+            if ($drift !== PricingRule::ALLOW) {
+                $pricedBy = app(\App\Core\Contracts\BillPricedElsewhere::class)->pricedLine($productId, $rate);
+                if ($pricedBy !== null) {
+                    $drift = PricingRule::ALLOW;
+                    $said = trim((string) ($line['narration'] ?? ''));
+                    $line['narration'] = $said === '' ? $pricedBy : $said.' · '.$pricedBy;
+                }
+            }
 
             if ($drift === PricingRule::BLOCK) {
                 throw ValidationException::withMessages([

@@ -27,8 +27,13 @@
     <x-slot:title>{{ $kind->name() }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$kind->name()" :subtitle="__('crm::object.links.' . $kind->links_to)" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.object.index'), 'icon' => 'list'],
+        ]" :title="$kind->name()" :subtitle="__('crm::object.links.' . $kind->links_to)" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
@@ -45,7 +50,7 @@
         @if ($cut)
             <p role="status" data-records-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::object.cut', ['n' => $cut]) }}</p>
         @endif
-        <x-ui.table :rows="$rows" :columns="$columns" :empty="__('crm::object.no_records')" />
+        <x-ui.table :rows="$rows" :columns="$columns" :view-url="fn ($r) => $canWrite ? route('crm.object.edit', [$kind->id, $r->id]) : null" :empty="__('crm::object.no_records')" />
     </section>
 
     @if ($canWrite && $kind->is_active)

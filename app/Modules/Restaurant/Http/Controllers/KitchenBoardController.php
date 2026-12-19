@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -82,6 +83,9 @@ class KitchenBoardController extends Controller implements HasMiddleware
              * হচ্ছে না।
              */
             new Middleware('can:restaurant.kitchen.view'),
+            // Seeing the board is not moving a ticket: the step button asks the kitchen's own key (the Kitchen role
+            // template holds both; restaurant.kitchen.manage had been declared and checked nowhere).
+            new Middleware('can:restaurant.kitchen.manage', only: ['advance']),
         ];
     }
 
@@ -201,7 +205,13 @@ class KitchenBoardController extends Controller implements HasMiddleware
 
         abort_unless(in_array($to, KitchenTicket::STATES, true), 422);
 
-        $this->tickets->advance($ticket, $to);
+        // A skipped or backward step is the cook's mistake, not a crash: the rule stays in the service,
+        // the page gets the reason back (a JSON caller gets 422), and the ticket stays where it was.
+        try {
+            $this->tickets->advance($ticket, $to);
+        } catch (\RuntimeException $e) {
+            throw ValidationException::withMessages(['ticket' => $e->getMessage()]);
+        }
 
         return back();
     }

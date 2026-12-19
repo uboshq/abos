@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use Illuminate\Support\Facades\DB;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\CalendarEvent;
 use App\Modules\Crm\Models\CalendarLink;
@@ -75,7 +76,10 @@ final class CalendarSync
             'client_id' => $c['client_id'], 'client_secret' => $c['client_secret']]);
         $this->mustBe(! empty($body['refresh_token']) && ! empty($body['access_token']), 'The calendar did not give a lasting key — try again.');
 
-        $link = CalendarLink::query()->withoutGlobalScopes()->firstOrNew(['company_id' => $companyId, 'user_id' => $userId, 'provider' => $provider]);
+        // ⓘ একই মানুষের দুটো ফেরত-ডাক একসাথে এলে একটাই সংযোগ — সারিটা তালাসহ পড়া ([[ReadsTheRowUnderLock]])
+        return DB::transaction(function () use ($companyId, $userId, $provider, $body, $now): CalendarLink {
+        $link = CalendarLink::query()->withoutGlobalScopes()->where(['company_id' => $companyId, 'user_id' => $userId, 'provider' => $provider])->lockForUpdate()->first()
+            ?? new CalendarLink(['company_id' => $companyId, 'user_id' => $userId, 'provider' => $provider]);
         $link->forceFill([
             'calendar_id' => $provider === 'google' ? 'primary' : 'me',
             'credentials' => ['refresh' => (string) $body['refresh_token'], 'access' => (string) $body['access_token'],
@@ -86,6 +90,7 @@ final class CalendarSync
         ])->save();
 
         return $link;
+        });
     }
 
     public function stop(CalendarLink $link): void

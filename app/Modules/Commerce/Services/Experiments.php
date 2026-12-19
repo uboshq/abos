@@ -76,7 +76,7 @@ final class Experiments
             return;
         }
 
-        DB::table('commerce_experiment_hits')->where('experiment_id', $experiment->id)->where('visitor', $this->visitor($request, $experiment))
+        DB::table('commerce_experiment_hits')->where('company_id', $experiment->company_id)->where('experiment_id', $experiment->id)->where('visitor', $this->visitor($request, $experiment))
             ->whereNull('online_order_id')
             ->update(['online_order_id' => $order->id, 'revenue' => (string) ($order->salesOrder?->total ?? '0')]);
     }
@@ -119,13 +119,13 @@ final class Experiments
     public function results(Experiment $experiment): array
     {
         // ⓘ বাতিল অর্ডার গোনা নয়; হাতে পাওয়া ফেরতের টাকা বাদ
-        $returned = DB::table('commerce_returns as r')->join('sal_returns as s', 's.id', '=', 'r.sales_return_id')
+        $returned = DB::table('commerce_returns as r')->join('sal_returns as s', 's.id', '=', 'r.sales_return_id')->where('r.company_id', $experiment->company_id)
             ->where('r.status', OnlineReturn::RECEIVED)->groupBy('r.online_order_id')
             ->selectRaw('r.online_order_id, SUM(s.total) as back');
         $rows = DB::table('commerce_experiment_hits as h')
             ->leftJoin('commerce_orders as o', fn ($j) => $j->on('o.id', '=', 'h.online_order_id')->where('o.status', '!=', OnlineOrderStatus::CANCELLED->value))
             ->leftJoinSub($returned, 'rt', 'rt.online_order_id', '=', 'o.id')
-            ->where('h.experiment_id', $experiment->id)
+            ->where('h.company_id', $experiment->company_id)->where('h.experiment_id', $experiment->id)
             ->selectRaw('h.variant, COUNT(*) as visitors, COUNT(o.id) as orders, COALESCE(SUM(CASE WHEN o.id IS NULL THEN 0 ELSE h.revenue - COALESCE(rt.back, 0) END), 0) as revenue')
             ->groupBy('h.variant')->get()->keyBy('variant');
 

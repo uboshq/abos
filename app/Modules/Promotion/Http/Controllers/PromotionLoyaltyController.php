@@ -184,9 +184,13 @@ final class PromotionLoyaltyController extends Controller implements HasMiddlewa
 
         $points = $data['direction'] === 'remove' ? '-'.$data['points'] : $data['points'];
 
-        $this->ledger->adjust((int) $customer->id, $points, $data['note'], $request->boolean('never_expires') ? 0 : null);
+        // ⭐ অনুমোদনের ছক থাকলে অনুরোধ, নইলে আগের মতোই সরাসরি খাতায় (রিওয়ার্ড পয়েন্ট P2; [[PointAdjustments]])
+        $row = app(\App\Modules\Promotion\Services\PointAdjustments::class)
+            ->request($customer, $points, (string) $data['note'], $request->boolean('never_expires'), $request->user());
 
-        return redirect()->route('promotion.loyalty.show', $customer)->with('status', __('promotion::loyalty_screen.adjusted'));
+        return redirect()->route('promotion.loyalty.show', $customer)->with('status', $row->status === \App\Modules\Promotion\Models\PointAdjustment::PENDING
+            ? __('promotion::points.adjust.waiting')
+            : __('promotion::loyalty_screen.adjusted'));
     }
 
     /**

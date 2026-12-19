@@ -81,7 +81,7 @@ export function whenShown(el, fn, left = 250) {
 export const CART_BACK = 'abos.pos.cart-back';
 export const CART_BACK_KEYS = ['mode', 'lines', 'chosen', 'offerChoices', 'bundlesChosen', 'coupon', 'giftCode', 'giftAmount', 'giftInfo',
     'pointsInput', 'pointsInfo', 'roundingSign', 'roundingInput', 'splitting', 'payments', 'paid', 'tender', 'tenderGroup', 'emiPlanId',
-    'cb', 'fulfil', 'trade', 'tradeChecks', 'tradeFrom'];
+    'cb', 'fulfil', 'trade', 'tradeChecks', 'tradeFrom', 'wholesale'];
 const CART_BACK_MAX_MS = 30 * 60 * 1000;
 
 export function saveCartBack(c, key, store = globalThis.sessionStorage, now = Date.now()) {
@@ -289,6 +289,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             serials: [],
             warranty: '',
             vat: Number(l.vat) || 0,
+            // ⓘ দাম অন্য পর্দার (বিউটি) — অফার চাওয়াই হয় না ([[PosService::pricedElsewhere()]])
+            locked: !! l.locked,
         })),
 
         term: '',
@@ -676,6 +678,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⛔ নিয়ম (NID, ঘোষণা, তথ্য মোছা, NEIR, গাইড, PIN) সার্ভারে — এখানে কেবল আগেভাগে দেখানো ([[TradeInService]])।
          */
         mode: ['swap', 'buy'].includes(startMode) && trade ? startMode : 'sale',
+
+        /*
+         * ⭐ পাইকারি বিক্রি (মালিক, MRG ২০ ডিসেম্বর ২০২৬) — "বিক্রির ধরন"-এর একটা বাছাই, সাধারণ বিক্রিরই আরেক রূপ (mode থাকে 'sale');
+         *   সারির দর পণ্যের পাইকারি দরে, না থাকলে সাধারণ দামে আর সারিতে "পাইকারি দর নেই"। রাখা বিল পাইকারি থাকলে পাইকারিতেই খোলে।
+         */
+        wholesale: (resumed || []).some((l) => !! l.wholesale),
         tradeOpen: false,
         trade: { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' },
         tradeModels: trade ? trade.models : [],
@@ -728,7 +736,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get tradeGradeName() {
             const g = this.tradeGrades.find((x) => String(x.id) === String(this.trade.grade_id));
 
-            return g ? g.name : '';
+            return g ? (g.code || g.name) : '';
         },
 
         openTrade() {
@@ -1251,7 +1259,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         async refreshOffers() {
             const asked = this.lines.filter((l) => Number(l.qty) > 0 && Number(l.rate) > 0);
 
-            if (!urls.offers || asked.length === 0) {
+            if (!urls.offers || asked.length === 0 || this.lines.some((l) => l.locked)) {
                 this.offerChoices = {};
                 this.bundleChoices = [];
                 this.bundlesChosen = [];
@@ -1605,6 +1613,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         clearFilters() {
             this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' };
             this.cursor = 0;
+        },
+
+        /** নমুনা-v2 s3: বদলে খোঁজার সারি কেবল পপআপ খোলা থাকলে (F2) */
+        get scanRowShown() {
+            return this.mode !== 'swap' || this.popOpen;
         },
 
         /** F2 / বারকোডের ঘরে চাপ — পণ্যের পপআপ খোলা, লেখার ঘরে */
@@ -2258,6 +2271,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     serial: product.serial,
                     // ⭐ IMEI/সিরিয়াল স্ক্যান হলে সেই পিস — সারিতে বসে ([[PosController::lookup()]])
                     piece: product.piece,
+                    // ⭐ পাইকারি দর (null = নেই)
+                    wsale: product.wsale ?? null,
                     // ⭐ কাউন্টার-গুদামের মজুদ আর সেবা কি না — মজুদের বেশি বিলে ওঠে না (MRG ২০ ডিসেম্বর ২০২৬)
                     available: product.available,
                     service: product.service,
@@ -2348,7 +2363,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     snkind: product.snkind || null,
                     // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
                     //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
-                    rate: String(piece?.price ?? product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
+                    // ⭐ পাইকারি বিক্রিতে পণ্যের পাইকারি দর, না থাকলে সাধারণ দাম (MRG ২০ ডিসেম্বর ২০২৬); পুরনো পিস নিজের দামেই
+                    rate: this.plainRate(piece?.price ?? this.autoRate(product, this.wholesale)),
                     // ⓘ পুরনো যন্ত্রের দাম আর গ্রেড — সার্ভারও এই দামই চায় ([[PosService::assertUsedPiecePrice()]])
                     usedPrice: piece?.price ?? null,
                     grade: piece?.grade ?? null,
@@ -2356,6 +2372,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     weighed: product.qty != null && Number(product.qty) > 0,
                     // ⓘ মজুদ (null = সীমা নেই: সেবা বা অজানা) — "মজুদ N · বিলে M" আর সীমার পাহারা
                     stock,
+                    // ⓘ সাধারণ দাম আর পাইকারি দর — ধরন বদলালে দর নতুন করে বসাতে ([[reprice()]])
+                    retail: product.rate ?? null,
+                    wsale: this.wsaleOf(product),
 
                     // ছাড় শুরুতে খালি — শূন্য লিখলে ঘরটায়
                     // "0" বসে থাকত আর টাইপ করতে আগে মুছতে হত
@@ -2632,8 +2651,112 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         batchInfo: {},
         rxBlock: false,
 
+        /** "বিক্রির ধরন"-এর ঘরে কী বাছা — পাইকারি সাধারণ বিক্রিরই রূপ */
+        get kindValue() {
+            return this.mode === 'sale' && this.wholesale ? 'wholesale' : this.mode;
+        },
+
+        /** ধরন বদল — পাইকারি ↔ সাধারণ হলে বিলের সারির দর নতুন করে (হাতে বসানো দর ছোঁয়া হয় না) */
+        kindChanged(event) {
+            const value = String(event?.target?.value || 'sale');
+            const was = this.wholesale;
+
+            this.wholesale = value === 'wholesale';
+            this.mode = value === 'wholesale' ? 'sale' : value;
+
+            if (was !== this.wholesale) this.reprice(was);
+        },
+
+        /** ৪ ঘরের দামের শেষের বাড়তি শূন্য ছাঁটা ("110.0000" → "110.00"), মান একই */
+        plainRate(value) {
+            return String(value ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1');
+        },
+
+        /** পণ্যের পাইকারি দর — স্ক্যান যা পাঠায়, নাহলে তালিকার পণ্য থেকে; শূন্য বা খালি হলে null */
+        wsaleOf(product) {
+            const n = product.wsale ?? this.catalogueItem(product.id).wsale ?? null;
+
+            return n === null || n === '' || ! (Number(n) > 0) ? null : n;
+        },
+
+        /** ধরন ধরে যে দর নিজে বসে — পাইকারিতে পাইকারি দর, না থাকলে সাধারণ দাম */
+        autoRate(product, wholesale) {
+            const retail = product.retail ?? product.rate ?? this.catalogueItem(product.id).rate ?? '';
+
+            return wholesale ? (this.wsaleOf(product) ?? retail) : retail;
+        },
+
+        /** তালিকা আর F11-এ দেখানো দাম — পাইকারিতে পাইকারি দর */
+        priceOf(p) {
+            return this.wholesale ? (this.wsaleOf(p) ?? p.rate) : p.rate;
+        },
+
+        /** পাইকারি বিক্রিতে পণ্যের পাইকারি দর নেই — সারিতে ছোট নোট */
+        wsaleMissing(line) {
+            return this.wholesale && line.usedPrice == null && this.wsaleOf(line) === null;
+        },
+
+        /**
+         * ধরন বদলালে বিলের সারির দর নতুন ধরনে। ⛔ যে সারির দর আগের ধরনের নিজে-বসা দর নয় (হাতে বদলানো, পুরনো পিস) — ছোঁয়া হয় না।
+         */
+        reprice(was) {
+            this.lines.forEach((line) => {
+                if (line.usedPrice != null) return;
+
+                const retail = line.retail ?? this.catalogueItem(line.id).rate;
+                if (retail === undefined || retail === null || retail === '') return;
+
+                const probe = { id: line.id, wsale: line.wsale, retail };
+                const before = this.autoRate(probe, was);
+                if (Math.abs(Number(line.rate) - Number(before)) > 0.00005) return;
+
+                line.rate = this.plainRate(this.autoRate(probe, this.wholesale));
+            });
+        },
+
         catalogueItem(id) {
             return (this.catalogue || []).find((p) => p.id === id) || {};
+        },
+
+        /*
+         * ⭐ বিলে গিফট কার্ড (CO/মালিক, ২০ ডিসেম্বর ২০২৬; Pos-এর [[BillGiftCards]]) — জানালায় লেখা মূল্য কার্টের সারি হয়ে বসে।
+         * ⓘ একই মূল্যের কার্ড একই সারিতে (পরিমাণ বাড়ে), ভিন্ন মূল্য আলাদা সারি; ছাড় নয়, ভ্যাট নয় — সার্ভারও তাই দেখে
+         *   ([[CounterGiftCards::assertCardLines()]])। কার্ড খোলে বিল নিশ্চিত হলে, নম্বর আর গোপন কোড রসিদে।
+         */
+        cardSell: false,
+        cardAmount: '',
+        cardMsg: '',
+
+        openCardSell() {
+            this.cardAmount = '';
+            this.cardMsg = '';
+            this.cardSell = true;
+        },
+
+        closeCardSell() {
+            this.cardSell = false;
+        },
+
+        addGiftCardLine() {
+            const id = Number(this.features.gift_card_product || 0);
+            const amount = Number(String(this.cardAmount).trim());
+            if (! id || ! Number.isFinite(amount) || amount <= 0) {
+                this.cardMsg = texts.cardBad || '';
+
+                return;
+            }
+            const rate = amount.toFixed(2);
+            const same = this.lines.find((l) => l.id === id && String(l.rate) === rate);
+            if (same) {
+                same.qty = Number(same.qty) + 1;
+            } else {
+                this.lines.push({
+                    id, name: texts.cardLine || '', code: 'GIFT-CARD', colour: null, snkind: null, rate, usedPrice: null, grade: null,
+                    qty: 1, weighed: false, discount: '', batch: null, expiry: null, rx: false, pack: 0, byPack: false,
+                    serial: false, serials: [], warranty: '', vat: 0, giftCard: true,
+                });
+            }
+            this.cardSell = false;
         },
 
         /** FEFO ক্রমে এই গুদামের ব্যাচ — একবার আনা, পণ্য ধরে রাখা ([[CounterBatchController]]) */
@@ -3806,10 +3929,6 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         pieceColour(piece) {
             return piece.color || '—';
-        },
-
-        piece06Is(v) {
-            return this.piece06 === v ? 'true' : 'false';
         },
 
         /** গুদামে কত দিন — 0 দিনও দেখায়; নেই হলে — (CSP বাঁধনে ?? চলে না, তাই এখানে) */

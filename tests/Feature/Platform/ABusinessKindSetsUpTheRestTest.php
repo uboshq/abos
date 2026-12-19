@@ -49,7 +49,13 @@ final class ABusinessKindSetsUpTheRestTest extends TestCase
     public function test_the_list_is_whole(): void
     {
         $this->assertSame(['grocery', 'electronics', 'mobile', 'gadget_shop', 'service_centre', 'pharmacy', 'cosmetics', 'restaurant',
-            'salon', 'wholesale', 'distributor', 'ecommerce', 'full'], BusinessKinds::offered());
+            'salon', 'wholesale', 'distributor', 'ecommerce', 'barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain', 'full'],
+            BusinessKinds::offered());
+        // ⓘ each kind brings its own module (CO, 20 Dec 2026)
+        foreach (['salon' => 'beauty', 'barber' => 'beauty', 'restaurant' => 'restaurant', 'ecommerce' => 'commerce', 'service_centre' => 'service'] as $kind => $code) {
+            $this->assertContains($code, BusinessKinds::get($kind)['modules'], "⛔ {$kind} without {$code}");
+        }
+        $this->assertContains('crm', BusinessKinds::get('ecommerce')['modules']);
 
         $registry = app(ModuleRegistry::class);
         $codes = array_map(fn ($m) => $m->code, array_values($registry->all()));

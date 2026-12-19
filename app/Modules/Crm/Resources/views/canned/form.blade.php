@@ -23,13 +23,13 @@
             <x-ui.field name="title" :label="__('crm::inbox.title')" required :value="old('title', $reply->title)" />
             <x-ui.field name="category" :label="__('crm::inbox.category')" :value="old('category', $reply->category)" />
 
-            <label class="block sm:col-span-2 xl:col-span-3">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::inbox.body') }}</span>
-                <textarea name="body" rows="4" maxlength="2000" required
+            <div class="block sm:col-span-2 xl:col-span-3">
+                <label for="crm-canned-form-body" class="mb-1 block text-sm font-medium">{{ __('crm::inbox.body') }}</label>
+                <textarea id="crm-canned-form-body" name="body" rows="4" maxlength="2000" required
                           class="w-full rounded-(--radius-field) border border-(--color-border)
                                  bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('body', $reply->body) }}</textarea>
                 <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('crm::inbox.canned_note') }}</span>
-            </label>
+            </div>
 
             <label class="flex items-center gap-2 text-sm">
                 <input type="hidden" name="only_mine" value="0">
@@ -43,9 +43,6 @@
             </label>
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.canned.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.canned.index')" />
     </form>
 </x-layouts.app>

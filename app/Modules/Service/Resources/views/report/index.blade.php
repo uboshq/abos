@@ -96,7 +96,7 @@
         {{-- ⭐ ফাঁক ৫২ — আটকে থাকা কাজ, পুরনোটা আগে --}}
         <section data-boxed data-held-jobs class="{{ $box }} overflow-x-auto">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_held') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr>
                     <th class="{{ $th }}">{{ __('service::field.document_no') }}</th>
                     <th class="{{ $th }}">{{ __('service::field.hold_reason') }}</th>
@@ -124,7 +124,7 @@
             @php($canReorder = auth()->user()?->can('purchase.requisition.create') ?? false)
             <form method="POST" action="{{ route('service.report.reorder') }}" data-reorder>
             @csrf
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr>
                     @if ($canReorder)<th class="{{ $th }}"></th>@endif
                     <th class="{{ $th }}">{{ __('service::field.rep_part') }}</th>
@@ -159,7 +159,7 @@
         {{-- ⭐ ফাঁক ৫০ — কোটেশন বনাম সত্যিই লাগা যন্ত্রাংশ --}}
         <section data-boxed data-parts-variance class="{{ $box }} overflow-x-auto">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_parts_variance') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr>
                     <th class="{{ $th }}">{{ __('service::field.rep_part') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_lines') }}</th>
@@ -193,7 +193,7 @@
                 </div>
             @endforeach
             <div class="sm:col-span-3 grid gap-4 sm:grid-cols-2">
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <thead><tr><th class="{{ $th }}">{{ __('service::field.device_type') }}</th><th class="{{ $th }} text-end">{{ __('service::field.rep_jobs') }}</th><th class="{{ $th }} text-end">{{ __('service::field.kpi_avg_hours') }}</th></tr></thead>
                     <tbody>
                         @forelse ($kpis['by_device'] as $d)
@@ -204,7 +204,7 @@
                         @endforelse
                     </tbody>
                 </table>
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <thead><tr><th class="{{ $th }}">{{ __('service::field.technician') }}</th><th class="{{ $th }} text-end">{{ __('service::field.kpi_clock_hours') }}</th><th class="{{ $th }} text-end">{{ __('service::field.kpi_utilisation') }}</th></tr></thead>
                     <tbody>
                         @forelse ($kpis['utilisation'] as $u)
@@ -223,7 +223,7 @@
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_flat_rate') }}</h2>
             <div class="grid gap-4 lg:grid-cols-2">
             <div>
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <thead>
                         <tr class="text-(--color-ink-muted)">
                             <th class="{{ $td }} text-start">{{ __('service::field.price_name') }}</th>
@@ -249,7 +249,7 @@
                 </table>
             </div>
             <div>
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <thead>
                         <tr class="text-(--color-ink-muted)">
                             <th class="{{ $td }} text-start">{{ __('service::field.technician') }}</th>
@@ -281,7 +281,7 @@
         {{-- ⭐ ফাঁক ৮০ — ত্রুটির কোড ধরে কাজ, গড় সময়, আয় --}}
         <section data-boxed data-fault-codes class="{{ $box }}">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_fault_codes') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead>
                     <tr class="text-(--color-ink-muted)">
                         <th class="{{ $td }} text-start">{{ __('service::field.fault_code') }}</th>
@@ -308,7 +308,7 @@
         {{-- ⭐ ফাঁক ১৩৭ — গ্রাহক কোথা থেকে চিনলেন --}}
         <section data-boxed data-heard-from class="{{ $box }}">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_heard_from') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list">
                 <thead><tr>
                     <th class="{{ $th }}">{{ __('service::field.heard_from') }}</th>
                     <th class="{{ $th }} text-end">{{ __('service::field.rep_heard_jobs') }}</th>
@@ -334,7 +334,7 @@
         <section data-boxed data-comeback-reasons class="{{ $box }} grid gap-4 sm:grid-cols-2">
             <div>
                 <h2 class="mb-2 font-semibold">{{ __('service::field.rep_comeback_reasons') }}</h2>
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <tbody>
                         @forelse ($comebacks['reasons'] as $r)
                             <tr class="border-t border-(--color-border)">
@@ -349,7 +349,7 @@
             </div>
             <div>
                 <h2 class="mb-2 font-semibold">{{ __('service::field.rep_comeback_technicians') }}</h2>
-                <table class="w-full text-sm">
+                <table class="ui-list">
                     <tbody>
                         @forelse ($comebacks['technicians'] as $t)
                             <tr class="border-t border-(--color-border)">
@@ -370,7 +370,7 @@
             <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('service::field.profit_rate', ['rate' => Money::format($profit['rate'])]) }}</p>
             @foreach (['technicians' => 'profit_by_technician', 'types' => 'profit_by_type', 'jobs' => 'profit_lowest'] as $part => $title)
                 <h3 class="mt-3 mb-1 text-sm font-semibold">{{ __('service::field.'.$title) }}</h3>
-                <table class="w-full text-sm" data-profit-{{ $part }}>
+                <table class="ui-list" data-profit-{{ $part }}>
                     <thead>
                         <tr class="text-(--color-ink-muted)">
                             <th class="{{ $td }} text-start">{{ $part === 'jobs' ? __('service::field.job_no') : '' }}</th>

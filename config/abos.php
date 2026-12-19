@@ -275,6 +275,7 @@ return [
         'restaurant' => 'utensils',
         'sales' => 'receipt-text',
         'service' => 'wrench',
+        'beauty' => 'scissors',
         'supplier' => 'factory',
         'system_admin' => 'settings',
     ],
@@ -413,4 +414,16 @@ return [
         // ⓘ ভয়েস-কল সেবাদাতার চাবি — কেবল .env-এ ([[HttpVoiceCaller]])
         'voice_token' => env('ABOS_VOICE_TOKEN'),
     ],
+
+    /*
+     * ⭐ বিউটির নমুনা তথ্য (`php artisan beauty:demo {company} --demo`) কেবল এই কোডের কোম্পানিতে, বা যার কোড DEMO দিয়ে শুরু।
+     * ⛔ আসল ব্যবসার কোম্পানির কোড এখানে কখনো নয় — নমুনা বুকিং, বিল আর খাতা বসায়।
+     */
+    'beauty_demo_companies' => array_values(array_filter(array_map('trim', explode(',', (string) env('BEAUTY_DEMO_COMPANIES', ''))))),
+
+    /*
+     * Sample data for the other demo screens (`restaurant:demo`, `commerce:demo`, `offers:demo` - CO, 19 Dec 2026): only these company
+     * codes, or a code that starts with DEMO. Never a real business's code - the samples post bills, stock and books.
+     */
+    'demo_companies' => array_values(array_filter(array_map('trim', explode(',', (string) env('DEMO_COMPANIES', ''))))),
 ];

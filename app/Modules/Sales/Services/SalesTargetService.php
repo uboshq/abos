@@ -146,9 +146,12 @@ final class SalesTargetService
     /**
      * কার নামে কত বিক্রয় — এক কোয়েরিতে।
      *
+     * ⭐ CRM ৪৫ — $branchIds দিলে কেবল সেই শাখার বিল আর ফেরত (শাখার দেয়াল); null = আগের মতো সব।
+     *
+     * @param  list<int>|null  $branchIds
      * @return array<int, string>
      */
-    public function achievedByUser(Carbon $from, Carbon $to): array
+    public function achievedByUser(Carbon $from, Carbon $to, ?array $branchIds = null): array
     {
         /*
          * `selectRaw` + `get`, `pluck(DB::raw(...))` নয়।
@@ -165,6 +168,7 @@ final class SalesTargetService
             ->whereNull('i.deleted_at')
             ->whereIn('i.status', DocumentStatus::POSTED)
             ->whereBetween('i.trx_date', [$from->toDateString(), $to->toDateString()])
+            ->when($branchIds !== null, fn ($q) => $q->whereIn('i.branch_id', $branchIds))
             /*
              * ⭐ কার বিক্রি — বিলে লেখা **দায়িত্বপ্রাপ্ত জন** (`i.sales_person_id`), বিল যিনি কেটেছেন (`created_by`) কখনো নন
              * (মালিক, ২৩ নভেম্বর ২০২৬)। ⓘ জনটা নিশ্চিত করার মুহূর্তে বিলে বসে ([[SalesResponsibility::forInvoice()]]) — তাই পরে
@@ -188,6 +192,7 @@ final class SalesTargetService
             ->whereNull('r.deleted_at')
             ->whereIn('r.status', DocumentStatus::POSTED)
             ->whereBetween('r.trx_date', [$from->toDateString(), $to->toDateString()])
+            ->when($branchIds !== null, fn ($q) => $q->whereIn('r.branch_id', $branchIds))
             // ⭐ ফেরতের নিজের দায়িত্বপ্রাপ্ত জন (`r.sales_person_id`, ফেরত নিশ্চিতের মুহূর্তে বসা; মালিক, ২৩ নভেম্বর ২০২৬) — বিলের বা ফেরতের লেখক নন
             ->selectRaw('r.sales_person_id as seller_id')
             ->selectRaw('0 - '.\App\Modules\Sales\Metrics\SalesMetrics::returnNetSql('r').' as line_amount');

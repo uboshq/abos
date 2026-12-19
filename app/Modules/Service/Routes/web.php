@@ -44,9 +44,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ
     Route::get('/packages', [\App\Modules\Service\Http\Controllers\PackageController::class, 'index'])->name('package.index');
     Route::post('/packages', [\App\Modules\Service\Http\Controllers\PackageController::class, 'store'])->name('package.store');
-    Route::post('/packages/sell', [\App\Modules\Service\Http\Controllers\PackageController::class, 'sell'])->middleware('throttle:30,1')->name('package.sell');
+    Route::post('/packages/sell', [\App\Modules\Service\Http\Controllers\PackageController::class, 'sell'])->middleware('throttle:30,1,service.package.sell')->name('package.sell');
     Route::get('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'index'])->name('recall.index');
-    Route::post('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'store'])->middleware('throttle:10,1')->name('recall.store');
+    Route::post('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'store'])->middleware('throttle:10,1,service.recall.store')->name('recall.store');
     Route::prefix('estimates')->name('estimate.')->group(function () {
         $c = \App\Modules\Service\Http\Controllers\EstimateController::class;
         Route::get('/', [$c, 'index'])->name('index');

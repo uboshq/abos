@@ -104,9 +104,10 @@ final class RowMenu
     /** খাতার সারির মাথার লেখা: কোড/নম্বর · নাম (নিজের name() থাকলে সেটা, নইলে পর্দার ভাষার নাম) */
     public static function title(object $row): string
     {
-        $no = (string) (data_get($row, 'document_no') ?? data_get($row, 'policy_no') ?? data_get($row, 'code') ?? '');
+        // ⓘ RowField, not data_get - a model's plain code()/name() method is not taken for a relation (CO, 20 Dec 2026)
+        $no = (string) (RowField::get($row, 'document_no') ?? RowField::get($row, 'policy_no') ?? RowField::get($row, 'code') ?? '');
         $name = method_exists($row, 'name') ? (string) $row->name()
-            : (string) (data_get($row, 'name_'.app()->getLocale()) ?: data_get($row, 'name_en') ?: data_get($row, 'name') ?: '');
+            : (string) (RowField::get($row, 'name_'.app()->getLocale()) ?: RowField::get($row, 'name_en') ?: RowField::get($row, 'name') ?: '');
 
         return trim(implode(' · ', array_filter([$no, $name], fn ($v) => $v !== '')));
     }

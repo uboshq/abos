@@ -24,10 +24,9 @@
                     <div class="pos-f3" x-show="! pieceIsSerial"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
                         <span class="pos-in is-ok tabular-nums"><b x-text="pieceImei2 || '—'"></b><em>{{ __('sales::counter.piece_from_book') }}</em></span></div>
                     <div class="pos-f3"><span>{{ __('sales::counter.piece_06') }}</span>
-                        <span class="pos-seg3" role="group" aria-label="{{ __('sales::counter.piece_06') }}">
-                            <button type="button" :aria-pressed="piece06Is(true)" @click="piece06 = true">{{ __('sales::counter.piece_06_yes') }}</button>
-                            <button type="button" :aria-pressed="piece06Is(false)" @click="piece06 = false">{{ __('sales::counter.piece_06_skip') }}</button>
-                        </span></div>
+                        {{-- নমুনা-v2: একটাই টিকের ঘর — টিক দিলে সবুজ --}}
+                        <label class="pos-c06" :class="piece06 ? 'is-ok' : ''"><input type="checkbox" x-model="piece06">
+                            <span>{{ __('sales::counter.piece_06_yes') }}</span> <em>{{ __('sales::counter.piece_06_opt') }}</em></label></div>
                 </div>
                 <p class="pos-note is-g" x-show="piecePicked" x-cloak><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span x-text="pieceFromText"></span></p>
                 <p class="pos-alert" role="alert" x-show="pieceErr !== ''" x-text="pieceErr"></p>
@@ -110,10 +109,9 @@
                         <div class="pos-f3" x-show="! pieceIsSerial"><span>IMEI-2 — {{ __('sales::counter.piece_imei2_auto') }}</span>
                             <span class="pos-in is-ok tabular-nums"><b x-text="pieceImei2 || '—'"></b><em>{{ __('sales::counter.piece_from_book') }}</em></span></div>
                         <div class="pos-f3"><span>{{ __('sales::counter.piece_06') }}</span>
-                            <span class="pos-seg3" role="group" aria-label="{{ __('sales::counter.piece_06') }}">
-                                <button type="button" :aria-pressed="piece06Is(true)" @click="piece06 = true">{{ __('sales::counter.piece_06_yes') }}</button>
-                                <button type="button" :aria-pressed="piece06Is(false)" @click="piece06 = false">{{ __('sales::counter.piece_06_skip') }}</button>
-                            </span></div>
+                            {{-- নমুনা-v2: একটাই টিকের ঘর — টিক দিলে সবুজ --}}
+                            <label class="pos-c06" :class="piece06 ? 'is-ok' : ''"><input type="checkbox" x-model="piece06">
+                                <span>{{ __('sales::counter.piece_06_yes') }}</span> <em>{{ __('sales::counter.piece_06_opt') }}</em></label></div>
                     </div>
                     <p class="pos-note is-b" x-show="swapNote !== ''"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span x-text="swapNote"></span></p>
                     <p class="pos-alert" role="alert" x-show="pieceErr !== ''" x-text="pieceErr"></p>

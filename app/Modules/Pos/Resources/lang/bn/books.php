@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 // ⭐ রিটেইলের খাতা-দেখার পাতা (১৭ ডিসেম্বর ২০২৬, [[RetailBooksController]])
 return [
+    'dates' => 'তারিখ',
+    'noun' => 'সারি',
     'from' => 'থেকে',
     'to' => 'পর্যন্ত',
     'show' => 'দেখুন',

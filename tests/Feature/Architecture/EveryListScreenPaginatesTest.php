@@ -76,18 +76,33 @@ class EveryListScreenPaginatesTest extends TestCase
      *   বাঁধা    সারির সংখ্যা কোডে বা দিনে বাঁধা — ডেটা বাড়লে বাড়ে না
      */
     private const NOT_REALLY_A_LIST = [
+        // ⭐ Digital Commerce and CRM screens (ba4, 20 Dec 2026) - settings, boards and reports; the growing ones page
+        'commerce.courier.index' => 'courier settings - one row per courier the code knows (CourierAccount::FIELDS, keyed by courier) plus the delivery zones the shop draws by hand; rows do not grow with orders',
+        'commerce.gateway.index' => 'payment gateway settings - one row per gateway the code knows (PaymentGateway::FIELDS, keyed by gateway); a form, rows do not grow with sales',
+        'commerce.flow.index' => 'automation rules written by hand (a few per shop) and only the last 50 runs (limit 50); older runs are not shown',
+        'commerce.listing.photos' => 'the photos of one product - at most ListingPhotos::MAX = 8, kept in their order',
+        'commerce.marketplace.index' => 'marketplace links set up by hand (one per marketplace account) plus the last 50 marketplace orders (limit 50) and the edit form',
+        'commerce.order.pick_list' => 'a pick sheet - bound to MAX_ORDERS = 200 orders and printed as one sheet; a cut would leave items off the sheet the picker carries',
+        'commerce.quick.index' => 'live dispatch board of quick delivery - only waiting and on-the-road orders, they leave the board when delivered; riders are the staff count',
+        'commerce.report.index' => 'not a list - sums for a period of at most 366 days (summary, live cards); no rows to page',
+        'crm.activity.index' => 'one person\'s day board - due today (limit 200), next 7 days (limit 200) and done today (limit 50); rows leave when done, older work is on the timeline',
+        'crm.cohort.index' => 'a report grid - one row per first month inside the chosen span (Cohort::SPANS = 6 or 12 months), counted in memory; the drill-down to the people is crm.cohort.month',
+        'crm.credit.index' => 'one month of deal credit - one row per salesperson, and the total under it must be the whole month',
+        'crm.desk.setup' => 'help desk settings - the desk members (staff count), hours and priorities; a form, not a list that grows with tickets',
+        'crm.fields.index' => 'not a list - one switch for field-level access; the page reads no rows',
+        'crm.forecast.index' => 'one month\'s forecast - one row per salesperson (staff count), team total under it must be the whole team',
+        'crm.goal.index' => 'one month\'s goal board - one row per salesperson with rank; a cut would break the ranking and the totals',
+        'crm.handover.index' => 'a form - choose a leaving person and a receiver; the open work is counted, not listed',
+        'crm.morning.index' => 'not a list - the morning summary of one day (yesterday or a day within the last year), cards and short top lists',
+        'crm.quality.index' => 'already pages - 25 a page with x-ui.pager (page key "page"), but the paginator is made inside FieldFill::of and LeadFacts::quality, one level under the DataQuality service this guard reads',
         // ⭐ রেস্টুরেন্টের "শীঘ্রই" থেকে আসা পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬)
         'restaurant.equipment.index' => 'রান্নাঘরের যন্ত্র — একটা রেস্টুরেন্টে কয়েক ডজন; সার্ভিস কাছে যেগুলোর সেগুলো উপরে সাজাতে পুরোটা লাগে',
         'restaurant.hygiene.index' => 'একটা দিনের স্বাস্থ্যবিধির খাতা — দিনে কয়েকটা মাপ, দিন বদলে আগের দিন',
         'restaurant.online.index' => 'অনলাইন অর্ডারের চ্যানেল — হাতে লেখা কয়েকটা সারি (Foodpanda, Pathao…)',
         'restaurant.analytics.index' => 'তালিকা নয় — রান্নাঘরের টিকিটের সারসংক্ষেপ (৭/৩০/৯০ দিন), পাতা ভাগের কিছু নেই',
         // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — বোর্ড আর দিনে-বাঁধা পাতা; সত্যিকারের তালিকা দুইটা (মূসক ৬.৩, সার্ভিসের বুকিং) পাতা ভাগ করে
-        'restaurant.card.index' => 'মেনু কার্ড — একটা রেস্তোরাঁয় হাতে গোনা কয়েকটা (সকাল/দুপুর/রাত, চ্যানেল); "এখন খোলা" দাগ পুরোটা দেখেই বসে',
-        'restaurant.delivery.index' => 'ডেলিভারির বোর্ড — কেবল চলতি অর্ডার আর আজ পৌঁছানোগুলো; দিন বদলালে খালি হয়, পুরনোরা রিপোর্টে',
         'restaurant.payment.index' => 'একটা দিনের টাকার পাতা — তারিখে বাঁধা, আর নিচের যোগ (পথে পথে, ওয়েটারে ওয়েটারে) পুরো দিনের; পাতা ভাগ করলে যোগ ভুল হত',
-        'restaurant.reservation.index' => 'একটা দিনের বুকিং আর টেবিলের নকশা — তারিখে বাঁধা, একটা দিনে টেবিলের সংখ্যার বেশি হয় না',
         'restaurant.service.index' => 'পরিবেশনের বোর্ড — কেবল তৈরি টিকিট আর চলতি টেবিল; পরিবেশন হলেই সরে যায় (দূরের অর্ডার ৩০টায় বাঁধা)',
-        'restaurant.table.index' => 'টেবিলের নকশা — রেস্তোরাঁর ঘরে যত টেবিল, তত সারি; ব্যবসার সাথে বাড়ে না',
         // ⓘ sv24a (Service Mgt)
         'service.fields' => 'যন্ত্রের ধরন ধরে বাড়তি ঘরের সেটিং — ধরনের সংখ্যা বাঁধা, প্রতি ধরনে হাতে-গোনা ঘর; তালিকা নয়, একটা ফর্ম',
         'service.recall.index' => 'গণ-বার্তার পাতা — ফর্ম আর শেষ ৩০টা পাঠানোর ইতিহাস (limit 30); পুরনো ইতিহাস দেখানো হয় না',
@@ -101,6 +116,9 @@ class EveryListScreenPaginatesTest extends TestCase
         'platform.cbk.index' => 'কোম্পানির ব্যাকআপ ফাইলের তালিকা — রাখার মেয়াদে (২৪ ঘণ্টা + ৩০ দিন) নিজেই ছাঁটা, কয়েক ডজনের বেশি হয় না',
         'platform.int.index' => 'কোম্পানির API চাবি আর হুক — হাতে বানানো কয়েকটা সারি',
         'platform.support' => 'কোম্পানির নিজের টিকিট — সাম্প্রতিক ৫০টা (limit(50)), সবচেয়ে নতুন আগে',
+        // Beauty (Architecture reds ba2, Tab2, 20 Dec 2026) - boards bound to a day or a week, and a page of links
+        'beauty.book_now' => 'the booking link and QR code of each active brand - a handful of brands, no rows that grow',
+        'beauty.rota.index' => 'one week\'s shift grid of one branch - stylists x 7 days, bound to the week',
         // ⭐ মেইল (মালিকের "ok", নমুনা v4, ২৬ নভেম্বর ২০২৬)
         'mail.index' => 'মেইলের খোলস — পাতা নিজে কোনো সারি আনে না; মেইল আসে JSON-এ মেইল সার্ভার থেকে, 50টা করে, পরের পাতা ‹ ›',
         /* ── ফর্ম: পাতা বদলালে ভরা ঘর নীরবে হারায় ───────────────────── */
@@ -495,7 +513,9 @@ class EveryListScreenPaginatesTest extends TestCase
             $body,
         );
 
-        return str_contains((string) $code, 'paginate(');
+        // a list paged by hand is paged too: `new LengthAwarePaginator(` over rows already read (Beauty's
+        // ListsRows::rowsPage(), CRM's merged timelines) - a real page of 25-50 with its links, not a whole list
+        return str_contains((string) $code, 'paginate(') || str_contains((string) $code, 'new LengthAwarePaginator(');
     }
 
     /**

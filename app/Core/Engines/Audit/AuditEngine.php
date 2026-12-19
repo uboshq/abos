@@ -524,7 +524,7 @@ final class AuditEngine
     private function documentNoFor(Model $subject): ?string
     {
         foreach (['document_no', 'code'] as $field) {
-            $value = $subject->getAttribute($field);
+            $value = $this->column($subject, $field);
 
             if (filled($value)) {
                 return substr((string) $value, 0, 64);
@@ -532,6 +532,18 @@ final class AuditEngine
         }
 
         return null;
+    }
+
+    /**
+     * একটা ঘর পড়া — কেবল আসল ঘর বা accessor।
+     *
+     * ⓘ getAttribute() একই নামের সাধারণ পদ্ধতিকে সম্পর্ক ভেবে ডাকে (FreeDeliveryRule::code(), ContentPage::title() →
+     * "must return a relationship instance") — নতুন সারি বসাতেই পুরো লেনদেন ভাঙত (ডেমো commerce:demo, ১৯ ডিসেম্বর ২০২৬)।
+     */
+    private function column(Model $subject, string $field): mixed
+    {
+        return array_key_exists($field, $subject->getAttributes()) || $subject->hasGetMutator($field) || $subject->hasAttributeMutator($field)
+            ? $subject->getAttribute($field) : null;
     }
 
     /**
@@ -548,7 +560,7 @@ final class AuditEngine
         }
 
         foreach (['name_en', 'name', 'title'] as $field) {
-            $value = $subject->getAttribute($field);
+            $value = $this->column($subject, $field);
 
             if (filled($value)) {
                 return substr((string) $value, 0, 191);

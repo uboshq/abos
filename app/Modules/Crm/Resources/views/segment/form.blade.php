@@ -67,12 +67,20 @@
                 <x-ui.field :name="'rules[' . $days . ']'" :id="'rule-' . $days" type="number" min="1" max="3650"
                             :label="__('crm::segment.rule.' . $days)" :value="old('rules.' . $days, $now[$days] ?? null)" />
             @endforeach
+            {{-- ⭐ অন্য মডিউলের নিয়ম — যেমন বিউটির শেষ আসা, সেবা, খরচ (পরিকল্পনা ৭১; [[\App\Core\Contracts\ContributesSegmentRules]]) --}}
+            @foreach (($contributed ?? []) as $key => $r)
+                @if ($r['kind'] === 'choice')
+                    <x-ui.select :name="'rules[' . $key . ']'" :id="'rule-' . $key" :label="$r['label']"
+                                 :options="$r['options'] ?? []" :placeholder="__('crm::segment.any')"
+                                 :selected="old('rules.' . $key, $now[$key] ?? null)" />
+                @else
+                    <x-ui.field :name="'rules[' . $key . ']'" :id="'rule-' . $key" type="number" min="1" :step="$r['kind'] === 'money' ? 'any' : '1'"
+                                :label="$r['label']" :value="old('rules.' . $key, $now[$key] ?? null)" />
+                @endif
+            @endforeach
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('crm.segment.index')">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('crm.segment.index')" />
     </form>
 
     @if ($editing && $segment->kind === 'static')
@@ -84,21 +92,10 @@
                              :options="$customerOptions" />
                 <x-ui.button type="submit" tone="secondary" icon="plus">{{ __('crm::segment.add') }}</x-ui.button>
             </form>
-            <table class="ui-list w-full text-sm">
-                <tbody>
-                    @foreach ($members as $member)
-                        <tr>
-                            <td>{{ $member->drillLabel() }}</td>
-                            <td class="w-24 text-right">
-                                <form method="POST" action="{{ route('crm.segment.remove', [$segment->id, $member->id]) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" tone="danger">{{ __('crm::segment.remove') }}</x-ui.button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            {{-- ⓘ এই ভাগের হাতে বাছা সদস্য — রেকর্ডের ভেতরের সারি; ⋮ থেকে গ্রাহক খোলা আর সরানো --}}
+            <x-ui.table :rows="$members" :row-menu="fn ($m) => view('crm::segment.member-menu', ['segment' => $segment, 'member' => $m])" :columns="[
+                ['key' => 'name', 'label' => __('crm::segment.customer'), 'render' => fn ($m) => $m->drillLabel()],
+            ]" />
         </section>
     @endif
 

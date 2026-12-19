@@ -7,11 +7,9 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('restaurant::menu.service') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('restaurant::menu.service')" :subtitle="__('restaurant::service.lead')" />
+
     <div class="space-y-4" data-rest-service>
-        <div>
-            <h1 data-page-title class="text-xl font-semibold">{{ __('restaurant::menu.service') }}</h1>
-            <p class="text-sm text-(--color-ink-muted)">{{ __('restaurant::service.lead') }}</p>
-        </div>
 
         <x-ui.errors />
         @include('restaurant::partials.no-branch')

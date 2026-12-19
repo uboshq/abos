@@ -1,4 +1,19 @@
 {{-- ⭐ গ্যাপ ২১ — ক্রেতার ক্যাশ অন ডেলিভারি বন্ধ ([[CodBlockController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $who = fn ($b) => trim(($b->customer?->code ?? '').' · '.($b->customer?->nameWithPoint() ?? ''), ' ·');
+    $columns = [
+        ['key' => 'customer', 'label' => __('commerce::cod_block.col.customer'), 'width' => '14rem', 'render' => $who],
+        ['key' => 'reason', 'label' => __('commerce::cod_block.col.reason'), 'width' => '18rem', 'wrap' => true],
+        ['key' => 'created_at', 'label' => __('commerce::cod_block.col.since'), 'width' => '8rem', 'render' => fn ($b) => $b->created_at?->format('d M Y')],
+        ['key' => 'is_active', 'label' => __('commerce::cod_block.col.state'), 'width' => '8rem', 'render' => fn ($b) => $b->is_active ? __('commerce::cod_block.active') : __('commerce::cod_block.lifted_state')],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($b) => CommerceRowMenu::menu($who($b), $b->is_active ? __('commerce::cod_block.active') : __('commerce::cod_block.lifted_state'), null, $b->customer?->code, [
+        $canManage && $b->is_active ? ['label' => __('commerce::cod_block.lift'), 'icon' => 'check', 'url' => route('commerce.cod_block.destroy', $b), 'method' => 'delete'] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::cod_block.title') }}</x-slot:title>
 
@@ -11,46 +26,16 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::cod_block.intro') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::cod_block.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::cod_block.col.customer') }}</th>
-                            <th scope="col">{{ __('commerce::cod_block.col.reason') }}</th>
-                            <th scope="col">{{ __('commerce::cod_block.col.since') }}</th>
-                            <th scope="col">{{ __('commerce::cod_block.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::cod_block.lift') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $b)
-                            <tr>
-                                <td>{{ $b->customer?->code }} · {{ $b->customer?->nameWithPoint() }}</td>
-                                <td>{{ $b->reason }}</td>
-                                <td class="tabular-nums">{{ $b->created_at?->format('d M Y') }}</td>
-                                <td>{{ $b->is_active ? __('commerce::cod_block.active') : __('commerce::cod_block.lifted_state') }}</td>
-                                @if ($canManage)
-                                    <td>
-                                        @if ($b->is_active)
-                                            <form method="POST" action="{{ route('commerce.cod_block.destroy', $b) }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-sm underline">{{ __('commerce::cod_block.lift') }}</button>
-                                            </form>
-                                        @endif
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::cod_block.title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::cod_block.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <section data-boxed aria-labelledby="cod-block-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

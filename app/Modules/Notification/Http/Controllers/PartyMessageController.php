@@ -351,7 +351,7 @@ class PartyMessageController extends Controller
      */
     public static function templateTypes(): array
     {
-        return array_merge([PartyMessage::PARTY_ACCOUNT], array_keys(PaperTrail::DOCUMENT_ROUTES));
+        return array_merge([PartyMessage::PARTY_ACCOUNT, PartyMessage::BOOKING_REMINDER], array_keys(PaperTrail::DOCUMENT_ROUTES));
     }
 
     /** @return array<string, mixed> */

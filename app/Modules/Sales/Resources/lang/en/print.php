@@ -56,6 +56,8 @@ return [
         'type' => 'INVOICE TYPE:',
         'created_by' => 'Created by:',
         'deliver_to' => 'Deliver to:',
+        'sale_kind' => 'Sale type:',
+        'wholesale_sale' => 'Wholesale',
         'cash' => 'CASH',
         'credit' => 'CREDIT',
         'sl' => 'SL#',

@@ -34,6 +34,8 @@ return [
         'grocery' => 'Grocery / supershop', 'electronics' => 'Electronics', 'mobile' => 'Mobile phones', 'gadget_shop' => 'Gadgets',
         'service_centre' => 'Service centre', 'pharmacy' => 'Pharmacy', 'cosmetics' => 'Cosmetics', 'restaurant' => 'Restaurant',
         'salon' => 'Salon / parlour', 'wholesale' => 'Wholesaler', 'distributor' => 'Depot / distributor', 'ecommerce' => 'E-commerce',
+        'barber' => 'Barber shop', 'beauty_parlour' => 'Beauty parlour / salon', 'spa' => 'Spa / wellness', 'nail_studio' => 'Nail studio',
+        'beauty_clinic' => 'Skin / aesthetic clinic', 'beauty_chain' => 'Beauty chain / franchise',
         'full' => 'Full access (every module)', 'other' => 'Other',
     ],
     'roles' => ['platform_admin' => 'Platform Admin', 'support' => 'Support', 'onboarding' => 'Onboarding (new customers)', 'billing' => 'Billing', 'viewer' => 'Auditor (read-only)'],

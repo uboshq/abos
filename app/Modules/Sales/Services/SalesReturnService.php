@@ -285,7 +285,17 @@ final class SalesReturnService
             $bill = $return->sales_invoice_id !== null ? $return->invoice : null;
             if ($bill !== null && bccomp((string) $bill->total, '0', 4) > 0) {
                 app(\App\Core\Contracts\CounterGiftCards::class)->clawback($bill, 'return:'.$return->id, bcdiv((string) $return->total, (string) $bill->total, 6));
+                // ⭐ বিলের পয়েন্টও ফেরতের ভাগে কাটা — একটা ফেরতে একবারই (রিওয়ার্ড পয়েন্ট, CO/মালিক ২০ ডিসেম্বর ২০২৬)
+                if ($bill->customer_id !== null) {
+                    app(\App\Core\Contracts\SalesOffers::class)->takeBackBillPoints(
+                        (int) $bill->customer_id, bcdiv((string) $return->total, (string) $bill->total, 6), SalesInvoice::drillSourceType(), (int) $bill->id, (int) $return->id,
+                    );
+                }
             }
+
+            // ⓘ লেনদেন শেষ হলে — শ্রোতা (বিউটির কমিশন) খাতায় কিছু লেখে না, কেবল নিজের সারি
+            $done = $return;
+            DB::afterCommit(fn () => event(\App\Modules\Sales\Events\SalesReturnConfirmed::from($done->fresh())));
 
             return $return->fresh(['lines']);
         });
@@ -501,6 +511,16 @@ final class SalesReturnService
              * দামে, পাওনা না কমিয়ে। ⓘ খাতায় লেখার কিছু নেই, আর সেটাই ঠিক।
              */
             if ($return->lines->contains(fn (SalesReturnLine $l) => bccomp((string) $l->free_qty, '0', 4) > 0)) {
+                return;
+            }
+
+            /*
+             * ⭐ বিলে শূন্যে বসা সারিই ফিরল (যেমন প্যাকেজ বা ওয়ালেট থেকে দেওয়া সেবা — দাম আগাম বিক্রির দিনে খাতায়) — ফ্রি মালের
+             *   একই নিয়ম: খাতায় লেখার কিছু নেই; আগামের দায় ফেরে নিজের ইঞ্জিনে (PrepaidUseReversed)। ⛔ কেবল যদি প্রতিটা সারি
+             *   বিলের এমন সারি থেকে আসে যার নিজের অঙ্কও শূন্য — দাম-থাকা সারি শূন্যে ফেরানোর পথ এটা নয়।
+             */
+            if ($return->lines->isNotEmpty() && $return->lines->every(fn (SalesReturnLine $l) => $l->sales_invoice_line_id !== null
+                && bccomp((string) SalesInvoiceLine::query()->whereKey($l->sales_invoice_line_id)->value('amount'), '0', 4) === 0)) {
                 return;
             }
 

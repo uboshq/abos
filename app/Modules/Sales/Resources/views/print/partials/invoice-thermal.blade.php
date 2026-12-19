@@ -201,6 +201,10 @@
     <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>
     <div class="small" data-company-share>{{ __('sales::counter.cb_share', [], $st['lang']) }}: {{ $paper->money($billedFor->company_share) }}</div>
 @endif
+{{-- ⭐ পাইকারি বিক্রি — রসিদেই লেখা (মালিক, MRG ২০ ডিসেম্বর ২০২৬) --}}
+@if ($facts['bill']['wholesale'] ?? false)
+    <div class="small" data-sale-kind><strong>{{ $L('sale_kind') }}:</strong> {{ $L('wholesale_sale') }}</div>
+@endif
 {{-- ⭐ কাউন্টারের "বাসায় পৌঁছানো" — ডেলিভারির লোক রসিদ থেকেই ঠিকানা পড়েন --}}
 @if (filled($facts['deliver_to']['address'] ?? null))
     <div class="rule"></div>
@@ -345,13 +349,15 @@
 
 @if ($v->shows('amount_words'))<div class="small" style="margin-top: 1.2mm" data-words>{{ $facts['words'] }}</div>@endif
 {{-- ⭐ NBR EFD/SDC — যন্ত্রের নম্বর আর QR, যন্ত্র নম্বর দিলে তবেই (১৭ ডিসেম্বর ২০২৬; [[ReceiptFiscalMark]], [[EfdLink]]) --}}
-@php $efd = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $doc->id) : null; @endphp
+@php $efd = ($sourceDocument ?? null) instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Core\Contracts\ReceiptFiscalMark::class)->forInvoice((int) $sourceDocument->id) : null; @endphp
 @if ($efd)
     <div style="margin-top: 1.5mm; text-align: center" data-efd>
         <div class="small"><strong>{{ $efd['label'] }}</strong> <span data-efd-no>{{ $efd['number'] }}</span>@if ($efd['device'] !== '') · {{ $efd['device'] }}@endif</div>
         @if ($efd['qr'])<img src="data:image/svg+xml;base64,{{ base64_encode(\App\Core\Support\QrCode::svg($efd['qr'], scale: 3, quiet: 2)) }}" alt="EFD QR" style="width: 22mm; height: 22mm; margin-top: 1mm" data-efd-qr>@endif
     </div>
 @endif
+
+@include('sales::print.partials.invoice-gift-cards')
 
 {{-- ── হিসাবের সারাংশ আর চলাচল (বিবরণী-ধাঁচ) ─────────────────────────── --}}
 @if ($st['account'] && $v->shows('previous_due'))

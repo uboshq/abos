@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::payment.settle') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::payment.settle')" />
+
     <div class="max-w-screen-2xl space-y-4">
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::payment.settle_note') }}</p>
 
@@ -9,9 +11,9 @@
               class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             @csrf
             <x-ui.select name="payment_method_id" :label="__('commerce::payment.method')" :options="$methods" :selected="old('payment_method_id', $method?->id)" required />
-            <label class="block text-sm">
+            <label for="ta-report" class="block text-sm">
                 <span class="font-medium">{{ __('commerce::payment.report') }}</span>
-                <textarea name="report" rows="8" required maxlength="200000" class="mt-1 block w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-xs">{{ old('report', $report ?? '') }}</textarea>
+                <textarea id="ta-report" name="report" rows="8" required maxlength="200000" class="mt-1 block w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-xs">{{ old('report', $report ?? '') }}</textarea>
                 <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('commerce::payment.report_hint') }}</span>
             </label>
             <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.compare') }}</x-ui.button>

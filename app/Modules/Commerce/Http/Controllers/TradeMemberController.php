@@ -75,9 +75,11 @@ final class TradeMemberController extends Controller implements HasMiddleware
             Branch::query()->whereKey($customer->branch_id)->lockForUpdate()->first();
 
             // ⛔ একই শাখায় এক ফোন একজনেরই — লগইনে ফোনেই চেনা; প্রতিষ্ঠান বা অন্য গ্রাহকের নিজের ফোনও নয়
-            $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)
-                ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->exists()
-                || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.$needle)->exists();
+            // ⛔ SQL-এ শেষ 4 অঙ্ক, পুরো মিল PHP-তে — "01719-000111" ধরনে রাখা ফোনে শেষ 9 অঙ্কের LIKE মেলে না
+            $same = fn ($row): bool => DuplicateGuard::normalisePhone($row->phone) === $needle;
+            $taken = TradeMember::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.substr($needle, -4))
+                ->when($member !== null, fn ($q) => $q->whereKeyNot($member?->id))->get(['id', 'phone'])->contains($same)
+                || Customer::query()->where('branch_id', $customer->branch_id)->where('phone', 'like', '%'.substr($needle, -4))->get(['id', 'phone'])->contains($same);
 
             if (strlen($needle) < 9 || $taken) {
                 throw ValidationException::withMessages(['phone' => __('commerce::trade.refuse.phone')]);

@@ -543,6 +543,21 @@ final class ModuleDefinition
         public readonly array $assistantTools = [],
 
         /**
+         * ⭐ গ্রাহকের তথ্যের অনুরোধে এই মডিউলের ভাগ — রপ্তানি আর মোছা ([[HoldsCustomerPersonalData]]; পরিকল্পনা ৪৩, ১৯ ডিসেম্বর ২০২৬)।
+         * ⓘ শেষে, ডিফল্টসহ — নাম ধরে ডাকা প্রতিটা জায়গা অবিকল চলে।
+         *
+         * @var list<class-string<\App\Core\Contracts\HoldsCustomerPersonalData>>
+         */
+        public readonly array $personalData = [],
+
+        /**
+         * ⭐ CRM-এর ভাগে এই মডিউলের নিয়ম ([[\App\Core\Contracts\ContributesSegmentRules]]; পরিকল্পনা ৭১, ১৯ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<class-string<\App\Core\Contracts\ContributesSegmentRules>>
+         */
+        public readonly array $segmentRules = [],
+
+        /**
          * ⭐ পূর্বাভাসের উৎস — দিন ধরে ইতিহাস ([[ForecastSource]]); হিসাবের নিয়ম একটাই, [[ForecastEngine]]-এ।
          *
          * @var list<class-string<\App\Core\Engines\Forecast\ForecastSource>>
@@ -591,6 +606,31 @@ final class ModuleDefinition
          * @var list<class-string<\App\Core\Contracts\ExportRules>>
          */
         public readonly array $exportRules = [],
+
+        /**
+         * A customer's reply to our message (`inbound_replies`, plan rows 17/73) - side by side like `export_rules`,
+         * asked by [[\App\Core\Services\InboundReplyBook]]; a binding would let one module silently replace another's.
+         *
+         * @var list<class-string<\App\Core\Contracts\AnswersAnInboundReply>>
+         */
+        public readonly array $inboundReplies = [],
+
+        /**
+         * Who priced a held bill or one of its lines (`priced_bills`) - side by side like `inbound_replies`, asked by
+         * [[\App\Core\Services\PricedBillsBook]]; a binding would let the last module to bind silently replace the others
+         * (Beauty and Restaurant both park bills whose prices their own engines set - Abos CO, 19 Dec 2026).
+         *
+         * @var list<class-string<\App\Core\Contracts\BillPricedElsewhere>>
+         */
+        public readonly array $pricedBills = [],
+
+        /**
+         * ⭐ "নিজের রিপোর্ট"-এ এই মডিউলের তথ্য (`builder_objects`) — পাশাপাশি, `segment_rules`-এর মতো; CRM-এর রিপোর্ট-বানানো
+         *   ([[\App\Modules\Crm\Services\ReportBuilder]]) এখান থেকে পড়ে, মডিউলের টেবিল চেনে না (পরিকল্পনার সারি ৮১; ২০ ডিসেম্বর ২০২৬)।
+         *
+         * @var list<class-string<\App\Core\Contracts\ContributesBuilderObjects>>
+         */
+        public readonly array $builderObjects = [],
     ) {}
 
     /**
@@ -725,6 +765,14 @@ final class ModuleDefinition
                     );
                 }
 
+                // ⓘ `needs_module` — অন্য মডিউলের কোড, লেখা হিসেবে ([[MenuSwitches::itemIsOn()]]); ফাঁকা বা অ-লেখা হলে সারিটা কখনো দেখাত না
+                if (array_key_exists('needs_module', $item) && (! is_string($item['needs_module']) || trim($item['needs_module']) === '')) {
+                    throw new InvalidArgumentException(
+                        "{$path}: menu item '{$item['route']}' has a 'needs_module' that is not a module code. "
+                        .'The row would stay hidden, and nothing would say why.'
+                    );
+                }
+
                 // ⭐ চাবির পাশে পাতার নিজের নীতি — [ক্ষমতা, মডেলের ক্লাস]; ভুল লিখলে সারি নীরবে লুকাত (a6, ২১ অক্টোবর ২০২৬; [[MenuBuilder::pageLets()]])
                 if (isset($item['policy']) && (! is_array($item['policy']) || count($item['policy']) !== 2
                     || ! is_string($item['policy'][0]) || ! is_string($item['policy'][1]) || ! class_exists($item['policy'][1]))) {
@@ -834,6 +882,8 @@ final class ModuleDefinition
             phoneWidgets: self::validatePhoneWidgets($raw['phone_widgets'] ?? [], $path),
             approvalFallbacks: self::validateApprovalFallbacks($raw['approval_fallbacks'] ?? [], $raw['approvals'] ?? [], $path),
             assistantTools: self::validateImplements($raw['assistant_tools'] ?? [], \App\Core\Engines\Assistant\AssistantTool::class, 'assistant tool', $path),
+            personalData: self::validateImplements($raw['personal_data'] ?? [], \App\Core\Contracts\HoldsCustomerPersonalData::class, 'personal data holder', $path),
+            segmentRules: self::validateImplements($raw['segment_rules'] ?? [], \App\Core\Contracts\ContributesSegmentRules::class, 'segment rule provider', $path),
             forecasts: self::validateImplements($raw['forecasts'] ?? [], \App\Core\Engines\Forecast\ForecastSource::class, 'forecast source', $path),
             profile: self::validateImplements($raw['profile'] ?? [], \App\Core\Contracts\ContributesToAProfile::class, 'profile provider', $path),
             approvalRules: self::validateApprovalRules(
@@ -845,6 +895,9 @@ final class ModuleDefinition
             ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
             panels: self::validatePanels($raw['panels'] ?? [], $path),
             exportRules: self::validateImplements($raw['export_rules'] ?? [], \App\Core\Contracts\ExportRules::class, 'export rule', $path),
+            inboundReplies: self::validateImplements($raw['inbound_replies'] ?? [], \App\Core\Contracts\AnswersAnInboundReply::class, 'inbound reply', $path),
+            pricedBills: self::validateImplements($raw['priced_bills'] ?? [], \App\Core\Contracts\BillPricedElsewhere::class, 'priced bills', $path),
+            builderObjects: self::validateImplements($raw['builder_objects'] ?? [], \App\Core\Contracts\ContributesBuilderObjects::class, 'report builder objects', $path),
         );
     }
 
@@ -1246,6 +1299,12 @@ final class ModuleDefinition
             /* ⓘ রপ্তানির নিয়ম পাশাপাশি থাকে (`export_rules`, [[ExportRuleBook]]) — এখানে বাঁধলে অন্য মডিউলের নিয়ম চুপচাপ হারাত */
             if ($contract === \App\Core\Contracts\ExportRules::class) {
                 throw new InvalidArgumentException("{$path}: export rules go in 'export_rules', not 'bindings' — a binding would silently replace every other module's rule.");
+            }
+            if ($contract === \App\Core\Contracts\AnswersAnInboundReply::class) {
+                throw new InvalidArgumentException("{$path}: inbound replies go in 'inbound_replies', not 'bindings' - a binding would silently replace every other module's.");
+            }
+            if ($contract === \App\Core\Contracts\BillPricedElsewhere::class) {
+                throw new InvalidArgumentException("{$path}: priced bills go in 'priced_bills', not 'bindings' - a binding would silently replace every other module's.");
             }
             if (! is_string($contract) || ! interface_exists($contract)) {
                 throw new InvalidArgumentException(

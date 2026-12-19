@@ -19,7 +19,7 @@ return new class extends Migration
     {
         if (Schema::hasTable('crm_workflows') && ! Schema::hasColumn('crm_workflows', 'wait_days')) {
             Schema::table('crm_workflows', function (Blueprint $table): void {
-                $table->unsignedSmallInteger('wait_days')->default(0)->after('actions');
+                $table->unsignedSmallInteger('wait_days')->default(0);
             });
         }
 

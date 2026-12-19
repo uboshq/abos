@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::listing_import.title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::listing_import.title')" />
+
     <div class="max-w-screen-2xl space-y-4">
         @if (session('saved'))
             <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
@@ -24,7 +26,7 @@
                 @csrf
                 <label class="block space-y-1 text-sm">
                     <span class="font-medium">{{ __('commerce::listing_import.file') }}</span>
-                    <input type="file" name="file" accept=".csv,text/csv" required class="block text-sm">
+                    <x-ui.file-input name="file" accept=".csv,text/csv" required />
                 </label>
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::listing_import.run') }}</x-ui.button>
             </form>

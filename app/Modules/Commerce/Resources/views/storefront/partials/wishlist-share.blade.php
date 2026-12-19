@@ -8,8 +8,7 @@
         <h2 id="wish-share-h" class="font-semibold">{{ __('commerce::saved.share_title') }}</h2>
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::saved.share_hint') }}</p>
         @if ($wishShare !== null)
-            <input type="text" readonly aria-label="{{ __('commerce::saved.share_title') }}" value="{{ route('commerce.wishlist.shared', [$shop->public_id, $wishShare->token]) }}"
-                   class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-mono text-xs">
+            <x-ui.field cell readonly name="wish_share_link" :label="__('commerce::saved.share_title')" :value="route('commerce.wishlist.shared', [$shop->public_id, $wishShare->token])" class="font-mono text-xs" />
             <div class="flex flex-wrap gap-2">
                 <form method="POST" action="{{ route('commerce.wishlist.share', $shop->public_id) }}">
                     @csrf

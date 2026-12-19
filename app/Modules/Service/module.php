@@ -230,6 +230,9 @@ return [
             'group' => 'screens',
         ],
         ['key' => 'service.terms', 'label' => 'service::settings.terms', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // whether the sample repair shop is in ([[ServiceDemoSeeder::MARK]]) - only `service:demo` writes it, never a box on the settings page
+        ['key' => 'service.demo_seeded_at', 'label' => 'service::settings.demo_seeded_at', 'type' => 'string', 'default' => '', 'group' => 'service',
+            'owned_by' => 'service.demo', 'owned_where' => 'service::settings.demo_seeded_where'],
         ['key' => 'service.sms.on_intake', 'label' => 'service::settings.sms_on_intake', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.slip.paper', 'label' => 'service::settings.slip_paper', 'type' => 'choice',
             'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4], 'default' => PaperSize::THERMAL_80, 'group' => 'service'],

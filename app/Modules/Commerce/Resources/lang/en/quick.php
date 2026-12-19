@@ -11,6 +11,7 @@ return [
     'load' => ':n open orders',
     'load_max' => ':n / :max open orders',
     'queue' => 'To pick',
+    'order_value' => 'Order value',
     'queue_empty' => 'Nothing to pick right now.',
     'road' => 'On the road',
     'road_empty' => 'No rider is out right now.',

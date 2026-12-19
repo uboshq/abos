@@ -45,13 +45,21 @@ class WebFormController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $forms = WebForm::query()
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা, চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো
+        $base = fn () => WebForm::query()
             ->when(CompanyContext::branchId() !== null, fn ($q) => $q->where('branch_id', CompanyContext::branchId()))
-            ->orderByDesc('is_active')->orderBy('name')
+            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::webform.active'), 'is_active', ['1' => __('crm::webform.active'), '0' => __('crm::webform.closed')]),
+        ]);
+        $query = $base();
+        $filters->apply($query, $request);
+        $forms = \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => [['is_active', 'desc'], ['name', 'asc']], 'newest' => ['id', 'desc']])
             ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('crm::webform.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $base, $request),
             'forms' => $forms,
             'entries' => WebFormEntry::query()->whereIn('form_id', $forms->getCollection()->pluck('id'))
                 ->selectRaw('form_id, count(*) as n')->groupBy('form_id')->pluck('n', 'form_id'),

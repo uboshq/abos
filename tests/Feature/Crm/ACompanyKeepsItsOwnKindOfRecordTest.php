@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Crm;
 
 use App\Core\Support\CompanyContext;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
@@ -98,10 +99,9 @@ final class ACompanyKeepsItsOwnKindOfRecordTest extends TestCase
     public function test_a_customer_of_another_branch_is_refused(): void
     {
         $kind = $this->warranty();
-        $elsewhere = Customer::acrossDealers()->where('company_id', $this->company->id)->where('branch_id', '!=', $this->branchId)->first();
-        if ($elsewhere === null) {
-            $this->markTestSkipped('the demo company has one branch with customers');
-        }
+        /* ⓘ অন্য শাখা আর তার গ্রাহক পরীক্ষা নিজেই বানায় — ডেমোতে না থাকলে এড়িয়ে যাওয়া নয় */
+        $away = Branch::query()->create(['company_id' => $this->company->id, 'code' => 'CO-AWAY', 'name_en' => 'Away branch', 'is_active' => true]);
+        $elsewhere = Customer::query()->create(['code' => 'CO-AWAY-1', 'name_en' => 'Away Store', 'branch_id' => $away->id, 'is_active' => true]);
 
         $this->post(route('crm.object.store', $kind->id), ['title' => 'Wrong branch', 'customer_id' => $elsewhere->id,
             'custom' => ['serial' => 'SN-1']])->assertSessionHasErrors('title');

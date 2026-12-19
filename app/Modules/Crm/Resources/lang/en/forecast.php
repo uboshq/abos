@@ -14,6 +14,7 @@ return [
     'adjusted' => 'Manager\'s change',
     'final' => 'Final',
     'none' => 'Nobody this month',
+    'team_total' => 'Team total',
     'locked' => 'This month is locked — calls no longer change',
     'my_call' => 'My call',
     'amount' => 'Amount',
@@ -49,4 +50,7 @@ return [
     'everyone' => 'Everyone',
     'none_products' => 'No deals close in this month.',
     'back' => 'Forecast by person',
+    'quota' => 'Quota',
+    'achieved' => 'Achieved (invoices)',
+    'reach' => '% of quota',
 ];

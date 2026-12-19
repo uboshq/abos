@@ -112,6 +112,8 @@ final class TicketDesk
 
         /* ⓘ নিয়মে চলা কাজ ([[Workflows]]) — বণ্টনের পরে, যাতে নিয়মের "এঁকে দাও" শেষ কথা হয় */
         app(Workflows::class)->fire('ticket.created', $ticket->fresh(), $now);
+        /* ⭐ পঞ্চম ফাঁক ৩৬ — নতুন টিকিটও "লেখা": বারবার আর শব্দের নিয়ম ([[AngerWatch]]) */
+        app(AngerWatch::class)->heard($ticket->fresh(), trim($ticket->subject.' '.(string) $ticket->description), $now);
 
         return $ticket->fresh();
     }
@@ -143,6 +145,7 @@ final class TicketDesk
             }
             $ticket->csat_score = $score;
         }
+        $reopened = $status !== null && $ticket->status === 'resolved' && in_array($status, ['open', 'in_progress'], true);
         if ($status !== null) {
             if ($status === 'resolved' && $ticket->resolved_at === null) {
                 $ticket->resolved_at = $now;
@@ -167,6 +170,9 @@ final class TicketDesk
             $ticket->category = $this->blankToNull($data['category']);
         }
         $ticket->save();
+        if ($reopened) {
+            app(AngerWatch::class)->reopened($ticket->fresh(), $now); // ⭐ পঞ্চম ফাঁক ৩৬
+        }
 
         return $ticket->fresh();
     }
@@ -213,7 +219,8 @@ final class TicketDesk
         $body = trim($body);
         $this->mustBe($body !== '', 'An empty message says nothing.');
 
-        return DB::transaction(function () use ($ticket, $body) {
+        $wasResolved = $ticket->status === 'resolved';
+        $message = DB::transaction(function () use ($ticket, $body) {
             $message = TicketMessage::query()->create([
                 'company_id' => $ticket->company_id, 'ticket_id' => $ticket->id, 'body' => $body,
                 'is_internal' => false, 'from_customer' => true, 'author_user_id' => null,
@@ -226,6 +233,14 @@ final class TicketDesk
 
             return $message;
         });
+        /* ⭐ পঞ্চম ফাঁক ৩৬ — গ্রাহকের লেখা: আবার খোলা, বারবার, শব্দ ([[AngerWatch]]) */
+        $watch = app(AngerWatch::class);
+        if ($wasResolved) {
+            $watch->reopened($ticket->fresh());
+        }
+        $watch->heard($ticket->fresh(), $body);
+
+        return $message;
     }
 
     /** @return array<string, array{0:int, 1:int}> অগ্রাধিকার => [প্রথম উত্তর, সমাধান] */

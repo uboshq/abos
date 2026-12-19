@@ -124,7 +124,8 @@ final class CrmPanels implements ContributesPanels
         }
         /* ⭐ গ্রাহকের পাতায় ৩৬০° টাইমলাইন — বিল, আদায়, বার্তা, মেইল, অভিযোগ… নতুন আগে ([[CustomerTimeline]]) */
         if ($entity === 'customer' && $record instanceof Customer && (auth()->user()?->can('crm.timeline.view') ?? false)) {
-            return [view('crm::timeline.panel', ['entries' => app(\App\Modules\Crm\Services\CustomerTimeline::class)->for($record, null, null, 50)])];
+            return [view('crm::timeline.panel', ['entries' => app(\App\Modules\Crm\Services\CustomerTimeline::class)->for($record, null, null, 50),
+                'customerId' => (int) $record->id])];
         }
         /* ⭐ দ্বিতীয় ফাঁক ১ — সুযোগের পাতায় ধাপের ইতিহাস: কোথা থেকে কোথায়, কে, আগের ধাপে কত দিন ([[StageGates]]) */
         if ($entity === 'sales_opportunity' && $record instanceof Opportunity) {

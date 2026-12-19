@@ -40,6 +40,7 @@ return [
     'amount' => 'Amount',
     'course' => 'Course',
     'kitchen' => 'Kitchen',
+    'sent' => 'Sent',
     'not_sent' => 'Not sent',
     'sent_at' => 'Sent :time',
     'voided' => 'Dish taken off.',
@@ -72,4 +73,5 @@ return [
     'reason_needed' => 'Write why.',
     'pick_dish' => 'Dish code or name',
     'no_branch' => 'Pick a branch you can work in first (top bar).',
+    'priced_by_card' => 'Menu card price (:card)',
 ];

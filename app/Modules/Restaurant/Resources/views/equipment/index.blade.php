@@ -29,10 +29,6 @@
                     .e(__($late ? 'restaurant::screen.eq_overdue' : 'restaurant::screen.eq_due')).'</span>'
                 : ''));
         }],
-        ['key' => 'act', 'label' => '', 'width' => '9rem', 'render' => fn ($e) => $canEdit && $e->status !== Equipment::RETIRED
-            ? new HtmlString('<form method="POST" action="'.e(route('restaurant.equipment.serviced', ['equipment' => $e->id])).'">'.\Illuminate\Support\Facades\Blade::render('@csrf')
-                .'<button type="submit" class="text-sm text-(--color-link) hover:underline">'.e(__('restaurant::screen.eq_serviced')).'</button></form>')
-            : null],
     ];
 @endphp
 
@@ -40,20 +36,25 @@
     <x-slot:title>{{ __('restaurant::menu.equipment') }}</x-slot:title>
     @include('restaurant::partials.saved')
 
+    <x-ui.page-header :title="__('restaurant::menu.equipment')" />
+
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('restaurant::lists.noun')">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <form method="GET" class="contents">
-            <x-ui.toolbar :title="__('restaurant::menu.equipment')" :count="(string) $items->count()" :columns="$columns">
+        <form id="list-form" method="GET" class="contents">
+            @if (request()->boolean('retired'))<input type="hidden" name="retired" value="1">@endif
+            <x-ui.toolbar :title="__('restaurant::menu.equipment')" :count="(string) $items->total()" :columns="$columns" search :search-placeholder="__('restaurant::screen.name')"
+                :sort="\App\Modules\Restaurant\Support\RestaurantLists::sorts(['due', 'name', 'recent'])" :facets="$filters">
                 <x-slot:actions>
-                    <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
-                        <input type="checkbox" name="retired" value="1" @checked(request()->boolean('retired')) class="size-4" data-submit-on-change>
-                        {{ __('restaurant::screen.eq_show_retired') }}
-                    </label>
                     @if ($canEdit)
                         <x-ui.button tone="primary" icon="plus" :href="route('restaurant.equipment.create')">{{ __('restaurant::screen.eq_new') }}</x-ui.button>
                     @endif
                 </x-slot:actions>
             </x-ui.toolbar>
         </form>
-        <x-ui.table :empty="__('restaurant::screen.eq_none')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.table :empty="__('restaurant::screen.eq_none')" :rows="$items" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :row-menu="fn ($e) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::equipment($e)])" />
+        <x-ui.list-totals :rows="$items" />
+        <x-ui.pager :rows="$items" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

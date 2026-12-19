@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $sale->exists ? 'FS-'.$sale->id.' · '.$sale->name : __('commerce::flash.new') }}</x-slot:title>
 
+    <x-ui.page-header :title="$sale->exists ? 'FS-'.$sale->id.' · '.$sale->name : __('commerce::flash.new')" />
+
     <div class="max-w-screen-2xl space-y-4">
         @if (session('saved'))
             <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
@@ -40,20 +42,15 @@
                             @php($pid = (string) old('lines.'.$i.'.product_id', $l?->product_id))
                             <tr>
                                 <td>
-                                    <select name="lines[{{ $i }}][product_id]" aria-label="{{ __('commerce::flash.product') }}"
-                                            class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
-                                        <option value="">—</option>
-                                        @foreach ($products as $id => $label)
-                                            <option value="{{ $id }}" @selected($pid === (string) $id)>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select cell name="lines[{{ $i }}][product_id]" :label="__('commerce::flash.product')" :options="$products" :selected="$pid" placeholder="—"
+                                                 :error-key="'lines.'.$i.'.product_id'" />
                                 </td>
                                 @foreach (['price' => '0.01', 'units_cap' => '1', 'per_buyer' => '1'] as $col => $step)
                                     @php($was = $l?->{$col})
                                     <td>
-                                        <input type="number" name="lines[{{ $i }}][{{ $col }}]" step="{{ $step }}" min="0" inputmode="decimal" aria-label="{{ __('commerce::flash.'.$col) }}"
-                                               value="{{ old('lines.'.$i.'.'.$col, $was !== null ? rtrim(rtrim(\App\Core\Support\Money::round($was, 4), '0'), '.') : null) }}"
-                                               class="w-28 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
+                                        <x-ui.field cell type="number" name="lines[{{ $i }}][{{ $col }}]" :step="$step" min="0" inputmode="decimal" :label="__('commerce::flash.'.$col)"
+                                                    :value="old('lines.'.$i.'.'.$col, $was !== null ? rtrim(rtrim(\App\Core\Support\Money::round($was, 4), '0'), '.') : null)"
+                                                    :error-key="'lines.'.$i.'.'.$col" class="w-28 text-end tabular-nums" />
                                     </td>
                                 @endforeach
                             </tr>
@@ -62,7 +59,7 @@
                 </table>
             </section>
 
-            <x-ui.button type="submit" tone="primary">{{ __('commerce::flash.save') }}</x-ui.button>
+            <x-ui.form-actions :cancel="route('commerce.flash.index')" :save="__('commerce::flash.save')" />
         </form>
 
         @if ($sale->exists && in_array($sale->status, ['draft', 'rejected'], true))

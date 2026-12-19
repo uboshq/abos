@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -15,6 +16,7 @@ use LogicException;
 class TicketRoute extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
     use IsAudited;
 
     protected $table = 'crm_ticket_routes';

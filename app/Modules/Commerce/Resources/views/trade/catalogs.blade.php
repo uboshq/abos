@@ -1,4 +1,23 @@
 {{-- ⭐ গ্যাপ ১৩ — প্রতিষ্ঠানের নিজের ক্যাটালগ ([[TradeCatalogController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $who = fn ($c) => trim(($c->customer?->code ?? '').' · '.($c->customer?->nameWithPoint() ?? ''), ' ·');
+    $state = fn ($c) => $c->is_active ? __('commerce::trade_catalog.active') : __('commerce::trade_catalog.stopped_state');
+    $columns = [
+        ['key' => 'shop', 'label' => __('commerce::trade_catalog.col.shop'), 'width' => '7rem', 'render' => fn ($c) => $c->storefront?->code],
+        ['key' => 'customer', 'label' => __('commerce::trade_catalog.col.customer'), 'width' => '14rem', 'render' => $who],
+        ['key' => 'list', 'label' => __('commerce::trade_catalog.col.list'), 'width' => '9rem', 'render' => fn ($c) => $c->priceList?->code ?? __('commerce::trade_catalog.shop_list')],
+        ['key' => 'scope', 'label' => __('commerce::trade_catalog.col.scope'), 'width' => '10rem',
+         'render' => fn ($c) => $c->only_listed ? __('commerce::trade_catalog.only_listed') : __('commerce::trade_catalog.whole_shop')],
+        ['key' => 'items_count', 'label' => __('commerce::trade_catalog.col.items'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($c) => (string) $c->items_count],
+        ['key' => 'is_active', 'label' => __('commerce::trade_catalog.col.state'), 'width' => '7rem', 'render' => $state],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($c) => CommerceRowMenu::menu($who($c), $state($c), null, null, [
+        $canManage ? ['label' => __('commerce::trade_catalog.edit'), 'icon' => 'edit', 'url' => route('commerce.trade_catalog.index', ['edit' => $c->id])] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::trade_catalog.title') }}</x-slot:title>
 
@@ -11,42 +30,16 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade_catalog.intro') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::trade_catalog.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::trade_catalog.col.shop') }}</th>
-                            <th scope="col">{{ __('commerce::trade_catalog.col.customer') }}</th>
-                            <th scope="col">{{ __('commerce::trade_catalog.col.list') }}</th>
-                            <th scope="col">{{ __('commerce::trade_catalog.col.scope') }}</th>
-                            <th scope="col" class="text-right">{{ __('commerce::trade_catalog.col.items') }}</th>
-                            <th scope="col">{{ __('commerce::trade_catalog.col.state') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::trade_catalog.edit') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $c)
-                            <tr>
-                                <td>{{ $c->storefront?->code }}</td>
-                                <td>{{ $c->customer?->code }} · {{ $c->customer?->nameWithPoint() }}</td>
-                                <td>{{ $c->priceList?->code ?? __('commerce::trade_catalog.shop_list') }}</td>
-                                <td>{{ $c->only_listed ? __('commerce::trade_catalog.only_listed') : __('commerce::trade_catalog.whole_shop') }}</td>
-                                <td class="text-right tabular-nums">{{ $c->items_count }}</td>
-                                <td>{{ $c->is_active ? __('commerce::trade_catalog.active') : __('commerce::trade_catalog.stopped_state') }}</td>
-                                @if ($canManage)
-                                    <td><a href="{{ route('commerce.trade_catalog.index', ['edit' => $c->id]) }}" class="underline">{{ __('commerce::trade_catalog.edit') }}</a></td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::trade_catalog.title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::trade_catalog.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage)
             <section data-boxed aria-labelledby="catalog-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
@@ -70,9 +63,9 @@
                             <input type="checkbox" name="only_listed" value="1" class="size-4" @checked(old('only_listed', $editing?->only_listed ?? false))>
                             {{ __('commerce::trade_catalog.field.only_listed') }}
                         </label>
-                        <label class="block text-sm">
+                        <label for="ta-codes" class="block text-sm">
                             <span class="mb-1 block font-medium">{{ __('commerce::trade_catalog.field.codes') }}</span>
-                            <textarea name="codes" rows="6" spellcheck="false" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-sm">{{ old('codes', $codes) }}</textarea>
+                            <textarea id="ta-codes" name="codes" rows="6" spellcheck="false" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2 font-mono text-sm">{{ old('codes', $codes) }}</textarea>
                             <span class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('commerce::trade_catalog.field.codes_hint') }}</span>
                         </label>
                         <x-ui.button type="submit" tone="primary">{{ __('commerce::trade_catalog.save') }}</x-ui.button>

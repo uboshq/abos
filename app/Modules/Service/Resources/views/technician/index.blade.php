@@ -25,6 +25,11 @@
         ['key' => 'van_warehouse_id', 'label' => __('service::field.van_link'), 'width' => '6rem',
          'render' => fn ($t) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.technician.van', ['technician' => $t->id])).'">'.e(__('service::field.van_link')).'</a>')],
     ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($t) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build($t->name(), $t->is_active ? __('service::field.active') : '—', null, $t->name(), [
+            auth()->user()?->can('update', $t) ? ['label' => __('core.row_menu.edit'), 'icon' => 'edit', 'url' => route('service.technician.edit', ['technician' => $t->id])] : null,
+            ['label' => __('service::field.van_link'), 'url' => route('service.technician.van', ['technician' => $t->id])],
+        ]));
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -36,14 +41,18 @@
         </div>
     @endif
 
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::menu.technicians')" :count="(string) $technicians->count()" :columns="$columns">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::menu.technicians')" :count="(string) $technicians->count()" :columns="$columns">
             <x-slot:actions>
                 @can('create', Technician::class)
                     <x-ui.button tone="primary" icon="plus" :href="route('service.technician.create')">{{ __('service::menu.technicians') }}</x-ui.button>
                 @endcan
             </x-slot:actions>
         </x-ui.toolbar>
-        <x-ui.table :empty="__('service::message.no_technicians')" :rows="$technicians" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_technicians')" :rows="$technicians" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

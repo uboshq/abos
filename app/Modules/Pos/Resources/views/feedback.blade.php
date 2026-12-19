@@ -1,16 +1,46 @@
 {{--
     ⭐ গ্রাহকের মতামত — রিটেইল › লয়্যালটি (মালিক, ১৭ ডিসেম্বর ২০২৬)। বিল নম্বর দিয়ে ১–৫ তারা আর কথা; গত ৩০ দিনের গড় ([[FeedbackController]])।
+    ⭐ ২০ ডিসেম্বর ২০২৬ (CO): তালিকা নিয়মের ছাঁচে — তারার ছাঁকনি, খোঁজা, সাজানো, x-ui.table, প্রতি সারিতে ⋮, নিচে মোট আর পাতা।
 --}}
+@php
+    use Illuminate\Support\HtmlString;
+
+    $columns = [
+        ['key' => 'when', 'label' => __('pos::feedback.col.when'), 'render' => fn ($r) => $r->created_at?->format('d-m-Y H:i')],
+        ['key' => 'bill_no', 'label' => __('pos::feedback.col.bill_no'), 'render' => fn ($r) => $r->invoice
+            ? new HtmlString('<a href="'.e(route('sales.invoice.show', $r->invoice_id)).'" class="font-medium text-(--color-link) hover:underline">'.e($r->invoice->document_no).'</a>')
+            : '—'],
+        ['key' => 'customer', 'label' => __('pos::feedback.col.customer'), 'render' => fn ($r) => $r->customer?->name() ?? '—'],
+        ['key' => 'rating', 'label' => __('pos::feedback.col.rating'), 'render' => fn ($r) => new HtmlString('<span class="text-amber-500" aria-label="'.(int) $r->rating.'/5">'
+            .str_repeat('★', (int) $r->rating).'<span class="text-(--color-ink-muted)">'.str_repeat('☆', 5 - (int) $r->rating).'</span></span>')],
+        ['key' => 'comment', 'label' => __('pos::feedback.col.comment'), 'render' => fn ($r) => $r->comment ?: '—'],
+        ['key' => 'by', 'label' => __('pos::feedback.col.by'), 'render' => fn ($r) => $r->creator?->name ?? '—'],
+    ];
+    $menuOf = function ($r): array {
+        $items = [\App\Core\Support\RowMenu::head($r->invoice?->document_no ?? __('pos::feedback.no_bill_head'), str_repeat('★', (int) $r->rating)), \App\Core\Support\RowMenu::group('look')];
+        if ($r->invoice) {
+            $items[] = ['label' => __('pos::feedback.open_bill'), 'icon' => 'eye', 'url' => route('sales.invoice.show', $r->invoice_id), 'peek' => false];
+        }
+        if ($r->customer && \Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view')) {
+            $items[] = ['label' => __('pos::feedback.open_customer'), 'icon' => 'customer', 'url' => route('customer.show', $r->customer_id), 'peek' => false];
+        }
+        if (auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index')) {
+            $items[] = ['label' => __('core.row_menu.history'), 'icon' => 'clock', 'url' => route('governance.audit.index', ['q' => $r->invoice?->document_no ?? (string) $r->id]), 'peek' => false];
+        }
+
+        return $items;
+    };
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::menu.feedback') }}</x-slot:title>
 
-    <div class="space-y-4" data-pos-feedback>
-        <div>
-            <h1 data-page-title class="text-xl font-semibold">{{ __('pos::menu.feedback') }}</h1>
-            <p class="text-sm text-(--color-ink-muted)">{{ __('pos::feedback.lead') }}</p>
-        </div>
+    <x-ui.page-header :title="__('pos::menu.feedback')" :subtitle="__('pos::feedback.lead')" />
 
+    <div class="space-y-4" data-pos-feedback>
         <x-ui.errors />
+        @if (session('status'))
+            <p class="rounded-(--radius-card) border border-(--color-success) bg-(--color-surface-card) p-3 text-sm font-semibold text-(--color-success)" role="status">{{ session('status') }}</p>
+        @endif
 
         <section class="grid gap-3 sm:grid-cols-6" aria-label="{{ __('pos::feedback.summary') }}">
             <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:col-span-1">
@@ -26,7 +56,7 @@
             @endforeach
         </section>
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <section id="feedback-add" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 text-base font-semibold">{{ __('pos::feedback.add') }}</h2>
             <form method="POST" action="{{ route('pos.feedback.store') }}" class="grid items-end gap-3 sm:grid-cols-6" data-feedback-add>
                 @csrf
@@ -47,40 +77,22 @@
             </form>
         </section>
 
-        <section class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            @if ($rows->isEmpty())
-                <p class="p-6 text-center text-sm text-(--color-ink-muted)" data-feedback-empty>{{ __('pos::feedback.empty') }}</p>
-            @else
-                <table class="ui-list w-full text-sm">
-                    <thead class="bg-(--color-surface-sunken)">
-                        <tr>
-                            @foreach (['when', 'bill_no', 'customer', 'rating', 'comment', 'by'] as $col)
-                                <th scope="col" class="text-start font-semibold">{{ __('pos::feedback.col.'.$col) }}</th>
-                            @endforeach
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $row)
-                            <tr class="border-t border-(--color-border)">
-                                <td class="tabular-nums">{{ $row->created_at?->format('d-m-Y H:i') }}</td>
-                                <td>
-                                    @if ($row->invoice)
-                                        <a href="{{ route('sales.invoice.show', $row->invoice_id) }}" class="text-(--color-link) underline">{{ $row->invoice->document_no }}</a>
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td>{{ $row->customer?->name() ?? '—' }}</td>
-                                <td class="text-amber-500" aria-label="{{ $row->rating }}/5">{{ str_repeat('★', $row->rating) }}<span class="text-(--color-ink-muted)">{{ str_repeat('☆', 5 - $row->rating) }}</span></td>
-                                <td>{{ $row->comment ?? '—' }}</td>
-                                <td>{{ $row->creator?->name ?? '—' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </section>
-        <x-ui.list-totals :rows="$rows" />
-        <x-ui.pager :rows="$rows" />
+        <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('pos::feedback.noun')">
+            <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                <form id="list-form" method="GET" class="contents">
+                    <x-ui.toolbar :title="__('pos::menu.feedback')" :count="(string) $rows->total()" :columns="$columns" :search-placeholder="__('pos::feedback.search')" :facets="$filters"
+                        :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'amount_high', 'amount_low'])">
+                        <x-slot:actions>
+                            <x-ui.button href="#feedback-add" tone="primary" icon="plus" data-feedback-new>{{ __('pos::feedback.add') }}</x-ui.button>
+                        </x-slot:actions>
+                    </x-ui.toolbar>
+                </form>
+                <x-ui.table :empty="__('pos::feedback.empty')" :rows="$rows" :columns="$columns" :compact="\App\Core\Support\Ui::compact()"
+                    :row-attributes="fn ($r) => ['data-feedback-row' => $r->id]"
+                    :row-menu="fn ($r) => view('pos::partials.row-menu', ['items' => $menuOf($r)])" />
+                <x-ui.list-totals :rows="$rows" :columns="$columns" />
+                <x-ui.pager :rows="$rows" />
+            </div>
+        </x-ui.filter-layout>
     </div>
 </x-layouts.app>

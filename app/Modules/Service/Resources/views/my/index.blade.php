@@ -9,6 +9,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.my_title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('service::field.my_title')" />
+
     @if (session('saved'))
         <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif

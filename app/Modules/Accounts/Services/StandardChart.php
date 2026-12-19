@@ -406,6 +406,52 @@ final class StandardChart implements ProvisionsCompany
      */
     public const SERVICE_PACKAGES = '2157';
 
+    /**
+     * ⭐ কর্মীর প্রাপ্য টিপ (বিউটি B0, ১৯ ডিসেম্বর ২০২৬) — গ্রাহক কর্মীকে দিলেন, দোকানের আয় নয়; বেতনের সঙ্গে দেওয়া হলে এখান থেকে
+     *   কমে ([[\App\Modules\Beauty\Services\BeautyCheckout]])।
+     */
+    public const TIPS_PAYABLE = '2158';
+
+    /**
+     * ⭐ ফ্রিল্যান্সারের প্রাপ্য (বিউটি, ১৯ ডিসেম্বর ২০২৬) — কর্মচারী নন, তাই বেতনে নয়: মাস বন্ধে কাজের পাওনা এখানে জমে
+     *   (ডেবিট ৫২২৯), নিষ্পত্তিতে এখান থেকে কমে (টাকা + উৎসে কর ২১২১) ([[\App\Core\Engines\Commission\CommissionEngine::settleFreelance()]])।
+     */
+    public const FREELANCE_PAYABLE = '2159';
+
+    /** ⭐ ফ্রিল্যান্স পেশাজীবীর ফি — কাজ ধরে পাওনা, বেতন-খরচ (৫২০১) থেকে আলাদা (বিউটি, ১৯ ডিসেম্বর ২০২৬) */
+    public const FREELANCE_FEES = '5229';
+
+    /**
+     * ⭐ আগাম পাওয়া কোর্স ফি (বিউটি একাডেমি, ১৯ ডিসেম্বর ২০২৬) — কোর্স চলার আগে/চলাকালে পাওয়া কিস্তি দায়ে থাকে; ব্যাচ শেষ হলে আয়ে
+     *   ([[\App\Core\Engines\Enrolment\EnrolmentEngine::close()]]; IFRS 15 — সেবা দেওয়ার সঙ্গে আয়)।
+     */
+    public const COURSE_FEES_ADVANCE = '2161';
+
+    /** ⭐ প্রশিক্ষণ ও কোর্স ফি — একাডেমির আয় (ব্যাচ শেষে, বা শেষের পরে পাওয়া কিস্তি সরাসরি) */
+    public const COURSE_FEES = '4380';
+
+    /**
+     * ⭐ ফ্র্যাঞ্চাইজের রয়্যালটি (বিউটি, ১৯ ডিসেম্বর ২০২৬; মালিকের পরিকল্পনা ৪.৩ "মাস শেষে আন্তঃকোম্পানি চালান, ভ্যাটসহ, ১০% উৎসে কর"):
+     *   ফ্র্যাঞ্চাইজরের খাতায় ডেবিট ১১৮০ (চলতি হিসাব, কাটা কর বাদে) + ১১৩৫ (কাটা কর) / ক্রেডিট ৪৩৯০ রয়্যালটি + ২১৬২ মার্কেটিং ফান্ড + ২১২০ ভ্যাট;
+     *   ফ্র্যাঞ্চাইজির খাতায় ডেবিট ৫২৩০ + ৫২৩১ + ১১৩৯ / ক্রেডিট ১১৮০ + ২১২১ ([[\App\Core\Engines\Settlement\SettlementEngine::invoiceRun()]])।
+     */
+    public const FRANCHISE_ROYALTY_INCOME = '4390';
+
+    /** ⭐ মার্কেটিং ফান্ড — ফ্র্যাঞ্চাইজিদের দেওয়া টাকা আলাদা থাকে, আয়ে মেশে না (পরিকল্পনা ৪.৩) */
+    public const FRANCHISE_MARKETING_FUND = '2162';
+
+    /**
+     * ⭐ পয়েন্টের দায় — পিছানো আয় (রিওয়ার্ড পয়েন্ট P2, CO/মালিক ২০ ডিসেম্বর ২০২৬; IFRS 15 "material right") — ক্রেতার হাতে খোলা
+     *   পয়েন্টের আশা করা মূল্য বিক্রি থেকে সরে এখানে থাকে; খরচ বা মেয়াদে আবার আয়ে ([[\App\Modules\Promotion\Services\PointsLiability]])।
+     */
+    public const LOYALTY_POINTS_LIABILITY = '2163';
+
+    /** ⭐ ফ্র্যাঞ্চাইজির দিকে — রয়্যালটির খরচ */
+    public const FRANCHISE_ROYALTY_EXPENSE = '5230';
+
+    /** ⭐ ফ্র্যাঞ্চাইজির দিকে — মার্কেটিং ফান্ডে দেওয়া চাঁদা */
+    public const FRANCHISE_MARKETING_LEVY = '5231';
+
     public const OTHER_INCOME = '4300';
 
     public const RENT_INCOME = '4320';
@@ -1369,6 +1415,11 @@ final class StandardChart implements ProvisionsCompany
             ['2155', 'Tenant Security Deposits', 'ভাড়াটের জামানত', $L, '2100', false, []],
             ['2156', 'Customer Security Deposits', 'গ্রাহকের জামানত', $L, '2100', false, []],
             ['2157', 'Service Packages Paid in Advance', 'আগে কেনা সার্ভিস প্যাকেজের দায়', $L, '2100', false, []],
+            ['2158', 'Tips Payable to Staff', 'কর্মীর প্রাপ্য টিপ', $L, '2100', false, []],
+            ['2159', 'Freelancer Fees Payable', 'ফ্রিল্যান্সারের প্রাপ্য', $L, '2100', false, []],
+            ['2161', 'Course Fees Received in Advance', 'আগাম পাওয়া কোর্স ফি', $L, '2100', false, []],
+            ['2162', 'Franchise Marketing Fund', 'ফ্র্যাঞ্চাইজের মার্কেটিং ফান্ড', $L, '2100', false, []],
+            ['2163', 'Loyalty Points Liability (Deferred Revenue)', 'পয়েন্টের দায় (পিছানো আয়)', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
             ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে
@@ -1568,6 +1619,8 @@ final class StandardChart implements ProvisionsCompany
             // ⭐ ক্রেতার কাছ থেকে আদায় করা গাড়িভাড়া — বিক্রয়ের পাশে, আলাদা ([[FREIGHT_INCOME]])
             ['4360', 'Freight Income', 'পরিবহন ভাড়া আদায়', $I, '4000', false, []],
             ['4370', 'Insurance Claim Recovery', 'বীমা দাবি আদায়', $I, '4000', false, []],
+            ['4380', 'Training & Course Fees', 'প্রশিক্ষণ ও কোর্স ফি', $I, '4000', false, []],
+            ['4390', 'Franchise Royalty', 'ফ্র্যাঞ্চাইজের রয়্যালটি আয়', $I, '4000', false, []],
 
             // ── খরচ ───────────────────────────────────────────────────
             ['5000', 'Expenses', 'খরচ', $X, null, true, []],
@@ -1615,6 +1668,9 @@ final class StandardChart implements ProvisionsCompany
             ['5225', 'Provident Fund — Employer Contribution', 'ভবিষ্য তহবিলে প্রতিষ্ঠানের চাঁদা', $X, '5200', false, []],
             // ⭐ উৎসব ভাতা (a6, ২১ অক্টোবর ২০২৬; [[FESTIVAL_BONUS_EXPENSE]])
             ['5226', 'Festival Bonus', 'উৎসব ভাতা', $X, '5200', false, []],
+            ['5229', 'Freelance Professional Fees', 'ফ্রিল্যান্স পেশাজীবীর ফি', $X, '5200', false, []],
+            ['5230', 'Franchise Royalty Expense', 'ফ্র্যাঞ্চাইজের রয়্যালটি খরচ', $X, '5200', false, []],
+            ['5231', 'Franchise Marketing Levy', 'ফ্র্যাঞ্চাইজের মার্কেটিং চাঁদা', $X, '5200', false, []],
             // ⭐ গ্র্যাচুইটির খরচ (a6, ২১ অক্টোবর ২০২৬; [[GRATUITY_EXPENSE]])
             ['5227', 'Gratuity Expense', 'গ্র্যাচুইটি খরচ', $X, '5200', false, []],
             // ⭐ শ্রমিকের মুনাফায় অংশগ্রহণ তহবিলের খরচ — নিট মুনাফার ৫% ([[WPPF_EXPENSE]]; a6, ২১ অক্টোবর ২০২৬)

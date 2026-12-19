@@ -113,9 +113,29 @@ Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
 
+// ⭐ রিওয়ার্ড পয়েন্ট — মেয়াদ ফুরানো পয়েন্ট বন্ধ, জন্মদিনের বোনাস, মেয়াদের আগাম SMS; সকালে, যাতে SMS রাতে না যায় ([[PointsProgram]])
+Schedule::command('promotion:points-nightly')
+    ->dailyAt('09:05')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১০৯ — মেয়াদ পেরোনো প্যাকেজের বাকি দায় আয়ে
 Schedule::command('service:packages-expire')
     ->dailyAt('00:20')
+    ->withoutOverlapping();
+
+// ⭐ আগাম-ইঞ্জিন — সদস্যপদের দিনের আয়, তারপর মেয়াদের breakage ([[PrepaidNightly]])
+Schedule::command('prepaid:nightly')
+    ->dailyAt('00:25')
+    ->withoutOverlapping();
+
+// ⭐ গ্রাহক ধরে রাখা (বিউটি B4) — প্রতি ঘণ্টায়; মতামত বিলের X ঘণ্টা পরে, আবার বুকিং আর শুভেচ্ছা দিনের ১০–২০টায়; সব ধরন কোম্পানি চালু না করলে বন্ধ
+Schedule::command('retention:run')
+    ->hourlyAt(10)
+    ->withoutOverlapping();
+
+// ⭐ সদস্যপদের নবায়ন (বিউটি) — সকাল ১০:৩৫-এ: grace পেরোনো বন্ধ, তারপর মেয়াদ সামনে এমনদের পে-লিংক (কোম্পানি চালু না করলে কেবল বন্ধ করার কাজ)
+Schedule::command('beauty:renewals')
+    ->dailyAt('10:35')
     ->withoutOverlapping();
 
 // ⭐ সার্ভিসের ফাঁক ১২১ — "না" বলা কাজের মনে করানো
@@ -709,3 +729,13 @@ Schedule::command('commerce:marketplace-sync')->everyFifteenMinutes()->withoutOv
  * ⭐ D6ঙ — দোকান-ভিজিটের ছাপ ৯০ দিন পরে মোছা ([[ShopReports::prune()]]; 28 Dec 2026)।
  */
 Schedule::command('commerce:visits-prune')->dailyAt('03:40')->withoutOverlapping();
+
+// ⭐ বুকিং ইঞ্জিন — পাকা বুকিংয়ের আগে একবার মনে-করানো SMS ([[BookingRemind]])
+Schedule::command('booking:remind')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+// ⭐ হোটেলের স্পা (বিউটি সারি 95) — PMS-এ না-পৌঁছানো রুমের চার্জ আবার সারিতে ([[BeautyRoomChargesResend]])
+Schedule::command('beauty:room-charges-resend')
+    ->everyTenMinutes()
+    ->withoutOverlapping();

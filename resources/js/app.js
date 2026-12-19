@@ -22,6 +22,7 @@ import { bootLiveLogos } from './live-logo.js'
 import { guardConfirmOverview } from './confirm-overview.js'
 import { guardFinalConfirm } from './final-confirm.js'
 import { stockPlacement } from './placement.js'
+import { labelPicker } from './label-picker.js'
 import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
@@ -119,6 +120,12 @@ document.addEventListener('alpine:init', () => {
      * শেলফে বসানো কার্টন খুঁজে না পাওয়া পর্যন্ত কেউ টের পেত না।
      */
     Alpine.data('stockPlacement', stockPlacement)
+
+    /*
+     * লেবেল ছাপা — খোঁজা, গ্রুপ ধরে বাছা, "শুধু বাছাগুলো", কয়টা লেবেল (মালিক, MRG, ২০ ডিসেম্বর ২০২৬)।
+     * অঙ্কটা `label-picker.js`-এ, যাতে খুঁজলে বাছাই না হারানো আর লুকানো সারি গোনায় থাকার পরীক্ষা থাকে।
+     */
+    Alpine.data('labelPicker', labelPicker)
 
     /*
      * রসিদ ও পরিশোধের পর্দা — পক্ষ, বকেয়া, আর বিলের ভাগ।

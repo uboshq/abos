@@ -1,15 +1,58 @@
 {{--
     ⭐ EFD / SDC সংযোগ (NBR) — উপরে যন্ত্র (শাখা/কাউন্টার ধরে), নিচে প্রতিটা বিলের পাঠানোর লগ (মালিক, ১৭ ডিসেম্বর ২০২৬; [[EfdController]])।
     ⓘ Alpine নেই — সাধারণ ফর্ম, তাই CSP-নিরাপদ।
+    ⭐ ২০ ডিসেম্বর ২০২৬ (CO): তালিকা নিয়মের ছাঁচে — যন্ত্র আর লগ দুটোই x-ui.table, ⋮ (চালু/বন্ধ; বিল, আবার পাঠানো, ইতিহাস),
+      লগে অবস্থার ছাঁকনি, খোঁজা, সাজানো, সর্বমোট টাকা, পাতা।
 --}}
-@php($money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2))
-@php($field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal')
+@php
+    use Illuminate\Support\HtmlString;
+
+    $money = fn ($v) => '৳'.\App\Core\Support\Money::format((string) $v, 2);
+    $field = 'rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 font-normal';
+    $deviceColumns = [
+        ['key' => 'device_no', 'label' => __('pos::efd.device_no'), 'render' => fn ($d) => new HtmlString('<span class="font-semibold tabular-nums">'.e($d->device_no).'</span>')],
+        ['key' => 'name', 'label' => __('pos::efd.name'), 'render' => fn ($d) => (string) $d->name],
+        ['key' => 'branch', 'label' => __('pos::efd.branch'), 'render' => fn ($d) => (string) $d->branch?->name()],
+        ['key' => 'till', 'label' => __('pos::efd.till'), 'render' => fn ($d) => $d->till?->name() ?? __('pos::efd.whole_branch')],
+        ['key' => 'driver', 'label' => __('pos::efd.driver'), 'render' => fn ($d) => __('pos::efd.driver_'.$d->driver)],
+        ['key' => 'active', 'label' => __('pos::efd.active'), 'render' => fn ($d) => $d->is_active ? '✓' : '—'],
+    ];
+    $deviceMenu = fn ($d): array => [
+        \App\Core\Support\RowMenu::head($d->device_no, $d->is_active ? '✓' : '—'), \App\Core\Support\RowMenu::group('work'),
+        ['label' => __($d->is_active ? 'pos::efd.turn_off' : 'pos::efd.turn_on'), 'icon' => $d->is_active ? 'close' : 'star', 'url' => route('pos.efd_link.toggle', $d->id), 'method' => 'POST', 'tone' => $d->is_active ? 'danger' : 'success'],
+    ];
+    $sendColumns = [
+        ['key' => 'bill', 'label' => __('pos::efd.bill'), 'render' => fn ($s) => $s->invoice
+            ? new HtmlString('<a href="'.e(route('sales.invoice.show', $s->sales_invoice_id)).'" class="font-medium tabular-nums text-(--color-link) hover:underline">'.e($s->invoice->document_no).'</a>') : '—'],
+        ['key' => 'date', 'label' => __('pos::efd.date'), 'render' => fn ($s) => $s->invoice?->trx_date?->format('d-m-Y')],
+        ['key' => 'amount', 'label' => __('pos::efd.amount'), 'numeric' => true, 'total' => 'money', 'render' => fn ($s) => $money($s->invoice?->total ?? 0)],
+        ['key' => 'device', 'label' => __('pos::efd.device'), 'render' => fn ($s) => (string) $s->device?->device_no],
+        ['key' => 'status', 'label' => __('pos::efd.status'), 'render' => fn ($s) => new HtmlString('<span class="'.($s->status === 'failed' ? 'text-(--color-danger)' : '').'">'.e(__('pos::efd.status_'.$s->status)).'</span>'
+            .($s->error ? '<br><span class="text-xs">'.e($s->error).'</span>' : ''))],
+        ['key' => 'attempts', 'label' => __('pos::efd.attempts'), 'numeric' => true, 'render' => fn ($s) => $s->attempts],
+        ['key' => 'efd_no', 'label' => __('pos::efd.efd_no'), 'render' => fn ($s) => view('pos::partials.efd-record', ['send' => $s, 'canManage' => $canManage])],
+    ];
+    $sendMenu = function ($s) use ($canManage): array {
+        $items = [\App\Core\Support\RowMenu::head((string) $s->invoice?->document_no, __('pos::efd.status_'.$s->status)), \App\Core\Support\RowMenu::group('look')];
+        if ($s->invoice) {
+            $items[] = ['label' => __('pos::efd.open_bill'), 'icon' => 'eye', 'url' => route('sales.invoice.show', $s->sales_invoice_id), 'peek' => false];
+        }
+        if (auth()->user()?->can('governance.audit.view') && \Illuminate\Support\Facades\Route::has('governance.audit.index') && $s->invoice) {
+            $items[] = ['label' => __('core.row_menu.history'), 'icon' => 'clock', 'url' => route('governance.audit.index', ['q' => $s->invoice->document_no]), 'peek' => false];
+        }
+        if ($canManage && in_array($s->status, ['failed', 'pending'], true)) {
+            $items[] = \App\Core\Support\RowMenu::group('work');
+            $items[] = ['label' => __('pos::efd.retry'), 'icon' => 'refresh', 'url' => route('pos.efd_link.retry', $s->id), 'method' => 'POST'];
+        }
+
+        return $items;
+    };
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::menu.efd_link') }}</x-slot:title>
 
     <div class="space-y-4" data-efd-link>
         <div>
-            <h1 data-page-title class="text-xl font-semibold">{{ __('pos::menu.efd_link') }}</h1>
             <p class="text-sm text-(--color-ink-muted)">{{ __('pos::efd.lead') }}</p>
         </div>
 
@@ -22,43 +65,10 @@
 
         <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-efd-devices>
             <h2 class="mb-3 font-semibold">{{ __('pos::efd.devices_h') }}</h2>
-            <div class="overflow-x-auto">
-                <table class="ui-list w-full text-sm">
-                    <thead class="text-left text-(--color-ink-muted)">
-                        <tr>
-                            <th>{{ __('pos::efd.device_no') }}</th>
-                            <th>{{ __('pos::efd.name') }}</th>
-                            <th>{{ __('pos::efd.branch') }}</th>
-                            <th>{{ __('pos::efd.till') }}</th>
-                            <th>{{ __('pos::efd.driver') }}</th>
-                            <th>{{ __('pos::efd.active') }}</th>
-                            @if ($canManage)<th></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($devices as $d)
-                            <tr class="border-t border-(--color-border)" data-efd-device="{{ $d->device_no }}">
-                                <td class="font-semibold tabular-nums">{{ $d->device_no }}</td>
-                                <td>{{ $d->name }}</td>
-                                <td>{{ $d->branch?->name() }}</td>
-                                <td>{{ $d->till?->name() ?? __('pos::efd.whole_branch') }}</td>
-                                <td>{{ __('pos::efd.driver_'.$d->driver) }}</td>
-                                <td>{{ $d->is_active ? '✓' : '—' }}</td>
-                                @if ($canManage)
-                                    <td>
-                                        <form method="POST" action="{{ route('pos.efd_link.toggle', $d->id) }}">
-                                            @csrf
-                                            <x-ui.button type="submit">{{ __($d->is_active ? 'pos::efd.turn_off' : 'pos::efd.turn_on') }}</x-ui.button>
-                                        </form>
-                                    </td>
-                                @endif
-                            </tr>
-                        @empty
-                            <tr><td colspan="7" class="p-3 text-center text-(--color-ink-muted)">{{ __('pos::efd.no_devices') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+            <x-ui.table :empty="__('pos::efd.no_devices')" :rows="$devices" :columns="$deviceColumns"
+                :row-attributes="fn ($d) => ['data-efd-device' => $d->device_no]"
+                :row-menu="$canManage ? fn ($d) => view('pos::partials.row-menu', ['items' => $deviceMenu($d)]) : null" />
+            <x-ui.list-totals :rows="$devices" :columns="$deviceColumns" />
 
             @if ($canManage)
                 <form method="POST" action="{{ route('pos.efd_link.devices.store') }}" class="mt-4 grid gap-3 border-t border-(--color-border) pt-4 sm:grid-cols-6" data-efd-add>
@@ -96,65 +106,20 @@
             @endif
         </section>
 
-        <section class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-efd-log>
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 class="font-semibold">{{ __('pos::efd.log_h') }}</h2>
-                <nav class="flex flex-wrap gap-2 text-sm" aria-label="{{ __('pos::efd.status') }}">
-                    <a href="{{ route('pos.efd_link') }}" class="rounded-full border border-(--color-border) px-3 py-1 {{ $status === '' ? 'font-semibold' : '' }}" @if ($status === '') aria-current="page" @endif>{{ __('pos::efd.filter_all') }}</a>
-                    @foreach ($statuses as $s)
-                        <a href="{{ route('pos.efd_link', ['status' => $s]) }}" class="rounded-full border border-(--color-border) px-3 py-1 {{ $status === $s ? 'font-semibold' : '' }}" @if ($status === $s) aria-current="page" @endif data-efd-filter="{{ $s }}">{{ __('pos::efd.status_'.$s) }} <span class="tabular-nums">({{ (int) ($counts[$s] ?? 0) }})</span></a>
-                    @endforeach
-                </nav>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="ui-list w-full text-sm">
-                    <thead class="text-left text-(--color-ink-muted)">
-                        <tr>
-                            <th>{{ __('pos::efd.bill') }}</th>
-                            <th>{{ __('pos::efd.date') }}</th>
-                            <th class="text-right">{{ __('pos::efd.amount') }}</th>
-                            <th>{{ __('pos::efd.device') }}</th>
-                            <th>{{ __('pos::efd.status') }}</th>
-                            <th class="text-right">{{ __('pos::efd.attempts') }}</th>
-                            <th>{{ __('pos::efd.efd_no') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($sends as $s)
-                            <tr class="border-t border-(--color-border) align-top" data-efd-send="{{ $s->status }}">
-                                <td class="tabular-nums">{{ $s->invoice?->document_no }}</td>
-                                <td class="tabular-nums">{{ $s->invoice?->trx_date?->format('d-m-Y') }}</td>
-                                <td class="text-right tabular-nums">{{ $money($s->invoice?->total ?? 0) }}</td>
-                                <td class="tabular-nums">{{ $s->device?->device_no }}</td>
-                                <td class="{{ $s->status === 'failed' ? 'text-(--color-danger)' : '' }}">{{ __('pos::efd.status_'.$s->status) }}@if ($s->error)<br><span class="text-xs">{{ $s->error }}</span>@endif</td>
-                                <td class="text-right tabular-nums">{{ $s->attempts }}</td>
-                                <td>
-                                    @if ($s->status === 'sent')
-                                        <span class="font-semibold tabular-nums">{{ $s->efd_no }}</span>
-                                    @elseif ($canManage)
-                                        <form method="POST" action="{{ route('pos.efd_link.record', $s->id) }}" class="flex flex-wrap items-end gap-2" data-efd-record>
-                                            @csrf
-                                            <input name="efd_no" required maxlength="60" autocomplete="off" placeholder="{{ __('pos::efd.efd_no') }}" aria-label="{{ __('pos::efd.efd_no') }}" class="{{ $field }} w-36 tabular-nums">
-                                            <input name="qr" maxlength="500" autocomplete="off" placeholder="{{ __('pos::efd.qr') }}" aria-label="{{ __('pos::efd.qr') }}" class="{{ $field }} w-44">
-                                            <x-ui.button type="submit" tone="primary">{{ __('pos::efd.record') }}</x-ui.button>
-                                        </form>
-                                        @if ($s->status === 'failed' || $s->status === 'pending')
-                                            <form method="POST" action="{{ route('pos.efd_link.retry', $s->id) }}" class="mt-2">
-                                                @csrf
-                                                <x-ui.button type="submit">{{ __('pos::efd.retry') }}</x-ui.button>
-                                            </form>
-                                        @endif
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7" class="p-3 text-center text-(--color-ink-muted)">{{ __('pos::efd.none') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <x-ui.list-totals :rows="$sends" />
-            <div class="mt-3">{{ $sends->links() }}</div>
-        </section>
+        <div data-efd-log>
+            <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('pos::efd.noun')">
+                <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                    <form id="list-form" method="GET" class="contents">
+                        <x-ui.toolbar :title="__('pos::efd.log_h')" :count="(string) $sends->total()" :columns="$sendColumns" :search-placeholder="__('pos::efd.search')" :facets="$filters"
+                            :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" />
+                    </form>
+                    <x-ui.table :empty="__('pos::efd.none')" :rows="$sends" :columns="$sendColumns" :compact="\App\Core\Support\Ui::compact()" :grand="$grand"
+                        :row-attributes="fn ($s) => ['data-efd-send' => $s->status]"
+                        :row-menu="fn ($s) => view('pos::partials.row-menu', ['items' => $sendMenu($s)])" />
+                    <x-ui.list-totals :rows="$sends" :grand="$grand" :columns="$sendColumns" />
+                    <x-ui.pager :rows="$sends" />
+                </div>
+            </x-ui.filter-layout>
+        </div>
     </div>
 </x-layouts.app>

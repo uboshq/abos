@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
@@ -32,6 +33,8 @@ use LogicException;
  */
 final class WebForms
 {
+    use ReadsTheRowUnderLock;
+
     public const DUPLICATE_DAYS = 30;
 
     /** ⓘ sal_leads-এর ঘরের মাপ */
@@ -193,8 +196,11 @@ final class WebForms
 
     public function close(WebForm $form): void
     {
-        $form->is_active = false;
-        $form->save();
+        DB::transaction(function () use ($form): void {
+            $this->lockFresh($form);
+            $form->is_active = false;
+            $form->save();
+        });
     }
 
     /**
@@ -203,13 +209,20 @@ final class WebForms
      */
     public function openLeadFor(int $companyId, ?string $phone, ?string $email, ?CarbonImmutable $now = null, ?int $branchId = null): ?Lead
     {
+        $digits = $phone !== null ? (string) preg_replace('/\D+/', '', $phone) : '';
+        $tail = strlen($digits) >= 10 ? substr($digits, -10) : null;
+
         return Lead::query()->withoutGlobalScopes()->where('company_id', $companyId)
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
             ->where('created_at', '>=', ($now ?? CarbonImmutable::now())->subDays(self::DUPLICATE_DAYS))
-            ->where(function ($q) use ($phone, $email) {
+            ->where(function ($q) use ($phone, $email, $tail) {
                 if ($phone !== null) {
                     $q->orWhere('phone', $phone);
+                    /* ⭐ ৪৭ — নকলের একই চাবি ([[LeadDuplicates]]): মোবাইলের শেষ ১০ অঙ্ক, তাই "+880…" আর "0…" একই মানুষ */
+                    if ($tail !== null) {
+                        $q->orWhere('phone', 'like', '%'.$tail);
+                    }
                 }
                 if ($email !== null) {
                     $q->orWhere('email', $email);
@@ -229,7 +242,8 @@ final class WebForms
                 continue;
             }
             $this->consent->record(
-                $channel, ConsentState::OPT_IN, ConsentSource::FORM,
+                // ⓘ নামসহ — এটা সম্মতির খাতা, অডিটের কাজ নয় (অডিটের নাম-পাহারা এখানে খাটে না)
+                channel: $channel, state: ConsentState::OPT_IN, source: ConsentSource::FORM,
                 branchId: (int) $form->branch_id,
                 phone: $channel === ConsentChannel::SMS ? $address : null,
                 email: $channel === ConsentChannel::EMAIL ? $address : null,

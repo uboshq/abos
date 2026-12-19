@@ -1,0 +1,187 @@
+/*
+ * লেবেল ছাপার পাতা — খোঁজা, গ্রুপ ধরে বাছা, "শুধু বাছাগুলো", আর কয়টা লেবেল (মালিক, MRG, ২০ ডিসেম্বর ২০২৬)।
+ *
+ * ── কেন অঙ্কটা এখানে, Blade-এর ভিতরে নয় ─────────────────────────────
+ * পাতাটা CSP-র Alpine-এ চলে: x-data-তে নিজের লেখা ফাংশন চলে না। আর খোঁজা/গোনার নিয়মগুলোর পরীক্ষা চাই —
+ * খুঁজলে বাছাই হারালে, বা লুকানো সারি গোনায় বাদ পড়লে, ভুল সংখ্যার রোল ছাপা হত। ⓘ placement.js-এর একই কারণ।
+ *
+ * ── সারিগুলো কোথায় ───────────────────────────────────────────────────
+ * সারি সার্ভারে আঁকা (`data-label-row`, খোঁজার লেখা `data-find`, গ্রুপ `data-category`/`data-brand`), বাছা আর কয়টা
+ * ফর্মের নিজের ঘরে — তাই খুঁজে লুকানো সারিও ফর্মের সাথে যায়, বাছাই হারায় না।
+ */
+
+/** খোঁজার লেখা ছোট হাতের, ফাঁকা ছাঁটা; প্রতিটা শব্দ সারির লেখায় থাকতে হবে (ক্রম যা-ই হোক) */
+export function matches(haystack, query) {
+    const words = String(query ?? '').toLowerCase().trim().split(/\s+/).filter((w) => w !== '')
+    const text = String(haystack ?? '').toLowerCase()
+
+    return words.every((w) => text.includes(w))
+}
+
+/** সারি দেখা যাবে কি না — খোঁজায় মেলে, আর "শুধু বাছাগুলো" চালু থাকলে বাছা */
+export function visible(row, query, onlyChosen) {
+    return matches(row.find, query) && (! onlyChosen || row.checked)
+}
+
+/**
+ * বাছা পণ্য আর মোট লেবেল — লুকানো সারিও গোনায় (খুঁজলে বাছাই হারায় না, ছাপাতেও যায়)।
+ * `mode` 'stock' = প্রতিটার নিজের ঘর (মজুদের সমান), 'fixed' = সবার এক সংখ্যা।
+ */
+export function tally(rows, mode, copies) {
+    const each = Math.max(0, Math.floor(Number(copies) || 0))
+    let products = 0
+    let labels = 0
+    for (const row of rows) {
+        if (! row.checked) {
+            continue
+        }
+        products++
+        labels += mode === 'stock' ? Math.max(0, Math.floor(Number(row.qty) || 0)) : each
+    }
+
+    return { products, labels }
+}
+
+/** গ্রুপের চিপ: গ্রুপের সব সারি বাছা থাকলে চাপলে সব বাদ, নইলে সব বাছা */
+export function groupTarget(rows, kind, value) {
+    const members = rows.filter((r) => String(r[kind] ?? '') === String(value))
+
+    return members.length > 0 && members.every((r) => r.checked) ? false : true
+}
+
+/** ":n টা পণ্য, :m টা লেবেল বাছা" — অঙ্ক ইংরেজিতে (ঘরের নিয়ম) */
+export function summaryText(template, products, labels) {
+    return String(template ?? '').replace(':n', String(products)).replace(':m', String(labels))
+}
+
+export function labelPicker() {
+    return {
+        q: '',
+        onlyChosen: false,
+        mode: 'stock',
+        copies: 1,
+        showShop: true,
+        showName: true,
+        showPrice: false,
+        products: 0,
+        labels: 0,
+        // ⓘ নিচে সাঁটা পটির শর্ত `chosen > 0` — ঘরের পাহারা ([[TheSaveButtonWasOffTheScreenTest]]) এই নামটাই খোঁজে
+        chosen: 0,
+        sticker: true,
+        sampleName: '',
+        sampleCode: '',
+        samplePrice: '',
+
+        init() {
+            const root = this.$root
+            this.mode = root.dataset.mode === 'fixed' ? 'fixed' : 'stock'
+            this.showPrice = root.dataset.price === '1'
+            this.paperChanged()
+            this.modeChanged()
+        },
+
+        /** সার্ভারের আঁকা সারি → ছোট বস্তু (প্রতিবার DOM থেকে, তাই কোনো সারির হিসাব আলাদা পড়ে থাকে না) */
+        rows() {
+            return Array.from(this.$root.querySelectorAll('[data-label-row]')).map((el) => {
+                const box = el.querySelector('input[name="products[]"]')
+                const qty = el.querySelector('input[data-label-qty]')
+
+                return { el, box, qty, find: el.dataset.find, category: el.dataset.category, brand: el.dataset.brand,
+                    checked: Boolean(box?.checked), qtyValue: qty ? qty.value : '0', name: el.dataset.name, code: el.dataset.code, price: el.dataset.price }
+            })
+        },
+
+        get summary() {
+            return summaryText(this.$root.dataset.summary, this.products, this.labels)
+        },
+
+        get nothing() {
+            return this.products === 0
+        },
+
+        get some() {
+            return this.products > 0
+        },
+
+        get sheet() {
+            return ! this.sticker
+        },
+
+        refresh() {
+            const rows = this.rows()
+            let shown = 0
+            for (const r of rows) {
+                const see = visible({ find: r.find, checked: r.checked }, this.q, this.onlyChosen)
+                r.el.hidden = ! see
+                shown += see ? 1 : 0
+            }
+            const t = tally(rows.map((r) => ({ checked: r.checked, qty: r.qtyValue })), this.mode, this.copies)
+            this.products = t.products
+            this.labels = t.labels
+            this.chosen = t.products
+            const first = rows.find((r) => r.checked) ?? rows[0]
+            this.sampleName = first?.name ?? ''
+            this.sampleCode = first?.code ?? ''
+            this.samplePrice = first?.price ?? ''
+            const empty = this.$root.querySelector('[data-label-none]')
+            if (empty) {
+                empty.hidden = shown > 0
+            }
+            // ⓘ গ্রুপের চিপ চাপা কি না — সব সদস্য বাছা থাকলে
+            for (const chip of this.$root.querySelectorAll('[data-label-group]')) {
+                const kind = chip.dataset.kind
+                const members = rows.filter((r) => String(r[kind] ?? '') === String(chip.dataset.value))
+                chip.setAttribute('aria-pressed', members.length > 0 && members.every((r) => r.checked) ? 'true' : 'false')
+            }
+        },
+
+        /** "সব বাছুন" / "সব বাদ" — যা এখন দেখা যাচ্ছে (খোঁজার ভেতরে); লুকানোগুলোর বাছাই যেমন ছিল */
+        selectAll() {
+            this.setVisible(true)
+        },
+
+        selectNone() {
+            this.setVisible(false)
+        },
+
+        setVisible(on) {
+            for (const r of this.rows()) {
+                if (! r.el.hidden && r.box) {
+                    r.box.checked = on
+                }
+            }
+            this.refresh()
+        },
+
+        toggleOnly() {
+            this.onlyChosen = ! this.onlyChosen
+            this.refresh()
+        },
+
+        toggleGroup(event) {
+            const chip = event.currentTarget
+            const rows = this.rows()
+            const kind = chip.dataset.kind
+            const on = groupTarget(rows.map((r) => ({ [kind]: r[kind], checked: r.checked })), kind, chip.dataset.value)
+            for (const r of rows) {
+                if (String(r[kind] ?? '') === String(chip.dataset.value) && r.box) {
+                    r.box.checked = on
+                }
+            }
+            this.refresh()
+        },
+
+        /** মজুদের সমান হলে প্রতিটার ঘর চলে, নির্দিষ্ট হলে ঘরগুলো বন্ধ (ফর্মে যায় না — সার্ভার তখন `copies` নেয়) */
+        modeChanged() {
+            for (const input of this.$root.querySelectorAll('input[data-label-qty]')) {
+                input.disabled = this.mode !== 'stock'
+            }
+            this.refresh()
+        },
+
+        paperChanged() {
+            const select = this.$root.querySelector('select[name="paper"]')
+            this.sticker = ! select || String(select.value).startsWith('label-')
+        },
+    }
+}

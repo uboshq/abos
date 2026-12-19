@@ -45,8 +45,9 @@ final class TradeMembers
             return null;
         }
 
-        $member = TradeMember::query()->with('customer.partyType')->where('branch_id', $shop->branch_id)->where('phone', 'like', '%'.$needle)
-            ->where('is_active', true)->orderBy('id')->first();
+        $member = TradeMember::query()->with('customer.partyType')->where('branch_id', $shop->branch_id)->where('phone', 'like', '%'.substr($needle, -4))
+            ->where('is_active', true)->orderBy('id')->get()
+            ->first(fn (TradeMember $m) => DuplicateGuard::normalisePhone($m->phone) === $needle); // ⛔ SQL-এ শেষ 4 অঙ্ক, পুরো মিল PHP-তে
 
         return $member !== null && $this->trade->isTrade($shop, $member->customer) ? $member : null;
     }

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Http\Controllers;
 
+use App\Core\ListFilter\ChoiceFacet;
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Modules\Customer\Models\Customer;
@@ -11,6 +15,7 @@ use App\Modules\Promotion\Models\CustomerTier;
 use App\Modules\Promotion\Models\MemberTier;
 use App\Modules\Promotion\Models\TierChange;
 use App\Modules\Promotion\Services\MemberTiers;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -36,16 +41,39 @@ final class MembershipController implements HasMiddleware
     public function index(Request $request): View
     {
         $tiers = $this->tiers->tiers();
-        $tierId = (int) $request->query('tier', 0);
         $q = trim((string) $request->query('q', ''));
 
-        $members = CustomerTier::query()->with(['tier', 'customer'])
-            ->when($tierId > 0, fn ($w) => $w->where('tier_id', $tierId))
-            ->when($q !== '', fn ($w) => $w->whereHas('customer', fn ($c) => $c->where(fn ($s) => $s
-                ->where('name_en', 'like', '%'.$q.'%')->orWhere('name_bn', 'like', '%'.$q.'%')
-                ->orWhere('code', 'like', '%'.$q.'%')->orWhere('phone', 'like', '%'.$q.'%'))))
-            ->orderByDesc('spend_12m')
-            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        // ⭐ ২০ ডিসেম্বর ২০২৬ (CO): সদস্যের তালিকা নিয়মের ছাঁচে — স্তর আর উৎসের ছাঁকনি (চাবি `tier` আগের মতোই), খোঁজা, সাজানো, ⋮, সর্বমোট কেনা
+        $list = fn () => CustomerTier::query()->with(['tier', 'customer'])
+            ->when($q !== '', function (Builder $w) use ($q): void {
+                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q).'%';
+                $w->whereHas('customer', fn (Builder $c) => $c->where(fn (Builder $s) => $s
+                    ->where('name_en', 'like', $like)->orWhere('name_bn', 'like', $like)
+                    ->orWhere('code', 'like', $like)->orWhere('phone', 'like', $like)));
+            });
+
+        $tierOptions = [];
+        foreach ($tiers as $t) {
+            $tierId = (int) $t->id;
+            $tierOptions[(string) $tierId] = ['label' => $t->name(), 'apply' => fn (Builder $w) => $w->where('tier_id', $tierId)];
+        }
+        $filters = Columns::set([
+            (new ChoiceFacet('tier', __('promotion::tiers.col_code'), $tierOptions))->look('amber', '★'),
+            (new ChoiceFacet('source', __('promotion::tiers.col_source'), [
+                CustomerTier::AUTO => ['label' => __('promotion::tiers.source_'.CustomerTier::AUTO), 'apply' => fn (Builder $w) => $w->where('source', CustomerTier::AUTO)],
+                CustomerTier::MANUAL => ['label' => __('promotion::tiers.source_'.CustomerTier::MANUAL), 'tone' => 'warning', 'apply' => fn (Builder $w) => $w->where('source', CustomerTier::MANUAL)],
+            ]))->look('teal', '●'),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+        ListSort::apply($query, $request, [
+            'amount_high' => [['spend_12m', 'desc'], ['id', 'desc']],
+            'amount_low' => [['spend_12m', 'asc'], ['id', 'desc']],
+            'newest' => [['since', 'desc'], ['id', 'desc']],
+            'oldest' => [['since', 'asc'], ['id', 'asc']],
+        ]);
+        $grand = ['spend' => (string) (clone $query)->reorder()->sum('spend_12m')];
+        $members = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('pos::memberships', [
             'menu' => $this->menu->forUser($request->user()),
@@ -53,8 +81,8 @@ final class MembershipController implements HasMiddleware
             'counts' => CustomerTier::query()->selectRaw('tier_id, COUNT(*) AS n')->groupBy('tier_id')->pluck('n', 'tier_id'),
             'members' => $members,
             'changes' => TierChange::query()->with(['customer', 'fromTier', 'toTier', 'requester'])->latest('id')->limit(20)->get(),
-            'tierId' => $tierId,
-            'q' => $q,
+            'filters' => Panel::of($filters, $list, $request),
+            'grand' => $grand,
             'canManage' => (bool) $request->user()?->can('pos.membership.manage'),
         ]);
     }

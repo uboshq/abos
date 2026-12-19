@@ -14,18 +14,26 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('pos::menu.'.$page) }}</x-slot:title>
-    <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <p class="max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('pos::promos.hint.'.$page) }}</p>
-        @if ($newUrl)
-            @can('promotion.create')
-                <x-ui.button :href="$newUrl" tone="primary">{{ __('pos::promos.new') }}</x-ui.button>
-            @endcan
-        @endif
-    </div>
+    <x-ui.page-header :title="__('pos::menu.'.$page)" :subtitle="__('pos::promos.hint.'.$page)" />
+
+    {{-- ⭐ ঘরের ছাঁচ (মালিক, ১৯ ডিসেম্বর ২০২৬): ছাঁকনি-প্যানেল, টুলবার, প্রতি সারিতে ⋮ (দেখুন, প্রিভিউ, ইতিহাস) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form" :noun="__('pos::books.noun')">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('pos::menu.'.$page)" :count="(string) $rows->total()" :columns="$columns" />
-        <x-ui.table :empty="__('pos::promos.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :title="__('pos::menu.'.$page)" :count="(string) $rows->total()" :columns="$columns" search :search-placeholder="__('pos::promos.offer')" :facets="$filters">
+                @if ($newUrl)
+                    @can('promotion.create')
+                        <x-slot:actions>
+                            <x-ui.button :href="$newUrl" tone="primary" icon="plus">{{ __('pos::promos.new') }}</x-ui.button>
+                        </x-slot:actions>
+                    @endcan
+                @endif
+            </x-ui.toolbar>
+        </form>
+        <x-ui.table :empty="__('pos::promos.empty')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns"
+                    :view-url="fn ($p) => route('promotion.show', $p)" />
+        <x-ui.list-totals :rows="$rows" />
+        <x-ui.pager :rows="$rows" />
     </div>
-    <x-ui.list-totals :rows="$rows" />
-    <x-ui.pager :rows="$rows" />
+    </x-ui.filter-layout>
 </x-layouts.app>

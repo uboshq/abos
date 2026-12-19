@@ -25,6 +25,12 @@ declare(strict_types=1);
 $shop = ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'approval', 'documents', 'notification', 'messaging', 'mail'];
 $shopRoles = ['Manager', 'Counter', 'Warehouse', 'Accountant'];
 
+// ⭐ beauty and wellness (owner's plan v3.0, 19 Dec 2026): the bill is held at the counter ("take the money at the counter"), so the
+//   counter screen starts on - off, a new salon stuck on its first bill (demo DEMOSALON, CO 19 Dec 2026)
+$beauty = ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'];
+$beautyRoles = ['Beauty Manager', 'Beauty Reception', 'Stylist / Therapist', 'Accountant'];
+$beautySettings = ['sales.screen_pos' => true, 'inventory.lots_always' => false];
+
 return [
 
     'kinds' => [
@@ -40,7 +46,7 @@ return [
         'gadget_shop' => ['family' => 'shop', 'modules' => $shop, 'pos' => ['electronics', 'mobile_phone', 'computer_it'], 'seats' => 5,
             'roles' => $shopRoles, 'settings' => ['inventory.lots_always' => false]],
 
-        'service_centre' => ['family' => 'shop', 'modules' => ['service', ...$shop], 'pos' => ['mobile_phone', 'electronics'], 'seats' => 6,
+        'service_centre' => ['family' => 'shop', 'modules' => ['service', ...$shop], 'pos' => ['device_repair', 'mobile_phone', 'electronics'], 'seats' => 6,
             'roles' => ['Manager', 'Counter', 'Service Desk', 'Technician', 'Warehouse', 'Accountant'],
             'settings' => ['inventory.lots_always' => false], 'plus' => ['repair_job']],
 
@@ -54,8 +60,7 @@ return [
             'seats' => 8, 'roles' => ['Manager', 'Counter', 'Waiter', 'Kitchen', 'Warehouse', 'Accountant'],
             'settings' => ['inventory.lots_always' => false]],
 
-        'salon' => ['family' => 'shop', 'modules' => ['crm', ...$shop], 'pos' => ['salon'], 'seats' => 6,
-            'roles' => ['Manager', 'Reception', 'Stylist', 'Accountant'], 'settings' => ['inventory.lots_always' => false]],
+        'salon' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
 
         'wholesale' => ['family' => 'shop', 'modules' => ['credit_control', ...$shop], 'pos' => ['wholesale'], 'seats' => 8,
             'roles' => ['Manager', 'Counter', 'Warehouse', 'Accountant', 'Delivery'],
@@ -71,6 +76,15 @@ return [
             'roles' => ['Manager', 'Commerce Manager', 'Commerce Staff', 'Warehouse', 'Accountant', 'Delivery'],
             'settings' => ['inventory.lots_always' => false]],
 
+        // ⓘ the six beauty kinds of the owner's plan v3.0 - same modules as a salon; the demo opens one of each
+        'barber' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'beauty_parlour' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'spa' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['spa'], 'seats' => 6, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'nail_studio' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 5, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'beauty_clinic' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 8, 'roles' => $beautyRoles, 'settings' => $beautySettings],
+        'beauty_chain' => ['family' => 'shop', 'modules' => $beauty, 'pos' => ['salon'], 'seats' => 15,
+            'roles' => [...$beautyRoles, 'Franchise Admin', 'Beauty Auditor'], 'settings' => $beautySettings],
+
         'full' => ['family' => null, 'modules' => null, 'pos' => null, 'seats' => 10, 'roles' => $shopRoles, 'settings' => []],
 
         // ⓘ the old "other" - companies opened before the list; reads as full access, not offered any more
@@ -81,11 +95,6 @@ return [
     'made_roles' => [
         'Waiter' => ['restaurant.view', 'restaurant.order.manage', 'restaurant.table.manage', 'restaurant.reservation.manage', 'customer.view',
             'inventory.product.view', 'assistant.use', 'hr.attendance.self', 'hr.leave.self', 'hr.payslip.self', 'hr.claim.self'],
-        'Reception' => ['customer.view', 'customer.create', 'customer.update', 'sales.pos', 'sales.invoice.view', 'sales.collection.view',
-            'sales.collection.create', 'crm.today.view', 'crm.activity.view', 'inventory.product.view', 'assistant.use',
-            'hr.attendance.self', 'hr.leave.self', 'hr.payslip.self', 'hr.claim.self'],
-        'Stylist' => ['customer.view', 'inventory.product.view', 'inventory.stock.view', 'crm.today.view', 'assistant.use',
-            'hr.attendance.self', 'hr.leave.self', 'hr.payslip.self', 'hr.claim.self'],
         'Delivery' => ['sales.delivery.view', 'sales.delivery.update', 'sales.challan.view', 'sales.gate_pass.view', 'customer.view',
             'assistant.use', 'hr.attendance.self', 'hr.leave.self', 'hr.payslip.self', 'hr.claim.self'],
     ],

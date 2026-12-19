@@ -173,6 +173,8 @@ final class InvoicePaperView
             $this->shows('invoice_type') ? [$this->label('type'), (string) ($bill['type'] ?? ''), 'data-invoice-type'] : null,
             [(string) __('sales::invoice_design.sales_officer', [], 'en'), (string) ($bill['sales_officer'] ?? ''), null],
             [$this->label('created_by'), (string) ($bill['created_by'] ?? ''), null],
+            // ⭐ পাইকারি বিক্রি হলে বিলেই লেখা (MRG ২০ ডিসেম্বর ২০২৬); সাধারণ বিক্রিতে ঘরটা নেই
+            ($bill['wholesale'] ?? false) ? [$this->label('sale_kind'), $this->en('wholesale_sale'), 'data-sale-kind'] : null,
         ];
 
         /* ⓘ সুইচের ঘর ফাঁকা হলেও থাকে (চিহ্নটা দাবির জন্য); বাকি ফাঁকা ঘর বাদ */

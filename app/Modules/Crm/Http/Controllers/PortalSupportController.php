@@ -8,7 +8,6 @@ use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Crm\Models\KbArticle;
 use App\Modules\Crm\Models\Ticket;
-use App\Modules\Crm\Models\TicketMessage;
 use App\Modules\Crm\Services\Knowledge;
 use App\Modules\Crm\Services\TicketDesk;
 use App\Modules\Crm\Support\ModulesOn;
@@ -42,7 +41,7 @@ final class PortalSupportController extends Controller
 
         return view('crm::portal.index', [
             'customer' => $customer,
-            'tickets' => $this->mine($customer)->orderByDesc('id')->limit(100)->get(),
+            'tickets' => $this->mine($customer)->orderByDesc('id')->paginate(50)->withQueryString(),
         ]);
     }
 
@@ -79,7 +78,8 @@ final class PortalSupportController extends Controller
         return view('crm::portal.show', [
             'customer' => $customer,
             'ticket' => $ticket,
-            'messages' => TicketMessage::query()->withoutGlobalScopes()->where('ticket_id', $ticket->id)
+            /* ⓘ নিজের টিকিটের পথ ধরে — গ্রাহক আসে গার্ড থেকে, টিকিট তাঁর নিজের ([[mine()]]); ভেতরের নোট বাদ */
+            'messages' => $ticket->messages()->withoutGlobalScopes()->where('company_id', $ticket->company_id)
                 ->where('is_internal', false)->orderBy('id')->get(),
         ]);
     }

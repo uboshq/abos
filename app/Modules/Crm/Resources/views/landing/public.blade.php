@@ -29,11 +29,11 @@
             <x-ui.field name="phone" type="tel" :label="__('crm::landing.phone')" :value="old('phone')" />
             <x-ui.field name="email" type="email" :label="__('crm::landing.email')" :value="old('email')" />
             <x-ui.field name="company" :label="__('crm::landing.company')" :value="old('company')" />
-            <label class="block">
-                <span class="mb-1 block text-sm font-medium">{{ __('crm::landing.message') }}</span>
-                <textarea name="message" rows="3" maxlength="1000"
+            <div class="block">
+                <label for="crm-landing-public-message" class="mb-1 block text-sm font-medium">{{ __('crm::landing.message') }}</label>
+                <textarea id="crm-landing-public-message" name="message" rows="3" maxlength="1000"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('message') }}</textarea>
-            </label>
+            </div>
             @if ($form->consent_text)
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="consent" value="1" @checked(old('consent'))>

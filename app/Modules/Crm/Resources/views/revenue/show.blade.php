@@ -3,8 +3,13 @@
     <x-slot:title>{{ $deal['document_no'] }} — {{ __('crm::revenue.title') }}</x-slot:title>
 
     <x-slot:header>
-        <x-ui.page-header :title="$deal['document_no'] . ' · ' . $deal['title']" :subtitle="__('crm::revenue.deal_note')" />
+        {{-- ⓘ "⋯" — সম্পাদনা · ছাপা (?print=1 নিজে ছাপে) · তালিকা (House-Rules, CO ২০ ডিসেম্বর) --}}
+        <x-ui.page-header :more="[
+            ['label' => __('crm::page.more.print'), 'url' => request()->fullUrlWithQuery(['print' => 1]), 'icon' => 'printer', 'blank' => true],
+            ['label' => __('crm::page.more.list'), 'url' => route('crm.revenue.index'), 'icon' => 'list'],
+        ]" :title="$deal['document_no'] . ' · ' . $deal['title']" :subtitle="__('crm::revenue.deal_note')" />
     </x-slot:header>
+    @if (request()->boolean('print'))<span hidden data-print-on-load></span>@endif
 
     <x-ui.errors />
     @if (session('saved'))
@@ -27,14 +32,15 @@
                 @if (bccomp(\App\Core\Support\Money::of($plan->reduce(fn ($s, $p) => bcadd($s, (string) $p->amount, 4), '0')), $line['value'], 2) !== 0)
                     <p class="mb-2 text-sm" role="alert"><x-ui.badge tone="pending">{{ __('crm::revenue.changed') }}</x-ui.badge></p>
                 @endif
-                <table class="ui-grid mb-2 w-full text-sm">
-                    <thead><tr><th scope="col" class="text-left">{{ __('crm::revenue.month') }}</th><th scope="col" class="text-right">{{ __('crm::revenue.amount') }}</th></tr></thead>
-                    <tbody>
-                        @foreach ($plan as $p)
-                            <tr><td>{{ $p->month->translatedFormat('M Y') }}</td><td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($p->amount) }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                {{-- ⓘ এই চুক্তির নিজের কিস্তি — রেকর্ডের ভেতরের সারি --}}
+                <div class="mb-2">
+                    {{-- ⓘ সব কিস্তি এক পাতায় — সর্বমোট সারির মূল্যের সাথে মেলে (না মিললে উপরে "বদলেছে") --}}
+                    <x-ui.table :rows="$plan" :grand="['amount' => $plan->reduce(fn ($s, $p) => bcadd($s, (string) $p->amount, 2), '0')]" :columns="[
+                        ['key' => 'month', 'label' => __('crm::revenue.month'), 'render' => fn ($p) => $p->month->translatedFormat('M Y')],
+                        ['key' => 'amount', 'label' => __('crm::revenue.amount'), 'numeric' => true, 'width' => '10rem', 'render' => fn ($p) => \App\Core\Support\Money::format($p->amount),
+                         'total' => 'money'],
+                    ]" />
+                </div>
             @endif
             @if ($canPlan && $deal['may_edit'] && $deal['state'] !== 'lost')
                 <div class="flex flex-wrap items-end gap-2">

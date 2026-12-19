@@ -9,6 +9,8 @@
 
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.field_board') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('service::menu.field_board')" />
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2">
         <div class="w-44"><x-ui.field name="date" type="date" :label="__('service::field.visit_at')" :value="$day->toDateString()" /></div>
         <div class="w-36"><x-ui.select name="view" :label="__('service::field.board_view')" :value="$week ? 'week' : 'day'"

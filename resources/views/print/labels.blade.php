@@ -50,10 +50,11 @@
     <div class="sticker">
         {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
         {{-- ⓘ দোকানের নাম সবার উপরে, ছোট করে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-        @if (! $small && filled($company?->name_en))
+        @if (! $small && ($show['shop'] ?? true) && filled($company?->name_en))
             <div class="shop">{{ \Illuminate\Support\Str::limit($company->name_en, 28, '') }}</div>
         @endif
-        @unless ($small)
+        {{-- ⓘ নকশা মালিকের "done" (১৮ ডিসেম্বর) — পাতার ঘরে বন্ধ করলে কেবল সেই অংশ বাদ, বাকি মাপ যেমন ছিল --}}
+        @if (! $small && ($show['name'] ?? true))
             @php
                 $colour = (string) ($label['colour'] ?? '');
                 // ⓘ রং থাকলে নাম এক ধাপ ছোট — মডেল আর রং দুটোই ধরে ("Awei KA5 Black+Yellow")
@@ -69,7 +70,7 @@
                 }
             @endphp
             <div class="name" style="font-size: {{ $nameSize }}pt">{{ $shown }}</div>
-        @endunless
+        @endif
 
         {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
         <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.26)), 1)) !!}</div>
@@ -126,7 +127,9 @@
         <tr>
             @foreach ($row as $label)
                 <td class="label">
-                    <div class="name">{{ $label['name'] }}</div>
+                    @if ($show['name'] ?? true)
+                        <div class="name">{{ $label['name'] }}</div>
+                    @endif
 
                     <div class="bars">{!! Barcode::pdf($label['payload'], $thermal ? $paper->format[0] - 2 * $paper->margin - 3 : 56, $thermal ? 10 : 12, $thermal ? 0.3 : 0.33) !!}</div>
 

@@ -438,7 +438,21 @@ final class VoucherService
             $this->assertPartyInItsBranch($voucher, $ownable);
         }
 
-        return DB::transaction(function () use ($voucher, $ownable) {
+        $try = 0;
+
+        /*
+         * ⭐ খাতার শিকলের মাথায় দুই পোস্ট একসাথে — একটা deadlock (1213) বা lock-wait (1205) পেলে পুরো লেনদেন আবার, সবচেয়ে বাইরের
+         *   স্তরেই ([[PostingEngine::DEADLOCK_ATTEMPTS]]; abos-64 ডেমোতে রসিদে পেয়েছিল, CO ২০ ডিসেম্বর ২০২৬)। ভেতরে ডাকা হলে Laravel
+         *   নিজে বাইরের লেনদেনে ছুড়ে দেয় — savepoint-এ ফেরা নয়। ⓘ নিয়ম, অঙ্ক বা সিল বদলায় না; MySQL আগের চেষ্টাটা পুরো ফিরিয়ে দেয়,
+         *   তাই খাতায় একবারই। ⛔ আবার চেষ্টায় মডেলটা খাতা থেকে নতুন করে পড়া — আগের চেষ্টার forceFill স্মৃতিতে "পাকা" রেখে যায়, আর
+         *   তখন save() কিছুই লিখত না (খাতায় সারি, কাগজ খসড়া)।
+         */
+        return DB::transaction(function () use ($voucher, $ownable, &$try) {
+            if ($try++ > 0) {
+                $voucher->refresh();
+                $voucher->load('lines.account');
+            }
+
             /*
              * ⛔ সারি তালা দিয়ে অবস্থা আবার পড়া — Accounts-Finance অডিট ম২, ৪ অক্টোবর ২০২৬।
              * ⚠️ উপরের পরখ হাতে ধরা মডেল দেখে। একই মুহূর্তে কেউ "বাতিল" চাপলে দুইজনেই "খসড়া" দেখতেন: বাতিল কিছু ফেরাত না
@@ -496,7 +510,7 @@ final class VoucherService
             DB::afterCommit(fn () => event(VoucherPosted::from($voucher)));
 
             return $voucher->fresh(['lines']);
-        });
+        }, PostingEngine::DEADLOCK_ATTEMPTS);
     }
 
     /**
@@ -1190,7 +1204,13 @@ final class VoucherService
             ]);
         }
 
-        return DB::transaction(function () use ($voucher, $reason, $onDate, $paperNo) {
+        $try = 0;
+
+        // ⭐ উল্টো দাখিলাও শিকলের মাথা ধরে — deadlock-এ পুরো লেনদেন আবার, মডেল খাতা থেকে নতুন করে ([[post()]]-এর একই কারণ)
+        return DB::transaction(function () use ($voucher, $reason, $onDate, $paperNo, &$try) {
+            if ($try++ > 0) {
+                $voucher->refresh();
+            }
             /*
              * ⛔ সারি তালা দিয়ে আসল অবস্থা — ম২। ⚠️ হাতে ধরা মডেল "খসড়া" বললেও মাঝে কেউ পোস্ট করে থাকতে পারেন; তখন
              * খাতার দাখিলা না ফিরিয়েই কাগজ "বাতিল" হত। আর দুইজন একসাথে বাতিল চাপলে দাখিলা দুইবার উল্টাত।
@@ -1257,7 +1277,7 @@ final class VoucherService
             $this->settle($voucher, settled: false);
 
             return $voucher->fresh(['lines']);
-        });
+        }, PostingEngine::DEADLOCK_ATTEMPTS);
     }
 
     /**

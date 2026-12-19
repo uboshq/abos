@@ -46,12 +46,21 @@ final class EventController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $events = $this->scoped()->orderByDesc('starts_at')->limit(200)->get();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), খোলা/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => $this->scoped()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('open', __('crm::event.state'), 'is_open', ['1' => __('crm::event.open'), '0' => __('crm::event.closed')]),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+        $events = \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['starts_at', 'desc'], 'oldest' => ['starts_at', 'asc'], 'name_az' => ['title', 'asc']])
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
         return view('crm::event.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'events' => $events,
-            'counts' => EventRegistration::query()->whereIn('event_id', $events->pluck('id'))->whereIn('status', ['registered', 'attended'])
+            'counts' => EventRegistration::query()->whereIn('event_id', $events->getCollection()->pluck('id'))->whereIn('status', ['registered', 'attended'])
                 ->selectRaw('event_id, count(*) as n')->groupBy('event_id')->pluck('n', 'event_id')->all(),
             'branches' => CompanyContext::branchId() === null
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],

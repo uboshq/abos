@@ -39,12 +39,20 @@ class RepurchaseController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $rules = RepurchaseRule::query()->inViewedBranch()->with(['category', 'owner'])->orderBy('id')
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => RepurchaseRule::query()->inViewedBranch();
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::repurchase.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list()->with(['category', 'owner']);
+        $filters->apply($query, $request);
+        $rules = \App\Core\ListFilter\ListSort::apply($query, $request, ['oldest' => ['id', 'asc'], 'newest' => ['id', 'desc']])
             ->paginate(PerPage::of())->withQueryString();
         $since = CarbonImmutable::now()->subDays(30);
 
         return view('crm::repurchase.index', [
             'menu' => $this->menu->forUser($request->user()),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'rules' => $rules,
             'totals' => [
                 'rules' => RepurchaseRule::query()->inViewedBranch()->count(),

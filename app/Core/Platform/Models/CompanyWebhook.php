@@ -35,7 +35,10 @@ class CompanyWebhook extends Model
         'online_order.placed', 'online_order.paid', 'online_order.ready', 'online_order.handed_over', 'online_order.cancelled',
         // ⭐ D4 (20 Dec 2026) — কুরিয়ারের পার্সেলের ধাপ ([[\App\Modules\Commerce\Services\Shipments::apply()]])
         'online_shipment.picked', 'online_shipment.in_transit', 'online_shipment.hold', 'online_shipment.delivered',
-        'online_shipment.partial', 'online_shipment.returned', 'online_shipment.cancelled'];
+        'online_shipment.partial', 'online_shipment.returned', 'online_shipment.cancelled',
+        // Beauty digital D7 (19 Dec 2026) - a salon booking's steps and a web order paid ([[\App\Modules\Beauty\Services\Digital\BeautyWebhooks]])
+        'beauty.booking.created', 'beauty.booking.confirmed', 'beauty.booking.cancelled', 'beauty.booking.rescheduled',
+        'beauty.booking.no_show', 'beauty.booking.arrived', 'beauty.web_order.paid'];
 
     public const GIVE_UP_AFTER = 10;
 

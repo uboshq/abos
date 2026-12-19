@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Models;
 
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Eloquent\Builder;
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
@@ -16,6 +19,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** বিক্রয়কর্মীর ভাগ করা PDF — লিংকের চাবি (sha256), মেয়াদ, বাতিল; প্রতিটি দেখা [[DocView]] ([[DocViews]])। */
 class SharedDoc extends Model
 {
+    use ScopedToUserDealers;
+
+    /**
+     * ⓘ ডিলারের দেয়াল — গ্রাহক ছাড়া সারি (লিড বা কোম্পানির নিজের) কারও ডিলারের কাগজ নয়, তাই দেয়ালের ভিতরেও থাকে।
+     *
+     * @param  Builder<static>  $builder
+     */
+    public function applyDealerWall(Builder $builder, QueryBuilder $dealerIds): void
+    {
+        $column = $this->getTable().'.'.$this->dealerScopeColumn();
+        $builder->where(fn (Builder $q) => $q->whereNull($column)->orWhereIn($column, $dealerIds));
+    }
+
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;

@@ -19,14 +19,18 @@
              ? \App\Core\Support\Money::format($p->unitCost())
              : ''],
 
+        /* What the whole cooking cost - this column adds up; the one above is per plate and does not. */
+        ['key' => 'total_cost', 'label' => __('inventory::field.cost_total'), 'width' => '9rem', 'align' => 'end', 'total' => 'money',
+         'raw' => fn ($p) => $p->status === \App\Core\Support\DocumentStatus::CONFIRMED ? (string) $p->cost_total : '0',
+         'render' => fn ($p) => $p->status === \App\Core\Support\DocumentStatus::CONFIRMED
+             ? \App\Core\Support\Money::format((string) $p->cost_total)
+             : ''],
+
         ['key' => 'status', 'label' => __('inventory::field.state'), 'width' => '8rem',
          'render' => fn ($p) => view('restaurant::partials.production-state', ['production' => $p])],
     ];
 
     // ⭐ ছাঁকনি ডান পাশের প্যানেলে — আগের তারিখের ঘর, একই চাবি (মালিক, ২৩ নভেম্বর ২০২৬; [[Facets]])
-    $facetPanel = \App\Core\ListFilter\Facets::panel([
-        \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
-    ]);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -40,7 +44,7 @@
         </div>
     @endif
 
-    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <x-ui.filter-layout :filters="$filters" form="list-form">
     <div data-boxed
          class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
@@ -48,7 +52,7 @@
                           :count="trans_choice('inventory::message.production_count', $productions->total(), ['count' => $productions->total()])"
                           :columns="$columns"
                           :search-placeholder="__('inventory::field.production_search')"
-                          :sort="$sortOptions" :facets="$facetPanel">
+                          :sort="$sortOptions" :facets="$filters">
                 <x-slot:actions>
                     @can('create', \App\Modules\Restaurant\Models\Production::class)
                         <x-ui.button tone="primary" icon="plus" :href="route('restaurant.production.create')">
@@ -63,7 +67,9 @@
             :empty="$q ? __('core.empty.no_results') : __('inventory::message.no_productions')"
             :rows="$productions"
             :compact="\App\Core\Support\Ui::compact()"
-            :columns="$columns" />
+            :columns="$columns"
+            :grand="$grand"
+            :row-menu="fn ($p) => view('restaurant::partials.row-menu', ['items' => \App\Modules\Restaurant\Support\RestaurantRowMenu::production($p)])" />
 
         <x-ui.pager :rows="$productions" />
         <x-ui.list-totals :rows="$productions" />

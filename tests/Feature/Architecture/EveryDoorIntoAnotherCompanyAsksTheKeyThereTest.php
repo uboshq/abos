@@ -29,6 +29,13 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
      * @var array<string, string|null>
      */
     private const DOORS = [
+        // ⭐ CRM প্রচার আর ইনবক্স (Architecture reds ba3/ba5, CO, ১৯ ডিসেম্বর ২০২৬)
+        'app/Modules/Crm/Services/LiveChat.php' => 'ওয়েবসাইটের চ্যাট উইজেট — মানুষ নেই, লগইন নেই; উইজেটের নিজের টোকেন মিললে কেবল সেই উইজেটের কোম্পানিতে '
+            .'(widget->company_id) ঢুকে দরজা খোলা কি না দেখে আর দর্শকের বার্তা লেখে; অন্য কোম্পানির কিছু পড়ে না, লেখে না',
+        'app/Modules/Crm/Services/Inbox.php' => 'reply(): কথোপকথনের SMS উত্তর সারিতে বসানো — কর্মী নিজের কোম্পানির কথোপকথনে উত্তর দেন; '
+            .'কেবল কথোপকথনের নিজের কোম্পানিতে (conversation->company_id) ঢোকে, অন্য কোম্পানির কিছু পড়ে না, লেখে না',
+        'app/Modules/Crm/Services/Campaigns.php' => 'send(): অনুমোদিত প্রচার পাঠানোর সারির কাজ — মানুষ নেই, লগইন নেই; কেবল প্রচারের নিজের কোম্পানিতে '
+            .'(campaign->company_id) ঢুকে SMS সারিতে বসায় আর মেইল পাঠায়; অন্য কোম্পানির কিছু পড়ে না, লেখে না',
         'app/Modules/Mail/Services/MailOptOuts.php' => 'stop(): গ্রাহকের "অফারের মেইল বন্ধ" (RFC 8058) — মানুষ নেই, লগইন নেই; সই করা লিংকের কোম্পানিতে ঢুকে কেবল ঐ ঠিকানাটা অফারের তালিকা থেকে বাদ দেয়, কিছু পড়ে না, কিছু ফেরায় না',
         'app/Modules/Mail/Services/MailAddresses.php' =>'tidy(): দিনের কাজ (abos:mail-daily) — প্রতিটা ঠিকানার নিজের কোম্পানিতে ঢুকে বলা দিনে আবার চালু বা 30 দিন পরে মোছা; কোনো মানুষের দরজা নয়, ঠিকানার নিজের সারি',
         // ⭐ অফিসের SMS ফোন (মালিকের "ঠিক আছে", নমুনা U1X687u5MkwVfEL7ci7MGv) — মানুষ নেই, ফোনের নিজের গোপন চাবি (smsgw_, sha256-এ রাখা)

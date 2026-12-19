@@ -34,7 +34,7 @@ class DeliveryZone extends Model
 
     protected function casts(): array
     {
-        return ['city_ref' => 'integer', 'zone_ref' => 'integer', 'area_ref' => 'integer', 'days' => 'integer', 'is_active' => 'boolean'];
+        return ['city_ref' => 'integer', 'zone_ref' => 'integer', 'area_ref' => 'integer', 'days' => 'integer', 'is_active' => 'boolean', 'charge' => 'decimal:4'];
     }
 
     /** @return list<string> ছোট হাতের, ফাঁকা বাদ */

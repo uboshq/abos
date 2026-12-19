@@ -109,6 +109,8 @@ class OnlineOrder extends Model
             'status' => OnlineOrderStatus::class,
             'risk_score' => 'integer',
             'risk_reasons' => 'array',
+            // ⭐ দোকানের রাখা দর ("line_no:product_id" => দর) — [[ShopAgreedRates]]
+            'placed_rates' => 'array',
             // ⭐ D6গ — বিজ্ঞাপনের ক্লিকের চিহ্ন
             'click_ids' => 'array',
             'tags' => 'array',
@@ -127,6 +129,9 @@ class OnlineOrder extends Model
             'cancelled_at' => 'datetime',
             // ⭐ ফ্রি ডেলিভারি ([[FreeDelivery]])
             'delivery_waived' => 'decimal:4',
+            'delivery_charge' => 'decimal:4',
+            // ⓘ বিদেশি মুদ্রার হার — কলামের মতোই ছয় ঘর
+            'shown_rate' => 'decimal:6',
             // ⭐ গ্যাপ ৪৬ — ক্রেতার ঠিকানা বদল ([[BuyerAddressFix]])
             'address_changed_at' => 'datetime',
             'address_changes' => 'integer',
@@ -159,6 +164,21 @@ class OnlineOrder extends Model
     public function salesOrder(): BelongsTo
     {
         return $this->belongsTo(SalesOrder::class);
+    }
+
+    /**
+     * ⭐ চালান বাকি — বাতিল নয়, আর আদেশের মাল পুরো চালানে যায়নি (CO, 20 Dec 2026: হাতে দেওয়া চালান ছাড়াই চাপা যেত, পাতায় কোনো চিহ্ন ছিল না)।
+     * ⓘ চালান আর বিল Sales-এর পর্দায়, আদেশ ধরে ([[OnlineOrders::handOver()]]); আদেশের অগ্রগতি Sales নিজে লেখে।
+     */
+    public function challanPending(): bool
+    {
+        if ($this->status === OnlineOrderStatus::CANCELLED) {
+            return false;
+        }
+
+        $progress = $this->salesOrder()->value('delivery_status');
+
+        return $progress !== null && $progress !== \App\Modules\Sales\Support\SalesOrderStatus::FULL;
     }
 
     /** @return BelongsTo<Customer, $this> */

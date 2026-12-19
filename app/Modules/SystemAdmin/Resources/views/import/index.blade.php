@@ -24,6 +24,13 @@
         </div>
     @endif
 
+    {{-- ⭐ CRM ষষ্ঠ তালিকা ৫০ — ভুল সারির ফাইল: ঠিক করে আবার পাঠানোর জন্য (একবার নামানো যায়) --}}
+    @if (session('import_error_file'))
+        <p data-import-error-file class="mb-4 text-sm">
+            <a class="text-(--color-link) hover:underline" href="{{ route('import.errors', session('import_error_file')) }}">{{ __('core.import.error_file') }}</a>
+        </p>
+    @endif
+
     {{-- বসানোর ফল --}}
     @if ($result)
         {{-- আংশিক ইমপোর্টের জোরালো সতর্কবার্তা — সংখ্যার আগে, লাল।

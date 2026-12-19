@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Modules\Crm\Models\ChatWidget;
@@ -27,6 +28,8 @@ use LogicException;
  */
 final class LiveChat
 {
+    use ReadsTheRowUnderLock;
+
     public const ADDRESS_PREFIX = 'web:';
 
     public const MAX_BODY = 2000;
@@ -59,7 +62,10 @@ final class LiveChat
 
     public function close(ChatWidget $widget): void
     {
-        $widget->update(['is_active' => false]);
+        DB::transaction(function () use ($widget): void {
+            $this->lockFresh($widget);
+            $widget->update(['is_active' => false]);
+        });
     }
 
     /**

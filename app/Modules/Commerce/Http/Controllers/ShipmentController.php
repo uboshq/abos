@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Concerns\GrandTotals;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\CourierAccount;
@@ -24,6 +25,8 @@ use Illuminate\View\View;
  */
 final class ShipmentController extends Controller implements HasMiddleware
 {
+    use GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu, private readonly Shipments $shipments) {}
 
     public static function middleware(): array
@@ -39,11 +42,18 @@ final class ShipmentController extends Controller implements HasMiddleware
             'q' => ['nullable', 'string', 'max:80'],
         ]);
 
-        $rows = Shipment::query()->with('order.salesOrder')->whereIn('online_order_id', OnlineOrder::viewedIds())
+        $list = Shipment::query()->whereIn('online_order_id', OnlineOrder::viewedIds())
             ->when($filters['courier'] ?? null, fn ($q, $v) => $q->where('courier', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['q'] ?? null, fn ($q, $v) => $q->where(fn ($w) => $w->where('consignment_id', 'like', '%'.$v.'%')->orWhere('tracking_code', 'like', '%'.$v.'%')))
-            ->latest('id')->paginate(50)->withQueryString();
+;
+
+        // ⭐ সর্বমোট — ছাঁকা তালিকার COD (বাতিল পার্সেল বাদ) আর উঠে আসা টাকা ([[GrandTotals]]; ba1 লাল, CO 20 Dec 2026)
+        $grand = $this->grandTotals(clone $list, [
+            'cod' => "CASE WHEN t.status <> '".ShipmentStatus::CANCELLED->value."' THEN t.cod_amount ELSE 0 END",
+            'collected' => 'COALESCE(t.collected, 0)',
+        ]);
+        $rows = $list->with('order.salesOrder')->latest('id')->paginate(50)->withQueryString();
 
         // ⓘ কুরিয়ারের কাছে পড়ে থাকা COD — পৌঁছেছে, টাকা উঠেছে, কিন্তু settlement-এ এখনো মেলেনি (রসিদ আছে কিনা দেখে)
         $owed = Shipment::query()->whereIn('online_order_id', OnlineOrder::viewedIds())->whereIn('status', [ShipmentStatus::DELIVERED->value, ShipmentStatus::PARTIAL->value])
@@ -53,6 +63,7 @@ final class ShipmentController extends Controller implements HasMiddleware
         return view('commerce::shipment.index', [
             'menu' => $this->menu->forUser($request->user()),
             'rows' => $rows,
+            'grand' => $grand,
             'owed' => $owed,
             'filters' => $filters,
         ]);

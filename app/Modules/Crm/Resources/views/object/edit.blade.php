@@ -21,10 +21,7 @@
             <x-ui.select name="owner_user_id" :label="__('crm::object.give_to')" :options="$people" :selected="old('owner_user_id', $row->owner_user_id)" />
         @endif
         @include('crm::object.fields', ['fields' => $fields, 'current' => $values])
-        <div class="flex gap-2 sm:col-span-2 xl:col-span-3">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button :href="route('crm.object.show', $kind->id)" tone="secondary">{{ __('crm::object.back') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions class="sm:col-span-2 xl:col-span-3" :cancel="route('crm.object.show', $kind->id)" />
     </form>
 
     <form method="POST" action="{{ route('crm.object.destroy', [$kind->id, $row->id]) }}" class="mt-4" data-delete-record>

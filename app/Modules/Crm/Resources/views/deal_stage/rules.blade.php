@@ -56,10 +56,7 @@
                                     <td class="text-center text-(--color-ink-muted)">—</td>
                                 @else
                                     <td class="text-center">
-                                        <input type="number" min="0" max="999" step="1" name="limit[{{ $stage->id }}][days]"
-                                               class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm"
-                                               aria-label="{{ ($stage->name_bn ?: $stage->name_en) . ' · ' . __('crm::alert.stale_days') }}"
-                                               value="{{ old('limit.' . $stage->id . '.days', $limits[$stage->id]->stale_days ?? 0) }}">
+                                        <x-ui.field cell numeric name="limit[{{ $stage->id }}][days]" id="crm-deal_stage-rules-limit-days-1-{{ $stage->id }}" label="{{ ($stage->name_bn ?: $stage->name_en) . ' · ' . __('crm::alert.stale_days') }}" type="number" min="0" max="999" step="1" value="{{ old('limit.' . $stage->id . '.days', $limits[$stage->id]->stale_days ?? 0) }}" class="w-20 text-sm" />
                                     </td>
                                     <td class="text-center">
                                         <input type="hidden" name="limit[{{ $stage->id }}][next]" value="0">

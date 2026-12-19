@@ -66,7 +66,7 @@
                                             <div class="mb-4 flex items-center justify-between gap-3">
                                                 <h3 class="text-lg font-semibold">{{ __('pos::settings.bar_any') }}</h3>
                                                 <button type="submit"
-                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-on-brand,white)">{{ __('pos::settings.bar_done') }}</button>
+                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-brand-ink)">{{ __('pos::settings.bar_done') }}</button>
                                             </div>
                                             <div class="grid gap-1" style="grid-template-columns: repeat(36, minmax(0, 1fr))" role="radiogroup" aria-label="{{ __('pos::settings.bar_any') }}">
                                                 @foreach ($allColours as $colourRow)
@@ -95,7 +95,7 @@
                                             <div class="mb-4 flex items-center justify-between gap-3">
                                                 <h3 class="text-lg font-semibold">{{ $field['label'] }}</h3>
                                                 <button type="submit"
-                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-on-brand,white)">{{ __('pos::settings.bar_done') }}</button>
+                                                        class="rounded-(--radius-field) bg-(--color-brand-600) px-4 py-1.5 text-sm font-semibold text-(--color-brand-ink)">{{ __('pos::settings.bar_done') }}</button>
                                             </div>
                                             <div class="flex flex-wrap items-center gap-2.5" role="radiogroup" aria-label="{{ $field['label'] }}">
                                                 <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-(--color-border) px-3 py-1.5 text-sm has-[:checked]:border-(--color-brand-600) has-[:checked]:font-semibold">

@@ -51,7 +51,8 @@ final class TheRailShowsOnlyTheModuleNameOnHoverTest extends TestCase
             }
 
             $this->assertStringNotContainsString('data-rail-items', $html, "⛔ {$look}: খালি তালিকা-ঘর এখনো আসে (খ)।");
-            $this->assertStringNotContainsString('data-rail-menu', $html, "⛔ {$look}: তালিকার JSON এখনো পাঠানো হয় (খ)।");
+            // ⓘ নেভি রূপের রেল-কোণের তীর `data-rail-menu-toggle` (মালিক, ১৮ ডিসেম্বর ২০২৬) — তালিকার JSON নয়; শুধু ঠিক এই নামটা খোঁজা
+            $this->assertDoesNotMatchRegularExpression('/data-rail-menu(?![-\w])/', $html, "⛔ {$look}: তালিকার JSON এখনো পাঠানো হয় (খ)।");
         }
     }
 }

@@ -75,10 +75,7 @@
                 @endforeach
             </section>
 
-            <div class="flex gap-2">
-                <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-                <x-ui.button :href="route('crm.workflow.index')" tone="secondary">{{ __('crm::workflow.back') }}</x-ui.button>
-            </div>
+            <x-ui.form-actions :cancel="route('crm.workflow.index')" />
         </form>
     @endif
 </x-layouts.app>

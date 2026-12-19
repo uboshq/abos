@@ -121,7 +121,7 @@ final class ProductionService
              * ⛔ সারি আটকে "খসড়া" কি না আবার দেখা — চূড়ান্ত অডিট ⛔১৩, ৩০ সেপ্টেম্বর ২০২৬ — [[StockTransferService]]-এর সেই একই সারাই।
              * দুইবার চাপ দিলে দুইটা অনুরোধই খসড়া দেখত: উপকরণ দুইবার কাটা যেত, রান্না দুইবার গুদামে ঢুকত।
              */
-            if ((string) Production::query()->whereKey($production->id)->lockForUpdate()->value('status') !== DocumentStatus::DRAFT) {
+            if ((string) Production::acrossBranches()->whereKey($production->id)->lockForUpdate()->value('status') !== DocumentStatus::DRAFT) {
                 throw ValidationException::withMessages([
                     'status' => __('inventory::validation.production_not_draft'),
                 ]);
@@ -139,6 +139,7 @@ final class ProductionService
                 ]);
             }
 
+            $this->assertEveryIngredientCounts($recipe, $production);
             $this->assertEnoughIngredients($recipe, $production, $warehouse);
 
             /*
@@ -301,6 +302,33 @@ final class ProductionService
      * বেচছেন না, বিরিয়ানি রাঁধছেন — তাঁর কাজের প্রশ্ন "আজ কয় প্লেট
      * করা যাবে", আর উত্তরটা সেই ভাষাতেই আসা উচিত।
      */
+    /**
+     * Every ingredient the recipe really uses must come out as at least 0.0001 for this cooking.
+     *
+     * Stock moves at 4 decimals. A tiny cooking (0.0001 servings of a 0.0001 line) needs 0.00000001: at 6 decimals
+     * needsFor() drops it, so the food would enter the store with that ingredient never taken; between 4 and 6
+     * decimals the cost layer refuses with a RuntimeException, a 500 on the confirm button. Either way it is the
+     * cook's quantity that is wrong, so the cooking is refused with its reason and nothing moves.
+     * A line written as 0 on purpose ("fix later") is still skipped, as needsFor() does.
+     */
+    private function assertEveryIngredientCounts(Recipe $recipe, Production $production): void
+    {
+        foreach ($recipe->lines as $line) {
+            if (bccomp($line->grossQty(), '0', 6) <= 0) {
+                continue;
+            }
+
+            if (bccomp(bcmul($recipe->perUnit($line), (string) $production->qty, 6), '0', 4) <= 0) {
+                throw ValidationException::withMessages([
+                    'qty' => __('inventory::validation.production_too_small', [
+                        'product' => $production->product?->name() ?? '',
+                        'ingredient' => $line->product?->name() ?? '',
+                    ]),
+                ]);
+            }
+        }
+    }
+
     private function assertEnoughIngredients(
         Recipe $recipe,
         Production $production,

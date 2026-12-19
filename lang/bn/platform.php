@@ -34,6 +34,8 @@ return [
         'grocery' => 'মুদি / সুপার শপ', 'electronics' => 'ইলেকট্রনিক্স', 'mobile' => 'মোবাইল', 'gadget_shop' => 'গ্যাজেট',
         'service_centre' => 'সার্ভিস সেন্টার', 'pharmacy' => 'ফার্মেসি', 'cosmetics' => 'কসমেটিক্স', 'restaurant' => 'রেস্টুরেন্ট',
         'salon' => 'সেলুন / পার্লার', 'wholesale' => 'পাইকারি (হোলসেলার)', 'distributor' => 'ডিপো / ডিস্ট্রিবিউটর', 'ecommerce' => 'ই-কমার্স',
+        'barber' => 'বারবার শপ', 'beauty_parlour' => 'বিউটি পার্লার / সেলুন', 'spa' => 'স্পা / ওয়েলনেস', 'nail_studio' => 'নেইল স্টুডিও',
+        'beauty_clinic' => 'স্কিন / এসথেটিক ক্লিনিক', 'beauty_chain' => 'বিউটি চেইন / ফ্র্যাঞ্চাইজ',
         'full' => 'ফুল অ্যাক্সেস (সব মডিউল)', 'other' => 'অন্য',
     ],
     'roles' => ['platform_admin' => 'প্ল্যাটফর্ম অ্যাডমিন', 'support' => 'সাপোর্ট', 'onboarding' => 'অনবোর্ডিং (নতুন গ্রাহক)', 'billing' => 'বিলিং', 'viewer' => 'অডিটর (শুধু দেখা)'],

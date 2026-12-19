@@ -85,7 +85,7 @@
     {{-- গ্রেডের দর — দামের তালিকা থেকে (মডেল × গ্রেড); চাপলে দাম বসে --}}
     <div class="pos-grade tabular-nums" role="group" aria-label="{{ __('sales::counter.trade_grade') }}">
         <template x-for="g in tradeGrades" :key="g.id">
-            <button type="button" :class="tradeGradeOn(g)" @click="pickGrade(g)"><span x-text="g.name"></span><b x-text="tradeGradeText(g)"></b></button>
+            <button type="button" :class="tradeGradeOn(g)" @click="pickGrade(g)"><span x-text="g.short"></span><b x-text="tradeGradeText(g)"></b></button>
         </template>
     </div>
 

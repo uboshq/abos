@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -78,6 +79,13 @@ class ImportController extends Controller implements HasMiddleware
         $data = $this->validated($request);
 
         $result = $this->imports->check($data['kind'], $request->file('file'));
+        $bad = [];
+        foreach ($result['rows'] as $row) {
+            if ($row['errors'] !== []) {
+                $bad[$row['line']] = implode(' · ', $row['errors']);
+            }
+        }
+        $this->keepErrorRows($request, $data['kind'], $bad);
 
         return back()->with('import_checked', [
             'kind' => $data['kind'],
@@ -90,6 +98,8 @@ class ImportController extends Controller implements HasMiddleware
         $data = $this->validated($request);
 
         $result = $this->imports->run($data['kind'], $request->file('file'));
+        $this->keepErrorRows($request, $data['kind'], collect($result['failed'])->filter(fn ($f) => $f['line'] > 0)
+            ->mapWithKeys(fn ($f) => [(int) $f['line'] => (string) $f['error']])->all());
 
         if ($result['imported'] === 0 && $result['failed'] === []) {
             return back()->withErrors(['file' => __('core.import.nothing_to_import')]);
@@ -167,5 +177,36 @@ class ImportController extends Controller implements HasMiddleware
         }
 
         return $kinds;
+    }
+
+    /**
+     * ⭐ CRM ষষ্ঠ তালিকা ৫০ — ভুল সারির ফাইল নামানো। ⛔ কেবল যিনি ফাইলটা পাঠিয়েছেন (তাঁর সেশনের চাবি); একবার নামালে মোছে।
+     */
+    public function errors(Request $request, string $token): StreamedResponse
+    {
+        $owned = (array) $request->session()->get('import_error_files', []);
+        abort_unless(isset($owned[$token]) && Storage::disk('local')->exists('import-errors/'.$token.'.csv'), 404);
+        $csv = (string) Storage::disk('local')->get('import-errors/'.$token.'.csv');
+        Storage::disk('local')->delete('import-errors/'.$token.'.csv');
+        $kind = preg_replace('/[^a-z0-9_]/', '', (string) $owned[$token]) ?: 'import';
+        unset($owned[$token]);
+        $request->session()->put('import_error_files', $owned);
+
+        return response()->streamDownload(fn () => print ($csv), "abos-{$kind}-errors.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** @param  array<int, string>  $bad */
+    private function keepErrorRows(Request $request, string $kind, array $bad): void
+    {
+        $csv = $this->imports->errorRows($kind, $request->file('file'), $bad);
+        if ($csv === null) {
+            return;
+        }
+        $token = \Illuminate\Support\Str::random(40);
+        Storage::disk('local')->put('import-errors/'.$token.'.csv', $csv);
+        $owned = (array) $request->session()->get('import_error_files', []);
+        $owned[$token] = $kind;
+        $request->session()->put('import_error_files', $owned);
+        $request->session()->flash('import_error_file', $token);
     }
 }

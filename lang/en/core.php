@@ -47,6 +47,7 @@ return [
     'list_sort' => ['newest' => 'Newest first', 'oldest' => 'Oldest first', 'amount_high' => 'Largest amount first', 'amount_low' => 'Smallest amount first',
         'name_az' => 'Name A → Z', 'name_za' => 'Name Z → A', 'code' => 'By code', 'due_soon' => 'Due soonest first', 'waiting_long' => 'Waiting longest first'],
     'source' => [
+        'crm_ticket' => 'Complaint',
         'voucher' => 'Voucher',
         'sales_invoice' => 'Sales Invoice',
         'purchase_invoice' => 'Purchase Invoice',
@@ -111,6 +112,9 @@ return [
         'sales_return' => 'Sales Return',
         'trade_in' => 'Buy-back',
         'service_job' => 'Service job',
+        'sales_lead' => 'Lead',
+        'sales_opportunity' => 'Deal',
+        'crm_ticket' => 'Complaint',
         'trade_voucher' => 'Stock-free voucher',
         'sales_voucher' => 'Sales voucher',
         'purchase_voucher' => 'Purchase voucher',
@@ -341,6 +345,7 @@ return [
     ],
 
     'custom_field' => [
+        'filter' => 'Filter',
         'title' => 'Your own fields',
         'subtitle' => 'Fields you need that the system does not ship with — on customers, products, suppliers.',
         'add' => 'New field',
@@ -1060,8 +1065,11 @@ return [
         'Technician' => 'Technician',
         // the business kinds' own roles (config/business_kinds.php 'made_roles')
         'Waiter' => 'Waiter',
-        'Reception' => 'Reception',
-        'Stylist' => 'Stylist',
+        'Beauty Manager' => 'Beauty Manager',
+        'Beauty Reception' => 'Beauty Reception',
+        'Stylist / Therapist' => 'Stylist / Therapist',
+        'Franchise Admin' => 'Franchise Admin',
+        'Beauty Auditor' => 'Beauty Auditor',
         'Delivery' => 'Delivery',
     ],
 
@@ -1233,6 +1241,7 @@ return [
     ],
 
     'import' => [
+        'error_file' => 'Download the rows with problems (with the reason) to fix and send again',
         'title' => 'Bring in from the old books',
         'note' => 'Download the template, fill it in and send it back. You will see which rows are usable before anything is saved.',
         'what' => 'What to bring in',
@@ -1768,7 +1777,7 @@ return [
             'team_added' => 'When you are added to a deal or customer team',
             'handover' => 'When someone\'s open leads and opportunities are handed to you',
             'partner_deal' => 'When a partner you look after registers a deal',
-            'report_ready' => 'When a saved report you asked for comes by itself',
+            'ticket_anger' => 'When a ticket is raised because a customer is getting angry',
             'doc_viewed' => 'When a customer opens a quote or document you sent',
             'email_opened' => 'When a customer opens an email you sent from a record',
             'deal_stale' => 'When a deal sits too long in a stage or has no next step',
@@ -1794,6 +1803,10 @@ return [
             'approval_escalated_note' => 'Someone else ran past their time and the paper came to you. Turning this off means a stuck request reaches nobody.',
             'report_ready' => 'When a scheduled report is ready',
             'report_ready_note' => 'Reports that build themselves and wait to be downloaded.',
+            'bad_review' => 'When a beauty guest gives a low rating',
+            'bad_review_note' => 'Two stars or fewer after a visit, for the branches you see.',
+            'beauty_arrived' => 'When a beauty guest checks in on the tablet',
+            'beauty_arrived_note' => 'Your booking\'s guest has arrived, or a new walk-in token from the tablet.',
             'deposit_maturing' => 'When a deposit is about to mature',
             'deposit_maturing_note' => 'From thirty days out, once a week. ⚠️ Off means the bank rolls the money over on its own.',
             'hand_loan_due' => 'When a hand loan falls due',
@@ -1979,6 +1992,7 @@ return [
         'confirm' => 'Confirm',
         'confirm_hint' => 'after the summary',
         'delete_draft' => 'Cancel the draft — with a reason',
+        'delete' => 'Delete',
         'reverse' => 'Cancel (reverse) — with a reason',
         'collect' => 'Take payment (collect due)',
         'pay' => 'Pay (settle)',
@@ -2192,5 +2206,22 @@ return [
         'crm' => 'CRM',
         'commerce' => 'Commerce',
         'service' => 'Service',
+    ],
+    // ⭐ আগাম-ইঞ্জিনের "না" ([[PrepaidRefused]])
+    'prepaid' => [
+        'not_active' => 'This prepaid item is not active.',
+        'expired' => 'This prepaid item has expired.',
+        'not_yours' => 'This customer may not use this prepaid item.',
+        'not_covered' => 'This service is not covered, or none of its sessions are left.',
+        'wrong_branch' => 'This prepaid item cannot be used at this branch.',
+        'nothing_left' => 'No sessions are left.',
+        'too_much' => 'The amount is more than the balance.',
+        'already_reversed' => 'This use was already reversed.',
+        'not_a_use' => 'Only a use can be reversed.',
+        'bad_amount' => 'Enter an amount above zero.',
+        'wrong_kind' => 'This kind of prepaid item cannot be used this way.',
+        'reason_needed' => 'Write why it is being reversed.',
+        'no_plan' => 'Pick a plan that is still on sale.',
+        'price_changed' => 'The price changed meanwhile. Open the sale again.',
     ],
 ];

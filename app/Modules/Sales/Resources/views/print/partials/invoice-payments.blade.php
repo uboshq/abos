@@ -22,3 +22,5 @@
         @endforeach
     </table>
 @endif
+{{-- ⭐ বিলে বেচা গিফট কার্ড — জমার ছকের নিচে; থার্মালেও ডাকা, @once-এ একবারই (CO/মালিক, ২০ ডিসেম্বর ২০২৬) --}}
+@include('sales::print.partials.invoice-gift-cards')

@@ -2,6 +2,8 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::report.title') }}</x-slot:title>
 
+    <x-ui.page-header :title="__('commerce::report.title')" />
+
     <div class="max-w-screen-2xl space-y-4">
         <form method="GET" action="{{ route('commerce.report.index') }}" class="flex flex-wrap items-end gap-3">
             <x-ui.select name="period" :label="__('commerce::report.period')" :selected="$period"

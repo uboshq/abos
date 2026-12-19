@@ -18,12 +18,12 @@
             @foreach ($entry['playbook']->questions as $q)
                 @php($now = old('answer.' . $q->id, $entry['answers'][$q->id]->answer ?? ''))
                 @if ($q->kind === 'text')
-                    <label class="block">
-                        <span class="mb-1 block text-sm font-medium">{{ $q->question }}@if ($q->is_required) *@endif</span>
-                        <textarea name="answer[{{ $q->id }}]" rows="2" maxlength="2000" @required($q->is_required)
+                    <div class="block">
+                        <label for="crm-playbook-fill-answer-{{ $q->id }}" class="mb-1 block text-sm font-medium">{{ $q->question }}@if ($q->is_required) *@endif</label>
+                        <textarea id="crm-playbook-fill-answer-{{ $q->id }}" name="answer[{{ $q->id }}]" rows="2" maxlength="2000" @required($q->is_required)
                                   class="w-full rounded-(--radius-field) border border-(--color-border)
                                          bg-(--color-surface-card) px-2 py-1 text-sm">{{ $now }}</textarea>
-                    </label>
+                    </div>
                 @else
                     <x-ui.select :name="'answer[' . $q->id . ']'" :id="'answer_' . $q->id"
                                  :label="$q->question . ($q->is_required ? ' *' : '')"
@@ -35,9 +35,6 @@
             @endforeach
         </section>
 
-        <div class="flex flex-wrap gap-2">
-            <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
-            <x-ui.button tone="secondary" :href="route('sales.opportunity.show', $deal->id)">{{ __('core.action.cancel') }}</x-ui.button>
-        </div>
+        <x-ui.form-actions :cancel="route('sales.opportunity.show', $deal->id)" />
     </form>
 </x-layouts.app>

@@ -1,7 +1,11 @@
 {{-- গ্রাহকের পাতায় ৩৬০° টাইমলাইন ([[CrmPanels]], [[CustomerTimeline]]) — নতুন আগে, শেষ ৫০টা --}}
 <section data-customer-timeline class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
     <h2 class="font-semibold">{{ __('crm::timeline.panel_title') }}</h2>
-    <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::timeline.panel_note') }}</p>
+    <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::timeline.panel_note') }}
+        @isset($customerId)
+            · <a data-timeline-all class="text-(--color-link) hover:underline" href="{{ route('crm.timeline.show', $customerId) }}">{{ __('crm::timeline.see_all') }}</a>
+        @endisset
+    </p>
     @if ($entries->isEmpty())
         <x-ui.empty-state :message="__('crm::timeline.panel_none')" />
     @else

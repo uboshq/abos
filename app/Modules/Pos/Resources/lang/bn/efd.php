@@ -45,4 +45,7 @@ return [
     'unknown_driver' => 'অচেনা যন্ত্র-সংযোগ।',
     'none' => 'এখনো কিছু নেই।',
     'receipt_label' => 'EFD/SDC নং',
+    'noun' => 'পাঠানো',
+    'search' => 'বিল নম্বর, EFD নম্বর বা যন্ত্র খুঁজুন',
+    'open_bill' => 'বিল দেখুন',
 ];

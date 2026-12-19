@@ -16,9 +16,9 @@ return new class extends Migration
     {
         if (Schema::hasTable('crm_contacts') && ! Schema::hasColumn('crm_contacts', 'reports_to_id')) {
             Schema::table('crm_contacts', function (Blueprint $table): void {
-                $table->foreignId('reports_to_id')->nullable()->after('job_title')->constrained('crm_contacts', 'id', 'crmct_boss_fk')->nullOnDelete();
-                $table->string('influence', 10)->nullable()->after('reports_to_id');
-                $table->string('attitude', 10)->nullable()->after('influence');
+                $table->foreignId('reports_to_id')->nullable()->constrained('crm_contacts', 'id', 'crmct_boss_fk')->nullOnDelete();
+                $table->string('influence', 10)->nullable();
+                $table->string('attitude', 10)->nullable();
             });
         }
     }

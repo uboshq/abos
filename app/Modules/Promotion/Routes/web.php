@@ -54,7 +54,15 @@ Route::middleware('auth')->prefix('promotions')->group(function () {
     Route::get('/loyalty/{customer}', [\App\Modules\Promotion\Http\Controllers\PromotionLoyaltyController::class, 'show'])
         ->whereNumber('customer')->name('loyalty.show');
     Route::post('/loyalty/{customer}/adjust', [\App\Modules\Promotion\Http\Controllers\PromotionLoyaltyController::class, 'adjust'])
-        ->whereNumber('customer')->middleware('throttle:30,1')->name('loyalty.adjust');
+        ->whereNumber('customer')->middleware('throttle:30,1,promotion-loyalty-adjust')->name('loyalty.adjust');
+    // ⭐ পয়েন্ট প্রোগ্রামের সব নিয়ম এক পাতায় (CO/মালিক, ২০ ডিসেম্বর ২০২৬; [[PromotionPointsController]])
+    Route::get('/points', [\App\Modules\Promotion\Http\Controllers\PromotionPointsController::class, 'edit'])->name('points.edit');
+    Route::put('/points', [\App\Modules\Promotion\Http\Controllers\PromotionPointsController::class, 'update'])
+        ->middleware('throttle:30,1,promotion-points')->name('points.update');
+    // ⭐ পয়েন্টের দায় — IFRS 15 (P2): পাতা দেখায়, বোতাম খাতা মেলায় ([[PromotionPointsLiabilityController]])
+    Route::get('/points/liability', [\App\Modules\Promotion\Http\Controllers\PromotionPointsLiabilityController::class, 'show'])->name('points.liability');
+    Route::post('/points/liability', [\App\Modules\Promotion\Http\Controllers\PromotionPointsLiabilityController::class, 'trueUp'])
+        ->middleware('throttle:10,1,promotion-points-liability')->name('points.liability.true_up');
 
     Route::post('/', [PromotionController::class, 'store'])->name('store');
 

@@ -1,4 +1,16 @@
 {{-- ⭐ গ্যাপ ১৫ — দোকানের খোঁজের সমার্থক শব্দ ([[SearchWordController]]) --}}
+@php
+    use App\Modules\Commerce\Support\CommerceRowMenu;
+
+    $columns = [
+        ['key' => 'shop', 'label' => __('commerce::search_words.col.shop'), 'width' => '8rem', 'render' => fn ($w) => $w->storefront?->code],
+        ['key' => 'words', 'label' => __('commerce::search_words.col.words'), 'width' => '24rem', 'wrap' => true],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $rowMenu = fn ($w) => CommerceRowMenu::menu((string) $w->storefront?->code, '', null, null, [
+        $canManage ? ['label' => __('commerce::search_words.stop'), 'icon' => 'trash', 'tone' => 'danger', 'url' => route('commerce.search_word.destroy', $w), 'method' => 'delete'] : null,
+    ]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('commerce::search_words.title') }}</x-slot:title>
 
@@ -11,40 +23,16 @@
 
         <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::search_words.intro') }}</p>
 
-        <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            @if ($rows->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::search_words.none') }}</p>
-            @else
-                <table class="ui-grid">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('commerce::search_words.col.shop') }}</th>
-                            <th scope="col">{{ __('commerce::search_words.col.words') }}</th>
-                            @if ($canManage)<th scope="col"><span class="sr-only">{{ __('commerce::search_words.stop') }}</span></th>@endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows as $w)
-                            <tr>
-                                <td>{{ $w->storefront?->code }}</td>
-                                <td>{{ $w->words }}</td>
-                                @if ($canManage)
-                                    <td>
-                                        <form method="POST" action="{{ route('commerce.search_word.destroy', $w) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-sm underline">{{ __('commerce::search_words.stop') }}</button>
-                                        </form>
-                                    </td>
-                                @endif
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                {{ $rows->links() }}
-                <x-ui.list-totals :rows="$rows" />
-            @endif
-        </section>
+        <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('commerce::search_words.title')" :count="(string) $rows->total()" :columns="$columns" />
+            </form>
+            <x-ui.table :row-menu="$rowMenu" :empty="__('commerce::search_words.none')" :rows="$rows" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+            <x-ui.list-totals :rows="$rows" />
+            <x-ui.pager :rows="$rows" />
+        </div>
+        </x-ui.filter-layout>
 
         @if ($canManage && $shops->isNotEmpty())
             <section data-boxed aria-labelledby="words-form-h" class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

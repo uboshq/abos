@@ -47,10 +47,20 @@ final class SocialPostController extends Controller implements HasMiddleware
         // ⓘ জোড়ার ঘর এক মাধ্যমের — ?network= দিয়ে বাছা (১৯ ডিসেম্বর: LinkedIn, X, Google যোগ)
         $network = array_key_exists((string) $request->query('network'), SocialPosts::NETWORKS) ? (string) $request->query('network') : 'facebook';
         $c = $this->posts->settings($companyId, $network);
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (লেখা), অবস্থা প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => $this->scoped()->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('message', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('status', __('crm::social.state'), 'status',
+                collect((array) __('crm::social.states'))->all()),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
 
         return view('crm::social.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'posts' => $this->scoped()->orderByDesc('id')->limit(200)->get(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'posts' => \App\Core\ListFilter\ListSort::apply($query, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+                ->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'branches' => CompanyContext::branchId() === null
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],
             'canManage' => $request->user()->can('crm.social.manage'),
