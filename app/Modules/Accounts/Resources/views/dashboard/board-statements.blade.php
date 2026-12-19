@@ -27,7 +27,7 @@
         ['t' => __('accounts::board.st.other_income'), 'v' => $sign($p['other_income'], true)] + $step($run3, $run4) + ['bg' => ['var(--color-dash-2dd4bf)', 'var(--color-dash-0d9488)'], 'c' => 'var(--color-dash-0d9488)'],
         // ⛔ নিট লাভের দণ্ড নেই — এ মাসের নিট লাভ গ্রাফের বোর্ডের প্রথম কার্ডে (মালিক, ২৩ নভেম্বর ২০২৬: একই অঙ্ক দুইবার নয়); শেষ ধাপের চূড়াই নিট
     ];
-    $netPct = bccomp($p['sales'], '0', 4) > 0 ? bcdiv(bcmul($p['net'], '100', 4), $p['sales'], 1) : null;
+    $netPct = bccomp($p['sales'], '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($p['net'], '100', 4), $p['sales'], 8), 1) : null;
 
     // ── স্থিতিপত্র
     $bs = $balance;

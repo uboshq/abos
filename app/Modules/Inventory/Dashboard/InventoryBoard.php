@@ -529,7 +529,6 @@ final class InventoryBoard
             ->selectRaw('product_id, YEARWEEK(trx_date, 1) as wk, SUM(-floor_change) as qty')
             ->groupBy('product_id', 'wk')->get()->groupBy('product_id');
 
-        $total = $snap->reduce(fn (string $c, Product $p) => bcadd($c, self::valueOf($p, (string) $p->getAttribute('on_hand_qty')), 4), '0');
         $cells = [];
 
         foreach ($snap as $p) {
@@ -545,13 +544,20 @@ final class InventoryBoard
             $cells[$key]['value'] = bcadd($cells[$key]['value'], self::valueOf($p, (string) $p->getAttribute('on_hand_qty')), 4);
         }
 
-        $out = [];
+        // ⓘ the nine shares are split by largest remainder ([[percents()]]), so they add up to exactly 100 (truncating each gave 99)
+        $keys = [];
 
         foreach (['A', 'B', 'C'] as $a) {
             foreach (['X', 'Y', 'Z'] as $x) {
-                $c = $cells[$a.$x] ?? ['n' => 0, 'value' => '0'];
-                $out[$a.$x] = ['n' => $c['n'], 'share' => bccomp($total, '0', 4) > 0 ? bcdiv(bcmul($c['value'], '100', 4), $total, 0) : '0'];
+                $keys[] = $a.$x;
             }
+        }
+
+        $shares = self::percents(array_map(fn (string $k) => $cells[$k]['value'] ?? '0', $keys));
+        $out = [];
+
+        foreach ($keys as $i => $k) {
+            $out[$k] = ['n' => $cells[$k]['n'] ?? 0, 'share' => (string) $shares[$i]];
         }
 
         return $out;
@@ -920,18 +926,18 @@ final class InventoryBoard
         $sign = $neg ? '−' : '';
 
         if (bccomp($a, '10000000', 4) >= 0) {
-            return $sign.'৳'.bcdiv($a, '10000000', 2).' '.__('inventory::board.crore');
+            return $sign.'৳'.Money::round(bcdiv($a, '10000000', 8), 2).' '.__('inventory::board.crore');
         }
 
         if (bccomp($a, '100000', 4) >= 0) {
-            return $sign.'৳'.bcdiv($a, '100000', 1).' '.__('inventory::board.lakh');
+            return $sign.'৳'.Money::round(bcdiv($a, '100000', 8), 1).' '.__('inventory::board.lakh');
         }
 
         if (bccomp($a, '1000', 4) >= 0) {
-            return $sign.'৳'.bcdiv($a, '1000', 0).'k';
+            return $sign.'৳'.Money::round(bcdiv($a, '1000', 8), 0).'k';
         }
 
-        return $sign.'৳'.bcadd($a, '0', 0);
+        return $sign.'৳'.Money::round($a, 0);
     }
 
     /**

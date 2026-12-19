@@ -36,13 +36,13 @@
     foreach ($roll['steps'] as $s) {
         $v = $s['value'];
         if ($s['key'] === 'open' || $s['key'] === 'close') {
-            $bars[] = ['key' => $s['key'], 'label' => bcdiv($v, '10000000', 2), 'h' => $rem(bcsub($v, $base, 4)), 'mb' => 0];
+            $bars[] = ['key' => $s['key'], 'label' => \App\Modules\Inventory\Dashboard\InventoryBoard::short($v), 'h' => $rem(bcsub($v, $base, 4)), 'mb' => 0];
             continue;
         }
         $neg = str_starts_with($v, '-');
         $abs = ltrim($v, '-');
         $low = $neg ? bcsub($level, $abs, 4) : $level;
-        $bars[] = ['key' => $s['key'], 'label' => bccomp($abs, '0', 4) === 0 ? '0' : ($neg ? '−' : '+').(bccomp($abs, '100000', 4) < 0 ? bcdiv($abs, '10000000', 3) : bcdiv($abs, '10000000', 2)), 'h' => $rem($abs), 'mb' => $rem(bcsub($low, $base, 4))];
+        $bars[] = ['key' => $s['key'], 'label' => bccomp($abs, '0', 4) === 0 ? '0' : ($neg ? '−' : '+').\App\Modules\Inventory\Dashboard\InventoryBoard::short($abs), 'h' => $rem($abs), 'mb' => $rem(bcsub($low, $base, 4))];
         $level = $neg ? $low : bcadd($level, $abs, 4);
     }
     $maxN = max(1, max(array_column($cover['buckets'], 'n')));
@@ -53,7 +53,7 @@
     <section data-inv-roll style="grid-column: span 2; {{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-0ea5e9)">
         <div style="display: flex; justify-content: space-between; align-items: baseline">
             <h2 style="margin: 0; font-size: 1.0625rem; font-weight: 800">{{ __('inventory::board.f.title') }}</h2>
-            <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.f.base', ['base' => bcdiv($base, '10000000', 2)]) }}</span>
+            <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.f.base', ['base' => \App\Modules\Inventory\Dashboard\InventoryBoard::short($base)]) }}</span>
         </div>
         <div style="display: flex; align-items: flex-end; gap: 0.875rem; height: 18.75rem; border-bottom: 1px solid var(--color-dash-e5e7f0); padding: 0 0.375rem">
             @foreach ($bars as $b)

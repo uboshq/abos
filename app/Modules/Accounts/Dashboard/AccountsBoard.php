@@ -721,18 +721,18 @@ final class AccountsBoard
         $sign = bccomp($amount, '0', 4) < 0 ? '−' : '';
 
         if (bccomp($a, '10000000', 4) >= 0) {
-            return $sign.'৳'.bcdiv($a, '10000000', 2).' '.__('accounts::board.crore');
+            return $sign.'৳'.Money::round(bcdiv($a, '10000000', 8), 2).' '.__('accounts::board.crore');
         }
 
         if (bccomp($a, '100000', 4) >= 0) {
-            return $sign.'৳'.bcdiv($a, '100000', 1).' '.__('accounts::board.lakh');
+            return $sign.'৳'.Money::round(bcdiv($a, '100000', 8), 1).' '.__('accounts::board.lakh');
         }
 
         if (bccomp($a, '1000', 4) >= 0) {
-            return $sign.'৳'.bcdiv($a, '1000', 0).'k';
+            return $sign.'৳'.Money::round(bcdiv($a, '1000', 8), 0).'k';
         }
 
-        return $sign.'৳'.bcadd($a, '0', 0);
+        return $sign.'৳'.Money::round($a, 0);
     }
 
     /** @param  array<string, mixed>  $params */

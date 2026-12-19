@@ -22,7 +22,7 @@
         foreach ($trend as $i => $t) {
             $x = 22 + $i * 62;
             $h = (int) \App\Core\Support\Money::round(bcdiv(bcmul(bcsub((string) $t['value'], $lo, 8), '150', 8), bcsub($hi, $lo, 8), 8), 0);
-            $bars[] = ['x' => $x, 'xc' => $x + 19, 'h' => max(2, $h), 'y' => 176 - max(2, $h), 'ty' => 170 - max(2, $h), 'v' => bcdiv($t['value'], '10000000', 2), 'm' => $t['month']];
+            $bars[] = ['x' => $x, 'xc' => $x + 19, 'h' => max(2, $h), 'y' => 176 - max(2, $h), 'ty' => 170 - max(2, $h), 'v' => \App\Modules\Inventory\Dashboard\InventoryBoard::short((string) $t['value']), 'm' => $t['month']];
             if ($t['dio'] !== null) { $pts[] = ($x + 19).','.round(266 - ($t['dio'] - $dlo) / ($dhi - $dlo) * 56); $lastDio = $t['dio']; }
         }
         $dioLine = implode(' ', $pts);
@@ -53,7 +53,7 @@
                 <defs><linearGradient id="invStockBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-dash-60a5fa)"></stop><stop offset="1" stop-color="var(--color-dash-1d4ed8)"></stop></linearGradient></defs>
                 @foreach ($bars as $b)
                     <rect x="{{ $b['x'] }}" y="{{ $b['y'] }}" width="38" height="{{ $b['h'] }}" rx="6" fill="url(#invStockBar)"></rect>
-                    <text x="{{ $b['xc'] }}" y="{{ $b['ty'] }}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--color-dash-1e3a8a)">{{ $b['v'] }}</text>
+                    <text x="{{ $b['xc'] }}" y="{{ $b['ty'] }}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--color-dash-1e3a8a)">{{ $b['v'] }}</text>
                     <text x="{{ $b['xc'] }}" y="286" text-anchor="middle" font-size="10" fill="var(--color-dash-6b7280)">{{ $b['m'] }}</text>
                 @endforeach
                 <line x1="0" y1="186" x2="760" y2="186" stroke="var(--color-dash-e5e7f0)"></line>
