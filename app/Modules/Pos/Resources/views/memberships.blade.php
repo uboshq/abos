@@ -48,7 +48,6 @@
     <div class="space-y-4" data-memberships>
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 data-page-title class="text-xl font-semibold">{{ __('pos::menu.memberships') }}</h1>
                 <p class="text-sm text-(--color-ink-muted)">{{ __('promotion::tiers.lead') }}</p>
             </div>
             @if ($canManage)
