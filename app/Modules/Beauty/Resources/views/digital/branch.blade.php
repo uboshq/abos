@@ -36,6 +36,9 @@
             <h2 class="text-sm font-semibold">{{ __('beauty::booking.who') }}</h2>
             <ul class="flex flex-wrap gap-2 text-sm">
                 <li><label class="flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1"><input type="radio" name="pro" value="" checked> {{ __('beauty::booking.anyone') }}</label></li>
+                @if ($hasWomen)
+                    <li data-pro="women"><label class="flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1"><input type="radio" name="pro" value="women"> {{ __('beauty::booking.any_woman') }}</label></li>
+                @endif
                 @foreach ($professionals as $p)
                     <li data-pro="{{ $p->public_id }}"><label class="flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) px-2 py-1"><input type="radio" name="pro" value="{{ $p->public_id }}"> {{ $p->display_name }}</label></li>
                 @endforeach

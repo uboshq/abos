@@ -13,6 +13,7 @@ return [
     'request_only' => 'request - the branch confirms',
     'who' => 'Who does it',
     'anyone' => 'Anyone (first free)',
+    'any_woman' => 'A woman only (first free)',
     'other_branch' => 'Another branch',
     'next' => 'Next: pick a time',
     'day' => 'Day',
