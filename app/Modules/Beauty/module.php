@@ -130,7 +130,7 @@ return [
     ],
     'listeners' => [
         // ⛔ আবার বাঁধা সবার আগে — কমিশন তার পরে "কে করলেন" পড়ে (দুটোই sync)
-        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\RebindWhoDidItWhenTheBillIsConfirmed::class, \App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
+        \App\Modules\Sales\Events\InvoiceConfirmed::class => [\App\Modules\Beauty\Listeners\RebindWhoDidItWhenTheBillIsConfirmed::class, \App\Modules\Beauty\Listeners\SettleTheSalonBillWhenItIsConfirmed::class, \App\Modules\Beauty\Listeners\EarnCommissionWhenTheBillIsPaid::class],
         \App\Modules\Sales\Events\SalesReturnConfirmed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenTheBillComesBack::class, \App\Modules\Beauty\Listeners\GiveTheBackbarBackWhenTheBillComesBack::class],
         \App\Core\Events\PrepaidUseReversed::class => [\App\Modules\Beauty\Listeners\TakeCommissionBackWhenASessionIsReversed::class],
     ],
