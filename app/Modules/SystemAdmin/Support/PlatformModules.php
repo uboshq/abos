@@ -44,6 +44,20 @@ final class PlatformModules implements ShapesANewCompany
         'beauty_chain' => ['beauty', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'hr', 'approval', 'documents', 'notification', 'messaging', 'mail'],
     ];
 
+    /** ⓘ সেলুনের ছয় ধরন */
+    private const SALON_TYPES = ['barber', 'beauty_parlour', 'spa', 'nail_studio', 'beauty_clinic', 'beauty_chain'];
+
+    /**
+     * ⭐ ধরনের সাজে মডিউলের বাইরের সুইচ — চাবি => যে ধরনগুলোতে চালু।
+     * ⓘ sales.screen_pos ডিফল্টে বন্ধ (ডিপোর জন্য), অথচ সেলুনের বিল কাউন্টারেই ধরে রাখা হয় ("টাকা নিন কাউন্টারে") — বন্ধ থাকলে নতুন সেলুন
+     *   প্রথম বিলেই আটকায় (ডেমোর DEMOSALON, CO 19 ডিসেম্বর 2026)। ⓘ কেবল খোলার সাজ — আগের কোম্পানির সারিতে হাত নেই।
+     *
+     * @var array<string, list<string>>
+     */
+    public const PRESET_SETTINGS_ON = [
+        'sales.screen_pos' => self::SALON_TYPES,
+    ];
+
     public function __construct(
         private readonly MenuSwitches $switches,
         private readonly SettingsService $settings,
@@ -121,6 +135,11 @@ final class PlatformModules implements ShapesANewCompany
                 continue;
             }
             $changes[$module['key']] = in_array($module['code'], $keep, true);
+        }
+        foreach (self::PRESET_SETTINGS_ON as $key => $types) {
+            if (in_array($type, $types, true)) {
+                $changes[$key] = true;
+            }
         }
 
         return $this->write($company, $changes, $by, 'preset', $type);

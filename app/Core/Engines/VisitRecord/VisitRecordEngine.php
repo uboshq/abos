@@ -27,6 +27,16 @@ final class VisitRecordEngine
 
     public const NOTE_MAX = 1000;
 
+    /** ⭐ মুখের চার্টের জায়গা (সারি 97) */
+    public const ZONES = ['forehead', 'glabella', 'crows_feet_left', 'crows_feet_right', 'under_eye', 'cheek_left', 'cheek_right',
+        'nasolabial', 'lips', 'chin', 'jawline', 'neck', 'other'];
+
+    public const UNITS = ['u', 'ml', 'g', 'shots', 'pass'];
+
+    public const MAX_POINTS = 20;
+
+    public const POINT_NOTE_MAX = 200;
+
     /** @var array<string, list<string>> কেবল ছবি */
     public const IMAGES = [
         'image/jpeg' => ['jpg', 'jpeg'],
@@ -60,6 +70,59 @@ final class VisitRecordEngine
         }
 
         return $this->attachments->store($file, $this->store->module(), self::entity($side), $lineId, userId: $by, only: self::IMAGES);
+    }
+
+    /**
+     * ⭐ ক্লিনিক্যালের মুখের চার্ট (পরিকল্পনা §13 সারি 97) — লাইনের সব জায়গা একবারে বদলে লেখা।
+     * ⛔ কেবল ক্লিনিক্যাল সেবায় আর ক্লিনিক্যাল সুইচ চালু থাকলে; ⛔ বুকিংয়ে সই-করা লিখিত সম্মতি না থাকলে নয় (§2: লিখিত সম্মতি বাধ্যতামূলক);
+     * ⓘ ব্যাচ দিলে সেটা সেই মালেরই হতে হবে। ⛔ রোগ নির্ণয় বা প্রেসক্রিপশন নয় (সারি 99) — যা দেওয়া হলো কেবল তার রেকর্ড।
+     *
+     * @param  list<array<string, mixed>>  $points  zone, product_id, batch_id, amount, unit, note
+     */
+    public function chart(int $lineId, array $points, ?int $by): int
+    {
+        $this->openLine($lineId);
+        if (! $this->store->clinical($lineId)) {
+            throw new VisitRecordRefused('not_clinical', 'chart');
+        }
+        if (! $this->store->treatmentConsent($lineId)) {
+            throw new VisitRecordRefused('no_consent', 'chart');
+        }
+
+        $clean = [];
+        foreach ($points as $p) {
+            $amount = trim((string) ($p['amount'] ?? ''));
+            $note = trim((string) ($p['note'] ?? ''));
+            $product = (int) ($p['product_id'] ?? 0) ?: null;
+            $batch = (int) ($p['batch_id'] ?? 0) ?: null;
+            if ($amount === '' && $note === '' && $product === null) {
+                continue; // ⓘ ফাঁকা সারি
+            }
+            if (! in_array($p['zone'] ?? null, self::ZONES, true)) {
+                throw new VisitRecordRefused('zone', 'chart');
+            }
+            if ($amount !== '' && (! preg_match('/^\d{1,6}(\.\d{1,3})?$/', $amount) || bccomp($amount, '1000', 3) > 0)) {
+                throw new VisitRecordRefused('amount', 'chart');
+            }
+            $unit = ($p['unit'] ?? null) ?: null;
+            if ($unit !== null && ! in_array($unit, self::UNITS, true)) {
+                throw new VisitRecordRefused('unit', 'chart');
+            }
+            if (mb_strlen($note) > self::POINT_NOTE_MAX) {
+                throw new VisitRecordRefused('chart_too_long', 'chart');
+            }
+            if ($batch !== null && ($product === null || ! $this->store->batchOf($batch, $product))) {
+                throw new VisitRecordRefused('batch', 'chart');
+            }
+            $clean[] = ['zone' => $p['zone'], 'product_id' => $product, 'batch_id' => $batch, 'amount' => $amount === '' ? null : $amount,
+                'unit' => $unit, 'note' => $note === '' ? null : $note];
+        }
+        if (count($clean) > self::MAX_POINTS) {
+            throw new VisitRecordRefused('chart_too_many', 'chart');
+        }
+        $this->store->writeChart($lineId, $clean, $by);
+
+        return count($clean);
     }
 
     public static function entity(string $side): string

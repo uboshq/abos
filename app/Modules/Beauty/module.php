@@ -128,6 +128,8 @@ return [
         'beauty.commission.view',
         'beauty.commission.approve',
         'beauty.consent.view_sensitive',
+        // ⭐ ক্লিনিক্যালের মুখের চার্ট দেখা ও লেখা (সারি 97) — নিজের করা লাইনে কর্মী চাবি ছাড়াই
+        'beauty.clinical.chart',
         // ⭐ পুরনো খাতার প্যাকেজের বাকি আমদানি — খাতায় খোলা জের বসায় (পরিকল্পনা §৭-১৮; [[PackageBalanceImporter]])
         'beauty.package.import',
         'beauty.franchise.view',
@@ -151,6 +153,7 @@ return [
         'Beauty Reception' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.family', 'beauty.checklist.do', 'beauty.incident.report'],
         'Stylist / Therapist' => ['beauty.view', 'beauty.service.view', 'beauty.appointment.view', 'beauty.commission.view_own', 'beauty.rota.view'],
         'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.offer.manage', 'beauty.membership.renewals', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.report.day_end', 'beauty.checklist.do', 'beauty.checklist.manage', 'beauty.incident.report', 'beauty.incident.close', 'beauty.backbar.restock'],
+        'Beauty Manager' => ['beauty.view', 'beauty.service.view', 'beauty.service.manage', 'beauty.price.manage', 'beauty.resource.manage', 'beauty.professional.view', 'beauty.professional.manage', 'beauty.rota.view', 'beauty.rota.manage', 'beauty.appointment.view', 'beauty.appointment.create', 'beauty.appointment.update', 'beauty.appointment.cancel', 'beauty.appointment.override', 'beauty.queue.manage', 'beauty.checkout', 'beauty.membership.view', 'beauty.membership.sell', 'beauty.package.view', 'beauty.package.sell', 'beauty.customer.merge', 'beauty.customer.family', 'beauty.review.view', 'beauty.retention.manage', 'beauty.offer.manage', 'beauty.membership.renewals', 'beauty.commission.view_own', 'beauty.commission.view', 'beauty.commission.approve', 'beauty.consent.view_sensitive', 'beauty.clinical.chart', 'beauty.inspection.manage', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.report.day_end', 'beauty.checklist.do', 'beauty.checklist.manage', 'beauty.incident.report', 'beauty.incident.close'],
         'Franchise Admin' => ['beauty.view', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.franchise.view', 'beauty.franchise.manage', 'beauty.franchise.royalty', 'beauty.inspection.manage'],
         'Beauty Auditor' => ['beauty.view', 'beauty.service.view', 'beauty.professional.view', 'beauty.rota.view', 'beauty.appointment.view', 'beauty.membership.view', 'beauty.package.view', 'beauty.commission.view', 'beauty.franchise.view', 'beauty.report.view', 'beauty.report.prepaid', 'beauty.report.day_end'],
     ],
@@ -225,6 +228,8 @@ return [
         ['key' => 'beauty.enabled', 'label' => 'beauty::settings.enabled', 'type' => 'boolean', 'default' => false, 'group' => 'screens'],
         // ⛔ স্বয়ংক্রিয় SMS কেবল চালু করলে (মালিকের নিয়ম) — টোকেন ডাকলে, আর ওয়েটলিস্টে জায়গা খালি হলে
         ['key' => 'beauty.queue_sms', 'label' => 'beauty::settings.queue_sms', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
+        // ⭐ ক্লিনিক্যাল সুইচ (পরিকল্পনা §2, §12 "প্রতিটা সেলুনকে ক্লিনিক ধরে নেওয়া নয়") — চালু করলে ক্লিনিক্যাল সেবায় মুখের চার্ট
+        ['key' => 'beauty.clinical', 'label' => 'beauty::settings.clinical', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         ['key' => 'beauty.waitlist_sms', 'label' => 'beauty::settings.waitlist_sms', 'type' => 'boolean', 'default' => false, 'group' => 'beauty'],
         // ⓘ অগ্রিম (সদস্যপদ/প্যাকেজ/গিফট) কোম্পানির এক দায়; সেবা দিলে আয় কোন শাখার — যে শাখা সেবা দিল (served) না যে বিক্রি করল (sold)
         ['key' => 'beauty.revenue_branch', 'label' => 'beauty::settings.revenue_branch', 'type' => 'choice', 'options' => ['served', 'sold'], 'option_label' => 'beauty::settings.revenue_branch_', 'default' => 'served', 'group' => 'beauty'],
