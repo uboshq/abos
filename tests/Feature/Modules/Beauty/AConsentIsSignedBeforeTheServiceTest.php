@@ -120,6 +120,7 @@ final class AConsentIsSignedBeforeTheServiceTest extends TestCase
         $again = app(ConsentEngine::class)->link($id); // ⓘ আরেক অনুরোধ — খোলা চাবি জানা নেই, তাই নতুন চাবি
         $this->assertNotSame($first, $again);
         auth()->logout();
+        // BeautyConsentLinkDoor: the replaced link, then the unsigned one past its 7 days, open nothing
         $this->get($first)->assertNotFound();
         $this->get((string) $again)->assertOk();
 

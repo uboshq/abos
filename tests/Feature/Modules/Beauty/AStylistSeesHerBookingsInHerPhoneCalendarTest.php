@@ -101,6 +101,7 @@ final class AStylistSeesHerBookingsInHerPhoneCalendarTest extends TestCase
         $this->get(route('beauty.public.calendar', $first))->assertOk();
 
         $second = $this->issue();
+        // BeautyStaffCalendarDoor: the replaced link no longer opens
         $this->get(route('beauty.public.calendar', $first))->assertNotFound();
         $this->get(route('beauty.public.calendar', $second))->assertOk();
 

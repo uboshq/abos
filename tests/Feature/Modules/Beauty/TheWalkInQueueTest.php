@@ -91,7 +91,23 @@ final class TheWalkInQueueTest extends TestCase
         $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => $token]))->assertOk()
             ->assertSee('W-01')->assertDontSee('Secret Name')->assertDontSee('01711000001');
         $this->assertAuthenticated(); // ⛔ GET-এ লগআউট নয় — যেকোনো পাতায় লিংক বসিয়ে কর্মীদের বের করা যেত (Tab3-এর review)
+        // BeautyQueueScreenDoor: a wrong key, or the old key after a new one, opens nothing
         $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => 'wrong']))->assertNotFound();
+        app(SettingsService::class)->set('beauty.queue_token', 'n'.str_repeat('y', 39));
+        $this->get(route('beauty.queue.tv', ['company' => $code, 'branch' => $this->branch, 'token' => $token]))->assertNotFound();
+        $this->get(route('beauty.queue.join', ['company' => $code, 'branch' => $this->branch, 'token' => $token]))->assertNotFound();
+    }
+
+    public function test_the_guest_sees_her_own_token_only_by_its_public_id(): void
+    {
+        $ticket = QueueTicket::query()->findOrFail(app(QueueEngine::class)->issue($this->branch, ['name' => 'Secret Name', 'phone' => '01711000003']));
+        $code = strtolower($this->company->code);
+        auth()->logout();
+
+        $this->get(route('beauty.queue.mine', ['company' => $code, 'ticket' => $ticket->public_id]))->assertOk()->assertDontSee('Secret Name');
+        // BeautyQueueTicketDoor: a made-up id or the row number opens nothing
+        $this->get(route('beauty.queue.mine', ['company' => $code, 'ticket' => (string) \Illuminate\Support\Str::uuid7()]))->assertNotFound();
+        $this->get(route('beauty.queue.mine', ['company' => $code, 'ticket' => (string) $ticket->id]))->assertNotFound();
     }
 
     public function test_one_phone_takes_at_most_three_tokens_a_day_from_the_door(): void
