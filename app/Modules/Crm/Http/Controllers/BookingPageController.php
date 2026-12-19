@@ -46,16 +46,27 @@ final class BookingPageController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $user = $request->user();
-        $pages = $this->pages($request)->orderByDesc('is_active')->orderBy('title')->get();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা;
+        // ⓘ সামনের সাক্ষাৎ আগের মতো দেখা যায় এমন সব লিংকের (শুধু এই পাতার নয়)
+        $list = fn () => $this->pages($request)->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::booking.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list();
+        $filters->apply($query, $request);
+        $pages = \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => [['is_active', 'desc'], ['title', 'asc']], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']])
+            ->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+        $every = $this->pages($request)->get(['id', 'title', 'owner_user_id']);
         $all = $user->can('crm.booking.manage');
 
         return view('crm::booking.index', [
             'menu' => $this->menu->forUser($user),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
             'pages' => $pages,
-            'upcoming' => Booking::query()->whereIn('page_id', $pages->pluck('id'))->where('status', Booking::BOOKED)
+            'upcoming' => Booking::query()->whereIn('page_id', $every->pluck('id'))->where('status', Booking::BOOKED)
                 ->where('starts_at', '>=', CarbonImmutable::now()->startOfDay())->orderBy('starts_at')->limit(100)->get(),
-            'titles' => $pages->pluck('title', 'id')->all(),
-            'owners' => User::query()->whereKey($pages->pluck('owner_user_id')->unique()->all())->pluck('name', 'id')->all(),
+            'titles' => $every->pluck('title', 'id')->all(),
+            'owners' => User::query()->whereKey($every->pluck('owner_user_id')->unique()->all())->pluck('name', 'id')->all(),
             'people' => $all ? $this->people()->all() : [(int) $user->id => $user->name],
             'branches' => CompanyContext::branchId() === null
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all()

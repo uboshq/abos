@@ -1,4 +1,12 @@
 {{-- নিজের ধরনের রেকর্ড — ধরনগুলো আর নতুন ধরন ([[CustomObjectController]]) --}}
+@php
+    $columns = [
+        ['key' => 'name', 'label' => __('crm::object.name'),
+         'render' => fn ($o) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('crm.object.show', $o->id)).'">'.e($o->name()).'</a>')],
+        ['key' => 'links_to', 'label' => __('crm::object.links_to'), 'width' => '12rem', 'render' => fn ($o) => __('crm::object.links.'.$o->links_to)],
+        ['key' => 'records', 'label' => __('crm::object.records'), 'numeric' => true, 'width' => '7rem', 'total' => 'quantity', 'raw' => fn ($o) => (string) ($counts[$o->id] ?? 0), 'render' => fn ($o) => (string) ($counts[$o->id] ?? 0)],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::object.title') }}</x-slot:title>
 
@@ -12,28 +20,21 @@
 
     <x-ui.errors />
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-custom-objects>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::object.name') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::object.links_to') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::object.records') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($objects as $o)
-                    <tr>
-                        <td><a class="text-(--color-link) hover:underline" href="{{ route('crm.object.show', $o->id) }}">{{ $o->name() }}</a></td>
-                        <td>{{ __('crm::object.links.' . $o->links_to) }}</td>
-                        <td class="text-right tabular-nums">{{ $counts[$o->id] ?? 0 }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="3" class="text-(--color-ink-muted)">{{ __('crm::object.none') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+<div class="mb-4" data-custom-objects>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :title="__('crm::object.title')"
+                          :columns="$columns" :search-placeholder="__('crm::object.name')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$objects" :columns="$columns" :view-url="fn ($o) => route('crm.object.show', $o->id)" :empty="__('crm::object.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$objects" /></div>
+    <x-ui.list-totals :rows="$objects" :columns="$columns" />
+    </div>
 
     @if ($canDesign)
         <form method="POST" action="{{ route('crm.object.define') }}" data-boxed

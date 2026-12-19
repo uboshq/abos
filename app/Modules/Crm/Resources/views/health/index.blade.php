@@ -1,4 +1,17 @@
 {{-- ⭐ CRM তৃতীয় ফাঁক ১২ — গ্রাহকের স্বাস্থ্য, কম স্কোর আগে ([[HealthController]], [[CustomerHealth]]) --}}
+@php
+    $columns = [
+        ['key' => 'customer', 'label' => __('crm::health.customer'),
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) underline" href="'.e(route('customer.show', $r->customer_id)).'">'.e((string) $r->customer?->name()).'</a>')],
+        ['key' => 'score', 'label' => __('crm::health.score'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => (string) $r->score],
+        ['key' => 'band', 'label' => __('crm::health.band'), 'width' => '10rem',
+         'render' => fn ($r) => new \Illuminate\Support\HtmlString(e(__('crm::health.bands.'.$r->band))
+            .($r->band === 'at_risk' && $r->previous_band !== null && $r->band_changed_at?->greaterThan($fresh) ? ' '.view('crm::partials.badge', ['text' => __('crm::health.newly')])->render() : ''))],
+        ['key' => 'why', 'label' => __('crm::health.why'), 'wrap' => true,
+         'render' => fn ($r) => collect($r->reasons)->map(fn ($x) => __('crm::health.reasons.'.$x['code']).' ('.($x['points'] > 0 ? '+' : '').$x['points'].')')->join(' · ')],
+        ['key' => 'as_of', 'label' => __('crm::health.as_of'), 'width' => '8rem', 'render' => fn ($r) => $r->computed_at?->format('d M Y')],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::health.title') }}</x-slot:title>
 
@@ -21,38 +34,17 @@
             <a class="text-(--color-link) underline" href="{{ route('crm.health.index') }}">{{ __('crm::health.all') }}</a></p>
     @endif
 
-    <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        @if ($rows->isEmpty())
-            <x-ui.empty-state :message="__('crm::health.none')" />
-        @else
-            <table class="ui-list w-full text-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" class="text-left">{{ __('crm::health.customer') }}</th>
-                        <th scope="col" class="text-right">{{ __('crm::health.score') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::health.band') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::health.why') }}</th>
-                        <th scope="col" class="text-left">{{ __('crm::health.as_of') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr data-health="{{ $row->public_id }}">
-                            <td><a class="text-(--color-link) underline" href="{{ route('customer.show', $row->customer_id) }}">{{ $row->customer?->name() }}</a></td>
-                            <td class="text-right tabular-nums">{{ $row->score }}</td>
-                            <td>
-                                {{ __('crm::health.bands.' . $row->band) }}
-                                @if ($row->band === 'at_risk' && $row->previous_band !== null && $row->band_changed_at?->greaterThan($fresh))
-                                    <x-ui.badge>{{ __('crm::health.newly') }}</x-ui.badge>
-                                @endif
-                            </td>
-                            <td class="text-xs">{{ collect($row->reasons)->map(fn ($r) => __('crm::health.reasons.' . $r['code']) . ' (' . ($r['points'] > 0 ? '+' : '') . $r['points'] . ')')->join(' · ') }}</td>
-                            <td class="tabular-nums">{{ $row->computed_at?->format('d M Y') }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <x-ui.pager :rows="$rows" />
-        @endif
-    </section>
+{{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['amount_low', 'amount_high'])" :title="__('crm::health.title')"
+                          :columns="$columns" :share="false" :print="false" :search="false" />
+        </form>
+        <x-ui.table :rows="$rows" :columns="$columns" :row-attributes="fn ($r) => ['data-health' => $r->public_id]" :view-url="fn ($r) => route('customer.show', $r->customer_id)" :empty="__('crm::health.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
+    <x-ui.list-totals :rows="$rows" :columns="$columns" />
 </x-layouts.app>

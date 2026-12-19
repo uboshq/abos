@@ -1,4 +1,14 @@
 {{-- ⭐ সার্ভিসের ফাঁক ২৫৯ — একটা যন্ত্রের পাতা আর সার্ভিসের ইতিহাস ([[EquipmentController::show()]]) --}}
+@php
+    $historyColumns = [
+        ['key' => 'document_no', 'label' => __('service::field.kpi_variance_job'), 'width' => '9rem',
+         'render' => fn ($j) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $j->id])).'">'.e($j->document_no).'</a>')],
+        ['key' => 'received_at', 'label' => __('service::field.equipment_received'), 'width' => '8rem', 'render' => fn ($j) => $j->received_at?->format('d/m/Y')],
+        ['key' => 'status', 'label' => __('service::field.status'), 'width' => '9rem', 'render' => fn ($j) => __('service::field.state_is.'.$j->status)],
+        ['key' => 'problem', 'label' => __('service::field.equipment_problem'), 'width' => '20rem', 'wrap' => true, 'render' => fn ($j) => \Illuminate\Support\Str::limit((string) $j->problem, 80)],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $equipment->tagNo() }} · {{ $equipment->name }}</x-slot:title>
 
@@ -19,19 +29,15 @@
         @if ($equipment->note)<p class="mt-2">{{ $equipment->note }}</p>@endif
     </section>
 
-    <section data-boxed data-equipment-history class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.equipment_history') }}</h2>
-        <table class="ui-list w-full text-sm">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.equipment_received') }}</th><th class="text-start">{{ __('service::field.status') }}</th><th class="text-start">{{ __('service::field.equipment_problem') }}</th></tr></thead>
-            <tbody>
-                @forelse ($jobs as $j)
-                    <tr class="border-t border-(--color-border)" data-equipment-job="{{ $j->id }}"><td><a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $j->id]) }}">{{ $j->document_no }}</a></td><td>{{ $j->received_at?->format('d/m/Y') }}</td><td>{{ __('service::field.state_is.'.$j->status) }}</td><td>{{ \Illuminate\Support\Str::limit((string) $j->problem, 80) }}</td></tr>
-                @empty
-                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-equipment-history class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.equipment_history')" :count="(string) $jobs->total()" :columns="$historyColumns" />
+        </form>
+        <x-ui.table :row-menu="fn ($j) => \App\Modules\Service\Support\ServiceRowMenu::job($j)" :empty="__('service::message.no_rows')" :rows="$jobs"
+                    :compact="\App\Core\Support\Ui::compact()" :columns="$historyColumns" :row-attributes="fn ($j) => ['data-equipment-job' => $j->id]" />
         <x-ui.list-totals :rows="$jobs" />
-        <div class="mt-3">{{ $jobs->links() }}</div>
-    </section>
+        <x-ui.pager :rows="$jobs" />
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

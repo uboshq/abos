@@ -1,170 +1,102 @@
-{{-- ⭐ সার্ভিসের ফাঁক ২১০–২১২ — টাকা আর মাল যেখানে আটকে ([[LooseEndsController]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 210–214 — টাকা আর মাল যেখানে আটকে ([[LooseEndsController]]) --}}
+@php
+    use App\Core\Support\Money;
+    use App\Modules\Service\Support\ServiceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    $jobLink = fn ($job) => $job === null ? null
+        : new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $job->id])).'">'.e($job->document_no).'</a>');
+    $badge = fn (string $tone, string $text) => \Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$tone">{{ $text }}</x-ui.badge>', ['tone' => $tone, 'text' => $text]);
+    $whereOf = function ($j) use ($papers) {
+        $paper = $papers[$j->special_order_id] ?? null;
+
+        return $j->special_order_arrived_at !== null ? 'arrived' : ($paper?->purchase_order_id !== null ? 'ordered' : 'asked');
+    };
+    $sumOf = fn ($rows, \Closure $amount) => Money::format((string) $rows->reduce(fn (string $s, $r) => bcadd($s, (string) $amount($r), 4), '0'));
+
+    // 210 — দাবি না করা ওয়ারেন্টির যন্ত্রাংশ
+    $unclaimedColumns = [
+        ['key' => 'document_no', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => $jobLink],
+        ['key' => 'device', 'label' => __('service::field.device'), 'width' => '13rem', 'render' => fn ($j) => $j->deviceName()],
+        ['key' => 'parts_issued_at', 'label' => __('service::field.loose_parts_on'), 'width' => '8rem', 'render' => fn ($j) => $j->parts_issued_at?->format('d/m/Y')],
+        ['key' => 'cost', 'label' => __('service::field.loose_parts_cost'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($j) => Money::format((string) $j->parts_issue_cost)],
+    ];
+    // 211 — রাখার খরচ
+    $storageColumns = [
+        ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => fn ($r) => $jobLink($r['job'])],
+        ['key' => 'customer', 'label' => __('service::field.customer_name'), 'width' => '14rem', 'render' => fn ($r) => $r['job']->customer_name.' · '.$r['job']->customer_phone],
+        ['key' => 'days', 'label' => __('service::field.loose_storage_days'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => (string) $r['days']],
+        ['key' => 'amount', 'label' => __('service::field.loose_storage_amount'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($r) => Money::format((string) $r['amount'])],
+    ];
+    // 212 — বিশেষ অর্ডার
+    $orderColumns = [
+        ['key' => 'document_no', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => $jobLink],
+        ['key' => 'paper', 'label' => __('service::field.loose_order_paper'), 'width' => '10rem', 'render' => fn ($j) => ($paper = $papers[$j->special_order_id] ?? null)
+            ? new HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('purchase.requisition.show', ['requisition' => $paper->id])).'">'.e($paper->document_no).'</a>') : '—'],
+        ['key' => 'where', 'label' => __('service::field.loose_order_where'), 'width' => '9rem', 'render' => fn ($j) => $badge(
+            $whereOf($j) === 'arrived' ? 'success' : ($whereOf($j) === 'ordered' ? 'info' : 'pending'), __('service::field.loose_order_is.'.$whereOf($j)))],
+        ['key' => 'days', 'label' => __('service::field.loose_order_days'), 'width' => '7rem', 'align' => 'end',
+         'render' => fn ($j) => (string) (int) (($papers[$j->special_order_id] ?? null)?->trx_date ?? $j->stage_since ?? now())->diffInDays(now())],
+    ];
+    // 213 — বন্ধ কাজে আটকে থাকা মাল
+    $stuckColumns = [
+        ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => fn ($r) => $jobLink($r['job'])],
+        ['key' => 'status', 'label' => __('service::field.status'), 'width' => '9rem', 'render' => fn ($r) => __('service::field.state_is.'.$r['job']->status)],
+        ['key' => 'lines', 'label' => __('service::field.loose_stuck_lines'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => (string) $r['lines']],
+        ['key' => 'qty', 'label' => __('service::field.qty'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($r) => rtrim(rtrim($r['qty'], '0'), '.')],
+    ];
+    // 214 — বন্ধ কাজের ধার যন্ত্র
+    $loanerColumns = [
+        ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '14rem',
+         'render' => fn ($i) => $i->job ? new HtmlString($jobLink($i->job).' · '.e($i->job->customer_phone)) : null],
+        ['key' => 'loaner', 'label' => __('service::field.loose_loaner'), 'width' => '12rem', 'render' => fn ($i) => $i->loaner?->name],
+        ['key' => 'days', 'label' => __('service::field.loose_order_days'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($i) => (string) (int) $i->issued_at?->diffInDays(now())],
+        ['key' => 'deposit', 'label' => __('service::field.books_match_deposit'), 'width' => '9rem', 'align' => 'end', 'render' => fn ($i) => Money::format((string) $i->deposit_amount)],
+    ];
+
+    $sections = [
+        ['mark' => 'data-loose-unclaimed', 'title' => __('service::field.loose_unclaimed'), 'rows' => $unclaimed, 'columns' => $unclaimedColumns,
+         'job' => fn ($j) => $j, 'attrs' => fn ($j) => ['data-unclaimed-row' => $j->id],
+         'totals' => ['cost' => new HtmlString('<span data-unclaimed-total>'.e($sumOf($unclaimed, fn ($j) => $j->parts_issue_cost)).'</span>')]],
+        ['mark' => 'data-loose-storage', 'title' => __('service::field.loose_storage'), 'rows' => $storage, 'columns' => $storageColumns,
+         'job' => fn ($r) => $r['job'], 'attrs' => fn ($r) => ['data-storage-row' => $r['job']->id],
+         'totals' => ['amount' => new HtmlString('<span data-storage-total>'.e($sumOf($storage, fn ($r) => $r['amount'])).'</span>')]],
+        ['mark' => 'data-loose-orders', 'title' => __('service::field.loose_orders'), 'rows' => $orders, 'columns' => $orderColumns,
+         'job' => fn ($j) => $j, 'attrs' => fn ($j) => ['data-order-row' => $j->id, 'data-order-state' => $whereOf($j)], 'totals' => ['days' => '']],
+        ['mark' => 'data-loose-stuck', 'title' => __('service::field.loose_stuck'), 'rows' => $stuck, 'columns' => $stuckColumns,
+         'job' => fn ($r) => $r['job'], 'attrs' => fn ($r) => ['data-stuck-row' => $r['job']->id], 'totals' => ['qty' => ''],
+         // ⭐ 213 — ধরা মাল এক চাপে ছাড়া (কাজ বদলানোর অনুমতি থাকলে)
+         'work' => fn ($r) => auth()->user()?->can('update', $r['job'])
+             ? [['label' => __('service::field.loose_stuck_release'), 'icon' => 'check', 'url' => route('service.loose_ends.release', ['job' => $r['job']->id]), 'method' => 'post']]
+             : []],
+        ['mark' => 'data-loose-loaners', 'title' => __('service::field.loose_loaners'), 'rows' => $loaners, 'columns' => $loanerColumns,
+         'job' => fn ($i) => $i->job, 'attrs' => fn ($i) => ['data-loaner-out' => $i->id],
+         'totals' => ['deposit' => $sumOf($loaners, fn ($i) => $i->deposit_amount)]],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.loose_title') }}</x-slot:title>
 
     <x-ui.page-header :title="__('service::field.loose_title')" :subtitle="__('service::field.loose_hint')" />
 
-    {{-- ২১০ --}}
-    <section data-boxed data-loose-unclaimed class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_unclaimed') }}</h2>
-        @if ($unclaimed->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.device') }}</th>
-                    <th class="text-start">{{ __('service::field.loose_parts_on') }}</th>
-                    <th class="text-end">{{ __('service::field.loose_parts_cost') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($unclaimed as $j)
-                        <tr class="border-t border-(--color-border)" data-unclaimed-row="{{ $j->id }}">
-                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $j->id]) }}">{{ $j->document_no }}</a></td>
-                            <td>{{ $j->deviceName() }}</td>
-                            <td>{{ $j->parts_issued_at?->format('d/m/Y') }}</td>
-                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $j->parts_issue_cost) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="3">{{ __('service::field.loose_rows', ['n' => $unclaimed->count()]) }}</td>
-                    <td class="text-end tabular-nums" data-unclaimed-total>{{ \App\Core\Support\Money::format((string) $unclaimed->reduce(fn (string $s, $j) => bcadd($s, (string) $j->parts_issue_cost, 4), '0')) }}</td>
-                </tr></tfoot>
-            </table>
-        @endif
-    </section>
-
-    {{-- ২১১ --}}
-    <section data-boxed data-loose-storage class="mb-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_storage') }}</h2>
-        @if ($storage->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.customer_name') }}</th>
-                    <th class="text-end">{{ __('service::field.loose_storage_days') }}</th>
-                    <th class="text-end">{{ __('service::field.loose_storage_amount') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($storage as $r)
-                        <tr class="border-t border-(--color-border)" data-storage-row="{{ $r['job']->id }}">
-                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r['job']->id]) }}">{{ $r['job']->document_no }}</a></td>
-                            <td>{{ $r['job']->customer_name }} · {{ $r['job']->customer_phone }}</td>
-                            <td class="text-end tabular-nums">{{ $r['days'] }}</td>
-                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $r['amount']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="3">{{ __('service::field.loose_rows', ['n' => $storage->count()]) }}</td>
-                    <td class="text-end tabular-nums" data-storage-total>{{ \App\Core\Support\Money::format((string) $storage->reduce(fn (string $s, array $r) => bcadd($s, (string) $r['amount'], 4), '0')) }}</td>
-                </tr></tfoot>
-            </table>
-        @endif
-    </section>
-
-    {{-- ২১২ --}}
-    <section data-boxed data-loose-orders class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_orders') }}</h2>
-        @if ($orders->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.loose_order_paper') }}</th>
-                    <th class="text-start">{{ __('service::field.loose_order_where') }}</th>
-                    <th class="text-end">{{ __('service::field.loose_order_days') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($orders as $j)
-                        @php($paper = $papers[$j->special_order_id] ?? null)
-                        @php($where = $j->special_order_arrived_at !== null ? 'arrived' : ($paper?->purchase_order_id !== null ? 'ordered' : 'asked'))
-                        <tr class="border-t border-(--color-border)" data-order-row="{{ $j->id }}" data-order-state="{{ $where }}">
-                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $j->id]) }}">{{ $j->document_no }}</a></td>
-                            <td>@if ($paper)<a class="text-(--color-link) hover:underline" href="{{ route('purchase.requisition.show', ['requisition' => $paper->id]) }}">{{ $paper->document_no }}</a>@else — @endif</td>
-                            <td><x-ui.badge :tone="$where === 'arrived' ? 'success' : ($where === 'ordered' ? 'info' : 'pending')">{{ __('service::field.loose_order_is.'.$where) }}</x-ui.badge></td>
-                            <td class="text-end tabular-nums">{{ (int) ($paper?->trx_date ?? $j->stage_since ?? now())->diffInDays(now()) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="4">{{ __('service::field.loose_rows', ['n' => $orders->count()]) }}</td>
-                </tr></tfoot>
-            </table>
-        @endif
-    </section>
-
-    {{-- ২১৩ --}}
-    <section data-boxed data-loose-stuck class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_stuck') }}</h2>
-        @if ($stuck->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.status') }}</th>
-                    <th class="text-end">{{ __('service::field.loose_stuck_lines') }}</th>
-                    <th class="text-end">{{ __('service::field.qty') }}</th>
-                    <th></th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($stuck as $r)
-                        <tr class="border-t border-(--color-border)" data-stuck-row="{{ $r['job']->id }}">
-                            <td><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r['job']->id]) }}">{{ $r['job']->document_no }}</a></td>
-                            <td>{{ __('service::field.state_is.'.$r['job']->status) }}</td>
-                            <td class="text-end tabular-nums">{{ $r['lines'] }}</td>
-                            <td class="text-end tabular-nums">{{ rtrim(rtrim($r['qty'], '0'), '.') }}</td>
-                            <td class="text-end">
-                                @can('update', $r['job'])
-                                    <form method="POST" action="{{ route('service.loose_ends.release', ['job' => $r['job']->id]) }}" data-stuck-release>
-                                        @csrf
-                                        <button type="submit" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.loose_stuck_release') }}</button>
-                                    </form>
-                                @endcan
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="5">{{ __('service::field.loose_rows', ['n' => $stuck->count()]) }}</td>
-                </tr></tfoot>
-            </table>
-        @endif
-    </section>
-
-    {{-- ২১৪ --}}
-    <section data-boxed data-loose-loaners class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.loose_loaners') }}</h2>
-        @if ($loaners->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
-        @else
-            <table class="ui-list">
-                <thead><tr class="text-xs text-(--color-ink-muted)">
-                    <th class="text-start">{{ __('service::doc.job') }}</th>
-                    <th class="text-start">{{ __('service::field.loose_loaner') }}</th>
-                    <th class="text-end">{{ __('service::field.loose_order_days') }}</th>
-                    <th class="text-end">{{ __('service::field.books_match_deposit') }}</th>
-                </tr></thead>
-                <tbody>
-                    @foreach ($loaners as $i)
-                        <tr class="border-t border-(--color-border)" data-loaner-out="{{ $i->id }}">
-                            <td>@if ($i->job)<a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $i->job->id]) }}">{{ $i->job->document_no }}</a> · {{ $i->job->customer_phone }}@endif</td>
-                            <td>{{ $i->loaner?->name }}</td>
-                            <td class="text-end tabular-nums">{{ (int) $i->issued_at?->diffInDays(now()) }}</td>
-                            <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $i->deposit_amount) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-                <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                    <td colspan="3">{{ __('service::field.loose_rows', ['n' => $loaners->count()]) }}</td>
-                    <td class="text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $loaners->reduce(fn (string $s, $i) => bcadd($s, (string) $i->deposit_amount, 4), '0')) }}</td>
-                </tr></tfoot>
-            </table>
-        @endif
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <form id="list-form" method="GET" class="contents"></form>
+    @foreach ($sections as $sec)
+        @php
+            $job = $sec['job'];
+            $work = $sec['work'] ?? fn ($r) => [];
+            $rowMenu = fn ($r) => $job($r) === null
+                ? ServiceRowMenu::render(ServiceRowMenu::build($sec['title'], '', null, null, $work($r)))
+                : ServiceRowMenu::job($job($r), $work($r));
+        @endphp
+        <div data-boxed {{ $sec['mark'] }} class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <x-ui.toolbar :facets="$facetPanel" :search="false" :title="$sec['title']" :count="(string) $sec['rows']->count()" :columns="$sec['columns']" />
+            <x-ui.table :row-menu="$rowMenu" :empty="__('service::message.no_rows')" :rows="$sec['rows']" :compact="\App\Core\Support\Ui::compact()" :columns="$sec['columns']"
+                        :row-attributes="$sec['attrs']" :totals="$sec['rows']->isEmpty() ? [] : $sec['totals']"
+                        :totals-label="__('service::field.loose_rows', ['n' => $sec['rows']->count()])" />
+            <x-ui.list-totals :rows="$sec['rows']" />
+        </div>
+    @endforeach
+    </x-ui.filter-layout>
 </x-layouts.app>

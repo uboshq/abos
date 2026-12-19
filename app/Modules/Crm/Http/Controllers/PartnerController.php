@@ -43,11 +43,20 @@ class PartnerController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $base = Partner::query()->where('company_id', CompanyContext::id())->inViewedBranch();
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — খোঁজা (নাম), চালু/বন্ধ প্যানেলে (গোনাসহ), সাজানো, পাতা
+        $list = fn () => (clone $base)->when(trim((string) $request->query('q')) !== '',
+            fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')->orWhere('contact_name', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%')));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('active', __('crm::partners.state'), 'is_active', ['1' => __('crm::page.state.on'), '0' => __('crm::page.state.off')]),
+        ]);
+        $query = $list()->with(['branch', 'owner'])->withCount(['registrations as pending_count' => fn ($q) => $q->where('status', DealRegistration::PENDING)]);
+        $filters->apply($query, $request);
 
         return view('crm::partners.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => (clone $base)->with(['branch', 'owner'])->withCount(['registrations as pending_count' => fn ($q) => $q->where('status', DealRegistration::PENDING)])
-                ->orderBy('name')->paginate(PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $list, $request),
+            'rows' => \App\Core\ListFilter\ListSort::apply($query, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => ['all' => (clone $base)->count(), 'on' => (clone $base)->where('is_active', true)->count()],
             'branches' => $this->branches(),
             'people' => $this->people(),
@@ -90,12 +99,21 @@ class PartnerController extends Controller implements HasMiddleware
     public function registrations(Request $request): View
     {
         $status = in_array($request->query('status'), DealRegistration::STATUSES, true) ? (string) $request->query('status') : null;
-        $base = DealRegistration::query()->where('company_id', CompanyContext::id())->inViewedBranch()
-            ->when($status !== null, fn ($q) => $q->where('status', $status));
+        // ⭐ ABOS-এর তালিকার ছাঁচ (CO ২০ ডিসেম্বর ২০২৬) — অবস্থা এখন প্যানেলে (?status= আগের মতোই, গোনাসহ), খোঁজা (প্রার্থী), সাজানো
+        $all = fn () => DealRegistration::query()->where('company_id', CompanyContext::id())->inViewedBranch()
+            ->when(trim((string) $request->query('q')) !== '', fn ($q) => $q->where('prospect', 'like', '%'.addcslashes(trim((string) $request->query('q')), '%_\\').'%'));
+        $filters = \App\Core\ListFilter\Columns::set([
+            \App\Core\ListFilter\Columns::is('status', __('crm::partners.state'), 'status',
+                collect(DealRegistration::STATUSES)->mapWithKeys(fn ($s) => [$s => __('crm::partners.status.'.$s)])->all()),
+        ]);
+        $base = $all();
+        $filters->apply($base, $request);
 
         return view('crm::partners.registrations', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => (clone $base)->with(['partner', 'branch', 'decider'])->latest('id')->paginate(PerPage::of())->withQueryString(),
+            'filters' => \App\Core\ListFilter\Panel::of($filters, $all, $request),
+            'rows' => \App\Core\ListFilter\ListSort::apply((clone $base)->with(['partner', 'branch', 'decider']), $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'amount_high' => ['expected_value', 'desc']])
+                ->paginate(PerPage::of())->withQueryString(),
             'totals' => [
                 'count' => (clone $base)->count(),
                 /* ⛔ ঘরের পাহারা (চতুর্থ ফাঁক ২৬) — সারিতে ঢাকা অঙ্ক যোগফলে ফাঁস হত (রিভিউ abos-64) */

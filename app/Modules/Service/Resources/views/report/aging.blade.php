@@ -1,39 +1,53 @@
-{{-- ⭐ সার্ভিসের ফাঁক ২৪৬ — খোলা কাজের বয়স ([[OpsReports::aging()]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 246 — খোলা কাজের বয়স ([[OpsReports::aging()]]) --}}
+@php
+    use App\Modules\Service\Services\OpsReports;
+    use App\Modules\Service\Support\ServiceRowMenu;
+    use Illuminate\Support\HtmlString;
+
+    // অবস্থা × বয়সের ভাগ — প্রতিটা ঘর সেই অবস্থার কাজের তালিকায় নিয়ে যায়
+    $gridRows = collect($aging['grid'])->map(fn ($row, $state) => ['state' => $state, 'cells' => $row]);
+    $gridColumns = [['key' => 'state', 'label' => __('service::field.status'), 'width' => '10rem', 'render' => fn ($r) => __('service::field.state_is.'.$r['state'])]];
+    foreach (array_keys(OpsReports::BUCKETS) as $b) {
+        $gridColumns[] = ['key' => 'b_'.$b, 'label' => __('service::field.aging_is.'.$b), 'width' => '7rem', 'align' => 'end',
+            'render' => fn ($r) => ($r['cells'][$b] ?? 0) > 0
+                ? new HtmlString('<a class="text-(--color-link) underline" href="'.e(route('service.job.index', ['state' => $r['state']])).'">'.e((string) $r['cells'][$b]).'</a>')
+                : '0'];
+    }
+    $gridColumns[] = ['key' => 'total', 'label' => __('service::field.kpi_travel_total'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => (string) array_sum($r['cells'])];
+    $gridTotals = [];
+    foreach ($aging['cols'] as $b => $n) {
+        $gridTotals['b_'.$b] = new HtmlString('<span data-aging-col="'.e((string) $b).'">'.e((string) $n).'</span>');
+    }
+    $gridTotals['total'] = new HtmlString('<span data-aging-total>'.e((string) $aging['total']).'</span>');
+
+    $oldColumns = [
+        ['key' => 'document_no', 'label' => __('service::field.kpi_variance_job'), 'width' => '9rem',
+         'render' => fn ($j) => new HtmlString('<a class="text-(--color-link) underline" href="'.e(route('service.job.show', ['job' => $j->id])).'">'.e($j->document_no).'</a>')],
+        ['key' => 'customer_name', 'label' => __('service::field.customer'), 'width' => '13rem'],
+        ['key' => 'model', 'label' => __('service::field.model'), 'width' => '12rem', 'render' => fn ($j) => trim($j->brand.' '.$j->model)],
+        ['key' => 'status', 'label' => __('service::field.status'), 'width' => '9rem', 'render' => fn ($j) => __('service::field.state_is.'.$j->status)],
+        ['key' => 'days', 'label' => __('service::field.aging_days'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($j) => (string) (int) $j->received_at->copy()->startOfDay()->diffInDays(today())],
+    ];
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $stateMenu = fn ($r) => ServiceRowMenu::render(ServiceRowMenu::build(__('service::field.state_is.'.$r['state']), (string) array_sum($r['cells']), route('service.job.index', ['state' => $r['state']]), null));
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::menu.aging') }}</x-slot:title>
 
     <x-ui.page-header :title="__('service::menu.aging')" :subtitle="__('service::field.aging_hint', ['n' => $aging['total']])" />
 
-    <section data-boxed data-aging class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-grid w-full text-sm">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.status') }}</th>
-                @foreach (array_keys(\App\Modules\Service\Services\OpsReports::BUCKETS) as $b)<th class="text-end">{{ __('service::field.aging_is.'.$b) }}</th>@endforeach
-                <th class="text-end">{{ __('service::field.kpi_travel_total') }}</th></tr></thead>
-            <tbody>
-                @foreach ($aging['grid'] as $state => $row)
-                    <tr class="border-t border-(--color-border)" data-aging-row="{{ $state }}"><td>{{ __('service::field.state_is.'.$state) }}</td>
-                        @foreach ($row as $b => $n)<td class="text-end tabular-nums">@if ($n > 0)<a class="text-(--color-link) underline" href="{{ route('service.job.index', ['state' => $state]) }}">{{ $n }}</a>@else 0 @endif</td>@endforeach
-                        <td class="text-end tabular-nums font-semibold">{{ array_sum($row) }}</td></tr>
-                @endforeach
-            </tbody>
-            <tfoot><tr class="border-t border-(--color-border) font-semibold"><td>{{ __('service::field.kpi_travel_total') }}</td>
-                @foreach ($aging['cols'] as $b => $n)<td class="text-end tabular-nums" data-aging-col="{{ $b }}">{{ $n }}</td>@endforeach
-                <td class="text-end tabular-nums" data-aging-total>{{ $aging['total'] }}</td></tr></tfoot>
-        </table>
-    </section>
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <form id="list-form" method="GET" class="contents"></form>
+    <div data-boxed data-aging class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::menu.aging')" :count="(string) $gridRows->count()" :columns="$gridColumns" />
+        <x-ui.table :row-menu="$stateMenu" :empty="__('service::message.no_rows')" :rows="$gridRows" :compact="\App\Core\Support\Ui::compact()" :columns="$gridColumns"
+                    :row-attributes="fn ($r) => ['data-aging-row' => $r['state']]" :totals="$gridTotals" :totals-label="__('service::field.kpi_travel_total')" />
+    </div>
 
-    <section data-boxed data-aging-oldest class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <h2 class="mb-2 font-semibold">{{ __('service::field.aging_oldest') }}</h2>
-        <table class="ui-list w-full text-sm">
-            <thead><tr class="text-xs text-(--color-ink-muted)"><th class="text-start">{{ __('service::field.kpi_variance_job') }}</th><th class="text-start">{{ __('service::field.customer') }}</th><th class="text-start">{{ __('service::field.model') }}</th><th class="text-start">{{ __('service::field.status') }}</th><th class="text-end">{{ __('service::field.aging_days') }}</th></tr></thead>
-            <tbody>
-                @forelse ($aging['oldest'] as $j)
-                    <tr class="border-t border-(--color-border)"><td><a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $j->id]) }}">{{ $j->document_no }}</a></td><td>{{ $j->customer_name }}</td><td>{{ trim($j->brand.' '.$j->model) }}</td><td>{{ __('service::field.state_is.'.$j->status) }}</td><td class="text-end tabular-nums">{{ (int) $j->received_at->copy()->startOfDay()->diffInDays(today()) }}</td></tr>
-                @empty
-                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div data-boxed data-aging-oldest class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :facets="$facetPanel" :search="false" :title="__('service::field.aging_oldest')" :count="(string) count($aging['oldest'])" :columns="$oldColumns" />
+        <x-ui.table :row-menu="fn ($j) => ServiceRowMenu::job($j)" :empty="__('service::message.no_rows')" :rows="$aging['oldest']" :compact="\App\Core\Support\Ui::compact()" :columns="$oldColumns" />
         <x-ui.list-totals :rows="$aging['oldest']" />
-    </section>
+    </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

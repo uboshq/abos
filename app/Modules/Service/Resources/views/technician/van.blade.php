@@ -1,4 +1,4 @@
-{{-- ⭐ সার্ভিসের ফাঁক ৭৯ — টেকনিশিয়ানের ভ্যানের মজুদ আর আবার ভরার তালিকা ([[VanController::show()]], [[VanStock]]) --}}
+{{-- ⭐ সার্ভিসের ফাঁক 79 — টেকনিশিয়ানের ভ্যানের মজুদ আর আবার ভরার তালিকা ([[VanController::show()]], [[VanStock]]) --}}
 @php
     use Illuminate\Support\HtmlString;
 
@@ -11,6 +11,16 @@
             ? new HtmlString('<span class="font-semibold text-(--color-danger)" data-van-short="'.e((string) $r['product']->id).'">'.e($qty($r['short'])).'</span>') : '—'],
     ];
     $rowsList = collect($rows);
+    $facetPanel = \App\Core\ListFilter\Facets::panel([]);
+    $partMenu = fn ($r) => \App\Modules\Service\Support\ServiceRowMenu::render(\App\Modules\Service\Support\ServiceRowMenu::build($r['product']->code.' · '.$r['product']->name(), '', null, (string) $r['product']->code));
+    // ⭐ ফাঁক 203 — গোনার পাতার কলাম; ঘরগুলো গোনার ফর্মের (`form="van-count"`)
+    $countColumns = [
+        ['key' => 'product', 'label' => __('service::field.van_part'), 'width' => '16rem', 'render' => fn ($r) => $r['product']->code.' · '.$r['product']->name()],
+        ['key' => 'book', 'label' => __('service::field.van_book'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($r) => $qty($r['book'])],
+        ['key' => 'counted', 'label' => __('service::field.van_counted'), 'width' => '8rem', 'align' => 'end',
+         'render' => fn ($r) => new HtmlString('<input type="number" step="any" min="0" form="van-count" name="counted['.e((string) $r['product']->id).']" aria-label="'
+             .e(__('service::field.van_counted').' '.$r['product']->code).'" class="w-24 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end">')],
+    ];
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -29,9 +39,12 @@
             <x-ui.button type="submit" tone="primary">{{ __('service::field.van_open') }}</x-ui.button>
         </form>
     @endif
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('service::field.van_refill_list')" :count="(string) $rowsList->count()" :columns="$columns" />
-        <x-ui.table :empty="__('service::field.van_no_levels')" :rows="$rowsList" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.van_refill_list')" :count="(string) $rowsList->count()" :columns="$columns" />
+        </form>
+        <x-ui.table :row-menu="$partMenu" :empty="__('service::field.van_no_levels')" :rows="$rowsList" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
     @if ($manage)
         <form method="GET" action="{{ route('service.technician.van', ['technician' => $technician->id]) }}" class="mt-3 flex flex-wrap items-end gap-2" data-van-search>
@@ -52,36 +65,20 @@
             </form>
         @endif
     @endif
-    {{-- ⭐ ফাঁক ২০৩ — ভ্যানের মাল গোনা: খাতার সংখ্যা পাশে, গোনা লিখে মজুদের গণনার খসড়া (পার্থক্য মজুদের অনুমোদনে) --}}
+    {{-- ⭐ ফাঁক 203 — ভ্যানের মাল গোনা: খাতার সংখ্যা পাশে, গোনা লিখে মজুদের গণনার খসড়া (পার্থক্য মজুদের অনুমোদনে) --}}
     @if ($sheet !== [])
-        <section data-boxed data-van-count class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-2 font-semibold">{{ __('service::field.van_count') }}</h2>
-            <form method="POST" action="{{ route('service.technician.van.count', ['technician' => $technician->id]) }}">
+        <div data-boxed data-van-count class="mt-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <x-ui.toolbar :facets="$facetPanel" :title="__('service::field.van_count')" :count="(string) count($sheet)" :columns="$countColumns" />
+            <x-ui.table :row-menu="$partMenu" :rows="collect($sheet)" :compact="\App\Core\Support\Ui::compact()" :columns="$countColumns"
+                        :row-attributes="fn ($r) => ['data-van-count-row' => $r['product']->id]"
+                        :totals="['book' => '']" :totals-label="__('service::field.van_count_lines', ['n' => count($sheet)])" />
+            <form id="van-count" method="POST" action="{{ route('service.technician.van.count', ['technician' => $technician->id]) }}" class="p-4">
                 @csrf
-                <table class="ui-list">
-                    <thead><tr class="text-xs text-(--color-ink-muted)">
-                        <th class="text-start">{{ __('service::field.van_part') }}</th>
-                        <th class="text-end">{{ __('service::field.van_book') }}</th>
-                        <th class="text-end">{{ __('service::field.van_counted') }}</th>
-                    </tr></thead>
-                    <tbody>
-                        @foreach ($sheet as $r)
-                            <tr class="border-t border-(--color-border)" data-van-count-row="{{ $r['product']->id }}">
-                                <td>{{ $r['product']->code }} · {{ $r['product']->name() }}</td>
-                                <td class="text-end tabular-nums">{{ rtrim(rtrim($r['book'], '0'), '.') ?: '0' }}</td>
-                                <td class="text-end"><input type="number" step="any" min="0" name="counted[{{ $r['product']->id }}]" aria-label="{{ __('service::field.van_counted') }} {{ $r['product']->code }}"
-                                    class="w-24 rounded-(--radius-field) border border-(--color-border) px-2 py-1 text-end"></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                    <tfoot><tr class="border-t border-(--color-border) font-semibold">
-                        <td colspan="3">{{ __('service::field.van_count_lines', ['n' => count($sheet)]) }}</td>
-                    </tr></tfoot>
-                </table>
-                @error('counted')<p class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
-                <div class="mt-3"><x-ui.button type="submit" tone="primary">{{ __('service::field.van_count_save') }}</x-ui.button></div>
+                @error('counted')<p class="mb-1 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+                <x-ui.button type="submit" tone="primary">{{ __('service::field.van_count_save') }}</x-ui.button>
                 <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.van_count_hint') }}</p>
             </form>
-        </section>
+        </div>
     @endif
+    </x-ui.filter-layout>
 </x-layouts.app>

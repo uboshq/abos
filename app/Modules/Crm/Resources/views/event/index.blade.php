@@ -1,4 +1,15 @@
 {{-- ইভেন্ট আর ওয়েবিনার — তালিকা আর নতুন ([[EventController]]) --}}
+@php
+    $columns = [
+        ['key' => 'when', 'label' => __('crm::event.when'), 'width' => '10rem', 'render' => fn ($e) => $e->starts_at->format('d M Y, H:i')],
+        ['key' => 'title', 'label' => __('crm::event.event_title'),
+         'render' => fn ($e) => new \Illuminate\Support\HtmlString('<a class="text-(--color-link) hover:underline" href="'.e(route('crm.event.show', $e->id)).'">'.e($e->title).'</a>')],
+        ['key' => 'signed_up', 'label' => __('crm::event.signed_up'), 'numeric' => true, 'width' => '7rem', 'total' => 'quantity', 'raw' => fn ($e) => (string) ($counts[$e->id] ?? 0), 'render' => fn ($e) => (string) ($counts[$e->id] ?? 0)],
+        ['key' => 'seats', 'label' => __('crm::event.seats'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($e) => (string) ($e->seats ?? '-')],
+        ['key' => 'state', 'label' => __('crm::event.state'), 'width' => '7rem',
+         'render' => fn ($e) => view('crm::partials.badge', ['tone' => $e->is_open && $e->ends_at->isFuture() ? 'success' : 'draft', 'text' => $e->is_open && $e->ends_at->isFuture() ? __('crm::event.open') : __('crm::event.closed')])],
+    ];
+@endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('crm::event.title') }}</x-slot:title>
 
@@ -12,32 +23,21 @@
 
     <x-ui.errors />
 
-    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-        <table class="ui-list w-full text-sm" data-events>
-            <thead>
-                <tr>
-                    <th scope="col" class="text-left">{{ __('crm::event.when') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::event.event_title') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::event.signed_up') }}</th>
-                    <th scope="col" class="text-right">{{ __('crm::event.seats') }}</th>
-                    <th scope="col" class="text-left">{{ __('crm::event.state') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($events as $e)
-                    <tr>
-                        <td class="tabular-nums">{{ $e->starts_at->format('d M Y, H:i') }}</td>
-                        <td><a class="text-(--color-link) hover:underline" href="{{ route('crm.event.show', $e->id) }}">{{ $e->title }}</a></td>
-                        <td class="text-right tabular-nums">{{ $counts[$e->id] ?? 0 }}</td>
-                        <td class="text-right tabular-nums">{{ $e->seats ?? '-' }}</td>
-                        <td>{{ $e->is_open && $e->ends_at->isFuture() ? __('crm::event.open') : __('crm::event.closed') }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-(--color-ink-muted)">{{ __('crm::event.none') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </section>
+<div class="mb-4" data-events>
+    {{-- ⭐ ABOS-এর তালিকার ছাঁচ — ছাঁকনি প্যানেল (গোনাসহ), বার (খোঁজা, সাজানো, কলাম), ⋮, পাতা, সর্বমোট (CO ২০ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :facets="$filters" :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'name_az'])" :title="__('crm::event.title')"
+                          :columns="$columns" :search-placeholder="__('crm::event.event_title')" :share="false" :print="false" />
+        </form>
+        <x-ui.table :rows="$events" :columns="$columns" :view-url="fn ($e) => route('crm.event.show', $e->id)" :empty="__('crm::event.none')" />
+    </div>
+    </x-ui.filter-layout>
+
+    <div class="mt-3"><x-ui.pager :rows="$events" /></div>
+    <x-ui.list-totals :rows="$events" :columns="$columns" />
+    </div>
 
     @if ($canManage)
         <form method="POST" action="{{ route('crm.event.store') }}" data-boxed
