@@ -20,6 +20,7 @@ return [
     'review_title' => 'Your review',
     'visit_on' => 'Visit on :date',
     'thanks' => 'Thank you for your review.',
+    'google_too' => 'Would you also share it on Google?',
     'how_was_it' => 'How was your visit?',
     'comment' => 'Comment',
     'send' => 'Send',

@@ -409,43 +409,81 @@ class TwoReceptionistsGaveTheSameChairTest extends TestCase
         $this->assertFalse($snug['08:00']);
     }
 
-    public function test_a_couple_share_one_spa_room_and_a_group_is_booked_whole_or_not_at_all(): void
+    public function test_a_couple_share_one_room_that_fits_two_and_its_time_is_held_once(): void
     {
-        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
-        $tania = $this->pro('Tania');
-        $liza = $this->pro('Liza');
+        $this->pro('Tania');
+        $this->pro('Liza');
         $rooms = ResourceType::query()->create(['name' => 'Spa room', 'kind' => 'room']);
-        // ⓘ একজনের রুম আগে (id ছোট) — কাপলকে সেটা দেওয়া চলবে না, দুজনের রুম লাগবে
-        Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $rooms->id, 'name' => 'Single']);
+        // ⓘ একজনের রুম আগে (id ছোট) — কাপলকে সেটা দেওয়া চলবে না
+        $single = Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $rooms->id, 'name' => 'Single']);
         $couple = Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $rooms->id, 'name' => 'Couple', 'capacity' => 2]);
         $massage = $this->service('MASSAGE', 60);
         DB::table('bw_service_needs')->insert(['company_id' => $this->companyId, 'service_id' => $massage->id, 'resource_type_id' => $rooms->id,
             'qty' => 1, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+        $two = [['service_id' => $massage->id], ['service_id' => $massage->id]];
 
-        $form = ['service_id' => $massage->id, 'starts_at' => '2028-03-06T11:00:00+06:00', 'form_key' => 'couple-1', 'phone' => '01711000001', 'name' => 'Rafi',
-            'guests' => [['service_id' => $massage->id, 'name' => 'Mitu']], 'same_room' => 1];
-        $this->post(route('beauty.booking.store'), $form)->assertSessionHasNoErrors()->assertRedirect();
+        // ⓘ আলাদা রুমে একসাথে — দুটো রুমই লাগে
+        $apart = $this->engine()->place($this->branchId, $two, CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'), parallel: true);
+        $this->assertNotNull($apart);
+        $this->assertNotSame($apart[0]->resourceIds, $apart[1]->resourceIds);
 
-        $two = DB::table('bw_appointments')->where('group_key', 'desk:couple-1')->pluck('id');
-        $this->assertCount(2, $two);
-        $pros = DB::table('bw_appointment_lines')->whereIn('appointment_id', $two)->pluck('professional_id')->map(fn ($v) => (int) $v)->sort()->values()->all();
-        $this->assertSame([$tania->id, $liza->id], $pros, 'দুজনের দুই কর্মী');
-        // ⭐ একই রুম, আর রুমের ১২টা ঘর একবারই ধরা
+        // ⭐ একই রুমে — দুজনের রুম, দুই কর্মী, রুমের ১২টা ঘর একবারই ধরা
+        $id = $this->engine()->book(new BookingRequest(companyId: $this->companyId, branchId: $this->branchId, customerId: null, channel: 'desk',
+            startsAt: CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'), lines: $two, parallel: true, sameRoom: true), 'couple-1');
+        $this->assertGreaterThan(0, $id);
         $this->assertSame([$couple->id], DB::table('bw_slot_holds')->where('holder', 'resource')->distinct()->pluck('holder_id')->map(fn ($v) => (int) $v)->all());
         $this->assertSame(12, DB::table('bw_slot_holds')->where('holder', 'resource')->count());
+        $this->assertSame(2, DB::table('bw_appointment_lines')->where('appointment_id', $id)->distinct()->count('professional_id'));
 
-        // ⛔ একই ফর্ম আবার — নতুন কিছু নয়
-        $this->post(route('beauty.booking.store'), $form);
-        $this->assertSame(2, DB::table('bw_appointments')->count());
-
-        // ⛔ একই সময়ে আরেক দল — কর্মী নেই; কারও বুকিং হয় না (সবাই, নয়তো কেউ না)
+        // ⛔ দুজনের রুম ধরা — আরেক কাপল একই সময়ে বসে না (একজনের রুমে দুজন নয়)
         $this->pro('Sumi');
-        $this->post(route('beauty.booking.store'), ['service_id' => $massage->id, 'starts_at' => '2028-03-06T11:00:00+06:00', 'form_key' => 'couple-2',
-            'guests' => [['service_id' => $massage->id]], 'same_room' => 1])->assertSessionHasErrors('starts_at');
-        $this->assertSame(2, DB::table('bw_appointments')->count());
-        $this->assertSame(0, DB::table('bw_appointments')->where('group_key', 'desk:couple-2')->count());
+        $this->pro('Mitu');
+        $this->assertNull($this->engine()->place($this->branchId, $two, CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'), parallel: true, sameRoom: true));
+        $this->assertNotNull($this->engine()->place($this->branchId, [['service_id' => $massage->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC')), 'one guest still gets the single room');
+        $this->assertSame($single->id, $this->engine()->place($this->branchId, [['service_id' => $massage->id]], CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC'))[0]->resourceIds[0]);
+    }
 
-        // ⛔ দল আর নিয়মিত-বুকিং একসাথে নয়
-        $this->post(route('beauty.booking.store'), $form + ['form_key' => 'couple-3', 'repeat_weeks' => 4, 'repeat_times' => 2])->assertSessionHasErrors('guests');
+    public function test_a_yoga_class_takes_only_as_many_guests_as_it_has_seats_and_holds_the_teacher_and_room(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('beauty.enabled', true);
+        $teacher = $this->pro('Nadia');
+        $rooms = ResourceType::query()->create(['name' => 'Studio', 'kind' => 'room']);
+        Resource::query()->create(['branch_id' => $this->branchId, 'type_id' => $rooms->id, 'name' => 'Studio 1']);
+        $yoga = $this->service('YOGA', 60);
+        DB::table('bw_service_needs')->insert(['company_id' => $this->companyId, 'service_id' => $yoga->id, 'resource_type_id' => $rooms->id,
+            'qty' => 1, 'public_id' => (string) \Illuminate\Support\Str::uuid7(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->post(route('beauty.classes.store'), ['service_id' => $yoga->id, 'professional_id' => $teacher->id, 'date' => '2028-03-06', 'time' => '11:00',
+            'seats' => 2, 'form_key' => 'yoga-1'])->assertSessionHasNoErrors()->assertRedirect(route('beauty.classes'));
+        // ⛔ একই ফর্ম দুবার — একটাই ক্লাস
+        $this->post(route('beauty.classes.store'), ['service_id' => $yoga->id, 'professional_id' => $teacher->id, 'date' => '2028-03-06', 'time' => '11:00',
+            'seats' => 2, 'form_key' => 'yoga-1']);
+        $class = \App\Modules\Beauty\Models\ClassSession::query()->sole();
+        $at = CarbonImmutable::parse('2028-03-06 05:00:00', 'UTC');
+
+        // ⭐ প্রশিক্ষক আর স্টুডিও পুরো ঘণ্টা ধরা — আর কেউ সেখানে বসে না
+        $this->assertNull($this->engine()->place($this->branchId, [['service_id' => $yoga->id]], $at));
+
+        $seat = fn (string $phone, string $key) => $this->post(route('beauty.classes.seat', $class->public_id), ['phone' => $phone, 'name' => 'Guest '.$phone, 'form_key' => $key]);
+        $seat('01711000101', 'a')->assertSessionHasNoErrors();
+        $seat('01711000101', 'a2')->assertSessionHasErrors('phone');   // একই অতিথি দুবার নয়
+        $seat('01711000102', 'b')->assertSessionHasNoErrors();
+        $seat('01711000103', 'c')->assertSessionHasErrors('phone');    // ভরা
+        $seats = DB::table('bw_appointments')->where('class_session_id', $class->id)->orderBy('id')->get();
+        $this->assertCount(2, $seats);
+        $this->assertSame([$teacher->id, $teacher->id], DB::table('bw_appointment_lines')->whereIn('appointment_id', $seats->pluck('id'))->pluck('professional_id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame(0, DB::table('bw_slot_holds')->whereIn('appointment_line_id', DB::table('bw_appointment_lines')->whereIn('appointment_id', $seats->pluck('id'))->pluck('id'))->count(), 'a seat holds no cells - the class does');
+
+        // ⭐ একজন ছাড়লে আসন খালি — পরের জন বসেন
+        $this->post(route('beauty.classes.release', [$class->public_id, $seats[0]->public_id]), ['reason' => 'ill'])->assertSessionHasNoErrors();
+        $seat('01711000103', 'c2')->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('bw_appointments')->where('class_session_id', $class->id)->where('state', '!=', 'cancelled')->count());
+
+        // ⭐ পুরো ক্লাস বাতিল — সব আসন বাতিল, প্রশিক্ষক আর স্টুডিও ছাড়া
+        $this->post(route('beauty.classes.cancel', $class->public_id), ['reason' => 'teacher ill'])->assertSessionHasNoErrors();
+        $this->assertSame(0, DB::table('bw_appointments')->where('class_session_id', $class->id)->where('state', '!=', 'cancelled')->count());
+        $this->assertSame('cancelled', $class->fresh()?->state);
+        $this->assertNotNull($this->engine()->place($this->branchId, [['service_id' => $yoga->id]], $at));
+        $this->get(route('beauty.classes'))->assertOk();
     }
 }

@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  *   - বুকিং, শাখা ধরে: বুক, সেবা হয়েছে, আসেননি, বাতিল, অনলাইন;
  *   - আগাম বিক্রি (সদস্যপদ, প্যাকেজ, ওয়ালেট), শাখা আর ধরন ধরে: নিট, ভ্যাট, মোট;
  *   - কমিশন, কর্মী আর মাস ধরে: অর্জিত, অনুমোদিত, দেওয়া।
+ *   - হারানো ওয়াক-ইন (§13 সারি 26): শাখা আর কারণ ধরে, যেকোনো তারিখের পরিসরে — কয়জন, শাখার টোকেনের কত ভাগ, গড়ে কত মিনিট অপেক্ষার পর।
+ *   - কে কোন ব্যাচ পেলেন (§13 সারি 97): ব্যাকবারের মাল ব্যাচ ধরে — অতিথি, ফোন, কর্মী, তারিখ; ব্যাচ ফেরত ডাকলে কাকে জানাতে হবে।
  *   - ব্র্যান্ড ধরে (§13-82): শাখা কয়টা, বুক, সেবা, আসেননি আর তার হার, অনলাইন, আগাম বিক্রি কয়টা — শাখার প্রোফাইলের ব্র্যান্ডে।
  * ⓘ বুকিংয়ের সময় UTC-তে রাখা — তারিখের সীমা অ্যাপের ঘড়ি থেকে UTC-তে বদলে তুলনা; created_at অ্যাপের ঘড়িতে।
  * ⓘ সব কাঁচা প্রশ্নে company_id আর শাখার দেয়াল ([[ReportEngine::branchWall()]]); টাকার অঙ্কে চাপলে উৎস খোলে।
@@ -33,12 +35,58 @@ final class BeautyCenterReports
 
     public const BY_BRAND = 'beauty.by_brand';
 
+    public const WALK_INS_LOST = 'beauty.walk_ins_lost';
+
+    public const BATCH_TRACE = 'beauty.batch_trace';
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::bookings());
         $engine->register(self::prepaidSold());
         $engine->register(self::commission());
         $engine->register(self::byBrand());
+        $engine->register(self::walkInsLost());
+        $engine->register(self::batchTrace());
+    }
+
+    public static function batchTrace(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: self::BATCH_TRACE,
+            permission: ['beauty.view', 'beauty.report.view'],
+            title: 'beauty::rc.batch_trace',
+            filters: ['date_range', 'branch', 'batch_id', 'product_id'],
+            query: fn (array $f) => self::batchTraceQuery($f),
+            columns: [
+                ['key' => 'used_on', 'label' => 'beauty::rc.used_on', 'type' => ReportColumn::DATE, 'width' => '7rem'],
+                ['key' => 'batch_no', 'label' => 'beauty::rc.batch_no', 'width' => '8rem'],
+                ['key' => 'expiry_date', 'label' => 'beauty::rc.expiry', 'type' => ReportColumn::DATE, 'width' => '7rem'],
+                ['key' => 'product_name', 'label' => 'beauty::rc.product'],
+                ['key' => 'qty', 'label' => 'beauty::rc.qty', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'guest', 'label' => 'beauty::rc.guest'],
+                ['key' => 'phone', 'label' => 'beauty::rc.phone', 'width' => '8rem'],
+                ['key' => 'professional', 'label' => 'beauty::rc.professional'],
+                ['key' => 'branch_name', 'label' => 'beauty::rc.branch'],
+            ],
+        );
+    }
+
+    public static function walkInsLost(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: self::WALK_INS_LOST,
+            permission: ['beauty.view', 'beauty.report.view'],
+            title: 'beauty::rc.walk_ins_lost',
+            filters: ['date_range', 'branch'],
+            query: fn (array $f) => self::walkInsLostQuery($f),
+            columns: [
+                ['key' => 'branch_name', 'label' => 'beauty::rc.branch'],
+                ['key' => 'reason', 'label' => 'beauty::rc.left_reason'],
+                ['key' => 'left_count', 'label' => 'beauty::rc.left_count', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'left_share', 'label' => 'beauty::rc.left_share', 'type' => ReportColumn::PERCENT, 'total' => false],
+                ['key' => 'avg_wait', 'label' => 'beauty::rc.avg_wait_min', 'type' => ReportColumn::QUANTITY, 'total' => false],
+            ],
+        );
     }
 
     public static function byBrand(): ReportDefinition
@@ -151,6 +199,75 @@ final class BeautyCenterReports
             ->addSelect(['s.booked', 's.served', 's.no_show', 's.cancelled', 's.online'])
             ->orderByDesc('s.booked')
             ->orderByRaw($branch);
+    }
+
+    /**
+     * ⓘ কারণ হাতে লেখা — ছাঁটা আর ছোট হাতের অক্ষরে এক দলে; খালি = "কারণ লেখা নেই"। ভাগ = শাখার ওই পরিসরের সব টোকেনের কত ভাগ।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function walkInsLostQuery(array $f): Builder
+    {
+        $tickets = fn (string $alias) => DB::table('bw_queue_tickets as '.$alias)
+            ->where($alias.'.company_id', $f['company_id'])
+            ->tap(ReportEngine::branchWall($f, $alias.'.branch_id'))
+            ->whereBetween($alias.'.day', [$f['from'], $f['to']]);
+
+        $issued = $tickets('t')->groupBy('t.branch_id')->selectRaw('t.branch_id, COUNT(*) AS n');
+        $lost = $tickets('q')->where('q.state', 'left')
+            ->groupByRaw("q.branch_id, LOWER(TRIM(COALESCE(q.left_reason, '')))")
+            ->selectRaw("q.branch_id, LOWER(TRIM(COALESCE(q.left_reason, ''))) AS reason_key, MIN(TRIM(COALESCE(q.left_reason, ''))) AS reason_text")
+            ->selectRaw('COUNT(*) AS left_count')
+            ->selectRaw('ROUND(AVG(TIMESTAMPDIFF(MINUTE, q.created_at, q.left_at))) AS avg_wait');
+
+        $branch = self::branchName();
+        $reason = "COALESCE(NULLIF(s.reason_text, ''), ".DB::getPdo()->quote((string) __('beauty::rc.no_reason')).')';
+
+        return DB::query()->fromSub($lost, 's')
+            ->leftJoinSub($issued, 'i', 'i.branch_id', '=', 's.branch_id')
+            ->leftJoin('branches as b', fn ($j) => $j->on('b.id', '=', 's.branch_id')->where('b.company_id', '=', $f['company_id']))
+            ->selectRaw($branch.' AS branch_name')
+            ->selectRaw($reason.' AS reason')
+            ->addSelect(['s.branch_id', 's.left_count', 's.avg_wait'])
+            ->selectRaw('CASE WHEN i.n > 0 THEN ROUND(s.left_count * 100 / i.n, 1) ELSE 0 END AS left_share')
+            ->orderByRaw($branch)
+            ->orderByDesc('s.left_count');
+    }
+
+    /**
+     * ⓘ বুকিং হলে বুকিংয়ের অতিথি আর লাইনের কর্মী; ওয়াক-ইন হলে টোকেনের অতিথি (না থাকলে টোকেনের নাম/ফোন) আর টোকেনের কর্মী।
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function batchTraceQuery(array $f): Builder
+    {
+        $company = $f['company_id'];
+        $pname = app()->getLocale() === 'bn' ? "COALESCE(NULLIF(p.name_bn, ''), p.name_en)" : 'p.name_en';
+        $cname = app()->getLocale() === 'bn' ? "COALESCE(NULLIF(c.name_bn, ''), c.name_en)" : 'c.name_en';
+
+        return DB::table('bw_backbar_use_batches as ub')
+            ->join('bw_backbar_uses as u', fn ($j) => $j->on('u.id', '=', 'ub.backbar_use_id')->where('u.company_id', '=', $company))
+            ->join('inv_batches as bt', fn ($j) => $j->on('bt.id', '=', 'ub.batch_id')->where('bt.company_id', '=', $company))
+            ->join('inv_products as p', fn ($j) => $j->on('p.id', '=', 'u.product_id')->where('p.company_id', '=', $company))
+            ->leftJoin('bw_appointments as a', fn ($j) => $j->on('a.id', '=', 'u.appointment_id')->where('a.company_id', '=', $company))
+            ->leftJoin('bw_appointment_lines as al', fn ($j) => $j->on('al.id', '=', 'u.appointment_line_id')->where('al.company_id', '=', $company))
+            ->leftJoin('bw_queue_tickets as t', fn ($j) => $j->on('t.id', '=', 'u.queue_ticket_id')->where('t.company_id', '=', $company))
+            ->leftJoin('customers as c', fn ($j) => $j->on('c.id', '=', DB::raw('COALESCE(a.customer_id, t.customer_id)'))->where('c.company_id', '=', $company))
+            ->leftJoin('bw_professionals as pr', fn ($j) => $j->on('pr.id', '=', DB::raw('COALESCE(al.professional_id, t.professional_id)'))->where('pr.company_id', '=', $company))
+            ->leftJoin('branches as b', fn ($j) => $j->on('b.id', '=', 'u.branch_id')->where('b.company_id', '=', $company))
+            ->where('ub.company_id', $company)
+            ->tap(ReportEngine::branchWall($f, 'u.branch_id'))
+            ->whereBetween('u.created_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59'])
+            ->when(! empty($f['batch_id']), fn ($q) => $q->where('ub.batch_id', (int) $f['batch_id']))
+            ->when(! empty($f['product_id']), fn ($q) => $q->where('u.product_id', (int) $f['product_id']))
+            ->selectRaw('DATE(u.created_at) AS used_on, bt.batch_no, bt.expiry_date, ub.qty')
+            ->selectRaw("CONCAT(p.code, ' - ', ".$pname.') AS product_name')
+            ->selectRaw('COALESCE('.$cname.', t.name, '.DB::getPdo()->quote((string) __('beauty::rc.walk_in_guest')).') AS guest')
+            ->selectRaw('COALESCE(c.phone, t.phone) AS phone, pr.display_name AS professional')
+            ->selectRaw(self::branchName().' AS branch_name')
+            ->orderBy('bt.batch_no')
+            ->orderBy('u.created_at')
+            ->orderBy('ub.id');
     }
 
     /** @param array<string, mixed> $f */

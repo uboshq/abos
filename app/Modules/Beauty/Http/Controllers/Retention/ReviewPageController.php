@@ -29,6 +29,9 @@ final class ReviewPageController extends Controller
             'token' => $token,
             'shop' => (string) Company::query()->find(CompanyContext::id())?->name(),
             'visit' => Appointment::query()->withoutGlobalScopes()->whereKey($review->appointment_id)->value('starts_at'),
+            // ⭐ শাখার গুগল রিভিউর লিংক — মতামত দেওয়ার পরে, ⛔ তারা যা-ই দিন সবাইকে (কেবল খুশিদের দেখানো = "review gating", গুগলের নিয়মে নিষেধ)
+            'google' => $review->answered_at === null ? null : \App\Modules\Beauty\Models\BranchProfile::query()->withoutGlobalScopes()
+                ->where('company_id', CompanyContext::id())->where('branch_id', $review->branch_id)->value('google_review_url'),
         ]);
     }
 

@@ -56,6 +56,10 @@ final class QueueEngine
         $data['priority'] = in_array($data['priority'] ?? 'normal', self::PRIORITIES, true) ? $data['priority'] : 'normal';
         $source = in_array($source, self::SOURCES, true) ? $source : 'desk';
         $data['phone'] = self::phone($data['phone'] ?? null);
+        // ⭐ সারি 25: গ্রাহক নিজে কর্মী চাইলেন = "request" — পালায় গোনা হয় না; সেবার id থাকলে কেবল দক্ষ কর্মী
+        $data['professional_id'] = filled($data['professional_id'] ?? null) ? (int) $data['professional_id'] : null;
+        $data['requested'] = $data['professional_id'] !== null;
+        $data['service_ids'] = self::ids($data['service_ids'] ?? []);
 
         if ($source !== 'desk' && $data['phone'] !== null && $this->store->countForPhone($branchId, $day, $data['phone']) >= self::PHONE_DAY_LIMIT) {
             throw new QueueRefused('too_many', 'phone');
@@ -109,12 +113,22 @@ final class QueueEngine
         return (int) $next['id'];
     }
 
-    /** চেয়ারে বসানো — কর্মী না বললে পালার পরের জন ([[nextProfessional()]]) */
+    /**
+     * চেয়ারে বসানো — কর্মী না বললে পালার পরের জন ([[nextProfessional()]])।
+     * ⛔ সারি 25: ডেস্ক বা গ্রাহক যাঁকে বললেন তিনি এই সেবার দক্ষতা না রাখলে "না" (not_skilled) — পরিকল্পনা §11-এর শর্ত।
+     */
     public function serve(int $id, ?string $station = null, ?int $professionalId = null): void
     {
         DB::transaction(function () use ($id, $station, $professionalId): void {
             $t = $this->expect($id, self::OPEN);
-            $pro = $professionalId ?? ($t['professional_id'] !== null ? (int) $t['professional_id'] : $this->nextProfessional((int) $t['branch_id']));
+            $named = $professionalId ?? ($t['professional_id'] !== null ? (int) $t['professional_id'] : null);
+            if ($named !== null) {
+                $able = $this->store->canServe((int) $t['branch_id'], self::ids($t['service_ids'] ?? []), CarbonImmutable::now());
+                if ($able !== null && ! in_array($named, $able, true)) {
+                    throw new QueueRefused('not_skilled', 'professional_id', (int) $t['number']);
+                }
+            }
+            $pro = $named ?? $this->nextProfessional((int) $t['branch_id'], $t);
             $this->store->update($id, [
                 'state' => self::SERVING, 'serving_at' => CarbonImmutable::now(), 'called_at' => $t['called_at'] ?? CarbonImmutable::now(),
                 'station' => self::text($station, 40) ?? $t['station'], 'professional_id' => $pro,
@@ -209,24 +223,52 @@ final class QueueEngine
     }
 
     /**
-     * ⭐ পালা (টার্ন) — এখন কাজে আছেন আর চেয়ারে কেউ নেই এমন কর্মীদের মধ্যে আজ যিনি সবচেয়ে কম সেবা দিয়েছেন,
-     *   সমান হলে যিনি সবচেয়ে বেশিক্ষণ খালি। কেউ খালি না থাকলে null (ডেস্ক পরে বাছে)।
+     * ⭐ পালা (টার্ন) — এখন কাজে আছেন, চেয়ারে কেউ নেই, আর এক গড় সেবার মধ্যে বুকিং নেই এমন কর্মীদের মধ্যে আজ যিনি
+     *   সবচেয়ে কম পালার কাজ করেছেন, সমান হলে যিনি সবচেয়ে বেশিক্ষণ খালি। কেউ না থাকলে null (ডেস্ক পরে বাছে)।
+     * ⓘ সারি 25 (পরিকল্পনা §11): টোকেনে সেবা থাকলে কেবল সেই সেবার দক্ষ কর্মী; গ্রাহকের চাওয়া কাজ (requested) পালায় গোনা হয় না।
+     *
+     * @param  array<string, mixed>|null  $ticket  যে টোকেনের জন্য খোঁজা (তার সেবা দেখে দক্ষতা)
      */
-    public function nextProfessional(int $branchId): ?int
+    public function nextProfessional(int $branchId, ?array $ticket = null): ?int
+    {
+        $able = $ticket === null ? null : $this->store->canServe($branchId, self::ids($ticket['service_ids'] ?? []), CarbonImmutable::now());
+
+        foreach ($this->turns($branchId) as $row) {
+            if (! $row['busy'] && ! $row['booked_soon'] && ($able === null || in_array($row['professional_id'], $able, true))) {
+                return $row['professional_id'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * ⭐ পালার বোর্ড — এখন কাজে থাকা প্রত্যেক কর্মী, পালার ক্রমে: পালার কাজ, চাওয়া কাজ, চেয়ারে ব্যস্ত কি না, শিগগির বুকিং আছে কি না।
+     *
+     * @return list<array{professional_id: int, turns: int, requests: int, busy: bool, booked_soon: bool, last_done: int}>
+     */
+    public function turns(int $branchId): array
     {
         $now = CarbonImmutable::now();
         $rows = collect($this->store->day($branchId, $now->startOfDay()));
         $busy = $rows->where('state', self::SERVING)->pluck('professional_id')->filter()->map(fn ($id) => (int) $id)->all();
+        $soon = array_map('intval', $this->store->bookedNear($branchId, $now, $now->addMinutes($this->averageMinutes($rows->all()))));
 
-        $free = array_values(array_filter($this->onDuty($branchId, $now), fn (int $p) => ! in_array($p, $busy, true)));
-        usort($free, function (int $a, int $b) use ($rows): int {
-            $mine = fn (int $p) => $rows->where('professional_id', $p)->where('state', self::DONE);
-            $last = fn (int $p) => $mine($p)->max(fn ($t) => $t['done_at']?->getTimestamp() ?? 0) ?? 0;
+        $board = [];
+        foreach ($this->onDuty($branchId, $now) as $p) {
+            $mine = $rows->where('professional_id', $p)->where('state', self::DONE);
+            $board[] = [
+                'professional_id' => $p,
+                'turns' => $mine->filter(fn ($t) => ! ($t['requested'] ?? false))->count(),
+                'requests' => $mine->filter(fn ($t) => (bool) ($t['requested'] ?? false))->count(),
+                'busy' => in_array($p, $busy, true),
+                'booked_soon' => in_array($p, $soon, true),
+                'last_done' => (int) ($mine->max(fn ($t) => $t['done_at']?->getTimestamp() ?? 0) ?? 0),
+            ];
+        }
+        usort($board, fn (array $a, array $b) => [$a['turns'], $a['last_done'], $a['professional_id']] <=> [$b['turns'], $b['last_done'], $b['professional_id']]);
 
-            return [$mine($a)->count(), $last($a), $a] <=> [$mine($b)->count(), $last($b), $b];
-        });
-
-        return $free[0] ?? null;
+        return $board;
     }
 
     /**
@@ -237,9 +279,7 @@ final class QueueEngine
     {
         $now = CarbonImmutable::now();
         $rows = collect($this->store->day($branchId, $now->startOfDay()));
-        $done = $rows->filter(fn ($t) => $t['state'] === self::DONE && $t['serving_at'] !== null && $t['done_at'] !== null)
-            ->map(fn ($t) => (int) $t['serving_at']->diffInMinutes($t['done_at'], true));
-        $avg = max(5, $done->count() >= 3 ? (int) round($done->avg()) : $this->store->defaultServiceMinutes());
+        $avg = $this->averageMinutes($rows->all());
 
         $busy = $rows->where('state', self::SERVING)->count();
         $staff = count($this->onDuty($branchId, $now));
@@ -251,6 +291,19 @@ final class QueueEngine
                 $this->store->update((int) $t['id'], ['eta_min' => $eta]);
             }
         }
+    }
+
+    /**
+     * এক সেবার গড় মিনিট — আজ তিনটার বেশি শেষ হলে তাদের গড়, নাহলে মডিউলের ধরা সংখ্যা; কম করে 5।
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function averageMinutes(array $rows): int
+    {
+        $done = collect($rows)->filter(fn ($t) => $t['state'] === self::DONE && $t['serving_at'] !== null && $t['done_at'] !== null)
+            ->map(fn ($t) => (int) $t['serving_at']->diffInMinutes($t['done_at'], true));
+
+        return max(5, $done->count() >= 3 ? (int) round($done->avg()) : $this->store->defaultServiceMinutes());
     }
 
     /** @return list<int> এখন কাজের সময়ের ভেতরে যাঁরা */
@@ -280,6 +333,12 @@ final class QueueEngine
     public static function token(int $number): string
     {
         return 'W-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT);
+    }
+
+    /** @return list<int> শূন্য বাদ, একবার করে */
+    private static function ids(mixed $ids): array
+    {
+        return array_values(array_unique(array_filter(array_map('intval', (array) $ids), fn (int $i) => $i > 0)));
     }
 
     public static function phone(mixed $phone): ?string
