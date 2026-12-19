@@ -14,9 +14,11 @@ interface PayrollExtras
     /**
      * কর্মচারীর এক মাসের বাড়তি সারি (মাস = সেই মাসের প্রথম দিন, YYYY-MM)।
      *
+     * `$payrollRef` = বেতনের রান ("payroll:<id>") — দিলে খসড়ার দাগ রানের নামে, বাতিলে [[unsettled()]] সেটা খোলে।
+     *
      * @return list<array{head: string, amount: string, label_en: string, label_bn: string, account: string}>
      */
-    public function forMonth(int $employeeId, string $month): array;
+    public function forMonth(int $employeeId, string $month, ?string $payrollRef = null): array;
 
     /** বেতন নিশ্চিত হলো — এই সারিগুলো আর দ্বিতীয়বার আসবে না। */
     public function settled(int $employeeId, string $month, string $payrollRef): void;

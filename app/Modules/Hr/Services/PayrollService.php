@@ -869,7 +869,7 @@ final class PayrollService
          *   নইলে টিপ চুপচাপ খরচে মিশত।
          */
         if (! $run->isBonus()) {
-            foreach ($this->extras->forMonth((int) $employee->id, $run->month->format('Y-m')) as $i => $extra) {
+            foreach ($this->extras->forMonth((int) $employee->id, $run->month->format('Y-m'), 'payroll:'.$run->id) as $i => $extra) {
                 if (bccomp((string) $extra['amount'], '0', 2) <= 0) {
                     continue;
                 }

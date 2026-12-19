@@ -122,6 +122,31 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
         $this->assertSame('approved', CommissionLine::query()->where('source_ref', 'like', 'uncarry:%')->value('state'));
     }
 
+    public function test_a_cancelled_draft_lets_its_lines_go_to_the_next_payroll(): void
+    {
+        $engine = app(CommissionEngine::class);
+        $extras = app(BeautyPayrollExtras::class);
+        $pro = $this->staff(990108);
+        $other = $this->staff(990109, 'Other');
+
+        $this->sell($pro, 'inv-line:j', '1000'); // ১০০
+        $this->sell($other, 'inv-line:k', '2000'); // ২০০
+        $engine->approve(self::PERIOD, null, null);
+        // ⓘ এক রানে দুই কর্মী — একজনের খসড়া আবার বানালে অন্যজনের দাগ যায় না
+        $this->assertSame('100.00', $extras->forMonth(990108, self::PERIOD, 'payroll:20')[0]['amount']);
+        $this->assertSame('200.00', $extras->forMonth(990109, self::PERIOD, 'payroll:20')[0]['amount']);
+        $extras->forMonth(990108, self::PERIOD, 'payroll:20');
+        $this->assertSame('payroll:20', CommissionLine::query()->where('source_ref', 'inv-line:k')->value('payroll_hold'));
+        $this->assertSame([], $extras->forMonth(990108, self::NEXT, 'payroll:21'), '⛔ চালু খসড়ার সারি আরেক রানে।');
+
+        // ⓘ খসড়া বাতিল (HR cancel() → unsettled) — দাগ খোলে, পরের বেতনে ওঠে
+        $extras->unsettled('payroll:20');
+        $this->assertNull(CommissionLine::query()->where('source_ref', 'inv-line:j')->value('payroll_hold'));
+        $this->assertSame('100.00', $extras->forMonth(990108, self::NEXT, 'payroll:21')[0]['amount'], '⛔ বাতিল খসড়ার সারি আটকে রইল।');
+        $extras->settled(990108, self::NEXT, 'payroll:21');
+        $this->assertSame('payroll:21', CommissionLine::query()->where('source_ref', 'inv-line:j')->value('payroll_ref'));
+    }
+
     public function test_a_month_whose_refunds_outweigh_its_commission_pays_nothing_and_the_cut_waits_for_the_next_month(): void
     {
         $engine = app(CommissionEngine::class);

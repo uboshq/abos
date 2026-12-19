@@ -23,9 +23,10 @@ final class BeautyPayrollExtras implements PayrollExtras
      * ⓘ খসড়ার সময়: মাথা ধরে (কমিশন, টিপ) নিট যোগ; নিট > ০ হলে payslip-এ ওঠে (দুই ঘরে ঠিক গোল) আর সারিগুলোয় খসড়ার দাগ।
      *   নিট ≤ ০ হলে (ফেরতের উল্টো সারি বেশি) কিছু ওঠে না, সারি খোলা থাকে — পরের মাসের পাওনা থেকে কাটে, কাটা হারায় না।
      */
-    public function forMonth(int $employeeId, string $month): array
+    public function forMonth(int $employeeId, string $month, ?string $payrollRef = null): array
     {
-        $heads = $this->heads($this->store->payableLines($employeeId, $month));
+        $key = BeautyCommissionStore::holdKey($employeeId, $month, $payrollRef);
+        $heads = $this->heads($this->store->payableLines($employeeId, $month, $key));
         $out = [];
         $hold = [];
         foreach ($heads as $head => $h) {
@@ -41,7 +42,7 @@ final class BeautyPayrollExtras implements PayrollExtras
                 ? ['head' => 'BW-TIPS', 'amount' => $amount, 'label_en' => 'Tips', 'label_bn' => 'টিপ', 'account' => self::TIPS_ACCOUNT]
                 : ['head' => 'BW-COMMISSION', 'amount' => $amount, 'label_en' => 'Commission', 'label_bn' => 'কমিশন', 'account' => self::COMMISSION_ACCOUNT];
         }
-        $this->store->hold($employeeId, $month, $hold);
+        $this->store->hold($employeeId, $key, $hold);
 
         return $out;
     }
@@ -52,7 +53,9 @@ final class BeautyPayrollExtras implements PayrollExtras
      */
     public function settled(int $employeeId, string $month, string $payrollRef): void
     {
-        $lines = $this->store->held($employeeId, $month);
+        // ⓘ রানের দাগ; আগের ধরনের (রান ছাড়া বানানো) খসড়া হলে কর্মী:মাস
+        $lines = $this->store->held($employeeId, BeautyCommissionStore::holdKey($employeeId, $month, $payrollRef))
+            ?: $this->store->held($employeeId, BeautyCommissionStore::holdKey($employeeId, $month));
         if ($lines === []) {
             return;
         }

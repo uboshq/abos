@@ -184,10 +184,10 @@ final class BeautyCommissionStore implements CommissionStore
      * বেতনের খসড়ায় ওঠা সারিতে দাগ ("<employee>:<YYYY-MM>"); আগের খসড়ার দাগ (এখনো না-দেওয়া সারিতে) মুছে নতুন করে —
      *   আবার খসড়া বানালে শেষেরটাই সত্য। @param list<int> $ids
      */
-    public function hold(int $employeeId, string $period, array $ids): void
+    public function hold(int $employeeId, string $key, array $ids): void
     {
-        $key = self::holdKey($employeeId, $period);
-        CommissionLine::query()->where('payroll_hold', $key)->whereNull('payroll_ref')->update(['payroll_hold' => null]);
+        // ⓘ এক রানের সব কর্মীর দাগ একই ("payroll:<id>") — মোছা কেবল এই কর্মীর সারিতে
+        CommissionLine::query()->whereIn('professional_id', $this->staffOf($employeeId))->where('payroll_hold', $key)->whereNull('payroll_ref')->update(['payroll_hold' => null]);
         if ($ids !== []) {
             // ⓘ অন্য মাসের খসড়ায় ধরা সারি নয় — নইলে সেই খসড়ার payslip-এ ওঠা সারি নিশ্চিতে paid হতো না, পরে দুবার যেত (Tab2)
             CommissionLine::query()->whereKey($ids)->whereNull('payroll_ref')->whereNull('payroll_hold')->update(['payroll_hold' => $key]);
@@ -195,9 +195,9 @@ final class BeautyCommissionStore implements CommissionStore
     }
 
     /** খসড়ায় ওঠা, এখনো অনুমোদিত আর না-দেওয়া সারি। @return list<array{id: int, professional_id: int, source: string, amount: string}> */
-    public function held(int $employeeId, string $period): array
+    public function held(int $employeeId, string $key): array
     {
-        return CommissionLine::query()->lockForUpdate()->where('payroll_hold', self::holdKey($employeeId, $period))
+        return CommissionLine::query()->lockForUpdate()->whereIn('professional_id', $this->staffOf($employeeId))->where('payroll_hold', $key)
             ->where('state', 'approved')->whereNull('payroll_ref')->orderBy('id')->get(['id', 'professional_id', 'source', 'amount'])
             ->map(fn (CommissionLine $l): array => ['id' => (int) $l->id, 'professional_id' => (int) $l->professional_id,
                 'source' => (string) $l->source, 'amount' => (string) $l->amount])->all();
@@ -208,10 +208,8 @@ final class BeautyCommissionStore implements CommissionStore
      *
      * @return list<array{id: int, professional_id: int, source: string, amount: string}>
      */
-    public function payableLines(int $employeeId, string $period): array
+    public function payableLines(int $employeeId, string $period, string $key): array
     {
-        $key = self::holdKey($employeeId, $period);
-
         return $this->payableQuery($employeeId, $period)->where(fn ($q) => $q->whereNull('payroll_hold')->orWhere('payroll_hold', $key))->orderBy('id')->get(['id', 'professional_id', 'source', 'amount'])
             ->map(fn (CommissionLine $l): array => ['id' => (int) $l->id, 'professional_id' => (int) $l->professional_id,
                 'source' => (string) $l->source, 'amount' => (string) $l->amount])->all();
@@ -239,9 +237,16 @@ final class BeautyCommissionStore implements CommissionStore
         return CommissionLine::query()->whereIn('professional_id', $pros)->where('period', '<=', $period)->where('state', 'approved')->whereNull('payroll_ref');
     }
 
-    private static function holdKey(int $employeeId, string $period): string
+    /** খসড়ার দাগ: বেতনের রান জানা থাকলে "payroll:<id>" (বাতিলে [[unpay()]] সেটা ধরে খোলে), নইলে "<employee>:<YYYY-MM>" */
+    public static function holdKey(int $employeeId, string $period, ?string $payrollRef = null): string
     {
-        return $employeeId.':'.$period;
+        return $payrollRef !== null && $payrollRef !== '' ? mb_substr($payrollRef, 0, 40) : $employeeId.':'.$period;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, mixed> */
+    private function staffOf(int $employeeId): \Illuminate\Support\Collection
+    {
+        return Professional::query()->where('employee_id', $employeeId)->pluck('id');
     }
 
     public function markPaid(array $ids, string $payrollRef): void
@@ -262,6 +267,8 @@ final class BeautyCommissionStore implements CommissionStore
     public function unpay(string $payrollRef): void
     {
         CommissionLine::query()->where('payroll_ref', $payrollRef)->update(['state' => 'approved', 'payroll_ref' => null]);
+        // ⓘ বাতিল খসড়া (বা নিশ্চিত রান) — তার দাগ খোলে, সারি পরের বেতনে ওঠে (CO ১৯ ডিসেম্বর)
+        CommissionLine::query()->where('payroll_hold', mb_substr($payrollRef, 0, 40))->whereNull('payroll_ref')->update(['payroll_hold' => null]);
         // ⓘ সেই রানের পয়সার বাকি ([[carry()]]) — এখনো না-দেওয়া হলে সরে যায়; দেওয়া হয়ে থাকলে উল্টো সারি
         foreach (CommissionLine::query()->where('source_ref', 'like', 'carry:'.$payrollRef.':%')->get() as $c) {
             if ($c->payroll_ref === null) {
