@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'title' => 'Trade Promotion',
+    'title' => 'Dashboard',
     'subtitle' => 'What is running, what is coming, and what has quietly run out',
 
     'active' => 'Running',

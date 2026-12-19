@@ -197,6 +197,16 @@ final class MenuLook
         $byKind = [];
         $previousKind = null;
 
+        // ⭐ এক সারির দল মাথা ছাড়া (মালিক, ২০ ডিসেম্বর ২০২৬: "যে জায়গায় একাধিক জিনিস আছে এখানে একটা গ্রুপ দরকার" — "শুরু"-র ভিতরে
+        //   কেবল ড্যাশবোর্ড থাকলে দলটা বাড়তি ধাপ); ⓘ গোনা হয় এই মেনুতে যা সত্যিই আঁকা হচ্ছে — লুকানো সারি বাদ দিয়ে
+        $perKind = [];
+        foreach ($rows as $row) {
+            $k = $catalog[(string) ($row['key'] ?? '')][0] ?? null;
+            if ($k !== null) {
+                $perKind[$k] = ($perKind[$k] ?? 0) + 1;
+            }
+        }
+
         foreach ($rows as $row) {
             $entry = $catalog[(string) ($row['key'] ?? '')] ?? null;
 
@@ -212,7 +222,7 @@ final class MenuLook
             // ⭐ "সরাসরি" — দলের মাথা ছাড়া একা সারি, নিজের চিহ্নসহ (মালিক, ১৬ ডিসেম্বর ২০২৬: ড্যাশবোর্ড, ব্যক্তি গ্রাহক, সরবরাহকারীর ধরন)
             // ⛔ কেবল যে মডিউলের ক্রমে 'direct' নামে দল নেই — বিক্রয়ে 'direct' মানে "সরাসরি বিক্রয়" দল (২৭ নভেম্বরের ক্রম); সেখানে মাথা-ছাড়া
             //   ধরলে দলটা ক্রম হারিয়ে বারের শেষে যেত (Mac fa20: সরাসরি বিক্রয়ের ভাঁজ ফেরতের পরে)
-            if ($kind === 'direct' && ! in_array('direct', self::data()['order'][$module] ?? [], true)) {
+            if (($kind === 'direct' && ! in_array('direct', self::data()['order'][$module] ?? [], true)) || ($perKind[$kind] ?? 0) === 1) {
                 $out[] = ['kind' => null, 'name' => null, 'colour' => null, 'icon' => $icon, 'kind_icon' => null, 'starts' => false];
                 $previousKind = null;
 

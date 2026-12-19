@@ -19,6 +19,7 @@ use App\Modules\MasterData\Models\PartyType;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\Supplier\Http\Requests\SupplierRequest;
 use App\Modules\Supplier\Models\Supplier;
+use App\Modules\Supplier\Support\SupplierRows;
 use App\Modules\Supplier\Services\SupplierService;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -160,7 +161,7 @@ class SupplierController extends Controller implements HasMiddleware
                দেখতে হুবহু এক হত আর কেউ বুঝত না কোনটায় দাঁড়িয়ে আছেন। */
             'heading' => $services
                 ? __('supplier::menu.service_providers')
-                : __('supplier::menu.suppliers'),
+                : SupplierRows::word('list'),
             'isServices' => $services,
         ]);
     }
@@ -193,7 +194,7 @@ class SupplierController extends Controller implements HasMiddleware
             // ⭐ সেবাদাতার ফর্মে কোম্পানির ডিফল্ট ধরন আগে থেকে বাছা (মালিক, ১৬ ডিসেম্বর ২০২৬; দোকানে "সরাসরি সরবরাহকারী", [[PartyKinds]]) —
             //   ডিফল্ট না থাকলে আগের মতো খালি, আন্দাজ নয়
             $supplier->party_type_id = PartyType::query()->where('applies_to', PartyType::SUPPLIER)->where('is_default', true)
-                ->where('is_active', true)->where('code', '!=', Supplier::VENDOR_CODE)->value('id');
+                ->where('is_active', true)->whereNotIn('code', Supplier::listCodes())->value('id');
         }
 
         return view('supplier::form', [
@@ -213,10 +214,15 @@ class SupplierController extends Controller implements HasMiddleware
      */
     private function vendorTypeId(): ?int
     {
-        return PartyType::query()
-            ->where('code', Supplier::VENDOR_CODE)
-            ->where('is_active', true)
-            ->value('id');
+        // ⓘ the first kind of the supplier list this edition offers - the principal, or in Managio the direct supplier ([[Supplier::listCodes()]])
+        $types = PartyType::query()->whereIn('code', Supplier::listCodes())->where('is_active', true)->shownHere()->pluck('id', 'code');
+        foreach (Supplier::listCodes() as $code) {
+            if (isset($types[$code])) {
+                return (int) $types[$code];
+            }
+        }
+
+        return null;
     }
 
     public function store(SupplierRequest $request): RedirectResponse
@@ -451,8 +457,10 @@ class SupplierController extends Controller implements HasMiddleware
              * মানে সরবরাহকারী, বাকি সব সেবাদাতা — তাই ফর্ম আর তালিকা কখনো
              * আলাদা কথা বলে না।
              */
+            // ⓘ the same split as the lists ([[Supplier::listCodes()]]); ⛔ a kind this edition never shows is not offered
             'partyTypes' => PartyType::query()->for(PartyType::SUPPLIER)->active()
-                ->where('code', $services ? '!=' : '=', Supplier::VENDOR_CODE)
+                ->when($services, fn ($q) => $q->whereNotIn('code', Supplier::listCodes()), fn ($q) => $q->whereIn('code', Supplier::listCodes()))
+                ->shownHere()
                 ->orderBy('code')->get(),
             'paymentTerms' => PaymentTerm::query()->active()->orderBy('code')->get(),
             'requireBangla' => $this->settings->enabled('supplier.require_bn_name'),

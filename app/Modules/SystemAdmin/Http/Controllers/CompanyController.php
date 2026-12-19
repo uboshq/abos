@@ -9,6 +9,8 @@ use App\Core\Engines\Image\SafeSvg;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PermissionSyncer;
+use App\Core\Services\SettingsService;
+use App\Core\Support\BarName;
 use App\Core\Support\CodeFromName;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\UploadLimit;
@@ -367,6 +369,11 @@ class CompanyController extends Controller implements HasMiddleware
                 $company->id,
                 fn () => Branch::query()->orderBy('code')->get(),
             ),
+            // ⓘ টপ বারে কোম্পানির নাম — এই কোম্পানির বাছাই (সেটিং কোম্পানি ধরে, [[BarName]])
+            'barName' => CompanyContext::forCompany($company->id, fn (): array => [
+                'font' => (string) app(SettingsService::class)->get(BarName::FONT, ''),
+                'colour' => (string) app(SettingsService::class)->get(BarName::COLOUR, ''),
+            ]),
         ]);
     }
 
@@ -604,6 +611,29 @@ class CompanyController extends Controller implements HasMiddleware
     }
 
     /** নতুন শাখা — চলতি নয়, যে কোম্পানির পাতা খোলা আছে তার। */
+    /**
+     * ⭐ টপ বারে কোম্পানির নাম — ফন্ট আর রং, এই কোম্পানির সেটিং ([[BarName]]; মালিক, ২০ ডিসেম্বর ২০২৬)। খালি = রূপের নিজের।
+     * ⓘ কেবল তালিকার ফন্ট আর #rrggbb রং — CSS-এ বাইরের লেখা ঢোকে না।
+     */
+    public function barName(Request $request, Company $company): RedirectResponse
+    {
+        $this->mustBeYourCompany($request, $company);
+
+        $data = $request->validate([
+            'bar_name_font' => ['nullable', 'string', Rule::in(BarName::fontOptions())],
+            'bar_name_colour' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ], ['bar_name_colour.regex' => __('system_admin::bar_name.bad_colour')]);
+
+        CompanyContext::forCompany((int) $company->id, function () use ($data): void {
+            $settings = app(SettingsService::class);
+            $settings->set(BarName::FONT, (string) ($data['bar_name_font'] ?? ''));
+            $settings->set(BarName::COLOUR, strtolower((string) ($data['bar_name_colour'] ?? '')));
+        });
+
+        return redirect()->route('system_admin.company.edit', ['company' => $company->id])
+            ->withFragment('bar-name')->with('saved', __('system_admin::bar_name.saved'));
+    }
+
     public function storeBranch(Request $request, Company $company): RedirectResponse
     {
         $this->mustBeYourCompany($request, $company);

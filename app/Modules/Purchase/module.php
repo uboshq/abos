@@ -735,7 +735,8 @@ return [
             'key' => 'purchase.screen_contracts',
             'label' => 'purchase::settings.screen_contracts',
             'type' => 'boolean',
-            'default' => true,
+            // ⛔ Managio is a shop's product - no principal contracts (owner, 20 Dec 2026)
+            'default' => config('abos.edition') !== 'managio',
             'group' => 'screens',
         ],
         [

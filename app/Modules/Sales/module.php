@@ -2061,7 +2061,8 @@ return [
             'key' => 'sales.distribution_screens',
             'label' => 'sales::settings.distribution_screens',
             'type' => 'boolean',
-            'default' => true,
+            // ⛔ Managio is a shop's product - no principal claims, schemes or dealer screens (owner, 20 Dec 2026)
+            'default' => config('abos.edition') !== 'managio',
             'group' => 'screens',
         ],
 

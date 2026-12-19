@@ -15,15 +15,16 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * ⛔ Managio is a shop's product (owner, 20 Dec 2026): no dealer screens, and the distributor, wholesaler and retailer
- *   kinds never show - not in the menu, the customer form or the report filter - even where the company's list has them on.
- *   ABOS/Adi keep all of them. With the dealer screens off the same list stays reachable as "All customers".
+ * ⛔ Managio is a shop's product (owner, 20 Dec 2026): no dealer screens, and no channel partner kind (distributor, stockist,
+ *   sub-distributor, sub-stockist, sub-dealer, micro distributor, franchisee) ever shows - not in the menu, the customer form or
+ *   the report filter - even where the company's list has them on. B2C and the four B2B kinds (wholesaler and retailer included)
+ *   stay. ABOS/Adi keep all of them. "All customers" is always in the menu.
  */
 final class ManagioHasNoDealersOrDistributorsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_managio_hides_the_three_kinds_abos_keeps_them(): void
+    public function test_managio_hides_the_channel_kinds_abos_keeps_them(): void
     {
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
@@ -33,21 +34,24 @@ final class ManagioHasNoDealersOrDistributorsTest extends TestCase
         config(['abos.edition' => 'abos']);
         PartyKinds::forget();
         $this->assertSame([], PartyKinds::offInThisEdition());
-        $this->assertTrue(PartyKinds::isOn('DISTRIB'));
-        $this->assertTrue(PartyType::query()->shownHere()->where('code', 'DISTRIB')->exists());
+        foreach (PartyKinds::channelCodes() as $code) {
+            $this->assertTrue(PartyKinds::isOn($code), "⛔ {$code} missing in ABOS");
+            $this->assertTrue(PartyType::query()->shownHere()->where('code', $code)->exists(), "⛔ {$code} not offered in ABOS");
+        }
 
         config(['abos.edition' => 'managio']);
         PartyKinds::forget();
-        foreach (['DISTRIB', 'WHOLE', 'RETAIL'] as $code) {
+        $this->assertCount(7, PartyKinds::channelCodes());
+        foreach (PartyKinds::channelCodes() as $code) {
             $this->assertFalse(PartyKinds::isOn($code), "⛔ {$code} still in the Managio menu");
             $this->assertFalse(PartyType::query()->shownHere()->where('code', $code)->exists(), "⛔ {$code} still offered in Managio");
         }
-        foreach (['CONSUMER', 'CORP', 'WHOLEBUY'] as $code) {
+        foreach (['CONSUMER', 'CORP', 'WHOLEBUY', 'WHOLE', 'RETAIL'] as $code) {
             $this->assertTrue(PartyKinds::isOn($code), "⛔ {$code} must stay in Managio");
         }
     }
 
-    public function test_with_the_dealer_screens_off_the_list_is_all_customers(): void
+    public function test_all_customers_is_always_there_and_the_channel_list_follows_the_dealer_screens(): void
     {
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
@@ -61,8 +65,11 @@ final class ManagioHasNoDealersOrDistributorsTest extends TestCase
         $all = $rows->firstWhere('label', 'customer::menu.all_list');
         $this->assertNotNull($all, '⛔ no "All customers" row');
         $this->assertSame('customer.index', $all['route']);
-        $this->assertSame([DealerScreens::class, 'off', []], $all['shown_when']);
-        $this->assertSame([DealerScreens::class, 'on', []], $rows->firstWhere('label', 'customer::menu.dealer_list')['shown_when']);
+        $this->assertArrayNotHasKey('shown_when', $all, '⛔ "All customers" must show in every edition');
+        $channel = $rows->firstWhere('label', 'customer::menu.channel_list');
+        $this->assertNotNull($channel, '⛔ no "All channel partners" row');
+        $this->assertSame(['segment' => PartyKinds::CHANNEL], $channel['route_params']);
+        $this->assertSame([DealerScreens::class, 'on', []], $channel['shown_when']);
         $this->assertSame('সব গ্রাহক', __('customer::menu.all_list', [], 'bn'));
     }
 }

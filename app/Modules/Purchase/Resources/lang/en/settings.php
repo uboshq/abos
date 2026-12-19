@@ -25,4 +25,5 @@ return [
     'screen_requisitions' => 'Show the purchase requisition screen',
     'screen_contracts' => 'Show the purchase contract screen',
     'vat_enabled' => 'VAT on purchases (off: no VAT box, and the server takes no VAT)',
+    'screen_contracts' => 'Show the purchase contract screen',
 ];

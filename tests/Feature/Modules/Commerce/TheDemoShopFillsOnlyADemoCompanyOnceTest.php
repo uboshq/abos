@@ -157,7 +157,7 @@ final class TheDemoShopFillsOnlyADemoCompanyOnceTest extends TestCase
         $asked = QuoteRequest::query()->where('storefront_id', $shop->id)->sole();
         $this->assertNotNull($asked->sales_quotation_id, 'the price asked is a real quotation');
         $trade = Customer::query()->where('branch_id', $shop->branch_id)->where('is_active', true)
-            ->whereHas('partyType', fn ($q) => $q->where('segment', \App\Modules\MasterData\Support\PartyKinds::B2B))->exists();
+            ->whereHas('partyType', fn ($q) => $q->whereIn('segment', [\App\Modules\MasterData\Support\PartyKinds::B2B, \App\Modules\MasterData\Support\PartyKinds::CHANNEL]))->exists();
         $this->assertSame($trade ? 2 : 0, TradeMember::query()->count(), 'trade people only on a trade customer that is already there');
         $this->assertSame($trade ? 1 : 0, TradeCatalog::query()->where('storefront_id', $shop->id)->count());
 

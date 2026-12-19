@@ -51,9 +51,9 @@ final class SupplierDashboard implements ProvidesDashboard
             subtitle: __('supplier::dashboard.subtitle'),
 
             tiles: [
-                new Tile(label: __('supplier::action.new'), href: route('supplier.create'),
+                new Tile(label: \App\Modules\Supplier\Support\SupplierRows::word('new'), href: route('supplier.create'),
                     permission: 'supplier.create', icon: 'plus'),
-                new Tile(label: __('supplier::menu.suppliers'), href: route('supplier.index'),
+                new Tile(label: \App\Modules\Supplier\Support\SupplierRows::word('list'), href: route('supplier.index'),
                     permission: 'supplier.view', icon: 'reports'),
             ],
 

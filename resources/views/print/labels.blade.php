@@ -78,7 +78,11 @@
                 @if ($label['price'] !== null && ! $small)
                     <div class="price">{{ Money::format($label['price']) }}</div>
                 @endif
-                <div class="code">{{ $label['payload'] }}</div>
+                {{-- ⭐ নম্বর এক লাইনে — ১৫ অঙ্কের IMEI সরু ঘরে ভেঙে পরের লাইনে যেত; ছাঁটা নয় (নম্বরটা পুরোটাই লাগে), তাই ৪pt পর্যন্ত ([[LabelText::fit()]]) --}}
+                @php
+                    $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], ($textWidth - 1) * 0.95, max(7, $paper->fontSize + 1.5), 4.0, 0.0);
+                @endphp
+                <div class="code" style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap">{{ $codeFit['text'] }}</div>
             </td>
         </tr></table>
     @else
@@ -117,7 +121,13 @@
              ছাড়ে ৩৪.২ থাকত, দাগ ১ ডটে নামত; এখন ৩৬-এ পুরো ২ ডট (০.২৫mm) --}}
         <div class="bars">{!! Barcode::pdf($label['payload'], $sw - 2 * $paper->margin, round(max(4, min(18, $sh * 0.26)), 1)) !!}</div>
 
-        <div class="code">{{ $label['payload'] }}</div>
+        {{-- ⭐ নম্বর এক লাইনে — ১৫×১০-এ ১৩ অঙ্ক (৭pt, ০.৩mm ফাঁক ≈ ২১mm) ১৪mm ঘরে ভেঙে পরের পাতায় যেত (Mac imp2, ২০ ডিসেম্বর ২০২৬);
+             মালিকের মাপই সবচেয়ে বড়, ধরলে বদলায় না; ছাঁটা নয়, ৪pt পর্যন্ত ([[LabelText::fit()]])। ⓘ ঘরের ৯৫% — mPDF শেষ অক্ষরের পরেও
+             letter-spacing গোনে, পুরো মাপে ধরলে শেষ অঙ্কটা পরের পাতায় যেত --}}
+        @php
+            $codeFit = \App\Core\Support\LabelText::fit((string) $label['payload'], ($sw - 2 * $paper->margin) * 0.95, max(7, $paper->fontSize + 1.5), 4.0, 0.3);
+        @endphp
+        <div class="code" style="font-size: {{ $codeFit['pt'] }}pt; letter-spacing: {{ $codeFit['spacing'] }}mm; white-space: nowrap">{{ $codeFit['text'] }}</div>
 
         @if ($label['price'] !== null && ! $small)
             <div class="price">{{ Money::format($label['price']) }}</div>

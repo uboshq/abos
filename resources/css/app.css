@@ -3735,3 +3735,22 @@ main#main section[data-sales-target] :is(h2, h3, p, span, b, strong, small, div,
     html:root header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span:first-of-type > span:first-child,
     html:root header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-weight: 900 !important; }
 }
+
+/* ⭐ কোম্পানির প্রোফাইলের "টপ বারে কোম্পানির নাম" — উপরের বারের হুবহু নমুনা, ফন্টের তালিকা (প্রতিটা নাম নিজের ফন্টে), রঙের ঘর।
+   ⓘ প্রতিটা ফন্টের নমুনা আর রঙের ঘরের রং পাতার নিজের <style>-এ ([[BarName::sampleRules()]]) — Blade-এ রং বা inline style নেই */
+[data-bar-preview] { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--color-line, rgb(0 0 0 / 0.08)); background: var(--color-surface, #ffffff); overflow: hidden; }
+[data-bar-preview] [data-preview-mark] { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--color-brand, #2563eb); color: #ffffff; font-weight: 800; }
+[data-bar-preview] [data-preview-text] { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 36rem; }
+[data-bar-preview] [data-preview-name] {
+    font-size: var(--bar-name-size, 26px); font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden;
+    font-family: var(--bar-name-font, inherit); color: var(--bar-name-colour, var(--color-ink)); flex: 0 1 auto;
+}
+[data-bar-preview] [data-preview-branch] { flex: none; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink); }
+[data-bar-fonts] { max-height: 22rem; overflow-y: auto; }
+[data-font-row] { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px; cursor: pointer; min-height: 44px; }
+[data-font-row]:hover { background: rgb(0 0 0 / 0.04); }
+[data-font-row]:focus-within { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+[data-font-row][data-on='true'] { background: rgb(37 99 235 / 0.10); box-shadow: inset 0 0 0 1px rgb(37 99 235 / 0.45); }
+[data-font-row] [data-font-sample] { font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+[data-swatch] { width: 36px; height: 36px; border-radius: 999px; border: 2px solid rgb(0 0 0 / 0.08); cursor: pointer; }
+[data-swatch][aria-checked='true'] { box-shadow: 0 0 0 2px var(--color-surface, #ffffff), 0 0 0 4px var(--color-ink); }

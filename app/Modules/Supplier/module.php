@@ -67,8 +67,13 @@ return [
             //   থাকে); কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]])
             ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],
                 'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
+            // ⭐ owner, 20 Dec 2026: the manufacturer next to the principal; Managio's one "Supplier" row ([[SupplierRows]])
+            ['label' => 'supplier::menu.kinds.MANUF', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'MANUF'],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['MANUF']]],
+            ['label' => 'supplier::menu.managio_list', 'icon' => 'supplier', 'route' => 'supplier.index',
+                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\Supplier\Support\SupplierRows::class, 'managioList', []]],
             ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
-                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['GENERAL']]],
+                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\Supplier\Support\SupplierRows::class, 'directSupplier', []]],
             ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
                 'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
             ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
@@ -95,8 +100,10 @@ return [
                 'route_params' => ['slug' => 'payment-schedule'], 'permission' => 'supplier.report'],
 
             // ⭐ প্রিন্সিপালের কমিশন — আদায়ের উপর ডিপোর আয়, প্রিন্সিপালের নিজের মাসে (মালিক, ৫ অক্টোবর ২০২৬)
+            // ⓘ only where there are principals - never in Managio (owner, 20 Dec 2026)
             ['label' => 'supplier::principal.title', 'icon' => 'wallet', 'route' => 'supplier.report.show',
-                'route_params' => ['slug' => 'principal-commission'], 'permission' => 'supplier.report'],
+                'route_params' => ['slug' => 'principal-commission'], 'permission' => 'supplier.report',
+                'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
         ],
     ],
 

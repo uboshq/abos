@@ -170,7 +170,7 @@ final class CommerceDemoBuyers
     private function trade(Storefront $shop): int
     {
         $customer = Customer::query()->where('branch_id', $shop->branch_id)->where('is_active', true)
-            ->whereHas('partyType', fn ($q) => $q->where('segment', PartyKinds::B2B))->orderBy('id')->first();
+            ->whereHas('partyType', fn ($q) => $q->whereIn('segment', [PartyKinds::B2B, PartyKinds::CHANNEL]))->orderBy('id')->first();
 
         if ($customer === null) {
             return 0;
