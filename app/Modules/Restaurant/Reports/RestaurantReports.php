@@ -171,6 +171,7 @@ final class RestaurantReports
              * রেসিপি মজুদেই আছে — বিক্রয় ওটা পড়ে বলে সরানো যায়নি।
              */
             ->whereExists(fn (Builder $r) => $r->selectRaw('1')->from('inv_recipes as r')
+                ->where('r.company_id', $company) // every raw query names its company (CO, 19 Dec 2026)
                 ->whereColumn('r.product_id', 'm.product_id')
                 ->whereNull('r.deleted_at'))
             ->groupBy('m.product_id', 'p.code', 'p.name_en', 'p.name_bn')
