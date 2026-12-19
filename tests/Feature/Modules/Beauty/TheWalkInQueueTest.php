@@ -60,6 +60,12 @@ final class TheWalkInQueueTest extends TestCase
         $desk = app(QueueEngine::class);
         $t = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Zahid', 'phone' => '01711-000000']));
 
+        // ⛔ ডিফল্টে স্বয়ংক্রিয় SMS বন্ধ (মালিকের নিয়ম) — ডাকলেও কিছু যায় না
+        $quiet = QueueTicket::query()->findOrFail($desk->issue($this->branch, ['name' => 'Quiet', 'phone' => '01711-000001']));
+        $this->post(route('beauty.queue.call', $quiet->public_id), ['station' => 'Chair 1'])->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('sms_outbox', ['source' => 'beauty.queue']);
+
+        app(SettingsService::class)->set('beauty.queue_sms', true);
         $this->post(route('beauty.queue.call', $t->public_id), ['station' => 'Chair 3'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('sms_outbox', ['phone' => '01711000000', 'source' => 'beauty.queue', 'source_id' => $t->id]);
 

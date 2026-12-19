@@ -36,7 +36,7 @@ use Illuminate\Validation\ValidationException;
  *
  * ⓘ বিউটির নিজের খাতা নেই (B0 নিয়ম): বিল = Sales/POS, ভ্যাট পণ্যের কর থেকে কাউন্টার নিজে ধরে, ভাগে পরিশোধ (বিকাশ + ক্যাশ)
  *   কাউন্টারের মাল্টি-টেন্ডারে। ⓘ ছাড় এখানে নয় — কাউন্টারের ছাড়ের নিয়ম আর সই একই থাকে।
- * ⓘ প্যাকেজ বা ওয়ালেট থেকে কাটা (CRM-এর ভাগ): লাইনের দাম শূন্য, কাটা আগাম-ইঞ্জিনে ([[payFromPrepaid()]])।
+ * ⓘ প্যাকেজ বা ওয়ালেট থেকে কাটা (CRM-এর ভাগ): লাইনের দাম শূন্য, কাটা আগাম-ইঞ্জিনে ([[checkPrepaid()]], কাটা [[settle()]]-এ)।
  */
 final class BeautyCheckout
 {
@@ -89,7 +89,7 @@ final class BeautyCheckout
      *
      * @param  list<array{product_id: int|string, qty?: string|null, rate?: string|null, by?: string|null}>  $products
      * @param  list<array{name: string, amount: string, professional_id?: int|null}>  $tips
-     * @param  array<int, string>  $prepaid  বুকিং-লাইনের id => "package:<id>" বা "wallet:<id>" — সেই সেবা আগাম থেকে ([[payFromPrepaid()]])
+     * @param  array<int, string>  $prepaid  বুকিং-লাইনের id => "package:<id>" বা "wallet:<id>" — সেই সেবা আগাম থেকে ([[checkPrepaid()]], কাটা [[settle()]]-এ)
      * @return array{invoice: SalesInvoice, tips: list<Tip>}
      */
     public function billBooking(int $appointmentId, int $warehouseId, array $products = [], array $tips = [], ?int $moneyAccountId = null, array $prepaid = [], ?string $guest = null): array
