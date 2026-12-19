@@ -30,7 +30,7 @@ return [
     'cert_line' => 'এই মর্মে প্রত্যয়ন করা যাচ্ছে যে',
     'cert_done' => 'সফলভাবে কোর্সটি শেষ করেছেন',
     'cert_hours' => ':n ঘণ্টা',
-    'cert_sign' => 'অনুমোদিত সই',
+    'cert_sign' => 'অনুমোদিত স্বাক্ষর',
     'payment_narration' => 'কোর্স ফি — :student, :batch',
     'refund_narration' => 'কোর্স ফি ফেরত — :student, :batch',
     'forfeit_narration' => 'ছেড়ে যাওয়ার পরে রাখা কোর্স ফি — :student, :batch',

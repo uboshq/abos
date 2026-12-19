@@ -20,5 +20,11 @@ class ServiceVariant extends Model
 
     protected $table = 'bw_service_variants';
 
+    /** money and shares come back as exact decimal strings, never a float */
+    protected function casts(): array
+    {
+        return ['extra_price' => 'decimal:4'];
+    }
+
     protected $guarded = ['id', 'public_id', 'company_id'];
 }

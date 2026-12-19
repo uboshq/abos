@@ -242,6 +242,7 @@ return [
     'gift_card_spent' => 'গিফট কার্ডে কেনা',
     'gift_card_pin_reset' => 'গিফট কার্ডের গোপন কোড নতুন',
     'printed' => 'ছাপা হয়েছে',
+    'viewed' => 'দেখা হয়েছে',
     'gift_card_opening' => 'গিফট কার্ডের শুরুর জের',
     'gift_card_restored' => 'গিফট কার্ড আবার চালু',
     'gift_card_free_refused' => 'বিনামূল্যের গিফট কার্ড প্রত্যাখ্যাত',

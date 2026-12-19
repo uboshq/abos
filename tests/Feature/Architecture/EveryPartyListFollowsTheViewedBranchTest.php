@@ -34,6 +34,17 @@ final class EveryPartyListFollowsTheViewedBranchTest extends TestCase
         'app/Modules/Sales/Http/Controllers/DirectSaleController.php' => 'জমা দেওয়া একজন গ্রাহককে id ধরে খোঁজা (find) — তালিকা নয়',
         'app/Modules/Customer/Dashboard/CustomerTradeCharts.php' => 'চার্টের নাম — আইডিগুলো আগেই দেখা শাখার বিক্রি আর বকেয়া থেকে বাছা; গোনার তালিকা নিজে inViewedBranch()',
         'app/Modules/Supplier/Dashboard/SupplierCharts.php' => 'চার্টের নাম — আইডিগুলো আগেই দেখা শাখায় ছাঁকা ক্রয় থেকে ([[DataScope::inView()]])',
+        // Beauty (Architecture reds ba1, Tab2, 19 Dec 2026) - each line read: names for ids already picked from this branch's
+        // bookings, bills or replies (a guest of another branch who booked here must still show by name), or one guest by key
+        'app/Modules/Beauty/Http/Controllers/Api/CustomerProfileApiController.php' => 'one guest by public_id (family member, merge) - a guest of any branch can be family or a duplicate; not a list',
+        'app/Modules/Beauty/Http/Controllers/CorporateController.php' => 'names of the corporate account\'s own members and one account by code - not a picker',
+        'app/Modules/Beauty/Http/Controllers/CustomerController.php' => 'the list itself asks inViewedBranch(); the other line names a guest\'s family members by id - not a list',
+        'app/Modules/Beauty/Http/Controllers/Digital/RepliesController.php' => 'names for the guests whose replies are listed - the replies are already this branch\'s',
+        'app/Modules/Beauty/Http/Controllers/GroupBookingController.php' => 'names for the guests of the group bookings listed - the bookings are already this branch\'s',
+        'app/Modules/Beauty/Http/Controllers/JourneyController.php' => 'the guest of one booking, and names for the bookings listed - already this branch\'s',
+        'app/Modules/Beauty/Http/Controllers/FrontDeskController.php' => 'names for today\'s bookings at this branch - a guest from another branch who booked here must show',
+        'app/Modules/Beauty/Http/Controllers/MyDayController.php' => 'names for the stylist\'s own bookings - whatever branch the guest belongs to',
+        'app/Modules/Beauty/Http/Controllers/Digital/PortalController.php' => 'the guest\'s own page - the guest is signed in by phone code, no staff header',
     ];
 
     public function test_every_party_list_asks_for_the_viewed_branch(): void

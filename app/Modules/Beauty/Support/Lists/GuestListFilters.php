@@ -9,6 +9,7 @@ use App\Core\ListFilter\ChoiceFacet;
 use App\Core\ListFilter\Columns;
 use App\Core\ListFilter\FilterSet;
 use Illuminate\Database\Eloquent\Builder;
+use App\Core\Support\CompanyContext;
 use Illuminate\Support\Facades\DB;
 
 /** ⭐ বিউটির গ্রাহক-তালিকার ছাঁকনি আর সাজানো ([[CustomerController::index()]]) — নিজের শাখা, কতবার এলেন, কবে যোগ হলেন, চালু/বন্ধ */
@@ -18,7 +19,7 @@ final class GuestListFilters
 
     public static function set(): FilterSet
     {
-        $visits = fn () => DB::table('bw_appointments')->whereColumn('bw_appointments.customer_id', 'customers.id')->where('bw_appointments.state', BookingFlow::COMPLETED);
+        $visits = fn () => DB::table('bw_appointments')->where('bw_appointments.company_id', CompanyContext::id())->whereColumn('bw_appointments.customer_id', 'customers.id')->where('bw_appointments.state', BookingFlow::COMPLETED);
 
         return Columns::set([
             BeautyFacets::branch('customers.home_branch_id'),

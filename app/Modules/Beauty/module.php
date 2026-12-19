@@ -104,7 +104,7 @@ return [
 
     'version' => '0.1.0',
 
-    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'hr'],
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'hr', 'promotion'],
 
     // ⓘ ব্যবসার ভাগে, সার্ভিসের পরে
     'nav' => ['section' => 'business', 'order' => 73],
