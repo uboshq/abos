@@ -383,7 +383,7 @@ final class LedgerChain
         LedgerEntry::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->orderBy('id')
-            ->chunkById(500, function ($rows) use (&$previous, &$sealed, &$last): void {
+            ->chunkById(500, function ($rows) use (&$previous, &$sealed, &$last, $companyId): void {
                 foreach ($rows as $row) {
                     if ($row->row_hash === null) {
                         continue;
@@ -418,7 +418,9 @@ final class LedgerChain
                      */
                     if (! hash_equals($hash, (string) $row->row_hash)
                         || (string) $row->prev_hash !== (string) $previous) {
+                        // ⓘ the row's own company named too - the id alone would do, but a raw write says whose books it touches
                         DB::table('ledger_entries')
+                            ->where('company_id', $companyId)
                             ->where('id', $row->id)
                             ->update(['prev_hash' => $previous, 'row_hash' => $hash]);
 
