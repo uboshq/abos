@@ -91,13 +91,15 @@ final class PlatformModules implements ShapesANewCompany
      * ⭐ খোলার সময় ব্যবসার ধরনের সাজ — ধরনের তালিকার বাইরের (তালাবন্ধ নয় এমন) মডিউল বন্ধ, তালিকারগুলো চালু।
      * ⓘ তালিকা এক জায়গায়: [[config/business_kinds.php]] ([[BusinessKinds]], ২০ ডিসেম্বর ২০২৬)। অচেনা ধরন হলে কিছুই বদলায় না।
      */
-    public function preset(Company $company, string $type, ?User $by): int
+    /** @param  string|list<string>  $type  one kind or several ([[BusinessKinds::merged()]], 20 Dec 2026) */
+    public function preset(Company $company, string|array $type, ?User $by): int
     {
-        if (! BusinessKinds::exists($type)) {
+        $known = array_values(array_filter((array) $type, fn ($k): bool => BusinessKinds::exists((string) $k)));
+        if ($known === []) {
             return 0;
         }
 
-        return $this->write($company, $this->presetChanges($company, $type), $by, 'preset', $type);
+        return $this->write($company, $this->presetChanges($company, $known), $by, 'preset', implode(',', $known));
     }
 
     /**
@@ -106,9 +108,10 @@ final class PlatformModules implements ShapesANewCompany
      *
      * @return array<string, bool> মডিউলের চাবি => চালু কি না
      */
-    public function presetChanges(Company $company, string $type): array
+    public function presetChanges(Company $company, string|array $type): array
     {
-        $keep = BusinessKinds::get($type)['modules'];
+        // ⓘ several kinds: the modules of all of them together ([[BusinessKinds::merged()]])
+        $keep = BusinessKinds::merged((array) $type)['modules'];
         $plan = $company->platformPlan?->modules;
         $plan = is_array($plan) && $plan !== [] ? $plan : null;
 

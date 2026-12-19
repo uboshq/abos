@@ -30,6 +30,8 @@ use Spatie\Permission\PermissionRegistrar;
  *      force) from the family - off in a shop, on in a depot and in full access or no family ([[DEALER_SCREENS]], CO 20 Dec 2026);
  *   plus the counter's shop kinds (a mobile shop's counter asks for the IMEI) - [[ChoosesShopKinds]].
  *
+ * ⭐ Several kinds at once (owner, 20 Dec 2026): one plan, the union of them all - [[BusinessKinds::merged()]]; the company keeps
+ *   the list ([[Company::businessKinds()]]). One kind is a list of one, so every older caller works unchanged.
  * ⓘ preview() changes nothing; apply() changes exactly what preview() lists, in one transaction, each change in the platform log.
  * ⛔ It switches and starts; it never deletes a role, a user or a record. A module switched off keeps its data.
  */
@@ -66,13 +68,13 @@ final class BusinessKindSetup implements SetsUpABusinessKind
         private readonly RoleTemplateRegistry $templates,
     ) {}
 
-    public function preview(Company $company, string $kind): array
+    public function preview(Company $company, string|array $kind): array
     {
-        $this->assertKind($kind);
-        $spec = BusinessKinds::get($kind);
+        $kinds = $this->kinds($kind);
+        $spec = BusinessKinds::merged($kinds);
         $codes = $this->modules->codesByKey();
 
-        $moduleChanges = $this->modules->presetChanges($company, $kind);
+        $moduleChanges = $this->modules->presetChanges($company, $kinds);
         $on = $off = [];
         foreach ($moduleChanges as $key => $state) {
             if ($state) {
@@ -84,9 +86,14 @@ final class BusinessKindSetup implements SetsUpABusinessKind
 
         [$posOn, $posOff] = $this->posChanges($company, $spec['pos']);
 
+        $from = $company->businessKinds();
+
         return [
-            'kind' => $kind,
-            'from' => $company->business_type !== null ? (string) $company->business_type : null,
+            // ⓘ 'kind' / 'from' stay one name (the first) for older readers; 'kinds' / 'from_kinds' are the whole lists
+            'kind' => $kinds[0],
+            'kinds' => $kinds,
+            'from' => $from[0] ?? null,
+            'from_kinds' => $from,
             'family' => $spec['family'] ?? (config('abos.edition') === 'managio' ? 'shop' : 'depot'),
             'modules_on' => $on,
             'modules_off' => $off,
@@ -104,18 +111,21 @@ final class BusinessKindSetup implements SetsUpABusinessKind
         ];
     }
 
-    public function apply(Company $company, string $kind, ?User $by): array
+    public function apply(Company $company, string|array $kind, ?User $by): array
     {
         $plan = $this->preview($company, $kind);
-        $spec = BusinessKinds::get($kind);
+        $kinds = $plan['kinds'];
+        $spec = BusinessKinds::merged($kinds);
+        // ⓘ the platform log's reason: the kinds by name, comma-separated
+        $kind = implode(',', $kinds);
 
-        DB::transaction(function () use ($company, $kind, $by, $plan, $spec): void {
-            if ($plan['from'] !== $kind) {
-                $company->forceFill(['business_type' => $kind])->save();
-                PlatformEvent::write($by, (int) $company->id, 'business_kind', 'business_type', $plan['from'], $kind);
+        DB::transaction(function () use ($company, $kinds, $kind, $by, $plan, $spec): void {
+            if ($plan['from_kinds'] !== $kinds) {
+                $company->forceFill(['business_type' => $kinds[0], 'business_kinds' => $kinds])->save();
+                PlatformEvent::write($by, (int) $company->id, 'business_kind', 'business_type', implode(',', $plan['from_kinds']) ?: null, $kind);
             }
 
-            $this->modules->preset($company, $kind, $by);
+            $this->modules->preset($company, $kinds, $by);
 
             if ($spec['pos'] !== null && ($plan['pos_on'] !== [] || $plan['pos_off'] !== [])) {
                 $this->shopKinds->choose($company, $this->shopKinds->known($company, $spec['pos']), $by?->id);
@@ -142,8 +152,9 @@ final class BusinessKindSetup implements SetsUpABusinessKind
             }
 
             // ⓘ customers and suppliers: a depot starts with distributors and principals, a shop with walk-in customers
+            // ⓘ several kinds: the family decides the defaults, so a depot among them speaks for all
             if (app()->bound(PresetsPartyKinds::class)) {
-                app(PresetsPartyKinds::class)->presetFor($company, $kind);
+                app(PresetsPartyKinds::class)->presetFor($company, $this->speaksForTheFamily($kinds, $spec['family']));
             }
         });
 
@@ -174,11 +185,34 @@ final class BusinessKindSetup implements SetsUpABusinessKind
         return $out;
     }
 
-    private function assertKind(string $kind): void
+    /**
+     * @param  string|list<string>  $kind
+     * @return list<string>
+     */
+    private function kinds(string|array $kind): array
     {
-        if (! BusinessKinds::exists($kind)) {
-            throw new \InvalidArgumentException("Unknown business kind '{$kind}'. The list is config/business_kinds.php.");
+        foreach ((array) $kind as $one) {
+            if (! BusinessKinds::exists((string) $one)) {
+                throw new \InvalidArgumentException("Unknown business kind '{$one}'. The list is config/business_kinds.php.");
+            }
         }
+        if ((array) $kind === []) {
+            throw new \InvalidArgumentException('No business kind given. The list is config/business_kinds.php.');
+        }
+
+        return BusinessKinds::normalise($kind);
+    }
+
+    /** @param  list<string>  $kinds  the first kind of the merged family - the one the party kinds' defaults follow */
+    private function speaksForTheFamily(array $kinds, ?string $family): string
+    {
+        foreach ($kinds as $kind) {
+            if (BusinessKinds::family($kind) === $family) {
+                return $kind;
+            }
+        }
+
+        return $kinds[0];
     }
 
     /**

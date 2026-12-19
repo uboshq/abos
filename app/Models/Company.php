@@ -42,7 +42,25 @@ class Company extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'monthly_price' => 'decimal:2'];
+        return ['is_active' => 'boolean', 'monthly_price' => 'decimal:2', 'business_kinds' => 'array'];
+    }
+
+    /**
+     * ⭐ The company's business kinds - several since 20 Dec 2026 (owner: a mobile shop that is also a gadget shop).
+     * ⓘ `business_kinds` holds the list; `business_type` keeps the first, so every older reader (filters, labels) still works, and a
+     *   company from before - only `business_type` - reads as a list of one.
+     *
+     * @return list<string>
+     */
+    public function businessKinds(): array
+    {
+        $list = $this->getAttribute('business_kinds');
+        if (is_array($list) && $list !== []) {
+            return array_values(array_map('strval', $list));
+        }
+        $one = $this->getAttribute('business_type');
+
+        return is_string($one) && $one !== '' ? [$one] : [];
     }
 
     /**

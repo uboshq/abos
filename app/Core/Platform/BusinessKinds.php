@@ -47,6 +47,79 @@ final class BusinessKinds
     }
 
     /** 'shop', 'depot', or null when the edition decides */
+    /**
+     * ⭐ Several kinds in one company (owner, 20 Dec 2026: a mobile shop that is also a gadget shop) - one plan, the union:
+     *   modules, counter kinds, roles and "+" items together; seats the largest; family depot if any kind is a depot, full access
+     *   (no family) if any kind is full access, else shop; settings - a switch that opens screens is on if any kind turns it on,
+     *   any other value the first kind's that names it.
+     * ⓘ A full-access kind (modules null) opens every module; a kind with no counter list (a depot) adds no counter kinds.
+     *
+     * @param  list<string>  $kinds
+     * @return array{family: ?string, modules: ?list<string>, pos: ?list<string>, seats: int, roles: list<string>, settings: array<string, mixed>, plus: list<string>}
+     */
+    public static function merged(array $kinds): array
+    {
+        $kinds = self::normalise($kinds);
+        if (count($kinds) === 1) {
+            return self::get($kinds[0]);
+        }
+
+        $specs = array_map(self::get(...), $kinds);
+        $families = array_map(fn (array $s): ?string => $s['family'], $specs);
+        $modules = in_array(null, array_column($specs, 'modules'), true) ? null
+            : array_values(array_unique(array_merge(...array_map(fn (array $s): array => (array) $s['modules'], $specs))));
+        $pos = array_values(array_filter(array_column($specs, 'pos'), fn ($p): bool => $p !== null));
+
+        $settings = [];
+        foreach ($specs as $spec) {
+            foreach ($spec['settings'] as $key => $value) {
+                if (! array_key_exists($key, $settings)) {
+                    $settings[$key] = $value;
+                } elseif (is_bool($value) && $value) {
+                    $settings[$key] = true;
+                }
+            }
+        }
+
+        return [
+            'family' => in_array('depot', $families, true) ? 'depot' : (in_array(null, $families, true) ? null : 'shop'),
+            'modules' => $modules,
+            'pos' => $pos === [] ? null : array_values(array_unique(array_merge(...$pos))),
+            'seats' => max(array_column($specs, 'seats')),
+            'roles' => array_values(array_unique(array_merge(...array_column($specs, 'roles')))),
+            'settings' => $settings,
+            'plus' => array_values(array_unique(array_merge(...array_column($specs, 'plus')))),
+        ];
+    }
+
+    /**
+     * ⓘ A list of kinds as one clean list: known kinds only, each once, in the order given; full access alone stands for "all", so
+     *   it swallows the rest. An empty list is full access.
+     *
+     * @param  list<string>|string  $kinds
+     * @return list<string>
+     */
+    public static function normalise(array|string $kinds): array
+    {
+        $out = [];
+        foreach ((array) $kinds as $kind) {
+            $kind = strtolower(trim((string) $kind));
+            if (self::exists($kind) && ! in_array($kind, $out, true)) {
+                $out[] = $kind;
+            }
+        }
+
+        return $out === [] || in_array(self::FULL, $out, true) ? [self::FULL] : $out;
+    }
+
+    /** @param  list<string>  $kinds  the family of several kinds together ([[merged()]]) */
+    public static function familyOf(array $kinds): ?string
+    {
+        $known = array_values(array_filter($kinds, self::exists(...)));
+
+        return $known === [] ? null : self::merged($known)['family'];
+    }
+
     public static function family(string $kind): ?string
     {
         return self::exists($kind) ? self::get($kind)['family'] : null;

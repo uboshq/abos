@@ -115,6 +115,9 @@ final class PlatformCompanyController extends PlatformController
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:160', 'regex:/[A-Za-z]/'],
             'business_type' => ['required', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
+            // ⭐ more kinds besides the main one (owner, 20 Dec 2026)
+            'business_kinds' => ['nullable', 'array'],
+            'business_kinds.*' => ['string', Rule::in(\App\Core\Platform\BusinessKinds::keys())],
             'plan_id' => ['required', 'integer', Rule::exists('platform_plans', 'id')->where('is_active', true)],
             'start' => ['required', Rule::in(['trial', 'active'])],
             'admin_name' => ['required', 'string', 'max:120'],

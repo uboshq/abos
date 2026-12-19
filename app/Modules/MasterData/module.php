@@ -96,13 +96,19 @@ return [
         ],
 
         'master' => [
-            ['label' => 'master_data::menu.locations', 'icon' => 'globe', 'route' => 'master_data.location.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.countries', 'icon' => 'globe', 'route' => 'master_data.country.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.incoterms', 'icon' => 'share', 'route' => 'master_data.incoterm.index', 'permission' => 'master_data.view'],
+            /*
+             * ⭐ by business kind (owner, 20 Dec 2026) - [[\App\Modules\MasterData\Support\MasterLists]]: without the full list
+             *   (Managio's default) a shop sees product lists, payment methods, banks, staff, persons and reason codes; the rest leave
+             *   the menu - its own screens with 404 ('setting'), another module's screens and the lists another module also shows
+             *   (price lists, Commerce) only from the menu ('shown_when'). Pharmacy lists and product attributes follow the kinds.
+             */
+            ['label' => 'master_data::menu.locations', 'icon' => 'globe', 'route' => 'master_data.location.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.countries', 'icon' => 'globe', 'route' => 'master_data.country.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.incoterms', 'icon' => 'share', 'route' => 'master_data.incoterm.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
             ['label' => 'master_data::menu.units', 'icon' => 'scale', 'route' => 'master_data.unit.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.taxes', 'icon' => 'receipt', 'route' => 'master_data.tax.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.payment_methods', 'icon' => 'wallet', 'route' => 'master_data.payment_method.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.transfer_modes', 'icon' => 'swap', 'route' => 'master_data.transfer_mode.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.transfer_modes', 'icon' => 'swap', 'route' => 'master_data.transfer_mode.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
 
             /*
              * ব্র্যান্ড ও শ্রেণি — আগে পণ্যের ফর্মে মুক্ত লেখা ছিল।
@@ -120,24 +126,24 @@ return [
              *   নতুন দুটো (সাব-ক্যাটাগরি, প্রস্তুতকারক কোম্পানি) পর্দা না আসা পর্যন্ত "শীঘ্রই"।
              */
             ['label' => 'master_data::menu.sub_categories', 'icon' => 'grid', 'route' => 'master_data.sub_category.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'pharmacy', []]],
             // ⭐ ফার্মেসির তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬)
-            ['label' => 'master_data::menu.importers', 'icon' => 'building', 'route' => 'master_data.importer.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.generics', 'icon' => 'list', 'route' => 'master_data.generic.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.strengths', 'icon' => 'list', 'route' => 'master_data.strength.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.dosage_forms', 'icon' => 'list', 'route' => 'master_data.dosage_form.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.drug_classes', 'icon' => 'grid', 'route' => 'master_data.drug_class.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.product_attributes', 'icon' => 'list', 'route' => 'master_data.product_attribute.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.hs_codes', 'icon' => 'book', 'route' => 'master_data.hs_code.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.products_link', 'icon' => 'inventory', 'route' => 'inventory.product.index', 'permission' => 'inventory.product.view', 'from' => 'inventory'],
-            ['label' => 'master_data::menu.warehouses_link', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'from' => 'inventory'],
-            ['label' => 'master_data::menu.payment_terms', 'icon' => 'calendar', 'route' => 'master_data.term.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.price_lists', 'icon' => 'list', 'route' => 'master_data.price_list.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.party_types', 'icon' => 'people', 'route' => 'master_data.party_type.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.customers_link', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view', 'from' => 'customer'],
-            ['label' => 'master_data::menu.suppliers_link', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view', 'from' => 'supplier'],
-            ['label' => 'master_data::sales_channel.title', 'icon' => 'share', 'route' => 'master_data.sales_channel.index', 'permission' => 'master_data.view'],
-            ['label' => 'sales::crm.opportunity_stages', 'icon' => 'list', 'route' => 'master_data.opportunity_stage.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.importers', 'icon' => 'building', 'route' => 'master_data.importer.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.generics', 'icon' => 'list', 'route' => 'master_data.generic.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'pharmacy', []]],
+            ['label' => 'master_data::menu.strengths', 'icon' => 'list', 'route' => 'master_data.strength.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'pharmacy', []]],
+            ['label' => 'master_data::menu.dosage_forms', 'icon' => 'list', 'route' => 'master_data.dosage_form.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'pharmacy', []]],
+            ['label' => 'master_data::menu.drug_classes', 'icon' => 'grid', 'route' => 'master_data.drug_class.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'pharmacy', []]],
+            ['label' => 'master_data::menu.product_attributes', 'icon' => 'list', 'route' => 'master_data.product_attribute.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'attributes', []]],
+            ['label' => 'master_data::menu.hs_codes', 'icon' => 'book', 'route' => 'master_data.hs_code.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.products_link', 'icon' => 'inventory', 'route' => 'inventory.product.index', 'permission' => 'inventory.product.view', 'from' => 'inventory', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.warehouses_link', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'from' => 'inventory', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.payment_terms', 'icon' => 'calendar', 'route' => 'master_data.term.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.price_lists', 'icon' => 'list', 'route' => 'master_data.price_list.index', 'permission' => 'master_data.view', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.party_types', 'icon' => 'people', 'route' => 'master_data.party_type.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.customers_link', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view', 'from' => 'customer', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.suppliers_link', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view', 'from' => 'supplier', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::sales_channel.title', 'icon' => 'share', 'route' => 'master_data.sales_channel.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'sales::crm.opportunity_stages', 'icon' => 'list', 'route' => 'master_data.opportunity_stage.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
             ['label' => 'master_data::menu.reason_codes', 'icon' => 'help', 'route' => 'master_data.reason.index', 'permission' => 'master_data.view'],
 
             /*
@@ -147,7 +153,7 @@ return [
              * একটা রুটের খরচ তার মার্জিনের চেয়ে বেশি হওয়া সম্ভব, আর
              * মোট হিসাবে সেটা দেখাই যায় না।
              */
-            ['label' => 'master_data::menu.cost_centers', 'icon' => 'columns', 'route' => 'master_data.cost_center.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.cost_centers', 'icon' => 'columns', 'route' => 'master_data.cost_center.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
 
             /*
              * যাঁদের সাথে টাকার সম্পর্ক — মালিক, অংশীদার, আত্মীয়, আমানতের ধারক।
@@ -166,15 +172,15 @@ return [
              * প্রতিটা আদায় ভুল জায়গায় বসবে। তাই পর্দাটা মাস্টার ডাটায়,
              * যেখানে বদলটা অডিটে বসে।
              */
-            ['label' => 'master_data::menu.money_categories', 'icon' => 'wallet', 'route' => 'master_data.money_category.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.money_categories', 'icon' => 'wallet', 'route' => 'master_data.money_category.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
             ['label' => 'master_data::menu.banks', 'icon' => 'building', 'route' => 'master_data.bank.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.coa_link', 'icon' => 'book', 'route' => 'accounts.coa.index', 'permission' => 'accounts.coa.view', 'from' => 'accounts'],
-            ['label' => 'master_data::menu.tills_link', 'icon' => 'cash', 'route' => 'accounts.till.index', 'permission' => 'accounts.till.view', 'from' => 'accounts'],
+            ['label' => 'master_data::menu.coa_link', 'icon' => 'book', 'route' => 'accounts.coa.index', 'permission' => 'accounts.coa.view', 'from' => 'accounts', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.tills_link', 'icon' => 'cash', 'route' => 'accounts.till.index', 'permission' => 'accounts.till.view', 'from' => 'accounts', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
 
             // প্রতিষ্ঠানের গড়ন — কর্মীর তালিকা এই তিনটার উপর দাঁড়ায়
-            ['label' => 'master_data::menu.departments', 'icon' => 'building', 'route' => 'master_data.department.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.designations', 'icon' => 'star', 'route' => 'master_data.designation.index', 'permission' => 'master_data.view'],
-            ['label' => 'master_data::menu.employment_types', 'icon' => 'book', 'route' => 'master_data.employment_type.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.departments', 'icon' => 'building', 'route' => 'master_data.department.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.designations', 'icon' => 'star', 'route' => 'master_data.designation.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
+            ['label' => 'master_data::menu.employment_types', 'icon' => 'book', 'route' => 'master_data.employment_type.index', 'permission' => 'master_data.view', 'setting' => \App\Modules\MasterData\Support\MasterLists::SETTING],
             ['label' => 'master_data::menu.employees_link', 'icon' => 'people', 'route' => 'hr.employee.index', 'permission' => 'hr.employee.view', 'from' => 'hr'],
 
             /*
@@ -185,9 +191,9 @@ return [
              * নেই তার বহরের তালিকা চিরকাল খালি থাকত — খালি তালিকা
              * দেখলে মানুষ ভাবে কিছু হারিয়ে গেছে।
              */
-            ['label' => 'master_data::menu.currencies', 'icon' => 'cash', 'route' => 'master_data.currency.index', 'permission' => 'master_data.view', 'setting' => 'master_data.multi_currency_enabled'],
-            ['label' => 'master_data::menu.vehicle_types', 'icon' => 'sort', 'route' => 'master_data.vehicle_type.index', 'permission' => 'master_data.view', 'setting' => 'master_data.vehicle_enabled'],
-            ['label' => 'master_data::menu.vehicles', 'icon' => 'share', 'route' => 'master_data.vehicle.index', 'permission' => 'master_data.view', 'setting' => 'master_data.vehicle_enabled'],
+            ['label' => 'master_data::menu.currencies', 'icon' => 'cash', 'route' => 'master_data.currency.index', 'permission' => 'master_data.view', 'setting' => 'master_data.multi_currency_enabled', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.vehicle_types', 'icon' => 'sort', 'route' => 'master_data.vehicle_type.index', 'permission' => 'master_data.view', 'setting' => 'master_data.vehicle_enabled', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
+            ['label' => 'master_data::menu.vehicles', 'icon' => 'share', 'route' => 'master_data.vehicle.index', 'permission' => 'master_data.view', 'setting' => 'master_data.vehicle_enabled', 'shown_when' => [\App\Modules\MasterData\Support\MasterLists::class, 'full', []]],
 
             /*
              * ⚠️ নম্বর সিরিজের সারিটা এখান থেকে **সিস্টেম প্রশাসনে**
@@ -397,6 +403,15 @@ return [
     ],
 
     'settings' => [
+        [
+            // ⭐ the full master list - every list in the menu (owner, 20 Dec 2026); off in Managio, a shop sees what it uses
+            //   ([[\App\Modules\MasterData\Support\MasterLists]])
+            'key' => \App\Modules\MasterData\Support\MasterLists::SETTING,
+            'label' => 'master_data::settings.full_list',
+            'type' => 'boolean',
+            'default' => config('abos.edition') !== 'managio',
+            'group' => 'screens',
+        ],
         [
             'key' => 'master_data.region_enabled',
             'label' => 'master_data::settings.region_enabled',

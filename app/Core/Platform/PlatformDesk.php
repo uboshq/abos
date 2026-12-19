@@ -41,7 +41,7 @@ final class PlatformDesk
     public function __construct(private readonly CompanyProvisioner $provisioner, private readonly SetsUpABusinessKind $kinds) {}
 
     /**
-     * @param  array{business_name: string, business_type: string, plan_id: int|null, start: string, admin_name: string, email: string, mobile?: string|null, password?: string|null, district?: string|null}  $data
+     * @param  array{business_name: string, business_type: string, business_kinds?: list<string>, plan_id: int|null, start: string, admin_name: string, email: string, mobile?: string|null, password?: string|null, district?: string|null}  $data
      * @return array{company: Company, admin: User, invite: string|null}
      */
     public function open(array $data, string $origin, ?User $by): array
@@ -93,7 +93,8 @@ final class PlatformDesk
              * ⭐ ব্যবসার ধরনের সাজ — মডিউল, কাউন্টারের ধরন, ইউজার-সংখ্যা, ভূমিকা, সেটিং, গ্রাহক/সরবরাহকারীর ডিফল্ট ধরন
              *   (মালিক, ১৬ ও ২০ ডিসেম্বর ২০২৬); পরে যেকোনোটা বদলানো যায়।
              */
-            $this->kinds->apply($company, $data['business_type'], $by);
+            // ⓘ several kinds (20 Dec 2026): the main one first, then the rest - one set-up for all
+            $this->kinds->apply($company, BusinessKinds::normalise([$data['business_type'], ...($data['business_kinds'] ?? [])]), $by);
 
             $invite = $ownPassword ? null : route('password.reset', ['token' => Password::broker()->createToken($admin), 'email' => $admin->email]);
 

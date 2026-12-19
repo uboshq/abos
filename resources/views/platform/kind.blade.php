@@ -18,16 +18,20 @@
 
     <form method="GET" action="{{ route('platform.company.kind', $company) }}" class="{{ $card }} mb-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" data-platform-kind-pick>
         <label class="text-sm">
-            <span class="mb-1 block text-(--color-ink-muted)">{{ __('platform.kind.now') }}: <strong>{{ $plan['from'] ? __('platform.types.'.$plan['from']) : '—' }}</strong></span>
-            <select name="kind" class="{{ $field }}" aria-label="{{ __('platform.col_type') }}">
-                @foreach ($types as $t)<option value="{{ $t }}" @selected($kind === $t)>{{ __('platform.types.'.$t) }}</option>@endforeach
-            </select>
+            <span class="mb-1 block text-(--color-ink-muted)">{{ __('platform.kind.now') }}: <strong>{{ $plan['from_kinds'] !== [] ? \App\Http\Controllers\Platform\PlatformBusinessKindController::names($plan['from_kinds']) : '—' }}</strong></span>
+            {{-- ⭐ several kinds at once (owner, 20 Dec 2026) - one plan, their union --}}
+            <span class="mb-1 block text-xs text-(--color-ink-muted)">{{ __('platform.kind.pick_several') }}</span>
+            <span class="grid gap-1 sm:grid-cols-3" role="group" aria-label="{{ __('platform.col_type') }}" data-platform-kind-choices>
+                @foreach ($types as $t)
+                    <label class="flex items-center gap-2"><input type="checkbox" name="kinds[]" value="{{ $t }}" @checked(in_array($t, $chosen, true))> {{ __('platform.types.'.$t) }}</label>
+                @endforeach
+            </span>
         </label>
         <x-ui.button tone="secondary" type="submit">{{ __('platform.kind.see_changes') }}</x-ui.button>
     </form>
 
-    <section class="{{ $card }}" data-platform-kind-preview data-kind="{{ $kind }}">
-        <h2 class="mb-1 font-semibold">{{ __('platform.kind.what_changes', ['kind' => __('platform.types.'.$kind)]) }}</h2>
+    <section class="{{ $card }}" data-platform-kind-preview data-kind="{{ implode(',', $chosen) }}">
+        <h2 class="mb-1 font-semibold">{{ __('platform.kind.what_changes', ['kind' => \App\Http\Controllers\Platform\PlatformBusinessKindController::names($chosen)]) }}</h2>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.kind.family') }}: {{ __('platform.kind.family_'.$plan['family']) }}</p>
 
         @if ($nothing)
@@ -65,7 +69,7 @@
                 <form method="POST" action="{{ route('platform.company.kind.update', $company) }}" class="mt-3" data-platform-kind-apply>
                     @csrf
                     @method('PUT')
-                    <input type="hidden" name="kind" value="{{ $kind }}">
+                    @foreach ($chosen as $k)<input type="hidden" name="kinds[]" value="{{ $k }}">@endforeach
                     <x-ui.button tone="primary" type="submit">{{ __('platform.kind.apply') }}</x-ui.button>
                 </form>
             @endcan

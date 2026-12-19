@@ -35,7 +35,7 @@
     <section id="kind" class="{{ $card }} mb-4 scroll-mt-20" data-platform-kind>
         <div class="mb-2 flex flex-wrap items-center gap-3">
             <h2 class="font-semibold">{{ __('platform.kind.title') }}</h2>
-            <span class="text-sm" data-platform-kind-now>{{ $company->business_type ? __('platform.types.'.$company->business_type) : '—' }}</span>
+            <span class="text-sm" data-platform-kind-now>{{ $company->businessKinds() !== [] ? \App\Http\Controllers\Platform\PlatformBusinessKindController::names($company->businessKinds()) : '—' }}</span>
             <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.kind', $company)" data-platform-kind-link>{{ __('platform.kind.change') }}</x-ui.button>
         </div>
         <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('platform.col_plan') }}: {{ $plan?->name() ?? '—' }} · {{ __('platform.col_people') }}: {{ $people }} / {{ $maxUsers ?? '—' }}</p>

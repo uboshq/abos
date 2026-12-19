@@ -20,8 +20,10 @@ use App\Models\User;
 interface SetsUpABusinessKind
 {
     /** @return Changes */
-    public function preview(Company $company, string $kind): array;
+    /** @param  string|list<string>  $kind  one kind, or several - one plan, their union (20 Dec 2026) */
+    public function preview(Company $company, string|array $kind): array;
 
     /** @return Changes what was changed */
-    public function apply(Company $company, string $kind, ?User $by): array;
+    /** @param  string|list<string>  $kind */
+    public function apply(Company $company, string|array $kind, ?User $by): array;
 }

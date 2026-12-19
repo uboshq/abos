@@ -49,9 +49,34 @@ final class CreateMenu
     }
 
     /** 'shop' or 'depot' */
+    /**
+     * ⭐ the company's kinds - several since 20 Dec 2026 ([[Company::businessKinds()]]); an older database without the list column
+     *   falls back to the one kind
+     *
+     * @return list<string>
+     */
+    public function businessKinds(): array
+    {
+        $id = CompanyContext::id();
+        if ($id === null) {
+            return [];
+        }
+        try {
+            $company = Company::query()->whereKey($id)->first(['id', 'business_type', 'business_kinds']);
+        } catch (Throwable) {
+            $one = $this->businessType();
+
+            return $one === '' ? [] : [$one];
+        }
+
+        return array_values(array_filter(array_map('strtolower', $company?->businessKinds() ?? []), BusinessKinds::exists(...)));
+    }
+
     public function kind(): string
     {
-        $kind = BusinessKinds::family($this->businessType());
+        // ⓘ several kinds: one family for all (depot if any is a depot) - [[BusinessKinds::merged()]]
+        $kinds = $this->businessKinds();
+        $kind = $kinds === [] ? null : BusinessKinds::merged($kinds)['family'];
 
         return is_string($kind) ? $kind : (string) (config('create_menu.edition')[(string) config('abos.edition')] ?? 'depot');
     }
@@ -59,7 +84,9 @@ final class CreateMenu
     /** @return list<string> the row ids this company's "+" lists, in order */
     public function ids(): array
     {
-        $ids = [...(config('create_menu.lists')[$this->kind()] ?? []), ...(BusinessKinds::exists($this->businessType()) ? BusinessKinds::get($this->businessType())['plus'] : [])];
+        // ⓘ the "+" items of every kind the company has, together
+        $kinds = $this->businessKinds();
+        $ids = [...(config('create_menu.lists')[$this->kind()] ?? []), ...($kinds !== [] ? BusinessKinds::merged($kinds)['plus'] : [])];
 
         return array_values(array_unique(array_filter($ids, fn ($id) => isset(config('create_menu.rows')[$id]))));
     }

@@ -24,6 +24,15 @@
             {!! $in('legal_name', __('platform.edit.legal_name')) !!}
             <label class="block"><span class="{{ $label }}">{{ __('platform.business_type') }} *</span>
                 <select name="business_type" class="{{ $field }}">@foreach ($types as $t)<option value="{{ $t }}" @selected(old('business_type') === $t)>{{ __('platform.types.'.$t) }}</option>@endforeach</select></label>
+            {{-- ⭐ more kinds besides the main one (owner, 20 Dec 2026) - one set-up for all of them together --}}
+            <fieldset data-platform-more-kinds>
+                <legend class="{{ $label }}">{{ __('platform.kind.more_kinds') }}</legend>
+                <span class="grid gap-1 text-sm sm:grid-cols-2">
+                    @foreach ($types as $t)
+                        <label class="flex items-center gap-2"><input type="checkbox" name="business_kinds[]" value="{{ $t }}" @checked(in_array($t, (array) old('business_kinds', []), true))> {{ __('platform.types.'.$t) }}</label>
+                    @endforeach
+                </span>
+            </fieldset>
         </section>
 
         <section class="{{ $card }} space-y-3">

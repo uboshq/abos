@@ -27,19 +27,19 @@ final class PlatformBusinessKindController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $kind = (string) $request->query('kind', (string) ($company->business_type ?? BusinessKinds::FULL));
-        if (! BusinessKinds::exists($kind)) {
-            $kind = BusinessKinds::FULL;
-        }
-        $plan = $kinds->preview($company->load('platformPlan'), $kind);
+        // ⭐ several kinds (owner, 20 Dec 2026): ?kinds[]=mobile&kinds[]=gadget_shop; an older link's ?kind=x still works
+        $asked = $request->query('kinds', $request->query('kind'));
+        $chosen = BusinessKinds::normalise(is_array($asked) || is_string($asked) ? $asked : ($company->businessKinds() ?: [BusinessKinds::FULL]));
+        $plan = $kinds->preview($company->load('platformPlan'), $chosen);
 
         return $this->page('kind', [
             'company' => $company,
-            'kind' => $kind,
+            'kind' => $chosen[0],
+            'chosen' => $chosen,
             'types' => BusinessKinds::offered(),
             'plan' => $plan,
             'labels' => $this->labels($plan),
-            'nothing' => $plan['from'] === $kind && $plan['modules_on'] === [] && $plan['modules_off'] === [] && $plan['pos_on'] === []
+            'nothing' => $plan['from_kinds'] === $chosen && $plan['modules_on'] === [] && $plan['modules_off'] === [] && $plan['pos_on'] === []
                 && $plan['pos_off'] === [] && $plan['roles'] === [] && $plan['settings'] === [] && $plan['seats']['to'] === $plan['seats']['now'],
         ]);
     }
@@ -48,11 +48,23 @@ final class PlatformBusinessKindController extends PlatformController
     {
         $this->authorizePlatform('shape');
 
-        $data = $request->validate(['kind' => ['required', Rule::in(BusinessKinds::keys())]]);
-        $kinds->apply($company->load('platformPlan'), (string) $data['kind'], $request->user());
+        // ⓘ several kinds (kinds[]), or one (kind) from an older form
+        $data = $request->validate([
+            'kinds' => ['required_without:kind', 'array', 'min:1'],
+            'kinds.*' => ['string', Rule::in(BusinessKinds::keys())],
+            'kind' => ['required_without:kinds', 'string', Rule::in(BusinessKinds::keys())],
+        ]);
+        $chosen = BusinessKinds::normalise($data['kinds'] ?? [(string) $data['kind']]);
+        $kinds->apply($company->load('platformPlan'), $chosen, $request->user());
 
         return redirect()->route('platform.company.show', $company)
-            ->with('saved', __('platform.kind.applied', ['kind' => __('platform.types.'.$data['kind'])]));
+            ->with('saved', __('platform.kind.applied', ['kind' => self::names($chosen)]));
+    }
+
+    /** @param  list<string>  $kinds  the kinds by name, joined - for the saved notice */
+    public static function names(array $kinds): string
+    {
+        return implode(' + ', array_map(fn (string $k): string => (string) __('platform.types.'.$k), $kinds));
     }
 
     /**

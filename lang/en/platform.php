@@ -40,7 +40,7 @@ return [
     ],
     // the business kind - see what changes, then set it (20 Dec 2026)
     'kind' => [
-        'title' => 'Business kind', 'change' => 'Change kind', 'now' => 'Kind now', 'see_changes' => 'See what changes',
+        'title' => 'Business kind', 'change' => 'Change kind', 'now' => 'Kind now', 'see_changes' => 'See what changes', 'pick_several' => 'Several kinds may be picked - one set-up for all of them together', 'more_kinds' => 'More kinds (optional)',
         'preview_note' => 'Pick a kind to see first what it changes: modules, counter kinds, number of users, new roles, settings. Nothing changes until you press the button.',
         'what_changes' => 'Setting :kind changes', 'family' => 'Menu and "+" menu', 'family_shop' => 'like a shop', 'family_depot' => 'like a depot',
         'modules_on' => 'Switched on', 'modules_off' => 'Switched off', 'counter_kinds' => 'Counter kinds', 'seats' => 'Users',
