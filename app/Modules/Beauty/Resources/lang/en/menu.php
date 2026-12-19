@@ -15,6 +15,7 @@ return [
     'professionals' => 'Professionals',
     'resources' => 'Chairs, rooms and equipment',
     'branches' => 'Branch hours and rules',
+    'day_end' => 'Day end',
     'reports' => 'Reports',
     'offers' => 'Offers and results',
     'liability_report' => 'Prepaid liability',

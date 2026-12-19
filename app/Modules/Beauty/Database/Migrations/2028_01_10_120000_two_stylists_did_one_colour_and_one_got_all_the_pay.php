@@ -18,14 +18,22 @@ return new class extends Migration
         if (! Schema::hasTable('bw_appointment_line_staff')) {
             Schema::create('bw_appointment_line_staff', function (Blueprint $t): void {
                 $t->id();
-                $t->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
-                $t->foreignId('appointment_line_id')->constrained('bw_appointment_lines')->cascadeOnDelete();
-                $t->foreignId('professional_id')->constrained('bw_professionals')->cascadeOnDelete();
+                $t->foreignId('company_id')->constrained('companies', indexName: 'bwals_company_fk')->cascadeOnDelete();
+                $t->foreignId('appointment_line_id')->constrained('bw_appointment_lines', indexName: 'bwals_line_fk')->cascadeOnDelete();
+                $t->foreignId('professional_id')->constrained('bw_professionals', indexName: 'bwals_pro_fk')->cascadeOnDelete();
                 $t->string('role', 20)->default('main');
                 $t->decimal('share_percent', 5, 2);
-                $t->uuid('public_id')->unique();
+                $t->uuid('public_id')->unique('bwals_public_uq');
                 $t->timestamps();
-                $t->unique(['appointment_line_id', 'professional_id']);
+                // ⛔ নিজের ছোট নাম — Laravel-এর বানানো নাম ৬৪ অক্ষর ছাড়ায় (ডেমোতে MySQL 1059, ১৯ ডিসেম্বর)
+                $t->unique(['appointment_line_id', 'professional_id'], 'bwals_line_pro_uq');
+            });
+        }
+
+        // ⓘ আগের চেষ্টায় টেবিল বানানো হয়ে unique-এ থেমে থাকলে (MySQL-এ DDL ফেরে না) — কেবল সূচিটা বসানো
+        if (! Schema::hasIndex('bw_appointment_line_staff', 'bwals_line_pro_uq')) {
+            Schema::table('bw_appointment_line_staff', function (Blueprint $t): void {
+                $t->unique(['appointment_line_id', 'professional_id'], 'bwals_line_pro_uq');
             });
         }
     }
