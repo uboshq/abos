@@ -115,8 +115,11 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
     {
         $branch = (int) $request->query('branch', 0);
         $q = trim((string) $request->query('q', ''));
+        $reach = self::ownsTheFranchise($request->user()) ? null : app(\App\Core\Services\DataScope::class)->viewBranchIds($request->user());
         $rows = Inspection::query()->with('checklist')
             ->when($branch > 0, fn ($w) => $w->where('branch_id', $branch))
+            // ⓘ ফ্র্যাঞ্চাইজের মালিক সব শাখা; বাকিরা নিজের নাগালের শাখার পরিদর্শন ([[seesBranch()]])
+            ->when($reach !== null, fn ($w) => $w->whereIn('branch_id', $reach ?: [0]))
             ->when($q !== '', fn ($w) => $w->where('note', 'like', '%'.$q.'%'))
             ->orderByDesc('inspected_at')->orderByDesc('id');
         $average = $this->average($rows); // ⓘ পাতা ভাগের আগে — paginate কোয়েরিতে limit বসায়
@@ -163,6 +166,7 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
             'answers' => ['array'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
+        abort_unless(self::seesBranch($request->user(), (int) $data['branch_id']), 404);
         $checklist = InspectionChecklist::query()->findOrFail((int) $data['checklist_id']);
         $answers = [];
         foreach (array_keys(array_values((array) $checklist->items)) as $i) {
@@ -179,6 +183,7 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
 
     public function inspection(Request $request, Inspection $inspection): View
     {
+        abort_unless(self::seesBranch($request->user(), (int) $inspection->branch_id), 404);
         $inspection->load('checklist');
 
         return view('beauty::franchise.inspection', ['menu' => $this->menu->forUser($request->user()), 'inspection' => $inspection,
@@ -277,5 +282,17 @@ final class FranchiseOpsController extends Controller implements HasMiddleware
         } catch (SettlementRefused $e) {
             throw ValidationException::withMessages([$field => __('beauty::franchise.v.'.$e->reason, $e->params)]);
         }
+    }
+
+    /** ফ্র্যাঞ্চাইজের মালিক — সব শাখার পরিদর্শন দেখেন (CO, ১৯ ডিসেম্বর ২০২৬) */
+    private static function ownsTheFranchise(?\App\Models\User $user): bool
+    {
+        return $user !== null && $user->can('beauty.franchise.manage');
+    }
+
+    /** মালিক সব শাখা; বাকিরা কেবল নিজের নাগালের ([[BranchWall::allows()]]) — অন্যটা ৪০৪ */
+    private static function seesBranch(?\App\Models\User $user, int $branchId): bool
+    {
+        return self::ownsTheFranchise($user) || \App\Modules\Beauty\Support\BranchWall::allows($user, $branchId);
     }
 }
