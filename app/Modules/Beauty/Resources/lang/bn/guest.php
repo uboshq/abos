@@ -71,4 +71,6 @@ return [
     'edit_sensitive' => 'গোপন অংশ',
     'save' => 'রাখুন',
     'saved' => 'রাখা হয়েছে।',
+    'flag_birthday' => 'জন্মদিন :date',
+    'flag_first' => 'প্রথমবার',
 ];

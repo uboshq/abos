@@ -10,6 +10,7 @@
     <div class="grid gap-3 md:grid-cols-3">
         <section data-boxed data-guest-head class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
             <h2 class="mb-2 font-semibold">{{ __('beauty::guest.profile') }}</h2>
+            @include('beauty::customer._flags', ['flags' => $flags ?? null])
             <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.phone') }}</dt><dd class="font-mono">{{ $card['customer']['phone'] }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('beauty::guest.home_branch') }}</dt><dd data-guest-home>{{ $card['home_branch'] ?? '—' }}</dd>

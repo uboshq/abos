@@ -62,6 +62,9 @@ final class CustomerController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'customer' => $customer,
             'card' => $card,
+            // ⭐ জন্মদিন, প্রথমবার, VIP (পরিকল্পনা ৪৪; [[GuestFlags]])
+            'flags' => app(\App\Modules\Beauty\Customers\GuestFlags::class)->for([(int) $customer->id],
+                \App\Modules\Beauty\Support\BranchClock::today(CompanyContext::branchId() ?? $request->user()->branch_id))[(int) $customer->id] ?? null,
             'anniversary' => \App\Modules\Beauty\Models\CustomerProfile::query()->where('customer_id', $customer->id)->value('anniversary_on'),
             // ⓘ পরিবারের সদস্যের public_id — সারি-প্রতি খোঁজ নয়, এক খোঁজে
             'members' => Customer::query()->whereIn('id', array_column($card['family'], 'customer_id'))->get()->keyBy('id'),
