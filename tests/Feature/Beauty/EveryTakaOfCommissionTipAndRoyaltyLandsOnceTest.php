@@ -171,8 +171,13 @@ final class EveryTakaOfCommissionTipAndRoyaltyLandsOnceTest extends TestCase
         $a = $this->staff(990104, 'A');
         $b = $this->staff(990105, 'B');
         $tip = function (string $amount) use ($branch, $day): void {
-            $t = Tip::query()->create(['branch_id' => $branch, 'professional_id' => null, 'professional_name' => 'Pool', 'amount' => $amount]);
-            Tip::query()->whereKey($t->id)->update(['created_at' => $day.' 12:00:00']);
+            // ⓘ টিপ গোনা হয় খাতায় বসলে (voucher_id, abos-64-এর "posted" scope)
+            $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+            $voucher = $vouchers->post($vouchers->create(['type' => \App\Modules\Accounts\Models\Voucher::RECEIPT, 'trx_date' => $day, 'branch_id' => $branch, 'narration' => 'Tip'],
+                $vouchers->twoLineEntry(type: \App\Modules\Accounts\Models\Voucher::RECEIPT, fromAccountId: (int) StandardChart::accountFor(StandardChart::TIPS_PAYABLE)->id,
+                    toAccountId: (int) $vouchers->moneyAccounts()->first()->id, amount: $amount)));
+            $t = Tip::query()->create(['branch_id' => $branch, 'professional_id' => null, 'professional_name' => 'Pool', 'amount' => $amount, 'voucher_id' => $voucher->id]);
+            Tip::unposted()->whereKey($t->id)->update(['created_at' => $day.' 12:00:00']);
         };
         $share = fn (Professional $p): string => bcadd((string) CommissionLine::query()->where('professional_id', $p->id)->where('source', 'tip')->sum('amount'), '0', 4);
 

@@ -47,33 +47,124 @@ final class KioskController extends Controller
         return redirect()->route('beauty.kiosk.show', ['token' => $token]);
     }
 
+    /** ফোন দেওয়ার পরের ধাপ কতক্ষণ ধরা থাকে (সেকেন্ড) — তারপর আবার ফোন */
+    public const STEP_TTL = 300;
+
     public function show(Request $request, string $token): View
     {
+        // ⓘ "আবার শুরু" — কেবল এই ট্যাবলেটের নিজের সেশনের ধাপ মোছা
+        if ($request->boolean('new')) {
+            $request->session()->forget('kiosk_step');
+        }
+        $step = $this->step($request);
+
         return view('beauty::foh.kiosk.show', [
             'action' => route('beauty.kiosk.check_in', ['token' => $token]),
+            'pickAction' => route('beauty.kiosk.pick', ['token' => $token]),
+            'walkInAction' => route('beauty.kiosk.walk_in', ['token' => $token]),
             'home' => route('beauty.kiosk.show', ['token' => $token]),
             'result' => $request->session()->get('kiosk_result'),
+            'step' => $step === null ? null : ['rows' => $step['rows']],
         ]);
     }
 
+    /**
+     * ⭐ ধাপ 1 — ফোন: কাছের সময়ের বুকিং খোঁজা ([[KioskEngine::find()]]), কিছু বদলায় না। পর্দায় কেবল ঢাকা নাম আর সময় ("R*** · 10:30");
+     *   বুকিংয়ের id সেশনে, পাতায় নয়। না মিললে কেবল "পাওয়া যায়নি" — কয়টা, কার, কিছু নয়; সেখান থেকে ওয়াক-ইন টোকেন নেওয়া যায়।
+     */
     public function checkIn(Request $request, string $token): RedirectResponse
     {
         /** @var TokenDoorKey $key */
         $key = $request->attributes->get('token_door');
+        $data = $request->validate(['phone' => ['required', 'string', 'max:20']]);
+        $branch = (int) $key->branchId;
+
+        try {
+            $found = $this->engine->find($branch, (string) $data['phone']);
+        } catch (KioskRefused $e) {
+            throw ValidationException::withMessages([$e->field => __('beauty::foh.kiosk.refuse.'.$e->reason)]);
+        }
+        $tz = (string) (BranchProfile::query()->where('branch_id', $branch)->value('timezone') ?: 'Asia/Dhaka');
+        $request->session()->put('kiosk_step', [
+            'branch' => $branch,
+            'phone' => (string) $data['phone'],
+            'ids' => array_map(fn (array $b) => $b['id'], $found),
+            'rows' => array_map(fn (array $b) => [
+                'who' => self::mask($b['name']),
+                'at' => $b['starts_at']->setTimezone($tz)->format('H:i'),
+            ], $found),
+            'until' => time() + self::STEP_TTL,
+        ]);
+
+        return redirect()->route('beauty.kiosk.show', ['token' => $token]);
+    }
+
+    /** ⭐ ধাপ 2 — "হ্যাঁ, আমি": তালিকার এই সারির বুকিং "এসেছেন" ([[KioskEngine::arrive()]]) */
+    public function pick(Request $request, string $token): RedirectResponse
+    {
+        /** @var TokenDoorKey $key */
+        $key = $request->attributes->get('token_door');
+        $step = $this->step($request);
+        $data = $request->validate(['pick' => ['required', 'integer', 'min:0', 'max:4']]);
+        $id = $step['ids'][(int) $data['pick']] ?? null;
+        if ($step === null || $id === null || $step['branch'] !== (int) $key->branchId) {
+            $request->session()->forget('kiosk_step');
+            throw ValidationException::withMessages(['phone' => __('beauty::foh.kiosk.refuse.again')]);
+        }
+
+        try {
+            $made = $this->engine->arrive((int) $key->branchId, (int) $id);
+        } catch (KioskRefused $e) {
+            $request->session()->forget('kiosk_step');
+            throw ValidationException::withMessages(['phone' => __('beauty::foh.kiosk.refuse.again')]);
+        }
+        $request->session()->forget('kiosk_step');
+
+        return redirect()->route('beauty.kiosk.show', ['token' => $token])->with('kiosk_result', $this->result($made, (int) $key->branchId));
+    }
+
+    /** ⭐ বুকিং পাওয়া যায়নি, বা নিজেরটা নেই — ওয়াক-ইন টোকেন, ধাপ 1-এর ফোনেই ([[KioskEngine::walkIn()]]) */
+    public function walkIn(Request $request, string $token): RedirectResponse
+    {
+        /** @var TokenDoorKey $key */
+        $key = $request->attributes->get('token_door');
+        $step = $this->step($request);
+        if ($step === null || $step['branch'] !== (int) $key->branchId) {
+            throw ValidationException::withMessages(['phone' => __('beauty::foh.kiosk.refuse.again')]);
+        }
         $data = $request->validate([
-            'phone' => ['required', 'string', 'max:20'],
             'name' => ['nullable', 'string', 'max:80'],
             'services' => ['nullable', 'string', 'max:200'],
         ]);
         $services = array_values(array_filter(array_map('trim', explode('+', (string) ($data['services'] ?? '')))));
 
         try {
-            $made = QueueErrors::wrap(fn () => $this->engine->checkIn((int) $key->branchId, (string) $data['phone'], $data['name'] ?? null, $services));
+            $made = QueueErrors::wrap(fn () => $this->engine->walkIn((int) $key->branchId, $step['phone'], $data['name'] ?? null, $services));
         } catch (KioskRefused $e) {
             throw ValidationException::withMessages([$e->field => __('beauty::foh.kiosk.refuse.'.$e->reason)]);
         }
+        $request->session()->forget('kiosk_step');
 
         return redirect()->route('beauty.kiosk.show', ['token' => $token])->with('kiosk_result', $this->result($made, (int) $key->branchId));
+    }
+
+    /** "Rumana" → "R***" — ট্যাবলেট সবার, নাম পুরো নয় */
+    public static function mask(?string $name): string
+    {
+        $first = mb_substr(trim((string) $name), 0, 1);
+
+        return ($first === '' ? '' : mb_strtoupper($first)).'***';
+    }
+
+    /** @return array{branch: int, phone: string, ids: list<int>, rows: list<array{who: string, at: string}>, until: int}|null */
+    private function step(Request $request): ?array
+    {
+        $step = $request->session()->get('kiosk_step');
+        if (! is_array($step) || ($step['until'] ?? 0) < time()) {
+            return null;
+        }
+
+        return $step;
     }
 
     /**
@@ -94,7 +185,7 @@ final class KioskController extends Controller
             'kind' => $made['kind'],
             'at' => $at,
             'token' => $number === null ? null : QueueEngine::token((int) $number),
-            // ⛔ সম্মতির লিংক পর্দায় লেখা নয়, কেবল QR — অতিথি নিজের ফোনে খোলেন (Tab3-এর review, ১৯ ডিসেম্বর)
+            // ⛔ সম্মতির লিংক পর্দায় লেখা নয়, কেবল QR — অতিথি নিজের ফোনে খোলেন (Tab3-এর review, 19 ডিসেম্বর)
             'consent_url' => $made['consent_id'] === null ? null : app(ConsentEngine::class)->link((int) $made['consent_id']),
         ];
     }

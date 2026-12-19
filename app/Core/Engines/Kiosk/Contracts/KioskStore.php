@@ -10,12 +10,15 @@ namespace App\Core\Engines\Kiosk\Contracts;
 interface KioskStore
 {
     /**
-     * এই শাখায় আজকের (শাখার দিনে) এই ফোনের বুকিং — এখনো না-আসাটা আগে, তারপর সবচেয়ে কাছের সময়; না থাকলে null।
+     * এই শাখায় এই ফোনের বুকিং, শুরু $from থেকে $to-র মধ্যে (UTC), অবস্থা requested/confirmed/arrived/in_service — সময়ের ক্রমে।
      * ⓘ খোঁজে শুধু — নতুন গ্রাহক তৈরি করে না।
      *
-     * @return array{id: int, state: string, customer_id: ?int}|null
+     * @return list<array{id: int, state: string, customer_id: ?int, name: ?string, starts_at: \Carbon\CarbonImmutable}>
      */
-    public function todaysBooking(int $branchId, string $phone): ?array;
+    public function bookingsNear(int $branchId, string $phone, \Carbon\CarbonImmutable $from, \Carbon\CarbonImmutable $to): array;
+
+    /** @return array{id: int, state: string, customer_id: ?int, branch_id: int}|null */
+    public function booking(int $bookingId): ?array;
 
     /** @return list<int> এই বুকিংয়ের সেবাগুলোর বাধ্যতামূলক সম্মতি-ফর্ম */
     public function requiredForms(int $bookingId): array;

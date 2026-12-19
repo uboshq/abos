@@ -14,6 +14,8 @@ use App\Modules\Beauty\Models\Academy\Batch;
 use App\Modules\Beauty\Models\Academy\Enrolment;
 use App\Modules\Beauty\Models\Academy\EnrolmentDue;
 use App\Modules\Beauty\Models\Academy\EnrolmentPayment;
+use App\Core\Engines\Commission\CommissionEngine;
+use App\Modules\MasterData\Models\Tax;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +32,14 @@ final class BeautyEnrolmentStore implements EnrolmentStore
             return null;
         }
 
-        return ['fee' => bcadd((string) $b->course->fee, '0', 4), 'installments' => (int) $b->course->installments, 'min_attendance' => (string) $b->course->min_attendance,
+        // ⓘ ভ্যাট দামের বাইরে হলে ছাত্রের দেওয়ার ফি = ফি + ভ্যাট (কোর্সের ভ্যাটের হার, সেবার মতো; না থাকলে ভ্যাট নেই — CO ১৯ ডিসেম্বর)
+        $tax = $this->tax($b->course->vat_rate_id);
+        $fee = bcadd((string) $b->course->fee, '0', 4);
+        if ($tax !== null && ! $tax->is_inclusive) {
+            $fee = bcadd($fee, $tax->amountOn($fee), 4);
+        }
+
+        return ['fee' => $fee, 'installments' => (int) $b->course->installments, 'min_attendance' => (string) $b->course->min_attendance,
             'capacity' => (int) $b->capacity, 'state' => (string) $b->state, 'starts_on' => $b->starts_on->toDateString(), 'ends_on' => $b->ends_on?->toDateString(),
             'active' => Enrolment::query()->where('batch_id', $b->id)->where('state', '!=', 'dropped')->count()];
     }
@@ -61,20 +70,26 @@ final class BeautyEnrolmentStore implements EnrolmentStore
             'paid' => bcadd((string) EnrolmentPayment::query()->where('enrolment_id', $e->id)->sum('amount'), '0', 4), 'certificate_no' => $e->certificate_no];
     }
 
-    public function takePayment(int $enrolmentId, string $amount, int $moneyAccountId, bool $toIncome, ?int $by): string
+    public function takePayment(int $enrolmentId, string $amount, int $moneyAccountId, bool $toIncome, ?int $by, ?string $key = null): string
     {
         $vouchers = app(VoucherService::class);
         if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
             throw ValidationException::withMessages(['money_account_id' => __('beauty::academy.v.money_account')]);
         }
-        $e = Enrolment::query()->with(['student', 'batch'])->findOrFail($enrolmentId);
+        $e = Enrolment::query()->with(['student', 'batch.course'])->findOrFail($enrolmentId);
         $narration = __('beauty::academy.payment_narration', ['student' => (string) $e->student?->name, 'batch' => (string) $e->batch?->name]);
         $head = StandardChart::accountFor($toIncome ? StandardChart::COURSE_FEES : StandardChart::COURSE_FEES_ADVANCE);
+        // ⓘ ভ্যাট আদায়ের দিনে (টাকা আগে এলে করের দিন সেটাই): আদায়ের ভেতরের ভ্যাট = আদায় × হার ÷ (১০০ + হার)
+        [$vat, $vatAccount] = $this->vatIn($e->batch?->course?->vat_rate_id, $amount);
+        $line = fn (int $account, string $debit, string $credit): array => ['account_id' => $account, 'debit' => $debit, 'credit' => $credit, 'narration' => $narration];
         $voucher = $vouchers->post($vouchers->create(['type' => Voucher::RECEIPT, 'trx_date' => CarbonImmutable::today()->toDateString(),
-            'branch_id' => (int) ($e->batch?->branch_id ?? CompanyContext::branchId()), 'narration' => $narration],
-            $vouchers->twoLineEntry(type: Voucher::RECEIPT, fromAccountId: (int) $head->id, toAccountId: $moneyAccountId, amount: $amount)));
-        EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => $amount, 'paid_on' => CarbonImmutable::today()->toDateString(),
-            'voucher_id' => $voucher->id, 'booked_to' => $toIncome ? 'income' : 'advance', 'created_by' => $by]);
+            'branch_id' => (int) ($e->batch?->branch_id ?? CompanyContext::branchId()), 'narration' => $narration], array_values(array_filter([
+                $line($moneyAccountId, $amount, '0'),
+                $line((int) $head->id, '0', bcsub($amount, $vat, 4)),
+                bccomp($vat, '0', 4) > 0 ? $line($vatAccount, '0', $vat) : null,
+            ]))));
+        EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => $amount, 'vat' => $vat, 'paid_on' => CarbonImmutable::today()->toDateString(),
+            'voucher_id' => $voucher->id, 'booked_to' => $toIncome ? 'income' : 'advance', 'created_by' => $by, 'idempotency_key' => $key]);
         // ⓘ কিস্তিতে পুরনো থেকে
         $left = $amount;
         foreach (EnrolmentDue::query()->where('enrolment_id', $enrolmentId)->orderBy('seq')->lockForUpdate()->get() as $due) {
@@ -88,6 +103,84 @@ final class BeautyEnrolmentStore implements EnrolmentStore
         }
 
         return 'voucher:'.$voucher->id;
+    }
+
+    public function paymentByKey(string $key): ?string
+    {
+        $id = EnrolmentPayment::query()->where('idempotency_key', $key)->value('voucher_id');
+
+        return $id !== null ? 'voucher:'.$id : null;
+    }
+
+    public function refundable(int $enrolmentId): array
+    {
+        $rows = EnrolmentPayment::query()->where('enrolment_id', $enrolmentId)->whereIn('booked_to', ['advance', 'refund'])->whereNull('recognized_ref')->get(['amount', 'vat']);
+
+        return ['gross' => $rows->reduce(fn (string $s, EnrolmentPayment $r): string => bcadd($s, (string) $r->amount, 4), '0.0000'),
+            'vat' => $rows->reduce(fn (string $s, EnrolmentPayment $r): string => bcadd($s, (string) $r->vat, 4), '0.0000')];
+    }
+
+    public function refund(int $enrolmentId, string $amount, string $vat, int $moneyAccountId, ?int $by, ?string $key): string
+    {
+        $vouchers = app(VoucherService::class);
+        if (! $vouchers->moneyAccounts()->contains('id', $moneyAccountId)) {
+            throw ValidationException::withMessages(['money_account_id' => __('beauty::academy.v.money_account')]);
+        }
+        $e = Enrolment::query()->with(['student', 'batch.course'])->findOrFail($enrolmentId);
+        $narration = __('beauty::academy.refund_narration', ['student' => (string) $e->student?->name, 'batch' => (string) $e->batch?->name]);
+        [, $vatAccount] = $this->vatIn($e->batch?->course?->vat_rate_id, '0');
+        $line = fn (int $account, string $debit, string $credit): array => ['account_id' => $account, 'debit' => $debit, 'credit' => $credit, 'narration' => $narration];
+        // ⓘ ডেবিট ২১৬১ (নিট) + ভ্যাট (আদায়ের দিনে দেওয়া ভ্যাট ফেরত) / ক্রেডিট টাকার খাত
+        $voucher = $vouchers->post($vouchers->create(['type' => Voucher::PAYMENT, 'trx_date' => CarbonImmutable::today()->toDateString(),
+            'branch_id' => (int) ($e->batch?->branch_id ?? CompanyContext::branchId()), 'narration' => $narration], array_values(array_filter([
+                $line((int) StandardChart::accountFor(StandardChart::COURSE_FEES_ADVANCE)->id, bcsub($amount, $vat, 4), '0'),
+                bccomp($vat, '0', 4) > 0 ? $line($vatAccount, $vat, '0') : null,
+                $line($moneyAccountId, '0', $amount),
+            ]))));
+        EnrolmentPayment::query()->create(['enrolment_id' => $enrolmentId, 'amount' => bcmul('-1', $amount, 4), 'vat' => bcmul('-1', $vat, 4),
+            'paid_on' => CarbonImmutable::today()->toDateString(), 'voucher_id' => $voucher->id, 'booked_to' => 'refund', 'created_by' => $by, 'idempotency_key' => $key]);
+
+        return 'voucher:'.$voucher->id;
+    }
+
+    public function forfeit(int $enrolmentId, string $date, ?int $by): string
+    {
+        $rows = EnrolmentPayment::query()->where('enrolment_id', $enrolmentId)->whereIn('booked_to', ['advance', 'refund'])->whereNull('recognized_ref')->lockForUpdate()->get();
+        $net = $rows->reduce(fn (string $s, EnrolmentPayment $r): string => bcadd($s, bcsub((string) $r->amount, (string) $r->vat, 4), 4), '0.0000');
+        $e = Enrolment::query()->with(['student', 'batch'])->findOrFail($enrolmentId);
+        $ref = 'forfeit';
+        if (bccomp($net, '0', 4) > 0) {
+            $narration = __('beauty::academy.forfeit_narration', ['student' => (string) $e->student?->name, 'batch' => (string) $e->batch?->name]);
+            $vouchers = app(VoucherService::class);
+            $voucher = $vouchers->post($vouchers->create(['type' => Voucher::JOURNAL, 'trx_date' => $date, 'branch_id' => (int) ($e->batch?->branch_id ?? CompanyContext::branchId()), 'narration' => $narration], [
+                ['account_id' => (int) StandardChart::accountFor(StandardChart::COURSE_FEES_ADVANCE)->id, 'debit' => $net, 'credit' => '0', 'narration' => $narration],
+                ['account_id' => (int) StandardChart::accountFor(StandardChart::COURSE_FEES)->id, 'debit' => '0', 'credit' => $net, 'narration' => $narration],
+            ]));
+            $ref = 'journal:'.$voucher->id;
+        }
+        EnrolmentPayment::query()->whereKey($rows->pluck('id'))->update(['recognized_ref' => $ref]);
+
+        return $net;
+    }
+
+    private function tax(mixed $taxId): ?Tax
+    {
+        $tax = $taxId !== null ? Tax::query()->find((int) $taxId) : null;
+
+        return $tax !== null && bccomp((string) $tax->rate, '0', 4) > 0 ? $tax : null;
+    }
+
+    /** @return array{0: string, 1: int} আদায়ের ভেতরের ভ্যাট (দুই ঘরে গোল) আর ভ্যাটের খাত */
+    private function vatIn(mixed $taxId, string $amount): array
+    {
+        $tax = $this->tax($taxId);
+        $account = $tax?->account_id !== null ? (int) $tax->account_id : (int) StandardChart::accountFor(StandardChart::VAT_PAYABLE)->id;
+        if ($tax === null) {
+            return ['0.0000', $account];
+        }
+        $vat = CommissionEngine::round2(bcdiv(bcmul($amount, (string) $tax->rate, 8), bcadd('100', (string) $tax->rate, 8), 8));
+
+        return [bcadd($vat, '0', 4), $account];
     }
 
     public function activeEnrolments(int $batchId): array
@@ -134,9 +227,10 @@ final class BeautyEnrolmentStore implements EnrolmentStore
 
     public function recognizeAdvance(int $batchId, string $date): string
     {
-        $payments = EnrolmentPayment::query()->whereIn('enrolment_id', Enrolment::query()->where('batch_id', $batchId)->select('id'))
-            ->where('booked_to', 'advance')->whereNull('recognized_ref')->lockForUpdate()->get(['id', 'amount']);
-        $total = $payments->reduce(fn (string $s, EnrolmentPayment $p): string => bcadd($s, (string) $p->amount, 4), '0');
+        // ⓘ ছেড়ে যাওয়া ছাত্রের অগ্রিম নয় — সেটা ফেরত বা বাজেয়াপ্তের সিদ্ধান্তে যায় (Tab2-এর review, CO ১৯ ডিসেম্বর); আয়ে কেবল নিট (ভ্যাট আদায়ের দিনেই গেছে)
+        $payments = EnrolmentPayment::query()->whereIn('enrolment_id', Enrolment::query()->where('batch_id', $batchId)->where('state', '!=', 'dropped')->select('id'))
+            ->where('booked_to', 'advance')->whereNull('recognized_ref')->lockForUpdate()->get(['id', 'amount', 'vat']);
+        $total = $payments->reduce(fn (string $s, EnrolmentPayment $p): string => bcadd($s, bcsub((string) $p->amount, (string) $p->vat, 4), 4), '0');
         if (bccomp($total, '0', 4) <= 0) {
             return '0.0000';
         }

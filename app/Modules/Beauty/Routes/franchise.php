@@ -80,5 +80,7 @@ Route::middleware('auth')->prefix('beauty/academy')->name('academy.')->group(fun
     Route::post('/batches/{batch}/enrolments/{enrolment}/pay', [$c, 'pay'])->whereNumber(['batch', 'enrolment'])->name('pay');
     Route::post('/batches/{batch}/enrolments/{enrolment}/certify', [$c, 'certify'])->whereNumber(['batch', 'enrolment'])->name('certify');
     Route::post('/batches/{batch}/enrolments/{enrolment}/drop', [$c, 'drop'])->whereNumber(['batch', 'enrolment'])->name('drop');
+    Route::post('/batches/{batch}/enrolments/{enrolment}/refund', [$c, 'refund'])->whereNumber(['batch', 'enrolment'])->name('refund');
+    Route::post('/batches/{batch}/enrolments/{enrolment}/forfeit', [$c, 'forfeit'])->whereNumber(['batch', 'enrolment'])->name('forfeit');
     Route::get('/batches/{batch}/enrolments/{enrolment}/certificate', [$c, 'certificate'])->whereNumber(['batch', 'enrolment'])->name('certificate');
 });
